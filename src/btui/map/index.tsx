@@ -5,6 +5,7 @@ import zoneData from "../../data/zone_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useQuery } from "@tanstack/react-query";
 import BTUIWindow from "../components/BTUIWindow";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
@@ -35,6 +36,8 @@ import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
+import { httpGet } from "../../http/http";
+import type { ActivePosting, ActivePostingsResponse } from "../lfg";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -42,13 +45,121 @@ const MapControls = lazy(() => import("./MapControls"));
 const QuestDetailView = lazy(() => import("./QuestDetailView"));
 const RightSidePanel = lazy(() => import("./RightSidePanel"));
 
+interface SharedLocationPayload {
+  id?: string;
+  zoneId: number;
+  zoneName?: string;
+  x: number;
+  y: number;
+  z?: number;
+}
+
+const readSharedLocationPayload = (): SharedLocationPayload | null => {
+  try {
+    const raw = localStorage.getItem("WindowExtraData");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return normalizeSharedLocationPayload(parsed);
+  } catch {
+    return null;
+  }
+};
+
+const normalizeSharedLocationPayload = (
+  payload: unknown,
+): SharedLocationPayload | null => {
+  const source =
+    (payload as any)?.sharedLocation ??
+    (payload as any)?.payload?.sharedLocation ??
+    payload;
+
+  if (!source || typeof source !== "object") {
+    return null;
+  }
+
+  const zoneId = Number((source as any).zoneId);
+  const x = Number((source as any).x);
+  const y = Number((source as any).y);
+  const zValue = (source as any).z;
+  const z = zValue == null || zValue === "" ? undefined : Number(zValue);
+
+  if (!Number.isFinite(zoneId) || !Number.isFinite(x) || !Number.isFinite(y)) {
+    return null;
+  }
+
+  return {
+    id:
+      typeof (source as any).id === "string" && (source as any).id
+        ? (source as any).id
+        : undefined,
+    zoneId,
+    zoneName:
+      typeof (source as any).zoneName === "string"
+        ? (source as any).zoneName
+        : undefined,
+    x,
+    y,
+    z: Number.isFinite(z) ? z : undefined,
+  };
+};
+
+const getAcceptedGroupSize = (posting: ActivePosting) =>
+  Math.max(posting.currentSize || 0, posting.creatorCharacterId ? 1 : 0);
+
+const getOpenSlotCount = (posting: ActivePosting) =>
+  Math.max(
+    0,
+    (posting.neededRoles || []).reduce(
+      (count, role) =>
+        count +
+        Math.max(
+          0,
+          (role.dbRole?.countNeeded || 0) -
+            role.joinRequests.filter((request) => request.isAccepted).length,
+        ),
+      0,
+    ),
+  );
+
+const isPostingExpired = (posting: ActivePosting) => {
+  if (typeof posting.minutesUntilExpiration === "number") {
+    return posting.minutesUntilExpiration <= 0;
+  }
+
+  const expiresAt = new Date(posting.expiresAt);
+  if (Number.isNaN(expiresAt.getTime())) {
+    return false;
+  }
+
+  return expiresAt.getTime() <= Date.now();
+};
+
+const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
+  try {
+    return await httpGet("lfg/active-postings");
+  } catch (_err) {
+    return {
+      success: false,
+      count: 0,
+      realm: 0,
+      postings: [],
+    };
+  }
+};
+
 function Map() {
-  console.log("[Map] Render");
   const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
   const { inventoryItems } = usePlayerInventory();
+  const { data: activePostings } = useQuery({
+    queryKey: ["lfg-active-postings"],
+    queryFn: fetchActivePostings,
+    enabled: !!playerInfo,
+    refetchInterval: 30000,
+    staleTime: 15000,
+  });
 
   // Fetch entity influences data when component loads
   useEffect(() => {
@@ -77,14 +188,18 @@ function Map() {
   >([]);
   const [lootRecommendationsMapMarkers, setLootRecommendationsMapMarkers] =
     useState<MapMarker[]>([]);
+  const [sharedLocationMarker, setSharedLocationMarker] =
+    useState<MapMarker | null>(null);
+  const [focusedMarkerId, setFocusedMarkerId] = useState<string | null>(null);
 
   const allZones: MapZone[] = zoneData;
 
-  // When the player changes zone, clear any manual override so the map always
-  // follows the player — including when they teleport into an enemy realm zone.
+  // When the player changes zone, clear manual overrides unless this map was
+  // opened from a shared chat location.
   useEffect(() => {
+    if (sharedLocationMarker) return;
     setOverrideMapZone(undefined);
-  }, [playerInfo?.zoneId]);
+  }, [playerInfo?.zoneId, sharedLocationMarker]);
 
   const currentMap = useMemo(() => {
     if (overrideMapZone) {
@@ -153,6 +268,52 @@ function Map() {
   });
 
   useEffect(() => {
+    const applySharedLocation = (payload?: SharedLocationPayload | null) => {
+      const location =
+        normalizeSharedLocationPayload(payload) ?? readSharedLocationPayload();
+      if (!location) return;
+      const zone = allZones.find((item) => item.ZoneID === location.zoneId);
+      if (!zone) {
+        console.warn(
+          "[Map] Shared location ignored for unknown zone",
+          location,
+        );
+        return;
+      }
+
+      const marker: MapMarker = {
+        id:
+          location.id ||
+          `shared-location-${location.zoneId}-${location.x}-${location.y}`,
+        name: location.zoneName || "Shared Location",
+        type: MapMarkerType.SharedLocation,
+        x: location.x,
+        y: location.y,
+        z: location.z,
+        zoneId: location.zoneId,
+      };
+
+      setSharedLocationMarker(marker);
+      setSelectedMarker(marker);
+      setFocusedMarkerId(marker.id);
+      setOverrideMapZone(zone);
+      setShowRealmOverview(false);
+      setMapTransform(defaultTransform);
+    };
+
+    applySharedLocation();
+
+    const onExtraData = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      applySharedLocation(customEvent.detail?.sharedLocation);
+    };
+
+    window.addEventListener("btui-window-extra-data", onExtraData);
+    return () =>
+      window.removeEventListener("btui-window-extra-data", onExtraData);
+  }, [allZones, defaultTransform, setMapTransform]);
+
+  useEffect(() => {
     setParentSizes((a) => a + 1);
   }, [showQuestsPanel]);
 
@@ -203,9 +364,10 @@ function Map() {
 
   const [allmapobjects] = useLocalStorage("allmapobjects", null);
 
-  const { mapMarkersToDraw } = useMapMarkers({
+  const { mapMarkersToDraw, markerBrowserMarkers } = useMapMarkers({
     quests,
     visibleQuests,
+    questMapMarkers,
     currentMap,
     selectedQuestId,
     stateMarkers,
@@ -213,10 +375,46 @@ function Map() {
     showingFrontiers,
     allmapobjects,
     lootRecommendationsMapMarkers,
+    focusedMarkerId,
   });
 
+  const visibleMapMarkers = useMemo(
+    () =>
+      sharedLocationMarker
+        ? [...mapMarkersToDraw, sharedLocationMarker]
+        : mapMarkersToDraw,
+    [mapMarkersToDraw, sharedLocationMarker],
+  );
+
+  const activeGroupsNeedingPlayers = useMemo(() => {
+    const playerLevel = playerInfo?.level ?? 0;
+
+    if (playerLevel <= 0) {
+      return [];
+    }
+
+    return (activePostings?.postings || [])
+      .filter((posting) => {
+        if (posting.isFull || isPostingExpired(posting)) {
+          return false;
+        }
+
+        if (getOpenSlotCount(posting) <= 0) {
+          return false;
+        }
+
+        return (
+          playerLevel >= posting.minLevel && playerLevel <= posting.maxLevel
+        );
+      })
+      .sort((a, b) => getAcceptedGroupSize(b) - getAcceptedGroupSize(a))
+      .slice(0, 5);
+  }, [activePostings, playerInfo?.level]);
+
   const onSelectMap = (map: MapZone) => {
-    console.log("[Map] Selected map", map);
+    setSharedLocationMarker(null);
+    setFocusedMarkerId(null);
+    setSelectedMarker(undefined);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
     setMapTransform(defaultTransform);
@@ -229,6 +427,31 @@ function Map() {
       setSelectedMarker(marker);
     }
   };
+
+  const onFocusMarker = (marker: MapMarker) => {
+    setFocusedMarkerId(marker.id);
+    if (marker.zoneId != null) {
+      const markerZone = allZones.find((zone) => zone.ZoneID === marker.zoneId);
+      if (markerZone) {
+        setOverrideMapZone(markerZone);
+        setShowRealmOverview(false);
+        setMapTransform(defaultTransform);
+      }
+    }
+
+    setSelectedMarker(marker);
+  };
+
+  const setSelectedMarkerAndFocus = (marker: MapMarker | undefined) => {
+    setSelectedMarker(marker);
+    if (!marker) {
+      setFocusedMarkerId(null);
+    }
+  };
+
+  useEffect(() => {
+    requestDynamicMapUpdate(true);
+  }, []);
 
   // Use effect to track component mount state
   const [isMapMounted, setIsMapMounted] = useState(true);
@@ -295,9 +518,9 @@ function Map() {
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
 
-          <Suspense fallback={renderLoadingState()}>
-            <div className="flex justify-start items-start gap-2 w-full ysabeau">
-              <div className="border border-black border-opacity-50 rounded-md">
+          <div className="flex justify-start items-start gap-2 w-full ysabeau">
+            <div className="relative border border-black border-opacity-50 rounded-md">
+              <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
                   showRealmOverview={showRealmOverview}
@@ -315,59 +538,99 @@ function Map() {
                   playerZones={playerZones}
                   centerOverviewOnPlayer={centerOverviewOnPlayer}
                 />
+              </Suspense>
+              <div className="relative">
+                {showQuestsPanel &&
+                  (!selectedQuestId || selectedQuestId <= 0) &&
+                  !selectedMarker && (
+                    <button
+                      onClick={() =>
+                        setCustomRightSide(
+                          customRightSide === "markers" ? "" : "markers",
+                        )
+                      }
+                      className={`absolute right-[8px] top-[8px] z-[3000] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
+                        customRightSide === "markers"
+                          ? "border-neutral-400 bg-neutral-800"
+                          : "border-neutral-700"
+                      }`}
+                      title={
+                        customRightSide === "markers"
+                          ? "Hide markers"
+                          : "Show markers"
+                      }
+                    >
+                      <img
+                        src="/client/ui/map-markers-icon.png"
+                        alt=""
+                        className="h-[30px] w-[30px]"
+                        draggable={false}
+                      />
+                    </button>
+                  )}
                 {!playerInfo ? (
                   "Awaiting Player Info"
                 ) : (
-                  <MapRenderer
-                    showRealmOverview={showRealmOverview}
-                    showingFrontiers={showingFrontiers}
-                    playerInfo={playerInfo}
-                    currentMap={currentMap}
-                    allZones={allZones}
-                    mapMarkersToDraw={mapMarkersToDraw}
-                    mapTransform={mapTransform}
-                    isDragging={isDragging}
-                    onSelectMap={onSelectMap}
-                    onSelectMarker={onSelectMarker}
-                    dragDistance={dragDistance}
-                    handleMouseDown={handleMouseDown}
-                    handleMouseMove={handleMouseMove}
-                    handleMouseUp={handleMouseUp}
-                    handleMouseLeave={handleMouseLeave}
-                    handleWheel={handleWheel}
-                    setMapTransform={setMapTransform}
-                    showAreaRegions={showAreaRegions}
-                    showAreaLabels={showAreaLabels}
-                    quests={quests}
-                    selectedQuest={selectedQuest}
-                    questMapMarkers={questMapMarkers}
-                    connectedZones={connectedZones}
-                  />
+                  <Suspense fallback={renderLoadingState()}>
+                    <MapRenderer
+                      showRealmOverview={showRealmOverview}
+                      showingFrontiers={showingFrontiers}
+                      playerInfo={playerInfo}
+                      currentMap={currentMap}
+                      allZones={allZones}
+                      mapMarkersToDraw={visibleMapMarkers}
+                      mapTransform={mapTransform}
+                      isDragging={isDragging}
+                      onSelectMap={onSelectMap}
+                      onSelectMarker={onSelectMarker}
+                      dragDistance={dragDistance}
+                      handleMouseDown={handleMouseDown}
+                      handleMouseMove={handleMouseMove}
+                      handleMouseUp={handleMouseUp}
+                      handleMouseLeave={handleMouseLeave}
+                      handleWheel={handleWheel}
+                      setMapTransform={setMapTransform}
+                      showAreaRegions={showAreaRegions}
+                      showAreaLabels={showAreaLabels}
+                      quests={quests}
+                      selectedQuest={selectedQuest}
+                      questMapMarkers={questMapMarkers}
+                      focusedMarkerId={focusedMarkerId}
+                      connectedZones={connectedZones}
+                    />
+                  </Suspense>
                 )}
               </div>
-              {showQuestsPanel &&
-                (!selectedQuestId || selectedQuestId <= 0) &&
-                !customRightSide &&
-                !selectedMarker && (
-                  <QuestPanel
-                    questCategories={questCategories}
-                    selectedQuestId={selectedQuestId}
-                    onlyShowMyQuests={onlyShowMyQuests}
-                    setOnlyShowMyQuests={setOnlyShowMyQuests}
-                    onSelectQuest={onSelectQuest}
-                    isFetching={isFetching}
-                    isFetched={isFetched}
-                    refetchQuests={refetchQuests}
-                    playerInfo={playerInfo}
-                    zoneExploreProgress={zoneExploreProgress}
-                  />
-                )}
-              {showQuestsPanel &&
-                selectedQuestId >= 0 &&
-                selectedQuest &&
-                !selectedMarker &&
-                selectedQuest && (
-                  <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+            </div>
+            {showQuestsPanel &&
+              (!selectedQuestId || selectedQuestId <= 0) &&
+              !customRightSide &&
+              !selectedMarker && (
+                <div className="flex w-[420px] flex-col">
+                  <Suspense fallback={null}>
+                    <QuestPanel
+                      questCategories={questCategories}
+                      selectedQuestId={selectedQuestId}
+                      onlyShowMyQuests={onlyShowMyQuests}
+                      setOnlyShowMyQuests={setOnlyShowMyQuests}
+                      onSelectQuest={onSelectQuest}
+                      isFetching={isFetching}
+                      isFetched={isFetched}
+                      refetchQuests={refetchQuests}
+                      playerInfo={playerInfo}
+                      activeGroupsNeedingPlayers={activeGroupsNeedingPlayers}
+                      zoneExploreProgress={zoneExploreProgress}
+                    />
+                  </Suspense>
+                </div>
+              )}
+            {showQuestsPanel &&
+              selectedQuestId >= 0 &&
+              selectedQuest &&
+              !selectedMarker &&
+              selectedQuest && (
+                <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+                  <Suspense fallback={null}>
                     <QuestDetailView
                       selectedQuest={selectedQuest}
                       refetchQuests={refetchQuests}
@@ -380,22 +643,31 @@ function Map() {
                       allQuests={quests || []}
                       setOverrideMapZone={setOverrideMapZone}
                     />
-                  </div>
-                )}
-              {showQuestsPanel && (selectedMarker || customRightSide) && (
+                  </Suspense>
+                </div>
+              )}
+            {showQuestsPanel && (selectedMarker || customRightSide) && (
+              <Suspense fallback={null}>
                 <RightSidePanel
                   customRightSide={customRightSide}
                   selectedMarker={selectedMarker}
                   echoesOfZone={echoesOfZone}
                   lootRecommendations={lootRecommendations}
                   playerInfo={playerInfo}
+                  mapMarkers={
+                    sharedLocationMarker
+                      ? [...markerBrowserMarkers, sharedLocationMarker]
+                      : markerBrowserMarkers
+                  }
+                  allZones={allZones}
                   getInfluence={getInfluence}
+                  onFocusMarker={onFocusMarker}
                   setCustomRightSide={setCustomRightSide}
-                  setSelectedMarker={setSelectedMarker}
+                  setSelectedMarker={setSelectedMarkerAndFocus}
                 />
-              )}
-            </div>
-          </Suspense>
+              </Suspense>
+            )}
+          </div>
         </div>
       </div>
     </BTUIWindow>

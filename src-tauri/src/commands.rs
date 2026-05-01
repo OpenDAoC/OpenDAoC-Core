@@ -31,8 +31,9 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 #[cfg(target_os = "windows")]
 use windows::{
-  Win32::Foundation::HWND,
+  Win32::Foundation::{HWND, POINT, RECT},
   Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
+  Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
 
 #[cfg(target_os = "windows")]
@@ -50,7 +51,7 @@ use crate::{
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
-    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState,
+    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState, APP_HANDLE,
 };
 
 #[cfg(windows)]
@@ -356,12 +357,39 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 462.0;
             height = 790.0;
         }
+        "Merchant" => {
+            url = "/btui/merchant".to_string();
+            type_str = "Merchant";
+            width = 548.0;
+            height = 704.0;
+        }
         "Craft" | "Enhance" => {
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
             tab_name = Some(if dto.window_name == "Enhance" { "Enhance" } else { "Craft" });
             window_name_label = "Craft".to_string();
+        }
+        "LFG" => {
+            url = "/btui/lfg".to_string();
+            width = 850.0;
+            height = 580.0;
+            type_str = "Craft";
+            window_name_label = "LFG".to_string();
+        }
+        "Guild" => {
+            url = "/btui/guild".to_string();
+            width = 943.0;
+            height = 620.0;
+            type_str = "Guild";
+            window_name_label = "Guild".to_string();
+        }
+        "Chat" => {
+            url = "/btui/chat".to_string();
+            width = 640.0;
+            height = 420.0;
+            type_str = "Chat";
+            window_name_label = "Chat".to_string();
         }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
@@ -387,6 +415,20 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 1000.0;
             height = 657.0;
             window_name_label = "Map".to_string();
+        }
+        "QuestLog" => {
+            url = "/btui/questlog".to_string();
+            type_str = "QuestLog";
+            width = 275.0;
+            height = 310.0;
+            window_name_label = "QuestLog".to_string();
+        }
+        "Form" | "BTForm" => {
+            url = "/btui/form".to_string();
+            type_str = "BTForm";
+            width = 520.0;
+            height = 430.0;
+            window_name_label = "Form".to_string();
         }
         "RealmWarMap" => {
             url = "/btui/map".to_string();
@@ -1234,6 +1276,137 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
     }
     unsafe {
         set_foreground(pid);
+    }
+}
+
+#[tauri::command]
+pub fn set_current_window_clickthrough_title_region(
+    window: WebviewWindow,
+    title_height: f64,
+) -> Result<bool, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = title_height;
+        window
+            .set_ignore_cursor_events(false)
+            .map_err(|e| e.to_string())?;
+        return Ok(false);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        let mut cursor = POINT { x: 0, y: 0 };
+        let mut rect = RECT::default();
+
+        unsafe {
+            GetCursorPos(&mut cursor).map_err(|e| e.to_string())?;
+            GetWindowRect(HWND(hwnd.0), &mut rect).map_err(|e| e.to_string())?;
+        }
+
+        let scale_factor = window.scale_factor().unwrap_or(1.0);
+        let title_height_px = (title_height * scale_factor).ceil() as i32;
+        let cursor_in_window = cursor.x >= rect.left
+            && cursor.x <= rect.right
+            && cursor.y >= rect.top
+            && cursor.y <= rect.bottom;
+        let cursor_in_title = cursor_in_window && cursor.y <= rect.top + title_height_px;
+        let should_ignore_cursor = cursor_in_window && !cursor_in_title;
+
+        window
+            .set_ignore_cursor_events(should_ignore_cursor)
+            .map_err(|e| e.to_string())?;
+        Ok(should_ignore_cursor)
+    }
+}
+
+#[tauri::command]
+pub fn send_chat_to_game(message: String, state: State<DAOCProcessId>, chat_state: State<ChatBoxUsed>) -> Result<(), String> {
+    let message = message.trim();
+    if message.is_empty() {
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        let _ = chat_state;
+        return Err("Sending chat to the game is only supported on Windows".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
+            KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_RETURN,
+        };
+
+        fn key_input(vk: VIRTUAL_KEY, key_up: bool) -> INPUT {
+            INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: vk,
+                        wScan: 0,
+                        dwFlags: if key_up { KEYEVENTF_KEYUP } else { Default::default() },
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            }
+        }
+
+        fn unicode_input(unit: u16, key_up: bool) -> INPUT {
+            INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VIRTUAL_KEY(0),
+                        wScan: unit,
+                        dwFlags: if key_up {
+                            KEYEVENTF_UNICODE | KEYEVENTF_KEYUP
+                        } else {
+                            KEYEVENTF_UNICODE
+                        },
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            }
+        }
+
+        fn send_inputs(inputs: &[INPUT]) -> Result<(), String> {
+            let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+            if sent as usize != inputs.len() {
+                return Err(format!("SendInput sent {} of {} inputs", sent, inputs.len()));
+            }
+            Ok(())
+        }
+
+        let pid = get_daoc_pid(state);
+        if pid == 0 {
+            return Err("DAoC is not running".to_string());
+        }
+
+        _set_chatbox_used(chat_state, true, APP_HANDLE.get().unwrap());
+        unsafe {
+            set_foreground(pid);
+        }
+        thread::sleep(Duration::from_millis(75));
+
+        let enter = [key_input(VK_RETURN, false), key_input(VK_RETURN, true)];
+        send_inputs(&enter)?;
+        thread::sleep(Duration::from_millis(25));
+
+        let mut inputs = Vec::with_capacity(message.encode_utf16().count() * 2);
+        for unit in message.encode_utf16() {
+            inputs.push(unicode_input(unit, false));
+            inputs.push(unicode_input(unit, true));
+        }
+        send_inputs(&inputs)?;
+        thread::sleep(Duration::from_millis(25));
+        send_inputs(&enter)?;
+        Ok(())
     }
 }
 

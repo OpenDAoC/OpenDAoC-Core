@@ -2,7 +2,10 @@ import { useRef } from "react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
-import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
+import UIMapMarker, {
+  MapMarkerType,
+  serviceMarkerTypes,
+} from "../components/MapMarker";
 import LazyZoneImage from "./LazyZoneImage";
 
 interface RealmOverviewMapProps {
@@ -21,6 +24,7 @@ interface RealmOverviewMapProps {
   handleMouseUp: () => void;
   handleMouseLeave: () => void;
   handleWheel: (e: React.WheelEvent) => void;
+  focusedMarkerId?: string | null;
   setMapTransform: React.Dispatch<
     React.SetStateAction<{ x: number; y: number; scale: number }>
   >;
@@ -42,6 +46,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   handleMouseUp,
   handleMouseLeave,
   handleWheel,
+  focusedMarkerId,
   setMapTransform,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -235,7 +240,14 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             const adjustedX = zoneX + relativeX * zoneSize;
             const adjustedY = zoneY + relativeY * zoneSize;
 
-            const width = marker.type === MapMarkerType.MainPlayer ? 120 : 40;
+            const width =
+              marker.type === MapMarkerType.MainPlayer
+                ? 120
+                : marker.type === MapMarkerType.Keep
+                  ? 52
+                  : serviceMarkerTypes.has(marker.type)
+                    ? 28
+                    : 40;
             const adjustedMarker = {
               ...marker,
               x: (adjustedX * zoneW) / 588,
@@ -252,6 +264,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                   marker={adjustedMarker}
                   setSelectedMarker={() => onSelectMarker(marker)}
                   width={width}
+                  isFocused={marker.id === focusedMarkerId}
                 />
               </div>
             );

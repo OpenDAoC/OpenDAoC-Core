@@ -4,7 +4,7 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect, ChangeEvent, useRef } from "react";
 import { MessageType } from "../../websockets/MessageType";
 import { WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
@@ -16,6 +16,7 @@ import {
   getBugsByClassId,
   getAllBugs,
   getUserBugs,
+  validateBugReport,
 } from "../api/bugs";
 import { toast, ToastContainer } from "react-toastify";
 import BugDetails from "../components/BugDetails";
@@ -72,6 +73,7 @@ function Bugs() {
   const [showRelatedBugs, setShowRelatedBugs] = useState(false);
   const [submissionComplete, setSubmissionComplete] = useState(false);
   const [selectedBugId, setSelectedBugId] = useState<string | null>(null);
+  const [qualityFeedback, setQualityFeedback] = useState<string[]>([]);
 
   // State for the bugs hub
   const [classId] = useState<number>(9); // Hardcoded to Wizard (ClassID 9) for now
@@ -86,6 +88,7 @@ function Bugs() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<DBBug[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
 
   const SIZE = {
     Width: 461,
@@ -118,6 +121,16 @@ function Bugs() {
     fetchBugs();
   }, [classId]);
 
+  useEffect(() => {
+    if (qualityFeedback.length === 0) {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      contentScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }, [qualityFeedback]);
+
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("[Bugs] Getting inventory!");
@@ -127,10 +140,54 @@ function Bugs() {
     }
   };
 
-  const handleCreateBug = async () => {
-    const cleanedSteps = replicationSteps
+  const getCleanedReplicationSteps = () =>
+    replicationSteps
       .map((step) => step.trim())
       .filter((step) => step.length > 0);
+
+  const createBugDraft = (cleanedSteps: string[], limit?: number): DBBug => ({
+    id: "",
+    title: title.trim(),
+    description: formatBugDescription(
+      description,
+      cleanedSteps,
+      intendedBehavior,
+      sourceData,
+    ),
+    category,
+    screenshots,
+    ...(limit ? { limit } : {}),
+  });
+
+  const reviewBugReportQuality = async (bug: DBBug) => {
+    setQualityFeedback([]);
+    const validation = await validateBugReport(bug);
+
+    if (validation.hasEnoughInfo) {
+      return true;
+    }
+
+    const feedback = [
+      validation.feedback,
+      ...(validation.missingInfo ?? []),
+      ...(validation.suggestions ?? []),
+    ]
+      .map((item) => String(item ?? "").trim())
+      .filter((item): item is string => Boolean(item));
+
+    setQualityFeedback(
+      feedback.length > 0
+        ? feedback
+        : [
+            "Please add more detail before submitting, especially what happened, how to reproduce it, and what should have happened instead.",
+          ],
+    );
+    toast.error("Please improve the bug report before submitting.");
+    return false;
+  };
+
+  const handleCreateBug = async () => {
+    const cleanedSteps = getCleanedReplicationSteps();
 
     if (!title.trim() || !description.trim() || !intendedBehavior.trim()) {
       toast.error(
@@ -147,19 +204,12 @@ function Bugs() {
     setIsSubmitting(true);
     try {
       // First check for related bugs
-      const bug: DBBug = {
-        id: "",
-        title,
-        description: formatBugDescription(
-          description,
-          cleanedSteps,
-          intendedBehavior,
-          sourceData,
-        ),
-        category,
-        screenshots,
-        limit: 8,
-      };
+      const bug = createBugDraft(cleanedSteps, 8);
+
+      const hasEnoughInfo = await reviewBugReportQuality(bug);
+      if (!hasEnoughInfo) {
+        return;
+      }
 
       const relatedResponse = await findRelatedBugs(bug);
 
@@ -189,9 +239,7 @@ function Bugs() {
   };
 
   const handleSubmitAnyway = async () => {
-    const cleanedSteps = replicationSteps
-      .map((step) => step.trim())
-      .filter((step) => step.length > 0);
+    const cleanedSteps = getCleanedReplicationSteps();
 
     if (cleanedSteps.length === 0) {
       toast.error("Please add at least one replication step");
@@ -200,18 +248,13 @@ function Bugs() {
 
     setIsSubmitting(true);
     try {
-      const bug: DBBug = {
-        id: "",
-        title,
-        description: formatBugDescription(
-          description,
-          cleanedSteps,
-          intendedBehavior,
-          sourceData,
-        ),
-        category,
-        screenshots,
-      };
+      const bug = createBugDraft(cleanedSteps);
+      const hasEnoughInfo = await reviewBugReportQuality(bug);
+      if (!hasEnoughInfo) {
+        setShowRelatedBugs(false);
+        return;
+      }
+
       await reportBug(bug);
       setSubmissionComplete(true);
       setShowRelatedBugs(false);
@@ -235,6 +278,7 @@ function Bugs() {
     setShowRelatedBugs(false);
     setRelatedBugs([]);
     setSelectedBugId(null);
+    setQualityFeedback([]);
   };
 
   const handleReplicationStepChange = (index: number, value: string) => {
@@ -309,6 +353,7 @@ function Bugs() {
 
   const handleCreateNewBug = () => {
     setShowBugForm(true);
+    setQualityFeedback([]);
   };
 
   const handleBackToHub = () => {
@@ -316,6 +361,7 @@ function Bugs() {
     setSelectedBugId(null);
     setSubmissionComplete(false);
     setShowRelatedBugs(false);
+    setQualityFeedback([]);
   };
 
   const hasReplicationSteps = replicationSteps.some(
@@ -369,7 +415,10 @@ function Bugs() {
                   </button>
                 )}
               </div>
-              <div className="p-4 w-full bg-neutral-900/30 rounded-b-md flex-1 min-h-0 overflow-y-auto">
+              <div
+                ref={contentScrollRef}
+                className="p-4 w-full bg-neutral-900/30 rounded-b-md flex-1 min-h-0 overflow-y-auto"
+              >
                 {selectedBugId !== null && (
                   <BugDetails
                     bugId={selectedBugId}
@@ -383,6 +432,21 @@ function Bugs() {
                   !showRelatedBugs &&
                   selectedBugId === null && (
                     <div className="flex flex-col gap-4 w-full bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
+                      {qualityFeedback.length > 0 && (
+                        <div className="bg-red-950/40 border border-red-700/70 rounded-md p-3 text-sm text-red-100">
+                          <div className="font-semibold text-red-200 mb-1">
+                            Add a bit more detail
+                          </div>
+                          <ul className="list-disc pl-5 space-y-1">
+                            {qualityFeedback.map((feedback, index) => (
+                              <li key={`quality-feedback-${index}`}>
+                                {feedback}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
                       <div className="bg-blue-900/20 border border-blue-700/50 rounded-md p-3 text-sm text-blue-100">
                         <div className="font-semibold text-blue-200 mb-1">
                           Better bug reports = faster fixes

@@ -35,7 +35,13 @@ import CharacterCustomiser from "./btui/charactercustomiser";
 import CharacterPage from "./btui/characterpage";
 import Feedback from "./btui/feedback";
 import InventoryWindow from "./btui/inventory";
+import MerchantWindow from "./btui/merchant";
 import { isWebShellPage } from "./login/webShellPages";
+import GuildFinderContainer from "./btui/guildfinder/container";
+import RealmWarContainer from "./btui/realmwar/container";
+import QuestLog from "./btui/questlog";
+import BTFormWindow from "./btui/form";
+import GuildContainer from "./btui/guild/container";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -96,7 +102,22 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/lfg",
-    element: <LFGContainer />,
+    element: isTauri ? <LFGContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/guildfinder",
+    element: isTauri ? <GuildFinderContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/guild",
+    element: isTauri ? <GuildContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/realmwar",
+    element: isTauri ? <RealmWarContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -140,6 +161,11 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/questlog",
+    element: <QuestLog />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/realmhonormenu",
     element: <RealmHonorMenu />,
     errorElement: <RouterErrorBoundary />,
@@ -172,6 +198,16 @@ const router = createBrowserRouter([
   {
     path: "/btui/inventory",
     element: isTauri ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/merchant",
+    element: isTauri ? <MerchantWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/form",
+    element: isTauri ? <BTFormWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

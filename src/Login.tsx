@@ -108,6 +108,7 @@ function Login() {
     playNow,
     accountHome,
     updateDisplayName,
+    updatePrivacyMode,
     respondToFriendRequest,
     updateStatus,
     setFriendFavorite,
@@ -338,6 +339,7 @@ function Login() {
             onPlayNow={verifyAndPlay}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
+            onUpdatePrivacyMode={updatePrivacyMode}
             onRespondToFriendRequest={respondToFriendRequest}
             onUpdateStatus={updateStatus}
             onSetFriendFavorite={setFriendFavorite}
@@ -362,6 +364,7 @@ function Login() {
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
+              onUpdatePrivacyMode={updatePrivacyMode}
               onRespondToFriendRequest={respondToFriendRequest}
               onUpdateStatus={updateStatus}
               onSetFriendFavorite={setFriendFavorite}
@@ -382,6 +385,7 @@ function Login() {
               onOpenSetGamePath={openSetGamePath}
               onContinue={() => setState("logged in")}
               onUpdateDisplayName={updateDisplayName}
+              onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
             />
           </>

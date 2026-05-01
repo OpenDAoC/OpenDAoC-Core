@@ -1,6 +1,9 @@
 import SelectedMapMarker from "../components/SelectedMapMarker";
 import { MapMarker } from "../../models/Quest";
 import { ZoneEchoMob, LootRecommendation } from "../api/player";
+import { getServiceMarkerIcon, MapMarkerType } from "../components/MapMarker";
+import { useMemo, useState } from "react";
+import { MapZone } from "../../models/MapZone";
 
 interface RightSidePanelProps {
   customRightSide: string;
@@ -8,7 +11,10 @@ interface RightSidePanelProps {
   echoesOfZone: ZoneEchoMob[];
   lootRecommendations: LootRecommendation[];
   playerInfo: any;
+  mapMarkers: MapMarker[];
+  allZones: MapZone[];
   getInfluence: (oid: string) => any;
+  onFocusMarker: (marker: MapMarker) => void;
   setCustomRightSide: (value: string) => void;
   setSelectedMarker: (marker: MapMarker | undefined) => void;
 }
@@ -19,15 +25,202 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
   echoesOfZone,
   lootRecommendations,
   playerInfo,
+  mapMarkers,
+  allZones,
   getInfluence,
+  onFocusMarker,
   setCustomRightSide,
   setSelectedMarker,
 }) => {
+  const [markerSearch, setMarkerSearch] = useState("");
+  const markerTypeOrder: MapMarkerType[] = [
+    MapMarkerType.QuestAccept,
+    MapMarkerType.QuestFinish,
+    MapMarkerType.QuestStepGoal,
+    MapMarkerType.ClassTrainer,
+    MapMarkerType.PoisonMerchant,
+    MapMarkerType.ArrowMerchant,
+    MapMarkerType.DyeMerchant,
+    MapMarkerType.Healer,
+    MapMarkerType.BindStone,
+    MapMarkerType.Recharger,
+    MapMarkerType.Gravestone,
+    MapMarkerType.Town,
+    MapMarkerType.PortCamp,
+    MapMarkerType.EchoCamp,
+    MapMarkerType.Keep,
+    MapMarkerType.SharedLocation,
+    MapMarkerType.LootRecommendation,
+    MapMarkerType.Boss,
+  ];
+  const markerTypeLabels: Partial<Record<MapMarkerType, string>> = {
+    [MapMarkerType.MainPlayer]: "You",
+    [MapMarkerType.QuestAccept]: "Quest Starts",
+    [MapMarkerType.QuestFinish]: "Quest Turn-ins",
+    [MapMarkerType.QuestStepGoal]: "Quest Goals",
+    [MapMarkerType.Town]: "Towns",
+    [MapMarkerType.Keep]: "Keeps",
+    [MapMarkerType.PortCamp]: "Port Camps",
+    [MapMarkerType.EchoCamp]: "Echo Camps",
+    [MapMarkerType.ClassTrainer]: "Class Trainers",
+    [MapMarkerType.PoisonMerchant]: "Poison Merchants",
+    [MapMarkerType.ArrowMerchant]: "Arrow Merchants",
+    [MapMarkerType.DyeMerchant]: "Dye Merchants",
+    [MapMarkerType.Healer]: "Healers",
+    [MapMarkerType.BindStone]: "Bind Stones",
+    [MapMarkerType.Recharger]: "Rechargers",
+    [MapMarkerType.Gravestone]: "Gravestones",
+    [MapMarkerType.LootRecommendation]: "Loot",
+    [MapMarkerType.Boss]: "Bosses",
+    [MapMarkerType.SharedLocation]: "Shared Locations",
+  };
+  const markerTypeIcons: Partial<Record<MapMarkerType, string>> = {
+    [MapMarkerType.QuestAccept]: "/client/maps/objects/quest_accept_icon.png",
+    [MapMarkerType.QuestFinish]: "/client/maps/objects/quest_finish_icon.png",
+    [MapMarkerType.ClassTrainer]: "/client/maps/objects/class_trainer.png",
+    [MapMarkerType.PoisonMerchant]: getServiceMarkerIcon(
+      MapMarkerType.PoisonMerchant,
+    ),
+    [MapMarkerType.ArrowMerchant]: getServiceMarkerIcon(
+      MapMarkerType.ArrowMerchant,
+    ),
+    [MapMarkerType.DyeMerchant]: getServiceMarkerIcon(
+      MapMarkerType.DyeMerchant,
+    ),
+    [MapMarkerType.Healer]: getServiceMarkerIcon(MapMarkerType.Healer),
+    [MapMarkerType.BindStone]: getServiceMarkerIcon(MapMarkerType.BindStone),
+    [MapMarkerType.Recharger]: getServiceMarkerIcon(MapMarkerType.Recharger),
+    [MapMarkerType.Gravestone]: "/client/maps/objects/gravestone_marker.png",
+    [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.png",
+    [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.png",
+    [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.png",
+  };
+  const markerTypeStyles: Partial<Record<MapMarkerType, { text: string }>> = {
+    [MapMarkerType.QuestAccept]: {
+      text: "text-yellow-200",
+    },
+    [MapMarkerType.QuestFinish]: {
+      text: "text-orange-200",
+    },
+    [MapMarkerType.ClassTrainer]: {
+      text: "text-sky-200",
+    },
+    [MapMarkerType.PoisonMerchant]: {
+      text: "text-purple-200",
+    },
+    [MapMarkerType.ArrowMerchant]: {
+      text: "text-amber-200",
+    },
+    [MapMarkerType.DyeMerchant]: {
+      text: "text-pink-200",
+    },
+    [MapMarkerType.Healer]: {
+      text: "text-red-200",
+    },
+    [MapMarkerType.BindStone]: {
+      text: "text-cyan-200",
+    },
+    [MapMarkerType.Recharger]: {
+      text: "text-blue-200",
+    },
+    [MapMarkerType.Keep]: {
+      text: "text-red-200",
+    },
+    [MapMarkerType.Gravestone]: {
+      text: "text-indigo-200",
+    },
+  };
+
+  const getMarkerIcon = (marker: MapMarker, type: MapMarkerType) => {
+    if (marker.metadata?.isAreaTask) {
+      return "/client/maps/objects/area_task_icon.png";
+    }
+
+    if (marker.imagePath) {
+      return `/client/maps/objects/${marker.imagePath}`;
+    }
+
+    if (type === MapMarkerType.Keep) {
+      switch (marker.metadata?.realm) {
+        case 1:
+          return "/client/maps/objects/keep_alb.png";
+        case 2:
+          return "/client/maps/objects/keep_mid.png";
+        case 3:
+          return "/client/maps/objects/keep_hib.png";
+        default:
+          return "/client/maps/objects/keep_none.png";
+      }
+    }
+
+    return markerTypeIcons[type] ?? null;
+  };
+
+  const zoneNameById = useMemo(() => {
+    return new Map(allZones.map((zone) => [zone.ZoneID, zone.ZoneName]));
+  }, [allZones]);
+
+  const getMarkerZoneName = (marker: MapMarker) => {
+    if (marker.zoneId == null) {
+      return "-";
+    }
+
+    return zoneNameById.get(marker.zoneId) ?? `Zone ${marker.zoneId}`;
+  };
+
+  const visibleMarkerCount = useMemo(
+    () =>
+      mapMarkers.filter((marker) => marker.type !== MapMarkerType.MainPlayer)
+        .length,
+    [mapMarkers],
+  );
+
+  const markerGroups = useMemo(() => {
+    const query = markerSearch.trim().toLowerCase();
+
+    return Object.entries(
+      mapMarkers
+        .filter((marker) => marker.type !== MapMarkerType.MainPlayer)
+        .filter((marker) => {
+          if (!query) return true;
+          const typeLabel = markerTypeLabels[marker.type] || marker.type;
+          const zoneName = getMarkerZoneName(marker);
+          return (
+            marker.name.toLowerCase().includes(query) ||
+            typeLabel.toLowerCase().includes(query) ||
+            zoneName.toLowerCase().includes(query) ||
+            String(marker.zoneId ?? "").includes(query)
+          );
+        })
+        .reduce<Record<string, MapMarker[]>>((groups, marker) => {
+          const type = marker.type || MapMarkerType.Town;
+          groups[type] = groups[type] || [];
+          groups[type].push(marker);
+          return groups;
+        }, {}),
+    ).sort(([a], [b]) => {
+      const orderA = markerTypeOrder.indexOf(a as MapMarkerType);
+      const orderB = markerTypeOrder.indexOf(b as MapMarkerType);
+
+      if (orderA !== -1 || orderB !== -1) {
+        return (orderA === -1 ? 999 : orderA) - (orderB === -1 ? 999 : orderB);
+      }
+
+      return (markerTypeLabels[a as MapMarkerType] || a).localeCompare(
+        markerTypeLabels[b as MapMarkerType] || b,
+      );
+    });
+  }, [mapMarkers, markerSearch, zoneNameById]);
+
   if (selectedMarker) {
     return (
-      <div className="w-[400px]">
-        <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
-          <button onClick={() => setSelectedMarker(undefined)}>
+      <div className="w-[400px] border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+          <button
+            onClick={() => setSelectedMarker(undefined)}
+            className="flex h-[30px] w-[30px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+            title="Back"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
@@ -43,19 +236,20 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
               />
             </svg>
           </button>
-          <div className="leading-none">
-            <div className=" mb-px ysabeauBold text-base leading-none ">
+          <div className="min-w-0 flex-1 leading-none">
+            <div className="mb-px truncate ysabeauBold text-base leading-none text-[#f4e5b1]">
               {selectedMarker?.name}
+            </div>
+            <div className="text-[11px] leading-none text-neutral-400">
+              {getMarkerZoneName(selectedMarker)}
             </div>
           </div>
         </div>
-        <div>
-          <div>
-            <SelectedMapMarker
-              mapMarker={selectedMarker}
-              getInfluence={getInfluence}
-            />
-          </div>
+        <div className="custom-scrollbar max-h-[556px] overflow-y-auto bg-neutral-950/90 p-2">
+          <SelectedMapMarker
+            mapMarker={selectedMarker}
+            getInfluence={getInfluence}
+          />
         </div>
       </div>
     );
@@ -131,6 +325,133 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
               <div key={index}>{rec.mobName}</div>
             ))}
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (customRightSide === "markers") {
+    return (
+      <div className="w-[400px] border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+          <button
+            onClick={() => setCustomRightSide("")}
+            className="flex h-[30px] w-[30px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+            title="Back"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="size-6"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.75 19.5 8.25 12l7.5-7.5"
+              />
+            </svg>
+          </button>
+          <div className="min-w-0 flex-1 leading-none">
+            <div className="mb-px truncate ysabeauBold text-base leading-none text-[#f4e5b1]">
+              Markers
+            </div>
+            <div className="text-[11px] leading-none text-neutral-400">
+              {visibleMarkerCount} visible
+            </div>
+          </div>
+        </div>
+
+        <div className="border-b border-neutral-800 bg-neutral-900/70 p-2">
+          <div className="flex h-[34px] items-center border border-neutral-700 bg-black px-2 focus-within:border-[#a38b55]">
+            <span className="mr-2 text-sm text-neutral-500">Search</span>
+            <input
+              value={markerSearch}
+              onChange={(event) => setMarkerSearch(event.target.value)}
+              placeholder="name, type, or zone"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm text-neutral-100 placeholder:text-neutral-600 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="custom-scrollbar h-[513px] overflow-y-auto bg-neutral-950/90 p-2">
+          {markerGroups.length === 0 ? (
+            <div className="flex h-[140px] items-center justify-center border border-neutral-800 bg-black/60 text-sm text-neutral-300">
+              No markers match.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {markerGroups.map(([type, markers]) => {
+                const markerType = type as MapMarkerType;
+                const style = markerTypeStyles[markerType] ?? {
+                  text: "text-neutral-200",
+                };
+
+                return (
+                  <div
+                    key={type}
+                    className="border border-neutral-800 bg-black/50"
+                  >
+                    <div className="flex h-[27px] items-center justify-between border-b border-neutral-800 bg-neutral-900/80 px-2">
+                      <span
+                        className={`truncate pr-2 ysabeauBold text-[13px] leading-none ${style.text}`}
+                      >
+                        {markerTypeLabels[markerType] || type}
+                      </span>
+                      <span className="min-w-[26px] border border-neutral-700 bg-black px-1 text-center text-[11px] leading-[17px] text-neutral-300">
+                        {markers.length}
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      {markers
+                        .slice()
+                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .map((marker) => {
+                          const icon = getMarkerIcon(marker, markerType);
+                          const zoneName = getMarkerZoneName(marker);
+
+                          return (
+                            <button
+                              key={marker.id}
+                              onClick={() => onFocusMarker(marker)}
+                              className="group flex h-[38px] w-full items-center gap-2 border-b border-neutral-900 bg-black/55 px-2 text-left text-sm text-neutral-100 last:border-b-0 hover:bg-neutral-900"
+                              title={marker.name}
+                            >
+                              <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center border border-neutral-800 bg-neutral-950">
+                                {icon ? (
+                                  <img
+                                    src={icon}
+                                    alt=""
+                                    className="max-h-[24px] max-w-[24px] object-contain"
+                                    draggable={false}
+                                  />
+                                ) : (
+                                  <span
+                                    className={`text-[15px] leading-none ${style.text}`}
+                                  >
+                                    +
+                                  </span>
+                                )}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate leading-[16px] text-neutral-100 group-hover:text-white">
+                                  {marker.name}
+                                </span>
+                                <span className="block truncate text-[11px] leading-[13px] text-neutral-500">
+                                  {zoneName}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     );

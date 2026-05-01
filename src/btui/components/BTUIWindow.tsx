@@ -33,10 +33,6 @@ const getWindowScaleStorageKey = (type: WindowType) =>
 const readStoredWindowScale = (type: WindowType) => {
   try {
     const storedValue = localStorage.getItem(getWindowScaleStorageKey(type));
-    console.log(`persistStuff - readRestoredWindowScale`, {
-      type,
-      storedValue,
-    });
     if (!storedValue) {
       return null;
     }
@@ -54,7 +50,6 @@ const readStoredWindowScale = (type: WindowType) => {
 
 const persistWindowScale = (type: WindowType, scale: number) => {
   try {
-    console.log(`persistStuff - persistWindowScale`, { type, scale });
     localStorage.setItem(
       getWindowScaleStorageKey(type),
       String(clampWindowScale(scale)),
@@ -72,6 +67,7 @@ interface Props {
   onWebsocketMessage?: (message: any) => void;
   width?: number;
   height?: number;
+  stickyInputFocus?: boolean;
 }
 
 interface ActiveWindowState {
@@ -90,6 +86,7 @@ export default function BTUIWindow({
   containerClassName,
   type,
   children,
+  stickyInputFocus = false,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -116,10 +113,8 @@ export default function BTUIWindow({
   const pendingScaleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    console.log("[BTUIWindow] Location changed", window.location);
     const queryString = window.location.search;
     const urlParams = new URLSearchParams(queryString);
-    console.log("[BTUIWindow] urlParams", urlParams);
     const queryScale = Number(urlParams.get("windowScale"));
     const storedScale = readStoredWindowScale(type);
     /*const wss = Number.isFinite(queryScale)
@@ -127,12 +122,6 @@ export default function BTUIWindow({
       : storedScale || 1;*/
 
     const wss = storedScale || 1;
-    console.log(`persistStuff - initializing window scale`, {
-      queryScale,
-      storedScale,
-      wss,
-    });
-    console.log("[BTUIWindow] windowScale", wss);
     setWindowScale(wss);
     ws = wss;
     persistWindowScale(type, wss);
@@ -140,7 +129,6 @@ export default function BTUIWindow({
 
   useEffect(() => {
     if (authStatus === AuthStatus.InValid) {
-      console.log("[AUTH] Redirect from " + window.location.pathname);
       navigate(
         "/?redirect=" + window.location.pathname + window.location.search,
       );
@@ -180,9 +168,6 @@ export default function BTUIWindow({
             ...pos,
             windowScale: ws,
           };
-          console.log("[BTUIWindow] SAING");
-          console.log("[BTUIWindow] SAING");
-          console.log("[BTUIWindow] SAING");
           try {
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
@@ -234,7 +219,6 @@ export default function BTUIWindow({
   };
 
   const handleIsGameActive = (state: ActiveWindowState) => {
-    console.log("[BTUIWindow] ActiveWindowState: ", JSON.stringify(state));
     setIsGameWindowActive(state.payload.daoc);
     setIsBTUIWindowActive(state.payload.btui);
   };
@@ -291,15 +275,10 @@ export default function BTUIWindow({
   // OS activations.  Subsequent show/hide cycles keep the style as-is.
   const noactivateAppliedRef = useRef(false);
 
-  useEffect(() => {
-    // this hook will get called every time myArr has changed
-    // perform some action every time myArr is updated
-    console.debug("Updated State", config);
-  }, [config]);
+  useEffect(() => {}, [config]);
 
   useEffect(() => {
     async function dstuff() {
-      console.log(`[${new Date().toISOString()}] openWindow_test doStuff`);
       try {
         const container = document.getElementById("mainBTUI");
         if (!container) {
@@ -310,10 +289,6 @@ export default function BTUIWindow({
         const scaleFactor = await (
           await getCurrentWebviewWindow()
         ).scaleFactor();
-
-        console.log(`[BTUIWindow] textScale: ${textScale}`);
-        console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
-        console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
 
         textScale = textScale / scaleFactor;
         //  textScale = windowScale / textScale;
@@ -403,10 +378,8 @@ export default function BTUIWindow({
       if (isInExecutable()) {
         if ((!isGameWindowActive && !isBTUIWindowActive) || isClosed) {
           //getCurrentWebviewWindow().minimize()
-          console.log("[BTUIWindow] ignore cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(true);
         } else {
-          console.log("[BTUIWindow] need cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(false);
         }
       }
@@ -448,7 +421,6 @@ export default function BTUIWindow({
       ...pos,
       windowScale: ws,
     };
-    console.log("[BTUIWindow] SAING");
     await fs.writeTextFile(
       `data/window_${WindowType[type]}`,
       JSON.stringify(windowSettings),
@@ -543,7 +515,7 @@ export default function BTUIWindow({
 
   // Keyboard-focus isolation: keep game focus at all times unless the user
   // is actively typing in a BTUI text field.
-  useBTUIInputFocus();
+  useBTUIInputFocus({ stickyWithinWindow: stickyInputFocus });
 
   const renderContent = () => {
     if (showSettings) {
@@ -716,10 +688,8 @@ export default function BTUIWindow({
               // currentWindow.close();
               //currentWindow.setIgnoreCursorEvents(true);
               const label = currentWindow.label;
-              console.log("[BTUIWindow] label", label);
               invoke("hide_btui_window", { label });
               //setIsClosed(true);
-              console.log("[BTUIWindow] clicked");
             } catch (err) {}
           }}
           className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
@@ -730,8 +700,8 @@ export default function BTUIWindow({
       {/* Custom context menu */}
       {contextMenu &&
         (() => {
-          const menuW = 140;
-          const menuH = 72;
+          const menuW = 154;
+          const menuH = 105;
           const x =
             contextMenu.x + menuW > window.innerWidth
               ? contextMenu.x - menuW
@@ -742,20 +712,26 @@ export default function BTUIWindow({
               : contextMenu.y;
           return (
             <div
+              className="overflow-hidden text-left text-sm text-neutral-100 shadow-xl"
               style={{
                 position: "fixed",
                 top: y,
                 left: x,
                 zIndex: 99999,
-                background: "#1a1a1a",
-                border: "1px solid #444",
-                borderRadius: "4px",
+                background: "rgba(10,10,10,0.96)",
+                border: "1px solid rgba(163,139,85,0.72)",
                 minWidth: `${menuW}px`,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.6)",
+                boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
               }}
             >
+              <div className="flex h-[27px] items-center justify-between border-b border-yellow-900/45 px-3 text-[12px] text-neutral-400">
+                <span>Window</span>
+                <span className="daoc-yellow">
+                  {Math.round(windowScale * 100)}%
+                </span>
+              </div>
               <button
-                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white"
                 onClick={() => {
                   setContextMenu(null);
                   window.location.reload();
@@ -764,11 +740,12 @@ export default function BTUIWindow({
                 Reload
               </button>
               <button
-                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
                   changeScale(1.0);
                 }}
+                disabled={windowScale === 1}
               >
                 Reset Size
               </button>

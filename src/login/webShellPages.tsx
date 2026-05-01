@@ -5,10 +5,17 @@ import CharacterCustomiser from "../btui/charactercustomiser";
 import CraftContainer from "../btui/craft/container";
 import Feedback from "../btui/feedback";
 import InventoryWindow from "../btui/inventory";
+import MerchantWindow from "../btui/merchant";
 import ItemDatabaseWindow from "../btui/itemdatabase";
 import MapPage from "../btui/map";
 import TemplateBuilderContainer from "../btui/templatebuilder/container";
 import Macros, { Macro } from "../btui/macros";
+import LFGContainer from "../btui/lfg/container";
+import GuildFinderContainer from "../btui/guildfinder/container";
+import RealmWarContainer from "../btui/realmwar/container";
+import Chat from "../btui/chat";
+import BTFormWindow from "../btui/form";
+import GuildContainer from "../btui/guild/container";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -66,6 +73,41 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Inventory",
     path: "/btui/inventory",
     Component: InventoryWindow,
+  },
+  {
+    label: "Merchant",
+    path: "/btui/merchant",
+    Component: MerchantWindow,
+  },
+  {
+    label: "LFG",
+    path: "/btui/lfg",
+    Component: LFGContainer,
+  },
+  {
+    label: "Guild Finder",
+    path: "/btui/guildfinder",
+    Component: GuildFinderContainer,
+  },
+  {
+    label: "Guild",
+    path: "/btui/guild",
+    Component: GuildContainer,
+  },
+  {
+    label: "Realm War",
+    path: "/btui/realmwar",
+    Component: RealmWarContainer,
+  },
+  {
+    label: "Chat",
+    path: "/btui/chat",
+    Component: Chat,
+  },
+  {
+    label: "Form",
+    path: "/btui/form",
+    Component: BTFormWindow,
   },
 ];
 

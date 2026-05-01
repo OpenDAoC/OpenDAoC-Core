@@ -353,6 +353,9 @@ interface LoggedInViewProps {
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
+  onUpdatePrivacyMode: (
+    privacyMode: boolean,
+  ) => Promise<{ success: boolean; error?: string }>;
   onRespondToFriendRequest: (
     requestId: string,
     action: "accept" | "decline",
@@ -708,6 +711,8 @@ export function LoggedInView({
     React.useState<string>("");
   const [isSendingFriendRequest, setIsSendingFriendRequest] =
     React.useState(false);
+  const [recommendedRequestBusy, setRecommendedRequestBusy] =
+    React.useState<string>("");
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
 
@@ -740,6 +745,9 @@ export function LoggedInView({
 
   const previewHome = accountHome;
   const sortedFriends = sortFriendsForRail(previewHome.friends);
+  const recommendedFriends = sortFriendsForRail(
+    previewHome.recommendedFriends || [],
+  );
   const selectedFriendActivity = selectedFriend
     ? previewHome.activityFeed
         .filter(
@@ -1006,13 +1014,15 @@ export function LoggedInView({
               >
                 <div className="li-friend-avatar-wrap">
                   <div className="li-friend-avatar">
-                    <img
-                      src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.jpg`}
-                      alt={friend.className}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
+                    {!friend.privacyMode && friend.className && (
+                      <img
+                        src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.jpg`}
+                        alt={friend.className}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    )}
                   </div>
                   <span
                     className={`li-friend-dot ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
@@ -1023,8 +1033,11 @@ export function LoggedInView({
                     {friend.displayName || friend.accountName}
                   </div>
                   <div className="li-friend-sub">
-                    Lvl {friend.level || 0} {friend.className || "Unknown"}{" "}
-                    &middot; {friend.zoneName || "Offline"}
+                    {friend.privacyMode
+                      ? friend.isOnline
+                        ? "Online"
+                        : "Offline"
+                      : `Lvl ${friend.level || 0} ${friend.className || "Unknown"} · ${friend.zoneName || "Offline"}`}
                   </div>
                   {friend.status?.text && (
                     <div className="li-friend-status">
@@ -1034,6 +1047,56 @@ export function LoggedInView({
                 </div>
               </div>
             ))}
+
+            {recommendedFriends.length > 0 && (
+              <div className="li-friends-section">
+                <div className="li-section-label">Recommended</div>
+                {recommendedFriends.map((friend) => {
+                  const recommendationKey = getFriendSelectionKey(friend);
+                  const recommendationLabel =
+                    friend.displayName || friend.accountName;
+
+                  return (
+                    <div
+                      key={recommendationKey}
+                      className="li-recommended-item"
+                    >
+                      <div className="li-recommended-copy">
+                        <div className="li-friend-name">
+                          {recommendationLabel}
+                        </div>
+                        <div className="li-friend-sub">
+                          {friend.cardSubtitle}
+                        </div>
+                      </div>
+                      <button
+                        className="li-recommended-add-btn"
+                        disabled={recommendedRequestBusy === recommendationKey}
+                        onClick={async () => {
+                          setRecommendedRequestBusy(recommendationKey);
+                          const result = await onSendFriendRequest(
+                            friend.accountName,
+                          );
+                          setFriendRequestStatus(
+                            result.message || result.error || "",
+                          );
+                          setRecommendedRequestBusy("");
+                        }}
+                      >
+                        {recommendedRequestBusy === recommendationKey
+                          ? "Sending"
+                          : "Add"}
+                      </button>
+                    </div>
+                  );
+                })}
+                {friendRequestStatus && (
+                  <div className="li-inline-feedback">
+                    {friendRequestStatus}
+                  </div>
+                )}
+              </div>
+            )}
 
             {previewHome.pendingFriendRequests.length > 0 && (
               <div className="li-friends-section">
@@ -1095,9 +1158,7 @@ export function LoggedInView({
                   </div>
                 ))}
                 {requestStatus && (
-                  <div className="mt-1 text-xs text-neutral-300">
-                    {requestStatus}
-                  </div>
+                  <div className="li-inline-feedback">{requestStatus}</div>
                 )}
               </div>
             )}
@@ -1364,6 +1425,9 @@ interface SettingsPanelProps {
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
+  onUpdatePrivacyMode: (
+    privacyMode: boolean,
+  ) => Promise<{ success: boolean; error?: string }>;
   onSetCharacterPage: (
     page: 1 | 2,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -1435,10 +1499,14 @@ export function SettingsPanel({
   onOpenSetGamePath,
   onContinue,
   onUpdateDisplayName,
+  onUpdatePrivacyMode,
   onSetCharacterPage,
 }: SettingsPanelProps) {
   const [charPageStatus, setCharPageStatus] = React.useState<string>("");
   const [charPageIsError, setCharPageIsError] = React.useState(false);
+  const [privacyStatus, setPrivacyStatus] = React.useState<string>("");
+  const [privacyIsError, setPrivacyIsError] = React.useState(false);
+  const [privacySaving, setPrivacySaving] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   return (
     <div className="settings-overlay">
@@ -1527,6 +1595,55 @@ export function SettingsPanel({
                 style={{ marginTop: "0.4rem" }}
               >
                 {charPageStatus}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Privacy Mode */}
+        {accountHome && (
+          <>
+            <div className="settings-section-label">Privacy Mode</div>
+            <button
+              className="settings-toggle-row"
+              disabled={privacySaving}
+              onClick={async () => {
+                setPrivacySaving(true);
+                setPrivacyStatus("");
+                setPrivacyIsError(false);
+                const nextPrivacyMode = !accountHome.privacyMode;
+                const result = await onUpdatePrivacyMode(nextPrivacyMode);
+                setPrivacyIsError(!result.success);
+                setPrivacyStatus(
+                  result.success
+                    ? nextPrivacyMode
+                      ? "Privacy mode enabled."
+                      : "Privacy mode disabled."
+                    : result.error || "Failed to update privacy mode.",
+                );
+                setPrivacySaving(false);
+              }}
+            >
+              <span className="settings-toggle-copy">
+                <span className="settings-toggle-title">
+                  Show only Display Name
+                </span>
+                <span className="settings-toggle-desc">
+                  Friends will only see whether you are online or offline.
+                </span>
+              </span>
+              <span
+                className={`settings-toggle ${accountHome.privacyMode ? "settings-toggle-on" : ""}`}
+              >
+                <span className="settings-toggle-knob" />
+              </span>
+            </button>
+            {privacyStatus && (
+              <div
+                className={`settings-feedback ${privacyIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                style={{ marginTop: "0.4rem" }}
+              >
+                {privacyStatus}
               </div>
             )}
           </>

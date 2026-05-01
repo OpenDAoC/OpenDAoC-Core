@@ -28,6 +28,7 @@ interface MapRendererProps {
   quests: any;
   selectedQuest: any;
   questMapMarkers: MapMarker[];
+  focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
     south: MapZone[];
@@ -59,6 +60,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   quests,
   selectedQuest,
   questMapMarkers,
+  focusedMarkerId,
   connectedZones,
 }) => {
   if (showRealmOverview || showingFrontiers) {
@@ -80,6 +82,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         handleMouseLeave={handleMouseLeave}
         handleWheel={handleWheel}
         setMapTransform={setMapTransform}
+        focusedMarkerId={focusedMarkerId}
       />
     );
   }
@@ -94,6 +97,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       quests={quests}
       selectedQuest={selectedQuest}
       questMapMarkers={questMapMarkers}
+      focusedMarkerId={focusedMarkerId}
       connectedZones={connectedZones}
       onSelectMap={onSelectMap}
       showRealmOverview={showRealmOverview}

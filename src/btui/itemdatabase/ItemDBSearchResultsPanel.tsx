@@ -74,18 +74,33 @@ export default function ItemDBSearchResultsPanel({
         </div>
         <div className="overflow-y-auto flex-grow">
           {isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              Searching...
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                Searching...
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Checking the item records.
+              </div>
             </div>
           )}
           {results === null && !isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              No Results
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                Choose filters and search
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Select an item type or enter a name to begin.
+              </div>
             </div>
           )}
           {results?.length === 0 && !isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              No Results
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                No matching items
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Try widening the level, quality, zone, or stat filters.
+              </div>
             </div>
           )}
           {!isSearching &&

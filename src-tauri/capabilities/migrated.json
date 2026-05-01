@@ -14,7 +14,10 @@
     "template",
     "customise",
     "inventory",
-    "characterpage"
+    "characterpage",
+    "lfg",
+    "chat",
+    "questlog"
   ],
   "permissions": [
     {

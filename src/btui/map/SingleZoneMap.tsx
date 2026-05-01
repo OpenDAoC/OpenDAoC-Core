@@ -3,7 +3,10 @@ import areDataMid from "../../data/areadata_mid.json";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
-import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
+import UIMapMarker, {
+  MapMarkerType,
+  serviceMarkerTypes,
+} from "../components/MapMarker";
 import AreaRegions from "../components/AreaRegions";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
@@ -26,6 +29,7 @@ interface SingleZoneMapProps {
   quests: any;
   selectedQuest: any;
   questMapMarkers: MapMarker[];
+  focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
     south: MapZone[];
@@ -47,6 +51,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   quests,
   selectedQuest,
   questMapMarkers,
+  focusedMarkerId,
   connectedZones,
   onSelectMap,
   showRealmOverview,
@@ -86,6 +91,15 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   const getMarkerWidth = (marker: MapMarker) => {
     if (marker.type === MapMarkerType.MainPlayer) {
       return 100;
+    }
+    if (
+      marker.type === MapMarkerType.QuestAccept ||
+      marker.type === MapMarkerType.QuestFinish
+    ) {
+      return 34;
+    }
+    if (serviceMarkerTypes.has(marker.type)) {
+      return 34;
     }
     return 50;
   };
@@ -127,10 +141,12 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
 
       {mapMarkersToDraw.map((marker) => (
         <UIMapMarker
+          key={marker.id}
           currentMap={currentMap}
           marker={marker}
           setSelectedMarker={() => onSelectMarker(marker)}
           width={getMarkerWidth(marker)}
+          isFocused={marker.id === focusedMarkerId}
         />
       ))}
       <MapHeatmap

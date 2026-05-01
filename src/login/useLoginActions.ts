@@ -29,6 +29,7 @@ export interface LauncherFriendSummary {
   displayName: string;
   isFavorite: boolean;
   isOnline: boolean;
+  privacyMode: boolean;
   characterName: string;
   zoneName: string;
   className: string;
@@ -56,6 +57,7 @@ export interface LauncherFriendActivity {
   friendDisplayName: string;
   eventType: string;
   message: string;
+  privacyMode: boolean;
   characterName: string;
   zoneName: string;
   className: string;
@@ -66,8 +68,10 @@ export interface LauncherAccountHome {
   accountName: string;
   displayName: string;
   requiresDisplayName: boolean;
+  privacyMode: boolean;
   status: LauncherFriendStatus;
   friends: LauncherFriendSummary[];
+  recommendedFriends: LauncherFriendSummary[];
   pendingFriendRequests: LauncherFriendRequest[];
   activityFeed: LauncherFriendActivity[];
   characterPage?: number;
@@ -580,6 +584,27 @@ export function useLoginActions({
     }
   };
 
+  const updatePrivacyMode = async (privacyMode: boolean) => {
+    try {
+      const response = await httpPost(`account/privacy`, {
+        privacyMode,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to update privacy mode.",
+      };
+    } catch (e) {
+      console.error("Failed to update privacy mode", e);
+      return { success: false, error: "Failed to update privacy mode." };
+    }
+  };
+
   const setFriendFavorite = async (friendId: string, isFavorite: boolean) => {
     try {
       const response = await httpPost(`account/friends/favourite`, {
@@ -664,6 +689,7 @@ export function useLoginActions({
     refreshAccountHome,
     updateDisplayName,
     updateStatus,
+    updatePrivacyMode,
     setFriendFavorite,
     sendFriendRequest,
     respondToFriendRequest,

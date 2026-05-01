@@ -22,6 +22,10 @@ import { isTauri } from "../../http/http";
 
 const BLUR_DEBOUNCE_MS = 0;
 
+interface BTUIInputFocusOptions {
+  stickyWithinWindow?: boolean;
+}
+
 /** Returns true for elements that require keyboard text input. */
 function isTextInput(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -58,7 +62,7 @@ function isTextInput(target: EventTarget | null): boolean {
  *
  * No-op outside of Tauri (browser dev mode).
  */
-export function useBTUIInputFocus(): void {
+export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
   // True when Rust has been told "input is active" (WS_EX_NOACTIVATE removed).
   const inputActiveRef = useRef(false);
   // Pending timeout id for the blur debounce.
@@ -93,6 +97,10 @@ export function useBTUIInputFocus(): void {
     const onFocusOut = (e: FocusEvent) => {
       if (!isTextInput(e.target)) return;
 
+      if (options.stickyWithinWindow) {
+        return;
+      }
+
       // Debounce: if focus moves to another text input within BLUR_DEBOUNCE_MS
       // the incoming focusin will cancel this timer and we skip the round-trip.
       clearBlurTimer();
@@ -113,6 +121,7 @@ export function useBTUIInputFocus(): void {
     const onMouseDown = (e: MouseEvent) => {
       if (isTextInput(e.target)) return;
       if (!inputActiveRef.current) return;
+      if (options.stickyWithinWindow) return;
 
       clearBlurTimer();
       inputActiveRef.current = false;
@@ -140,5 +149,5 @@ export function useBTUIInputFocus(): void {
         invoke("set_btui_input_focus", { focused: false }).catch(() => {});
       }
     };
-  }, []);
+  }, [options.stickyWithinWindow]);
 }

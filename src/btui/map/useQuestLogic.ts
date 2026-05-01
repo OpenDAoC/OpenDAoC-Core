@@ -186,6 +186,9 @@ export const useQuestLogic = ({
             setQuestMapMarkers(data.markers);
 
             const marker = data.markers[0];
+            if (!marker) {
+              return;
+            }
             const zone = realmXZones.find((a) => a.ZoneID === marker.zoneId);
             setOverrideMapZone(zone);
             console.log("Set marker!", { marker, zone, realmXZones });

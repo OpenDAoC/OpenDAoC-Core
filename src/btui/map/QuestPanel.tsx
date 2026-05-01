@@ -4,6 +4,7 @@ import BoringCheckbox from "../components/BoringCheckbox";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
+import type { ActivePosting } from "../lfg";
 
 interface QuestPanelProps {
   questCategories: QuestCategory[];
@@ -15,12 +16,28 @@ interface QuestPanelProps {
   isFetched: boolean;
   refetchQuests: () => void;
   playerInfo: any;
+  activeGroupsNeedingPlayers: ActivePosting[];
   zoneExploreProgress: {
     percent: string;
     current: number;
     max: number;
   };
 }
+
+const getOpenSlotCount = (posting: ActivePosting) =>
+  Math.max(
+    0,
+    (posting.neededRoles || []).reduce(
+      (count, role) =>
+        count +
+        Math.max(
+          0,
+          (role.dbRole?.countNeeded || 0) -
+            role.joinRequests.filter((request) => request.isAccepted).length,
+        ),
+      0,
+    ),
+  );
 
 const QuestPanel: React.FC<QuestPanelProps> = ({
   questCategories,
@@ -32,6 +49,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   isFetched,
   refetchQuests,
   playerInfo,
+  activeGroupsNeedingPlayers,
   zoneExploreProgress,
 }) => {
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
@@ -83,6 +101,51 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       <div className="text-left max-h-[582px] overflow-y-auto">
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
+        )}
+
+        {activeGroupsNeedingPlayers.length > 0 && (
+          <div className="mb-4">
+            <div className="flex w-full items-center justify-between bg-black ysabeauBold border border-neutral-800 px-2 py-1 mb-1 text-base">
+              <div className="flex justify-start items-center gap-2">
+                <div>Groups Needing Players</div>
+              </div>
+              <div className="text-xs text-gray-300">
+                {activeGroupsNeedingPlayers.length}
+              </div>
+            </div>
+            <div className="pl-4">
+              {activeGroupsNeedingPlayers.map((posting) => {
+                const openSlotCount = getOpenSlotCount(posting);
+
+                return (
+                  <div
+                    key={posting.postingId}
+                    className="bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 truncate">
+                        {posting.creatorName}'s Group
+                      </div>
+                      <div className="shrink-0 text-xs text-green-300">
+                        Lvl {posting.minLevel}-{posting.maxLevel}
+                      </div>
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-amber-100/70">
+                      <span className="min-w-0 truncate">
+                        {posting.activityType} - {posting.groupSize}
+                      </span>
+                      <span className="shrink-0">{openSlotCount} open</span>
+                    </div>
+                    {posting.objective && (
+                      <div className="mt-1 line-clamp-2 text-xs text-neutral-400">
+                        {posting.objective}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         <button className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center relative">

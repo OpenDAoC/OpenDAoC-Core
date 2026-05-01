@@ -49,6 +49,13 @@ export class FindRelatedBugResult {
   description!: string;
 }
 
+export class BugReportValidationResponse {
+  hasEnoughInfo!: boolean;
+  feedback?: string;
+  missingInfo?: string[];
+  suggestions?: string[];
+}
+
 /**
  * Get details for a specific bug by ID
  */
@@ -86,6 +93,32 @@ export const findRelatedBugs = async (
     limit: bug.limit,
   });
   return data;
+};
+
+/**
+ * Ask the server-side LLM reviewer whether a bug report is actionable enough.
+ */
+export const validateBugReport = async (
+  bug: NewBugTicket,
+): Promise<BugReportValidationResponse> => {
+  const data = await httpPost(`bugs/validate-report`, {
+    title: bug.title,
+    description: bug.description,
+    category: bug.category,
+    screenshotCount: bug.screenshots?.length ?? 0,
+  });
+
+  return {
+    hasEnoughInfo:
+      data?.hasEnoughInfo ??
+      data?.hasEnoughInformation ??
+      data?.isActionable ??
+      data?.approved ??
+      false,
+    feedback: data?.feedback ?? data?.message ?? data?.reason,
+    missingInfo: data?.missingInfo ?? data?.missingInformation ?? [],
+    suggestions: data?.suggestions ?? data?.improvements ?? [],
+  };
 };
 
 /**

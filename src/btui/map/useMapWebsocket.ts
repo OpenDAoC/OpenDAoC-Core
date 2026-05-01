@@ -3,13 +3,53 @@ import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { MapMarker } from "../../models/Quest";
+import { MapMarkerType } from "../components/MapMarker";
+
+const MAP_OBJECT_STORAGE_KEY = "allmapobjects";
+
+const readCachedMapObjects = (): MapMarker[] => {
+  try {
+    const raw = localStorage.getItem(MAP_OBJECT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    const markers = Array.isArray(parsed) ? parsed : [];
+    if (markers.length > 0) {
+      console.log("[BTMap] cached map objects", {
+        total: markers.length,
+        classTrainers: markers.filter(
+          (marker) => marker.type === MapMarkerType.ClassTrainer,
+        ),
+      });
+    }
+    return markers;
+  } catch {
+    return [];
+  }
+};
+
+const writeCachedMapObjects = (markers: MapMarker[]) => {
+  try {
+    const worldMarkers = markers.filter(
+      (marker) => marker.type !== MapMarkerType.MainPlayer,
+    );
+    if (worldMarkers.length > 0) {
+      localStorage.setItem(
+        MAP_OBJECT_STORAGE_KEY,
+        JSON.stringify(worldMarkers),
+      );
+    }
+  } catch {
+    // Map markers are a convenience cache; storage failures should never break the map.
+  }
+};
 
 export const useMapWebsocket = (
   setEntityInfluences: (data: any) => void,
   refetchQuests: () => Promise<any>,
   setPlayerInfo: (data: any) => void,
 ) => {
-  const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
+  const [stateMarkers, setStateMarkers] =
+    useState<MapMarker[]>(readCachedMapObjects);
 
   // Cache of zone bounds fetched from Rust backend, keyed by zone ID.
   // null means we already fetched and there are no bounds for that zone.
@@ -29,7 +69,15 @@ export const useMapWebsocket = (
       } else if (message.Type === MessageType.UpdateQuestProgress) {
         refetchQuests();
       } else if (message.Type === MessageType.UpdateMapObjects) {
-        const markers = message.Data;
+        const markers = Array.isArray(message.Data)
+          ? (message.Data as MapMarker[])
+          : [];
+        console.log("[BTMap] UpdateMapObjects", {
+          total: markers.length,
+          classTrainers: markers.filter(
+            (marker) => marker.type === MapMarkerType.ClassTrainer,
+          ),
+        });
         setStateMarkers((prevMarkers) => {
           const next = [...prevMarkers];
           for (const marker of markers) {
@@ -41,9 +89,10 @@ export const useMapWebsocket = (
               const zoneChanged = prev.zoneId !== marker.zoneId;
               // On zone change, apply cached bounds immediately in the same
               // state update so the marker renders at correct position on frame 1.
-              const fromCache = zoneChanged
-                ? zoneBoundsCache.current.get(marker.zoneId)
-                : undefined;
+              const fromCache =
+                zoneChanged && marker.zoneId != null
+                  ? zoneBoundsCache.current.get(marker.zoneId)
+                  : undefined;
               next[idx] = {
                 ...prev,
                 x: marker.x,
@@ -53,6 +102,8 @@ export const useMapWebsocket = (
                 zoneHeight: marker.zoneHeight,
                 type: marker.type,
                 name: marker.name,
+                objectId: marker.objectId ?? prev.objectId,
+                metadata: marker.metadata ?? prev.metadata,
                 mapAreaX: zoneChanged
                   ? fromCache?.offsetX
                   : (marker.mapAreaX ?? prev.mapAreaX),
@@ -68,48 +119,34 @@ export const useMapWebsocket = (
               };
             }
           }
+          writeCachedMapObjects(next);
           return next;
         });
       } else if (message.Type === MessageType.PlayerInfo) {
         setPlayerInfo(message.Data);
       } else if (message.Type === MessageType.AllMapObjects) {
-        const markers = message.Data;
+        const markers = Array.isArray(message.Data)
+          ? (message.Data as MapMarker[])
+          : [];
+        console.log("[BTMap] AllMapObjects", {
+          total: markers.length,
+          byType: markers.reduce<Record<string, number>>((counts, marker) => {
+            counts[marker.type] = (counts[marker.type] || 0) + 1;
+            return counts;
+          }, {}),
+          classTrainers: markers.filter(
+            (marker) => marker.type === MapMarkerType.ClassTrainer,
+          ),
+        });
+        if (markers.length === 0) {
+          return;
+        }
         setStateMarkers((prevMarkers) => {
-          const next = [...prevMarkers];
-          for (const marker of markers) {
-            const idx = next.findIndex((m) => m.id === marker.id);
-            if (idx === -1) {
-              next.push(marker);
-            } else {
-              const prev = next[idx];
-              const zoneChanged = prev.zoneId !== marker.zoneId;
-              const fromCache = zoneChanged
-                ? zoneBoundsCache.current.get(marker.zoneId)
-                : undefined;
-              next[idx] = {
-                ...prev,
-                x: marker.x,
-                y: marker.y,
-                zoneId: marker.zoneId,
-                zoneWidth: marker.zoneWidth,
-                zoneHeight: marker.zoneHeight,
-                type: marker.type,
-                name: marker.name,
-                mapAreaX: zoneChanged
-                  ? fromCache?.offsetX
-                  : (marker.mapAreaX ?? prev.mapAreaX),
-                mapAreaY: zoneChanged
-                  ? fromCache?.offsetY
-                  : (marker.mapAreaY ?? prev.mapAreaY),
-                mapAreaWidth: zoneChanged
-                  ? fromCache?.width
-                  : (marker.mapAreaWidth ?? prev.mapAreaWidth),
-                mapAreaHeight: zoneChanged
-                  ? fromCache?.height
-                  : (marker.mapAreaHeight ?? prev.mapAreaHeight),
-              };
-            }
-          }
+          const playerMarkers = prevMarkers.filter(
+            (marker) => marker.type === MapMarkerType.MainPlayer,
+          );
+          const next = [...playerMarkers, ...markers];
+          writeCachedMapObjects(next);
           return next;
         });
       } else if (message.Type === MessageType.EntityInfluences) {

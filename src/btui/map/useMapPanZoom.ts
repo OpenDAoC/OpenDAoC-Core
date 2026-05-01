@@ -3,6 +3,9 @@ import regionData from "../../data/region_data.json";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker } from "../../models/Quest";
 
+const MIN_MAP_SCALE = 0.1;
+const MAX_MAP_SCALE = 5;
+
 interface UseMapPanZoomProps {
   showRealmOverview: boolean;
   showingFrontiers: boolean;
@@ -18,7 +21,10 @@ export const useMapPanZoom = ({
   stateMarkers,
   allZones,
 }: UseMapPanZoomProps) => {
-  const defaultTransform = { x: -413, y: 262, scale: 0.176 };
+  const defaultTransform =
+    showRealmOverview || showingFrontiers
+      ? { x: -413, y: 262, scale: 0.176 }
+      : { x: 0, y: 0, scale: 1 };
   const [mapTransform, setMapTransform] = useState(defaultTransform);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -57,6 +63,10 @@ export const useMapPanZoom = ({
   };
 
   const handleWheel = (e: React.WheelEvent) => {
+    if (!e.shiftKey || (!showRealmOverview && !showingFrontiers)) {
+      return;
+    }
+
     e.preventDefault();
 
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -68,8 +78,8 @@ export const useMapPanZoom = ({
     const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
 
     const newScale = Math.max(
-      0.1,
-      Math.min(1, mapTransform.scale * zoomFactor),
+      MIN_MAP_SCALE,
+      Math.min(MAX_MAP_SCALE, mapTransform.scale * zoomFactor),
     );
 
     const scaleChange = newScale / mapTransform.scale;

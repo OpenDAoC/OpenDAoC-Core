@@ -15,6 +15,7 @@ import { MessageType } from "../websockets/MessageType";
 export class SignalRService {
   private connection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
+  private openWindows = new Set<string>();
   private token: string | undefined;
 
   async connect(token?: string): Promise<void> {
@@ -51,6 +52,7 @@ export class SignalRService {
       });
 
     await this.connectPromise;
+    await this.resendOpenWindowStates();
   }
 
   async disconnect(): Promise<void> {
@@ -72,6 +74,53 @@ export class SignalRService {
     await this.connection?.send(
       "SubmitDialogResponse",
       JSON.stringify(response),
+    );
+  }
+
+  async sendChatMessage(message: {
+    channel: string;
+    message: string;
+  }): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendChatMessage", {
+      Channel: message.channel,
+      Message: message.message,
+    });
+  }
+
+  async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
+    if (isOpen) {
+      this.openWindows.add(windowName);
+    } else {
+      this.openWindows.delete(windowName);
+    }
+
+    if (!isOpen && this.connection?.state !== HubConnectionState.Connected) {
+      return;
+    }
+
+    await this.connect();
+    await this.connection?.send("SetWindowOpen", {
+      WindowName: windowName,
+      IsOpen: isOpen,
+    });
+  }
+
+  private async resendOpenWindowStates(): Promise<void> {
+    if (
+      this.openWindows.size === 0 ||
+      this.connection?.state !== HubConnectionState.Connected
+    ) {
+      return;
+    }
+
+    await Promise.all(
+      [...this.openWindows].map((windowName) =>
+        this.connection?.send("SetWindowOpen", {
+          WindowName: windowName,
+          IsOpen: true,
+        }),
+      ),
     );
   }
 
@@ -104,6 +153,7 @@ export class SignalRService {
 
     connection.onreconnected((connectionId) => {
       console.info("[SignalR] reconnected", connectionId);
+      void this.resendOpenWindowStates();
     });
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
@@ -242,6 +292,36 @@ export class SignalRService {
               max: step.Max,
               isActive: step.IsActive,
             })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "ChatMessageReceived",
+      (message: {
+        Channel?: string;
+        From?: string | null;
+        Message?: string;
+        Raw?: string;
+        Recipient?: string | null;
+        ChatType?: string;
+        ChatLocation?: string;
+        CanPin?: boolean;
+        Timestamp?: string;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.ChatMessage,
+          Data: {
+            channel: message.Channel ?? "System",
+            from: message.From ?? undefined,
+            message: message.Message ?? message.Raw ?? "",
+            raw: message.Raw ?? message.Message ?? "",
+            recipient: message.Recipient ?? undefined,
+            chatType: message.ChatType,
+            chatLocation: message.ChatLocation,
+            canPin: message.CanPin,
+            timestamp: message.Timestamp,
           },
         });
       },

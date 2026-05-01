@@ -14,7 +14,10 @@
     "settings",
     "inventory",
     "characterpage",
-    "macros"
+    "macros",
+    "lfg",
+    "chat",
+    "questlog"
   ],
   "permissions": [
     "http:default",

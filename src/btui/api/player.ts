@@ -72,6 +72,22 @@ export class PlayerInfo {
   specialisations?: PlayerSpecialisation[];
   activeSpecSwapId?: number;
 }
+
+export interface PublicPlayerInfo {
+  name: string;
+  level?: number;
+  zoneName?: string;
+  anonymous?: boolean;
+  isAnonymous?: boolean;
+  error?: string;
+}
+
+export const getPublicPlayerInfo = async (
+  name: string,
+): Promise<PublicPlayerInfo> => {
+  return await httpPost(`player-info/lookup`, { name });
+};
+
 export class ZoneEchoMob {
   mobName!: string;
   coords: {
@@ -103,8 +119,10 @@ export const changeCraftSkill = async (skill: eCraftingSkill) => {
     craftSkill: skill,
   });
 };
-export const requestDynamicMapUpdate = async () => {
-  return await httpPost(`map/request-dynamic`, {});
+export const requestDynamicMapUpdate = async (includeMapObjects = false) => {
+  return await httpPost(`map/request-dynamic`, {
+    includeMapObjects,
+  });
 };
 export const getQuests = async () => {
   let data = await httpGet(`quests/get`);

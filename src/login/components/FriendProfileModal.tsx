@@ -86,19 +86,24 @@ export default function FriendProfileModal({
           <div
             className="li-friend-modal-hero-bg"
             style={{
-              backgroundImage: `url(/classes/${classImageName(friend.className)}_Charplanner.jpg)`,
+              backgroundImage:
+                friend.privacyMode || !friend.className
+                  ? "none"
+                  : `url(/classes/${classImageName(friend.className)}_Charplanner.jpg)`,
             }}
           />
           <div className="li-friend-modal-hero-shade" />
           <div className="li-friend-modal-hero-content">
             <div className="li-friend-modal-avatar">
-              <img
-                src={`/classes/${classImageName(friend.className)}_Charplanner.jpg`}
-                alt={friend.className}
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
+              {!friend.privacyMode && friend.className && (
+                <img
+                  src={`/classes/${classImageName(friend.className)}_Charplanner.jpg`}
+                  alt={friend.className}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
               <span
                 className={`li-friend-modal-presence ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
               />
@@ -108,8 +113,11 @@ export default function FriendProfileModal({
                 {friend.displayName || friend.accountName}
               </div>
               <div className="li-friend-modal-sub">
-                Level {friend.level || 0} {friend.className || "Unknown"}
-                {friend.zoneName ? ` · ${friend.zoneName}` : " · Offline"}
+                {friend.privacyMode
+                  ? friend.isOnline
+                    ? "Online"
+                    : "Offline"
+                  : `Level ${friend.level || 0} ${friend.className || "Unknown"}${friend.zoneName ? ` · ${friend.zoneName}` : " · Offline"}`}
               </div>
             </div>
           </div>
@@ -212,7 +220,7 @@ export default function FriendProfileModal({
                       }
                     }}
                   >
-                    {isRemoving ? "Removing…" : "Confirm Remove"}
+                    {isRemoving ? "Removing..." : "Confirm Remove"}
                   </button>
                 </>
               ) : (

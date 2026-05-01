@@ -1,7 +1,6 @@
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { WindowType } from "../../util";
-import DAoCButton from "../components/DAoCButton";
 
 import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
@@ -26,8 +25,8 @@ function LFGContainer() {
   }, [tab]);
 
   const SIZE = {
-    Width: 461,
-    Height: 790,
+    Width: 850,
+    Height: 580,
   };
 
   const { playerInfo, setPlayerInfo, authStatus } = usePlayerInfo();
@@ -61,26 +60,16 @@ function LFGContainer() {
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
     >
-      <div className="ysabeau w-full">
+      <div className="ysabeau w-full h-full">
         <div
-          className={`text-sm relative pl-[11px] pr-[34px] bg_61p w-[461px] h-[756px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}
+          className={`text-sm relative bg_craft_enhance w-[850px] h-[580px] select-none overflow-hidden text-white flex flex-col`}
         >
-          <div className={`w-full ${selectedTab === "LFG" ? "" : "hidden"}`}>
+          <div
+            className={`w-full h-full min-h-0 ${selectedTab === "LFG" ? "" : "hidden"}`}
+          >
             <LFGWindow playerInfo={playerInfo} authStatus={authStatus} />
           </div>
           {/* <Craft playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />*/}
-        </div>
-
-        <div className="px-4 flex justify-start items-center">
-          <DAoCButton
-            disabled={selectedTab === "LFG"}
-            onClick={() => setSelectedTab("LFG")}
-            className="w-32 rounded-b-lg ysabeauBold"
-          >
-            LFG
-          </DAoCButton>
-
-          {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
         </div>
       </div>
     </BTUIWindow>

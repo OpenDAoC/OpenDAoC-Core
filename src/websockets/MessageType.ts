@@ -15,5 +15,6 @@ export enum MessageType {
   CurrentCraftQueue = 16,
   SpecSwap = 17,
   AccountHomeUpdate = 18,
+  ChatMessage = 19,
   Ping = 99,
 }

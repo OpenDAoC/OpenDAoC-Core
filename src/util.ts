@@ -85,6 +85,13 @@ export enum WindowType {
   CharacterCustomiser,
   CharacterPage,
   Inventory,
+  GuildFinder,
+  Merchant,
+  RealmWar,
+  Chat,
+  QuestLog,
+  BTForm,
+  Guild,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
