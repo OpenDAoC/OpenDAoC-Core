@@ -1477,7 +1477,17 @@ namespace DOL.GS
 			//TODO: Determine if/when this is actually called.
             try
             {
-				// Preserve the original slot so equipped items stay equipped after enhancement.
+				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out GameInventoryItem liveItem, out string liveItemError))
+				{
+					return new EnhancementResult
+					{
+						Success = false,
+						Error = liveItemError
+					};
+				}
+
+				weapon = liveItem;
+				// Preserve the current slot so items moved during the enhancement timer stay in their new valid location.
 				eInventorySlot originalSlot = (eInventorySlot)weapon.SlotPosition;
 
                 // Create enhanced version
@@ -1500,7 +1510,20 @@ namespace DOL.GS
                     return enhanceResult;
                 }
 
-                // Remove materials from inventory only after the enhancement step succeeds.
+				// Replace the live item only after the enhanced version is fully prepared.
+				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out liveItem, out liveItemError))
+				{
+					return new EnhancementResult
+					{
+						Success = false,
+						Error = liveItemError
+					};
+				}
+
+				weapon = liveItem;
+				originalSlot = (eInventorySlot)weapon.SlotPosition;
+
+                // Remove materials from inventory only after the enhancement step and original item removal succeed.
                 int removedSoFar = 0;
                 var materialsInInventory = enhancerPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                     .Where(item => item.Id_nb == materialId)
@@ -1513,9 +1536,6 @@ namespace DOL.GS
                     removedSoFar += countToRemove;
                     if (removedSoFar >= materialsNeeded) break;
                 }
-
-				// Replace the original item only after the enhanced version is fully prepared.
-				playerWithItemBeingEnhanced.Inventory.RemoveItem(weapon);
 
                 // Add enhancement description
                 if (unique.Description == null)
@@ -1568,6 +1588,79 @@ namespace DOL.GS
                 return new EnhancementResult { Success = false, Error = "Enhancement failed" };
             }
         }
+
+		private static bool TryGetLiveEnhancementItem(GamePlayer player, GameInventoryItem requestedItem, out GameInventoryItem liveItem, out string error)
+		{
+			liveItem = null;
+			error = null;
+
+			if (player?.Inventory == null || requestedItem == null || string.IsNullOrEmpty(requestedItem.ObjectId))
+			{
+				error = "Enhancement item could not be found";
+				return false;
+			}
+
+			DbInventoryItem currentItem;
+			lock (player.Inventory.Lock)
+			{
+				currentItem = player.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == requestedItem.ObjectId);
+				if (currentItem == null)
+				{
+					error = "The item being enhanced is no longer in your inventory";
+					return false;
+				}
+
+				if (currentItem.OwnerID != player.InternalID)
+				{
+					error = "The item being enhanced is no longer owned by the expected character";
+					return false;
+				}
+
+				eInventorySlot currentSlot = (eInventorySlot)currentItem.SlotPosition;
+				if (!GameInventoryObjectExtensions.IsCharacterInventorySlot(currentSlot))
+				{
+					error = "The item being enhanced must remain in your character inventory";
+					return false;
+				}
+
+				DbInventoryItem slotItem = player.Inventory.GetItem(currentSlot);
+				if (slotItem == null || slotItem.ObjectId != currentItem.ObjectId)
+				{
+					error = "The item being enhanced moved while the enhancement was completing";
+					return false;
+				}
+			}
+
+			liveItem = currentItem as GameInventoryItem ?? new GameInventoryItem(currentItem);
+			return true;
+		}
+
+		private static bool TryRemoveLiveEnhancementItem(GamePlayer player, GameInventoryItem requestedItem, out GameInventoryItem liveItem, out string error)
+		{
+			liveItem = null;
+			error = null;
+
+			if (player?.Inventory == null)
+			{
+				error = "Enhancement item could not be found";
+				return false;
+			}
+
+			lock (player.Inventory.Lock)
+			{
+				if (!TryGetLiveEnhancementItem(player, requestedItem, out liveItem, out error))
+					return false;
+
+				if (!player.Inventory.RemoveItem(liveItem))
+				{
+					error = "Enhancement could not replace the original item";
+					log.Error($"{error}: player={player.Name}, item={liveItem.Name}, objectId={liveItem.ObjectId}, slot={liveItem.SlotPosition}");
+					return false;
+				}
+			}
+
+			return true;
+		}
 
 		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem)
         {
