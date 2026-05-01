@@ -522,7 +522,17 @@ namespace DOL.GS
 		public virtual string InternalID
 		{
 			get { return m_InternalID; }
-			set { m_InternalID = value; }
+			set
+			{
+				string oldInternalId = m_InternalID;
+				m_InternalID = value;
+
+				if (ObjectState == eObjectState.Active && oldInternalId != value)
+				{
+					if (this is GameNPC npc)
+						NpcMgr.UpdateNPCInternalID(npc, oldInternalId, value);
+				}
+			}
 		}
 
 		/// <summary>
