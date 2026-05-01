@@ -289,6 +289,9 @@ namespace DOL.GS
 
 			foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
             {
+				if (HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(player, spell))
+					continue;
+
 				spell.Duration = ushort.MaxValue * 1000;
                 ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 		
@@ -305,6 +308,8 @@ namespace DOL.GS
 			if (spellLine == null)
 				return;
 
+			Dictionary<int, (DbInventoryItem Item, Spell Spell)> bestSpellsBySlot = new();
+
 			foreach (DbInventoryItem item in player.Inventory.EquippedItems)
 			{
 				if (!TryGetSpellcraftEnhancementTier(item, out _))
@@ -312,22 +317,34 @@ namespace DOL.GS
 
 				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
 				{
-					ECSGameSpellEffect existingEffect = player.effectListComponent
-						.GetSpellEffects()
-						.FirstOrDefault(effect => effect.SpellHandler?.Spell?.ID == spell.ID);
-
-					if (existingEffect != null)
-					{
-						if (existingEffect.IsDisabled && !HasActiveConflictingEffect(player, existingEffect))
-							existingEffect.Enable();
-
+					int slot = GetSpellcraftEnhancementSpellSlot(spell);
+					if (slot == UnselectedSpellcraftEnhancementSpellSlot)
 						continue;
-					}
 
-					spell.Duration = ushort.MaxValue * 1000;
-					ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
-					spellHandler?.StartSpell(player, item);
+					if (!bestSpellsBySlot.TryGetValue(slot, out var existing) || IsSpellcraftEnhancementSpellBetter(spell, existing.Spell))
+						bestSpellsBySlot[slot] = (item, spell);
 				}
+			}
+
+			foreach (var bestSpell in bestSpellsBySlot.Values)
+			{
+				Spell spell = bestSpell.Spell;
+
+				ECSGameSpellEffect existingEffect = player.effectListComponent
+					.GetSpellEffects()
+					.FirstOrDefault(effect => IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell));
+
+				if (existingEffect != null && !IsSpellcraftEnhancementSpellBetter(spell, existingEffect.SpellHandler?.Spell))
+				{
+					if (existingEffect.IsDisabled && !HasActiveConflictingEffect(player, existingEffect))
+						existingEffect.Enable();
+
+					continue;
+				}
+
+				spell.Duration = ushort.MaxValue * 1000;
+				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
+				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
 		}
 
@@ -346,6 +363,56 @@ namespace DOL.GS
 			return false;
 		}
 
+		private static bool HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(GamePlayer player, Spell spell)
+		{
+			if (player?.effectListComponent == null || spell == null)
+				return false;
+
+			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects())
+			{
+				if (!effect.IsActive)
+					continue;
+
+				if (IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell) &&
+					!IsSpellcraftEnhancementSpellBetter(spell, effect.SpellHandler?.Spell))
+					return true;
+			}
+
+			return false;
+		}
+
+		private static bool IsSpellcraftEnhancementSpellBetter(Spell candidate, Spell existing)
+		{
+			if (candidate == null)
+				return false;
+
+			if (existing == null)
+				return true;
+
+			if (candidate.Value > 0 || existing.Value > 0)
+				return candidate.Value > existing.Value;
+
+			return candidate.Damage > existing.Damage;
+		}
+
+		private static bool IsSameSpellcraftEnhancementSlot(Spell existingSpell, Spell newSpell)
+		{
+			int existingSlot = GetSpellcraftEnhancementSpellSlot(existingSpell);
+			if (existingSlot == UnselectedSpellcraftEnhancementSpellSlot)
+				return false;
+
+			return existingSlot == GetSpellcraftEnhancementSpellSlot(newSpell);
+		}
+
+		private static int GetSpellcraftEnhancementSpellSlot(Spell spell)
+		{
+			if (spell == null || spell.ID < SpellcraftEnhancementBaseSpellId)
+				return UnselectedSpellcraftEnhancementSpellSlot;
+
+			int slot = (spell.ID - SpellcraftEnhancementBaseSpellId) % 10;
+			return slot >= 0 ? slot : UnselectedSpellcraftEnhancementSpellSlot;
+		}
+
 		public static void ApplySpellcraftEnhancementBuffs(GamePlayer player, int tier, string sourceName, string sourceKey)
 		{
 			if (player == null || tier < 1)
@@ -360,6 +427,9 @@ namespace DOL.GS
 				return;
 
 			Spell spell = new(CreateSpellcraftEnhancementSpell(sourceKey, sourceName, tier, spec), player.Level);
+			if (HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(player, spell))
+				return;
+
 			spell.Duration = 30000;
 			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 			spellHandler?.StartSpell(player);
