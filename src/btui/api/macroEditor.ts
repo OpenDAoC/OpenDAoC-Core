@@ -1,6 +1,6 @@
 import { httpGet } from "../../http/http";
 
-export interface MacroEditorMacro {
+export interface SequenceEditorSequence {
   objectId?: string;
   name: string;
   icon: number;
@@ -8,7 +8,7 @@ export interface MacroEditorMacro {
   dirty?: boolean;
 }
 
-export interface MacroEditorSkill {
+export interface SequenceEditorSkill {
   id: number;
   name: string;
   icon: number;
@@ -18,32 +18,32 @@ export interface MacroEditorSkill {
   category?: string;
 }
 
-export interface MacroEditorCharge {
+export interface SequenceEditorCharge {
   itemId: string;
   chargeIndex: 1 | 2;
   spellName: string;
   icon: number;
 }
 
-export interface MacroEditorItem {
+export interface SequenceEditorItem {
   id: string;
   name: string;
   icon: number;
 }
 
-export interface MacroEditorDataResponse {
+export interface SequenceEditorDataResponse {
   success: boolean;
   activeSpecId: number;
-  macros: MacroEditorMacro[];
-  abilities: MacroEditorSkill[];
-  spells: MacroEditorSkill[];
-  styles: MacroEditorSkill[];
-  charges: MacroEditorCharge[];
-  items: MacroEditorItem[];
+  macros: SequenceEditorSequence[];
+  abilities: SequenceEditorSkill[];
+  spells: SequenceEditorSkill[];
+  styles: SequenceEditorSkill[];
+  charges: SequenceEditorCharge[];
+  items: SequenceEditorItem[];
   error?: string;
 }
 
-export const getMacroEditorData =
-  async (): Promise<MacroEditorDataResponse> => {
+export const getSequenceEditorData =
+  async (): Promise<SequenceEditorDataResponse> => {
     return await httpGet("macros/editor-data");
   };

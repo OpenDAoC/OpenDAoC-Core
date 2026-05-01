@@ -31,6 +31,7 @@ export default function WebHamburgerMenu({}: Props) {
       {showMenu && (
         <WebHamburgerMenuOptions
           onNavigate={() => setShowMenu(false)}
+          asDropdown
         ></WebHamburgerMenuOptions>
       )}
     </div>

@@ -1492,6 +1492,8 @@ function SettingsDisplayNameEditor({
   );
 }
 
+const ICON_VERSION_KEY = "bt_icon_version";
+
 export function SettingsPanel({
   config,
   pathError,
@@ -1508,6 +1510,13 @@ export function SettingsPanel({
   const [privacyIsError, setPrivacyIsError] = React.useState(false);
   const [privacySaving, setPrivacySaving] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
+  const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
+    () => (localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old"),
+  );
+  const setIconVersion = (v: "old" | "new") => {
+    localStorage.setItem(ICON_VERSION_KEY, v);
+    setIconVersionState(v);
+  };
   return (
     <div className="settings-overlay">
       <div className="settings-backdrop" onClick={onContinue} />
@@ -1600,6 +1609,7 @@ export function SettingsPanel({
           </>
         )}
 
+        {/* Icon Style */}
         {/* Privacy Mode */}
         {accountHome && (
           <>
@@ -1648,6 +1658,24 @@ export function SettingsPanel({
             )}
           </>
         )}
+        <div className="settings-section-label">BTUI Icon Style</div>
+        <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+          {(["old", "new"] as const).map((v) => (
+            <button
+              key={v}
+              className="li-request-accept-btn"
+              style={{
+                flex: 1,
+                fontSize: "11px",
+                padding: "0.3rem 0",
+                opacity: iconVersion === v ? 1 : 0.4,
+              }}
+              onClick={() => setIconVersion(v)}
+            >
+              {v === "old" ? "Classic" : "New"}
+            </button>
+          ))}
+        </div>
 
         {/* Display name + Save Settings */}
         {accountHome && (

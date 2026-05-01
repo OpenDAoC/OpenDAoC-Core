@@ -22,17 +22,19 @@ import {
 import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
 import ConfirmDialog from "../components/ConfirmDialog";
+import IconVersionPicker from "../components/IconVersionPicker";
+import { useIconVersion } from "../hooks/useIconVersion";
 import {
-  getMacroEditorData,
-  MacroEditorCharge,
-  MacroEditorItem,
-  MacroEditorMacro,
-  MacroEditorSkill,
+  getSequenceEditorData,
+  SequenceEditorCharge,
+  SequenceEditorItem,
+  SequenceEditorSequence,
+  SequenceEditorSkill,
 } from "../api/macroEditor";
-import { createMacro, deleteMacro } from "../api/macros";
+import { createSequence, deleteSequence } from "../api/macros";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
-export class Macro {
+export class Sequence {
   objectId?: string;
   name!: string;
   icon!: number;
@@ -40,7 +42,7 @@ export class Macro {
   dirty?: boolean;
 }
 
-type PageTab = "macros" | "popular";
+type PageTab = "sequences" | "popular";
 type ActionBuilderTab =
   | "spells"
   | "styles"
@@ -49,7 +51,7 @@ type ActionBuilderTab =
   | "charges"
   | "command";
 
-interface PopularMacroTemplate {
+interface PopularSequenceTemplate {
   id: string;
   name: string;
   description: string;
@@ -58,7 +60,7 @@ interface PopularMacroTemplate {
   tags: string[];
 }
 
-interface BuilderSkillOption extends MacroEditorSkill {
+interface BuilderSkillOption extends SequenceEditorSkill {
   builderType: ActionBuilderTab;
   iconLocation?: number; // set for styles (Style.ID = iconLocation directly)
   weaponSlot?: string; // set for weapons: "righthand" | "lefthand" | "twohand"
@@ -118,10 +120,10 @@ const getSkillBorderId = (skill: BuilderSkillOption): number => {
   return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
 };
 
-const ICON_VERSION_KEY = "bt_macro_icon_version";
+// ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
 
 const DEFAULT_ICON = 14347;
-const MACRO_SLOT_COUNT = 13;
+const SEQUENCE_SLOT_COUNT = 13;
 const ICON_CHOICES = Array.from(
   new Map(
     (
@@ -146,11 +148,11 @@ const ICON_CHOICES = Array.from(
       ]),
   ).values(),
 );
-const POPULAR_MACROS: PopularMacroTemplate[] = [
+const POPULAR_SEQUENCES: PopularSequenceTemplate[] = [
   {
     id: "burst-sequence",
     name: "Burst Sequence",
-    description: "A mocked burst macro that chains two named spells.",
+    description: "A burst sequence that chains two named spells.",
     icon: 3764,
     command: "/cast Greater Fireball\n/cast Heat Lance",
     tags: ["caster", "burst"],
@@ -166,7 +168,7 @@ const POPULAR_MACROS: PopularMacroTemplate[] = [
   {
     id: "panic-button",
     name: "Panic Button",
-    description: "A mocked panic macro that chains an ability with a spell.",
+    description: "A panic sequence that chains an ability with a spell.",
     icon: 3904,
     command: "/ability Ignore Pain\n/cast Greater Heal",
     tags: ["survival", "ability"],
@@ -174,7 +176,7 @@ const POPULAR_MACROS: PopularMacroTemplate[] = [
   {
     id: "triple-threat",
     name: "Triple Threat",
-    description: "A mocked three-step macro with a spell, style, and ability.",
+    description: "A three-step sequence with a spell, style, and ability.",
     icon: 4024,
     command: "/cast Heat Lance\n/style Follow Through\n/ability Determination",
     tags: ["hybrid", "three-slot"],
@@ -221,18 +223,18 @@ const WEAPON_SLOTS: Array<{
   },
 ];
 
-const getMacroLines = (command: string) =>
+const getSequenceLines = (command: string) =>
   command
     .split(/\r?\n/g)
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-const buildMacroCommand = (lines: string[]) => lines.join("\n");
+const buildSequenceCommand = (lines: string[]) => lines.join("\n");
 
-const getEditableMacroSlots = (command: string) => {
-  const lines = getMacroLines(command);
+const getEditableSequenceSlots = (command: string) => {
+  const lines = getSequenceLines(command);
   return Array.from(
-    { length: MACRO_SLOT_COUNT },
+    { length: SEQUENCE_SLOT_COUNT },
     (_, index) => lines[index] ?? "",
   );
 };
@@ -288,12 +290,12 @@ const getSkillIconBackground = (
   return undefined;
 };
 
-// Resolves an icon for any macro line (skill, useitem, itemcharge)
+// Resolves an icon for any sequence line (skill, useitem, itemcharge)
 const getSlotIconBackground = (
   slot: string,
   skill: BuilderSkillOption | undefined,
-  items: MacroEditorItem[],
-  charges: MacroEditorCharge[],
+  items: SequenceEditorItem[],
+  charges: SequenceEditorCharge[],
   sizeInPx: number,
   version: IconVersion = "old",
 ): string | undefined => {
@@ -335,7 +337,7 @@ const getLineTone = (line: string) => {
 
 const getItemChargeName = (
   line: string,
-  charges?: MacroEditorCharge[],
+  charges?: SequenceEditorCharge[],
 ): string | undefined => {
   // Format: itemcharge|ITEM_ID|CHARGE_INDEX
   if (!line.startsWith("itemcharge|")) return undefined;
@@ -355,11 +357,11 @@ const getItemChargeName = (
   return rawId.replace(/_/g, " ");
 };
 
-const getDisplayTextForMacroLine = (
+const getDisplayTextForSequenceLine = (
   line: string,
   actions?: BuilderSkillOption[],
-  charges?: MacroEditorCharge[],
-  items?: MacroEditorItem[],
+  charges?: SequenceEditorCharge[],
+  items?: SequenceEditorItem[],
 ) => {
   const trimmedLine = line.trim();
   if (!trimmedLine) return "";
@@ -431,7 +433,10 @@ const getDisplayTextForMacroLine = (
   return trimmedLine;
 };
 
-const getSkillForMacroLine = (line: string, actions: BuilderSkillOption[]) => {
+const getSkillForSequenceLine = (
+  line: string,
+  actions: BuilderSkillOption[],
+) => {
   const trimmed = line.trim();
 
   if (trimmed.startsWith("spell|")) {
@@ -479,7 +484,7 @@ const getSkillForMacroLine = (line: string, actions: BuilderSkillOption[]) => {
   return undefined;
 };
 
-function Macros() {
+function Sequences() {
   const { setPlayerInfo, authStatus } = usePlayerInfo();
 
   const handleWebsocketMsg = (wspayload: any) => {
@@ -493,12 +498,14 @@ function Macros() {
 
   useListen("btwebsocketmessage", handleWebsocketMsg);
 
-  const [existingMacros, setExistingMacros] = useState<Macro[]>([]);
-  const [selectedMacroId, setSelectedMacroId] = useState<string | undefined>();
-  const [pageTab, setPageTab] = useState<PageTab>("macros");
+  const [existingSequences, setExistingSequences] = useState<Sequence[]>([]);
+  const [selectedSequenceId, setSelectedSequenceId] = useState<
+    string | undefined
+  >();
+  const [pageTab, setPageTab] = useState<PageTab>("sequences");
   const [isChangingIcon, setIsChangingIcon] = useState(false);
   const [iconSearch, setIconSearch] = useState("");
-  const [macroSearch, setMacroSearch] = useState("");
+  const [sequenceSearch, setSequenceSearch] = useState("");
   const [builderSearch, setBuilderSearch] = useState("");
   const [popularSearch, setPopularSearch] = useState("");
   const [activeSlotIndex, setActiveSlotIndex] = useState(0);
@@ -506,40 +513,30 @@ function Macros() {
   const [commandInput, setCommandInput] = useState("");
   const [visibleSlotCount, setVisibleSlotCount] = useState(3);
   const [isLoading, setIsLoading] = useState(true);
-  const [abilities, setAbilities] = useState<MacroEditorSkill[]>([]);
-  const [spells, setSpells] = useState<MacroEditorSkill[]>([]);
-  const [styles, setStyles] = useState<MacroEditorSkill[]>([]);
-  const [charges, setCharges] = useState<MacroEditorCharge[]>([]);
-  const [items, setItems] = useState<MacroEditorItem[]>([]);
+  const [abilities, setAbilities] = useState<SequenceEditorSkill[]>([]);
+  const [spells, setSpells] = useState<SequenceEditorSkill[]>([]);
+  const [styles, setStyles] = useState<SequenceEditorSkill[]>([]);
+  const [charges, setCharges] = useState<SequenceEditorCharge[]>([]);
+  const [items, setItems] = useState<SequenceEditorItem[]>([]);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [dragSlotIndex, setDragSlotIndex] = useState<number | null>(null);
   const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(
     null,
   );
-  const [iconVersion, setIconVersion] = useState<IconVersion>(() =>
-    localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old",
-  );
-
-  const toggleIconVersion = () => {
-    setIconVersion((v) => {
-      const next: IconVersion = v === "old" ? "new" : "old";
-      localStorage.setItem(ICON_VERSION_KEY, next);
-      return next;
-    });
-  };
+  const { iconVersion, setIconVersion, showPicker } = useIconVersion();
   const dragTypeRef = useRef<"slot" | "skill" | null>(null);
   const dragSkillRef = useRef<BuilderSkillOption | null>(null);
 
-  const deferredMacroSearch = useDeferredValue(macroSearch);
+  const deferredSequenceSearch = useDeferredValue(sequenceSearch);
   const deferredBuilderSearch = useDeferredValue(builderSearch);
   const deferredPopularSearch = useDeferredValue(popularSearch);
 
-  const currentMacro = existingMacros.find(
-    (macro) => macro.objectId === selectedMacroId,
+  const currentSequence = existingSequences.find(
+    (seq) => seq.objectId === selectedSequenceId,
   );
-  const currentMacroSlots = currentMacro
-    ? getEditableMacroSlots(currentMacro.command)
-    : Array.from({ length: MACRO_SLOT_COUNT }, () => "");
+  const currentSequenceSlots = currentSequence
+    ? getEditableSequenceSlots(currentSequence.command)
+    : Array.from({ length: SEQUENCE_SLOT_COUNT }, () => "");
   const searchableActionItems: BuilderSkillOption[] = [
     ...spells.map((item) => ({ ...item, builderType: "spells" as const })),
     ...abilities.map((item) => ({
@@ -575,16 +572,16 @@ function Macros() {
       };
     }),
   ];
-  const currentMacroSlotSkills = currentMacroSlots.map((slot) =>
-    getSkillForMacroLine(slot, searchableActionItems),
+  const currentSequenceSlotSkills = currentSequenceSlots.map((slot) =>
+    getSkillForSequenceLine(slot, searchableActionItems),
   );
 
-  const filteredMacros = existingMacros.filter((macro) => {
-    const query = deferredMacroSearch.trim().toLowerCase();
+  const filteredSequences = existingSequences.filter((seq) => {
+    const query = deferredSequenceSearch.trim().toLowerCase();
     if (!query) return true;
     return (
-      macro.name.toLowerCase().includes(query) ||
-      macro.command.toLowerCase().includes(query)
+      seq.name.toLowerCase().includes(query) ||
+      seq.command.toLowerCase().includes(query)
     );
   });
 
@@ -604,7 +601,7 @@ function Macros() {
     );
   });
 
-  const filteredPopularMacros = POPULAR_MACROS.filter((template) => {
+  const filteredPopularSequences = POPULAR_SEQUENCES.filter((template) => {
     const query = deferredPopularSearch.trim().toLowerCase();
     if (!query) return true;
 
@@ -621,16 +618,16 @@ function Macros() {
 
   useEffect(() => {
     setActiveSlotIndex(0);
-    const filledCount = currentMacro
-      ? getMacroLines(currentMacro.command).length
+    const filledCount = currentSequence
+      ? getSequenceLines(currentSequence.command).length
       : 0;
     setVisibleSlotCount(Math.max(3, filledCount));
-  }, [selectedMacroId]);
+  }, [selectedSequenceId]);
 
   // Trim trailing empty slots that aren't the currently active slot
   useEffect(() => {
-    if (!currentMacro) return;
-    const slots = getEditableMacroSlots(currentMacro.command);
+    if (!currentSequence) return;
+    const slots = getEditableSequenceSlots(currentSequence.command);
     setVisibleSlotCount((count) => {
       let newCount = count;
       while (
@@ -642,16 +639,16 @@ function Macros() {
       }
       return newCount;
     });
-  }, [activeSlotIndex, currentMacro]);
+  }, [activeSlotIndex, currentSequence]);
 
   const loadData = async () => {
     setIsLoading(true);
 
     try {
-      const editorData = await getMacroEditorData();
+      const editorData = await getSequenceEditorData();
       if (!editorData.success) {
-        alert(editorData.error || "Error loading macro editor data");
-        setExistingMacros([]);
+        alert(editorData.error || "Error loading sequence editor data");
+        setExistingSequences([]);
         setAbilities([]);
         setSpells([]);
         setStyles([]);
@@ -660,21 +657,23 @@ function Macros() {
         return;
       }
 
-      const macros = (editorData.macros || []).map((m) => ({
+      const sequences = (editorData.macros || []).map((m) => ({
         ...m,
         dirty: false,
-      })) as MacroEditorMacro[];
-      setExistingMacros(macros);
-      setSelectedMacroId((selectedId) => selectedId || macros[0]?.objectId);
+      })) as SequenceEditorSequence[];
+      setExistingSequences(sequences);
+      setSelectedSequenceId(
+        (selectedId) => selectedId || sequences[0]?.objectId,
+      );
       setAbilities(editorData.abilities || []);
       setSpells(editorData.spells || []);
       setStyles(editorData.styles || []);
       setCharges(editorData.charges || []);
       setItems(editorData.items || []);
     } catch (error) {
-      console.error("[Macros] Failed to load macro editor data", error);
-      alert("Failed to load macro editor data.");
-      setExistingMacros([]);
+      console.error("[Sequences] Failed to load sequence editor data", error);
+      alert("Failed to load sequence editor data.");
+      setExistingSequences([]);
       setAbilities([]);
       setSpells([]);
       setStyles([]);
@@ -685,34 +684,34 @@ function Macros() {
     }
   };
 
-  const updateMacro = (
-    macroId: string | undefined,
-    updater: (macro: Macro) => Macro,
+  const updateSequence = (
+    sequenceId: string | undefined,
+    updater: (seq: Sequence) => Sequence,
   ) => {
-    if (!macroId) return;
+    if (!sequenceId) return;
 
-    setExistingMacros((current) =>
-      current.map((macro) =>
-        macro.objectId === macroId ? updater(macro) : macro,
-      ),
+    setExistingSequences((current) =>
+      current.map((seq) => (seq.objectId === sequenceId ? updater(seq) : seq)),
     );
   };
 
-  const updateMacroSlots = (
-    macroId: string | undefined,
+  const updateSequenceSlots = (
+    sequenceId: string | undefined,
     updater: (slots: string[]) => string[],
   ) => {
-    if (!macroId) return;
+    if (!sequenceId) return;
 
-    updateMacro(macroId, (macro) => {
-      const currentSlots = getEditableMacroSlots(macro.command);
+    updateSequence(sequenceId, (seq) => {
+      const currentSlots = getEditableSequenceSlots(seq.command);
       const nextSlots = updater([...currentSlots])
-        .slice(0, MACRO_SLOT_COUNT)
+        .slice(0, SEQUENCE_SLOT_COUNT)
         .map((slot) => slot.trim());
 
       return {
-        ...macro,
-        command: buildMacroCommand(nextSlots.filter((slot) => slot.length > 0)),
+        ...seq,
+        command: buildSequenceCommand(
+          nextSlots.filter((slot) => slot.length > 0),
+        ),
         dirty: true,
       };
     });
@@ -722,7 +721,7 @@ function Macros() {
     skill: BuilderSkillOption,
     targetIndex?: number,
   ) => {
-    if (!currentMacro?.objectId) return;
+    if (!currentSequence?.objectId) return;
     const slotIndex = targetIndex ?? activeSlotIndex;
 
     let line: string;
@@ -742,16 +741,18 @@ function Macros() {
       line = `ability|${skill.lineKey}`;
     }
 
-    const nextSlots = [...currentMacroSlots];
+    const nextSlots = [...currentSequenceSlots];
     nextSlots[slotIndex] = line;
 
-    updateMacro(currentMacro.objectId, (macro) => ({
-      ...macro,
-      command: buildMacroCommand(nextSlots.filter((slot) => slot.length > 0)),
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      command: buildSequenceCommand(
+        nextSlots.filter((slot) => slot.length > 0),
+      ),
       icon:
-        macro.icon === DEFAULT_ICON && skill.builderType === "spells"
+        seq.icon === DEFAULT_ICON && skill.builderType === "spells"
           ? skill.icon
-          : macro.icon,
+          : seq.icon,
       dirty: true,
     }));
 
@@ -765,14 +766,14 @@ function Macros() {
       return;
     }
 
-    const nextIndex = Math.min(slotIndex + 1, MACRO_SLOT_COUNT - 1);
+    const nextIndex = Math.min(slotIndex + 1, SEQUENCE_SLOT_COUNT - 1);
     setVisibleSlotCount((c) => Math.max(c, nextIndex + 1));
     setActiveSlotIndex(nextIndex);
   };
 
   const reorderSlots = (fromIndex: number, toIndex: number) => {
-    if (!currentMacro?.objectId) return;
-    updateMacroSlots(currentMacro.objectId, (slots) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
       const next = [...slots];
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
@@ -782,72 +783,75 @@ function Macros() {
   };
 
   const clearSlot = (slotIndex: number) => {
-    if (!currentMacro?.objectId) return;
-    updateMacroSlots(currentMacro.objectId, (slots) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
       slots[slotIndex] = "";
       return slots;
     });
     setActiveSlotIndex(slotIndex);
   };
 
-  const saveCurrentMacro = async () => {
-    if (!currentMacro) return;
+  const saveCurrentSequence = async () => {
+    if (!currentSequence) return;
 
-    const response = await createMacro(currentMacro);
+    const response = await createSequence(currentSequence);
     if (response.error) {
-      alert("Failed to save macro: " + response.error);
+      alert("Failed to save sequence: " + response.error);
       return;
     }
 
-    updateMacro(currentMacro.objectId, (macro) => ({ ...macro, dirty: false }));
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      dirty: false,
+    }));
   };
 
-  const onCreateMacro = async (seed?: Partial<Macro>) => {
-    const macro: Macro = {
+  const onCreateSequence = async (seed?: Partial<Sequence>) => {
+    const sequence: Sequence = {
       objectId: "",
-      name: seed?.name ?? "New Macro",
+      name: seed?.name ?? "New Sequence",
       icon: seed?.icon ?? DEFAULT_ICON,
       command: seed?.command ?? "",
       dirty: false,
     };
 
-    const response = await createMacro(macro);
+    const response = await createSequence(sequence);
     if (response.error) {
-      alert("Failed to create macro: " + response.error);
+      alert("Failed to create sequence: " + response.error);
       return;
     }
 
-    macro.objectId = response.objectId;
-    setExistingMacros((current) => [...current, macro]);
-    setSelectedMacroId(macro.objectId);
-    setPageTab("macros");
+    sequence.objectId = response.objectId;
+    setExistingSequences((current) => [...current, sequence]);
+    setSelectedSequenceId(sequence.objectId);
+    setPageTab("sequences");
   };
 
-  const onDeleteMacro = async (macroId: string) => {
-    setPendingDeleteId(macroId);
+  const onDeleteSequence = async (sequenceId: string) => {
+    setPendingDeleteId(sequenceId);
   };
 
-  const confirmDeleteMacro = async () => {
+  const confirmDeleteSequence = async () => {
     if (!pendingDeleteId) return;
-    const macroId = pendingDeleteId;
+    const sequenceId = pendingDeleteId;
     setPendingDeleteId(null);
-    const response = await deleteMacro(macroId);
+    const response = await deleteSequence(sequenceId);
     if (response.error) {
-      alert("Failed to delete macro: " + response.error);
+      alert("Failed to delete sequence: " + response.error);
       return;
     }
-    setExistingMacros((current) =>
-      current.filter((m) => m.objectId !== macroId),
+    setExistingSequences((current) =>
+      current.filter((m) => m.objectId !== sequenceId),
     );
-    if (selectedMacroId === macroId) setSelectedMacroId(undefined);
+    if (selectedSequenceId === sequenceId) setSelectedSequenceId(undefined);
   };
 
-  const onAddPopularMacro = async (template: PopularMacroTemplate) => {
-    await onCreateMacro({
+  const onAddPopularSequence = async (template: PopularSequenceTemplate) => {
+    await onCreateSequence({
       name: template.name,
       icon: template.icon,
-      command: buildMacroCommand(
-        getMacroLines(template.command).slice(0, MACRO_SLOT_COUNT),
+      command: buildSequenceCommand(
+        getSequenceLines(template.command).slice(0, SEQUENCE_SLOT_COUNT),
       ),
     });
   };
@@ -855,12 +859,13 @@ function Macros() {
   return (
     <BTUIWindow
       containerClassName="bg_152p w-[1092px] h-[756px]"
-      type={WindowType.Macros}
+      type={WindowType.Sequences}
       width={1092}
       height={756}
       authStatus={authStatus}
     >
       <div id="mainBTUI">
+        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
         {/* Right border overlay — bg_152p cover-scales to 1151×756 on this container,
             clipping the right 59px. This div pins the right edge of the frame image. */}
         <div
@@ -881,9 +886,9 @@ function Macros() {
         <main className="relative pl-[11px] pr-[20px] select-none text-base text-white">
           {pendingDeleteId && (
             <ConfirmDialog
-              title="Delete Macro"
-              text="Are you sure you want to delete this macro? This cannot be undone."
-              onConfirm={() => void confirmDeleteMacro()}
+              title="Delete Sequence"
+              text="Are you sure you want to delete this sequence? This cannot be undone."
+              onConfirm={() => void confirmDeleteSequence()}
               onCancel={() => setPendingDeleteId(null)}
             />
           )}
@@ -891,7 +896,7 @@ function Macros() {
             data-tauri-drag-region
             className="h-[42px] leading-[40px] absolute top-0 font-bold text-lg left-0 w-full text-center"
           >
-            Macros
+            Sequences
           </div>
           <button
             onClick={() => getCurrentWebviewWindow().hide()}
@@ -901,82 +906,53 @@ function Macros() {
           <div className="w-full pl-4 pr-1 pt-10 pb-6 h-[756px] flex flex-col">
             <div className="flex items-center gap-2 mb-3">
               <DAoCButton
-                onClick={() => setPageTab("macros")}
-                className={`w-[160px] ${pageTab === "macros" ? "current" : ""}`}
+                onClick={() => setPageTab("sequences")}
+                className={`w-[160px] ${pageTab === "sequences" ? "current" : ""}`}
               >
-                My Macros
+                My Sequences
               </DAoCButton>
               <DAoCButton
                 onClick={() => setPageTab("popular")}
                 className={`w-[160px] ${pageTab === "popular" ? "current" : ""}`}
               >
-                Popular Macros
+                Popular Sequences
               </DAoCButton>
-              {/* Icon style toggle */}
-              <button
-                onClick={toggleIconVersion}
-                title={
-                  iconVersion === "new"
-                    ? "Switch to classic icons"
-                    : "Switch to new icons"
-                }
-                className="ml-auto flex items-center gap-2 rounded-lg border border-neutral-700/60 bg-neutral-900/60 px-3 py-1.5 hover:border-neutral-500/60 transition-colors cursor-pointer select-none focus:outline-none"
-              >
-                <span
-                  className={`text-[11px] font-medium transition-colors ${iconVersion === "old" ? "text-neutral-100" : "text-neutral-500"}`}
-                >
-                  Classic
-                </span>
-                {/* track */}
-                <div
-                  className={`relative w-[34px] h-[18px] shrink-0 rounded-full overflow-hidden transition-colors duration-200 ${iconVersion === "new" ? "bg-amber-500" : "bg-neutral-600"}`}
-                >
-                  <span
-                    className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-all duration-200 ${iconVersion === "new" ? "left-[18px]" : "left-[2px]"}`}
-                  />
-                </div>
-                <span
-                  className={`text-[11px] font-medium transition-colors ${iconVersion === "new" ? "text-amber-300" : "text-neutral-500"}`}
-                >
-                  New
-                </span>
-              </button>
             </div>
 
             {isLoading && (
               <div className="flex-1 flex items-center justify-center text-lg text-neutral-200">
-                Loading macro editor...
+                Loading sequence editor...
               </div>
             )}
 
-            {!isLoading && pageTab === "macros" && (
+            {!isLoading && pageTab === "sequences" && (
               <div className="flex-1 flex gap-4 min-h-0">
                 <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
                   <div className="flex items-center justify-between mb-3 shrink-0">
                     <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
-                      My Macros
+                      My Sequences
                     </span>
                     <DAoCButton
                       className="py-2.5 px-3 text-sm"
-                      onClick={() => void onCreateMacro()}
+                      onClick={() => void onCreateSequence()}
                     >
                       + New
                     </DAoCButton>
                   </div>
                   <input
-                    value={macroSearch}
-                    onChange={(event) => setMacroSearch(event.target.value)}
+                    value={sequenceSearch}
+                    onChange={(event) => setSequenceSearch(event.target.value)}
                     placeholder="Search…"
                     className="mb-3 shrink-0 bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
                   />
                   <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
-                    {filteredMacros.map((macro) => {
-                      const lines = getMacroLines(macro.command);
+                    {filteredSequences.map((seq) => {
+                      const lines = getSequenceLines(seq.command);
                       const isSelected =
-                        currentMacro?.objectId === macro.objectId;
+                        currentSequence?.objectId === seq.objectId;
                       return (
                         <div
-                          key={macro.objectId}
+                          key={seq.objectId}
                           className={`group relative rounded-lg border transition-all ${
                             isSelected
                               ? "border-amber-400/60 bg-amber-950/25 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
@@ -984,7 +960,7 @@ function Macros() {
                           }`}
                         >
                           <button
-                            onClick={() => setSelectedMacroId(macro.objectId)}
+                            onClick={() => setSelectedSequenceId(seq.objectId)}
                             className="text-left w-full px-2.5 py-2"
                           >
                             <div className="flex items-center gap-2 pr-5">
@@ -992,7 +968,7 @@ function Macros() {
                                 className="w-[28px] h-[28px] rounded-md shrink-0 border border-neutral-700/50 bg-neutral-800"
                                 style={{
                                   background: getIconBackground(
-                                    macro.icon,
+                                    seq.icon,
                                     28,
                                     iconVersion,
                                   ),
@@ -1006,12 +982,12 @@ function Macros() {
                                       : "text-neutral-200"
                                   }`}
                                 >
-                                  {macro.name}
+                                  {seq.name}
                                 </div>
                                 <div className="text-xs text-neutral-400 truncate">
                                   {lines.length} action
                                   {lines.length !== 1 ? "s" : ""}
-                                  {macro.dirty ? " · unsaved" : ""}
+                                  {seq.dirty ? " · unsaved" : ""}
                                 </div>
                               </div>
                             </div>
@@ -1019,35 +995,35 @@ function Macros() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              void onDeleteMacro(macro.objectId!);
+                              void onDeleteSequence(seq.objectId!);
                             }}
                             className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
-                            title="Delete macro"
+                            title="Delete sequence"
                           >
                             ×
                           </button>
                         </div>
                       );
                     })}
-                    {filteredMacros.length === 0 && (
+                    {filteredSequences.length === 0 && (
                       <div className="rounded-lg border border-dashed border-neutral-700/40 p-4 text-xs text-neutral-400 text-center">
-                        No macros found.
+                        No sequences found.
                       </div>
                     )}
                   </div>
                 </section>
 
                 <section className="w-[280px] shrink-0 flex flex-col gap-2.5 min-h-0">
-                  {!currentMacro ? (
+                  {!currentSequence ? (
                     <div className="flex-1 rounded-xl border border-dashed border-neutral-700/40 flex items-center justify-center">
                       <div className="text-center text-neutral-400 text-sm px-8">
-                        Select or create a macro to begin building your
+                        Select or create a sequence to begin building your
                         sequence.
                       </div>
                     </div>
                   ) : (
                     <>
-                      {/* Macro header */}
+                      {/* Sequence header */}
                       <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
                         <button
                           onClick={() => {
@@ -1058,7 +1034,7 @@ function Macros() {
                           className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
                           style={{
                             background: getIconBackground(
-                              currentMacro.icon,
+                              currentSequence.icon,
                               46,
                               iconVersion,
                             ),
@@ -1067,24 +1043,28 @@ function Macros() {
                         />
                         <div className="flex-1 min-w-0">
                           <input
-                            value={currentMacro.name}
+                            value={currentSequence.name}
                             onChange={(event) =>
-                              updateMacro(currentMacro.objectId, (macro) => ({
-                                ...macro,
-                                name: event.target.value,
-                                dirty: true,
-                              }))
+                              updateSequence(
+                                currentSequence.objectId,
+                                (seq) => ({
+                                  ...seq,
+                                  name: event.target.value,
+                                  dirty: true,
+                                }),
+                              )
                             }
                             className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
                           />
                           <div className="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">
-                            {getMacroLines(currentMacro.command).length} actions
-                            {currentMacro.dirty ? " · unsaved" : ""}
+                            {getSequenceLines(currentSequence.command).length}{" "}
+                            actions
+                            {currentSequence.dirty ? " · unsaved" : ""}
                           </div>
                         </div>
                         <DAoCButton
                           className="py-2.5 px-3 text-sm"
-                          onClick={() => void saveCurrentMacro()}
+                          onClick={() => void saveCurrentSequence()}
                         >
                           Save
                         </DAoCButton>
@@ -1096,10 +1076,10 @@ function Macros() {
                           Execution Sequence
                         </div>
                         <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
-                          {currentMacroSlots
+                          {currentSequenceSlots
                             .slice(0, visibleSlotCount)
                             .map((slot, index) => {
-                              const skill = currentMacroSlotSkills[index];
+                              const skill = currentSequenceSlotSkills[index];
                               const isActive = activeSlotIndex === index;
                               const isFilled = !!slot;
                               const tone = isFilled ? getLineTone(slot) : null;
@@ -1218,7 +1198,7 @@ function Macros() {
                                     <div className="flex-1 min-w-0">
                                       <div className="text-xs font-medium truncate text-neutral-100">
                                         {skill?.name ||
-                                          getDisplayTextForMacroLine(
+                                          getDisplayTextForSequenceLine(
                                             slot,
                                             searchableActionItems,
                                             charges,
@@ -1252,7 +1232,7 @@ function Macros() {
                               );
                             })}
 
-                          {visibleSlotCount < MACRO_SLOT_COUNT && (
+                          {visibleSlotCount < SEQUENCE_SLOT_COUNT && (
                             <button
                               onClick={() => {
                                 const next = visibleSlotCount;
@@ -1355,12 +1335,12 @@ function Macros() {
                         className="py-3 px-4 text-sm self-end"
                         onClick={() => {
                           const text = commandInput.trim();
-                          if (!text || !currentMacro?.objectId) return;
-                          const nextSlots = [...currentMacroSlots];
+                          if (!text || !currentSequence?.objectId) return;
+                          const nextSlots = [...currentSequenceSlots];
                           nextSlots[activeSlotIndex] = `cmd|${text}`;
-                          updateMacro(currentMacro.objectId, (macro) => ({
-                            ...macro,
-                            command: buildMacroCommand(
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
+                            command: buildSequenceCommand(
                               nextSlots.filter((s) => s.length > 0),
                             ),
                             dirty: true,
@@ -1464,9 +1444,11 @@ function Macros() {
               <div className="flex-1 rounded-lg border border-neutral-700 bg-neutral-950/65 p-4 flex flex-col min-h-0">
                 <div className="flex items-center justify-between gap-4 mb-4">
                   <div>
-                    <div className="text-xl font-semibold">Popular Macros</div>
+                    <div className="text-xl font-semibold">
+                      Popular Sequences
+                    </div>
                     <div className="text-sm text-neutral-400 mt-1">
-                      Mocked starter macros for now. Click one to copy it to
+                      Mocked starter sequences for now. Click one to copy it to
                       your character instantly.
                     </div>
                   </div>
@@ -1480,7 +1462,7 @@ function Macros() {
                 </div>
 
                 <div className="overflow-y-auto pr-1 grid grid-cols-2 gap-3">
-                  {filteredPopularMacros.map((template) => (
+                  {filteredPopularSequences.map((template) => (
                     <div
                       key={template.id}
                       className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col"
@@ -1514,25 +1496,25 @@ function Macros() {
                       </div>
 
                       <div className="rounded-md border border-neutral-800 bg-neutral-950/70 p-3 text-sm text-neutral-300 whitespace-pre-line mb-4 flex-1">
-                        {buildMacroCommand(
-                          getMacroLines(template.command)
-                            .slice(0, MACRO_SLOT_COUNT)
-                            .map((line) => getDisplayTextForMacroLine(line)),
+                        {buildSequenceCommand(
+                          getSequenceLines(template.command)
+                            .slice(0, SEQUENCE_SLOT_COUNT)
+                            .map((line) => getDisplayTextForSequenceLine(line)),
                         )}
                       </div>
 
                       <DAoCButton
                         className="py-3 text-sm"
-                        onClick={() => void onAddPopularMacro(template)}
+                        onClick={() => void onAddPopularSequence(template)}
                       >
                         Add To Character
                       </DAoCButton>
                     </div>
                   ))}
 
-                  {filteredPopularMacros.length === 0 && (
+                  {filteredPopularSequences.length === 0 && (
                     <div className="col-span-2 rounded-lg border border-dashed border-neutral-700 px-4 py-16 text-center text-sm text-neutral-400">
-                      No popular macros matched your search.
+                      No popular sequences matched your search.
                     </div>
                   )}
                 </div>
@@ -1542,7 +1524,7 @@ function Macros() {
         </main>
 
         {/* ── Icon Picker Overlay ── */}
-        {isChangingIcon && currentMacro && (
+        {isChangingIcon && currentSequence && (
           <div
             className="absolute inset-0 z-50 flex items-center justify-center bg-black/70"
             onClick={() => setIsChangingIcon(false)}
@@ -1558,7 +1540,7 @@ function Macros() {
                     className="w-[36px] h-[36px] rounded-md border border-neutral-700 shrink-0"
                     style={{
                       background: getIconBackground(
-                        currentMacro.icon,
+                        currentSequence.icon,
                         36,
                         iconVersion,
                       ),
@@ -1570,7 +1552,7 @@ function Macros() {
                       Choose Icon
                     </div>
                     <div className="text-[11px] text-neutral-400">
-                      {currentMacro.name}
+                      {currentSequence.name}
                     </div>
                   </div>
                 </div>
@@ -1600,13 +1582,13 @@ function Macros() {
                     if (!iconSearch.trim()) return true;
                     return String(spell.spellId).includes(iconSearch.trim());
                   }).map((spell) => {
-                    const isSelected = currentMacro.icon === spell.spellId;
+                    const isSelected = currentSequence.icon === spell.spellId;
                     return (
                       <button
                         key={spell.spellId}
                         onClick={() => {
-                          updateMacro(currentMacro.objectId, (macro) => ({
-                            ...macro,
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
                             icon: spell.spellId,
                             dirty: true,
                           }));
@@ -1638,4 +1620,4 @@ function Macros() {
   );
 }
 
-export default Macros;
+export default Sequences;

@@ -2,6 +2,8 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { craftSkills, eCraftingSkill, WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
+import IconVersionPicker from "../components/IconVersionPicker";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
@@ -138,6 +140,8 @@ function CraftContainer() {
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
   const onWebsocketMessage = (_message: any) => {};
 
+  const { showPicker, setIconVersion } = useIconVersion();
+
   const BUTTON_BAR_H = 40;
 
   const renderLoadingState = () => (
@@ -159,6 +163,7 @@ function CraftContainer() {
         className="ysabeau relative select-none text-white"
         style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       >
+        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
         {/* Content area: full height minus button bar */}
         <div
           className="absolute inset-x-0 top-0 pl-[11px] pr-[34px] overflow-hidden"

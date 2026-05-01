@@ -6,6 +6,8 @@ import "react-toastify/dist/ReactToastify.css";
 
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from "../components/DAoCButton";
+import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 import {
   Disclosure,
   DisclosureButton,
@@ -390,6 +392,7 @@ export function ItemToEnhanceError(item: ItemToEnhance) {
 }
 
 function Enhance({ playerInfo, chosenCraftSkill }: Props) {
+  const { iconVersion, showPicker, setIconVersion } = useIconVersion();
   const [chosenItem, setChosenItem] = useState<ChosenEnhancement | undefined>(
     undefined,
   );
@@ -749,7 +752,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             style={{
               background: renderSpellIcon(
                 icon_data.find((a) => a.spellId === spellId)?.iconLocation,
-                0.5,
+                32,
+                iconVersion,
               ),
             }}
             className="mr-2 flex-none cursor-pointer border border-transparent w-[32px] h-[32px]"
@@ -803,7 +807,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               <div className="flex items-center gap-2 rounded-lg border border-neutral-600 bg-neutral-900 p-2 text-left">
                 <div
                   style={{
-                    background: renderSpellIcon(effect.icon, 0.5),
+                    background: renderSpellIcon(
+                      icon_data.find((a) => a.spellId === effect.icon)
+                        ?.iconLocation,
+                      32,
+                      iconVersion,
+                    ),
                   }}
                   className="h-[32px] w-[32px] flex-none border border-transparent"
                 ></div>
@@ -906,6 +915,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
   return (
     <div className="w-full pr-1 text-white mt-[37px] ">
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
         className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
@@ -1249,7 +1259,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                             >
                               <div
                                 style={{
-                                  background: getItemImageUrl2(item?.model, 1),
+                                  background: getItemImageUrl2(
+                                    item?.model,
+                                    1,
+                                    iconVersion,
+                                  ),
                                 }}
                                 className="h-[34px] w-[34px] shrink-0 border border-transparent"
                               ></div>
@@ -1333,7 +1347,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               <div className="relative flex items-center">
                 <div
                   style={{
-                    background: getItemImageUrl2(chosenItem.item.model || 1, 2),
+                    background: getItemImageUrl2(
+                      chosenItem.item.model || 1,
+                      2,
+                      iconVersion,
+                    ),
                   }}
                   className="absolute left-0 h-[64px] w-[64px] shrink-0 border border-transparent"
                 ></div>

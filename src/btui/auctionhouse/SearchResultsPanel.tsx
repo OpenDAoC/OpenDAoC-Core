@@ -3,6 +3,7 @@ import ItemTooltip from "../components/ItemTooltip";
 import { formatTimeAgo } from "../components/SellItemsTab";
 import { GetShortString, getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "./types";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface SearchResultsPanelProps {
   results: InventoryItem[] | null;
@@ -27,6 +28,7 @@ export default function SearchResultsPanel({
   isLastPage,
   onPageChange,
 }: SearchResultsPanelProps) {
+  const { iconVersion } = useIconVersion();
   const goToPage = (page: number) => {
     if (page >= 1 && (page <= currentPage || !isLastPage)) {
       onPageChange(page);
@@ -78,7 +80,7 @@ export default function SearchResultsPanel({
             >
               <div
                 style={{
-                  background: getItemImageUrl2(item?.model, 1),
+                  background: getItemImageUrl2(item?.model, 1, iconVersion),
                 }}
                 className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
               ></div>

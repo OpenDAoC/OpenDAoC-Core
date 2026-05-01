@@ -17,7 +17,8 @@
     "macros",
     "lfg",
     "chat",
-    "questlog"
+    "questlog",
+    "sequences"
   ],
   "permissions": [
     "http:default",

@@ -4,6 +4,8 @@ import "./../components/tooltip.css";
 import { GetShortString, WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
+import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -26,6 +28,7 @@ import ItemDatabase from "./itemdatabase";
 
 function ItemDatabaseWindow() {
   const [menus, setMenus] = useState<Menu[]>([]);
+  const { showPicker, setIconVersion } = useIconVersion();
 
   const [toggledType, setToggledType] = useState<string>("");
   const [results, setResults] = useState<null | Array<InventoryItem>>(null);
@@ -384,6 +387,7 @@ function ItemDatabaseWindow() {
       containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       style={{ width: SIZE.Width, height: SIZE.Height }}
     >
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div id="mainBTUI">
         <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
           <button

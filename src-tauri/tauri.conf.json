@@ -7,7 +7,7 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.13.1",
+  "version": "0.13.3",
   "plugins": {},
   "identifier": "com.blackthorn",
   "bundle": {
@@ -69,8 +69,8 @@
         "title": "Blackthorn Launcher",
         "width": 1280,
         "height": 760,
-        "minWidth": 400,
-        "minHeight": 300,
+        "minWidth": 790,
+        "minHeight": 510,
         "transparent": true,
         "shadow": false,
         "maximized": false,

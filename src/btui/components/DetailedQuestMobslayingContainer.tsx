@@ -14,6 +14,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { useQuery } from "@tanstack/react-query";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
   quest?: Quest;
@@ -33,6 +34,7 @@ export default function DetailedQuestMobslayingContainer({
   onSelectQuest,
   playerInfo,
 }: Props) {
+  const { iconVersion } = useIconVersion();
   const { data: mobSlayingGroups } = useQuery({
     queryKey: [`mob_slaying_groups`],
     queryFn: async () => {
@@ -68,7 +70,11 @@ export default function DetailedQuestMobslayingContainer({
                     <div className="flex justify-start items-center">
                       <div
                         style={{
-                          background: getItemImageUrl2(trashloot.model, 1),
+                          background: getItemImageUrl2(
+                            trashloot.model,
+                            1,
+                            iconVersion,
+                          ),
                         }}
                         className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
                       ></div>
