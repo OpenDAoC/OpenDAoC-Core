@@ -365,6 +365,7 @@ namespace DOL.GS
                          m is GameKeepGuard == false &&
                          m is GameGuard == false &&
                          m.IsNamed == false &&
+                         string.IsNullOrEmpty(m.PathID) && // Exclude patrol mobs — wrong-Z orbit walk puts them in the mesh
                          !m.Flags.HasFlag(GameNPC.eFlags.PEACE) &&
                          !m.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) &&
                          !m.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME) &&
@@ -1650,7 +1651,7 @@ namespace DOL.GS
                 }
                 else
                 {
-                    _brain.Body.WalkTo(new Vector3(hx, hy, _camp.CenterZ), speed);
+                    _brain.Body.PathTo(new Vector3(hx, hy, _camp.CenterZ), speed);
                 }
                 return;
             }
@@ -1659,7 +1660,7 @@ namespace DOL.GS
                 return;
 
             _currentAngle += ORBIT_STEP_RADIANS;
-            _brain.Body.WalkTo(new Vector3(
+            _brain.Body.PathTo(new Vector3(
                 _camp.CenterX + (float)(Math.Cos(_currentAngle) * CIRCLE_RADIUS),
                 _camp.CenterY + (float)(Math.Sin(_currentAngle) * CIRCLE_RADIUS),
                 _camp.CenterZ), speed);
