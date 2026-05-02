@@ -531,7 +531,20 @@ namespace DOL.Database
 					{
 						// Check if Loading is needed
 						if (!(relation.Relation.AutoLoad || force))
+						{
+							if (log.IsDebugEnabled)
+							{
+								log.DebugFormat(
+									"FillObjectRelations: skipping relation {0}.{1} -> {2}.{3} for {4} object(s) because AutoLoad=false and force=false.",
+									tableName,
+									relation.Relation.LocalField,
+									AttributeUtil.GetTableOrViewName(relation.ValueType),
+									relation.Relation.RemoteField,
+									grp.Count());
+							}
+
 							continue;
+						}
 						
 						var remoteName = AttributeUtil.GetTableOrViewName(relation.ValueType);
 						try
@@ -543,6 +556,21 @@ namespace DOL.Database
 							// Select Object On Relation Constraint
 							var localBind = tableHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.LocalField, StringComparison.OrdinalIgnoreCase));
 							var remoteBind = remoteHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.RemoteField, StringComparison.OrdinalIgnoreCase));
+
+							if (log.IsDebugEnabled)
+							{
+								log.DebugFormat(
+									"FillObjectRelations: loading relation {0}.{1} -> {2}.{3} into member {4} for {5} object(s). AutoLoad={6}, force={7}, remotePreCache={8}.",
+									tableName,
+									localBind.ColumnName,
+									remoteName,
+									remoteBind.ColumnName,
+									relation.ColumnName,
+									grp.Count(),
+									relation.Relation.AutoLoad,
+									force,
+									remoteHandler.UsesPreCaching);
+							}
 							
 							FillObjectRelationsImpl(relation, localBind, remoteBind, remoteHandler, grp);
 						}
@@ -580,6 +608,7 @@ namespace DOL.Database
 		/// <param name="dataObjects">DataObjects to Populate</param>
 		protected virtual void FillObjectRelationsImpl(ElementBinding relationBind, ElementBinding localBind, ElementBinding remoteBind, DataTableHandler remoteHandler, IEnumerable<DataObject> dataObjects)
 		{
+			List<DataObject> dataObjectList = dataObjects.ToList();
 			Type type = relationBind.ValueType;
 			bool isElementType = false;
 
@@ -591,8 +620,19 @@ namespace DOL.Database
 
 			if (remoteHandler.UsesPreCaching)
 			{
+				if (log.IsDebugEnabled)
+				{
+					log.DebugFormat(
+						"FillObjectRelationsImpl: resolving relation member {0} from precache table {1} using {2}.{3} for {4} object(s).",
+						relationBind.ColumnName,
+						remoteHandler.TableName,
+						remoteHandler.TableName,
+						remoteBind.ColumnName,
+						dataObjectList.Count);
+				}
+
 				// This Select directly corresponds to each item in dataObjects, maintaining order.
-				var objsResults = dataObjects.Select(obj =>
+				var objsResults = dataObjectList.Select(obj =>
 				{
 					if (remoteHandler.PrimaryKeys.All(pk => pk.ColumnName.Equals(remoteBind.ColumnName, StringComparison.OrdinalIgnoreCase)))
 					{
@@ -626,13 +666,13 @@ namespace DOL.Database
 					}
 				});
 
-				var resultByObjsFromCache = dataObjects.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
+				var resultByObjsFromCache = dataObjectList.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
 				AssignRelations(resultByObjsFromCache, isElementType, type, relationBind);
 				FillObjectRelations(resultByObjsFromCache.SelectMany(result => result.Results), false);
 				return;
 			}
 
-			List<object> localKeys = dataObjects
+			List<object> localKeys = dataObjectList
 				.Select(o => localBind.GetValue(o))
 				.Where(v => v != null)
 				.Distinct()
@@ -640,17 +680,46 @@ namespace DOL.Database
 
 			if (localKeys.Count == 0)
 			{
-				foreach (DataObject obj in dataObjects)
+				if (log.IsDebugEnabled)
+				{
+					log.DebugFormat(
+						"FillObjectRelationsImpl: no non-null local keys for relation member {0} on {1} object(s); assigning null relation.",
+						relationBind.ColumnName,
+						dataObjectList.Count);
+				}
+
+				foreach (DataObject obj in dataObjectList)
 					relationBind.SetValue(obj, null);
 
 				return;
 			}
 
+			if (log.IsDebugEnabled)
+			{
+				log.DebugFormat(
+					"FillObjectRelationsImpl: selecting related rows for member {0} from table {1} where {2} IN ({3} distinct key(s)) for {4} object(s).",
+					relationBind.ColumnName,
+					remoteHandler.TableName,
+					remoteBind.ColumnName,
+					localKeys.Count,
+					dataObjectList.Count);
+			}
+
 			WhereClause batchWhereClause = DB.Column(remoteBind.ColumnName).IsIn(localKeys);
 			IEnumerable<DataObject> allRelatedObjects = MultipleSelectObjectsImpl(remoteHandler, [batchWhereClause]).FirstOrDefault() ?? Enumerable.Empty<DataObject>();
-			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjects.ToLookup(r => remoteBind.GetValue(r));
+			List<DataObject> allRelatedObjectList = allRelatedObjects.ToList();
+			if (log.IsDebugEnabled)
+			{
+				log.DebugFormat(
+					"FillObjectRelationsImpl: selected {0} related row(s) for member {1} from table {2}.",
+					allRelatedObjectList.Count,
+					relationBind.ColumnName,
+					remoteHandler.TableName);
+			}
 
-			var resultByObjs = dataObjects.Select(obj =>
+			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjectList.ToLookup(r => remoteBind.GetValue(r));
+
+			var resultByObjs = dataObjectList.Select(obj =>
 			{
 				object localKeyValue = localBind.GetValue(obj);
 				IEnumerable<DataObject> related;
