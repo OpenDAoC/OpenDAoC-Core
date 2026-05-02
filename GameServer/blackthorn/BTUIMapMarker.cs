@@ -119,5 +119,17 @@ namespace Blackthorn.GS
 
         [StringValue("Gravestone")]
         Gravestone = 16,
+
+        [StringValue("DyeMerchant")]
+        DyeMerchant = 17,
+
+        [StringValue("Healer")]
+        Healer = 18,
+
+        [StringValue("BindStone")]
+        BindStone = 19,
+
+        [StringValue("Recharger")]
+        Recharger = 20,
     }
 }

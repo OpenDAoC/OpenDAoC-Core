@@ -523,11 +523,17 @@ namespace DOL.GS
         private static readonly object ClassTrainerMapMarkerCacheLock = new();
         private static readonly Dictionary<int, List<BTUIMapMarker>> ServiceMerchantMapMarkerCache = new();
         private static readonly object ServiceMerchantMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> ServiceNpcMapMarkerCache = new();
+        private static readonly object ServiceNpcMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> BindStoneMapMarkerCache = new();
+        private static readonly object BindStoneMapMarkerCacheLock = new();
 
         public static void PopulateMapMarkerCaches()
         {
             Dictionary<string, List<BTUIMapMarker>> classTrainerMarkers = BuildClassTrainerMapMarkerCache();
             Dictionary<int, List<BTUIMapMarker>> serviceMerchantMarkers = BuildServiceMerchantMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> serviceNpcMarkers = BuildServiceNpcMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> bindStoneMarkers = BuildBindStoneMapMarkerCache();
 
             lock (ClassTrainerMapMarkerCacheLock)
             {
@@ -544,6 +550,24 @@ namespace DOL.GS
                 foreach (var entry in serviceMerchantMarkers)
                 {
                     ServiceMerchantMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (ServiceNpcMapMarkerCacheLock)
+            {
+                ServiceNpcMapMarkerCache.Clear();
+                foreach (var entry in serviceNpcMarkers)
+                {
+                    ServiceNpcMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (BindStoneMapMarkerCacheLock)
+            {
+                BindStoneMapMarkerCache.Clear();
+                foreach (var entry in bindStoneMarkers)
+                {
+                    BindStoneMapMarkerCache[entry.Key] = entry.Value;
                 }
             }
         }
@@ -633,6 +657,8 @@ namespace DOL.GS
             markers.AddRange(STATIC_MARKERS);
             markers.AddRange(GetClassTrainerMapMarkers());
             markers.AddRange(GetServiceMerchantMapMarkers());
+            markers.AddRange(GetServiceNpcMapMarkers());
+            markers.AddRange(GetBindStoneMapMarkers());
            // markers.AddRange(regionMarkers);
 
             // Data driven reward quests 
@@ -824,6 +850,34 @@ namespace DOL.GS
             }
         }
 
+        private List<BTUIMapMarker> GetServiceNpcMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (ServiceNpcMapMarkerCacheLock)
+            {
+                if (!ServiceNpcMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private List<BTUIMapMarker> GetBindStoneMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (BindStoneMapMarkerCacheLock)
+            {
+                if (!BindStoneMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
         private static Dictionary<string, List<BTUIMapMarker>> BuildClassTrainerMapMarkerCache()
         {
             var markersByKey = new Dictionary<string, List<BTUIMapMarker>>();
@@ -891,8 +945,10 @@ namespace DOL.GS
 
                     bool sellsPoison = false;
                     bool sellsAmmo = false;
+                    bool sellsDye = false;
                     int poisonCount = 0;
                     int ammoCount = 0;
+                    int dyeCount = 0;
 
                     foreach (MerchantRow row in merchant.TradeItems.GetAllMerchantData())
                     {
@@ -914,6 +970,12 @@ namespace DOL.GS
                                 ammoCount++;
                                 break;
                         }
+
+                        if (IsDyeItem(item))
+                        {
+                            sellsDye = true;
+                            dyeCount++;
+                        }
                     }
 
                     if (sellsPoison)
@@ -925,12 +987,70 @@ namespace DOL.GS
                     {
                         markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.ArrowMerchant, "Arrow Merchant", ammoCount));
                     }
+
+                    if (sellsDye)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.DyeMerchant, "Dye Merchant", dyeCount));
+                    }
                 }
 
                 markersByRealm[(int)realm] = markers;
             }
 
             return markersByRealm;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildServiceNpcMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+            var serviceNpcs = WorldMgr.GetNPCsByType(typeof(GameHealer))
+                .OfType<GameNPC>()
+                .Concat(WorldMgr.GetNPCsByType(typeof(Recharger)).OfType<GameNPC>())
+                .Where(npc => npc.CurrentZone != null)
+                .ToList();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                markersByRealm[(int)realm] = serviceNpcs
+                    .Where(npc => npc.Realm == eRealm.None || npc.Realm == realm)
+                    .Select(npc => CreateServiceNpcMapMarker(
+                        npc,
+                        npc is GameHealer ? EMapMarkerType.Healer : EMapMarkerType.Recharger,
+                        npc is GameHealer ? "Healer" : "Recharger"))
+                    .ToList();
+            }
+
+            return markersByRealm;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildBindStoneMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+            IList<DbBindPoint> bindPoints = GameServer.Database.SelectAllObjects<DbBindPoint>();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                markersByRealm[(int)realm] = bindPoints
+                    .Where(bindPoint => bindPoint.Realm == 0 || bindPoint.Realm == (int)realm)
+                    .Select(CreateBindStoneMapMarker)
+                    .Where(marker => marker != null)
+                    .ToList();
+            }
+
+            return markersByRealm;
+        }
+
+        private static bool IsDyeItem(DbItemTemplate item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            string name = item.Name ?? string.Empty;
+            string idnb = item.Id_nb ?? string.Empty;
+            return name.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0
+                || idnb.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static BTUIMapMarker CreateServiceMerchantMapMarker(GameMerchant merchant, EMapMarkerType markerType, string serviceType, int itemCount)
@@ -950,6 +1070,54 @@ namespace DOL.GS
                     serviceType,
                     itemCount,
                     guildName = merchant.GuildName
+                }
+            };
+        }
+
+        private static BTUIMapMarker CreateServiceNpcMapMarker(GameNPC npc, EMapMarkerType markerType, string serviceType)
+        {
+            return new BTUIMapMarker()
+            {
+                id = $"{markerType.GetStringValue().ToLowerInvariant()}_{npc.InternalID}",
+                name = npc.Name,
+                type = markerType.GetStringValue(),
+                x = npc.X - npc.CurrentZone.XOffset,
+                y = npc.Y - npc.CurrentZone.YOffset,
+                z = npc.Z,
+                zoneId = npc.CurrentZone.ID,
+                objectId = npc.InternalID,
+                metadata = new
+                {
+                    serviceType,
+                    guildName = npc.GuildName
+                }
+            };
+        }
+
+        private static BTUIMapMarker CreateBindStoneMapMarker(DbBindPoint bindPoint)
+        {
+            Region region = WorldMgr.GetRegion((ushort)bindPoint.Region);
+            Zone zone = region?.GetZone(bindPoint.X, bindPoint.Y);
+            if (zone == null)
+            {
+                return null;
+            }
+
+            return new BTUIMapMarker()
+            {
+                id = $"bindstone_{bindPoint.Region}_{bindPoint.X}_{bindPoint.Y}_{bindPoint.Z}",
+                name = "Bind Stone",
+                type = EMapMarkerType.BindStone.GetStringValue(),
+                x = bindPoint.X - zone.XOffset,
+                y = bindPoint.Y - zone.YOffset,
+                z = bindPoint.Z,
+                zoneId = zone.ID,
+                metadata = new
+                {
+                    serviceType = "Bind Stone",
+                    realm = bindPoint.Realm,
+                    radius = bindPoint.Radius,
+                    regionId = bindPoint.Region
                 }
             };
         }
@@ -1522,8 +1690,8 @@ namespace DOL.GS
         public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
         {
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest.ID, true) : DQRewardQ.GetCharacterQuest(this, baseQuest.ID, true);
-            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == baseQuest.ID).ToList();
+            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
@@ -1563,8 +1731,8 @@ namespace DOL.GS
                     return;
                 }
 
-                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
 
                
                 DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
