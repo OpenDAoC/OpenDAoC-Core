@@ -160,7 +160,7 @@ namespace DOL.GS
     }
 
 
-    [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone")]
     public class GetExplorationPolygons : InGameRouteHandler
     {
         private const double ZoneBounds = 65536.0;
@@ -393,10 +393,7 @@ namespace DOL.GS
 
             if (realm != eRealm.None)
             {
-                List<BTUIQuest> availableQuests = BTCache.GetOrUpdate(
-                    $"AVAILABLE_QUESTS_{realm}_{playerLevel}",
-                    () => GetQuests.GetAvailableQuests(realm, playerLevel),
-                    60);
+                List<BTUIQuest> availableQuests = GetQuests.GetAvailableQuests(realm, playerLevel);
 
                 foreach (BTUIQuest quest in GetQuestsInLevelRange(availableQuests, playerLevel))
                 {

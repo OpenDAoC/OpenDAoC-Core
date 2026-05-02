@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/request-to-join-role", "Request to join a specific LFG posting role", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/request-to-join-role", "Request to join a specific LFG posting role")]
     public class RequestToJoinRole : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

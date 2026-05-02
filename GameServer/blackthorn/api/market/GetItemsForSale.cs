@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/itemsForSale", "Get items for sale by the player", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/itemsForSale", "Get items for sale by the player")]
     public class GetItemsForSale : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

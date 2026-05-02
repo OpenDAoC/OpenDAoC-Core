@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/realm/df", "Get Darkness Falls owner", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/realm/df", "Get Darkness Falls owner")]
     public class GetDFOwner : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

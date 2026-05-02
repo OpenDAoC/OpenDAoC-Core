@@ -15,7 +15,7 @@ using System.Diagnostics;
 
 namespace DOL.GS.API.Routes
 {
-    [APIRoute(APIMethod.GET, "/josh", "josh", runOnGameLoop:false)]
+    [APIRoute(APIMethod.GET, "/josh", "josh")]
     public class JoshRouteHandler : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

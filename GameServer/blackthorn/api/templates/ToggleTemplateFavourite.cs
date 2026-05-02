@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/templates/favourite/toggle", "Toggle template favourite status", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/templates/favourite/toggle", "Toggle template favourite status")]
     public class ToggleTemplateFavourite : InGameRouteHandler
     {
         public class ToggleRequest

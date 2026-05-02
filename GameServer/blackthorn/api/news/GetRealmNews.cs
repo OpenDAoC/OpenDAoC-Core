@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/news/realm/{realm}", "Get news by realm", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/news/realm/{realm}", "Get news by realm")]
     public class GetRealmNews : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

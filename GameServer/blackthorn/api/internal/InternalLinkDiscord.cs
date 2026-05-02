@@ -31,7 +31,7 @@ namespace DOL.GS
     /// <summary>
     /// Handles Discord account linking for authenticated users
     /// </summary>
-    [APIRoute(APIMethod.POST, "/internal/link-discord", "Link Discord account to user account", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/internal/link-discord", "Link Discord account to user account")]
     public class InternalLinkDiscordRouteHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

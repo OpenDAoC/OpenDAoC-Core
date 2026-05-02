@@ -13,15 +13,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using static Google.Rpc.Context.AttributeContext.Types;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/quests/get", "Get player quests", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/quests/get", "Get player quests")]
     public class GetQuests : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const long AvailableQuestCacheSeconds = 3600;
+        private static long _availableQuestCatalogVersion = 1;
 
         public static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
         {
@@ -144,7 +147,19 @@ namespace DOL.GS
             return btQuests;
         }
          
+        public static void InvalidateAvailableQuestCatalog()
+        {
+            Interlocked.Increment(ref _availableQuestCatalogVersion);
+        }
+
         public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel)
+        {
+            long version = Volatile.Read(ref _availableQuestCatalogVersion);
+            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_{version}_{(int)realm}_{playerLevel}";
+            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuests(realm, playerLevel), AvailableQuestCacheSeconds);
+        }
+
+        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel)
         {
 
             
@@ -188,16 +203,9 @@ namespace DOL.GS
                     }
                     stage = 1;
 
-                    BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
-                    if (availableQuest.Markers == null)
-                    {
-                        availableQuest.Markers = new List<BTUIMapMarker>();
-                    }
-                    availableQuest.Markers = new List<BTUIMapMarker>(); 
-                    if (quest.Givers == null)
-                    {
-                        quest.Givers = new List<GameObject>();
-                    }
+                    EnsureQuestGiversResolved(quest);
+
+                    BTUIQuest availableQuest = BuildAvailableQuestSummary(quest, playerLevel);
                     // Currently we don't include rewardless quests, but tasks still need to surface.
                     if (availableQuest.ExpReward <= 0 && !string.Equals(availableQuest.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -237,41 +245,6 @@ namespace DOL.GS
                     availableQuest.IsLocked = false;
 
                     stage = 8;
-                    foreach (var step in availableQuest.Steps)
-                    {
-                        step.Current = 0;
-                        step.isComplete = false;
-                    }
-                    stage = 9;
-                    if (quest.Givers.Count == 0)
-                    {
-                        if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
-                        {
-                            log.Info($"getAvailableQuests startCriteria fix for {quest.Name}");
-                            if (BTUtils.TryGetStartCriteriaValue(quest.StartCriteria, "InternalID", out object internalIdValue))
-                            {
-                                string internalId = internalIdValue.ToString();
-                                foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
-                                {
-                                    GameNPC npc = WorldMgr.GetNPCByInternalID(id);
-                                    if (npc == null)
-                                    {
-                                        continue;
-                                    }
-
-                                    if (!quest.Givers.Contains(npc))
-                                    {
-                                        quest.Givers.Add(npc);
-                                    }
-                                    if (!npc.DQRewardQList.Contains(quest))
-                                    {
-                                        npc.DQRewardQList.Add(quest);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     stage = 10;
                     if (quest.Givers.Count > 0)
                     {
@@ -348,6 +321,86 @@ namespace DOL.GS
             }
             return availableQuests;
         }
+
+        private static BTUIQuest BuildAvailableQuestSummary(DQRewardQ quest, int playerLevel)
+        {
+            bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
+
+            return new BTUIQuest
+            {
+                ID = quest.ID,
+                Name = quest.Name,
+                Description = quest.Story,
+                Steps = new List<BTUIQuestStep>(),
+                CurrentStepId = -1,
+                ActiveStepIds = new List<int>(),
+                IsLocked = false,
+                ExpReward = quest.ExperiencePercent(playerLevel),
+                ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel),
+                MoneyReward = quest.RewardMoney,
+                RewardBP = quest.DBDataQuest.RewardBP,
+                RewardRP = quest.DBDataQuest.RewardRP,
+                RewardCLXP = quest.DBDataQuest.RewardCLXP,
+                FinalRewardCount = quest.FinalRewards.Count,
+                OptionalRewardCount = quest.OptionalRewards.Count,
+                NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice,
+                FinishType = quest.FinishType,
+                IsComplete = false,
+                Position = quest.Position,
+                MinLevel = quest.Level,
+                MaxLevel = quest.MaxLevel,
+                RecommendedLevel = quest.DBDataQuest.RecommendedLevel,
+                CustomDesign = quest.CustomDesign,
+                Type = quest.RewardQuestType,
+                IsAreaQuest = isAreaQuest,
+                PlayerHas = false,
+                Zone = quest.Zone?.Description,
+                ZoneId = quest.Zone?.ID ?? 0,
+                Category = quest.Zone?.Description ?? quest.Category ?? "Blackthorn",
+                Markers = new List<BTUIMapMarker>(),
+                FinalRewards = new List<AppInventoryItem>(),
+                OptionalRewards = new List<AppInventoryItem>()
+            };
+        }
+
+        private static void EnsureQuestGiversResolved(DQRewardQ quest)
+        {
+            quest.Givers ??= new List<GameObject>();
+            if (quest.Givers.Count > 0 || quest.StartCriteria == null || quest.StartCriteria.Count != 1)
+            {
+                return;
+            }
+
+            if (!BTUtils.TryGetStartCriteriaValue(quest.StartCriteria, "InternalID", out object internalIdValue))
+            {
+                return;
+            }
+
+            string internalId = internalIdValue?.ToString();
+            if (string.IsNullOrWhiteSpace(internalId))
+            {
+                return;
+            }
+
+            foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
+            {
+                GameNPC npc = WorldMgr.GetNPCByInternalID(id);
+                if (npc == null)
+                {
+                    continue;
+                }
+
+                if (!quest.Givers.Contains(npc))
+                {
+                    quest.Givers.Add(npc);
+                }
+                if (!npc.DQRewardQList.Contains(quest))
+                {
+                    npc.DQRewardQList.Add(quest);
+                }
+            }
+        }
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -374,16 +427,36 @@ namespace DOL.GS
                 return;
             }
 
-            List<BTUIQuest> btQuests = GetPlayerQuests(player);
-            List<int> playerQuestIds = btQuests.Select(a => a.ID).ToList();
-            List<int> finishedPlayerQuestIds = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
+            TaskCompletionSource<QuestResponseSnapshot> snapshotTask = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (snapshotPlayer, completionSource) = ((BTPlayer, TaskCompletionSource<QuestResponseSnapshot>))state;
+                try
+                {
+                    List<BTUIQuest> playerQuests = GetPlayerQuests(snapshotPlayer);
+                    HashSet<int> ownedQuestIds = playerQuests.Select(a => a.ID).ToHashSet();
+                    HashSet<int> finishedQuestIds = snapshotPlayer.GetFinishedQuests()
+                        .Where(a => a is DQRewardQ)
+                        .Select(a => (a as DQRewardQ).ID)
+                        .ToHashSet();
+
+                    completionSource.SetResult(new QuestResponseSnapshot(playerQuests, ownedQuestIds, finishedQuestIds));
+                }
+                catch (Exception ex)
+                {
+                    completionSource.SetException(ex);
+                }
+            }, (player, snapshotTask));
+
+            QuestResponseSnapshot snapshot = await snapshotTask.Task;
+            List<BTUIQuest> btQuests = snapshot.PlayerQuests;
             //quest level 18-20
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSa_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
+            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level);
             // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
-            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
+            availableQuests = availableQuests.Where(a => !snapshot.OwnedQuestIds.Contains(a.ID) && !snapshot.FinishedQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();
@@ -405,6 +478,20 @@ namespace DOL.GS
                     Quests = a.ToList()
                 })*/
             });
+        }
+
+        private sealed class QuestResponseSnapshot
+        {
+            public QuestResponseSnapshot(List<BTUIQuest> playerQuests, HashSet<int> ownedQuestIds, HashSet<int> finishedQuestIds)
+            {
+                PlayerQuests = playerQuests;
+                OwnedQuestIds = ownedQuestIds;
+                FinishedQuestIds = finishedQuestIds;
+            }
+
+            public List<BTUIQuest> PlayerQuests { get; }
+            public HashSet<int> OwnedQuestIds { get; }
+            public HashSet<int> FinishedQuestIds { get; }
         }
     }
 

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/internal/reset-password", "internal reset-password", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/internal/reset-password", "internal reset-password")]
     public class ResetPasswordRouteHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

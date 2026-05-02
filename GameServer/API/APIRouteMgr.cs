@@ -27,12 +27,11 @@ namespace DOL.GS.API
             public string Route { get; set; }
             public string Description { get; set; }
             public bool RequiresAuth { get; set; }
-            public bool RunOnGameLoop { get; set; }
             public IAPIRouteHandler Handler { get; set; }
             
             public override string ToString()
             {
-                return $"{Method} {Route} (Auth: {RequiresAuth}, GameLoop: {RunOnGameLoop})";
+                return $"{Method} {Route} (Auth: {RequiresAuth})";
             }
         }
 
@@ -71,7 +70,7 @@ namespace DOL.GS.API
                             }
                             
                             if (log.IsDebugEnabled)
-                                log.Debug($"APIRouteMgr: Registering route - {attribute.Method} '{attribute.Route}' - ({attribute.Description}) Auth required: {attribute.RequiresAuth}, Run on GameLoop: {attribute.RunOnGameLoop}");
+                                log.Debug($"APIRouteMgr: Registering route - {attribute.Method} '{attribute.Route}' - ({attribute.Description}) Auth required: {attribute.RequiresAuth}");
 
                             var routeInfo = new RouteInfo
                             {
@@ -79,7 +78,6 @@ namespace DOL.GS.API
                                 Route = attribute.Route,
                                 Description = attribute.Description,
                                 RequiresAuth = attribute.RequiresAuth,
-                                RunOnGameLoop = attribute.RunOnGameLoop,
                                 Handler = (IAPIRouteHandler)Activator.CreateInstance(type)
                             };
                             

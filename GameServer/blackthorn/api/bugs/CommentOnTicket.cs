@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/bugs/{ticketId}/comment", "Comment on a ticket", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/bugs/{ticketId}/comment", "Comment on a ticket")]
     public class CommentOnTicket : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(

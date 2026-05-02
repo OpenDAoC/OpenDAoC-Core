@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/internal/account-characters", "internal account characters", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/internal/account-characters", "internal account characters")]
     public class AccountCharactersRouteHandler : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

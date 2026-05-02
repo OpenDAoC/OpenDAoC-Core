@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/remove-member", "Remove a member from an LFG posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/remove-member", "Remove a member from an LFG posting")]
     public class RemoveMember : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/privacy", "Update account friend privacy mode", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/privacy", "Update account friend privacy mode")]
 	public class SetFriendPrivacyMode : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

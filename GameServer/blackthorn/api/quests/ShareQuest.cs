@@ -14,7 +14,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/quests/share", "Share a quest with another player", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/quests/share", "Share a quest with another player")]
     public class ShareQuest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

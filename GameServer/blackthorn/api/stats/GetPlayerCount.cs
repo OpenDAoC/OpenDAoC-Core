@@ -6,7 +6,7 @@ using DOL.GS.API;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/stats", "Get player count", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/stats", "Get player count")]
     public class GetPlayerCount : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

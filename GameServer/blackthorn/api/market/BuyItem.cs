@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/market/buy", "Buy from market", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/market/buy", "Buy from market")]
     public class BuyItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

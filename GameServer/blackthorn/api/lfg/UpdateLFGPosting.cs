@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/update-posting", "Update an existing LFG posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/update-posting", "Update an existing LFG posting")]
     public class UpdateLFGPosting : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

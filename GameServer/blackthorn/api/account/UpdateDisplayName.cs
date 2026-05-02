@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/display-name", "Update account display name", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/display-name", "Update account display name")]
 	public class UpdateDisplayName : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

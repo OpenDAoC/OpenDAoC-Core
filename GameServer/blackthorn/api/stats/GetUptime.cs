@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/stats/uptime", "Get server uptime", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/stats/uptime", "Get server uptime")]
     public class GetUptime : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

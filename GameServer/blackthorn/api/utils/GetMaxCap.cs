@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/utils/query_max_cap", "Get maximum player capacity", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/utils/query_max_cap", "Get maximum player capacity")]
     public class GetMaxCap : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

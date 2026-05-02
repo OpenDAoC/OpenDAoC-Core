@@ -7,11 +7,12 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.SalvageCalc;
+using DOL.GS.Scripts;
 using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/inventory", "Get items in player's inventory and optionally vault", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/inventory", "Get items in player's inventory and optionally vault")]
     public class GetInventoryItems : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -64,7 +65,7 @@ namespace DOL.GS
 
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
-                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
                         if (materialItem != null)
                         {
                             appItem.salvage = new AppInventoryItemSalvageReturn()

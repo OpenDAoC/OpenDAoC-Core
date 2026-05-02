@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -13,7 +13,7 @@ using DOL.GS.API;
 using DOL.GS.API.Routes;
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/market/sold-items", "market", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/market/sold-items", "market")]
     public class SoldItems : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

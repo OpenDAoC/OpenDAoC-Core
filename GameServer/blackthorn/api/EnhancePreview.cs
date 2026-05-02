@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/enhance/preview", "Preview item enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/enhance/preview", "Preview item enhancement")]
     public class EnhancePreview : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
