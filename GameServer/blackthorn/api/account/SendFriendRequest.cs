@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/friends/request", "Send an account friend request", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/friends/request", "Send an account friend request")]
 	public class SendFriendRequest : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

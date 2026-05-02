@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/badges/get", "Get player badges", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/badges/get", "Get player badges")]
     public class GetBadges : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

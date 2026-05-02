@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/market/unlist", "Unlist item from market", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/market/unlist", "Unlist item from market")]
     public class UnlistItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

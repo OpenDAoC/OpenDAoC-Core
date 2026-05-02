@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/relic", "Get all relics", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/relic", "Get all relics")]
     public class GetAllRelics : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

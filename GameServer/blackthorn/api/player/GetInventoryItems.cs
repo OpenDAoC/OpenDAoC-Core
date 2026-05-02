@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/inventory", "Get items in player's inventory and optionally vault", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/inventory", "Get items in player's inventory and optionally vault")]
     public class GetInventoryItems : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

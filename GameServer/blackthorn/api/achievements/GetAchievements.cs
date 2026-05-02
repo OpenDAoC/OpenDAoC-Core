@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/achievements/get", "Get player achievements", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/achievements/get", "Get player achievements")]
     public class GetAchievements : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

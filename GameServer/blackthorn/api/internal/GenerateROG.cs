@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/internal_gen_rog/{realm}/{level}/{class}", "Generate ROG item", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/internal_gen_rog/{realm}/{level}/{class}", "Generate ROG item")]
     public class GenerateROG : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

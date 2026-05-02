@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/enhance/complete-equipped", "Complete enhancement for all visible enhanceable items", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/enhance/complete-equipped", "Complete enhancement for all visible enhanceable items")]
     public class EnhanceCompleteEquipped : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

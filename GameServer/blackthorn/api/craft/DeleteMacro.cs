@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/macros/delete", "Delete a macro", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/macros/delete", "Delete a macro")]
     public class DeleteMacroHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

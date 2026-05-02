@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/backpackItems", "Get items in player's backpack", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/backpackItems", "Get items in player's backpack")]
     public class GetBackpackItems : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

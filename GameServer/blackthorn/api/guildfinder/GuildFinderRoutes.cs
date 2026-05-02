@@ -145,7 +145,7 @@ namespace DOL.GS
 		}
 	}
 
-	[APIRoute(APIMethod.GET, "/guild-finder/listings", "Get guild finder listings", runOnGameLoop: true)]
+	[APIRoute(APIMethod.GET, "/guild-finder/listings", "Get guild finder listings")]
 	public class GetGuildFinderListings : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;
@@ -177,7 +177,7 @@ namespace DOL.GS
 		}
 	}
 
-	[APIRoute(APIMethod.POST, "/guild-finder/register", "Register or update a guild finder listing", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/guild-finder/register", "Register or update a guild finder listing")]
 	public class RegisterGuildFinderListing : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;
@@ -252,7 +252,7 @@ namespace DOL.GS
 		}
 	}
 
-	[APIRoute(APIMethod.POST, "/guild-finder/join", "Join an open guild finder guild", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/guild-finder/join", "Join an open guild finder guild")]
 	public class JoinGuildFinderGuild : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;
@@ -303,7 +303,7 @@ namespace DOL.GS
 		}
 	}
 
-	[APIRoute(APIMethod.POST, "/guild-finder/apply", "Apply to a private guild finder guild", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/guild-finder/apply", "Apply to a private guild finder guild")]
 	public class ApplyToGuildFinderGuild : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;
@@ -366,7 +366,7 @@ namespace DOL.GS
 		}
 	}
 
-	[APIRoute(APIMethod.POST, "/guild-finder/manage-application", "Accept or decline a guild finder application", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/guild-finder/manage-application", "Accept or decline a guild finder application")]
 	public class ManageGuildFinderApplication : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

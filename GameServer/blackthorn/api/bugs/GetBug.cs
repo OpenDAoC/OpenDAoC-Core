@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/bugs/{bugId}", "Gets bug info", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/bugs/{bugId}", "Gets bug info")]
     public class GetBug : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(

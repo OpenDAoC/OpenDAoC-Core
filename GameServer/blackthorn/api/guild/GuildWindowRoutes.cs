@@ -433,7 +433,7 @@ namespace DOL.GS
         private static string GetActivityKey(string guildId) => $"guild:{guildId}:activity";
     }
 
-    [APIRoute(APIMethod.GET, "/guild/window", "Get current account guild window snapshot", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/guild/window", "Get current account guild window snapshot")]
     public class GetGuildWindowSnapshot : InGameRouteHandler
     {
         public override bool RequiresPlayerInGame => false;
@@ -457,7 +457,7 @@ namespace DOL.GS
         }
     }
 
-    [APIRoute(APIMethod.POST, "/guild/pins", "Set current member guild pin", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/guild/pins", "Set current member guild pin")]
     public class UpsertGuildPin : InGameRouteHandler
     {
         public override bool RequiresPlayerInGame => false;
@@ -496,7 +496,7 @@ namespace DOL.GS
         }
     }
 
-    [APIRoute(APIMethod.POST, "/guild/pins/remove", "Remove current member guild pin", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/guild/pins/remove", "Remove current member guild pin")]
     public class RemoveGuildPin : InGameRouteHandler
     {
         public override bool RequiresPlayerInGame => false;
@@ -527,7 +527,7 @@ namespace DOL.GS
         }
     }
 
-    [APIRoute(APIMethod.POST, "/guild/events", "Create a guild event", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/guild/events", "Create a guild event")]
     public class CreateGuildEvent : InGameRouteHandler
     {
         public override bool RequiresPlayerInGame => false;
@@ -573,7 +573,7 @@ namespace DOL.GS
         }
     }
 
-    [APIRoute(APIMethod.POST, "/guild/events/respond", "Respond to a guild event", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/guild/events/respond", "Respond to a guild event")]
     public class RespondToGuildEvent : InGameRouteHandler
     {
         public override bool RequiresPlayerInGame => false;

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS.API
 {
-    [APIRoute(APIMethod.GET, "/realm/{realmName}", "Get keeps by realm", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/realm/{realmName}", "Get keeps by realm")]
     public class GetKeepsByRealm : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

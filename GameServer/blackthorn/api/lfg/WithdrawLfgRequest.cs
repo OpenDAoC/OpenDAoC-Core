@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/withdraw-request", "Withdraw your own LFG join request", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/withdraw-request", "Withdraw your own LFG join request")]
     public class WithdrawLfgRequest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

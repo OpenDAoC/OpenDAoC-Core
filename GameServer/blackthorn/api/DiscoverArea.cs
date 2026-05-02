@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id")]
     public class DiscoverArea : InGameRouteHandler
     {
         internal static string GetDungeonZoneExploreKey(ushort zoneId) => $"{GetExplorationPolygons.DungeonZoneKeyPrefix}{zoneId}";

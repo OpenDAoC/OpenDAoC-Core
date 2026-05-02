@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,7 +17,7 @@ using Newtonsoft.Json;
 namespace DOL.GS
 {
     //as of 16th no v2025, this is deprecated, we should move everything to the queue system (I think)
-    [APIRoute(APIMethod.POST, "/craft-item", "craft", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/craft-item", "craft")]
     public class CraftItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

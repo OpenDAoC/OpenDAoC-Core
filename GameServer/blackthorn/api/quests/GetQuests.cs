@@ -19,7 +19,7 @@ using static Google.Rpc.Context.AttributeContext.Types;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/quests/get", "Get player quests", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/quests/get", "Get player quests")]
     public class GetQuests : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
