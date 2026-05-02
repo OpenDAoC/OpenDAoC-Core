@@ -159,6 +159,12 @@ namespace Blackthorn.GS
 			[JsonProperty("phrase")]
 			public string Phrase { get; set; }
 
+			[JsonProperty("prompt")]
+			public string Prompt { get; set; }
+
+			[JsonProperty("response")]
+			public string Response { get; set; }
+
 			[JsonProperty("prerequisite")]
 			public JsonQuestStepPrerequisiteFile Prerequisite { get; set; }
 
@@ -851,6 +857,30 @@ namespace Blackthorn.GS
 							stepMetadata)
 					};
 
+				case "dialog_choice_to_npc":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.InteractWithNPC.GetStringValue(),
+							GetNpcTargetLabel(rawStep),
+							BuildNpcPredicate(rawStep),
+							new[]
+							{
+								CreateNpcSayResult(RequirePrompt(rawStep)),
+							},
+							stepPlayerPredicate,
+							stepMetadata),
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.WhisperToNPC.GetStringValue(),
+							GetNpcTargetLabel(rawStep),
+							BuildNpcWhisperPredicate(rawStep),
+							BuildDialogChoiceCompletionResults(rawStep),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
 				case "receive_item_from_npc":
 					return new List<StepTriggerDefinition>
 					{
@@ -981,6 +1011,7 @@ namespace Blackthorn.GS
 				case "talk_to_npc":
 				case "return_to_npc":
 				case "whisper_to_npc":
+				case "dialog_choice_to_npc":
 				case "receive_item_from_npc":
 				case "give_item_to_npc":
 					ValidateFriendlyNpcTarget(rawStep);
@@ -1094,6 +1125,33 @@ namespace Blackthorn.GS
 			}
 
 			return results;
+		}
+
+		private static List<DBTriggerResult> BuildDialogChoiceCompletionResults(JsonQuestStepFile rawStep)
+		{
+			List<DBTriggerResult> results = new()
+			{
+				CreateNpcSayResult(RequireResponse(rawStep)),
+			};
+
+			if (rawStep.TriggerResults != null && rawStep.TriggerResults.Count > 0)
+			{
+				results.AddRange(rawStep.TriggerResults.Select(result => BuildTriggerResult(null, rawStep, rawStep.Type, result)));
+			}
+
+			results.Add(CreateAdvanceQuestStepResult());
+			return results;
+		}
+
+		private static DBTriggerResult CreateNpcSayResult(string message)
+		{
+			return new DBTriggerResult
+			{
+				ObjectId = Guid.NewGuid().ToString(),
+				Type = ETriggerResult.NPCSay.GetStringValue(),
+				Data = message,
+				AllowAdd = true,
+			};
 		}
 
 		private static bool ShouldAddDefaultAreaTravelMessage(JsonQuestStepFile rawStep, List<DBTriggerResult> existingResults)
@@ -1417,6 +1475,26 @@ namespace Blackthorn.GS
 			}
 
 			return rawStep.Phrase.Trim();
+		}
+
+		private static string RequirePrompt(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.Prompt))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define prompt.");
+			}
+
+			return rawStep.Prompt.Trim();
+		}
+
+		private static string RequireResponse(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.Response))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define response.");
+			}
+
+			return rawStep.Response.Trim();
 		}
 
 		private static string GetKillEnemyTarget(JsonQuestStepFile rawStep)
