@@ -259,7 +259,7 @@ namespace Blackthorn.GS
 			List<ImportedQuestDefinition> loadedQuests = new();
 
 			//temporary disable
-			return loadedQuests;
+			//return loadedQuests;
 			
 			if (!Directory.Exists(questDirectory))
 			{

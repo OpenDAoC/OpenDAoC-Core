@@ -902,6 +902,13 @@ namespace DOL.Database
             return false;
         }
 
+        public override void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
+        {
+            long diagnosticsStart = MonotonicTime.NowMs;
+            ExecuteSelectImpl(rawQuery, new[] { parameters ?? Array.Empty<QueryParameter>() }, read);
+            DatabaseDiagnostics.Record("raw", "select", MonotonicTime.NowMs - diagnosticsStart, 0);
+        }
+
         /// <summary>
         /// Implementation of Raw Non-Query
         /// </summary>
