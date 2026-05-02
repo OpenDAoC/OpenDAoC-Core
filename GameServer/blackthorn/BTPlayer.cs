@@ -1199,7 +1199,7 @@ namespace DOL.GS
                         bool resetAny = false;
                         foreach (var item in progress)
                         {
-                            if (item.Tier > 1)
+                            if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
                             {
                                 resetAny = true;
                             }
@@ -1210,6 +1210,7 @@ namespace DOL.GS
                         
                         if (resetAny)
                         {
+                            MarkMobTypeTaskProgressDirty();
                             Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         }
                     }

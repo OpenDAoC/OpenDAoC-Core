@@ -12255,13 +12255,26 @@ namespace DOL.GS
 
                     if (quest is Quests.AtlasQuest aq)
                         aq.SaveQuestParameters();
+
+                    if (quest is DQRewardQ rewardQuest)
+                        rewardQuest.SaveIntoDatabase();
+                }
+
+                foreach (AbstractQuest quest in GetFinishedQuests())
+                {
+                    if (quest is DQRewardQ rewardQuest)
+                        rewardQuest.SaveIntoDatabase();
                 }
 
                 if (m_mlSteps != null)
                     GameServer.Database.SaveObject(m_mlSteps.OfType<DbCharacterXMasterLevel>());
 
-                m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
-                GameServer.Database.SaveObject(m_mobTypeTaskProgress);
+                if (m_mobTypeTaskProgressDirty)
+                {
+                    m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                    GameServer.Database.SaveObject(m_mobTypeTaskProgress);
+                    m_mobTypeTaskProgressDirty = false;
+                }
 
                 // First Blood kills are stored in Redis and loaded into a per-player cache on login.
 
@@ -12857,6 +12870,7 @@ namespace DOL.GS
         private readonly object m_mobKillLock = new object();
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
+        private bool m_mobTypeTaskProgressDirty;
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -12872,6 +12886,11 @@ namespace DOL.GS
         {
             get;
             set;
+        }
+
+        public void MarkMobTypeTaskProgressDirty()
+        {
+            m_mobTypeTaskProgressDirty = true;
         }
         /// <summary>
         /// Check if this player has killed a mob with the given name before

@@ -1278,12 +1278,7 @@ namespace DOL.GS.Quests
             get { return m_charQuest != null ? m_charQuest.Count : (short)0; }
             set
             {
-                short oldCount = m_charQuest.Count;
                 m_charQuest.Count = value;
-                if (m_charQuest.Count != oldCount)
-                {
-                    GameServer.Database.SaveObject(m_charQuest);
-                }
             }
         }
         /*public virtual short Count
@@ -1362,12 +1357,7 @@ namespace DOL.GS.Quests
             {
                 if (m_charQuest != null)
                 {
-                    int oldStep = m_charQuest.Step;
                     m_charQuest.Step = (short)value;
-                    if (m_charQuest.Step != oldStep)
-                    {
-                        GameServer.Database.SaveObject(m_charQuest);
-                    }
                 }
             }
         }
@@ -2144,7 +2134,6 @@ namespace DOL.GS.Quests
                 }
             }
             m_charQuest.CustomPropertiesString = builder.ToString();
-            SaveIntoDatabase();
         }
         /// <summary>
         /// This method retrieves a custom property from the database
@@ -2668,7 +2657,6 @@ namespace DOL.GS.Quests
             m_charQuest.Step = 0;
             m_charQuest.Count++;
             ClearDQCustomProperties();
-            GameServer.Database.SaveObject(m_charQuest);
 
             if (Name != "Treasure Chest")
             {

@@ -501,7 +501,6 @@ namespace DOL.GS.Quests
                 else
                 {
                     m_quest.SetDQCustomProperty(String.Format("step{0}Current", ID), value.ToString());
-                    m_quest.SaveIntoDatabase();
                 }
             }
         }
@@ -518,10 +517,6 @@ namespace DOL.GS.Quests
             set
             {
                 m_target = value;
-                if (m_quest.QuestPlayer != null)
-                {
-                    m_quest.SaveIntoDatabase();
-                }
             }
         }
 
