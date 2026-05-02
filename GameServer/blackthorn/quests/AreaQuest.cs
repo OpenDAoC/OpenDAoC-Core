@@ -80,7 +80,7 @@ namespace Blackthorn.GS
             }
 
             return GameObject.DQRewardStepsCache
-                .Where(step => step.QuestID == dataQuest.ID)
+                .Where(step => GameObject.IsStepForQuest(step, dataQuest))
                 .OrderBy(step => step.Index)
                 .ToList();
         }

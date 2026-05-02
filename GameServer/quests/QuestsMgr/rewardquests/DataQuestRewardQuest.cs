@@ -948,7 +948,7 @@ namespace DOL.GS.Quests
 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
 
-                var optionalRewards = GameObject.QuestRewardCache.Where(a => a != null && a.QuestID == m_questID && a.IsOptional).ToList();
+                var optionalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional).ToList();
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     string playerClass = player?.CharacterClass?.Name?.ToLower();
@@ -983,7 +983,7 @@ namespace DOL.GS.Quests
                 // Get all final rewards for this quest from the DBRewardQuestReward table
               //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
                // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
-                var finalRewards = GameObject.QuestRewardCache.Where(a => a != null && a.QuestID == m_questID && a.IsOptional == false).ToList();
+                var finalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional == false).ToList();
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
@@ -1449,6 +1449,44 @@ namespace DOL.GS.Quests
 
             return charQuest;
         }
+
+        private bool IsRewardForQuest(DBRewardQuestReward reward)
+        {
+            if (reward == null)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(reward.DataQuestCode))
+            {
+                return string.Equals(reward.DataQuestCode, m_dataQuest?.UUID, StringComparison.Ordinal);
+            }
+
+            return reward.QuestID == m_questID;
+        }
+        public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, DQRewardQ baseQuest, bool create)
+        {
+            string dataQuestCode = NormalizeDataQuestCode(baseQuest);
+            if (string.IsNullOrWhiteSpace(dataQuestCode))
+            {
+                return GetCharacterQuest(player, baseQuest.ID, create);
+            }
+
+            DbCharacterXRewardQuest charQuest = DOLDB<DbCharacterXRewardQuest>.SelectObject(
+                DB.Column(nameof(DbCharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID)
+                    .And(DB.Column(nameof(DbCharacterXRewardQuest.DataQuestCode)).IsEqualTo(dataQuestCode)));
+
+            if (charQuest == null && create)
+            {
+                charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, baseQuest.ID, dataQuestCode);
+                charQuest.Count = 0;
+                charQuest.Step = 0;
+                GameServer.Database.AddObject(charQuest);
+            }
+
+            return charQuest;
+        }
+
         public static DbCharacterXRewardQuest CreateNewCharacterQuest(GamePlayer player, int ID, bool create)
         {
 
@@ -1457,6 +1495,27 @@ namespace DOL.GS.Quests
             charQuest.Step = 0;
             GameServer.Database.AddObject(charQuest);
             return charQuest;
+        }
+        public static DbCharacterXRewardQuest CreateNewCharacterQuest(GamePlayer player, DQRewardQ baseQuest, bool create)
+        {
+            string dataQuestCode = NormalizeDataQuestCode(baseQuest);
+            if (string.IsNullOrWhiteSpace(dataQuestCode))
+            {
+                return CreateNewCharacterQuest(player, baseQuest.ID, create);
+            }
+
+            DbCharacterXRewardQuest charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, baseQuest.ID, dataQuestCode);
+            charQuest.Count = 0;
+            charQuest.Step = 0;
+            GameServer.Database.AddObject(charQuest);
+            return charQuest;
+        }
+
+        private static string NormalizeDataQuestCode(DQRewardQ baseQuest)
+        {
+            return string.IsNullOrWhiteSpace(baseQuest?.DBDataQuest?.UUID)
+                ? null
+                : baseQuest.DBDataQuest.UUID.Trim();
         }
         public EQuestType Type
         {
@@ -2376,8 +2435,8 @@ namespace DOL.GS.Quests
                     {
                         using (var measure = BTUtils.MeasurePerformance($"AcceptQuest", 30))
                         {
-                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, questFromArgs.ID, true);
-                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questFromArgs.ID).ToList();
+                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, questFromArgs, true);
+                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, questFromArgs.DBDataQuest)).ToList();
                             var dq = QuestManager.GetDQRewardQ(player as BTPlayer, questFromArgs, questFromArgs.GetType().FullName, charQuest);
                             dq.Step = 1;
                             player.AddQuest(dq);
@@ -2395,9 +2454,11 @@ namespace DOL.GS.Quests
                                 if (!string.IsNullOrWhiteSpace(dq.AcceptText))
                                 {
                                     var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
-                                    var finalMsg = Util.SplitCSV(formatMsg, true);
+									var finalMsg = formatMsg
+										.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+										.ToList();
 
-                                    player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
+									player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
                                 }
                             }
                             player.Out.SendQuestListUpdate();

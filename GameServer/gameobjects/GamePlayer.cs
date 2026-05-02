@@ -11537,7 +11537,9 @@ namespace DOL.GS
                     return characterDataQuests
                         .Select(characterQuest =>
                         {
-                            var baseQuest = DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
+                            var baseQuest = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
+                                ? DataQuestCache.FirstOrDefault(quest => quest?.DBDataQuest != null && string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal))
+                                : DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
                             if (baseQuest == null)
                             {
                                 return null;

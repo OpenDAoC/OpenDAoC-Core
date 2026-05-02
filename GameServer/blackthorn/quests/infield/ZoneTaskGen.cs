@@ -876,6 +876,7 @@ namespace Blackthorn.GS
                     DBRewardQuestReward reward = new DBRewardQuestReward
                     {
                         QuestID = dbQuest.ID,
+                        DataQuestCode = dbQuest.UUID,
                         ItemTemplateID = item.Id_nb,
                         IsOptional = true
                     };
@@ -885,6 +886,7 @@ namespace Blackthorn.GS
 
             DBRewardQuestStep step = BuildKillStep(objective);
             step.QuestID = dbQuest.ID;
+            step.DataQuestCode = dbQuest.UUID;
             step.Index = 1;
             GameServer.Database.AddObject(step);
 

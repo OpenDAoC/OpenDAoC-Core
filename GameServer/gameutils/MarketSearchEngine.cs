@@ -54,8 +54,6 @@ namespace DOL.GS
             {
                 return false;
             }
-            log.Info($"MarketSearchEngine - AddItem - {item.ObjectId}");
-
 
             _lock.EnterWriteLock();
             try

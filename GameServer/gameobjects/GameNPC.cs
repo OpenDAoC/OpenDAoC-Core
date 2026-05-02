@@ -3456,6 +3456,12 @@ namespace DOL.GS
 			if (equipmentNeeds.Count == 0)
 				return;
 
+			if (GuardSupplyService.TryGetTownNpcKeepGuardReferral(player, equipmentNeeds, out string keepGuardReferral))
+			{
+				SayTo(player, keepGuardReferral, false);
+				return;
+			}
+
 			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, 2);
 			if (craftNeeds.Count > 0)
 			{

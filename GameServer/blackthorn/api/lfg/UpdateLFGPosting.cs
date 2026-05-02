@@ -63,6 +63,11 @@ namespace DOL.GS
 
                 try
                 {
+                    // "Now" can omit startTime from the payload; normalize defaults to current UTC.
+                    var normalizedStartTime = dto.startTime <= DateTime.UnixEpoch
+                        ? DateTime.UtcNow
+                        : dto.startTime.ToUniversalTime();
+
                     // Build config from DTO
                     var config = new LFGPostingConfig
                     {
@@ -74,7 +79,7 @@ namespace DOL.GS
                         MaxLevel = dto.MaxLevel,
                         AutosplitCoins = dto.AutosplitCoins,
                         AutosplitLoot = dto.AutosplitLoot, 
-                        StartTime = dto.startTime
+                        StartTime = normalizedStartTime
                     };
 
                     // Update the posting

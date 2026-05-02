@@ -31,6 +31,7 @@ namespace DOL.Database
         private int m_id;
         private string m_characterID;
         private int m_dataQuestID;
+        private string m_dataQuestCode;
         private short m_step;
         private short m_count;
         private string m_customPropertiesString;
@@ -50,6 +51,12 @@ namespace DOL.Database
             m_dataQuestID = dataQuestID;
             m_step = 1;
             m_count = 0;
+        }
+
+        public DbCharacterXRewardQuest(string characterID, int dataQuestID, string dataQuestCode)
+            : this(characterID, dataQuestID)
+        {
+            m_dataQuestCode = dataQuestCode;
         }
 
         [PrimaryKey(AutoIncrement = true)]
@@ -77,6 +84,16 @@ namespace DOL.Database
         {
             get { return m_dataQuestID; }
             set { m_dataQuestID = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Stable quest code for JSON quests. When present, this takes priority over DataQuestID.
+        /// </summary>
+        [DataElement(Varchar = 255, AllowDbNull = true, Index = true)]
+        public string DataQuestCode
+        {
+            get { return m_dataQuestCode; }
+            set { m_dataQuestCode = value; Dirty = true; }
         }
 
         /// <summary>

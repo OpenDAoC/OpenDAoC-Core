@@ -343,7 +343,10 @@ namespace Blackthorn.GS
 
         public static int SaveQuestIntoDB(DBRewardQuest dbQuest, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
-            string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
+            string uuid = string.IsNullOrWhiteSpace(dbQuest.UUID)
+                ? System.Guid.NewGuid().ToString("N")
+                : dbQuest.UUID.Trim();
+            dbQuest.UUID = uuid;
             string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
             sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
@@ -353,12 +356,14 @@ namespace Blackthorn.GS
             DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
             if (questInDb == null) return 0;
             int insertedQuestId = questInDb.ID;
+            dbQuest.ID = insertedQuestId;
 
             foreach (var dbstep in questSteps)
             {
                 dbstep.QuestID = insertedQuestId;
-                string stepSql = "insert into rewardqueststep (QuestID, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID) values (";
-                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.Description)}', {dbstep.StepType}, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
+                dbstep.DataQuestCode = uuid;
+                string stepSql = "insert into rewardqueststep (QuestID, DataQuestCode, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID) values (";
+                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.DataQuestCode)}', '{GameServer.Database.Escape(dbstep.Description)}', {dbstep.StepType}, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
                 stepSql += ");";
                 Debug(stepSql);
                 GameServer.Database.ExecuteNonQuery(stepSql);
@@ -370,6 +375,7 @@ namespace Blackthorn.GS
                 var reward = new DBRewardQuestReward
                 {
                     QuestID = insertedQuestId,
+                    DataQuestCode = uuid,
                     ItemTemplateID = item.Id_nb,
                     IsOptional = true
                 };
@@ -929,7 +935,7 @@ namespace Blackthorn.GS
             // Call post-save action if provided
             config.PostQuestSaveAction?.Invoke(insertedQuestId, null);
             
-            List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
+            List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column(nameof(DBRewardQuestStep.DataQuestCode)).IsEqualTo(dbQuest.UUID)).ToList();
             foreach (var step in steps)
             {
                 DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);

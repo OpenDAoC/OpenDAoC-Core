@@ -14,6 +14,7 @@ namespace DOL.GS
         static readonly List<GameNPC> m_frontiersNPCs = new();
         static readonly List<GameNPC> m_npcs = new();
         static readonly ConcurrentDictionary<string, GameNPC> m_internalIdXNpcs = new();
+        static readonly ConcurrentDictionary<string, List<GameNPC>> m_nameXNpcs = new();
 
 		static ConcurrentDictionary<ushort, List<GameNPC>> zoneXNPCs = new ConcurrentDictionary<ushort, List<GameNPC>>();
 
@@ -28,6 +29,7 @@ namespace DOL.GS
 					return;
 
 				m_npcs.Add(npc);
+				AddToNameIndex(npc);
 
 				if (!string.IsNullOrWhiteSpace(npc.InternalID))
 					m_internalIdXNpcs[npc.InternalID] = npc;
@@ -55,6 +57,7 @@ namespace DOL.GS
 			{
 				m_npcs.Remove(npc);
 				m_frontiersNPCs.Remove(npc);
+				RemoveFromNameIndex(npc);
 
 				if (!string.IsNullOrWhiteSpace(npc.InternalID))
 					m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
@@ -106,6 +109,67 @@ namespace DOL.GS
         {
             lock (m_sync)
                 return zoneXNPCs.TryGetValue(zoneId, out List<GameNPC> npcs) ? npcs.ToList() : new List<GameNPC>();
+        }
+
+        public static GameNPC[] GetNPCsByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return System.Array.Empty<GameNPC>();
+
+            lock (m_sync)
+                return m_nameXNpcs.TryGetValue(name, out List<GameNPC> npcs) ? npcs.ToArray() : System.Array.Empty<GameNPC>();
+        }
+
+        public static GameNPC[] GetNPCsByName(string name, eRealm realm)
+        {
+            return GetNPCsByName(name).Where(npc => npc.Realm == realm).ToArray();
+        }
+
+        public static List<GameNPC> GetNPCsByType(System.Type type)
+        {
+            lock (m_sync)
+                return m_npcs.Where(npc => type.IsInstanceOfType(npc)).ToList();
+        }
+
+        public static List<GameNPC> GetNPCsByType(System.Type type, eRealm realm)
+        {
+            lock (m_sync)
+                return m_npcs.Where(npc => npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
+        }
+
+        public static List<GameNPC> GetNPCsByType(System.Type type, ushort region)
+        {
+            lock (m_sync)
+                return m_npcs.Where(npc => npc.CurrentRegionID == region && type.IsInstanceOfType(npc)).ToList();
+        }
+
+        public static List<GameNPC> GetNPCsByType(System.Type type, eRealm realm, ushort region)
+        {
+            lock (m_sync)
+                return m_npcs.Where(npc => npc.CurrentRegionID == region && npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
+        }
+
+        private static void AddToNameIndex(GameNPC npc)
+        {
+            if (string.IsNullOrWhiteSpace(npc.Name))
+                return;
+
+            if (!m_nameXNpcs.TryGetValue(npc.Name, out List<GameNPC> npcs))
+            {
+                npcs = new List<GameNPC>();
+                m_nameXNpcs.TryAdd(npc.Name, npcs);
+            }
+
+            npcs.Add(npc);
+        }
+
+        private static void RemoveFromNameIndex(GameNPC npc)
+        {
+            if (string.IsNullOrWhiteSpace(npc.Name))
+                return;
+
+            if (m_nameXNpcs.TryGetValue(npc.Name, out List<GameNPC> npcs))
+                npcs.Remove(npc);
         }
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025

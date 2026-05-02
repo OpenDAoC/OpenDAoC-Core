@@ -327,6 +327,92 @@ namespace DOL.GS.Keeps
             return true;
         }
 
+        public static bool TryGetTownNpcKeepGuardReferral(GamePlayer player, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, out string message)
+        {
+            message = null;
+            if (player == null || equipmentNeeds == null || equipmentNeeds.Count == 0)
+                return false;
+
+            List<eCraftingSkill> matchingHighCrafts = TownNpcKeepReferralCrafts
+                .Where(skill => player.GetCraftingSkillValue(skill) >= KeepCraftRequirement && equipmentNeeds.Any(need => EquipmentNeedMatchesCraftSkill(need, skill)))
+                .Distinct()
+                .ToList();
+
+            if (matchingHighCrafts.Count == 0)
+                return false;
+
+            eCraftingSkill skill = matchingHighCrafts[Util.Random(matchingHighCrafts.Count - 1)];
+            message = GetTownNpcKeepGuardReferralMessage(skill);
+            return true;
+        }
+
+        private static bool EquipmentNeedMatchesCraftSkill(GuardSupplyEquipmentNeed need, eCraftingSkill skill)
+        {
+            if (need?.AllowedObjectTypes == null || need.AllowedObjectTypes.Count == 0)
+                return false;
+
+            return skill switch
+            {
+                eCraftingSkill.Tailoring => NeedAllowsAnyObjectType(need,
+                    (int)eObjectType.Cloth,
+                    (int)eObjectType.Leather,
+                    (int)eObjectType.Studded,
+                    (int)eObjectType.Reinforced),
+
+                eCraftingSkill.ArmorCrafting => NeedAllowsAnyObjectType(need,
+                    (int)eObjectType.Chain,
+                    (int)eObjectType.Plate,
+                    (int)eObjectType.Scale,
+                    (int)eObjectType.Shield),
+
+                eCraftingSkill.WeaponCrafting => need.AllowedObjectTypes.Any(type =>
+                    GlobalConstants.IsWeapon(type)
+                    && !IsBowObjectType(type)
+                    && type != (int)eObjectType.Instrument),
+
+                eCraftingSkill.Fletching => need.AllowedObjectTypes.Any(type =>
+                    IsBowObjectType(type)
+                    || type == (int)eObjectType.Instrument),
+
+                eCraftingSkill.Alchemy => need.AllowedObjectTypes.Any(GlobalConstants.IsWeapon),
+                eCraftingSkill.SpellCrafting => need.AllowedObjectTypes.Any(type => GlobalConstants.IsArmor(type) || GlobalConstants.IsWeapon(type) || type == (int)eObjectType.Shield),
+                _ => false
+            };
+        }
+
+        private static bool NeedAllowsAnyObjectType(GuardSupplyEquipmentNeed need, params int[] objectTypes)
+        {
+            return objectTypes.Any(objectType => NeedAllowsObjectType(need, objectType));
+        }
+
+        private static bool IsBowObjectType(int objectType)
+        {
+            return objectType == (int)eObjectType.Longbow
+                || objectType == (int)eObjectType.CompositeBow
+                || objectType == (int)eObjectType.RecurveBow
+                || objectType == (int)eObjectType.Crossbow;
+        }
+
+        private static string GetTownNpcKeepGuardReferralMessage(eCraftingSkill skill)
+        {
+            return skill switch
+            {
+                eCraftingSkill.Tailoring => "Your needle has grown too sure for my humble seams. The keep guards need cloth and leather fit for cold walls and hard watches; take your tailoring to them, and let your work stand where the realm is tested.",
+                eCraftingSkill.ArmorCrafting => "Those hands are meant for heavier burdens than village mail. The keep guards need armor that can turn a warblade; carry your armorcraft to the frontier and let the walls remember your work.",
+                eCraftingSkill.WeaponCrafting => "I can see a weaponcrafter's measure in your hands. The keep guards need steel with a true bite and hafts that will not fail in the press; go arm them, and your craft may hold the line.",
+                eCraftingSkill.Fletching => "Your craft belongs where every arrow matters. The keep guards need bows, staves, and shafts made for long watches and longer shots; take your fletching to them before the next horn sounds.",
+                eCraftingSkill.Alchemy => "There is stronger work waiting than anything I dare ask. The keep guards need oils, poisons, and battlefield craft that can change a fight; take your alchemy to the walls and lend them your fire.",
+                eCraftingSkill.SpellCrafting => "The weave around your tools is too strong for town errands. The keep guards need spellwork bound into gear that will face enemy steel; go to them, and let your craft ward the realm.",
+                _ => "Your craft has grown beyond my small need. The keep guards need hands like yours at the walls; go help them, and let the realm see your work."
+            };
+        }
+
+        private static bool NeedAllowsObjectType(GuardSupplyEquipmentNeed need, int objectType)
+        {
+            return need?.AllowedObjectTypes != null
+                && need.AllowedObjectTypes.Any(allowedType => IsCompatibleObjectType(objectType, allowedType));
+        }
+
         private static string FormatList(IReadOnlyList<string> values)
         {
             if (values == null || values.Count == 0)
@@ -878,6 +964,16 @@ namespace DOL.GS.Keeps
             eCraftingSkill.SpellCrafting,
             eCraftingSkill.Fletching,
             eCraftingSkill.Alchemy,
+            eCraftingSkill.Tailoring
+        };
+
+        private static readonly eCraftingSkill[] TownNpcKeepReferralCrafts =
+        {
+            eCraftingSkill.WeaponCrafting,
+            eCraftingSkill.ArmorCrafting,
+            eCraftingSkill.Fletching,
+            eCraftingSkill.Alchemy,
+            eCraftingSkill.SpellCrafting,
             eCraftingSkill.Tailoring
         };
 

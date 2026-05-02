@@ -249,13 +249,6 @@ namespace DOL.GS
 				return true;
 			}
 
-			int requiredLevel = item.LevelRequirement > 0 ? item.LevelRequirement : Math.Min(50, item.Level);
-			if (requiredLevel > 1)
-			{
-				output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
-				output.Add(" ");
-			}
-
 			foreach (Spell spell in spells)
 			{
 				output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MagicAbility"));

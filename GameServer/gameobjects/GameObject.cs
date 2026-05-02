@@ -801,7 +801,7 @@ namespace DOL.GS
 					newCache[cacheKey] = list;
 				}
 
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => IsStepForQuest(step, quest)).ToList();
 				//Console.WriteLine($"FillDataQuestCache 1");
 
 				if (string.IsNullOrEmpty(quest.ClassType))
@@ -881,7 +881,20 @@ namespace DOL.GS
 				}
 			}
 
-            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
+			if (quest == null)
+			{
+				log.Error($"Quest is null when refreshing {id}");
+				return false;
+			}
+
+            var steps = !string.IsNullOrWhiteSpace(quest.UUID)
+				? GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column(nameof(DBRewardQuestStep.DataQuestCode)).IsEqualTo(quest.UUID)).ToList()
+				: GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+			if (steps.Count == 0)
+			{
+				steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+			}
 
 			if (existingQuest != null)
 			{
@@ -897,25 +910,26 @@ namespace DOL.GS
 			lock (_questRewardCacheLock)
 			{
 				m_questRewardCache ??= new();
-				m_questRewardCache.RemoveAll(a => a == null || a.QuestID == id);
+				m_questRewardCache.RemoveAll(a => a == null || IsRewardForQuest(a, quest));
 
-				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
+				var rewards = !string.IsNullOrWhiteSpace(quest.UUID)
+					? GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column(nameof(DBRewardQuestReward.DataQuestCode)).IsEqualTo(quest.UUID))
+					: GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id));
+				if (rewards.Count == 0)
+				{
+					rewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id));
+				}
+
+				m_questRewardCache.AddRange(rewards);
 			}
 
 			lock (_dqRewardStepsCacheLock)
 			{
 				m_dqRewardQStepsCache ??= new();
-				m_dqRewardQStepsCache.RemoveAll(a => a == null || a.QuestID == id);
+				m_dqRewardQStepsCache.RemoveAll(a => a == null || IsStepForQuest(a, quest));
 
 				// Add the newly loaded steps to the cache so they're available for future lookups.
 				m_dqRewardQStepsCache.AddRange(steps);
-			}
-			
-			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
-			if (quest == null)
-			{
-				log.Error($"Quest is null when refreshing {id}");
-				return false;
 			}
 			DQRewardQ dq = null;// new DQRewardQ(quest, steps);
             if (string.IsNullOrEmpty(quest.ClassType))
@@ -952,6 +966,36 @@ namespace DOL.GS
 			GetQuests.InvalidateAvailableQuestCatalog();
 			return true;
         }
+
+		public static bool IsStepForQuest(DBRewardQuestStep step, DBRewardQuest quest)
+		{
+			if (step == null || quest == null)
+			{
+				return false;
+			}
+
+			if (!string.IsNullOrWhiteSpace(step.DataQuestCode))
+			{
+				return string.Equals(step.DataQuestCode, quest.UUID, StringComparison.Ordinal);
+			}
+
+			return step.QuestID == quest.ID;
+		}
+
+		public static bool IsRewardForQuest(DBRewardQuestReward reward, DBRewardQuest quest)
+		{
+			if (reward == null || quest == null)
+			{
+				return false;
+			}
+
+			if (!string.IsNullOrWhiteSpace(reward.DataQuestCode))
+			{
+				return string.Equals(reward.DataQuestCode, quest.UUID, StringComparison.Ordinal);
+			}
+
+			return reward.QuestID == quest.ID;
+		}
 
 		/// <summary>
 		/// Get a preloaded list of all data quests
