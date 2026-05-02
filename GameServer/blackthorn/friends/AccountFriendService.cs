@@ -16,16 +16,26 @@ namespace DOL.GS
 	{
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
+		private const int AccountHomeCacheSeconds = 600;
 		private static readonly Regex DisplayNameRegex = new Regex("^[A-Za-z0-9 _-]{3,20}$", RegexOptions.Compiled);
 		private static readonly Regex StatusTextRegex = new Regex("^[A-Za-z0-9 .,!?'-]{0,80}$", RegexOptions.Compiled);
 		public static AccountHomeDto GetAccountHome(string accountName)
 		{
-			long totalStart = MonotonicTime.NowMs;
 			string normalizedAccountName = NormalizeAccountName(accountName);
 			if (string.IsNullOrWhiteSpace(normalizedAccountName))
 			{
 				return null;
 			}
+
+			return BTCache.GetOrUpdate(
+				GetAccountHomeCacheKey(normalizedAccountName),
+				() => BuildAccountHome(normalizedAccountName),
+				AccountHomeCacheSeconds);
+		}
+
+		private static AccountHomeDto BuildAccountHome(string normalizedAccountName)
+		{
+			long totalStart = MonotonicTime.NowMs;
 
 			long redisStart = MonotonicTime.NowMs;
 			List<string> recommendedAccountNames = LoadRecommendedFriendAccountNames(normalizedAccountName);
@@ -139,6 +149,7 @@ namespace DOL.GS
 
 			account.DisplayName = normalizedDisplayName;
 			GameServer.Database.SaveObject(account);
+			InvalidateAccountHomeForAccountAndFriends(account.Name);
 			return true;
 		}
 
@@ -166,12 +177,6 @@ namespace DOL.GS
 			account.FriendStatusUpdatedAt = DateTime.UtcNow;
 			GameServer.Database.SaveObject(account);
 
-			foreach (DbFriend friend in account.Friends ?? Array.Empty<DbFriend>())
-			{
-				PushAccountHomeUpdate(friend.FriendAccountName);
-			}
-			PushAccountHomeUpdate(account.Name);
-
 			TrackActivityForFriends(
 				account.Name,
 				"status",
@@ -179,6 +184,12 @@ namespace DOL.GS
 					? $"{GetEffectiveDisplayName(account)} cleared their status."
 					: $"{GetEffectiveDisplayName(account)} updated their status: {normalizedStatusText}",
 				GetOnlinePlayerForAccount(account.Name));
+
+			foreach (DbFriend friend in account.Friends ?? Array.Empty<DbFriend>())
+			{
+				PushAccountHomeUpdate(friend.FriendAccountName);
+			}
+			PushAccountHomeUpdate(account.Name);
 
 			return true;
 		}
@@ -228,6 +239,7 @@ namespace DOL.GS
 
 			friendRow.IsFavorite = isFavorite;
 			GameServer.Database.SaveObject(friendRow);
+			InvalidateAccountHome(account.Name);
 			return true;
 		}
 
@@ -315,6 +327,7 @@ namespace DOL.GS
 			GameServer.Database.AddObject(newRequest);
 			fromAccount.OutgoingFriendRequests = (fromAccount.OutgoingFriendRequests ?? new DbFriendRequest[0]).Append(newRequest).ToArray();
 			toAccount.IncomingFriendRequests = (toAccount.IncomingFriendRequests ?? new DbFriendRequest[0]).Append(newRequest).ToArray();
+			InvalidateAccountHome(fromAccount.Name);
 
 			NotifyIncomingRequest(toAccount.Name, requesterCharacterName, GetEffectiveDisplayName(fromAccount));
 
@@ -374,6 +387,7 @@ namespace DOL.GS
 			targetAccount.OutgoingFriendRequests = null;
 			requesterAccount.IncomingFriendRequests = null;
 			requesterAccount.OutgoingFriendRequests = null;
+			InvalidateAccountHome(targetAccount.Name);
 			NotifyDeclined(targetAccount.Name, requesterAccount.Name);
 			message = $"Declined {GetEffectiveDisplayName(requesterAccount)}'s friend request.";
 			return true;
@@ -462,6 +476,8 @@ namespace DOL.GS
 			}
 
 			RemoveFriendship(account, targetAccount);
+			PushAccountHomeUpdate(account.Name);
+			PushAccountHomeUpdate(targetAccount.Name);
 			message = $"Removed {GetEffectiveDisplayName(targetAccount)} from your friends.";
 			return true;
 		}
@@ -1150,6 +1166,7 @@ namespace DOL.GS
 
 		private static void PushAccountHomeUpdate(string accountName)
 		{
+			InvalidateAccountHome(accountName);
 			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
 		}
 
@@ -1279,6 +1296,7 @@ namespace DOL.GS
 
 			string json = JsonConvert.SerializeObject(activity);
 			RedisManager.AddToList(GetFriendActivityRedisKey(normalizedAccountName), json, MaxFriendActivityItems);
+			InvalidateAccountHome(normalizedAccountName);
 		}
 
 		private static List<FriendActivityDto> LoadFriendActivities(string accountName)
@@ -1793,7 +1811,7 @@ WHERE {activityInClause};";
 				? null
 				: GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
         }
-        private static DbAccount GetAccountCached(string accountName)
+		private static DbAccount GetAccountCached(string accountName)
         {
             string normalizedAccountName = NormalizeAccountName(accountName);
 			return BTCache.GetOrUpdate<DbAccount>($"account_{normalizedAccountName}", () =>
@@ -1803,6 +1821,37 @@ WHERE {activityInClause};";
 					: GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
 			}, 300);
         }
+
+		private static string GetAccountHomeCacheKey(string accountName)
+		{
+			return $"account_home_{NormalizeAccountName(accountName)}";
+		}
+
+		private static void InvalidateAccountHome(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			{
+				return;
+			}
+
+			BTCache.Remove(GetAccountHomeCacheKey(normalizedAccountName));
+		}
+
+		private static void InvalidateAccountHomeForAccountAndFriends(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			{
+				return;
+			}
+
+			InvalidateAccountHome(normalizedAccountName);
+			foreach (DbFriend row in GetFriendRows(normalizedAccountName))
+			{
+				InvalidateAccountHome(row.FriendAccountName);
+			}
+		}
 
 
         private static string NormalizeAccountName(string accountName)
@@ -1933,10 +1982,10 @@ WHERE {activityInClause};";
 				return;
 
 			foreach (DbFriend row in GetFriendRows(accountName))
-				BlackthornWebSocket.PushAccountHomeUpdate(row.FriendAccountName);
+				PushAccountHomeUpdate(row.FriendAccountName);
 
 			// Refresh the changing player's own launcher view.
-			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
+			PushAccountHomeUpdate(accountName);
 		}
 	}
 
