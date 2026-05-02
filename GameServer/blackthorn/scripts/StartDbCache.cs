@@ -20,6 +20,7 @@ namespace DOL.GS.Scripts
         private static Dictionary<(int Model, int ItemType), List<int>> ObjectTypesByModelAndItemType = new();
         private static Dictionary<(int Model, int ItemType), DbItemTemplate> ItemTemplateByModelAndItemType = new();
         private static Dictionary<string, DbItemTemplate> ItemsById = new(StringComparer.OrdinalIgnoreCase);
+        private static bool ItemLookupsBuilt;
         private static List<DbGuildFinderListing> GuildFinderListings = null;
         private static List<DbGuildFinderApplication> GuildFinderApplications = null;
         private static Dictionary<string, DbGuildFinderListing> GuildFinderListingsByGuildId = new(StringComparer.OrdinalIgnoreCase);
@@ -185,11 +186,11 @@ namespace DOL.GS.Scripts
         {
             if (Items != null)
             {
-                if (ObjectTypesByModelAndItemType.Count == 0)
+                if (!ItemLookupsBuilt)
                 {
                     lock (CacheLock)
                     {
-                        if (ObjectTypesByModelAndItemType.Count == 0)
+                        if (!ItemLookupsBuilt)
                             RebuildItemLookups();
                     }
                 }
@@ -249,6 +250,8 @@ namespace DOL.GS.Scripts
                 .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))
                 .GroupBy(item => item.Id_nb, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+
+            ItemLookupsBuilt = true;
         }
 
         private static void RebuildGuildFinderLookups()
