@@ -1251,15 +1251,6 @@ namespace DOL.GS
 				}
 				return new EnhancementError(eEnhancementError.NoLongerYours);
             }*/
-            if (item.Level > player.Level + Properties.ENHANCE_MAX_LEVEL_DIFFERENCE)
-            {
-				if (!silent)
-				{
-					player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				}
-				return new EnhancementError_ItemLevelTooHigh(item.Level - 10);
-            }
-
             if (item.Level < 1)
             {
 				if (!silent)
