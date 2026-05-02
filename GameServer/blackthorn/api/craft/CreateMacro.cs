@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/macros/create", "Create a new macro", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/macros/create", "Create a new macro")]
     public class CreateMacroHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

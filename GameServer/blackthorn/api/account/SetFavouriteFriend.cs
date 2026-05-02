@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/friends/favourite", "Set favourite friend state", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/friends/favourite", "Set favourite friend state")]
 	public class SetFavouriteFriend : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

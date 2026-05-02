@@ -61,7 +61,7 @@ namespace DOL.GS
             set;
         }
     }
-    [APIRoute(APIMethod.POST, "/map/map-markers", "Request dynamic map positions", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/map-markers", "Request dynamic map positions")]
     public class GetMapMarkers : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

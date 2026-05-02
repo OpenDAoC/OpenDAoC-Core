@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS.API
 {
-    [APIRoute(APIMethod.GET, "/utils/discordstatus/{accountName}", "Get Discord status for an account", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/utils/discordstatus/{accountName}", "Get Discord status for an account")]
     public class GetDiscordStatus : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

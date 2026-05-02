@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/manage-request", "Accept or reject LFG join requests for your posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/manage-request", "Accept or reject LFG join requests for your posting")]
     public class ManageLfgRequest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

@@ -1,4 +1,4 @@
-﻿using BlackthornLauncher;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/merchant/buy-ingredients", "Buy craft ingredients", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/merchant/buy-ingredients", "Buy craft ingredients")]
     public class BuyCraftIngredients : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

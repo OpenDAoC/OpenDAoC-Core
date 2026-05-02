@@ -19,7 +19,7 @@ namespace DOL.GS.API.Routes
     /// <summary>
     /// Handles the /login API route
     /// </summary>
-    [APIRoute(APIMethod.POST, "/login", "Authenticates a user and returns a JWT token", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/login", "Authenticates a user and returns a JWT token")]
     public class LoginRouteHandler : IAPIRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

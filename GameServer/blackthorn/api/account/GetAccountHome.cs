@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.GET, "/account/home", "Get launcher account home data", runOnGameLoop: true)]
+	[APIRoute(APIMethod.GET, "/account/home", "Get launcher account home data")]
 	public class GetAccountHome : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

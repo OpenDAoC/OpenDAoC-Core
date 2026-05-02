@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/utils/query_clients/{password}", "Get all client statuses", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/utils/query_clients/{password}", "Get all client statuses")]
     public class GetClientStatuses : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

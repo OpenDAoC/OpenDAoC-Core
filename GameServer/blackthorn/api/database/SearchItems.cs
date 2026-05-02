@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/db/items/search", "Search the items db", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/db/items/search", "Search the items db")]
     public class SearchDatabaseItems : InGameRouteHandler
     { 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

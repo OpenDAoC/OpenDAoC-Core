@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/player/base-stats", "Update player base stats", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/player/base-stats", "Update player base stats")]
     public class UpdatePlayerBaseStats : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

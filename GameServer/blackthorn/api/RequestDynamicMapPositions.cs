@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/map/request-dynamic", "Request dynamic map positions", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/request-dynamic", "Request dynamic map positions")]
     public class RequestDynamicMapPositions : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

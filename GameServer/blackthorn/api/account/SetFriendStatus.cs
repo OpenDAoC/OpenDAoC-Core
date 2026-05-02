@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/status", "Update account friend status", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/status", "Update account friend status")]
 	public class SetFriendStatus : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

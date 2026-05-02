@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/sell-items", "Sell selected backpack items to a nearby merchant", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/sell-items", "Sell selected backpack items to a nearby merchant")]
     public class SellItems : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

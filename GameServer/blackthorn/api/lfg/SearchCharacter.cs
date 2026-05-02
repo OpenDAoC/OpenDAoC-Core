@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/lfg/search-character", "Search for a character by name", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/lfg/search-character", "Search for a character by name")]
     public class SearchCharacter : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

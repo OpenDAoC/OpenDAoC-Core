@@ -160,7 +160,7 @@ namespace DOL.GS
     }
 
 
-    [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone")]
     public class GetExplorationPolygons : InGameRouteHandler
     {
         private const double ZoneBounds = 65536.0;

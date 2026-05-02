@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/character-page", "Set the character selection page", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/character-page", "Set the character selection page")]
 	public class SetCharacterPage : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

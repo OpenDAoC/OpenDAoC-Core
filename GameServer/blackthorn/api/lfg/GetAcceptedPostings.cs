@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/lfg/accepted-postings", "Get LFG postings where the player has been accepted", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/lfg/accepted-postings", "Get LFG postings where the player has been accepted")]
     public class GetAcceptedPostings : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

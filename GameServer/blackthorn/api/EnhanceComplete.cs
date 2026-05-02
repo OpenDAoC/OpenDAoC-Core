@@ -15,7 +15,7 @@ using System;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/enhance/complete", "Complete item enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/enhance/complete", "Complete item enhancement")]
     public class EnhanceComplete : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

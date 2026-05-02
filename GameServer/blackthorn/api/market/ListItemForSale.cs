@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/market/list", "List an item for sale on the market", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/market/list", "List an item for sale on the market")]
     public class ListItemForSale : InGameRouteHandler
     {
 
