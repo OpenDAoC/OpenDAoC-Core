@@ -11,6 +11,8 @@ namespace DOL.GS.Commands
         "Shows database operation diagnostics.",
         "/dbdiag",
         "/dbdiag <top>",
+        "/dbdiag view <operation>",
+        "/dbdiag view <operation> <top>",
         "/dbdiag reset")]
     public class DbDiagCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -27,22 +29,53 @@ namespace DOL.GS.Commands
             }
 
             int top = 15;
-            if (args.Length > 1 && (!int.TryParse(args[1], out top) || top <= 0))
+            string operationFilter = null;
+
+            if (args.Length > 1 && args[1].Equals("view", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length < 3)
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
+
+                operationFilter = args[2];
+
+                if (args.Length > 3 && (!int.TryParse(args[3], out top) || top <= 0))
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
+            }
+            else if (args.Length > 1 && (!int.TryParse(args[1], out top) || top <= 0))
             {
                 DisplaySyntax(client);
                 return;
             }
 
             top = Math.Min(top, 50);
-            var snapshots = DatabaseDiagnostics.GetSnapshots().Take(top).ToList();
+            var query = DatabaseDiagnostics.GetSnapshots().AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(operationFilter))
+                query = query.Where(snapshot => snapshot.Operation.Equals(operationFilter, StringComparison.OrdinalIgnoreCase));
+
+            var snapshots = query.Take(top).ToList();
 
             if (snapshots.Count == 0)
             {
-                DisplayMessage(client, "No database diagnostics recorded yet.");
+                DisplayMessage(
+                    client,
+                    string.IsNullOrWhiteSpace(operationFilter)
+                        ? "No database diagnostics recorded yet."
+                        : $"No database diagnostics recorded for operation '{operationFilter}'.");
                 return;
             }
 
-            DisplayMessage(client, $"Top {snapshots.Count} database operations by total time:");
+            DisplayMessage(
+                client,
+                string.IsNullOrWhiteSpace(operationFilter)
+                    ? $"Top {snapshots.Count} database operations by total time:"
+                    : $"Top {snapshots.Count} '{operationFilter}' database operations by total time:");
             DisplayMessage(client, "table | op | calls | rows | avg ms | max ms | total ms");
 
             foreach (var snapshot in snapshots)
