@@ -8,6 +8,7 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.SalvageCalc;
+using DOL.GS.Scripts;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -52,7 +53,7 @@ namespace DOL.GS
                     }
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
-                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
                         if (materialItem == null) continue;
                         appItem.salvage = new AppInventoryItemSalvageReturn()
                         {

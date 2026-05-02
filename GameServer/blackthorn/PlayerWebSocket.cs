@@ -6,6 +6,7 @@ using DOL.GS.API;
 using DOL.GS.API.Realtime;
 using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
+using DOL.GS.Scripts;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -100,7 +101,7 @@ namespace DOL.GS
 
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
-                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
                         if (materialItem == null)
                         {
                             continue;
