@@ -28,6 +28,7 @@ namespace DOL.GS
 
 		private const string SpellcraftEnhancementTierKey = "spellcraftEnhancementTier";
 		private const string SpellcraftEnhancementSpellSlotKey = "spellcraftEnhancementSpellSlot";
+		private const string SpellcraftEnhancementPassiveKey = "spellcraftEnhancementPassive";
 		private const string SpellcraftEnhancementStatSlotKey = "spellcraftEnhancementStatSlot";
 		private const string SpellcraftEnhancementStatPropertyKey = "spellcraftEnhancementStatProperty";
 		private const string SpellcraftEnhancementStatValueKey = "spellcraftEnhancementStatValue";
@@ -37,6 +38,7 @@ namespace DOL.GS
 		private sealed class SpellcraftEnhancementSpellSpec
 		{
 			public int Slot { get; init; }
+			public string PassiveKey { get; init; }
 			public eSpellType SpellType { get; init; }
 			public string Name { get; init; }
 			public double Value { get; init; }
@@ -502,7 +504,8 @@ namespace DOL.GS
 
 			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
 			metadata.AdditionalData[SpellcraftEnhancementTierKey] = tier;
-			metadata.AdditionalData[SpellcraftEnhancementSpellSlotKey] = UnselectedSpellcraftEnhancementSpellSlot;
+			metadata.AdditionalData[SpellcraftEnhancementPassiveKey] = string.Empty;
+			metadata.AdditionalData.Remove(SpellcraftEnhancementSpellSlotKey);
 			metadata.AdditionalData[SpellcraftEnhancementStatSlotKey] = 0;
 			metadata.AdditionalData[SpellcraftEnhancementStatPropertyKey] = 0;
 			metadata.AdditionalData[SpellcraftEnhancementStatValueKey] = 0;
@@ -516,7 +519,31 @@ namespace DOL.GS
 				return;
 
 			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
-			metadata.AdditionalData[SpellcraftEnhancementSpellSlotKey] = slot;
+			SpellcraftEnhancementSpellSpec spec = GetSpellSpecsForTier(TryGetMetadataInt(metadata.AdditionalData, SpellcraftEnhancementTierKey, out int tier) ? tier : 0)
+				.FirstOrDefault(spellSpec => spellSpec.Slot == slot);
+
+			if (spec != null)
+			{
+				metadata.AdditionalData[SpellcraftEnhancementPassiveKey] = spec.PassiveKey;
+				metadata.AdditionalData.Remove(SpellcraftEnhancementSpellSlotKey);
+			}
+			else
+			{
+				metadata.AdditionalData[SpellcraftEnhancementPassiveKey] = string.Empty;
+			}
+
+			itemData.SetMetadata(metadata);
+			itemData.Dirty = true;
+		}
+
+		private static void SetSpellcraftEnhancementPassive(DbItemData itemData, SpellcraftEnhancementSpellSpec spec)
+		{
+			if (itemData == null || spec == null)
+				return;
+
+			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
+			metadata.AdditionalData[SpellcraftEnhancementPassiveKey] = spec.PassiveKey;
+			metadata.AdditionalData.Remove(SpellcraftEnhancementSpellSlotKey);
 			itemData.SetMetadata(metadata);
 			itemData.Dirty = true;
 		}
@@ -572,6 +599,13 @@ namespace DOL.GS
 			if (specs.Count == 0)
 				return null;
 
+			if (TryGetSpellcraftEnhancementPassiveKey(item, out string storedPassiveKey))
+			{
+				SpellcraftEnhancementSpellSpec storedSpec = specs.FirstOrDefault(spec => string.Equals(spec.PassiveKey, storedPassiveKey, StringComparison.OrdinalIgnoreCase));
+				if (storedSpec != null)
+					return storedSpec;
+			}
+
 			if (TryGetSpellcraftEnhancementSpellSlot(item, out int storedSlot))
 			{
 				SpellcraftEnhancementSpellSpec storedSpec = specs.FirstOrDefault(spec => spec.Slot == storedSlot);
@@ -579,7 +613,41 @@ namespace DOL.GS
 					return storedSpec;
 			}
 
-			return GetSelectedSpellSpec(GetSpellcraftEnhancementSourceKey(item), tier);
+			return specs[0];
+		}
+
+		private static bool TryGetSpellcraftEnhancementPassiveKey(DbInventoryItem item, out string passiveKey)
+		{
+			passiveKey = string.Empty;
+
+			if (item?.ItemData == null)
+				return false;
+
+			var metadata = item.ItemData.GetMetadata();
+			if (metadata?.AdditionalData == null)
+				return false;
+
+			return TryGetMetadataString(metadata.AdditionalData, SpellcraftEnhancementPassiveKey, out passiveKey) && !string.IsNullOrWhiteSpace(passiveKey);
+		}
+
+		private static bool TryGetMetadataString(Dictionary<string, object> additionalData, string key, out string value)
+		{
+			value = string.Empty;
+
+			if (additionalData == null || !additionalData.TryGetValue(key, out object rawValue) || rawValue == null)
+				return false;
+
+			switch (rawValue)
+			{
+				case string stringValue:
+					value = stringValue;
+					return true;
+				case JsonElement jsonElement when jsonElement.ValueKind == JsonValueKind.String:
+					value = jsonElement.GetString();
+					return true;
+				default:
+					return false;
+			}
 		}
 
 		private static SpellcraftEnhancementSpellSpec GetSelectedSpellSpec(string sourceKey, int tier)
@@ -588,8 +656,7 @@ namespace DOL.GS
 			if (specs.Count == 0)
 				return null;
 
-			int index = GetStableSelectionIndex(sourceKey, tier, specs.Count);
-			return specs[index];
+			return specs[0];
 		}
 
 		private static string GetSpellcraftEnhancementSourceKey(DbInventoryItem item)
@@ -602,15 +669,6 @@ namespace DOL.GS
 				?? item.Id_nb
 				?? item.Name
 				?? string.Empty;
-		}
-
-		private static int GetStableSelectionIndex(string sourceKey, int tier, int count)
-		{
-			if (count <= 0)
-				return 0;
-
-			int hash = StringComparer.Ordinal.GetHashCode($"{sourceKey ?? string.Empty}:{tier}") & int.MaxValue;
-			return hash % count;
 		}
 
 		private static string GetSpellcraftEnhancementSpellName(SpellcraftEnhancementSpellSpec spec)
@@ -649,6 +707,7 @@ namespace DOL.GS
 				new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 0,
+					PassiveKey = "damage_add",
 					SpellType = eSpellType.DamageAdd,
 					Name = "Spellcraft Damage Add",
 					Damage = tier switch { 1 => 0.5, 2 => 1.0, _ => 1.5 },
@@ -659,6 +718,7 @@ namespace DOL.GS
 				new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 1,
+					PassiveKey = "damage_shield",
 					SpellType = eSpellType.DamageShield,
 					Name = "Spellcraft Damage Shield",
 					Damage = tier switch { 1 => 0.5, 2 => 1.0, _ => 1.5 },
@@ -669,6 +729,7 @@ namespace DOL.GS
 				new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 2,
+					PassiveKey = "health_regen",
 					SpellType = eSpellType.HealthRegenBuff,
 					Name = "Spellcraft Health Regeneration",
 					Value = tier switch { 1 => 4, 2 => 6, _ => 8 },
@@ -678,6 +739,7 @@ namespace DOL.GS
 				new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 3,
+					PassiveKey = "travelers_speed",
 					SpellType = eSpellType.SpeedEnhancement,
 					Name = "Spellcraft Traveler's Speed",
 					Value = tier switch { 1 => 123, 2 => 134, _ => 145 },
@@ -691,6 +753,7 @@ namespace DOL.GS
 				specs.Add(new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 4,
+					PassiveKey = "power_regen",
 					SpellType = eSpellType.PowerRegenBuff,
 					Name = "Spellcraft Power Regeneration",
 					Value = 1,
@@ -701,6 +764,7 @@ namespace DOL.GS
 				specs.Add(new SpellcraftEnhancementSpellSpec
 				{
 					Slot = 5,
+					PassiveKey = "endurance_regen",
 					SpellType = eSpellType.EnduranceRegenBuff,
 					Name = "Spellcraft Endurance Regeneration",
 					Value = 1,
@@ -719,8 +783,7 @@ namespace DOL.GS
 
 		private static DbSpell CreateSpellcraftEnhancementSpell(string sourceKey, string sourceName, int tier, SpellcraftEnhancementSpellSpec spec)
 		{
-			int sourceHash = StringComparer.Ordinal.GetHashCode(sourceKey ?? sourceName ?? string.Empty) & int.MaxValue;
-			int spellId = SpellcraftEnhancementBaseSpellId + (sourceHash % 10000) * 10 + spec.Slot;
+			int spellId = SpellcraftEnhancementBaseSpellId + tier * 10 + spec.Slot;
 			eSpellType spellType = spec.SpellType is eSpellType.SpeedEnhancement
 				? eSpellType.SpellcraftSpeedEnhancement
 				: spec.SpellType;
@@ -1842,7 +1905,7 @@ namespace DOL.GS
 
 				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(originalItem, tier);
 				if (selectedSpell != null)
-					SetSpellcraftEnhancementSpellSlot(originalItem.ItemData, selectedSpell.Slot);
+					SetSpellcraftEnhancementPassive(originalItem.ItemData, selectedSpell);
 			}
 
 			if (originalItem?.IsCrafted == true && originalItem.ItemData != null)

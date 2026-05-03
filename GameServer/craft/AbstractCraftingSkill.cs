@@ -1723,7 +1723,7 @@ namespace DOL.GS
 			if (eSkill == eCraftingSkill.SpellCrafting && !md.AdditionalData.ContainsKey("spellcraftEnhancementTier"))
 			{
 				md.AdditionalData["spellcraftEnhancementTier"] = SpellCrafting.GetEnhancementTierForLevel(itemData.ItemLevelPreEnhancement > 0 ? itemData.ItemLevelPreEnhancement : originalItem.Level);
-				md.AdditionalData["spellcraftEnhancementSpellSlot"] = -1;
+				md.AdditionalData["spellcraftEnhancementPassive"] = string.Empty;
 				md.AdditionalData["spellcraftEnhancementStatSlot"] = 0;
 				md.AdditionalData["spellcraftEnhancementStatProperty"] = 0;
 				md.AdditionalData["spellcraftEnhancementStatValue"] = 0;
