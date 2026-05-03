@@ -449,6 +449,8 @@ namespace DOL.GS
             return new
             {
                 isValid = true,
+                privLevel = Client?.Account?.PrivLevel ?? 0,
+                isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
                 level = Level,
                 classId = CharacterClass.ID,
                 className = CharacterClass.Name,
@@ -519,6 +521,59 @@ namespace DOL.GS
                 }
             }
         };
+        private static readonly Dictionary<string, List<BTUIMapMarker>> ClassTrainerMapMarkerCache = new();
+        private static readonly object ClassTrainerMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> ServiceMerchantMapMarkerCache = new();
+        private static readonly object ServiceMerchantMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> ServiceNpcMapMarkerCache = new();
+        private static readonly object ServiceNpcMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> BindStoneMapMarkerCache = new();
+        private static readonly object BindStoneMapMarkerCacheLock = new();
+
+        public static void PopulateMapMarkerCaches()
+        {
+            Dictionary<string, List<BTUIMapMarker>> classTrainerMarkers = BuildClassTrainerMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> serviceMerchantMarkers = BuildServiceMerchantMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> serviceNpcMarkers = BuildServiceNpcMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> bindStoneMarkers = BuildBindStoneMapMarkerCache();
+
+            lock (ClassTrainerMapMarkerCacheLock)
+            {
+                ClassTrainerMapMarkerCache.Clear();
+                foreach (var entry in classTrainerMarkers)
+                {
+                    ClassTrainerMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (ServiceMerchantMapMarkerCacheLock)
+            {
+                ServiceMerchantMapMarkerCache.Clear();
+                foreach (var entry in serviceMerchantMarkers)
+                {
+                    ServiceMerchantMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (ServiceNpcMapMarkerCacheLock)
+            {
+                ServiceNpcMapMarkerCache.Clear();
+                foreach (var entry in serviceNpcMarkers)
+                {
+                    ServiceNpcMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (BindStoneMapMarkerCacheLock)
+            {
+                BindStoneMapMarkerCache.Clear();
+                foreach (var entry in bindStoneMarkers)
+                {
+                    BindStoneMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+        }
+
         public List<BTUIMapMarker> GetMapMarkers()
         {
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
@@ -551,6 +606,25 @@ namespace DOL.GS
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
             {
                 if (keep.CurrentZone == null) continue;
+                var keepRelics = keep.IsRelic
+                    ? RelicMgr.GetRelics()
+                        .Where(relic => relic.CurrentRelicPad?.CurrentZone?.ID == keep.CurrentZone.ID)
+                        .Select(relic => new
+                        {
+                            id = relic.InternalID,
+                            name = relic.Name,
+                            type = relic.RelicType.ToString(),
+                            originalRealm = relic.OriginalRealm,
+                            ownerRealm = relic.Realm,
+                            lastRealm = relic.LastRealm,
+                            isMounted = relic.IsMounted,
+                            carrierName = relic.CurrentCarrier?.Name,
+                            padName = relic.CurrentRelicPad?.Name,
+                            padRealm = relic.CurrentRelicPad?.Realm,
+                            lastCaptureDate = relic.LastCaptureDate
+                        })
+                        .ToList()
+                    : null;
                 markers.Add(new BTUIMapMarker()
                 {
                     id = $"keep_{keep.KeepID}",
@@ -562,14 +636,31 @@ namespace DOL.GS
                     zoneId = keep.CurrentZone.ID,
                     metadata = new
                     {
+                        keepId = keep.KeepID,
+                        level = keep.Level,
+                        baseLevel = keep.BaseLevel,
+                        originalRealm = keep.OriginalRealm,
                         inCombat = keep.InCombat,
                         realm = keep.Realm,
-                        isPortalKeep = keep.IsPortalKeep
+                        guildName = keep.Guild?.Name,
+                        capturedTime = keep.CapturedTime,
+                        isPortalKeep = keep.IsPortalKeep,
+                        isRelic = keep.IsRelic,
+                        relics = keepRelics
                     }
                 });
                
             }
+            BTUIMapMarker gravestoneMarker = GetGravestoneMapMarker();
+            if (gravestoneMarker != null)
+            {
+                markers.Add(gravestoneMarker);
+            }
             markers.AddRange(STATIC_MARKERS);
+            markers.AddRange(GetClassTrainerMapMarkers());
+            markers.AddRange(GetServiceMerchantMapMarkers());
+            markers.AddRange(GetServiceNpcMapMarkers());
+            markers.AddRange(GetBindStoneMapMarkers());
            // markers.AddRange(regionMarkers);
 
             // Data driven reward quests 
@@ -699,6 +790,340 @@ namespace DOL.GS
             return markers;
         }
 
+        public BTUIMapMarker GetGravestoneMapMarker()
+        {
+            GameGravestone gravestone = GetActiveGravestone();
+            Zone zone = gravestone?.CurrentZone;
+            if (gravestone == null || zone == null)
+            {
+                return null;
+            }
+
+            return new BTUIMapMarker()
+            {
+                id = $"gravestone_{InternalID}",
+                name = gravestone.Name,
+                type = EMapMarkerType.Gravestone.GetStringValue(),
+                x = gravestone.X - zone.XOffset,
+                y = gravestone.Y - zone.YOffset,
+                z = gravestone.Z,
+                zoneId = zone.ID,
+                objectId = gravestone.InternalID,
+                metadata = new
+                {
+                    regionId = gravestone.CurrentRegionID,
+                    model = gravestone.Model,
+                    heading = gravestone.Heading,
+                    xpValue = gravestone.XPValue
+                }
+            };
+        }
+
+        private GameGravestone GetActiveGravestone()
+        {
+            return GameGravestone.GetGravestoneForOwner(this);
+        }
+
+        private List<BTUIMapMarker> GetClassTrainerMapMarkers()
+        {
+            string cacheKey = $"{(int)Realm}:{CharacterClass.ID}";
+            lock (ClassTrainerMapMarkerCacheLock)
+            {
+                if (!ClassTrainerMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private List<BTUIMapMarker> GetServiceMerchantMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (ServiceMerchantMapMarkerCacheLock)
+            {
+                if (!ServiceMerchantMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private List<BTUIMapMarker> GetServiceNpcMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (ServiceNpcMapMarkerCacheLock)
+            {
+                if (!ServiceNpcMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private List<BTUIMapMarker> GetBindStoneMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (BindStoneMapMarkerCacheLock)
+            {
+                if (!BindStoneMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private static Dictionary<string, List<BTUIMapMarker>> BuildClassTrainerMapMarkerCache()
+        {
+            var markersByKey = new Dictionary<string, List<BTUIMapMarker>>();
+            var trainers = WorldMgr.GetNPCsByType(typeof(GameTrainer))
+                .OfType<GameTrainer>()
+                .Where(trainer => trainer.CurrentZone != null)
+                .ToList();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                foreach (eCharacterClass characterClass in Enum.GetValues(typeof(eCharacterClass)).Cast<eCharacterClass>())
+                {
+                    if (characterClass == eCharacterClass.Unknown)
+                    {
+                        continue;
+                    }
+
+                    int classId = (int)characterClass;
+                    string cacheKey = $"{(int)realm}:{classId}";
+                    markersByKey[cacheKey] = trainers
+                        .Where(trainer => trainer.TrainedClass == eCharacterClass.Unknown || trainer.TrainedClass == characterClass)
+                        .Select(trainer => new BTUIMapMarker()
+                        {
+                            id = $"class_trainer_{trainer.InternalID}",
+                            name = trainer.Name,
+                            type = EMapMarkerType.ClassTrainer.GetStringValue(),
+                            x = trainer.X - trainer.CurrentZone.XOffset,
+                            y = trainer.Y - trainer.CurrentZone.YOffset,
+                            z = trainer.Z,
+                            zoneId = trainer.CurrentZone.ID,
+                            objectId = trainer.InternalID,
+                            metadata = new
+                            {
+                                classId,
+                                className = characterClass.ToString(),
+                                guildName = trainer.GuildName
+                            }
+                        })
+                        .ToList();
+                }
+            }
+
+            return markersByKey;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildServiceMerchantMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                var markers = new List<BTUIMapMarker>();
+
+                foreach (GameMerchant merchant in WorldMgr.GetNPCsByType(typeof(GameMerchant)).OfType<GameMerchant>())
+                {
+                    if (merchant.CurrentZone == null || merchant.TradeItems == null)
+                    {
+                        continue;
+                    }
+
+                    if (merchant.Realm != eRealm.None && merchant.Realm != realm)
+                    {
+                        continue;
+                    }
+
+                    bool sellsPoison = false;
+                    bool sellsAmmo = false;
+                    bool sellsDye = false;
+                    int poisonCount = 0;
+                    int ammoCount = 0;
+                    int dyeCount = 0;
+
+                    foreach (MerchantRow row in merchant.TradeItems.GetAllMerchantData())
+                    {
+                        DbItemTemplate item = row.DbItemTemplate;
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        switch ((eObjectType)item.Object_Type)
+                        {
+                            case eObjectType.Poison:
+                                sellsPoison = true;
+                                poisonCount++;
+                                break;
+                            case eObjectType.Arrow:
+                            case eObjectType.Bolt:
+                                sellsAmmo = true;
+                                ammoCount++;
+                                break;
+                        }
+
+                        if (IsDyeItem(item))
+                        {
+                            sellsDye = true;
+                            dyeCount++;
+                        }
+                    }
+
+                    if (sellsPoison)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.PoisonMerchant, "Poison Merchant", poisonCount));
+                    }
+
+                    if (sellsAmmo)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.ArrowMerchant, "Arrow Merchant", ammoCount));
+                    }
+
+                    if (sellsDye)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.DyeMerchant, "Dye Merchant", dyeCount));
+                    }
+                }
+
+                markersByRealm[(int)realm] = markers;
+            }
+
+            return markersByRealm;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildServiceNpcMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+            var serviceNpcs = WorldMgr.GetNPCsByType(typeof(GameHealer))
+                .OfType<GameNPC>()
+                .Concat(WorldMgr.GetNPCsByType(typeof(Recharger)).OfType<GameNPC>())
+                .Where(npc => npc.CurrentZone != null)
+                .ToList();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                markersByRealm[(int)realm] = serviceNpcs
+                    .Where(npc => npc.Realm == eRealm.None || npc.Realm == realm)
+                    .Select(npc => CreateServiceNpcMapMarker(
+                        npc,
+                        npc is GameHealer ? EMapMarkerType.Healer : EMapMarkerType.Recharger,
+                        npc is GameHealer ? "Healer" : "Recharger"))
+                    .ToList();
+            }
+
+            return markersByRealm;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildBindStoneMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+            IList<DbBindPoint> bindPoints = GameServer.Database.SelectAllObjects<DbBindPoint>();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                markersByRealm[(int)realm] = bindPoints
+                    .Where(bindPoint => bindPoint.Realm == 0 || bindPoint.Realm == (int)realm)
+                    .Select(CreateBindStoneMapMarker)
+                    .Where(marker => marker != null)
+                    .ToList();
+            }
+
+            return markersByRealm;
+        }
+
+        private static bool IsDyeItem(DbItemTemplate item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            string name = item.Name ?? string.Empty;
+            string idnb = item.Id_nb ?? string.Empty;
+            return name.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0
+                || idnb.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static BTUIMapMarker CreateServiceMerchantMapMarker(GameMerchant merchant, EMapMarkerType markerType, string serviceType, int itemCount)
+        {
+            return new BTUIMapMarker()
+            {
+                id = $"{markerType.GetStringValue().ToLowerInvariant()}_{merchant.InternalID}",
+                name = merchant.Name,
+                type = markerType.GetStringValue(),
+                x = merchant.X - merchant.CurrentZone.XOffset,
+                y = merchant.Y - merchant.CurrentZone.YOffset,
+                z = merchant.Z,
+                zoneId = merchant.CurrentZone.ID,
+                objectId = merchant.InternalID,
+                metadata = new
+                {
+                    serviceType,
+                    itemCount,
+                    guildName = merchant.GuildName
+                }
+            };
+        }
+
+        private static BTUIMapMarker CreateServiceNpcMapMarker(GameNPC npc, EMapMarkerType markerType, string serviceType)
+        {
+            return new BTUIMapMarker()
+            {
+                id = $"{markerType.GetStringValue().ToLowerInvariant()}_{npc.InternalID}",
+                name = npc.Name,
+                type = markerType.GetStringValue(),
+                x = npc.X - npc.CurrentZone.XOffset,
+                y = npc.Y - npc.CurrentZone.YOffset,
+                z = npc.Z,
+                zoneId = npc.CurrentZone.ID,
+                objectId = npc.InternalID,
+                metadata = new
+                {
+                    serviceType,
+                    guildName = npc.GuildName
+                }
+            };
+        }
+
+        private static BTUIMapMarker CreateBindStoneMapMarker(DbBindPoint bindPoint)
+        {
+            Region region = WorldMgr.GetRegion((ushort)bindPoint.Region);
+            Zone zone = region?.GetZone(bindPoint.X, bindPoint.Y);
+            if (zone == null)
+            {
+                return null;
+            }
+
+            return new BTUIMapMarker()
+            {
+                id = $"bindstone_{bindPoint.Region}_{bindPoint.X}_{bindPoint.Y}_{bindPoint.Z}",
+                name = "Bind Stone",
+                type = EMapMarkerType.BindStone.GetStringValue(),
+                x = bindPoint.X - zone.XOffset,
+                y = bindPoint.Y - zone.YOffset,
+                z = bindPoint.Z,
+                zoneId = zone.ID,
+                metadata = new
+                {
+                    serviceType = "Bind Stone",
+                    realm = bindPoint.Realm,
+                    radius = bindPoint.Radius,
+                    regionId = bindPoint.Region
+                }
+            };
+        }
+
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
             if (base.MoveTo(regionID, x, y, z, heading))
@@ -776,7 +1201,7 @@ namespace DOL.GS
                         bool resetAny = false;
                         foreach (var item in progress)
                         {
-                            if (item.Tier > 1)
+                            if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
                             {
                                 resetAny = true;
                             }
@@ -787,6 +1212,7 @@ namespace DOL.GS
                         
                         if (resetAny)
                         {
+                            MarkMobTypeTaskProgressDirty();
                             Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         }
                     }
@@ -806,6 +1232,17 @@ namespace DOL.GS
             if (newZone?.IsDungeon == true)
             {
                 DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
+            }
+
+            if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel >= thidRRCap)
+                {
+                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) entered Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                }
             }
 
             if (newZone?.ZoneRegion.ID == 238)
@@ -1026,6 +1463,8 @@ namespace DOL.GS
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
+                                Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                                Out.SendMessage("You have a new task: " + grantedAreaQuest.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                 //grantedAreaQuest.SetAreaActive(true);
                                 //grantedCount++;
                             }
@@ -1249,13 +1688,13 @@ namespace DOL.GS
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
-            GiveQuest(baseQuest);
+            GiveQuest(baseQuest, isSilent, isRepeatable);
         }
         public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
         {
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest.ID, true) : DQRewardQ.GetCharacterQuest(this, baseQuest.ID, true);
-            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == baseQuest.ID).ToList();
+            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
@@ -1295,8 +1734,8 @@ namespace DOL.GS
                     return;
                 }
 
-                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
 
                
                 DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
@@ -1994,9 +2433,15 @@ namespace DOL.GS
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }
 
-                if (CurrentZone != null && CurrentZone.ID == 299)
+                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    CheckBattlegroundRealmLevelCap(Properties.Old_Thid_MaxRealmLevel);
+                    int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                    if (Level >= 36 || RealmLevel >= thidRRCap)
+                    {
+                        Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        log.Info($"Player {Name} (ID: {ObjectId}) logged in to Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                        MoveToBind();
+                    }
                 }
 
                 var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
@@ -2165,7 +2610,7 @@ namespace DOL.GS
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
 
-                    // Only award first time kill bonus if player has XP gain enabled
+                    // Only award First Blood bonus if player has XP gain enabled
                     if (GainXP)
                     {
                         long expMult = 1;
@@ -2179,8 +2624,8 @@ namespace DOL.GS
 
                         long experienceValue = arguments.ExpTotal * expMult;
 
-                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
                         //   GainExperience(eXPSource.Other, experienceValue, false,
                         GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
@@ -2192,6 +2637,19 @@ namespace DOL.GS
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel >= thidRRCap)
+                {
+                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) revived in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                    return;
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
@@ -2211,14 +2669,12 @@ namespace DOL.GS
             // Check if player is in Thidranki and has reached level 36+
             if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                // Send initial warning message to player
-                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                
-                // Log the event
-                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 30-minute removal countdown.");
-                
-                // Start the removal timer - first warning at 10 minutes (20 min remaining)
-                _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                if (_thidrankiRemovalTimer == null)
+                {
+                    Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting removal countdown.");
+                    _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                }
             }
 
             if (Bolstered)
@@ -2295,7 +2751,7 @@ namespace DOL.GS
 
             var pRRank = maxRealmLevel / 10 + 1;
 
-            if (RealmLevel > maxRealmLevel)
+            if (RealmLevel >= maxRealmLevel)
             {
                 // Check if a timer is already running
                 if (_thidrankiRemovalTimer != null)
@@ -2389,20 +2845,18 @@ namespace DOL.GS
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
 
-            // Check if player is level 36+ in Thidranki and update their position to bind point
-            // We don't teleport them now to avoid interrupting the quit process
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. You will respawn at your bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-                log.Info($"Player {Name} (ID: {ObjectId}) is level {Level} in Thidranki on quit. Setting position to bind point.");
-
-                // Update the player's stored position to their bind point without actually moving them
-                // This way when they log back in, they'll be at their bind point
-                DBCharacter.Xpos = BindXpos;
-                DBCharacter.Ypos = BindYpos;
-                DBCharacter.Zpos = BindZpos;
-                DBCharacter.Region = BindRegion;
-                DBCharacter.Direction = BindHeading;
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel >= thidRRCap)
+                {
+                    log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
+                    DBCharacter.Xpos = BindXpos;
+                    DBCharacter.Ypos = BindYpos;
+                    DBCharacter.Zpos = BindZpos;
+                    DBCharacter.Region = BindRegion;
+                    DBCharacter.Direction = BindHeading;
+                }
             }
 
             return base.Quit(forced);
@@ -2414,6 +2868,18 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.Release(releaseCommand, forced);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel >= thidRRCap)
+                {
+                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) released in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");

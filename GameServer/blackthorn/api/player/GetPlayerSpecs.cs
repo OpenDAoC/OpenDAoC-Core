@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/player/{playerName}/specs", "Get player specializations", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/player/{playerName}/specs", "Get player specializations")]
     public class GetPlayerSpecs : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

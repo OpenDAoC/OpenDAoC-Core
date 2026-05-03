@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/guild/getAll", "Get all guilds", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/guild/getAll", "Get all guilds")]
     public class GetAllGuilds : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

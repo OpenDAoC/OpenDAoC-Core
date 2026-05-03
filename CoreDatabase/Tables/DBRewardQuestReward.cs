@@ -28,6 +28,7 @@ namespace DOL.Database
     public class DBRewardQuestReward : DataObject
     {
         private int m_questID;
+        private string m_dataQuestCode;
         private string m_itemTemplateID;
         private bool m_isOptional;
         private string m_classRequirement;
@@ -40,6 +41,16 @@ namespace DOL.Database
         {
             get { return m_questID; }
             set { m_questID = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Stable quest code. When present, this takes priority over QuestID.
+        /// </summary>
+        [DataElement(AllowDbNull = true, Varchar = 255, Index = true)]
+        public string DataQuestCode
+        {
+            get { return m_dataQuestCode; }
+            set { m_dataQuestCode = value; Dirty = true; }
         }
 
         /// <summary>

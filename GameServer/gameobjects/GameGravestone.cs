@@ -19,6 +19,8 @@ namespace DOL.GS
         private long _xpValue;
         private DateTime _creationTime;
 
+        public long XPValue => _xpValue;
+
         public static void Create(GamePlayer player, long xpValue)
         {
             GameGravestone gravestone = PruneExcessGravestonesAndGetReusable(player);
@@ -78,6 +80,44 @@ namespace DOL.GS
             }
 
             return base.RemoveFromWorld();
+        }
+
+        public static GameGravestone GetGravestoneForOwner(GamePlayer player)
+        {
+            if (player == null)
+                return null;
+
+            return GetGravestoneForOwner(player.ObjectId);
+        }
+
+        //You can have multiple graves per player, but we only  carea bout the newest for now
+        public static GameGravestone GetGravestoneForOwner(string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId))
+                return null;
+
+            lock (_gravestonesLock)
+            {
+                if (!_gravestonesByOwner.TryGetValue(ownerId, out var gravestones) || gravestones.Count == 0)
+                    return null;
+
+                GameGravestone newestGrave = null;
+                DateTime newestTime = DateTime.MinValue;
+
+                foreach (GameGravestone gravestone in gravestones)
+                {
+                    if (gravestone == null)
+                        continue;
+
+                    if (newestGrave == null || gravestone._creationTime > newestTime)
+                    {
+                        newestGrave = gravestone;
+                        newestTime = gravestone._creationTime;
+                    }
+                }
+
+                return newestGrave;
+            }
         }
 
         public override void LoadFromDatabase(DataObject obj)

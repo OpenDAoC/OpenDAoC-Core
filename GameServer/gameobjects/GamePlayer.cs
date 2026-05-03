@@ -66,10 +66,63 @@ namespace DOL.GS
         }
 
         public byte DownLevelTo = 0;
+        private readonly Dictionary<string, byte> _staticEncounterLevels = new();
+
+        public byte StaticEncounterLevel
+        {
+            get
+            {
+                lock (_staticEncounterLevels)
+                {
+                    return _staticEncounterLevels.Count == 0 ? (byte)0 : _staticEncounterLevels.Values.Max();
+                }
+            }
+        }
+
+        public virtual void ApplyStaticEncounterLevel(GameNPC source, byte level)
+        {
+            if (source == null || level <= 0)
+                return;
+
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels[GetStaticEncounterLevelSourceKey(source)] = level;
+            }
+        }
+
+        public virtual void RemoveStaticEncounterLevel(GameNPC source)
+        {
+            if (source == null)
+                return;
+
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels.Remove(GetStaticEncounterLevelSourceKey(source));
+            }
+        }
+
+        public virtual void ClearStaticEncounterLevels()
+        {
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels.Clear();
+            }
+        }
+
+        private static string GetStaticEncounterLevelSourceKey(GameNPC source)
+        {
+            return !string.IsNullOrEmpty(source.InternalID)
+                ? source.InternalID
+                : $"{source.GetType().FullName}:{source.ObjectID}";
+        }
+
         public virtual byte BolsterLevel
         {
             get
             {
+                byte staticEncounterLevel = StaticEncounterLevel;
+                if (staticEncounterLevel > 0) return staticEncounterLevel;
+
                 if (CurrentRegionID == 238) return 35; //thidranki
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
@@ -1859,7 +1912,10 @@ namespace DOL.GS
                 lostExp -= Experience;
 
                 if (lostExp > 0)
+                {
                     GameGravestone.Create(this, lostExp);
+                    (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
+                }
             }
 
             if (LevelToUse >= Properties.PVE_CON_LOSS_LEVEL)
@@ -2085,6 +2141,7 @@ namespace DOL.GS
                 }
 
                 m_prayAction = null;
+                (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                 return 0;
             }), 5000);
 
@@ -10856,7 +10913,7 @@ namespace DOL.GS
             if (floorObject is GameStaticItemTimed staticItem &&
                 !staticItem.IsOwner(this) &&
                 (ePrivLevel) Client.Account.PrivLevel <= ePrivLevel.Player
-                && staticItem.Name != "ethereal orbs")
+                && !CanAnyPlayerPickUp(staticItem))
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.LootDoesntBelongYou"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -10971,6 +11028,17 @@ namespace DOL.GS
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.CantGetThat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return;
+
+            static bool CanAnyPlayerPickUp(GameStaticItemTimed staticItem)
+            {
+                return staticItem is WorldInventoryItem worldItem && IsEtherealOrb(worldItem.Item?.Id_nb)
+                    || string.Equals(staticItem.Name, "ethereal orbs", StringComparison.OrdinalIgnoreCase);
+            }
+
+            static bool IsEtherealOrb(string id)
+            {
+                return id != null && id.Contains("ethereal_orb_", StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         public object GameStaticItemOwnerComparand => AccountName;
@@ -11424,7 +11492,6 @@ namespace DOL.GS
 
             //[BT] stuff
             var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
-            var firstTimeMobKillsTask = DOLDB<DbCharacterXMobKill>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(InternalID));
 
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
@@ -11441,7 +11508,7 @@ namespace DOL.GS
             HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
-            HandleFirstTimeMobKills(await firstTimeMobKillsTask);
+            HandleFirstTimeMobKills();
             HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
@@ -11470,7 +11537,9 @@ namespace DOL.GS
                     return characterDataQuests
                         .Select(characterQuest =>
                         {
-                            var baseQuest = DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
+                            var baseQuest = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
+                                ? DataQuestCache.FirstOrDefault(quest => quest?.DBDataQuest != null && string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal))
+                                : DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
                             if (baseQuest == null)
                             {
                                 return null;
@@ -12020,19 +12089,30 @@ namespace DOL.GS
             }
 
             //bt
-            void HandleFirstTimeMobKills(IList<DbCharacterXMobKill> mobKills)
+            void HandleFirstTimeMobKills()
             {
                 lock (m_mobKillLock)
                 {
                     m_firstTimeMobKills.Clear();
-                    m_unsavedMobKills.Clear();
 
-                    if (mobKills != null && mobKills.Count > 0)
+                    List<string> mobKills;
+
+                    try
                     {
-                        foreach (var kill in mobKills)
-                        {
-                            m_firstTimeMobKills.Add(kill.MobName);
-                        }
+                        mobKills = RedisManager.GetList(GetFirstTimeMobKillsRedisKey());
+                    }
+                    catch (Exception ex)
+                    {
+                        if (log.IsWarnEnabled)
+                            log.Warn($"Failed to load First Blood mob kills for player {Name} from Redis.", ex);
+
+                        mobKills = [];
+                    }
+
+                    if (mobKills.Count > 0)
+                    {
+                        foreach (string kill in mobKills)
+                            m_firstTimeMobKills.Add(kill);
 
                         if (log.IsDebugEnabled)
                             log.Debug($"Loaded {mobKills.Count} first-time mob kills for player {Name}");
@@ -12175,26 +12255,28 @@ namespace DOL.GS
 
                     if (quest is Quests.AtlasQuest aq)
                         aq.SaveQuestParameters();
+
+                    if (quest is DQRewardQ rewardQuest)
+                        rewardQuest.SaveIntoDatabase();
+                }
+
+                foreach (AbstractQuest quest in GetFinishedQuests())
+                {
+                    if (quest is DQRewardQ rewardQuest)
+                        rewardQuest.SaveIntoDatabase();
                 }
 
                 if (m_mlSteps != null)
                     GameServer.Database.SaveObject(m_mlSteps.OfType<DbCharacterXMasterLevel>());
 
-                m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
-                GameServer.Database.SaveObject(m_mobTypeTaskProgress);
-
-                // Save first-time mob kills to database
-                lock (m_mobKillLock)
+                if (m_mobTypeTaskProgressDirty)
                 {
-                    if (m_unsavedMobKills.Count > 0)
-                    {
-                        if (log.IsDebugEnabled)
-                            log.Debug($"Saving {m_unsavedMobKills.Count} first-time mob kills for player {Name}");
-
-                        GameServer.Database.AddObject(m_unsavedMobKills);
-                        m_unsavedMobKills.Clear();
-                    }
+                    m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                    GameServer.Database.SaveObject(m_mobTypeTaskProgress);
+                    m_mobTypeTaskProgressDirty = false;
                 }
+
+                // First Blood kills are stored in Redis and loaded into a per-player cache on login.
 
                 var achievements = Client.Account.GetAchievementsSnapshot();
                 foreach (var achievement in achievements)
@@ -12783,17 +12865,12 @@ namespace DOL.GS
         private HashSet<string> m_firstTimeMobKills = new HashSet<string>();
 
         /// <summary>
-        /// List of mob kills that have not yet been saved to the database
-        /// Cleared after successful save in SaveIntoDatabase()
-        /// </summary>
-        private List<DbCharacterXMobKill> m_unsavedMobKills = new List<DbCharacterXMobKill>();
-
-        /// <summary>
         /// Lock for thread-safe access to mob kill tracking
         /// </summary>
         private readonly object m_mobKillLock = new object();
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
+        private bool m_mobTypeTaskProgressDirty;
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -12810,6 +12887,11 @@ namespace DOL.GS
             get;
             set;
         }
+
+        public void MarkMobTypeTaskProgressDirty()
+        {
+            m_mobTypeTaskProgressDirty = true;
+        }
         /// <summary>
         /// Check if this player has killed a mob with the given name before
         /// Thread-safe with O(1) lookup performance
@@ -12825,32 +12907,46 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Record that this player has killed a mob with the given name
-        /// Marks the kill as dirty for the next database save cycle
-        /// Thread-safe operation
+        /// Record that this player has killed a mob with the given name.
+        /// Persists to Redis and keeps the local cache hot for gameplay lookups.
         /// </summary>
         /// <param name="name">The exact name of the mob</param>
         public void AddPlayerKilledMob(string name)
         {
+            bool added = false;
+
             lock (m_mobKillLock)
             {
                 // Add to in-memory cache
                 if (m_firstTimeMobKills.Add(name))
                 {
-                    // Only create DB record if this is truly a new kill
-                    DbCharacterXMobKill killRecord = new DbCharacterXMobKill()
-                    {
-                        CharacterID = this.InternalID,
-                        MobName = name,
-                        KillDate = DateTime.UtcNow
-                    };
-
-                    m_unsavedMobKills.Add(killRecord);
+                    added = true;
 
                     if (log.IsDebugEnabled)
-                        log.Debug($"Player {Name} first-time kill recorded: {name} (unsaved kills: {m_unsavedMobKills.Count})");
+                        log.Debug($"Player {Name} first-time kill recorded: {name}");
                 }
             }
+
+            if (added)
+                SaveFirstTimeMobKillToRedis(name);
+        }
+
+        private void SaveFirstTimeMobKillToRedis(string name)
+        {
+            try
+            {
+                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name);
+            }
+            catch (Exception ex)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Failed to save First Blood mob kill '{name}' for player {Name} to Redis.", ex);
+            }
+        }
+
+        private string GetFirstTimeMobKillsRedisKey()
+        {
+            return $"FIRST_MOB_KILLS_{InternalID}";
         }
 
         /// <summary>
@@ -13511,7 +13607,7 @@ namespace DOL.GS
 
             lock (_craftingLock)
             {
-                if (m_craftingSkills.ContainsKey(skill))
+                if (!m_craftingSkills.ContainsKey(skill))
                 {
                     AbstractCraftingSkill craftingSkill = CraftingMgr.getSkillbyEnum(skill);
                     if (craftingSkill != null)
@@ -15542,11 +15638,14 @@ namespace DOL.GS
 
             CreateStatistics();
 
-            m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
-            {
-                Out.SendUpdateMaxSpeed();
-                return 0;
-            }));
+			m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
+			{
+				if (!InCombat)
+					SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+
+				Out.SendUpdateMaxSpeed();
+				return 0;
+			}));
 
             m_holdBreathTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
             {
@@ -15687,6 +15786,7 @@ namespace DOL.GS
         {
             get
             {
+                if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
                 if (DownLevelTo > 0) return EBolsterType.DownLevel;
@@ -15809,7 +15909,8 @@ namespace DOL.GS
         None = 0,
         Thidranki = 1,
         DownLevel = 2,
-        OldFrontiers = 3
+        OldFrontiers = 3,
+        StaticEncounter = 4
     }
 
     public class PlayerObjectCache

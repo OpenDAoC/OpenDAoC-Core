@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/macros/editor-data", "Get macro editor catalog", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/macros/editor-data", "Get macro editor catalog")]
     public class GetMacroEditorData : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

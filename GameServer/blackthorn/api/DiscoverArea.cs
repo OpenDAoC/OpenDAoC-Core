@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id")]
     public class DiscoverArea : InGameRouteHandler
     {
         internal static string GetDungeonZoneExploreKey(ushort zoneId) => $"{GetExplorationPolygons.DungeonZoneKeyPrefix}{zoneId}";
@@ -80,10 +80,9 @@ namespace DOL.GS
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
+
+            if (c.Response.HasStarted || Player == null)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
                 return;
             }
 

@@ -15,6 +15,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(typeof(QualityAssessmentService));
         private const string EnhancementAwardsSkillPointsKey = "enhancementAwardsSkillPoints";
         private const string EnhancementAwardsCompletionXpKey = "enhancementAwardsCompletionXp";
+        private const string CompletedEnhancementTypesMetadataKey = "completedEnhancementTypes";
 
         /// <summary>
         /// Gets metadata for an item, creating default if none exists
@@ -742,6 +743,7 @@ namespace DOL.GS
 
             // Apply enhancement effects (this is when the actual enhancement happens!)
             ApplyEnhancementEffects(player, item, itemData, isPrimary);
+            MarkEnhancementTypeCompleted(itemData, isPrimary ? (eCraftingSkill)itemData.EnhancementType : (eCraftingSkill)itemData.SecondaryEnhancementType);
 
             // Award completion rewards
             AwardCompletionXP(player, item, itemData);
@@ -757,6 +759,47 @@ namespace DOL.GS
             player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.",
                 eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             log.Info($"Player {player.Name} completed {enhancementType.ToLower()} quality assessment for {item.Name}");
+        }
+
+        private static void MarkEnhancementTypeCompleted(DbItemData itemData, eCraftingSkill enhancementType)
+        {
+            if (itemData == null || enhancementType == eCraftingSkill.NoCrafting)
+                return;
+
+            ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
+            List<int> completedTypes = GetCompletedEnhancementTypes(metadata);
+            if (!completedTypes.Contains((int)enhancementType))
+            {
+                completedTypes.Add((int)enhancementType);
+                metadata.AdditionalData[CompletedEnhancementTypesMetadataKey] = completedTypes;
+                itemData.SetMetadata(metadata);
+            }
+        }
+
+        private static List<int> GetCompletedEnhancementTypes(ItemMetadata metadata)
+        {
+            List<int> completedTypes = new List<int>();
+            if (metadata?.AdditionalData == null || !metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) || rawValue == null)
+                return completedTypes;
+
+            if (rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
+                {
+                    if (element.TryGetInt32(out int value))
+                        completedTypes.Add(value);
+                }
+
+                return completedTypes;
+            }
+
+            if (rawValue is IEnumerable<object> values)
+            {
+                foreach (object value in values)
+                    completedTypes.Add(Convert.ToInt32(value));
+            }
+
+            return completedTypes;
         }
 
         /// <summary>

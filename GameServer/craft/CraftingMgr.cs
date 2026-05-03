@@ -19,6 +19,8 @@
 using DOL.Database;
 using DOL.GS.ServerProperties;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 
 namespace DOL.GS
@@ -102,6 +104,11 @@ namespace DOL.GS
 		/// </summary>
 		protected static AbstractCraftingSkill[] m_craftingskills = new AbstractCraftingSkill[(int)eCraftingSkill._Last];
 
+		private static readonly object m_craftedItemsCacheLock = new object();
+		private static Dictionary<string, DbCraftedItem> m_craftedItemsByIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
+		private static Dictionary<eCraftingSkill, List<DbCraftedItem>> m_craftedItemsBySkill = new Dictionary<eCraftingSkill, List<DbCraftedItem>>();
+		private static bool m_craftedItemsCacheLoaded;
+
 		/// <summary>
 		/// get a crafting skill by the enum index
 		/// </summary>
@@ -154,7 +161,85 @@ namespace DOL.GS
 			m_craftingskills[(int)eCraftingSkill.Alchemy - 1] = new Alchemy();
 			m_craftingskills[(int)eCraftingSkill.SpellCrafting - 1] = new SpellCrafting();
 
+			ReloadCraftedItemCache();
+
 			return true;
+		}
+
+		public static void ReloadCraftedItemCache()
+		{
+			List<DbCraftedItem> recipes = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+
+			Dictionary<string, DbCraftedItem> craftedItemsByIdNb = recipes
+				.Where(recipe => !string.IsNullOrWhiteSpace(recipe.Id_nb))
+				.GroupBy(recipe => recipe.Id_nb, StringComparer.OrdinalIgnoreCase)
+				.ToDictionary(
+					group => group.Key,
+					group => group.OrderByDescending(recipe => recipe.CraftingLevel).First(),
+					StringComparer.OrdinalIgnoreCase);
+
+			Dictionary<eCraftingSkill, List<DbCraftedItem>> craftedItemsBySkill = recipes
+				.GroupBy(recipe => (eCraftingSkill)recipe.CraftingSkillType)
+				.ToDictionary(
+					group => group.Key,
+					group => group.OrderByDescending(recipe => recipe.CraftingLevel).ToList());
+
+			lock (m_craftedItemsCacheLock)
+			{
+				m_craftedItemsByIdNb = craftedItemsByIdNb;
+				m_craftedItemsBySkill = craftedItemsBySkill;
+				m_craftedItemsCacheLoaded = true;
+			}
+		}
+
+		public static DbCraftedItem GetCraftedItemRecipeByIdNb(string idNb)
+		{
+			if (string.IsNullOrWhiteSpace(idNb))
+				return null;
+
+			EnsureCraftedItemCache();
+
+			lock (m_craftedItemsCacheLock)
+			{
+				m_craftedItemsByIdNb.TryGetValue(idNb, out DbCraftedItem recipe);
+				return recipe;
+			}
+		}
+
+		public static DbCraftedItem FindCraftedItemForSkillLevel(eCraftingSkill skill, int maxLevel, int minLevel = 0)
+		{
+			EnsureCraftedItemCache();
+
+			lock (m_craftedItemsCacheLock)
+			{
+				if (!m_craftedItemsBySkill.TryGetValue(skill, out List<DbCraftedItem> recipes))
+					return null;
+
+				return recipes.FirstOrDefault(recipe => recipe.CraftingLevel <= maxLevel && recipe.CraftingLevel >= minLevel);
+			}
+		}
+
+		public static List<DbCraftedItem> FindCraftedItemsForSkillLevel(eCraftingSkill skill, int maxLevel, int minLevel = 0)
+		{
+			EnsureCraftedItemCache();
+
+			lock (m_craftedItemsCacheLock)
+			{
+				if (!m_craftedItemsBySkill.TryGetValue(skill, out List<DbCraftedItem> recipes))
+					return [];
+
+				return recipes
+					.Where(recipe => recipe.CraftingLevel <= maxLevel && recipe.CraftingLevel >= minLevel)
+					.ToList();
+			}
+		}
+
+		private static void EnsureCraftedItemCache()
+		{
+			if (m_craftedItemsCacheLoaded)
+				return;
+
+			ReloadCraftedItemCache();
 		}
 
 		#region Global craft functions

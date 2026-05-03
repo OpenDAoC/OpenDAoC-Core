@@ -104,7 +104,7 @@ namespace DOL.GS
         /// <param name="effect">The equipment effect</param>
         /// <param name="extension">The equipment extension</param>
         /// <returns>true if added</returns>
-        public bool AddNPCEquipment(eInventorySlot slot, int model, int color, int effect, int extension, int emblem = 0)
+        public bool AddNPCEquipment(eInventorySlot slot, int model, int color, int effect, int extension, int emblem = 0, int objectType = 0)
         {
             lock (Lock)
             {
@@ -137,6 +137,10 @@ namespace DOL.GS
                         item.Extension = (byte)extension;
                         item.Emblem = emblem;
                         item.SlotPosition = (int)slot;
+                        ApplyTemplateTypeData(item, slot, model);
+
+                        if (objectType > 0)
+                            item.Object_Type = objectType;
                     }
                     else
                         return false;

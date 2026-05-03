@@ -73,6 +73,42 @@ namespace Blackthorn.GS
         }
     }
 
+    public class NPCArea_StaticLevel : NPCArea
+    {
+        public override bool AddToWorld()
+        {
+            bool added = base.AddToWorld();
+
+            if (added && Brain is not NPCAreaBrain)
+            {
+                NPCAreaBrain brain = new();
+                SetOwnBrain(brain);
+            }
+
+            return added;
+        }
+
+        public override void OnEnterArea(BTPlayer player)
+        {
+            if (player == null)
+                return;
+
+            player.ApplyStaticEncounterLevel(this, LevelToUse);
+            player.PlayerObjectCache.Clear();
+            base.OnEnterArea(player);
+        }
+
+        public override void OnLeaveArea(BTPlayer player)
+        {
+            if (player == null)
+                return;
+
+            player.RemoveStaticEncounterLevel(this);
+            player.PlayerObjectCache.Clear();
+            base.OnLeaveArea(player);
+        }
+    }
+
     public class NPCAreaBrain :StandardMobBrain
     {
         public override int ThinkInterval => 500;

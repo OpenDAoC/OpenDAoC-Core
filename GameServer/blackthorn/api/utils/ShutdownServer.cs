@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/utils/shutdown/{password}", "Shutdown the server", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/utils/shutdown/{password}", "Shutdown the server")]
     public class ShutdownServer : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

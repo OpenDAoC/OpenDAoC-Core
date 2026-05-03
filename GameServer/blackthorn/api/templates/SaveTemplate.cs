@@ -12,7 +12,7 @@ using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/templates/save", "Save a gear template", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/templates/save", "Save a gear template")]
     public class SaveTemplate : InGameRouteHandler
     {
         public class SaveTemplateRequest

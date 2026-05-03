@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/player/loot-recommendations", "Get loot recommendations in zone", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/player/loot-recommendations", "Get loot recommendations in zone")]
     public class GetLootRecommendationsInZone : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

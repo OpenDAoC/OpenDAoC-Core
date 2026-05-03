@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "minimum-client-version", "Get minimum client version", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "minimum-client-version", "Get minimum client version")]
     public class MinimumClientVersion : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

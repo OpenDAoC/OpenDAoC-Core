@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/templates/get", "Get player gear templates", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/templates/get", "Get player gear templates")]
     public class GetTemplates : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

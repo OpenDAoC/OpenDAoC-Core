@@ -23,7 +23,7 @@ namespace DOL.GS.API.Routes
     /// <summary>
     /// Handles the /quest/manage API route for quest assignment and step management
     /// </summary>
-    [APIRoute(APIMethod.POST, "/quest/manage", "Manages quest assignment and step progression", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/quest/manage", "Manages quest assignment and step progression")]
     public class QuestManagementRouteHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/inventory/vault/move-to-backpack", "Move selected vault items to backpack", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/inventory/vault/move-to-backpack", "Move selected vault items to backpack")]
     public class MoveVaultItemsToBackpack : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)

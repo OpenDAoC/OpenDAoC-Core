@@ -684,7 +684,6 @@ namespace DOL.GS
                         }
 
                         myMob.AddToWorld();
-                        NpcMgr.AddNPC(myMob);
                     }
                 });
             }
@@ -898,6 +897,9 @@ namespace DOL.GS
 
                     if (obj is GamePlayer)
                         ++_numPlayer;
+
+                    if (obj is GameNPC npc)
+                        NpcMgr.AddNPC(npc);
                 }
                 else
                 {
@@ -966,6 +968,9 @@ namespace DOL.GS
 
                 obj.ObjectID = 0; // invalidate object id
                 _objectsInRegion--;
+
+                if (obj is GameNPC npc)
+                    NpcMgr.RemoveNPC(npc);
             }
         }
 

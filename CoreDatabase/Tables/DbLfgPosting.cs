@@ -40,6 +40,7 @@ namespace DOL.Database
 			m_autosplitCoins = true;
 			m_autosplitLoot = true;
 			m_hasRefreshed = false;
+			m_PromoteMessage = string.Empty;
 			m_ExternalCode = GenerateExternalCode();
 		}
 
@@ -208,7 +209,7 @@ namespace DOL.Database
         public string PromoteMessage
         {
             get { return m_PromoteMessage; }
-            set { Dirty = true; m_PromoteMessage = value; }
+			set { Dirty = true; m_PromoteMessage = value ?? string.Empty; }
         }
 
 

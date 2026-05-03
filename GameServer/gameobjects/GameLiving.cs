@@ -1930,8 +1930,13 @@ namespace DOL.GS
 					if (effect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
 						continue;
 
-					if (ShouldBeCancelled(attackData, effect) )
-						effect.End();
+					if (ShouldBeCancelled(attackData, effect))
+					{
+						if (effect.SpellHandler.Spell.SpellType is eSpellType.SpellcraftSpeedEnhancement)
+							effect.Disable();
+						else
+							effect.End();
+					}
 				}
 			}
 
@@ -1953,7 +1958,12 @@ namespace DOL.GS
 				foreach (ECSGameSpellEffect effect in ownerEffects)
 				{
 					if (ShouldBeCancelled(attackData, effect))
-						effect.End();
+					{
+						if (effect.SpellHandler.Spell.SpellType is eSpellType.SpellcraftSpeedEnhancement)
+							effect.Disable();
+						else
+							effect.End();
+					}
 				}
 
 				// Also cancel Speed of Sound on the owner if the pet attacks.

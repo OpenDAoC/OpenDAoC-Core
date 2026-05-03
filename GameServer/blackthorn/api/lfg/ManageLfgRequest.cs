@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/manage-request", "Accept or reject LFG join requests for your posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/manage-request", "Accept or reject LFG join requests for your posting")]
     public class ManageLfgRequest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -123,15 +123,25 @@ namespace DOL.GS
 
                         // Get requestor player if online
                         var requestor = request.GetRequestor();
+                        var startsIn = posting.DBPosting.StartTime - DateTime.UtcNow;
+                        var isFutureReservation = startsIn.TotalMinutes > 10;
 
                         // Send group invite if both players are online
                         var creator = posting.GetCreator();
-                        if (creator?.ObjectState == GameObject.eObjectState.Active && 
+                        if (!isFutureReservation &&
+                            creator?.ObjectState == GameObject.eObjectState.Active &&
                             requestor?.ObjectState == GameObject.eObjectState.Active)
                         {
                             creator.Out.SendGroupInviteCommand(requestor, $"{creator.Name} invites you to join their group.");
                             requestor.Out.SendMessage($"You have been invited to join {creator.Name}'s group!",
                                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else if (requestor?.ObjectState == GameObject.eObjectState.Active)
+                        {
+                            requestor.Out.SendMessage(
+                                $"[LFG] {posting.DBPosting.CreatorName} accepted your reservation for {posting.DBPosting.Objective}. It starts at {posting.DBPosting.StartTime.ToLocalTime():HH:mm}; you will be reminded before it begins.",
+                                eChatType.CT_LookingForGroup,
+                                eChatLoc.CL_ChatWindow);
                         }
                          
                         request.AcceptedAt = DateTime.UtcNow;
@@ -156,11 +166,13 @@ namespace DOL.GS
                         await context.Response.WriteAsJsonAsync(new
                         {
                             success = true,
-                            message = $"Accepted {requestor?.Name}'s request",
+                            message = isFutureReservation
+                                ? $"Reserved a slot for {request.CharacterName}"
+                                : $"Accepted {requestor?.Name ?? request.CharacterName}'s request",
                             action = "accepted"
                         });
 
-                        log.Info($"[API] {accountName} accepted {requestor.Name}'s request for posting {dto.PostingId}");
+                        log.Info($"[API] {accountName} accepted {request.CharacterName}'s request for posting {dto.PostingId}");
                     }
                     else // reject
                     {

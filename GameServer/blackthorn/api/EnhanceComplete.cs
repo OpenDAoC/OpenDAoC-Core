@@ -8,6 +8,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -15,7 +16,7 @@ using System;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/enhance/complete", "Complete item enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/enhance/complete", "Complete item enhancement")]
     public class EnhanceComplete : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -123,6 +124,50 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
+            {
+                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(dbItem), false, true, playerWithItemBeingEnhanced);
+                if (!string.IsNullOrEmpty(preview?.Error))
+                {
+                    await c.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = preview.Error
+                    });
+                    return;
+                }
+
+                if (TryGetMaterialError(preview, out string materialError))
+                {
+                    await c.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = materialError
+                    });
+                    return;
+                }
+
+                EnhancementRequest request = EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill);
+                playerWithItemBeingEnhanced.Out.SendMessage(
+                    $"{enhancerPlayer.Name} wants to enhance your {dbItem.Name}. Open /enhance within {EnhancementRequestService.RequestTimeoutSeconds} seconds to accept or decline.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+                enhancerPlayer.Out.SendMessage(
+                    $"Enhancement request sent to {playerWithItemBeingEnhanced.Name}.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    pendingApproval = true,
+                    requestId = request?.Id,
+                    message = $"{playerWithItemBeingEnhanced.Name} must approve this enhancement in /enhance."
+                });
+                return;
+            }
+
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill) = state;
@@ -150,7 +195,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (enhancerPlayer.CraftTimer != null)
+                if (IsTimedActionInProgress(enhancerPlayer))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult
                     {
@@ -226,6 +271,39 @@ namespace DOL.GS
                 return 0;
             }
 
+            DbInventoryItem liveDbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(dbItem => dbItem.ObjectId == item.ObjectId);
+            if (liveDbItem == null)
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = "Item is no longer in the target player's inventory"
+                });
+                return 0;
+            }
+
+            item = new GameInventoryItem(liveDbItem);
+            EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer);
+            if (!string.IsNullOrEmpty(preview?.Error))
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = preview.Error
+                });
+                return 0;
+            }
+
+            if (TryGetMaterialError(preview, out string materialError, ReferenceEquals(enhancerPlayer, targetPlayer) ? null : enhancerPlayer.Name))
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = materialError
+                });
+                return 0;
+            }
+
             EnhancementResult result = craftSkill.HandleEnhancement(
                 enhancerPlayer,
                 targetPlayer,
@@ -248,6 +326,8 @@ namespace DOL.GS
 
             ClearScheduledEnhancement(player, scheduledEnhancement);
             scheduledEnhancement.Timer?.Stop();
+            if (player != null && ReferenceEquals(player.CraftTimer, scheduledEnhancement.Timer))
+                player.CraftTimer = null;
 
             return scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
             {
@@ -267,7 +347,12 @@ namespace DOL.GS
                 player.TempProperties.RemoveProperty(ScheduledEnhancementProperty);
         }
 
-        internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error)
+        internal static bool IsTimedActionInProgress(GamePlayer player)
+        {
+            return player?.CraftTimer?.IsAlive == true;
+        }
+
+        internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error, string payerName = null)
         {
             error = null;
             if (preview?.Preview == null)
@@ -276,7 +361,9 @@ namespace DOL.GS
             if (preview.Preview.BarsCount >= preview.Preview.BarsNeeded)
                 return false;
 
-            error = $"You need {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but you only have {preview.Preview.BarsCount}!";
+            error = string.IsNullOrWhiteSpace(payerName)
+                ? $"You need {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but you only have {preview.Preview.BarsCount}!"
+                : $"{payerName} needs {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but only has {preview.Preview.BarsCount}!";
             return true;
         }
     }

@@ -67,18 +67,29 @@ namespace Blackthorn.GS
                     DarknessFallOwner = realm;
                 }
 
-                string realmName = string.Empty;
-
                 string messageDFGetControl = string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(realm));
                 string messageDFLostControl = string.Format("{0} will lose access to Darkness Falls in 15 minutes!", oldDFOwner);
 
                 if (oldDFOwner != GlobalConstants.RealmToName(DarknessFallOwner))
                 {
+                    BroadcastMessage(GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner), eRealm.None);
                     BroadcastMessage(messageDFLostControl, eRealm.None);
                     BroadcastMessage(messageDFGetControl, eRealm.None);
                 }
             }
         }
+
+        private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
+        {
+            string newOwnerName = GlobalConstants.RealmToName(newOwner);
+
+            if (previousOwner == eRealm.None)
+                return $"The seals beneath the frontier flare with a baleful light. Darkness Falls now answers to {newOwnerName}.";
+
+            string previousOwnerName = GlobalConstants.RealmToName(previousOwner);
+            return $"A shudder rolls through the earth as the wards of Darkness Falls break from {previousOwnerName}'s grasp and bend to {newOwnerName}.";
+        }
+
         public static void BroadcastMessage(string message, eRealm realm)
         {
             foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
@@ -110,6 +121,8 @@ namespace Blackthorn.GS
         {
             if (DarknessFallOwner != NewDFOwner)
             {
+                eRealm previousOwner = DarknessFallOwner;
+
                 foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersOfRegion(WorldMgr.GetRegion(249)))
                 {
                     if (otherPlayer.Realm == DarknessFallOwner)
@@ -119,6 +132,7 @@ namespace Blackthorn.GS
                 }
 
                 DarknessFallOwner = NewDFOwner;
+                BroadcastMessage(GetDarknessFallsOwnershipMessage(previousOwner, DarknessFallOwner), eRealm.None);
                 p.Out.SendMessage(string.Format("New DF Owner set to {0}", GlobalConstants.RealmToName(NewDFOwner)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else

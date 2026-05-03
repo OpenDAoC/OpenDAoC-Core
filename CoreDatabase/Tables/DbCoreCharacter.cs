@@ -73,6 +73,15 @@ namespace DOL.Database
 		private int m_empathy;
 		private int m_charisma;
 
+		private int m_baseConstitution;
+		private int m_baseDexterity;
+		private int m_baseStrength;
+		private int m_baseQuickness;
+		private int m_baseIntelligence;
+		private int m_basePiety;
+		private int m_baseEmpathy;
+		private int m_baseCharisma;
+
 		//This needs to be uint and ushort!
 		private int m_xpos;
 		private int m_ypos;
@@ -357,6 +366,140 @@ namespace DOL.Database
 				m_charisma = value;
 				Dirty = true;
 			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation constitution before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseConstitution
+		{
+			get { return m_baseConstitution; }
+			set
+			{
+				m_baseConstitution = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation dexterity before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseDexterity
+		{
+			get { return m_baseDexterity; }
+			set
+			{
+				m_baseDexterity = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation strength before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseStrength
+		{
+			get { return m_baseStrength; }
+			set
+			{
+				m_baseStrength = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation quickness before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseQuickness
+		{
+			get { return m_baseQuickness; }
+			set
+			{
+				m_baseQuickness = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation intelligence before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseIntelligence
+		{
+			get { return m_baseIntelligence; }
+			set
+			{
+				m_baseIntelligence = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation piety before level gains
+		/// </summary>
+		[DataElement]
+		public int BasePiety
+		{
+			get { return m_basePiety; }
+			set
+			{
+				m_basePiety = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation empathy before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseEmpathy
+		{
+			get { return m_baseEmpathy; }
+			set
+			{
+				m_baseEmpathy = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation charisma before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseCharisma
+		{
+			get { return m_baseCharisma; }
+			set
+			{
+				m_baseCharisma = value;
+				Dirty = true;
+			}
+		}
+
+		public bool HasStoredBaseStats =>
+			BaseStrength > 0 &&
+			BaseDexterity > 0 &&
+			BaseConstitution > 0 &&
+			BaseQuickness > 0 &&
+			BaseIntelligence > 0 &&
+			BasePiety > 0 &&
+			BaseEmpathy > 0 &&
+			BaseCharisma > 0;
+
+		public void StoreBaseStats(int strength, int dexterity, int constitution, int quickness, int intelligence, int piety, int empathy, int charisma)
+		{
+			BaseStrength = strength;
+			BaseDexterity = dexterity;
+			BaseConstitution = constitution;
+			BaseQuickness = quickness;
+			BaseIntelligence = intelligence;
+			BasePiety = piety;
+			BaseEmpathy = empathy;
+			BaseCharisma = charisma;
 		}
 
 		/// <summary>

@@ -17,7 +17,7 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/internal/login", "internal log in", runOnGameLoop: false )]
+    [APIRoute(APIMethod.POST, "/internal/login", "internal log in")]
     public class InternalLoginRouteHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

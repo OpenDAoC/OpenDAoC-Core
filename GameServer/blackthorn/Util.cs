@@ -219,9 +219,9 @@ namespace DOL.GS
             { 
 
                 // Check InternalID - if specified, must match
-                if (startObjectCriteria.ContainsKey("InternalID"))
+                if (TryGetStartCriteriaValue(startObjectCriteria, "InternalID", out object internalIdValue))
                 {
-                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    string targetInternalID = internalIdValue.ToString();
                     List<string> allowedInternalIds = targetInternalID
                         .Split(',', StringSplitOptions.RemoveEmptyEntries)
                         .Select(id => id.Trim())
@@ -290,9 +290,9 @@ namespace DOL.GS
             try
             {
                 // Check InternalID - if specified, must match
-                if (startObjectCriteria.ContainsKey("InternalID"))
+                if (TryGetStartCriteriaValue(startObjectCriteria, "InternalID", out object internalIdValue))
                 {
-                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    string targetInternalID = internalIdValue.ToString();
                     List<string> allowedInternalIds = targetInternalID
                         .Split(',', StringSplitOptions.RemoveEmptyEntries)
                         .Select(id => id.Trim())
@@ -340,6 +340,27 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error($"Error parsing StartObject JSON for quest {questId}: {ex.Message}");
+            }
+
+            return false;
+        }
+
+        public static bool TryGetStartCriteriaValue(Dictionary<string, object> startObjectCriteria, string key, out object value)
+        {
+            value = null;
+            if (startObjectCriteria == null)
+            {
+                return false;
+            }
+
+            if (startObjectCriteria.TryGetValue(key, out value))
+            {
+                return true;
+            }
+
+            if (string.Equals(key, "InternalID", StringComparison.OrdinalIgnoreCase))
+            {
+                return startObjectCriteria.TryGetValue("strInternalID", out value);
             }
 
             return false;

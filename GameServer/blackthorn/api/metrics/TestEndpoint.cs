@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/metrics/test", "Test endpoint for API metrics", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/metrics/test", "Test endpoint for API metrics")]
     public class TestEndpoint : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

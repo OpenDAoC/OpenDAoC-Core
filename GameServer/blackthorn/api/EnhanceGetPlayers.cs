@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/enhance/get-players", "Get players for enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/enhance/get-players", "Get players for enhancement")]
     public class EnhanceGetPlayers : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -126,11 +126,25 @@ namespace DOL.GS
                 players.Add(nearByEnhance);
             }
             string crafterName = EnhancementManager.GetCrafterName(selectedSkill);
+            List<EnhancementRequestDto> pendingRequests = EnhancementRequestService.GetPendingForTarget(player)
+                .Select(request => new EnhancementRequestDto
+                {
+                    requestId = request.Id,
+                    enhancerName = request.EnhancerPlayer?.Name,
+                    itemId = request.ItemId,
+                    itemName = request.ItemName,
+                    itemSlot = request.ItemSlot,
+                    craftSkillValue = request.CraftSkill,
+                    secondsRemaining = request.SecondsRemaining
+                })
+                .ToList();
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
                 players = players,
-                crafterName
+                crafterName,
+                pendingRequests
             });
         }
     }
@@ -234,10 +248,10 @@ namespace DOL.GS
                 eCraftingSkill primarySkill = GetPrimaryEnhancementSkill(item);
                 if (primarySkill != eCraftingSkill.NoCrafting)
                     primaryEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, primarySkill);
-
-                secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
-                secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
             }
+
+            secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
+            secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
         }
     }
     
@@ -274,6 +288,17 @@ namespace DOL.GS
         }
         public List<EnhanceItem> Items { get; set; }
         
+    }
+
+    public class EnhancementRequestDto
+    {
+        public string requestId { get; set; }
+        public string enhancerName { get; set; }
+        public string itemId { get; set; }
+        public string itemName { get; set; }
+        public int itemSlot { get; set; }
+        public eCraftingSkill craftSkillValue { get; set; }
+        public int secondsRemaining { get; set; }
     }
 
 

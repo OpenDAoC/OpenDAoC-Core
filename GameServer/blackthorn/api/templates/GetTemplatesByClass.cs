@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/templates/get-by-class", "Get all templates for a specific class", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/templates/get-by-class", "Get all templates for a specific class")]
     public class GetTemplatesByClass : InGameRouteHandler
     {
         public class GetTemplatesByClassRequest

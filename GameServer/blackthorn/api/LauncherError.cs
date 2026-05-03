@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/launchererrors/report", "Get players for enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/launchererrors/report", "Get players for enhancement")]
     public class LauncherErrorReport : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

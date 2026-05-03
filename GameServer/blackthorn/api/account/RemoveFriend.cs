@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-	[APIRoute(APIMethod.POST, "/account/friends/remove", "Remove an account friend", runOnGameLoop: true)]
+	[APIRoute(APIMethod.POST, "/account/friends/remove", "Remove an account friend")]
 	public class RemoveFriend : InGameRouteHandler
 	{
 		public override bool RequiresPlayerInGame => false;

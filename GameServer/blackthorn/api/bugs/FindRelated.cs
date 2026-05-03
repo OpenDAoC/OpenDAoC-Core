@@ -56,6 +56,8 @@ namespace DOL.GS
                 string descriptionQuery = (query.description ?? string.Empty).Trim();
                 string searchQuery = string.Join(" ", new[] { titleQuery, descriptionQuery })
                     .Trim();
+                int limit = Math.Clamp(query.limit <= 0 ? 10 : query.limit, 1, 50);
+                bool broadSearch = Tokenize(searchQuery).Count <= 4;
                 
                 // Create semantic search query using direct HTTP API
                 // This bypasses the client library limitations
@@ -68,10 +70,13 @@ namespace DOL.GS
                             collection = "bugreports",
                             q = searchQuery,
                             query_by = "title,description,embedding",
-                            query_by_weights = "8,4,2",
-                            prefix = false,
+                            query_by_weights = "10,5,2",
+                            prefix = true,
+                            infix = "always,always,off",
+                            typo_tokens_threshold = 1,
+                            drop_tokens_threshold = 1,
                             page = 1,
-                            per_page = Math.Clamp(query.limit * 8, 20, 80),
+                            per_page = Math.Clamp(limit * 8, 30, 120),
                             include_fields = "*",
                             exclude_fields = "embedding",
                         }
@@ -123,7 +128,7 @@ namespace DOL.GS
                 // Extract and format the results
                 var results = new List<RelatedSearchResult>();
                 
-                const double minSimilarityThreshold = 0.3;
+                double minSimilarityThreshold = broadSearch ? 0.08 : 0.18;
                 
                 // Check if we have search results
                 if (searchResponse?.Hits == null || !searchResponse.Hits.Any())
@@ -150,7 +155,9 @@ namespace DOL.GS
                         titleQuery,
                         descriptionQuery,
                         hitTitle,
-                        hitDescription
+                        hitDescription,
+                        hit.TextMatch,
+                        hit.VectorDistance
                     );
 
                     if (similarity < minSimilarityThreshold)
@@ -170,7 +177,8 @@ namespace DOL.GS
 
                 var orderedResults = results
                     .OrderByDescending(r => r.Similarity)
-                    .Take(Math.Clamp(query.limit, 1, 20))
+                    .ThenByDescending(r => GetTimestampSortValue(r.Timestamp))
+                    .Take(limit)
                     .ToList();
 
                 log.Info($"Found {orderedResults.Count} related bug reports for query: {searchQuery}");
@@ -203,7 +211,9 @@ namespace DOL.GS
             string queryTitle,
             string queryDescription,
             string candidateTitle,
-            string candidateDescription
+            string candidateDescription,
+            double textMatch,
+            double? vectorDistance
         )
         {
             var queryTitleTokens = Tokenize(queryTitle);
@@ -222,13 +232,27 @@ namespace DOL.GS
             string normalizedCandidateTitle = NormalizeText(candidateTitle);
             bool titlePhraseMatch = normalizedQueryTitle.Length >= 6 &&
                 normalizedCandidateTitle.Contains(normalizedQueryTitle, StringComparison.Ordinal);
-            double titlePhraseBoost = titlePhraseMatch ? 0.15 : 0.0;
+            string normalizedQuery = NormalizeText($"{queryTitle} {queryDescription}");
+            string normalizedCandidate = NormalizeText($"{candidateTitle} {candidateDescription}");
+            bool fullPhraseMatch = normalizedQuery.Length >= 6 &&
+                normalizedCandidate.Contains(normalizedQuery, StringComparison.Ordinal);
+            double titlePhraseBoost = titlePhraseMatch ? 0.18 : 0.0;
+            double fullPhraseBoost = fullPhraseMatch ? 0.12 : 0.0;
+            double textMatchScore = textMatch > 0
+                ? Math.Min(Math.Log10(textMatch + 1) / 18.0, 1.0)
+                : 0.0;
+            double vectorScore = vectorDistance.HasValue
+                ? Math.Clamp(1.0 - vectorDistance.Value, 0.0, 1.0)
+                : 0.0;
 
             double weightedScore =
-                (titleScore * 0.45) +
-                (descriptionScore * 0.30) +
-                (overallScore * 0.25) +
-                titlePhraseBoost;
+                (titleScore * 0.28) +
+                (descriptionScore * 0.18) +
+                (overallScore * 0.20) +
+                (textMatchScore * 0.22) +
+                (vectorScore * 0.12) +
+                titlePhraseBoost +
+                fullPhraseBoost;
 
             return Math.Clamp(weightedScore, 0.0, 1.0);
         }
@@ -273,6 +297,26 @@ namespace DOL.GS
             }
 
             return (double)intersection / union;
+        }
+
+        private static long GetTimestampSortValue(object value)
+        {
+            if (value == null)
+            {
+                return 0;
+            }
+
+            if (value is long longValue)
+            {
+                return longValue;
+            }
+
+            if (long.TryParse(value.ToString(), out long parsed))
+            {
+                return parsed;
+            }
+
+            return 0;
         }
     }
 

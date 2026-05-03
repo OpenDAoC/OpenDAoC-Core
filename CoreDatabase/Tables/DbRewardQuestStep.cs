@@ -30,6 +30,7 @@ namespace DOL.Database
     {
         private int m_id;
         private int m_questId;
+        private string m_dataQuestCode;
 
         private string m_Description;
         private byte m_stepType;
@@ -62,6 +63,16 @@ namespace DOL.Database
         {
             get { return m_questId; }
             set { m_questId = value; }
+        }
+
+        /// <summary>
+        /// Stable quest code. When present, this takes priority over QuestID.
+        /// </summary>
+        [DataElement(Varchar = 255, AllowDbNull = true, Index = true)]
+        public string DataQuestCode
+        {
+            get { return m_dataQuestCode; }
+            set { m_dataQuestCode = value; Dirty = true; }
         }
 
         /// <summary>

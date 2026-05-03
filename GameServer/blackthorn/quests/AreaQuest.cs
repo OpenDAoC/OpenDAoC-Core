@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +10,8 @@ namespace Blackthorn.GS
     public class AreaQuest : DQRewardQ
     {
         public bool IsAreaActive { get; private set; } = true;
+
+        public override bool UsesInFieldFinishCommand => false;
 
         // Load base quest template from DB/cache during startup.
         public AreaQuest(DBRewardQuest dataQuest)
@@ -40,6 +43,20 @@ namespace Blackthorn.GS
             return base.CanProcessGoal(goal);
         }
 
+        public override bool AdvanceQuestStep(GameObject obj = null)
+        {
+            bool advanced = base.AdvanceQuestStep(obj);
+            TryAutoCompleteAreaTask(obj);
+            return advanced;
+        }
+
+        public override bool AdvanceQuestStepById(int questStepId, GameObject obj = null)
+        {
+            bool advanced = base.AdvanceQuestStepById(questStepId, obj);
+            TryAutoCompleteAreaTask(obj);
+            return advanced;
+        }
+
         public override void RefreshActiveGoals()
         {
             base.RefreshActiveGoals();
@@ -63,9 +80,28 @@ namespace Blackthorn.GS
             }
 
             return GameObject.DQRewardStepsCache
-                .Where(step => step.QuestID == dataQuest.ID)
+                .Where(step => GameObject.IsStepForQuest(step, dataQuest))
                 .OrderBy(step => step.Index)
                 .ToList();
+        }
+
+        private void TryAutoCompleteAreaTask(GameObject obj)
+        {
+            if (QuestPlayer == null || CharDataQuest == null || !GoalsCompleted() || RequiresRewardChoice())
+            {
+                return;
+            }
+
+            if (FinishQuest(obj))
+            {
+                QuestPlayer.Out.SendMessage("You have received your quest reward.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private bool RequiresRewardChoice()
+        {
+            return (OptionalRewards != null && OptionalRewards.Count > 0)
+                || NumOptionalRewardsChoice > 0;
         }
     }
 }

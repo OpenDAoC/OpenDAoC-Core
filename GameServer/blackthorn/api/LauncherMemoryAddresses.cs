@@ -86,7 +86,7 @@ namespace DOL.GS
 
     //    "0x1B2309", //frostalf
     */
-    [APIRoute(APIMethod.GET, "char-select-mempatches", "Get memory  addresses", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "char-select-mempatches", "Get memory  addresses")]
     public class LauncherMemoryAddresses : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

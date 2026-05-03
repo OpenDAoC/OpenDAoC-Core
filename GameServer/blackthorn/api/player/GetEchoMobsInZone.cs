@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/player/echo-mobs-in-zone", "Get echo mobs in zone", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/player/echo-mobs-in-zone", "Get echo mobs in zone")]
     public class GetEchoMobsInZone : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
