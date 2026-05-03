@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
@@ -24,6 +25,8 @@ namespace DOL.GS.API.Routes
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const int MinimumVersion = 8002;
+        private static readonly ConcurrentDictionary<string, object> AccountTokenLocks =
+            new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Handles the login request
@@ -380,6 +383,8 @@ namespace DOL.GS.API.Routes
             var builder = JwtBuilder.Create()
                 .WithAlgorithm(ApiHost.algorithm)
                 .AddClaim("exp", DateTimeOffset.UtcNow.AddYears(10).ToUnixTimeSeconds())
+                .AddClaim("iat", DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+                .AddClaim("jti", Guid.NewGuid().ToString("N"))
                 .AddClaim("account", username)
                 .AddClaim("version", version);
 
@@ -393,20 +398,25 @@ namespace DOL.GS.API.Routes
 
         private static string RotateAccessToken(DbAccount account, string version, string cleanupReason)
         {
-            string oldAccessToken = account.AccessToken;
-            string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
-
-            account.AccessToken = newAccessToken;
-            GameServer.Database.SaveObject(account);
-            SyncConnectedClientAccessToken(account.Name, newAccessToken);
-
-            if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
+            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
+            lock (tokenLock)
             {
-                log.Debug($"Cleaning up old token for {account.Name} {cleanupReason}");
-                CleanupSupersededToken(oldAccessToken, cleanupReason);
-            }
+                string oldAccessToken = account.AccessToken;
+                string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
 
-            return newAccessToken;
+                account.AccessToken = newAccessToken;
+                GameServer.Database.SaveObject(account);
+                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
+                SyncConnectedClientAccessToken(account.Name, newAccessToken);
+
+                if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
+                {
+                    log.Debug($"Cleaning up old token for {account.Name} {cleanupReason}");
+                    CleanupSupersededToken(oldAccessToken, cleanupReason);
+                }
+
+                return newAccessToken;
+            }
         }
 
         private static void SyncConnectedClientAccessToken(string accountName, string accessToken)
