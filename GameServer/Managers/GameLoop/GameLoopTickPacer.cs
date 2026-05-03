@@ -22,6 +22,7 @@ namespace DOL.GS
         private Stopwatch _stopwatch;
 
         public GameLoopTickPacerStats Stats { get; private set; }
+        public int BusyWaitThreshold => Volatile.Read(ref _busyWaitThreshold);
 
         public GameLoopTickPacer(double tickDuration)
         {
