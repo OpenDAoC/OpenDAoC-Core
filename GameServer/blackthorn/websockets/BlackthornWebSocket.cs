@@ -32,6 +32,12 @@ namespace BlackthornLauncher
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
         {
         };
+
+        private static readonly ConcurrentDictionary<string, CachedAccessToken> AccountTokenCache =
+            new ConcurrentDictionary<string, CachedAccessToken>(StringComparer.OrdinalIgnoreCase);
+
+        private const int AccountTokenCacheSeconds = 300;
+
         public static string GetAccountToken(string accountName)
         {
             if (string.IsNullOrWhiteSpace(accountName))
@@ -39,15 +45,44 @@ namespace BlackthornLauncher
                 return string.Empty;
             }
 
+            accountName = accountName.Trim();
             GameClient connectedClient = ClientService.Instance.GetClientFromAccountName(accountName);
             if (!string.IsNullOrWhiteSpace(connectedClient?.Account?.AccessToken))
             {
+                CacheAccountToken(accountName, connectedClient.Account.AccessToken);
                 return connectedClient.Account.AccessToken;
             }
 
+            if (AccountTokenCache.TryGetValue(accountName, out CachedAccessToken cachedToken)
+                && cachedToken.ExpiresAtUtc > DateTime.UtcNow)
+            {
+                return cachedToken.Token;
+            }
+
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
-            return account?.AccessToken ?? string.Empty;
+            string token = account?.AccessToken ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                CacheAccountToken(accountName, token);
+            }
+
+            return token;
         }
+
+        public static void CacheAccountToken(string accountName, string token)
+        {
+            if (string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(token))
+            {
+                return;
+            }
+
+            AccountTokenCache[accountName.Trim()] = new CachedAccessToken
+            {
+                Token = token,
+                ExpiresAtUtc = DateTime.UtcNow.AddSeconds(AccountTokenCacheSeconds)
+            };
+        }
+
         public static bool GetAccountNameByToken(string token, out string accName)
         {
             if (TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
@@ -377,6 +412,12 @@ namespace BlackthornLauncher
             claims = null;
             return BlackthornJwtHelper.TryDecode(token, out claims, out _)
                 && string.Equals(GetAccountToken(claims.AccountName), token, StringComparison.Ordinal);
+        }
+
+        private sealed class CachedAccessToken
+        {
+            public string Token { get; set; }
+            public DateTime ExpiresAtUtc { get; set; }
         }
     }
 

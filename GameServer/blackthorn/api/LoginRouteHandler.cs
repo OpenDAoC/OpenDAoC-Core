@@ -406,7 +406,6 @@ namespace DOL.GS.API.Routes
 
                 account.AccessToken = newAccessToken;
                 GameServer.Database.SaveObject(account);
-                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
                 SyncConnectedClientAccessToken(account.Name, newAccessToken);
 
                 if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
