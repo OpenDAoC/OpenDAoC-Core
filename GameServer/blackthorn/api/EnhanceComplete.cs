@@ -127,6 +127,27 @@ namespace DOL.GS
 
             if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
             {
+                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(dbItem), false, true, playerWithItemBeingEnhanced);
+                if (!string.IsNullOrEmpty(preview?.Error))
+                {
+                    await c.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = preview.Error
+                    });
+                    return;
+                }
+
+                if (TryGetMaterialError(preview, out string materialError))
+                {
+                    await c.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = materialError
+                    });
+                    return;
+                }
+
                 EnhancementRequest request = EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill);
                 playerWithItemBeingEnhanced.Out.SendMessage(
                     $"{enhancerPlayer.Name} wants to enhance your {dbItem.Name}. Open /enhance within {EnhancementRequestService.RequestTimeoutSeconds} seconds to accept or decline.",
