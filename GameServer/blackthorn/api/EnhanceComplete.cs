@@ -250,6 +250,39 @@ namespace DOL.GS
                 return 0;
             }
 
+            DbInventoryItem liveDbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(dbItem => dbItem.ObjectId == item.ObjectId);
+            if (liveDbItem == null)
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = "Item is no longer in the target player's inventory"
+                });
+                return 0;
+            }
+
+            item = new GameInventoryItem(liveDbItem);
+            EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer);
+            if (!string.IsNullOrEmpty(preview?.Error))
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = preview.Error
+                });
+                return 0;
+            }
+
+            if (TryGetMaterialError(preview, out string materialError))
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = materialError
+                });
+                return 0;
+            }
+
             EnhancementResult result = craftSkill.HandleEnhancement(
                 enhancerPlayer,
                 targetPlayer,
