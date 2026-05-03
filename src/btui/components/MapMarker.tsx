@@ -29,6 +29,9 @@ export enum MapMarkerType {
   ClassTrainer = "ClassTrainer",
   PoisonMerchant = "PoisonMerchant",
   ArrowMerchant = "ArrowMerchant",
+  VaultMerchant = "VaultMerchant",
+  ArmorMerchant = "ArmorMerchant",
+  WeaponMerchant = "WeaponMerchant",
   DyeMerchant = "DyeMerchant",
   Healer = "Healer",
   BindStone = "BindStone",
@@ -48,6 +51,21 @@ const serviceMarkerConfig: Partial<
     src: "/client/maps/objects/arrow_merchant.png",
     alt: "Arrow Merchant",
     glow: "rgba(250,204,21,0.75)",
+  },
+  [MapMarkerType.VaultMerchant]: {
+    src: "/client/maps/objects/vault_merchant.png",
+    alt: "Vault Merchant",
+    glow: "rgba(251,191,36,0.75)",
+  },
+  [MapMarkerType.ArmorMerchant]: {
+    src: "/client/maps/objects/armor_merchant.png",
+    alt: "Armor Merchant",
+    glow: "rgba(148,163,184,0.75)",
+  },
+  [MapMarkerType.WeaponMerchant]: {
+    src: "/client/maps/objects/weapon_merchant.png",
+    alt: "Weapon Merchant",
+    glow: "rgba(248,113,113,0.75)",
   },
   [MapMarkerType.DyeMerchant]: {
     src: "/client/maps/objects/dye_merchant.png",
@@ -324,6 +342,9 @@ export default function UIMapMarker({
         );
       case MapMarkerType.PoisonMerchant:
       case MapMarkerType.ArrowMerchant:
+      case MapMarkerType.VaultMerchant:
+      case MapMarkerType.ArmorMerchant:
+      case MapMarkerType.WeaponMerchant:
       case MapMarkerType.DyeMerchant:
       case MapMarkerType.Healer:
       case MapMarkerType.BindStone:

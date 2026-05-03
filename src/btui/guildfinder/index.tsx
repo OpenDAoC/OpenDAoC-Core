@@ -4,6 +4,7 @@ import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { getRealmName } from "../../util";
 import { httpGet, httpPost } from "../../http/http";
+import { getGuildWindowSnapshot } from "../api/guild";
 import GuildEmblem from "../components/GuildEmblem";
 
 type GuildAccess = "Open" | "Private";
@@ -122,7 +123,6 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const [accessFilter, setAccessFilter] = useState<"All" | GuildAccess>("All");
   const [statusMessage, setStatusMessage] = useState("");
   const [form, setForm] = useState({
-    name: "",
     access: "Open" as GuildAccess,
     bio: "",
     tags: "",
@@ -145,8 +145,19 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     staleTime: 30000,
   });
 
+  const guildSnapshotQuery = useQuery({
+    queryKey: ["guild-window"],
+    queryFn: getGuildWindowSnapshot,
+    retry: false,
+    staleTime: 30000,
+  });
+
   const guilds = guildsQuery.data?.length ? guildsQuery.data : previewGuilds;
   const usingPreviewData = !guildsQuery.data?.length;
+  const currentGuild = guildSnapshotQuery.data?.success
+    ? guildSnapshotQuery.data.guild
+    : undefined;
+  const currentGuildName = currentGuild?.name || "";
 
   const selectedGuild =
     guilds.find((guild) => guild.id === selectedGuildId) || guilds[0];
@@ -223,14 +234,20 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
 
   const handleCreateGuild = async () => {
     setStatusMessage("");
-    if (!form.name.trim() || !form.bio.trim()) {
-      setStatusMessage("Guild name and biography are required.");
+    const guildName = currentGuildName.trim();
+    if (!guildName) {
+      setStatusMessage("Your current guild data could not be loaded.");
+      return;
+    }
+    if (!form.bio.trim()) {
+      setStatusMessage("Guild biography is required.");
       return;
     }
 
     try {
       const response: any = await httpPost("guild-finder/register", {
         ...form,
+        name: guildName,
         characterId: currentCharacter?.id,
         tags: form.tags
           .split(",")
@@ -240,11 +257,11 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
       if (!response?.success) {
         throw new Error(response?.error || "Request failed");
       }
-      setStatusMessage(`${form.name} added to the guild finder.`);
+      setStatusMessage(`${guildName} added to the guild finder.`);
       setMode("Browse");
       await guildsQuery.refetch();
     } catch (error) {
-      setStatusMessage(`Preview: ${form.name} would be added to the finder.`);
+      setStatusMessage(`Preview: ${guildName} would be added to the finder.`);
       setMode("Browse");
     }
   };
@@ -528,17 +545,12 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
             <div className="space-y-4 text-left">
               <div className="lfg-subpanel p-4">
                 <div className="lfg-mini-label">Guild name</div>
-                <input
-                  value={form.name}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      name: event.target.value,
-                    }))
-                  }
-                  className="lfg-field"
-                  placeholder="Enter guild name..."
-                />
+                <div className="lfg-field flex items-center text-white">
+                  {currentGuildName ||
+                    (guildSnapshotQuery.isLoading
+                      ? "Loading guild..."
+                      : "No guild data available")}
+                </div>
               </div>
 
               <div className="lfg-subpanel p-4">
@@ -612,13 +624,13 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                 <div className="lfg-mini-label">Emblem preview</div>
                 <div className="mt-3 flex items-center gap-3">
                   <GuildEmblem
-                    emblem={previewGuilds[0].emblem}
-                    fallbackLabel={form.name || "Guild"}
+                    emblem={currentGuild?.emblem}
+                    fallbackLabel={currentGuildName || "Guild"}
                     className="w-[46px] h-[69px]"
                   />
                   <div>
                     <div className="font-bold text-white">
-                      {form.name || "Guild Name"}
+                      {currentGuildName || "Guild Name"}
                     </div>
                     <div className="text-xs text-amber-100/70">
                       {form.access === "Open" ? "Open to All" : "Private"}
@@ -632,7 +644,8 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
               <button
                 type="button"
                 onClick={handleCreateGuild}
-                className="lfg-reference-action w-full"
+                disabled={!currentGuildName}
+                className="lfg-reference-action w-full disabled:opacity-40"
               >
                 Add Guild
               </button>

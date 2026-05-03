@@ -226,14 +226,28 @@ export class SignalRService {
       "OpenWindowRequested",
       (message: {
         WindowName: string;
-        Scale: number;
+        Scale?: number;
         ExtraDataJson?: string | null;
+        TargetNpcId?: string | number | null;
+        NpcId?: string | number | null;
+        GameNpcId?: string | number | null;
       }) => {
-        let extraData: unknown;
+        console.info("[SignalR] OpenWindowRequested received", message);
+
+        let extraData: Record<string, unknown> | undefined;
 
         if (message.ExtraDataJson) {
           try {
-            extraData = JSON.parse(message.ExtraDataJson);
+            const parsedExtraData = JSON.parse(message.ExtraDataJson);
+            if (
+              parsedExtraData &&
+              typeof parsedExtraData === "object" &&
+              !Array.isArray(parsedExtraData)
+            ) {
+              extraData = parsedExtraData;
+            } else {
+              extraData = { value: parsedExtraData };
+            }
           } catch (error) {
             console.error(
               "[SignalR] failed to parse OpenWindow extra data",
@@ -241,6 +255,22 @@ export class SignalRService {
             );
           }
         }
+
+        const targetNpcId =
+          message.TargetNpcId ?? message.NpcId ?? message.GameNpcId;
+        if (targetNpcId !== undefined && targetNpcId !== null) {
+          extraData = {
+            ...(extraData ?? {}),
+            targetNpcId,
+            npcId: targetNpcId,
+          };
+        }
+
+        console.info("[SignalR] forwarding OpenWindowRequested", {
+          windowName: message.WindowName,
+          scale: message.Scale,
+          extraData,
+        });
 
         handleServerMessage({
           Type: MessageType.OpenWindow,
@@ -322,6 +352,32 @@ export class SignalRService {
             chatLocation: message.ChatLocation,
             canPin: message.CanPin,
             timestamp: message.Timestamp,
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "BTChatTabOverwritten",
+      (message: {
+        TabName?: string;
+        Label?: string | null;
+        Jsx?: string;
+        JsxSource?: string;
+      }) => {
+        console.info("[SignalR] BTChatTabOverwritten received", {
+          tabName: message.TabName,
+          label: message.Label,
+          jsxLength: (message.JsxSource ?? message.Jsx ?? "").length,
+          message,
+        });
+
+        handleServerMessage({
+          Type: MessageType.BTChatTab,
+          Data: {
+            tabName: message.TabName,
+            label: message.Label ?? message.TabName,
+            jsxSource: message.JsxSource ?? message.Jsx ?? "",
           },
         });
       },

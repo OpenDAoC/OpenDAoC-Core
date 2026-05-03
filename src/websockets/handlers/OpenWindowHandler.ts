@@ -1,10 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isTauri } from "../../http/http";
 
 export const openWindow = async (dto: Dto, extraData?: any) => {
   console.log(
     `[${new Date().toISOString()}] openWindow Rust ${dto.WindowName}`,
     extraData,
   );
+
+  if (!isTauri) {
+    console.warn("[WindowHandler] openWindow called outside Tauri", {
+      dto,
+      extraData,
+    });
+    return;
+  }
+
   try {
     const rustExtraData =
       extraData == null
@@ -20,7 +30,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
               }
             : { payload: extraData };
 
-    console.log("rustExtraData", rustExtraData);
+    console.log("[WindowHandler] invoking open_webview_window", {
+      dto,
+      rustExtraData,
+    });
     // Mapping to Rust command arguments: dto, extra_data
     // Tauri typically handles camelCase serialization for arguments.
     // We pass the structure that matches OpenWindowDto and OpenWindowExtra

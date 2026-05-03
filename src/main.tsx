@@ -42,6 +42,7 @@ import RealmWarContainer from "./btui/realmwar/container";
 import QuestLog from "./btui/questlog";
 import BTFormWindow from "./btui/form";
 import GuildContainer from "./btui/guild/container";
+import GmNpcWindow from "./btui/gmnpc";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -113,6 +114,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/guild",
     element: isTauri ? <GuildContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/gmnpc",
+    element: isTauri ? <GmNpcWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

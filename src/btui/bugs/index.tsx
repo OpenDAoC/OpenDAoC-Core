@@ -91,7 +91,7 @@ function Bugs() {
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
 
   const SIZE = {
-    Width: 461,
+    Width: 720,
     Height: 790,
   };
 
@@ -368,6 +368,42 @@ function Bugs() {
     (step) => step.trim().length > 0,
   );
 
+  const handleSearchBugs = async () => {
+    const query = searchQuery.trim();
+
+    if (!query || isSearching) {
+      return;
+    }
+
+    setActiveTab("search");
+    setIsSearching(true);
+
+    try {
+      const response = await findRelatedBugs({
+        id: "",
+        title: query,
+        description: query,
+        limit: 30,
+      });
+
+      setSearchResults(
+        response.results.map((result) => ({
+          id: result.id,
+          title: result.title,
+          description: result.description,
+          timestamp: result.timestamp,
+          similarity: result.similarity,
+        })),
+      );
+    } catch (error) {
+      console.error("Error searching bugs:", error);
+      toast.error("Failed to search bugs");
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   return (
     <BTUIWindow
       width={SIZE.Width}
@@ -379,7 +415,7 @@ function Bugs() {
       <div id="mainBTdUI">
         <ToastContainer position="top-right" autoClose={3000} />
         <div
-          className={`pl-[15px] pr-[15px] h-[790px] select-none pt-[25px] pb-[15px] text-white text-base flex flex-col justify-start items-start gap-4`}
+          className={`pl-[18px] pr-[18px] h-[${SIZE.Height}px] select-none pt-[25px] pb-[15px] text-white text-base flex flex-col justify-start items-start gap-4`}
         >
           <button
             data-tauri-drag-region
@@ -719,7 +755,48 @@ function Bugs() {
                       </div>
                     </div>
 
-                    <div className="flex justify-between items-center mb-4">
+                    <div className="bg-neutral-950/40 border border-neutral-700 rounded-md p-3">
+                      <div className="flex items-center gap-2">
+                        <BTInput
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search bug reports by title, symptoms, zone, quest, item, or class..."
+                          className="bg-neutral-800/80 border border-neutral-600 rounded-md px-3 py-2 text-amber-50 w-full placeholder-amber-200/35"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSearchBugs();
+                            }
+                          }}
+                        />
+                        {searchQuery.trim().length > 0 && (
+                          <DAoCButton
+                            onClick={() => {
+                              setSearchQuery("");
+                              setSearchResults([]);
+                            }}
+                            className="w-[70px]"
+                          >
+                            Clear
+                          </DAoCButton>
+                        )}
+                        <DAoCButton
+                          onClick={handleSearchBugs}
+                          className="w-[110px]"
+                          disabled={isSearching || !searchQuery.trim()}
+                        >
+                          {isSearching ? "..." : "Search"}
+                        </DAoCButton>
+                      </div>
+                      <div className="mt-2 text-xs text-amber-200/60">
+                        Searches existing reports before you file a duplicate.
+                        Results are ranked by title, description, and semantic
+                        match.
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center mb-1">
                       <div className="flex gap-4">
                         <button
                           onClick={() => setActiveTab("my")}
@@ -842,84 +919,16 @@ function Bugs() {
                     ) : activeTab === "search" ? (
                       // Search bugs section
                       <div className="bg-neutral-900/30 p-4 rounded-md border border-neutral-700">
-                        <h3 className="text-lg font-bold text-amber-100 mb-3">
-                          Search Bug Reports
-                        </h3>
-                        <div className="flex mb-4">
-                          <BTInput
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Enter search terms..."
-                            className="bg-neutral-700/70 border border-neutral-600 rounded-l-md p-2 text-amber-50 w-full placeholder-amber-200/30"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && searchQuery.trim()) {
-                                e.preventDefault();
-                                setIsSearching(true);
-                                findRelatedBugs({
-                                  id: "",
-                                  title: searchQuery,
-                                  description: searchQuery,
-                                  limit: 20,
-                                })
-                                  .then((response) => {
-                                    const results = response.results.map(
-                                      (result) => ({
-                                        id: result.id,
-                                        title: result.title,
-                                        description: result.description,
-                                        similarity: (result as any).similarity,
-                                      }),
-                                    );
-                                    setSearchResults(results);
-                                    setIsSearching(false);
-                                  })
-                                  .catch((error) => {
-                                    console.error(
-                                      "Error searching bugs:",
-                                      error,
-                                    );
-                                    toast.error("Failed to search bugs");
-                                    setIsSearching(false);
-                                  });
-                              }
-                            }}
-                          />
-                          <DAoCButton
-                            onClick={async () => {
-                              if (!searchQuery.trim()) return;
-
-                              setIsSearching(true);
-                              try {
-                                const response = await findRelatedBugs({
-                                  id: "",
-                                  title: searchQuery,
-                                  description: searchQuery,
-                                  limit: 20,
-                                });
-
-                                const results = response.results.map(
-                                  (result) => ({
-                                    id: result.id,
-                                    title: result.title,
-                                    description: result.description,
-                                    similarity: (result as any).similarity,
-                                  }),
-                                );
-
-                                setSearchResults(results);
-                              } catch (error) {
-                                console.error("Error searching bugs:", error);
-                                toast.error("Failed to search bugs");
-                              } finally {
-                                setIsSearching(false);
-                              }
-                            }}
-                            className="rounded-l-none"
-                            disabled={isSearching || !searchQuery.trim()}
-                          >
-                            {isSearching ? "Searching..." : "Search"}
-                          </DAoCButton>
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-lg font-bold text-amber-100">
+                            Search Results
+                          </h3>
+                          {searchResults.length > 0 && (
+                            <span className="text-xs text-amber-200/60">
+                              {searchResults.length} matching report
+                              {searchResults.length === 1 ? "" : "s"}
+                            </span>
+                          )}
                         </div>
 
                         {isSearching ? (
@@ -941,7 +950,7 @@ function Bugs() {
                             </div>
                           )
                         ) : (
-                          <div className="max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                          <div className="max-h-[420px] overflow-y-auto pr-2 custom-scrollbar">
                             {searchResults.map((bug) => (
                               <div
                                 key={bug.id}

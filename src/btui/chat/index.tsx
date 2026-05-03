@@ -1,6 +1,7 @@
 import "./../shared.css";
 import "./../components/tooltip.css";
 
+import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
@@ -16,7 +17,7 @@ import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { isTauri } from "../../http/http";
 
 type ChatChannel = "Say" | "Group" | "Guild" | "Alliance" | "Trade";
-type ChatTabKind = "channel" | "friend";
+type ChatTabKind = "channel" | "friend" | "app";
 
 interface ChatCommand {
   command: string;
@@ -88,6 +89,7 @@ interface ChatTab {
   kind: ChatTabKind;
   channel?: ChatChannel;
   friendName?: string;
+  jsxSource?: string;
   showSystem?: boolean;
   showTells?: boolean;
   chatTypeFilters?: string[];
@@ -128,6 +130,9 @@ const defaultTabs: ChatTab[] = [
   { id: "say", label: "Say", kind: "channel", channel: "Say" },
   { id: "trade", label: "Trade", kind: "channel", channel: "Trade" },
 ];
+
+const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
+const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
 
 const defaultSettings: ChatSettings = {
   showTimestamps: true,
@@ -431,7 +436,7 @@ const normalizeChannel = (channel: unknown): ChatMessage["channel"] => {
 
 const loadChatTabs = () => {
   try {
-    const stored = localStorage.getItem("btuiChatTabs");
+    const stored = localStorage.getItem(BT_CHAT_TABS_STORAGE_KEY);
     if (!stored) return defaultTabs;
     const parsed = JSON.parse(stored);
     return Array.isArray(parsed) && parsed.length > 0
@@ -439,6 +444,17 @@ const loadChatTabs = () => {
       : defaultTabs;
   } catch {
     return defaultTabs;
+  }
+};
+
+const loadActiveChatTabId = (tabs: ChatTab[]) => {
+  try {
+    const stored = localStorage.getItem(BT_CHAT_ACTIVE_TAB_STORAGE_KEY);
+    return stored && tabs.some((tab) => tab.id === stored)
+      ? stored
+      : tabs[0]?.id;
+  } catch {
+    return tabs[0]?.id;
   }
 };
 
@@ -454,11 +470,14 @@ const loadChatSettings = () => {
 };
 
 const getTabRouteLabel = (tab: ChatTab) => {
+  if (tab.kind === "app") return "BTChat app";
   if (tab.kind === "friend") return `/send ${tab.friendName || ""}`;
   return tab.channel || "Say";
 };
 
 const getDefaultChatTypeFilters = (tab: ChatTab, settings: ChatSettings) => {
+  if (tab.kind === "app") return [];
+
   const filters =
     tab.kind === "friend"
       ? ["CT_Send"]
@@ -503,13 +522,175 @@ const formatChatTimestamp = (value: unknown) => {
 const getStringValue = (value: unknown) =>
   typeof value === "string" ? value : undefined;
 
+const normalizeAppTabId = (name: string) =>
+  `app-${
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-") || "tab"
+  }`;
+
+function BTChatAppTab({ jsxSource }: { jsxSource: string }) {
+  const [content, setContent] = useState<React.ReactNode>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const createNodeFromCandidate = (candidate: unknown) => {
+      if (React.isValidElement(candidate)) {
+        return candidate;
+      }
+
+      if (typeof candidate === "function" || typeof candidate === "string") {
+        return React.createElement(candidate as React.ElementType);
+      }
+
+      return candidate as React.ReactNode;
+    };
+
+    const buildRuntimeFunction = (body: string) =>
+      new Function(
+        "React",
+        "useState",
+        "useEffect",
+        "useMemo",
+        "useRef",
+        "useCallback",
+        "Fragment",
+        body,
+      );
+
+    const runTranspiled = (transpiled: string) =>
+      buildRuntimeFunction(transpiled)(
+        React,
+        React.useState,
+        React.useEffect,
+        React.useMemo,
+        React.useRef,
+        React.useCallback,
+        React.Fragment,
+      );
+
+    const renderJsx = async () => {
+      console.info("[BTChatAppTab] rendering JSX", {
+        jsxLength: jsxSource.length,
+        preview: jsxSource.slice(0, 180),
+      });
+
+      try {
+        const ts = await import("typescript");
+        const compilerOptions = {
+          jsx: ts.JsxEmit.React,
+          target: ts.ScriptTarget.ES2020,
+          module: ts.ModuleKind.None,
+        };
+
+        const expressionSource = `
+          const __BTChatTab = (${jsxSource});
+          return __createNodeFromCandidate(__BTChatTab);
+        `;
+        const expressionTranspiled = ts.transpileModule(
+          `
+            const __createNodeFromCandidate = ${createNodeFromCandidate.toString()};
+            ${expressionSource}
+          `,
+          { compilerOptions },
+        ).outputText;
+
+        let node: React.ReactNode;
+        try {
+          node = runTranspiled(expressionTranspiled);
+        } catch (expressionError) {
+          console.warn(
+            "[BTChatAppTab] expression render failed; trying module render",
+            expressionError,
+          );
+
+          const moduleSource = jsxSource
+            .replace(/export\s+default\s+/g, "const __BTChatDefault = ")
+            .replace(/export\s+/g, "");
+          const moduleTranspiled = ts.transpileModule(
+            `
+              const __createNodeFromCandidate = ${createNodeFromCandidate.toString()};
+              ${moduleSource}
+              const __BTChatTab =
+                typeof __BTChatDefault !== "undefined" ? __BTChatDefault :
+                typeof BTChatTab !== "undefined" ? BTChatTab :
+                typeof GmTest !== "undefined" ? GmTest :
+                typeof GMTest !== "undefined" ? GMTest :
+                typeof GmNpc !== "undefined" ? GmNpc :
+                typeof GmNpcEditor !== "undefined" ? GmNpcEditor :
+                typeof App !== "undefined" ? App :
+                undefined;
+
+              if (typeof __BTChatTab === "undefined") {
+                throw new Error("BTChat app source did not export or define a known component name.");
+              }
+
+              return __createNodeFromCandidate(__BTChatTab);
+            `,
+            { compilerOptions },
+          ).outputText;
+          node = runTranspiled(moduleTranspiled);
+        }
+
+        if (!cancelled) {
+          console.info("[BTChatAppTab] rendered JSX successfully", {
+            isValidElement: React.isValidElement(node),
+            nodeType:
+              React.isValidElement(node) && typeof node.type === "string"
+                ? node.type
+                : typeof node,
+          });
+          setContent(node);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("[BTChatAppTab] failed to render JSX", err, {
+            jsxSource,
+          });
+          setContent(null);
+          setError(
+            err instanceof Error ? err.message : "Unable to render tab.",
+          );
+        }
+      }
+    };
+
+    void renderJsx();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [jsxSource]);
+
+  if (error) {
+    return (
+      <div className="h-full border border-red-900/70 bg-red-950/20 p-[10px] text-[13px] leading-[17px] text-red-200">
+        <div className="mb-[5px] daoc-yellow">BTChat app failed</div>
+        <div className="whitespace-pre-wrap break-words">{error}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="custom-scrollbar h-full overflow-auto text-left text-[13px] leading-[17px]">
+      {content ?? <div className="p-[10px] text-neutral-400">Loading...</div>}
+    </div>
+  );
+}
+
 export default function Chat() {
   const { inventoryItems } = usePlayerInventory();
   const safeInventoryItems = Array.isArray(inventoryItems)
     ? inventoryItems
     : [];
   const [tabs, setTabs] = useState<ChatTab[]>(loadChatTabs);
-  const [activeTabId, setActiveTabId] = useState(() => loadChatTabs()[0].id);
+  const [activeTabId, setActiveTabId] = useState(() =>
+    loadActiveChatTabId(loadChatTabs()),
+  );
   const [input, setInput] = useState("");
   const [sentMessageHistory, setSentMessageHistory] = useState<string[]>([]);
   const [sentHistoryIndex, setSentHistoryIndex] = useState<number | null>(null);
@@ -566,9 +747,75 @@ export default function Chat() {
   const activeTab =
     tabs.find((tab) => tab.id === activeTabId) ?? tabs[0] ?? defaultTabs[0];
   const activeChannel = activeTab.channel ?? "Say";
+  const isAppTab = activeTab.kind === "app";
+
+  useEffect(() => {
+    console.info("[BTChat] active tab changed", {
+      activeTabId,
+      activeTab,
+      tabIds: tabs.map((tab) => tab.id),
+    });
+  }, [activeTabId, activeTab, tabs]);
+
+  const overwriteAppTab = (
+    tabName: unknown,
+    jsxSource: unknown,
+    labelValue?: unknown,
+  ) => {
+    const name = getStringValue(tabName)?.trim();
+    const source = getStringValue(jsxSource);
+    console.info("[BTChat] overwrite app tab requested", {
+      tabName,
+      labelValue,
+      normalizedName: name,
+      jsxLength: source?.length ?? 0,
+    });
+
+    if (!name || !source) {
+      console.warn("[BTChat] ignored app tab update with missing data", {
+        tabName,
+        jsxSource,
+        labelValue,
+      });
+      return;
+    }
+
+    const id = normalizeAppTabId(name);
+    const label = getStringValue(labelValue)?.trim() || name;
+    console.info("[BTChat] saving app tab", {
+      id,
+      label,
+      existingTabCount: tabs.length,
+    });
+    localStorage.setItem(BT_CHAT_ACTIVE_TAB_STORAGE_KEY, id);
+    setShowCreateTabPanel(false);
+    setTabContextMenu(null);
+    saveTabs([
+      ...tabs.filter((tab) => tab.id !== id),
+      {
+        id,
+        label,
+        kind: "app",
+        jsxSource: source,
+      },
+    ]);
+    setActiveTabId(id);
+  };
 
   const handleChatMessage = (wspayload: any) => {
     const message = wspayload?.payload ?? wspayload;
+    if (message?.Type === MessageType.BTChatTab) {
+      console.info("[BTChat] BTChatTab message received", message);
+      const data =
+        message.Data && typeof message.Data === "object" ? message.Data : {};
+      overwriteAppTab(
+        data.tabName ?? data.TabName ?? data.name ?? data.Name,
+        data.jsxSource ?? data.JsxSource ?? data.jsx ?? data.Jsx,
+        data.label ?? data.Label,
+      );
+      return;
+    }
+
     if (message?.Type !== MessageType.ChatMessage) return;
 
     const data =
@@ -619,6 +866,8 @@ export default function Chat() {
   useListen("btwebsocketmessage", handleChatMessage);
 
   const filteredMessages = useMemo(() => {
+    if (activeTab.kind === "app") return [];
+
     const configuredChatTypes = activeTab.chatTypeFilters;
     const chatTypeFilters = configuredChatTypes?.length
       ? configuredChatTypes
@@ -665,7 +914,9 @@ export default function Chat() {
     return Array.from(new Set(names)).slice(0, 8);
   }, [messages]);
 
-  const pinnedMessages = pinnedMessagesByTab[activeTab.id] ?? [];
+  const pinnedMessages = isAppTab
+    ? []
+    : (pinnedMessagesByTab[activeTab.id] ?? []);
 
   useEffect(() => {
     void signalRService.setWindowOpen("Chat", true);
@@ -820,7 +1071,7 @@ export default function Chat() {
 
   const saveTabs = (nextTabs: ChatTab[]) => {
     setTabs(nextTabs);
-    localStorage.setItem("btuiChatTabs", JSON.stringify(nextTabs));
+    localStorage.setItem(BT_CHAT_TABS_STORAGE_KEY, JSON.stringify(nextTabs));
   };
 
   const updateChatSettings = (nextSettings: ChatSettings) => {
@@ -1277,13 +1528,23 @@ export default function Chat() {
                 }`}
               >
                 <span className="block truncate">
-                  {tab.kind === "friend" ? `@${tab.label}` : tab.label}
+                  {tab.kind === "friend"
+                    ? `@${tab.label}`
+                    : tab.kind === "app"
+                      ? `* ${tab.label}`
+                      : tab.label}
                 </span>
               </button>
             ))}
             <button
               onClick={(event) => {
                 event.stopPropagation();
+                if (isAppTab) {
+                  const firstChatTab = tabs.find((tab) => tab.kind !== "app");
+                  if (firstChatTab) {
+                    setActiveTabId(firstChatTab.id);
+                  }
+                }
                 setShowCreateTabPanel((value) => !value);
                 setTabContextMenu(null);
               }}
@@ -1294,7 +1555,11 @@ export default function Chat() {
             </button>
           </div>
 
-          <div className="mt-[6px] h-[308px] w-full overflow-hidden border border-black/45 bg-black/20 p-[6px]">
+          <div
+            className={`mt-[6px] w-full overflow-hidden border border-black/45 bg-black/20 p-[6px] ${
+              isAppTab ? "h-[385px]" : "h-[308px]"
+            }`}
+          >
             <div
               ref={scrollContainerRef}
               className="custom-scrollbar h-full overflow-y-auto px-[6px] py-[5px] text-left text-[14px] leading-[18px]"
@@ -1307,305 +1572,315 @@ export default function Chat() {
                 shouldStickToBottomRef.current = distanceFromBottom < 24;
               }}
             >
-              {pinnedMessages.length > 0 && (
-                <div className="mb-[7px] border border-yellow-800/70 bg-yellow-950/20 p-[6px] text-[13px]">
-                  <div className="mb-[4px] flex items-center justify-between border-b border-yellow-900/45 pb-[3px]">
-                    <span className="daoc-yellow">Pinned</span>
-                    <span className="text-[11px] text-neutral-500">
-                      {activeTab.label}
-                    </span>
-                  </div>
-                  {pinnedMessages.map((message) => (
+              {isAppTab ? (
+                <BTChatAppTab jsxSource={activeTab.jsxSource || "<div />"} />
+              ) : (
+                <>
+                  {pinnedMessages.length > 0 && (
+                    <div className="mb-[7px] border border-yellow-800/70 bg-yellow-950/20 p-[6px] text-[13px]">
+                      <div className="mb-[4px] flex items-center justify-between border-b border-yellow-900/45 pb-[3px]">
+                        <span className="daoc-yellow">Pinned</span>
+                        <span className="text-[11px] text-neutral-500">
+                          {activeTab.label}
+                        </span>
+                      </div>
+                      {pinnedMessages.map((message) => (
+                        <div
+                          key={`pinned-${message.id}`}
+                          className="mb-[3px] flex min-h-[20px] items-start gap-[5px]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <span className={getChannelColor(message.channel)}>
+                              [{message.channel}]
+                            </span>{" "}
+                            {message.from && (
+                              <span className="text-cyan-200">
+                                {message.from}:
+                              </span>
+                            )}{" "}
+                            {message.tokens.map(renderToken)}
+                          </div>
+                          <button
+                            className="h-[18px] w-[18px] shrink-0 border border-neutral-700 text-[11px] text-neutral-300 hover:border-yellow-800 hover:text-white"
+                            onClick={() => unpinMessage(message.id)}
+                            title="Unpin message"
+                          >
+                            x
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {showCreateTabPanel && (
                     <div
-                      key={`pinned-${message.id}`}
-                      className="mb-[3px] flex min-h-[20px] items-start gap-[5px]"
+                      className="mb-[8px] border border-yellow-900/70 bg-black/65 p-[8px] text-[13px] text-neutral-200"
+                      onClick={(event) => event.stopPropagation()}
+                      data-btchat-no-refocus="true"
+                    >
+                      <div className="mb-[7px] flex items-center justify-between border-b border-yellow-900/45 pb-[4px]">
+                        <span className="daoc-yellow">New Chat Tab</span>
+                        <button
+                          className="text-neutral-400 hover:text-white"
+                          onClick={() => setShowCreateTabPanel(false)}
+                        >
+                          x
+                        </button>
+                      </div>
+                      <div className="mb-[8px] flex gap-[5px]">
+                        <button
+                          className={`h-[25px] w-[78px] border text-[12px] ${
+                            newTabKind === "channel"
+                              ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
+                              : "border-neutral-700 bg-black/35 text-neutral-300"
+                          }`}
+                          onClick={() => setNewTabKind("channel")}
+                        >
+                          Channel
+                        </button>
+                        <button
+                          className={`h-[25px] w-[78px] border text-[12px] ${
+                            newTabKind === "friend"
+                              ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
+                              : "border-neutral-700 bg-black/35 text-neutral-300"
+                          }`}
+                          onClick={() => setNewTabKind("friend")}
+                        >
+                          Friend
+                        </button>
+                      </div>
+                      {newTabKind === "channel" ? (
+                        <div className="grid grid-cols-5 gap-[4px]">
+                          {(
+                            [
+                              "Say",
+                              "Group",
+                              "Guild",
+                              "Alliance",
+                              "Trade",
+                            ] as ChatChannel[]
+                          ).map((channel) => (
+                            <button
+                              key={channel}
+                              className={`h-[25px] border text-[12px] ${
+                                newTabChannel === channel
+                                  ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
+                                  : "border-neutral-700 bg-black/35 text-neutral-300"
+                              }`}
+                              onClick={() => setNewTabChannel(channel)}
+                            >
+                              {channel}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div>
+                          <div className="mb-[5px] flex gap-[5px]">
+                            <input
+                              value={newTabFriend}
+                              onChange={(event) =>
+                                setNewTabFriend(event.target.value)
+                              }
+                              className="h-[26px] w-[220px] border border-neutral-700 bg-black/50 px-[7px] text-[13px] text-white outline-none"
+                              placeholder="Friend name"
+                            />
+                            <button
+                              className="h-[26px] w-[58px] border border-yellow-800 bg-black/45 text-[12px] daoc-yellow hover:bg-yellow-900/25"
+                              onClick={createTab}
+                            >
+                              Add
+                            </button>
+                          </div>
+                          {friendSuggestions.length > 0 && (
+                            <div className="flex flex-wrap gap-[4px]">
+                              {friendSuggestions.map((friend) => (
+                                <button
+                                  key={friend}
+                                  className="border border-neutral-700 bg-black/35 px-[6px] py-[2px] text-[12px] text-cyan-200 hover:border-yellow-800"
+                                  onClick={() => setNewTabFriend(friend)}
+                                >
+                                  {friend}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {newTabKind === "channel" && (
+                        <button
+                          className="mt-[8px] h-[26px] w-[92px] border border-yellow-800 bg-black/45 text-[12px] daoc-yellow hover:bg-yellow-900/25"
+                          onClick={createTab}
+                        >
+                          Create
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {filteredMessages.length === 0 &&
+                    pinnedMessages.length === 0 &&
+                    !showCreateTabPanel && (
+                      <div className="flex h-full min-h-[120px] items-center justify-center px-[16px] text-center text-[13px] text-neutral-400">
+                        <div className="max-w-[360px]">
+                          <div className="ysabeauBold text-[15px] daoc-yellow">
+                            No messages in {activeTab.label}
+                          </div>
+                          <div className="mt-[4px] text-[12px] leading-[16px] text-neutral-500">
+                            {activeTab.kind === "friend"
+                              ? `Messages to ${activeTab.friendName || "this friend"} will appear here.`
+                              : `${getTabRouteLabel(activeTab)} chat will appear here.`}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  {filteredMessages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`group flex items-start gap-[5px] ${chatSettings.compactRows ? "min-h-[16px] text-[13px] leading-[16px]" : "min-h-[18px]"}`}
                     >
                       <div className="min-w-0 flex-1">
+                        {chatSettings.showTimestamps && (
+                          <>
+                            <span className="text-neutral-500">
+                              {message.time}
+                            </span>{" "}
+                          </>
+                        )}
                         <span className={getChannelColor(message.channel)}>
                           [{message.channel}]
                         </span>{" "}
                         {message.from && (
-                          <span className="text-cyan-200">{message.from}:</span>
+                          <button
+                            onContextMenu={(event) =>
+                              showPlayerContextMenu(message.from || "", event)
+                            }
+                            className="text-cyan-200 hover:text-white"
+                          >
+                            {message.from}:
+                          </button>
                         )}{" "}
                         {message.tokens.map(renderToken)}
                       </div>
-                      <button
-                        className="h-[18px] w-[18px] shrink-0 border border-neutral-700 text-[11px] text-neutral-300 hover:border-yellow-800 hover:text-white"
-                        onClick={() => unpinMessage(message.id)}
-                        title="Unpin message"
-                      >
-                        x
-                      </button>
+                      {message.canPin && (
+                        <button
+                          className="hidden h-[17px] w-[28px] shrink-0 border border-yellow-900/70 bg-black/35 text-[10px] text-yellow-200 hover:border-yellow-600 group-hover:block"
+                          onClick={() => pinMessage(message)}
+                          title="Pin message"
+                        >
+                          PIN
+                        </button>
+                      )}
                     </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+
+          {!isAppTab && (
+            <div className="relative mt-[7px] h-[70px]">
+              {commandSuggestions.length > 0 && (
+                <div className="absolute bottom-[43px] left-0 z-20 w-[594px] border border-yellow-900/70 bg-black/95 p-[4px] text-left shadow-xl">
+                  {commandSuggestions.map((candidate, index) => (
+                    <button
+                      key={candidate.command}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => selectCommand(candidate)}
+                      className={`grid h-[32px] w-full grid-cols-[118px_minmax(0,1fr)] items-center px-[6px] text-left text-[13px] ${
+                        selectedSuggestion === index
+                          ? "bg-yellow-800/35 daoc-yellow"
+                          : "text-neutral-200 hover:bg-white/10"
+                      }`}
+                    >
+                      <span className="font-bold">
+                        {candidate.command}{" "}
+                        <span className="font-normal text-neutral-400">
+                          {candidate.args}
+                        </span>
+                      </span>
+                      <span className="truncate text-neutral-300">
+                        {candidate.description}
+                      </span>
+                    </button>
                   ))}
                 </div>
               )}
-              {showCreateTabPanel && (
-                <div
-                  className="mb-[8px] border border-yellow-900/70 bg-black/65 p-[8px] text-[13px] text-neutral-200"
-                  onClick={(event) => event.stopPropagation()}
-                  data-btchat-no-refocus="true"
-                >
-                  <div className="mb-[7px] flex items-center justify-between border-b border-yellow-900/45 pb-[4px]">
-                    <span className="daoc-yellow">New Chat Tab</span>
-                    <button
-                      className="text-neutral-400 hover:text-white"
-                      onClick={() => setShowCreateTabPanel(false)}
-                    >
-                      x
-                    </button>
+
+              {itemSuggestions.length > 0 && (
+                <div className="absolute bottom-[43px] left-0 z-20 w-[430px] border border-yellow-900/70 bg-black/95 p-[4px] text-left shadow-xl">
+                  <div className="flex h-[22px] items-center justify-between border-b border-yellow-900/45 px-[6px] text-[11px] text-neutral-500">
+                    <span>Inventory Links</span>
+                    <span>Tab to link</span>
                   </div>
-                  <div className="mb-[8px] flex gap-[5px]">
+                  {itemSuggestions.map((item, index) => (
                     <button
-                      className={`h-[25px] w-[78px] border text-[12px] ${
-                        newTabKind === "channel"
-                          ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
-                          : "border-neutral-700 bg-black/35 text-neutral-300"
+                      key={getItemLinkId(item)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => selectItemSuggestion(item)}
+                      className={`flex h-[34px] w-full items-center gap-[7px] px-[6px] text-left text-[13px] ${
+                        selectedSuggestion === index
+                          ? "bg-yellow-800/35 daoc-yellow"
+                          : "text-neutral-200 hover:bg-white/10"
                       }`}
-                      onClick={() => setNewTabKind("channel")}
                     >
-                      Channel
-                    </button>
-                    <button
-                      className={`h-[25px] w-[78px] border text-[12px] ${
-                        newTabKind === "friend"
-                          ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
-                          : "border-neutral-700 bg-black/35 text-neutral-300"
-                      }`}
-                      onClick={() => setNewTabKind("friend")}
-                    >
-                      Friend
-                    </button>
-                  </div>
-                  {newTabKind === "channel" ? (
-                    <div className="grid grid-cols-5 gap-[4px]">
-                      {(
-                        [
-                          "Say",
-                          "Group",
-                          "Guild",
-                          "Alliance",
-                          "Trade",
-                        ] as ChatChannel[]
-                      ).map((channel) => (
-                        <button
-                          key={channel}
-                          className={`h-[25px] border text-[12px] ${
-                            newTabChannel === channel
-                              ? "border-yellow-700 bg-yellow-900/30 daoc-yellow"
-                              : "border-neutral-700 bg-black/35 text-neutral-300"
-                          }`}
-                          onClick={() => setNewTabChannel(channel)}
+                      <span
+                        className="h-[26px] w-[26px] shrink-0"
+                        style={{
+                          background: getItemImageUrl2(item.model, 0.8125),
+                        }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`${item.rarity || "daoc-yellow"} block truncate leading-[16px]`}
                         >
-                          {channel}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="mb-[5px] flex gap-[5px]">
-                        <input
-                          value={newTabFriend}
-                          onChange={(event) =>
-                            setNewTabFriend(event.target.value)
-                          }
-                          className="h-[26px] w-[220px] border border-neutral-700 bg-black/50 px-[7px] text-[13px] text-white outline-none"
-                          placeholder="Friend name"
-                        />
-                        <button
-                          className="h-[26px] w-[58px] border border-yellow-800 bg-black/45 text-[12px] daoc-yellow hover:bg-yellow-900/25"
-                          onClick={createTab}
-                        >
-                          Add
-                        </button>
-                      </div>
-                      {friendSuggestions.length > 0 && (
-                        <div className="flex flex-wrap gap-[4px]">
-                          {friendSuggestions.map((friend) => (
-                            <button
-                              key={friend}
-                              className="border border-neutral-700 bg-black/35 px-[6px] py-[2px] text-[12px] text-cyan-200 hover:border-yellow-800"
-                              onClick={() => setNewTabFriend(friend)}
-                            >
-                              {friend}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {newTabKind === "channel" && (
-                    <button
-                      className="mt-[8px] h-[26px] w-[92px] border border-yellow-800 bg-black/45 text-[12px] daoc-yellow hover:bg-yellow-900/25"
-                      onClick={createTab}
-                    >
-                      Create
+                          [{item.name}]
+                        </span>
+                        <span className="block truncate text-[11px] leading-[12px] text-neutral-500">
+                          {getItemSuggestionMeta(item) || "Inventory item"}
+                        </span>
+                      </span>
                     </button>
-                  )}
+                  ))}
                 </div>
               )}
-              {filteredMessages.length === 0 &&
-                pinnedMessages.length === 0 &&
-                !showCreateTabPanel && (
-                  <div className="flex h-full min-h-[120px] items-center justify-center px-[16px] text-center text-[13px] text-neutral-400">
-                    <div className="max-w-[360px]">
-                      <div className="ysabeauBold text-[15px] daoc-yellow">
-                        No messages in {activeTab.label}
-                      </div>
-                      <div className="mt-[4px] text-[12px] leading-[16px] text-neutral-500">
-                        {activeTab.kind === "friend"
-                          ? `Messages to ${activeTab.friendName || "this friend"} will appear here.`
-                          : `${getTabRouteLabel(activeTab)} chat will appear here.`}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              {filteredMessages.map((message) => (
+
+              <div className="flex h-[34px] items-center gap-[5px]">
                 <div
-                  key={message.id}
-                  className={`group flex items-start gap-[5px] ${chatSettings.compactRows ? "min-h-[16px] text-[13px] leading-[16px]" : "min-h-[18px]"}`}
+                  className={`h-[34px] w-full border px-[12px] ${
+                    sendError
+                      ? "border-red-900/80 bg-red-950/20"
+                      : isSending
+                        ? "border-yellow-900/80 bg-yellow-950/15"
+                        : "border-black/55 bg-black/35"
+                  }`}
                 >
-                  <div className="min-w-0 flex-1">
-                    {chatSettings.showTimestamps && (
-                      <>
-                        <span className="text-neutral-500">
-                          {message.time}
-                        </span>{" "}
-                      </>
-                    )}
-                    <span className={getChannelColor(message.channel)}>
-                      [{message.channel}]
-                    </span>{" "}
-                    {message.from && (
-                      <button
-                        onContextMenu={(event) =>
-                          showPlayerContextMenu(message.from || "", event)
-                        }
-                        className="text-cyan-200 hover:text-white"
-                      >
-                        {message.from}:
-                      </button>
-                    )}{" "}
-                    {message.tokens.map(renderToken)}
-                  </div>
-                  {message.canPin && (
-                    <button
-                      className="hidden h-[17px] w-[28px] shrink-0 border border-yellow-900/70 bg-black/35 text-[10px] text-yellow-200 hover:border-yellow-600 group-hover:block"
-                      onClick={() => pinMessage(message)}
-                      title="Pin message"
-                    >
-                      PIN
-                    </button>
-                  )}
+                  <BTInput
+                    ref={inputRef}
+                    value={input}
+                    onChange={(event) => {
+                      setInput(event.target.value);
+                      setSelectedSuggestion(0);
+                      setSentHistoryIndex(null);
+                    }}
+                    onKeyDown={onInputKeyDown}
+                    placeholder="Type / for commands"
+                    spellCheck={false}
+                    className="h-full w-full bg-transparent text-[14px] text-white outline-none placeholder:text-neutral-500"
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative mt-[7px] h-[70px]">
-            {commandSuggestions.length > 0 && (
-              <div className="absolute bottom-[43px] left-0 z-20 w-[594px] border border-yellow-900/70 bg-black/95 p-[4px] text-left shadow-xl">
-                {commandSuggestions.map((candidate, index) => (
-                  <button
-                    key={candidate.command}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectCommand(candidate)}
-                    className={`grid h-[32px] w-full grid-cols-[118px_minmax(0,1fr)] items-center px-[6px] text-left text-[13px] ${
-                      selectedSuggestion === index
-                        ? "bg-yellow-800/35 daoc-yellow"
-                        : "text-neutral-200 hover:bg-white/10"
-                    }`}
-                  >
-                    <span className="font-bold">
-                      {candidate.command}{" "}
-                      <span className="font-normal text-neutral-400">
-                        {candidate.args}
-                      </span>
-                    </span>
-                    <span className="truncate text-neutral-300">
-                      {candidate.description}
-                    </span>
-                  </button>
-                ))}
               </div>
-            )}
 
-            {itemSuggestions.length > 0 && (
-              <div className="absolute bottom-[43px] left-0 z-20 w-[430px] border border-yellow-900/70 bg-black/95 p-[4px] text-left shadow-xl">
-                <div className="flex h-[22px] items-center justify-between border-b border-yellow-900/45 px-[6px] text-[11px] text-neutral-500">
-                  <span>Inventory Links</span>
-                  <span>Tab to link</span>
-                </div>
-                {itemSuggestions.map((item, index) => (
-                  <button
-                    key={getItemLinkId(item)}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectItemSuggestion(item)}
-                    className={`flex h-[34px] w-full items-center gap-[7px] px-[6px] text-left text-[13px] ${
-                      selectedSuggestion === index
-                        ? "bg-yellow-800/35 daoc-yellow"
-                        : "text-neutral-200 hover:bg-white/10"
-                    }`}
-                  >
-                    <span
-                      className="h-[26px] w-[26px] shrink-0"
-                      style={{
-                        background: getItemImageUrl2(item.model, 0.8125),
-                      }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={`${item.rarity || "daoc-yellow"} block truncate leading-[16px]`}
-                      >
-                        [{item.name}]
-                      </span>
-                      <span className="block truncate text-[11px] leading-[12px] text-neutral-500">
-                        {getItemSuggestionMeta(item) || "Inventory item"}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="flex h-[34px] items-center gap-[5px]">
               <div
-                className={`h-[34px] w-full border px-[12px] ${
-                  sendError
-                    ? "border-red-900/80 bg-red-950/20"
-                    : isSending
-                      ? "border-yellow-900/80 bg-yellow-950/15"
-                      : "border-black/55 bg-black/35"
+                className={`mt-[4px] h-[24px] overflow-hidden text-left text-[12px] ${
+                  sendError ? "text-red-300" : "text-neutral-400"
                 }`}
               >
-                <BTInput
-                  ref={inputRef}
-                  value={input}
-                  onChange={(event) => {
-                    setInput(event.target.value);
-                    setSelectedSuggestion(0);
-                    setSentHistoryIndex(null);
-                  }}
-                  onKeyDown={onInputKeyDown}
-                  placeholder="Type / for commands"
-                  spellCheck={false}
-                  className="h-full w-full bg-transparent text-[14px] text-white outline-none placeholder:text-neutral-500"
-                />
+                {sendError ||
+                  (isSending
+                    ? "Sending..."
+                    : renderInputPreview(input) ||
+                      `${getTabRouteLabel(activeTab)} message`)}
               </div>
             </div>
-
-            <div
-              className={`mt-[4px] h-[24px] overflow-hidden text-left text-[12px] ${
-                sendError ? "text-red-300" : "text-neutral-400"
-              }`}
-            >
-              {sendError ||
-                (isSending
-                  ? "Sending..."
-                  : renderInputPreview(input) ||
-                    `${getTabRouteLabel(activeTab)} message`)}
-            </div>
-          </div>
+          )}
         </div>
 
         {tooltipItem && hotlinkTooltip && (

@@ -1,5 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { WEB_SHELL_PAGES } from "../../login/webShellPages";
+import { isTauri } from "../../http/http";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import { usePlayerInfo } from "./PlayerInfoProvider";
 
 interface Props {
   onNavigate?: () => void;
@@ -11,11 +14,27 @@ export default function WebHamburgerMenuOptions({
   asDropdown,
 }: Props) {
   const navigate = useNavigate();
+  const { playerInfo } = usePlayerInfo();
+  const isGm = Boolean(playerInfo?.isGm || (playerInfo?.privLevel ?? 0) >= 8);
 
   const handleNavigate = (path: string) => {
     navigate(path);
     onNavigate?.();
   };
+
+  const handleGmNpcNavigate = async () => {
+    if (isTauri) {
+      await openWindow({ WindowName: "GmNpc" });
+      onNavigate?.();
+      return;
+    }
+
+    handleNavigate("/btui/gmnpc");
+  };
+
+  const visiblePages = WEB_SHELL_PAGES.filter(
+    (page) => page.path !== "/btui/gmnpc",
+  );
 
   return (
     <>
@@ -33,7 +52,7 @@ export default function WebHamburgerMenuOptions({
           <nav
             className={asDropdown ? "flex flex-col" : "flex gap-2 flex-wrap"}
           >
-            {WEB_SHELL_PAGES.map((page) => (
+            {visiblePages.map((page) => (
               <button
                 key={page.path}
                 onClick={() => handleNavigate(page.path)}
@@ -42,6 +61,14 @@ export default function WebHamburgerMenuOptions({
                 {page.label}
               </button>
             ))}
+            {isGm && (
+              <button
+                onClick={handleGmNpcNavigate}
+                className="launcher-roster-item text-left px-4 py-2 text-amber-200 hover:bg-gray-700 rounded transition-colors"
+              >
+                GM NPC
+              </button>
+            )}
           </nav>
         </div>
       </div>

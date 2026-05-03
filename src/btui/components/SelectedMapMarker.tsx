@@ -248,6 +248,9 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
       );
     case MapMarkerType.PoisonMerchant:
     case MapMarkerType.ArrowMerchant:
+    case MapMarkerType.VaultMerchant:
+    case MapMarkerType.ArmorMerchant:
+    case MapMarkerType.WeaponMerchant:
     case MapMarkerType.DyeMerchant:
     case MapMarkerType.Healer:
     case MapMarkerType.BindStone:

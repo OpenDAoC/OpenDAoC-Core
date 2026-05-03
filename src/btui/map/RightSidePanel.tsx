@@ -40,6 +40,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     MapMarkerType.ClassTrainer,
     MapMarkerType.PoisonMerchant,
     MapMarkerType.ArrowMerchant,
+    MapMarkerType.VaultMerchant,
+    MapMarkerType.ArmorMerchant,
+    MapMarkerType.WeaponMerchant,
     MapMarkerType.DyeMerchant,
     MapMarkerType.Healer,
     MapMarkerType.BindStone,
@@ -65,6 +68,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.ClassTrainer]: "Class Trainers",
     [MapMarkerType.PoisonMerchant]: "Poison Merchants",
     [MapMarkerType.ArrowMerchant]: "Arrow Merchants",
+    [MapMarkerType.VaultMerchant]: "Vault Merchants",
+    [MapMarkerType.ArmorMerchant]: "Armor Merchants",
+    [MapMarkerType.WeaponMerchant]: "Weapon Merchants",
     [MapMarkerType.DyeMerchant]: "Dye Merchants",
     [MapMarkerType.Healer]: "Healers",
     [MapMarkerType.BindStone]: "Bind Stones",
@@ -83,6 +89,15 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     ),
     [MapMarkerType.ArrowMerchant]: getServiceMarkerIcon(
       MapMarkerType.ArrowMerchant,
+    ),
+    [MapMarkerType.VaultMerchant]: getServiceMarkerIcon(
+      MapMarkerType.VaultMerchant,
+    ),
+    [MapMarkerType.ArmorMerchant]: getServiceMarkerIcon(
+      MapMarkerType.ArmorMerchant,
+    ),
+    [MapMarkerType.WeaponMerchant]: getServiceMarkerIcon(
+      MapMarkerType.WeaponMerchant,
     ),
     [MapMarkerType.DyeMerchant]: getServiceMarkerIcon(
       MapMarkerType.DyeMerchant,
@@ -110,6 +125,15 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     },
     [MapMarkerType.ArrowMerchant]: {
       text: "text-amber-200",
+    },
+    [MapMarkerType.VaultMerchant]: {
+      text: "text-yellow-200",
+    },
+    [MapMarkerType.ArmorMerchant]: {
+      text: "text-slate-200",
+    },
+    [MapMarkerType.WeaponMerchant]: {
+      text: "text-red-200",
     },
     [MapMarkerType.DyeMerchant]: {
       text: "text-pink-200",

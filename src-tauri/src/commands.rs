@@ -329,6 +329,12 @@ fn build_window_storage_script(
 
 #[tauri::command]
 pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data: Option<OpenWindowExtra>) {
+    log::info!(
+        "[WindowHandler] open_webview_window request: window_name={}, extra_data={:?}",
+        dto.window_name,
+        extra_data
+    );
+
     let mut window_name_label = dto.window_name.clone();
     let mut url = "/btui/auctionhouse".to_string();
     let mut width: f64 = 470.0;
@@ -383,6 +389,17 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             height = 620.0;
             type_str = "Guild";
             window_name_label = "Guild".to_string();
+        }
+        "GmNpc" | "GMNpc" | "GameNPC" => {
+            log::info!(
+                "[WindowHandler] routing GM NPC window request with payload={:?}",
+                extra_data.as_ref().and_then(|extra| extra.payload.as_ref())
+            );
+            url = "/btui/gmnpc".to_string();
+            width = 980.0;
+            height = 660.0;
+            type_str = "GmNpc";
+            window_name_label = "GmNpc".to_string();
         }
         "Chat" => {
             url = "/btui/chat".to_string();

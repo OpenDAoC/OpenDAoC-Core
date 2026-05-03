@@ -39,6 +39,8 @@ export interface NeededRole {
   id?: string;
 }
 
+export type LFGGroupingMode = "open" | "open-approval" | "roles";
+
 export interface CreateLFGPostingDto {
   activityType: eLFGActivityType;
   objective?: string;
@@ -50,6 +52,8 @@ export interface CreateLFGPostingDto {
   enrollInAutogroup: boolean;
   startTime?: string;
   characterId?: string;
+  groupingMode?: LFGGroupingMode;
+  maxGroupSize?: number;
 }
 
 interface LFGFormProps {

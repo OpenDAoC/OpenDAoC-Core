@@ -16,5 +16,6 @@ export enum MessageType {
   SpecSwap = 17,
   AccountHomeUpdate = 18,
   ChatMessage = 19,
+  BTChatTab = 20,
   Ping = 99,
 }

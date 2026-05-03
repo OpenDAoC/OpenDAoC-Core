@@ -284,6 +284,11 @@ const getCapacityFromGroupSizeLabel = (groupSize: string) => {
 };
 
 const calculatePostingMaxSize = (posting: ActivePosting) => {
+  const hasAnyRole =
+    posting.neededRoles?.some(
+      (role) =>
+        role.dbRole?.role?.toLowerCase() === eLFGClassRole.Any.toLowerCase(),
+    ) || false;
   const openSlots =
     posting.neededRoles?.reduce(
       (count, role) => count + (role.dbRole?.countNeeded || 0),
@@ -291,6 +296,15 @@ const calculatePostingMaxSize = (posting: ActivePosting) => {
     ) || 0;
   const inferredCapacity =
     calculatePostingAcceptedGroupSize(posting) + Math.max(openSlots, 0);
+
+  // Open-to-all postings can intentionally exceed legacy size labels.
+  if (hasAnyRole) {
+    return Math.max(
+      calculatePostingAcceptedGroupSize(posting),
+      Math.max(inferredCapacity, 1),
+    );
+  }
+
   const labelCapacity = getCapacityFromGroupSizeLabel(posting.groupSize);
 
   if (labelCapacity) {
@@ -303,13 +317,17 @@ const calculatePostingMaxSize = (posting: ActivePosting) => {
   return Math.max(1, Math.min(inferredCapacity, 24));
 };
 
-const getListingBadge = (posting: ActivePosting) => {
-  const realmLabel = getRealmLabel(posting.realm);
-  if (realmLabel) {
-    return realmLabel.charAt(0).toUpperCase();
-  }
+const getClassImagePath = (classId: number) => {
+  const className = eCharacterClass[classId];
+  if (!className) return "/classes/Armsman_Charplanner.jpg"; // fallback
+  return `/classes/${className}_Charplanner.jpg`;
+};
 
-  return posting.creatorName.charAt(0).toUpperCase();
+const getListingBadge = (posting: ActivePosting) => {
+  if (posting.groupMembers && posting.groupMembers.length > 0) {
+    return getClassImagePath(posting.groupMembers[0].classId);
+  }
+  return "/classes/Armsman_Charplanner.jpg"; // fallback
 };
 
 const minutesFromNow = (minutes: number) =>
@@ -783,9 +801,11 @@ function ListingBoardRow({
       className="w-full text-left lfg-panel lfg-reference-row lfg-reference-row-interactive transition-colors"
     >
       <div className="lfg-reference-crest">
-        <div className="lfg-reference-crest-mark">
-          {getListingBadge(posting)}
-        </div>
+        <img
+          src={getListingBadge(posting)}
+          alt={posting.creatorName}
+          className="w-full h-full object-cover object-top scale-150"
+        />
       </div>
 
       <div className="min-w-0 lfg-reference-main">
@@ -878,7 +898,7 @@ function ListingSection({
           {postings.length} listing{postings.length === 1 ? "" : "s"}
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1">
         {postings.map((posting) => (
           <ListingBoardRow
             key={posting.postingId}
@@ -904,7 +924,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   const [onlyNeedPlayers, setOnlyNeedPlayers] = useState(true);
 
   const [formData, setFormData] = useState<CreateLFGPostingDto>({
-    activityType: eLFGActivityType.RvR,
+    activityType: eLFGActivityType.PvELeveling,
     objective: "",
     neededRoles: [],
     minLevel: 1,
@@ -912,6 +932,8 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     autosplitCoins: true,
     autosplitLoot: true,
     enrollInAutogroup: false,
+    groupingMode: "roles",
+    maxGroupSize: 8,
   });
 
   const [error, setError] = useState("");
@@ -1132,7 +1154,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   const resetForm = () => {
     setFormData({
-      activityType: eLFGActivityType.RvR,
+      activityType: eLFGActivityType.PvELeveling,
       objective: "",
       neededRoles: [],
       minLevel: 1,
@@ -1142,6 +1164,8 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
       enrollInAutogroup: false,
       startTime: undefined,
       characterId: undefined,
+      groupingMode: "roles",
+      maxGroupSize: 8,
     });
   };
 
@@ -1154,10 +1178,6 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     const validRoles = formData.neededRoles.filter(
       (role) => role.countNeeded > 0,
     );
-    if (!validRoles.length) {
-      setError("Please select at least one role");
-      return;
-    }
 
     if (formData.startTime) {
       const startDate = new Date(formData.startTime);
@@ -1180,7 +1200,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     setIsSubmitting(true);
 
     try {
-      const response: any = await httpPost("lfg/create-posting", formData);
+      const payload: CreateLFGPostingDto = {
+        ...formData,
+        neededRoles: validRoles,
+      };
+      const response: any = await httpPost("lfg/create-posting", payload);
       if (response.success) {
         setShowForm(false);
         resetForm();

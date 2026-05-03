@@ -16,6 +16,7 @@ import Chat from "../btui/chat";
 import BTFormWindow from "../btui/form";
 import GuildContainer from "../btui/guild/container";
 import Sequences, { Sequence } from "../btui/macros";
+import GmNpcWindow from "../btui/gmnpc";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -108,6 +109,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Form",
     path: "/btui/form",
     Component: BTFormWindow,
+  },
+  {
+    label: "GM NPC",
+    path: "/btui/gmnpc",
+    Component: GmNpcWindow,
   },
 ];
 

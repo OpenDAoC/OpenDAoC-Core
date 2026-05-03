@@ -9,6 +9,7 @@ import {
   CreateLFGPostingDto,
   eLFGActivityType,
   eLFGClassRole,
+  LFGGroupingMode,
 } from "./LFGForm";
 
 interface LFGCreateFlowProps {
@@ -30,6 +31,10 @@ const STEPS = [
   {
     label: "Plan",
     title: "What are you doing?",
+  },
+  {
+    label: "Grouping",
+    title: "How should people join?",
   },
   {
     label: "Roles",
@@ -185,8 +190,23 @@ function LFGCreateFlow({
       return false;
     }
 
-    if (step === 2 && groupSize <= 0) {
+    if (step === 2 && !formData.groupingMode) {
+      setError("Please select a grouping mode");
+      return false;
+    }
+
+    if (step === 3 && formData.groupingMode === "roles" && groupSize <= 0) {
       setError("Please select at least one role");
+      return false;
+    }
+
+    if (
+      step === 3 &&
+      (formData.groupingMode === "open" ||
+        formData.groupingMode === "open-approval") &&
+      (!formData.maxGroupSize || formData.maxGroupSize <= 0)
+    ) {
+      setError("Please set a maximum group size");
       return false;
     }
 
@@ -242,7 +262,7 @@ function LFGCreateFlow({
           <div className="lfg-step-panel">
             <div className="flex items-start justify-between gap-5">
               <div className="text-left">
-                <div className="lfg-kicker">Step {step + 1} of 4</div>
+                <div className="lfg-kicker">Step {step + 1} of 5</div>
                 <div className="text-xl ysabeauBold text-white mt-1">
                   {stepMeta.title}
                 </div>
@@ -253,7 +273,10 @@ function LFGCreateFlow({
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1">
                   <span className="lfg-chip lfg-chip-soft">
-                    {groupSize} slot{groupSize === 1 ? "" : "s"}
+                    {formData.groupingMode === "open" ||
+                    formData.groupingMode === "open-approval"
+                      ? `Max ${formData.maxGroupSize || "—"} people`
+                      : `${groupSize} slot${groupSize === 1 ? "" : "s"}`}
                   </span>
                   <span className="lfg-chip lfg-chip-soft">
                     Lvl {formData.minLevel || 1}-{formData.maxLevel || 50}
@@ -272,12 +295,17 @@ function LFGCreateFlow({
                         <button
                           key={character.id}
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const minLevel = Math.max(1, character.level - 5);
+                            const maxLevel = Math.min(50, character.level + 5);
+
                             setFormData({
                               ...formData,
                               characterId: character.id,
-                            })
-                          }
+                              minLevel,
+                              maxLevel,
+                            });
+                          }}
                           className={`lfg-character-option ${
                             formData.characterId === character.id
                               ? "is-active"
@@ -327,10 +355,10 @@ function LFGCreateFlow({
                         }
                         className="lfg-field"
                       >
-                        <option value={eLFGActivityType.RvR}>RvR</option>
                         <option value={eLFGActivityType.PvELeveling}>
                           Leveling
                         </option>
+                        <option value={eLFGActivityType.RvR}>RvR</option>
                         <option value={eLFGActivityType.DragonRaid}>
                           Dragon Raid
                         </option>
@@ -458,73 +486,214 @@ function LFGCreateFlow({
               )}
 
               {step === 2 && (
-                <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4">
+                <div className="space-y-4">
                   <div className="lfg-subpanel p-4">
-                    <div className="lfg-mini-label">Needed roles</div>
-                    <div className="grid grid-cols-5 gap-2">
-                      {ROLE_OPTIONS.map((role) => {
-                        const selected = formData.neededRoles.some(
-                          (entry) => entry.role === role,
-                        );
-                        return (
-                          <button
-                            key={role}
-                            type="button"
-                            onClick={() => toggleRole(role)}
-                            className={`lfg-role-option ${
-                              selected ? "is-active" : ""
-                            }`}
-                          >
-                            {getRoleLabel(role)}
-                          </button>
-                        );
-                      })}
+                    <div className="lfg-mini-label mb-4">
+                      Choose how people join
                     </div>
-                  </div>
 
-                  <div className="lfg-subpanel p-4">
-                    <div className="text-left">
-                      <div className="lfg-mini-label">Open slots</div>
-                      <div className="mt-1 text-lg ysabeauBold text-white">
-                        {groupSize} needed
-                      </div>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {formData.neededRoles.length > 0 ? (
-                        formData.neededRoles.map((neededRole) => (
-                          <div
-                            key={neededRole.role}
-                            className="flex items-center gap-2"
-                          >
-                            <div className="flex-1 text-left text-sm w-[50px]">
-                              {getRoleLabel(neededRole.role)}
-                            </div>
-                            <input
-                              type="number"
-                              min={0}
-                              max={8}
-                              value={neededRole.countNeeded}
-                              onChange={(e) =>
-                                updateRoleCount(
-                                  neededRole.role,
-                                  parseInt(e.target.value) || 0,
-                                )
-                              }
-                              className="lfg-field w-16 px-2 py-1 text-sm"
-                            />
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-sm text-amber-100/70 text-left">
-                          Select roles on the left to set counts.
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            groupingMode: "open",
+                            neededRoles: [],
+                            maxGroupSize: formData.maxGroupSize || 8,
+                          })
+                        }
+                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                          formData.groupingMode === "open"
+                            ? "bg-amber-500/20 border-amber-300"
+                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                        }`}
+                      >
+                        <div className="font-bold text-white">
+                          A) Open to All (Instant Join)
                         </div>
-                      )}
+                        <div className="text-sm text-amber-100/75 mt-1">
+                          Anyone can join without permission
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            groupingMode: "open-approval",
+                            neededRoles: [],
+                            maxGroupSize: formData.maxGroupSize || 8,
+                          })
+                        }
+                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                          formData.groupingMode === "open-approval"
+                            ? "bg-amber-500/20 border-amber-300"
+                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                        }`}
+                      >
+                        <div className="font-bold text-white">
+                          B) Open to All (Approval Required)
+                        </div>
+                        <div className="text-sm text-amber-100/75 mt-1">
+                          Players can request but you must accept them
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            groupingMode: "roles",
+                            maxGroupSize: undefined,
+                          })
+                        }
+                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                          formData.groupingMode === "roles"
+                            ? "bg-amber-500/20 border-amber-300"
+                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                        }`}
+                      >
+                        <div className="font-bold text-white">
+                          C) Specific Roles Required
+                        </div>
+                        <div className="text-sm text-amber-100/75 mt-1">
+                          Only players with selected roles can apply
+                        </div>
+                      </button>
                     </div>
+
+                    {formData.groupingMode && (
+                      <div className="mt-4 p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                        {formData.groupingMode === "open" &&
+                          "Anyone can join your group instantly without any approval needed."}
+                        {formData.groupingMode === "open-approval" &&
+                          "Anyone can request to join, but you'll need to accept them first."}
+                        {formData.groupingMode === "roles" &&
+                          "Only players matching your selected roles can request to join."}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
               {step === 3 && (
+                <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4">
+                  {formData.groupingMode === "roles" && (
+                    <>
+                      <div className="lfg-subpanel p-4">
+                        <div className="lfg-mini-label">Needed roles</div>
+                        <div className="grid grid-cols-5 gap-2">
+                          {ROLE_OPTIONS.map((role) => {
+                            const selected = formData.neededRoles.some(
+                              (entry) => entry.role === role,
+                            );
+                            return (
+                              <button
+                                key={role}
+                                type="button"
+                                onClick={() => toggleRole(role)}
+                                className={`lfg-role-option ${
+                                  selected ? "is-active" : ""
+                                }`}
+                              >
+                                {getRoleLabel(role)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="lfg-subpanel p-4">
+                        <div className="text-left">
+                          <div className="lfg-mini-label">Open slots</div>
+                          <div className="mt-1 text-lg ysabeauBold text-white">
+                            {groupSize} needed
+                          </div>
+                        </div>
+                        <div className="mt-3 space-y-2">
+                          {formData.neededRoles.length > 0 ? (
+                            formData.neededRoles.map((neededRole) => (
+                              <div
+                                key={neededRole.role}
+                                className="flex items-center gap-2"
+                              >
+                                <div className="flex-1 text-left text-sm w-[50px]">
+                                  {getRoleLabel(neededRole.role)}
+                                </div>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={8}
+                                  value={neededRole.countNeeded}
+                                  onChange={(e) =>
+                                    updateRoleCount(
+                                      neededRole.role,
+                                      parseInt(e.target.value) || 0,
+                                    )
+                                  }
+                                  className="lfg-field w-16 px-2 py-1 text-sm"
+                                />
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-sm text-amber-100/70 text-left">
+                              Select roles on the left to set counts.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {(formData.groupingMode === "open" ||
+                    formData.groupingMode === "open-approval") && (
+                    <div className="lfg-subpanel p-4">
+                      <div className="space-y-4">
+                        <div>
+                          <div className="lfg-mini-label">
+                            Maximum group size
+                          </div>
+                          <input
+                            type="number"
+                            min={1}
+                            max={24}
+                            value={formData.maxGroupSize || 8}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                maxGroupSize: parseInt(e.target.value) || 8,
+                              })
+                            }
+                            className="lfg-field"
+                          />
+                          <div className="text-xs text-amber-100/60 mt-1 text-left">
+                            Total people that can join (including you)
+                          </div>
+                        </div>
+
+                        {formData.groupingMode === "open-approval" && (
+                          <div className="p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                            Players will request to join and you'll review each
+                            one individually.
+                          </div>
+                        )}
+
+                        {formData.groupingMode === "open" && (
+                          <div className="p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                            Players can join instantly until the group reaches
+                            maximum capacity.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {step === 4 && (
                 <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4">
                   <div className="lfg-subpanel p-4 text-left">
                     <div className="lfg-mini-label">Summary</div>
@@ -537,9 +706,22 @@ function LFGCreateFlow({
                         : "No leader selected."}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <span className="lfg-chip lfg-chip-highlight">
-                        {groupSize} slot{groupSize === 1 ? "" : "s"} needed
-                      </span>
+                      {formData.groupingMode === "open" && (
+                        <span className="lfg-chip lfg-chip-highlight">
+                          Open to all • Max {formData.maxGroupSize} people
+                        </span>
+                      )}
+                      {formData.groupingMode === "open-approval" && (
+                        <span className="lfg-chip lfg-chip-highlight">
+                          Open to all (approval) • Max {formData.maxGroupSize}{" "}
+                          people
+                        </span>
+                      )}
+                      {formData.groupingMode === "roles" && (
+                        <span className="lfg-chip lfg-chip-highlight">
+                          {groupSize} slot{groupSize === 1 ? "" : "s"} needed
+                        </span>
+                      )}
                       <span className="lfg-chip lfg-chip-soft">
                         Lvl {formData.minLevel || 1}-{formData.maxLevel || 50}
                       </span>
@@ -548,11 +730,19 @@ function LFGCreateFlow({
                       </span>
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {formData.neededRoles.map((role) => (
-                        <span key={role.role} className="lfg-chip">
-                          {role.countNeeded}x {getRoleLabel(role.role)}
+                      {formData.groupingMode === "roles" ? (
+                        formData.neededRoles.map((role) => (
+                          <span key={role.role} className="lfg-chip">
+                            {role.countNeeded}x {getRoleLabel(role.role)}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="lfg-chip">
+                          {formData.groupingMode === "open"
+                            ? "Instant join"
+                            : "Players request to join"}
                         </span>
-                      ))}
+                      )}
                     </div>
                   </div>
 

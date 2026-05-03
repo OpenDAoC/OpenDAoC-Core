@@ -1,16 +1,24 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FaCalendarDay, FaClock, FaFilter, FaStar } from "react-icons/fa";
+import {
+  FaCalendarDay,
+  FaClock,
+  FaFilter,
+  FaStar,
+  FaUserShield,
+} from "react-icons/fa";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { getRealmName } from "../../util";
 import { PlayerInfo } from "../api/player";
 import {
+  changeGuildMemberRank,
   createGuildEvent,
   getGuildWindowSnapshot,
   GuildActivityEntry,
   GuildEventInfo,
   GuildPinnedMessage,
   GuildWindowSnapshot,
+  inviteGuildMember,
   removeGuildPinnedMessage,
   respondToGuildEvent,
   upsertGuildPinnedMessage,
@@ -42,8 +50,33 @@ const previewSnapshot: GuildWindowSnapshot = {
   viewer: {
     characterId: "char-preview-me",
     characterName: "Aldric",
+    rankLevel: 0,
     isLeader: true,
+    canManageRanks: true,
+    canInviteMembers: true,
   },
+  ranks: [
+    {
+      level: 0,
+      title: "Guildmaster",
+      permissions: ["Promote", "Remove", "Invite", "Claim", "Withdraw"],
+    },
+    {
+      level: 1,
+      title: "Officer",
+      permissions: ["Promote", "Invite", "Officer Chat", "Claim"],
+    },
+    {
+      level: 3,
+      title: "Veteran",
+      permissions: ["Invite", "Guild Chat"],
+    },
+    {
+      level: 9,
+      title: "Recruit",
+      permissions: ["Guild Chat"],
+    },
+  ],
   members: [
     {
       id: "char-preview-me",
@@ -53,6 +86,10 @@ const previewSnapshot: GuildWindowSnapshot = {
       realmRank: "RR4L2",
       online: true,
       note: "Event lead",
+      rankLevel: 0,
+      rankTitle: "Guildmaster",
+      permissions: ["Promote", "Remove", "Invite", "Claim", "Withdraw"],
+      canChangeRank: false,
     },
     {
       id: "char-selene",
@@ -62,6 +99,10 @@ const previewSnapshot: GuildWindowSnapshot = {
       realmRank: "RR5L1",
       online: true,
       note: "Mezz first, explain later",
+      rankLevel: 1,
+      rankTitle: "Officer",
+      permissions: ["Promote", "Invite", "Officer Chat", "Claim"],
+      canChangeRank: true,
     },
     {
       id: "char-brom",
@@ -70,6 +111,10 @@ const previewSnapshot: GuildWindowSnapshot = {
       level: 49,
       realmRank: "RR3L8",
       online: false,
+      rankLevel: 3,
+      rankTitle: "Veteran",
+      permissions: ["Invite", "Guild Chat"],
+      canChangeRank: true,
     },
     {
       id: "char-fiona",
@@ -78,6 +123,10 @@ const previewSnapshot: GuildWindowSnapshot = {
       level: 45,
       realmRank: "RR2L4",
       online: true,
+      rankLevel: 9,
+      rankTitle: "Recruit",
+      permissions: ["Guild Chat"],
+      canChangeRank: true,
     },
   ],
   pinnedMessages: [
@@ -265,10 +314,17 @@ function SectionTitle({
 function GuildWindow({ playerInfo, authStatus }: Props) {
   const currentCharacter = getCurrentCharacter(playerInfo);
   const [selectedMemberId, setSelectedMemberId] = useState(
-    currentCharacter?.id || previewSnapshot.members[0]?.id,
+    currentCharacter?.id || "",
   );
   const [pinDraft, setPinDraft] = useState("");
+  const [inviteDraft, setInviteDraft] = useState("");
   const [showEventForm, setShowEventForm] = useState(false);
+  const [showInviteMenu, setShowInviteMenu] = useState(false);
+  const [showRankTools, setShowRankTools] = useState(false);
+  const [showMemberDetails, setShowMemberDetails] = useState(false);
+  const [activeGuildTab, setActiveGuildTab] = useState<"guild" | "members">(
+    "guild",
+  );
   const [activityFilter, setActivityFilter] = useState<
     GuildActivityEntry["type"] | "all"
   >("all");
@@ -285,17 +341,62 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
     refetchInterval: 30000,
     retry: false,
     staleTime: 15000,
-    enabled: false,
+    enabled: authStatus === AuthStatus.Valid,
   });
 
-  const snapshot = previewSnapshot;
-  const usingPreviewData = true;
+  const emptySnapshot: GuildWindowSnapshot = {
+    success: false,
+    members: [],
+    ranks: [],
+    pinnedMessages: [],
+    activity: [],
+    events: [],
+    error:
+      authStatus !== AuthStatus.Valid
+        ? "Log in to view your guild."
+        : guildQuery.isLoading
+          ? "Loading guild data..."
+          : guildQuery.data?.error || "No guild data available.",
+  };
+  const snapshot =
+    guildQuery.data?.success || guildQuery.data?.guild
+      ? guildQuery.data
+      : emptySnapshot;
+  const guildStatusLabel = guildQuery.isFetching
+    ? "Refreshing Guild Data"
+    : "Live Guild Data";
   const viewerCharacterId =
-    snapshot.viewer?.characterId || currentCharacter?.id || "char-preview-me";
+    snapshot.viewer?.characterId || currentCharacter?.id || "";
   const isLeader = Boolean(snapshot.viewer?.isLeader);
+  const canManageRanks = Boolean(snapshot.viewer?.canManageRanks);
+  const canInviteMembers = Boolean(snapshot.viewer?.canInviteMembers);
   const selectedMember =
     snapshot.members.find((member) => member.id === selectedMemberId) ||
     snapshot.members[0];
+  const selectedMemberRank = (snapshot.ranks || []).find(
+    (rank) => rank.level === selectedMember?.rankLevel,
+  );
+  const assignableRanks = useMemo(() => {
+    if (
+      !selectedMember ||
+      !canManageRanks ||
+      selectedMember.id === viewerCharacterId ||
+      selectedMember.rankLevel === 0
+    ) {
+      return [];
+    }
+
+    return (snapshot.ranks || []).filter(
+      (rank) => isLeader || rank.level >= (snapshot.viewer?.rankLevel ?? 10),
+    );
+  }, [
+    canManageRanks,
+    isLeader,
+    selectedMember,
+    snapshot.ranks,
+    snapshot.viewer?.rankLevel,
+    viewerCharacterId,
+  ]);
   const myPin = snapshot.pinnedMessages.find(
     (pin) => pin.characterId === viewerCharacterId,
   );
@@ -353,7 +454,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
       setStatusMessage("Pinned message updated.");
       await guildQuery.refetch();
     } catch (error) {
-      setStatusMessage("Preview: your single pinned message would be updated.");
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not update pin.",
+      );
       setPinDraft("");
     }
   };
@@ -367,7 +470,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
       setStatusMessage("Pinned message removed.");
       await guildQuery.refetch();
     } catch (error) {
-      setStatusMessage("Preview: your pinned message would be removed.");
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not remove pin.",
+      );
     }
   };
 
@@ -391,7 +496,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
       setStatusMessage("Guild event added.");
       await guildQuery.refetch();
     } catch (error) {
-      setStatusMessage("Preview: guild leaders would publish this event.");
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not publish event.",
+      );
       setShowEventForm(false);
     }
   };
@@ -405,7 +512,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
       setStatusMessage(`Marked attending for ${event.title}.`);
       await guildQuery.refetch();
     } catch (error) {
-      setStatusMessage(`Preview: attending ${event.title}.`);
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not update RSVP.",
+      );
     }
   };
 
@@ -418,7 +527,55 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
       setStatusMessage(`Marked maybe for ${event.title}.`);
       await guildQuery.refetch();
     } catch (error) {
-      setStatusMessage(`Preview: maybe attending ${event.title}.`);
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not update RSVP.",
+      );
+    }
+  };
+
+  const handleRankChange = async (rankLevel: number) => {
+    if (!selectedMember) {
+      return;
+    }
+
+    try {
+      const response: any = await changeGuildMemberRank(
+        selectedMember.id,
+        rankLevel,
+      );
+      if (!response?.success) {
+        throw new Error(response?.error || "Rank change failed");
+      }
+      setStatusMessage(`Updated ${selectedMember.name}'s guild rank.`);
+      await guildQuery.refetch();
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not change guild rank.",
+      );
+    }
+  };
+
+  const handleInviteSubmit = async () => {
+    const playerName = inviteDraft.trim();
+    if (!playerName) {
+      setStatusMessage("Enter a player name to invite.");
+      return;
+    }
+
+    try {
+      const response: any = await inviteGuildMember(playerName);
+      if (!response?.success) {
+        throw new Error(response?.error || "Invite failed");
+      }
+      setInviteDraft("");
+      setShowInviteMenu(false);
+      setStatusMessage(
+        `Guild invite sent to ${response.playerName || playerName}.`,
+      );
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not send guild invite.",
+      );
     }
   };
 
@@ -433,7 +590,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
 
   return (
     <div className="guild-window-shell h-full w-full overflow-hidden pl-[10px] pr-[33px] pt-[35px] pb-[14px]">
-      <div className="h-full w-full grid grid-rows-[72px_minmax(0,1fr)_30px] gap-2">
+      <div className="h-full w-full grid grid-rows-[72px_28px_minmax(0,1fr)_30px] gap-2">
         <div className="guild-topbar">
           <div className="flex items-center gap-3 min-w-0">
             <GuildEmblem
@@ -459,12 +616,17 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
               <span>{snapshot.guild?.onlineCount || onlineMembers.length}</span>
               Online
             </div>
-            <div className="guild-stat">
+            <button
+              type="button"
+              className={`guild-stat ${activeGuildTab === "members" ? "is-active" : ""}`}
+              onClick={() => setActiveGuildTab("members")}
+              title="Open members"
+            >
               <span>
                 {snapshot.guild?.memberCount || snapshot.members.length}
               </span>
               Members
-            </div>
+            </button>
             <div className="guild-stat">
               <span>{sortedEvents.length}</span>
               Events
@@ -472,361 +634,552 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           </div>
         </div>
 
-        <div className="min-h-0 grid grid-cols-[235px_1fr_270px] gap-2">
-          <div className="guild-panel min-h-0 flex flex-col">
-            <SectionTitle title="Roster" detail="All members" centered />
-            <div className="guild-roster-list">
-              {sortedMembers.map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => setSelectedMemberId(member.id)}
-                  className={`guild-roster-row ${
-                    selectedMember?.id === member.id ? "is-selected" : ""
-                  }`}
-                >
-                  <span className={member.online ? "is-online" : ""} />
-                  <div className="min-w-0 text-left">
-                    <div className="truncate text-white">{member.name}</div>
-                    <div className="guild-small truncate">
-                      Lvl {member.level} {member.className}
-                    </div>
-                  </div>
-                  <div className="guild-small text-right">
-                    {member.realmRank || "-"}
-                  </div>
-                </button>
-              ))}
-            </div>
+        <div className="guild-window-tabs">
+          <button
+            type="button"
+            onClick={() => setActiveGuildTab("guild")}
+            className={activeGuildTab === "guild" ? "is-active" : ""}
+          >
+            Guild Hall
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveGuildTab("members")}
+            className={activeGuildTab === "members" ? "is-active" : ""}
+          >
+            Members
+          </button>
+        </div>
 
-            <div className="guild-selected-member">
-              <div className="guild-selected-head">
-                <div className="min-w-0">
-                  <div className="guild-kicker">
-                    {selectedMember?.className || "Member"}
-                  </div>
-                  <div className="mt-1 text-white truncate">
-                    {selectedMember?.name || "No member"}
-                  </div>
-                </div>
-                <span className={selectedMember?.online ? "is-online" : ""}>
-                  {selectedMember?.online ? "Online" : "Offline"}
-                </span>
-              </div>
-              <div className="guild-small mt-1">
-                {selectedMember?.note || "No personal note yet."}
-              </div>
-            </div>
-          </div>
-
-          <div className="min-h-0 grid grid-rows-[190px_minmax(0,1fr)] gap-2">
-            <div className="guild-panel min-h-0 flex flex-col">
-              <SectionTitle
-                title="Pinned Messages"
-                detail={`${snapshot.pinnedMessages.length} guild notes`}
-                action={
-                  myPin ? (
-                    <button
-                      type="button"
-                      onClick={handleRemovePin}
-                      className="guild-mini-button"
-                    >
-                      Clear Mine
-                    </button>
-                  ) : null
-                }
-              />
-              <div className="guild-pin-list">
-                {snapshot.pinnedMessages.map((pin: GuildPinnedMessage) => (
-                  <div
-                    key={pin.id}
-                    className={`guild-pin-row ${pin.characterId === viewerCharacterId ? "is-mine" : ""}`}
-                  >
-                    <div className="guild-pin-author">
-                      {pin.characterId === viewerCharacterId && <FaStar />}
-                      {pin.characterName}
-                    </div>
-                    <div className="guild-pin-message">{pin.message}</div>
-                    <div className="guild-small">
-                      {formatRelativeTime(pin.createdAt)}
-                    </div>
-                  </div>
-                ))}
-                {snapshot.pinnedMessages.length === 0 && (
-                  <div className="guild-empty-state">
-                    No messages pinned yet.
-                  </div>
-                )}
-              </div>
-              <div className="guild-pin-editor">
-                <input
-                  value={pinDraft}
-                  onChange={(event) => setPinDraft(event.target.value)}
-                  maxLength={120}
-                  placeholder={
-                    myPin
-                      ? "Replace your pinned message..."
-                      : "Pin a guild note..."
-                  }
-                  disabled={authStatus !== AuthStatus.Valid}
-                />
-                <button
-                  type="button"
-                  onClick={handlePinSubmit}
-                  disabled={authStatus !== AuthStatus.Valid}
-                >
-                  Pin
-                </button>
-              </div>
-              <div className="guild-pin-meter">
-                <span>{pinDraft.length}/120</span>
-                <div>
-                  <i
-                    style={{
-                      width: `${Math.min(100, (pinDraft.length / 120) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="guild-prompt-row">
-                {pinPrompts.slice(0, 3).map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => setPinDraft(prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="guild-panel min-h-0 flex flex-col">
-              <SectionTitle
-                title="Activity Feed"
-                detail={
-                  activityFilter === "all"
-                    ? "Guild milestones"
-                    : getActivityFilterLabel(activityFilter)
-                }
-                action={
-                  <div className="guild-filter-strip" title="Filter activity">
-                    <FaFilter />
-                    {(
-                      [
-                        "all",
-                        "level-up",
-                        "realm-rank",
-                        "new-member",
-                        "event",
-                      ] as const
-                    ).map((filter) => (
+        {activeGuildTab === "guild" ? (
+          <div className="min-h-0 grid grid-cols-[minmax(0,1fr)_270px] gap-2">
+            <div className="min-h-0 grid grid-rows-[190px_minmax(0,1fr)] gap-2">
+              <div className="guild-panel min-h-0 flex flex-col">
+                <SectionTitle
+                  title="Pinned Messages"
+                  detail={`${snapshot.pinnedMessages.length} guild notes`}
+                  action={
+                    myPin ? (
                       <button
-                        key={filter}
                         type="button"
-                        onClick={() => setActivityFilter(filter)}
-                        className={activityFilter === filter ? "is-active" : ""}
+                        onClick={handleRemovePin}
+                        className="guild-mini-button"
                       >
-                        {filter === "all"
-                          ? "All"
-                          : getActivityMark({
-                              type: filter,
-                            } as GuildActivityEntry)}
+                        Clear Mine
                       </button>
-                    ))}
-                  </div>
-                }
-              />
-              <div className="guild-feed-list">
-                {filteredActivity.map((entry) => (
-                  <div key={entry.id} className="guild-feed-row">
-                    <div className="guild-feed-mark">
-                      {getActivityMark(entry)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-white">
-                        <span className="guild-feed-actor">
-                          {entry.actorName}
-                        </span>{" "}
-                        {entry.message}
-                      </div>
-                      <div className="guild-small">
-                        {formatRelativeTime(entry.createdAt)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {filteredActivity.length === 0 && (
-                  <div className="guild-empty-state">
-                    No guild activity yet.
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="min-h-0">
-            <div className="guild-panel min-h-0 flex flex-col">
-              <SectionTitle
-                title="Events"
-                detail={spotlightEvent ? "Next rally" : "Upcoming and current"}
-                centered
-                action={
-                  isLeader ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowEventForm((current) => !current)}
-                      className="guild-mini-button"
+                    ) : null
+                  }
+                />
+                <div className="guild-pin-list">
+                  {snapshot.pinnedMessages.map((pin: GuildPinnedMessage) => (
+                    <div
+                      key={pin.id}
+                      className={`guild-pin-row ${pin.characterId === viewerCharacterId ? "is-mine" : ""}`}
                     >
-                      {showEventForm ? "List" : "Add"}
-                    </button>
-                  ) : null
-                }
-              />
-
-              {!showEventForm && spotlightEvent && (
-                <div
-                  className={`guild-event-spotlight ${isCurrentEvent(spotlightEvent) ? "is-live" : ""}`}
-                >
-                  <div className="guild-spotlight-icon">
-                    <FaCalendarDay />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="guild-event-title truncate">
-                      {spotlightEvent.title}
-                    </div>
-                    <div className="guild-small truncate">
-                      {isCurrentEvent(spotlightEvent)
-                        ? "Happening now"
-                        : formatRelativeTime(spotlightEvent.startsAt)}
-                      {" | "}
-                      {formatEventTime(spotlightEvent.startsAt)}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {showEventForm ? (
-                <div className="guild-event-form">
-                  <input
-                    value={eventDraft.title}
-                    onChange={(event) =>
-                      setEventDraft((current) => ({
-                        ...current,
-                        title: event.target.value,
-                      }))
-                    }
-                    maxLength={44}
-                    placeholder="Event title"
-                  />
-                  <input
-                    value={eventDraft.startsAt}
-                    onChange={(event) =>
-                      setEventDraft((current) => ({
-                        ...current,
-                        startsAt: event.target.value,
-                      }))
-                    }
-                    type="datetime-local"
-                  />
-                  <div className="guild-time-presets">
-                    <button type="button" onClick={() => setEventStartsIn(60)}>
-                      <FaClock /> 1h
-                    </button>
-                    <button type="button" onClick={() => setEventStartsIn(180)}>
-                      <FaClock /> 3h
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEventStartsIn(24 * 60)}
-                    >
-                      <FaClock /> 1d
-                    </button>
-                  </div>
-                  <textarea
-                    value={eventDraft.description}
-                    onChange={(event) =>
-                      setEventDraft((current) => ({
-                        ...current,
-                        description: event.target.value,
-                      }))
-                    }
-                    maxLength={160}
-                    placeholder="Description"
-                  />
-                  <button type="button" onClick={handleCreateEvent}>
-                    Publish Event
-                  </button>
-                </div>
-              ) : (
-                <div className="guild-event-list">
-                  {sortedEvents.map((event) => (
-                    <div key={event.id} className="guild-event-row">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="guild-event-title truncate">
-                            {event.title}
-                          </div>
-                          <div className="guild-small">
-                            {isCurrentEvent(event)
-                              ? "Happening now"
-                              : formatRelativeTime(event.startsAt)}
-                            {" | "}
-                            {formatEventTime(event.startsAt)}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleEventResponse(event)}
-                          className={`guild-rsvp ${event.isAttending ? "is-active" : ""}`}
-                        >
-                          {event.isAttending ? "Going" : "RSVP"}
-                        </button>
+                      <div className="guild-pin-author">
+                        {pin.characterId === viewerCharacterId && <FaStar />}
+                        {pin.characterName}
                       </div>
-                      <div className="guild-event-description">
-                        {event.description}
-                      </div>
+                      <div className="guild-pin-message">{pin.message}</div>
                       <div className="guild-small">
-                        {event.attendingCount || 0} going
-                        {event.maybeCount ? ` | ${event.maybeCount} maybe` : ""}
-                      </div>
-                      <div className="guild-attendance-bar">
-                        <i
-                          style={{
-                            width: `${Math.min(100, ((event.attendingCount || 0) / Math.max(1, onlineMembers.length || 8)) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                      <div className="guild-event-actions">
-                        <button
-                          type="button"
-                          onClick={() => handleEventResponse(event)}
-                          className={event.isAttending ? "is-active" : ""}
-                        >
-                          Going
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleEventMaybe(event)}
-                        >
-                          Maybe
-                        </button>
+                        {formatRelativeTime(pin.createdAt)}
                       </div>
                     </div>
                   ))}
-                  {sortedEvents.length === 0 && (
-                    <div className="guild-empty-state">No upcoming events.</div>
+                  {snapshot.pinnedMessages.length === 0 && (
+                    <div className="guild-empty-state">
+                      No messages pinned yet.
+                    </div>
                   )}
                 </div>
-              )}
+                <div className="guild-pin-editor">
+                  <input
+                    value={pinDraft}
+                    onChange={(event) => setPinDraft(event.target.value)}
+                    maxLength={120}
+                    placeholder={
+                      myPin
+                        ? "Replace your pinned message..."
+                        : "Pin a guild note..."
+                    }
+                    disabled={authStatus !== AuthStatus.Valid}
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePinSubmit}
+                    disabled={authStatus !== AuthStatus.Valid}
+                  >
+                    Pin
+                  </button>
+                </div>
+                <div className="guild-pin-meter">
+                  <span>{pinDraft.length}/120</span>
+                  <div>
+                    <i
+                      style={{
+                        width: `${Math.min(100, (pinDraft.length / 120) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="guild-prompt-row">
+                  {pinPrompts.slice(0, 3).map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => setPinDraft(prompt)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="guild-panel min-h-0 flex flex-col">
+                <SectionTitle
+                  title="Activity Feed"
+                  detail={
+                    activityFilter === "all"
+                      ? "Guild milestones"
+                      : getActivityFilterLabel(activityFilter)
+                  }
+                  action={
+                    <div className="guild-filter-strip" title="Filter activity">
+                      <FaFilter />
+                      {(
+                        [
+                          "all",
+                          "level-up",
+                          "realm-rank",
+                          "new-member",
+                          "event",
+                        ] as const
+                      ).map((filter) => (
+                        <button
+                          key={filter}
+                          type="button"
+                          onClick={() => setActivityFilter(filter)}
+                          className={
+                            activityFilter === filter ? "is-active" : ""
+                          }
+                        >
+                          {filter === "all"
+                            ? "All"
+                            : getActivityMark({
+                                type: filter,
+                              } as GuildActivityEntry)}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                />
+                <div className="guild-feed-list">
+                  {filteredActivity.map((entry) => (
+                    <div key={entry.id} className="guild-feed-row">
+                      <div className="guild-feed-mark">
+                        {getActivityMark(entry)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-white">
+                          <span className="guild-feed-actor">
+                            {entry.actorName}
+                          </span>{" "}
+                          {entry.message}
+                        </div>
+                        <div className="guild-small">
+                          {formatRelativeTime(entry.createdAt)}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {filteredActivity.length === 0 && (
+                    <div className="guild-empty-state">
+                      No guild activity yet.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="min-h-0">
+              <div className="guild-panel min-h-0 flex flex-col">
+                <SectionTitle
+                  title="Events"
+                  detail={
+                    spotlightEvent ? "Next rally" : "Upcoming and current"
+                  }
+                  centered
+                  action={
+                    isLeader ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowEventForm((current) => !current)}
+                        className="guild-mini-button"
+                      >
+                        {showEventForm ? "List" : "Add"}
+                      </button>
+                    ) : null
+                  }
+                />
+
+                {!showEventForm && spotlightEvent && (
+                  <div
+                    className={`guild-event-spotlight ${isCurrentEvent(spotlightEvent) ? "is-live" : ""}`}
+                  >
+                    <div className="guild-spotlight-icon">
+                      <FaCalendarDay />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="guild-event-title truncate">
+                        {spotlightEvent.title}
+                      </div>
+                      <div className="guild-small truncate">
+                        {isCurrentEvent(spotlightEvent)
+                          ? "Happening now"
+                          : formatRelativeTime(spotlightEvent.startsAt)}
+                        {" | "}
+                        {formatEventTime(spotlightEvent.startsAt)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {showEventForm ? (
+                  <div className="guild-event-form">
+                    <input
+                      value={eventDraft.title}
+                      onChange={(event) =>
+                        setEventDraft((current) => ({
+                          ...current,
+                          title: event.target.value,
+                        }))
+                      }
+                      maxLength={44}
+                      placeholder="Event title"
+                    />
+                    <input
+                      value={eventDraft.startsAt}
+                      onChange={(event) =>
+                        setEventDraft((current) => ({
+                          ...current,
+                          startsAt: event.target.value,
+                        }))
+                      }
+                      type="datetime-local"
+                    />
+                    <div className="guild-time-presets">
+                      <button
+                        type="button"
+                        onClick={() => setEventStartsIn(60)}
+                      >
+                        <FaClock /> 1h
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEventStartsIn(180)}
+                      >
+                        <FaClock /> 3h
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEventStartsIn(24 * 60)}
+                      >
+                        <FaClock /> 1d
+                      </button>
+                    </div>
+                    <textarea
+                      value={eventDraft.description}
+                      onChange={(event) =>
+                        setEventDraft((current) => ({
+                          ...current,
+                          description: event.target.value,
+                        }))
+                      }
+                      maxLength={160}
+                      placeholder="Description"
+                    />
+                    <button type="button" onClick={handleCreateEvent}>
+                      Publish Event
+                    </button>
+                  </div>
+                ) : (
+                  <div className="guild-event-list">
+                    {sortedEvents.map((event) => (
+                      <div key={event.id} className="guild-event-row">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="guild-event-title truncate">
+                              {event.title}
+                            </div>
+                            <div className="guild-small">
+                              {isCurrentEvent(event)
+                                ? "Happening now"
+                                : formatRelativeTime(event.startsAt)}
+                              {" | "}
+                              {formatEventTime(event.startsAt)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleEventResponse(event)}
+                            className={`guild-rsvp ${event.isAttending ? "is-active" : ""}`}
+                          >
+                            {event.isAttending ? "Going" : "RSVP"}
+                          </button>
+                        </div>
+                        <div className="guild-event-description">
+                          {event.description}
+                        </div>
+                        <div className="guild-small">
+                          {event.attendingCount || 0} going
+                          {event.maybeCount
+                            ? ` | ${event.maybeCount} maybe`
+                            : ""}
+                        </div>
+                        <div className="guild-attendance-bar">
+                          <i
+                            style={{
+                              width: `${Math.min(100, ((event.attendingCount || 0) / Math.max(1, onlineMembers.length || 8)) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="guild-event-actions">
+                          <button
+                            type="button"
+                            onClick={() => handleEventResponse(event)}
+                            className={event.isAttending ? "is-active" : ""}
+                          >
+                            Going
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEventMaybe(event)}
+                          >
+                            Maybe
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {sortedEvents.length === 0 && (
+                      <div className="guild-empty-state">
+                        No upcoming events.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="min-h-0 grid grid-cols-[286px_minmax(0,1fr)] gap-2">
+            <div className="guild-panel min-h-0 flex flex-col">
+              <SectionTitle
+                title="Members"
+                detail={`${sortedMembers.length} guildmates`}
+                centered
+              />
+              <div className="guild-rank-roster is-large">
+                {sortedMembers.map((member) => (
+                  <button
+                    key={member.id}
+                    type="button"
+                    onClick={() => setSelectedMemberId(member.id)}
+                    className={
+                      selectedMember?.id === member.id ? "is-selected" : ""
+                    }
+                  >
+                    <i className={member.online ? "is-online" : ""} />
+                    <span>
+                      <strong>{member.name}</strong>
+                      <small>
+                        Lvl {member.level} {member.className}
+                      </small>
+                    </span>
+                    <em>R{member.rankLevel ?? "-"}</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="min-h-0">
+              <div className="guild-panel min-h-0 flex flex-col">
+                <SectionTitle
+                  title="Member Command"
+                  detail="Rank and permissions"
+                  action={
+                    <div className="guild-compact-actions">
+                      <button
+                        type="button"
+                        onClick={() => setShowInviteMenu((current) => !current)}
+                        className={showInviteMenu ? "is-active" : ""}
+                        disabled={!canInviteMembers}
+                      >
+                        Invite
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowRankTools((current) => !current)}
+                        className={showRankTools ? "is-active" : ""}
+                        disabled={!canManageRanks}
+                      >
+                        Rank
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowMemberDetails((current) => !current)
+                        }
+                        className={showMemberDetails ? "is-active" : ""}
+                      >
+                        Details
+                      </button>
+                    </div>
+                  }
+                />
+
+                <div className="guild-member-rank-view is-compact">
+                  {showInviteMenu && (
+                    <div className="guild-invite-row is-menu">
+                      <div className="guild-invite-copy">
+                        <div>Invite player</div>
+                        <span>Character must be online.</span>
+                      </div>
+                      <input
+                        value={inviteDraft}
+                        onChange={(event) => setInviteDraft(event.target.value)}
+                        maxLength={32}
+                        placeholder="Player name"
+                        disabled={!canInviteMembers}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleInviteSubmit}
+                        disabled={!canInviteMembers}
+                      >
+                        Send
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="guild-member-rank-card is-command">
+                    <div className="guild-rank-emblem">
+                      <FaUserShield />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="guild-rank-name truncate">
+                        {selectedMember?.name || "No member selected"}
+                      </div>
+                      <div className="guild-small truncate">
+                        Lvl {selectedMember?.level ?? "-"}{" "}
+                        {selectedMember?.className || "Member"} -{" "}
+                        {selectedMember?.realmRank || "RR-"}
+                      </div>
+                    </div>
+                    <div className="guild-rank-badge">
+                      <span>Rank {selectedMember?.rankLevel ?? "-"}</span>
+                      <strong>
+                        {selectedMember?.rankTitle ||
+                          selectedMemberRank?.title ||
+                          "Unknown"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {showRankTools && (
+                    <div className="guild-rank-control">
+                      <label>Assign Rank</label>
+                      <select
+                        value={selectedMember?.rankLevel ?? ""}
+                        disabled={
+                          !selectedMember || assignableRanks.length === 0
+                        }
+                        onChange={(event) =>
+                          handleRankChange(Number(event.target.value))
+                        }
+                      >
+                        {(snapshot.ranks || []).map((rank) => (
+                          <option
+                            key={rank.level}
+                            value={rank.level}
+                            disabled={
+                              !assignableRanks.some(
+                                (allowed) => allowed.level === rank.level,
+                              )
+                            }
+                          >
+                            {rank.level} - {rank.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="guild-member-note">
+                    <span>{selectedMember?.online ? "Online" : "Offline"}</span>
+                    <p>{selectedMember?.note || "No personal note yet."}</p>
+                  </div>
+
+                  {showMemberDetails && (
+                    <div className="guild-rank-permission-list">
+                      {(selectedMember?.permissions?.length
+                        ? selectedMember.permissions
+                        : selectedMemberRank?.permissions || []
+                      ).map((permission) => (
+                        <span key={permission}>{permission}</span>
+                      ))}
+                      {!(
+                        selectedMember?.permissions?.length ||
+                        selectedMemberRank?.permissions?.length
+                      ) && (
+                        <div className="guild-empty-state">
+                          No rank permissions listed.
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {showRankTools && (
+                    <div className="guild-rank-ladder is-compact">
+                      {(snapshot.ranks || []).map((rank) => (
+                        <button
+                          key={rank.level}
+                          type="button"
+                          onClick={() => {
+                            const memberAtRank = sortedMembers.find(
+                              (member) => member.rankLevel === rank.level,
+                            );
+                            if (memberAtRank) {
+                              setSelectedMemberId(memberAtRank.id);
+                            }
+                          }}
+                          className={
+                            selectedMember?.rankLevel === rank.level
+                              ? "is-selected"
+                              : ""
+                          }
+                        >
+                          <strong>{rank.level}</strong>
+                          <span>{rank.title}</span>
+                        </button>
+                      ))}
+                      {(snapshot.ranks || []).length === 0 && (
+                        <div className="guild-empty-state">
+                          No guild ranks loaded.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="guild-footer">
-          <span>{usingPreviewData ? "Preview Data" : "Live Guild Data"}</span>
+          <span>{guildStatusLabel}</span>
           <span>
             {statusMessage ||
+              snapshot.error ||
               "Pins, events, and activity refresh every 30 seconds."}
           </span>
         </div>

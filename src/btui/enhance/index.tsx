@@ -8,11 +8,6 @@ import icon_data from "../../data/icon_data.json";
 import DAoCButton from "../components/DAoCButton";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
-import {
-  Disclosure,
-  DisclosureButton,
-  DisclosurePanel,
-} from "@headlessui/react";
 import { httpGet, httpPost } from "../../http/http";
 import {
   eCraftingSkill,
@@ -49,12 +44,13 @@ export class EnhancePreviewResponse {
 }
 
 export class ItemToEnhance {
-  primaryEnhancementPreview!: EnhancePreviewResponse;
-  secondaryEnhancementSpellcraftPreview!: EnhancePreviewResponse;
-  secondaryEnhancementAlchemyPreview!: EnhancePreviewResponse;
+  baseEnhancementPreview!: EnhancePreviewResponse;
+  spellcraftEnhancementPreview!: EnhancePreviewResponse;
+  alchemyEnhancementPreview!: EnhancePreviewResponse;
 
-  primaryEnhancement!: CompletedEnhancement;
-  secondaryEnhancement!: CompletedEnhancement;
+  baseEnhancement!: CompletedEnhancement;
+  alchemyEnhancement!: CompletedEnhancement;
+  spellcraftEnhancement!: CompletedEnhancement;
 
   name!: string;
   model!: number;
@@ -140,7 +136,7 @@ interface SpellcraftEffectPreview {
 interface ChosenEnhancement {
   player: string;
   item: ItemToEnhance;
-  skill: eCraftingSkill;
+  skill?: eCraftingSkill;
 }
 
 interface ActiveEnhancementTimer {
@@ -200,16 +196,22 @@ const getAllEnhancementOptions = (
   item?: ItemToEnhance,
 ): EnhancePreviewResponse[] => {
   if (!item) return [];
+  if (hasAnyEnhancement(item)) return [];
 
   return [
-    item.primaryEnhancementPreview,
-    item.secondaryEnhancementSpellcraftPreview,
-    item.secondaryEnhancementAlchemyPreview,
+    item.baseEnhancementPreview,
+    item.spellcraftEnhancementPreview,
+    item.alchemyEnhancementPreview,
   ].filter(
     (option): option is EnhancePreviewResponse =>
-      !!option?.preview && !!option?.skill && !item.primaryEnhancement,
+      !!option?.preview && !!option?.skill,
   );
 };
+
+const hasAnyEnhancement = (item: ItemToEnhance) =>
+  !!item.baseEnhancement ||
+  !!item.alchemyEnhancement ||
+  !!item.spellcraftEnhancement;
 
 const getEnhancementOptionsForSkill = (
   item?: ItemToEnhance,
@@ -235,6 +237,89 @@ const getEnhancementTypeLabels = (item?: ItemToEnhance) =>
     getCraftSkillName(option.skill || eCraftingSkill.NoCrafting),
   );
 
+const getEnhancementChoiceTitle = (option?: EnhancePreviewResponse) => {
+  switch (option?.skill) {
+    case eCraftingSkill.SpellCrafting:
+      return "Spellcraft enhancement";
+    case eCraftingSkill.Alchemy:
+      return "Alchemy enhancement";
+    default:
+      return `${getCraftSkillName(option?.skill || eCraftingSkill.NoCrafting)} enhancement`;
+  }
+};
+
+const getEnhancementChoiceSummary = (option?: EnhancePreviewResponse) => {
+  const preview = option?.preview;
+  if (!option?.skill || !preview) return "";
+
+  switch (option.skill) {
+    case eCraftingSkill.SpellCrafting:
+      return "Adds spellcraft item power: a stat bonus plus one random magical effect from the tier pool.";
+    case eCraftingSkill.Alchemy:
+      return "Adds alchemy item power: one proc effect rolled from the available proc pool.";
+    default:
+      return `Adds the base craft upgrade: +${preview.levelIncrease || 0} item levels and +${preview.qualityIncrease || 0}% quality.`;
+  }
+};
+
+const getEnhancementChoiceDetails = (option?: EnhancePreviewResponse) => {
+  const preview = option?.preview;
+  if (!option?.skill || !preview) return [];
+
+  const details: string[] = [];
+
+  switch (option.skill) {
+    case eCraftingSkill.SpellCrafting:
+      if (preview.statToAdd && preview.statToAddValue) {
+        details.push(`+${preview.statToAddValue} ${preview.statToAdd}`);
+      }
+      details.push(
+        getSpellcraftEffects(preview.tier).length > 0
+          ? `${getSpellcraftEffects(preview.tier).length} possible spell effects`
+          : "1 random spell effect",
+      );
+      break;
+    case eCraftingSkill.Alchemy:
+      details.push("+1 proc");
+      if (preview.procValues) {
+        details.push(
+          `${Object.keys(preview.procValues).length} possible proc rolls`,
+        );
+      }
+      break;
+    default:
+      details.push(`+${preview.levelIncrease || 0} item levels`);
+      details.push(`+${preview.qualityIncrease || 0}% quality`);
+      break;
+  }
+
+  if ((preview.expPercentage || 0) > 0) {
+    details.push(`${preview.expPercentage}% quality assessment progress`);
+  }
+
+  if ((preview.barsNeeded || 0) > 0) {
+    details.push(`${preview.barsNeeded || 0} ${preview.name || "materials"}`);
+  } else {
+    details.push("No material cost");
+  }
+
+  return details;
+};
+
+const getEnhancementChoiceBenefitDetails = (
+  option?: EnhancePreviewResponse,
+) => {
+  const preview = option?.preview;
+  if (!preview) return [];
+
+  return getEnhancementChoiceDetails(option).filter(
+    (detail) =>
+      detail !== "No material cost" &&
+      detail !== `${preview.barsNeeded || 0} ${preview.name || "materials"}` &&
+      !detail.includes("quality assessment progress"),
+  );
+};
+
 const getCrafterQaSkillReward = (option?: EnhancePreviewResponse) =>
   option?.preview?.crafterSkillPointsOnCompletion || 0;
 
@@ -253,6 +338,57 @@ const getEnhancementMaterialError = (option?: EnhancePreviewResponse) => {
   return `You need ${option.preview.barsNeeded || 0} ${option.preview.name || "materials"} to enhance this item, but you only have ${option.preview.barsCount || 0}!`;
 };
 
+const getEnhancementMaterialShortfall = (option?: EnhancePreviewResponse) => {
+  const preview = option?.preview;
+  if (!preview || (preview.barsNeeded || 0) <= 0) return undefined;
+  if ((preview.barsCount || 0) >= (preview.barsNeeded || 0)) return undefined;
+
+  return `Need ${preview.barsNeeded || 0} ${preview.name || "materials"} / have ${preview.barsCount || 0}`;
+};
+
+const getEnhancementMaterialLine = (option?: EnhancePreviewResponse) => {
+  const preview = option?.preview;
+  if (!preview || (preview.barsNeeded || 0) <= 0) return "Cost: none";
+  if ((preview.barsCount || 0) >= (preview.barsNeeded || 0)) {
+    return `Cost: ${preview.barsNeeded || 0} ${preview.name || "materials"}`;
+  }
+
+  return `Missing: ${preview.barsNeeded || 0} ${preview.name || "materials"} / have ${preview.barsCount || 0}`;
+};
+
+const getEnhancementRewardLine = (
+  option: EnhancePreviewResponse,
+  playerName: string,
+  playerInfo?: PlayerInfo,
+) => {
+  const skill = option.skill || eCraftingSkill.NoCrafting;
+  const reward = getEnhancerQaSkillReward(option);
+  if (reward > 0) {
+    return `Reward: +${reward} ${getCraftSkillName(skill)} point${reward === 1 ? "" : "s"}`;
+  }
+
+  if (!grantsCompletionXpForSelection(playerName, skill, playerInfo)) {
+    return `Reward: none - ${getCraftSkillName(skill)} is not active craft`;
+  }
+
+  return "Reward: none - above skill-up range";
+};
+
+const getEnhancementNoRewardReason = (
+  option: EnhancePreviewResponse,
+  playerName: string,
+  playerInfo: PlayerInfo | undefined,
+  activeSkill: eCraftingSkill,
+) => {
+  const skill = option.skill || eCraftingSkill.NoCrafting;
+
+  if (!grantsCompletionXpForSelection(playerName, skill, playerInfo)) {
+    return `This selected route is ${getCraftSkillName(skill)}, but your primary crafting skill is ${getCraftSkillName(activeSkill)}. Only your primary craft route grants crafting skill points.`;
+  }
+
+  return `This route matches your primary crafting skill, but your ${getCraftSkillName(skill)} skill is already above the skill-up range for this item's level.`;
+};
+
 const hasOriginalCrafter = (item?: ItemToEnhance) => !!item?.craftedBy?.trim();
 
 const getItemSlotLabel = (slot?: number) => {
@@ -262,6 +398,30 @@ const getItemSlotLabel = (slot?: number) => {
 
 const getEligibleItems = (items: ItemToEnhance[], skill: eCraftingSkill) =>
   items.filter((item) => getEnhancementOptionsForSkill(item, skill).length > 0);
+
+const isEnhanceSelfGroup = (name?: string, playerInfo?: PlayerInfo) => {
+  const trimmedName = name?.trim() || "";
+  const ownName = playerInfo?.name?.trim();
+
+  return (
+    /^empty\d*$/i.test(trimmedName) ||
+    (!!ownName && trimmedName.toLowerCase() === ownName.toLowerCase())
+  );
+};
+
+const getEnhancePlayerDisplayName = (name?: string) => {
+  const trimmedName = name?.trim() || "";
+
+  return trimmedName || "Unknown";
+};
+
+const getEnhancePlayerLabel = (name?: string, playerInfo?: PlayerInfo) => {
+  if (isEnhanceSelfGroup(name, playerInfo)) {
+    return "Me";
+  }
+
+  return getEnhancePlayerDisplayName(name);
+};
 
 const getSpellcraftEffects = (tier?: number): SpellcraftEffectPreview[] => {
   if (!tier || tier < 1) {
@@ -343,7 +503,7 @@ const getPotentialBenefitBadges = (
     default:
       if (preview.levelIncrease > 0 || preview.qualityIncrease > 0) {
         badges.push(
-          `+${preview.levelIncrease || 0} item levels • +${preview.qualityIncrease || 0}% quality`,
+          `+${preview.levelIncrease || 0} item levels / +${preview.qualityIncrease || 0}% quality`,
         );
       }
       break;
@@ -357,16 +517,25 @@ const getItemStatusSummary = (item: ItemToEnhance) => {
     return undefined;
   }
 
-  if (item.primaryEnhancement) {
-    return item.primaryEnhancement.completed
-      ? `Enhancement complete • ${item.primaryEnhancement.progress}`
-      : `Enhancement in progress • ${item.primaryEnhancement.progress}`;
+  if (item.baseEnhancement) {
+    return item.baseEnhancement.completed
+      ? `Base enhancement complete / ${item.baseEnhancement.progress}`
+      : `Base enhancement in progress / ${item.baseEnhancement.progress}`;
   }
 
-  if (item.secondaryEnhancement) {
-    return item.secondaryEnhancement.completed
-      ? `Migrated enhancement complete • ${item.secondaryEnhancement.progress}`
-      : `Migrated enhancement in progress • ${item.secondaryEnhancement.progress}`;
+  const specialEnhancements = [
+    item.alchemyEnhancement,
+    item.spellcraftEnhancement,
+  ].filter(Boolean);
+
+  if (specialEnhancements.length > 0) {
+    const inProgress = specialEnhancements.find(
+      (enhancement) => !enhancement.completed,
+    );
+    const enhancement = inProgress || specialEnhancements[0];
+    return enhancement.completed
+      ? `Enhancement complete / ${enhancement.progress}`
+      : `Enhancement in progress / ${enhancement.progress}`;
   }
 
   return ItemToEnhanceError(item);
@@ -376,9 +545,9 @@ const getFirstPreviewError = (item?: ItemToEnhance) => {
   if (!item) return undefined;
 
   return [
-    item.primaryEnhancementPreview?.error,
-    item.secondaryEnhancementSpellcraftPreview?.error,
-    item.secondaryEnhancementAlchemyPreview?.error,
+    item.baseEnhancementPreview?.error,
+    item.spellcraftEnhancementPreview?.error,
+    item.alchemyEnhancementPreview?.error,
   ].find((value) => !!value);
 };
 
@@ -394,7 +563,7 @@ export function ItemToEnhanceError(item: ItemToEnhance) {
     return previewError;
   }
 
-  if (item.primaryEnhancement || item.secondaryEnhancement) {
+  if (hasAnyEnhancement(item)) {
     return "This item is already enhanced.";
   }
 
@@ -410,6 +579,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const [pendingRequests, setPendingRequests] = useState<EnhancementRequest[]>(
     [],
   );
+  const [selectedPlayer, setSelectedPlayer] = useState<string>("");
 
   const [config] = useState<{
     gamePath: string;
@@ -562,40 +732,37 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           return undefined;
         }
 
-        const refreshedOption = getPreferredEnhancementOption(
-          refreshedItem,
-          current.skill,
-        );
-        if (!refreshedOption) {
+        const refreshedOptions = getAllEnhancementOptions(refreshedItem);
+        if (refreshedOptions.length === 0) {
           setIsComplete(false);
           return undefined;
         }
 
+        const refreshedOption = current.skill
+          ? refreshedOptions.find((option) => option.skill === current.skill)
+          : undefined;
+
         return {
           player: refreshedGroup.name,
           item: refreshedItem,
-          skill: refreshedOption.skill || current.skill,
+          skill: refreshedOption?.skill,
         };
       });
     });
   };
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
-    const defaultOption = getPreferredEnhancementOption(
-      item,
-      activeEnhancementSkill,
-    );
-    if (!defaultOption?.skill) return;
+    if (getAllEnhancementOptions(item).length === 0) return;
 
     setEnhanceError("");
     setIsComplete(false);
-    setChosenItem({ player, item, skill: defaultOption.skill });
+    setChosenItem({ player, item });
   };
 
   const selectedOptions = getAllEnhancementOptions(chosenItem?.item);
-  const selectedOption =
-    selectedOptions.find((option) => option.skill === chosenItem?.skill) ||
-    selectedOptions[0];
+  const selectedOption = selectedOptions.find(
+    (option) => option.skill === chosenItem?.skill,
+  );
   const selectedAllowsCompletionXp =
     chosenItem && selectedOption
       ? grantsCompletionXpForSelection(
@@ -613,7 +780,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     setSingleBusy(true);
     startEnhancementTimer(
       `Enhancing ${chosenItem.item.name}`,
-      `${chosenItem.player} • ${getCraftSkillName(selectedOption.skill)}`,
+      `${chosenItem.player} / ${getCraftSkillName(selectedOption.skill)}`,
       3000,
     );
     httpPost(`enhance/complete`, {
@@ -687,7 +854,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
     startEnhancementTimer(
       `Enhancing ${eligibleItems.length} item${eligibleItems.length === 1 ? "" : "s"}`,
-      `${group.name} • ${eligibleItems.length} queued`,
+      `${group.name} / ${eligibleItems.length} queued`,
       eligibleItems.length * 3000,
     );
 
@@ -725,7 +892,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     if (decision === "accept") {
       startEnhancementTimer(
         `Enhancing ${request.itemName}`,
-        `${request.enhancerName} • ${getCraftSkillName(request.craftSkillValue)}`,
+        `${request.enhancerName} / ${getCraftSkillName(request.craftSkillValue)}`,
         3000,
       );
     }
@@ -803,10 +970,10 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
     return (
       <div
-        className="mt-1 px-4 w-full"
+        className="min-w-0"
         key={`${preview.procValues?.[type] || 0}-${type}`}
       >
-        <div className="text-sm text-left flex justify-start items-center bg-neutral-900 p-2 border border-neutral-600 rounded-lg">
+        <div className="grid h-[48px] grid-cols-[30px_minmax(0,1fr)] items-center gap-2 bg-[rgba(24,18,11,0.58)] px-2 text-left">
           <div
             style={{
               background: renderSpellIcon(
@@ -815,11 +982,15 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 iconVersion,
               ),
             }}
-            className="mr-2 flex-none cursor-pointer border border-transparent w-[32px] h-[32px]"
+            className="h-[30px] w-[30px] flex-none cursor-pointer border border-transparent"
           ></div>
-          <div>
-            <div>{name}</div>
-            <div className="text-xs text-gray-300">{description}</div>
+          <div className="min-w-0">
+            <div className="truncate text-[11px] leading-none text-[#f6efe0]">
+              {name}
+            </div>
+            <div className="truncate text-[10px] text-[#c8b898]">
+              {description}
+            </div>
           </div>
         </div>
       </div>
@@ -830,7 +1001,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     if (!preview?.procValues) return <></>;
 
     return (
-      <div className="w-full overflow-y-auto max-h-[300px]">
+      <div className="grid w-full grid-cols-2 gap-1.5">
         {Object.keys(preview.procValues).map((key) => renderProc(preview, key))}
       </div>
     );
@@ -841,11 +1012,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
     if (spellcraftEffects.length === 0) {
       return (
-        <div className="w-full px-4">
-          <div className="mb-2 text-left text-xs uppercase tracking-[0.25em] text-neutral-400">
+        <div className="w-full">
+          <div className="mb-1 text-left text-[10px] uppercase tracking-[0.18em] text-neutral-400">
             Possible Spells
           </div>
-          <div className="rounded-lg border border-neutral-600 bg-neutral-900 p-2 text-left text-xs text-gray-300">
+          <div className="bg-[rgba(24,18,11,0.58)] p-2 text-left text-xs text-[#c8b898]">
             Receives 1 random spellcraft spell from this tier while equipped.
           </div>
         </div>
@@ -853,17 +1024,17 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     }
 
     return (
-      <div className="w-full px-4">
-        <div className="mb-2 text-left text-xs uppercase tracking-[0.25em] text-neutral-400">
+      <div className="w-full">
+        <div className="mb-1 text-left text-[9px] uppercase tracking-[0.16em] text-neutral-400">
           Possible Spells
         </div>
-        <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-left text-xs text-amber-100">
+        <div className="mb-1 bg-amber-500/10 px-2 py-1 text-left text-[10px] text-amber-100">
           Receives 1 random spell from the list below while equipped.
         </div>
-        <div className="w-full overflow-y-auto max-h-[300px]">
+        <div className="grid max-h-[76px] w-full grid-cols-2 gap-1 overflow-hidden">
           {spellcraftEffects.map((effect) => (
-            <div className="mt-1 w-full" key={effect.name}>
-              <div className="flex items-center gap-2 rounded-lg border border-neutral-600 bg-neutral-900 p-2 text-left">
+            <div className="w-full" key={effect.name}>
+              <div className="grid h-[36px] grid-cols-[26px_minmax(0,1fr)] items-center gap-2 bg-[rgba(24,18,11,0.58)] px-2 text-left">
                 <div
                   style={{
                     background: renderSpellIcon(
@@ -873,11 +1044,13 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                       iconVersion,
                     ),
                   }}
-                  className="h-[32px] w-[32px] flex-none border border-transparent"
+                  className="h-[26px] w-[26px] flex-none border border-transparent"
                 ></div>
-                <div>
-                  <div className="text-sm text-white">{effect.name}</div>
-                  <div className="text-xs text-gray-300">
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] leading-none text-[#f6efe0]">
+                    {effect.name}
+                  </div>
+                  <div className="truncate text-[9px] text-[#c8b898]">
                     {effect.description}
                   </div>
                 </div>
@@ -890,25 +1063,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   };
 
   const renderItemGains = () => {
-    const materialCostLine = (preview?: EnhancePreview) => {
-      if ((preview?.barsNeeded || 0) <= 0) {
-        return (
-          <div className="text-emerald-400 text-base ">No material cost</div>
-        );
-      }
-
-      return (
-        <div className="text-red-500 text-base ">
-          -{preview?.barsNeeded || 0} {preview?.name}
-        </div>
-      );
-    };
-
     switch (selectedOption?.skill) {
       case eCraftingSkill.SpellCrafting:
         return (
           <>
-            <div className="text-gray-300 text-base">
+            <div className="text-center text-[18px] leading-none text-[#f6efe0]">
               +{selectedOption.preview?.statToAddValue || 0}{" "}
               {selectedOption.preview?.statToAdd}
             </div>
@@ -918,7 +1077,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               />
             )}
             {renderSpellcraftEffects(selectedOption.preview)}
-            {materialCostLine(selectedOption.preview)}
           </>
         );
       case eCraftingSkill.Alchemy:
@@ -929,15 +1087,16 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 expPercentage={selectedOption.preview?.expPercentage || 0}
               />
             )}
-            <div className="text-gray-300 text-base ">+1 proc</div>
+            <div className="text-center text-[18px] leading-none text-[#f6efe0]">
+              +1 proc
+            </div>
             {renderProcs(selectedOption.preview)}
-            {materialCostLine(selectedOption.preview)}
           </>
         );
       default:
         return (
           <>
-            <div className="text-gray-300 text-base">
+            <div className="text-center text-[18px] leading-none text-[#f6efe0]">
               <span className="text-white">
                 +{selectedOption?.preview?.levelIncrease || 0}
               </span>{" "}
@@ -954,7 +1113,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             ) : (
               <></>
             )}
-            {materialCostLine(selectedOption?.preview)}
           </>
         );
     }
@@ -965,15 +1123,35 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       ...group,
       items: getEligibleItems(group.items, eCraftingSkill.NoCrafting),
     }))
-    .filter((group) => group.items.length > 0);
+    .filter((group) => group.items.length > 0)
+    .sort((a, b) => {
+      const aIsSelf = isEnhanceSelfGroup(a.name, playerInfo);
+      const bIsSelf = isEnhanceSelfGroup(b.name, playerInfo);
+
+      return Number(bIsSelf) - Number(aIsSelf);
+    });
 
   const totalReadyItems = visibleGroups.reduce(
     (count, group) => count + group.items.length,
     0,
   );
+  const selectedGroup =
+    visibleGroups.find((group) => group.name === selectedPlayer) ||
+    visibleGroups[0];
+
+  useEffect(() => {
+    if (visibleGroups.length === 0) {
+      if (selectedPlayer) setSelectedPlayer("");
+      return;
+    }
+
+    if (!visibleGroups.some((group) => group.name === selectedPlayer)) {
+      setSelectedPlayer(visibleGroups[0].name);
+    }
+  }, [selectedPlayer, visibleGroups]);
 
   return (
-    <div className="w-full pr-1 text-white mt-[37px] ">
+    <div className="w-full pr-1 text-white mt-[37px] enhance-ui">
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
@@ -984,7 +1162,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         </div>
       </div>
       <section
-        className="h-[503px] overflow-hidden border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px]"
+        className="h-[503px] overflow-hidden border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px] enhance-shell"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(194,149,78,0.08), transparent 30%), url('/client/card.jpg')",
@@ -1029,7 +1207,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   </div>
                   <div className="text-neutral-300">
                     Any <span className="text-white">armor or weapon</span> at
-                    level 1–48 that hasn't been enhanced yet.
+                    level 1-48 that hasn't been enhanced yet.
                   </div>
                 </div>
 
@@ -1103,11 +1281,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 {bulkStatus}
               </div>
             )}
-            <div className="relative mb-3 border-b border-[#5b4926]/60 pb-1 pt-4 text-center">
+            <div className="relative mb-3 border-b border-[#5b4926]/60 px-3 pb-3 pt-3 text-left enhance-header">
               <button
                 type="button"
                 onClick={() => setShowHowTo(true)}
-                className="absolute left-0 top-0 flex items-center gap-1 rounded-full border border-[#5b4926] bg-[#1a130d] px-2.5 py-1 text-[9px] uppercase tracking-[0.18em] transition-colors hover:bg-[#261b10] text-[#f7deb0]"
+                className="absolute right-[104px] top-3 flex h-[28px] items-center gap-1 border border-[#5b4926] bg-[#1a130d] px-2.5 text-[9px] uppercase tracking-[0.16em] transition-colors hover:bg-[#261b10] text-[#f7deb0]"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1123,23 +1301,25 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </svg>
                 How To
               </button>
-              <div className="min-w-0">
-                <div className="mt-3 text-[16px] ysabeauBold text-[#f6dfb2]">
+              <div className="min-w-0 pr-[210px]">
+                <div className="text-[18px] leading-none ysabeauBold text-[#f6dfb2]">
                   Enhance
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-neutral-400">
-                  {totalReadyItems} ready piece
-                  {totalReadyItems === 1 ? "" : "s"}
+                <div className="mt-2 w-[132px]">
+                  <div className="enhance-stat">
+                    <span>{totalReadyItems}</span>
+                    <small>Ready pieces</small>
+                  </div>
                 </div>
                 {/*
                 <div className="mt-1 text-[11px] text-neutral-300">
                   Selected enhancement skill:{" "}
                   {getCraftSkillName(activeEnhancementSkill)}
                 </div>
-                <div className="mt-1 text-[11px] text-neutral-400">
+                <div className="mt-2 text-[11px] leading-snug text-neutral-400">
                   Primary craft: {playerInfo?.craftSkill || "Unselected"}
                 </div>*/}
-                <div className="mt-1 text-[11px] text-neutral-400">
+                <div className="mt-1 text-[11px] leading-snug text-neutral-500">
                   Enhance items to increase their level and quality. Each
                   enhanced item needs to be leveled to gain its full benefits.
                 </div>
@@ -1153,7 +1333,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   getEnhanceGroups();
                 }}
                 disabled={isRefreshDisabled || singleBusy || !!bulkBusyPlayer}
-                className={`absolute right-0 top-0 flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                className={`absolute right-3 top-3 flex h-[28px] w-[88px] shrink-0 items-center justify-center gap-1 border px-2 text-[11px] transition-colors ${
                   isRefreshDisabled || singleBusy || !!bulkBusyPlayer
                     ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
                     : "border-[#7d6332] bg-[#21170f] text-[#f7deb0] hover:bg-[#2b1e13]"
@@ -1200,7 +1380,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           {request.itemName}
                         </div>
                         <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-neutral-400">
-                          {getCraftSkillName(request.craftSkillValue)} •{" "}
+                          {getCraftSkillName(request.craftSkillValue)} /{" "}
                           {request.secondsRemaining}s remaining
                         </div>
                       </div>
@@ -1231,205 +1411,173 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             )}
 
             {visibleGroups.length === 0 && pendingRequests.length === 0 && (
-              <div className="rounded-xl border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-6 text-center text-sm text-neutral-400">
+              <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-8 text-center text-sm text-neutral-400">
                 No nearby targets have items ready for enhancement.
               </div>
             )}
 
-            {visibleGroups.map((group, key) => (
-              <Disclosure
-                as="div"
-                defaultOpen={true}
-                key={key}
-                className="mb-3"
-              >
-                {({ open }) => (
-                  <>
-                    <DisclosureButton className="w-full rounded-[18px] border border-[#5c4725] bg-[rgba(16,16,16,0.88)] px-3 py-2.5 text-left transition-colors hover:bg-[rgba(24,24,24,0.94)] focus:outline-none">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[15px] ysabeauBold text-[#f4d5a1]">
-                            {group.name}
-                          </div>
-                          <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-neutral-400">
-                            {group.items.length} ready item
-                            {group.items.length === 1 ? "" : "s"}
-                          </div>
-                        </div>
+            {selectedGroup && (
+              <div className="enhance-browser">
+                <div className="enhance-tabs flex min-h-0 overflow-x-auto overflow-y-hidden bg-black/25">
+                  {visibleGroups.map((group) => (
+                    <button
+                      key={group.name}
+                      type="button"
+                      onClick={() => setSelectedPlayer(group.name)}
+                      className={
+                        selectedGroup.name === group.name ? "is-active" : ""
+                      }
+                    >
+                      <span>
+                        {getEnhancePlayerLabel(group.name, playerInfo)}
+                      </span>
+                      <small>{group.items.length}</small>
+                    </button>
+                  ))}
+                </div>
 
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className={`mt-1 h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                <div className="flex items-center justify-between gap-3 bg-[rgba(16,16,16,0.74)] px-3">
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] leading-none ysabeauBold text-[#f4d5a1]">
+                      {getEnhancePlayerLabel(selectedGroup.name, playerInfo)}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-neutral-400">
+                      {selectedGroup.items.length} ready item
+                      {selectedGroup.items.length === 1 ? "" : "s"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={
+                      !!bulkBusyPlayer ||
+                      singleBusy ||
+                      selectedGroup.items.length === 0 ||
+                      !allowsBlanketEnhancement(
+                        selectedGroup.name,
+                        activeEnhancementSkill,
+                        playerInfo,
+                      )
+                    }
+                    onClick={() => enhanceItems(selectedGroup)}
+                    className={`h-[28px] min-w-[116px] border px-3 text-[10px] uppercase tracking-[0.16em] ${
+                      !!bulkBusyPlayer ||
+                      singleBusy ||
+                      selectedGroup.items.length === 0 ||
+                      !allowsBlanketEnhancement(
+                        selectedGroup.name,
+                        activeEnhancementSkill,
+                        playerInfo,
+                      )
+                        ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
+                        : "border-[#8a6830] bg-[#24180f] text-[#f7deb0] hover:bg-[#312013]"
+                    }`}
+                  >
+                    {bulkBusyPlayer === selectedGroup.name
+                      ? "Enhancing..."
+                      : allowsBlanketEnhancement(
+                            selectedGroup.name,
+                            activeEnhancementSkill,
+                            playerInfo,
+                          )
+                        ? "Enhance All"
+                        : "Single Only"}
+                  </button>
+                </div>
+
+                <div className="min-h-0 overflow-y-auto">
+                  {selectedGroup.items.map((item, itemKey) => {
+                    const itemError = ItemToEnhanceError(item);
+                    const optionBadges = getEnhancementOptionsForSkill(
+                      item,
+                      eCraftingSkill.NoCrafting,
+                    );
+                    const benefitBadges = getPotentialBenefitBadges(
+                      item,
+                      activeEnhancementSkill,
+                    );
+                    const isSelectable = !itemError && optionBadges.length > 0;
+
+                    return (
+                      <Tooltip
+                        key={itemKey}
+                        overlayClassName="pop-in pointer-events-none"
+                        destroyTooltipOnHide={true}
+                        placement="top"
+                        trigger={["hover"]}
+                        overlay={
+                          <EnhanceItemTooltip
+                            playerCrafterName={
+                              item?.baseEnhancementPreview?.crafterName ||
+                              item?.alchemyEnhancementPreview?.crafterName ||
+                              item?.spellcraftEnhancementPreview?.crafterName ||
+                              ""
+                            }
+                            item={item}
                           />
-                        </svg>
-                      </div>
-
-                      <div className="mt-3 flex justify-end">
+                        }
+                      >
                         <button
                           type="button"
                           disabled={
-                            !!bulkBusyPlayer ||
-                            singleBusy ||
-                            group.items.length === 0 ||
-                            !allowsBlanketEnhancement(
-                              group.name,
-                              activeEnhancementSkill,
-                              playerInfo,
-                            )
+                            !isSelectable || singleBusy || !!bulkBusyPlayer
                           }
-                          onClick={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            enhanceItems(group);
-                          }}
-                          className={`rounded-lg border px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] ${
-                            !!bulkBusyPlayer ||
-                            singleBusy ||
-                            group.items.length === 0 ||
-                            !allowsBlanketEnhancement(
-                              group.name,
-                              activeEnhancementSkill,
-                              playerInfo,
-                            )
-                              ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
-                              : "border-[#8a6830] bg-[#24180f] text-[#f7deb0] hover:bg-[#312013]"
+                          onClick={() => onClickItem(selectedGroup.name, item)}
+                          className={`grid w-full grid-cols-[34px_minmax(0,1fr)_118px] items-center gap-2 px-2 text-left enhance-item-row ${
+                            isSelectable && !singleBusy && !bulkBusyPlayer
+                              ? "text-white hover:bg-[rgba(36,26,13,0.58)]"
+                              : "text-white/35"
                           }`}
                         >
-                          {bulkBusyPlayer === group.name
-                            ? "Enhancing..."
-                            : allowsBlanketEnhancement(
-                                  group.name,
-                                  activeEnhancementSkill,
-                                  playerInfo,
-                                )
-                              ? "Enhance All"
-                              : "Single Only"}
-                        </button>
-                      </div>
-                    </DisclosureButton>
+                          <div
+                            style={{
+                              background: getItemImageUrl2(
+                                item?.model,
+                                1,
+                                iconVersion,
+                              ),
+                            }}
+                            className="slot h-[30px] w-[30px] shrink-0 border border-transparent"
+                          ></div>
 
-                    <DisclosurePanel className="px-1 pb-1 pt-2 text-sm text-gray-500">
-                      {group.items.map((item, itemKey) => {
-                        const itemError = ItemToEnhanceError(item);
-                        const optionBadges = getEnhancementOptionsForSkill(
-                          item,
-                          eCraftingSkill.NoCrafting,
-                        );
-                        const benefitBadges = getPotentialBenefitBadges(
-                          item,
-                          activeEnhancementSkill,
-                        );
-                        const enhancementTypeBadges =
-                          getEnhancementTypeLabels(item);
-                        const slotLabel = EQUIPPED_SLOT_LABELS[item.slot];
-                        const isSelectable =
-                          !itemError && optionBadges.length > 0;
-
-                        return (
-                          <Tooltip
-                            key={itemKey}
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
-                            placement="top"
-                            trigger={["hover"]}
-                            overlay={
-                              <EnhanceItemTooltip
-                                playerCrafterName={
-                                  item?.primaryEnhancementPreview
-                                    ?.crafterName || ""
-                                }
-                                item={item}
-                              />
-                            }
-                          >
-                            <button
-                              type="button"
-                              disabled={
-                                !isSelectable || singleBusy || !!bulkBusyPlayer
-                              }
-                              onClick={() => onClickItem(group.name, item)}
-                              className={`mb-2 flex w-full items-center gap-2.5 rounded-[16px] border px-2.5 py-2 text-left ${
-                                isSelectable && !singleBusy && !bulkBusyPlayer
-                                  ? "border-[#62502d] bg-[rgba(11,11,11,0.86)] text-white hover:border-[#b28641] hover:bg-[rgba(20,20,20,0.95)]"
-                                  : "border-neutral-800 bg-[rgba(10,10,10,0.65)] text-white/35"
-                              }`}
-                            >
-                              <div
-                                style={{
-                                  background: getItemImageUrl2(
-                                    item?.model,
-                                    1,
-                                    iconVersion,
-                                  ),
-                                }}
-                                className="h-[34px] w-[34px] shrink-0 border border-transparent"
-                              ></div>
-
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <div className="truncate text-[13px] font-semibold text-[#f6efe0]">
-                                    {item.name}
-                                  </div>
-                                  {slotLabel && (
-                                    <span className="shrink-0 rounded-full border border-[#735a2f] bg-[#1f160f] px-2 py-0.5 text-[9px] uppercase tracking-[0.18em] text-[#f7deb0]">
-                                      {slotLabel}
-                                    </span>
-                                  )}
-                                </div>
-                                {getItemStatusSummary(item) && (
-                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-neutral-400">
-                                    <span>{getItemStatusSummary(item)}</span>
-                                  </div>
-                                )}
-                                {enhancementTypeBadges.length > 0 && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1">
-                                    {enhancementTypeBadges.map((badge) => (
-                                      <span
-                                        key={`${item.objectId}-type-${badge}`}
-                                        className="rounded-full border border-[#735a2f] bg-[#1f160f] px-2 py-0.5 text-[9px] uppercase tracking-[0.18em] text-[#f7deb0]"
-                                      >
-                                        {badge}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                                {benefitBadges.length > 0 && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1">
-                                    {benefitBadges.map((badge) => (
-                                      <span
-                                        key={`${item.objectId}-${badge}`}
-                                        className="rounded-full border border-[#4d412c] bg-[#18130f] px-2 py-0.5 text-[10px] text-[#e7d0a4]"
-                                      >
-                                        {badge}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <div className="truncate text-[13px] font-semibold leading-none text-[#f6efe0]">
+                                {item.name}
                               </div>
-                            </button>
-                          </Tooltip>
-                        );
-                      })}
-                    </DisclosurePanel>
-                  </>
-                )}
-              </Disclosure>
-            ))}
+                            </div>
+                            {getItemStatusSummary(item) && (
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-neutral-400">
+                                <span>{getItemStatusSummary(item)}</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 text-right">
+                            {benefitBadges.length > 0 && (
+                              <div className="flex flex-wrap justify-end gap-1">
+                                {benefitBadges.map((badge) => (
+                                  <span
+                                    key={`${item.objectId}-${badge}`}
+                                    className="bg-[rgba(35,27,18,0.78)] px-1.5 py-0.5 text-[9px] text-[#e7d0a4]"
+                                  >
+                                    {badge}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {!error && chosenItem && (
-          <div className="flex h-full flex-col overflow-y-auto p-4 text-white">
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex h-full flex-col overflow-hidden p-3 text-white">
+            <div className="mb-1 flex h-[31px] shrink-0 items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1437,20 +1585,26 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   setIsComplete(false);
                   setEnhanceError("");
                 }}
-                className="rounded-lg border border-[#5b4926] bg-[rgba(20,20,20,0.75)] px-3 py-2 text-xs uppercase tracking-[0.18em] text-[#f7deb0] hover:bg-[rgba(32,32,32,0.9)]"
+                className="h-[30px] border border-[#5b4926] bg-[rgba(20,20,20,0.75)] px-3 text-xs uppercase tracking-[0.16em] text-[#f7deb0] hover:bg-[rgba(32,32,32,0.9)]"
               >
                 Back To Targets
               </button>
 
               {isComplete && (
-                <div className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">
+                <div className="border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
                   Enhancement Complete
                 </div>
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#5b4926] bg-[rgba(12,12,12,0.7)] px-4 py-5 shadow-[0_10px_30px_rgba(0,0,0,0.22)]">
-              <div className="relative flex items-center">
+            <div
+              className={`grid min-h-0 flex-1 border border-[#5b4926] bg-[rgba(12,12,12,0.7)] px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] enhance-detail ${
+                selectedOption
+                  ? "grid-rows-[72px_minmax(0,1fr)_38px]"
+                  : "grid-rows-[72px_minmax(0,1fr)]"
+              }`}
+            >
+              <div className="relative grid grid-cols-[54px_minmax(0,1fr)] items-center gap-3">
                 <div
                   style={{
                     background: getItemImageUrl2(
@@ -1459,37 +1613,47 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                       iconVersion,
                     ),
                   }}
-                  className="absolute left-0 h-[64px] w-[64px] shrink-0 border border-transparent"
+                  className="slot h-[48px] w-[48px] shrink-0 border border-transparent"
                 ></div>
 
-                <div className="min-w-0 w-full text-center">
-                  <div className="text-lg font-bold text-white">
+                <div className="min-w-0 w-full text-left">
+                  <div className="truncate text-[16px] font-bold leading-none text-white">
                     {chosenItem.item.name}
                   </div>
-                  <div className="mt-1 text-[11px] uppercase tracking-[0.2em] text-[#f7deb0]">
-                    {chosenItem.player}
-                    {EQUIPPED_SLOT_LABELS[chosenItem.item.slot]
-                      ? ` • ${EQUIPPED_SLOT_LABELS[chosenItem.item.slot]}`
-                      : ""}
+                  <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#f7deb0]">
+                    {getEnhancePlayerLabel(chosenItem.player, playerInfo)}
                   </div>
-                  <div className="mt-2 text-xs text-neutral-400">
-                    Equip this item and kill green-or-higher monsters to build
-                    quality assessment progress and unlock its enhancement
-                    benefits.
+                  <div className="mt-1 max-w-[610px] text-[10px] leading-snug text-neutral-400">
+                    {selectedOption
+                      ? "Review the selected enhancement before applying it."
+                      : "Choose exactly one enhancement for this item. Once applied, the other enhancement routes are locked out."}
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-[#4d3f28] bg-[rgba(15,13,10,0.72)] px-3 py-3 text-[11px] leading-relaxed text-neutral-300">
-                {selectedOptions.length > 1 && (
-                  <div className="mb-4 rounded-xl border border-[#5b4926] bg-[rgba(11,11,11,0.72)] px-3 py-3">
-                    <div className="text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
-                      Enhancement Type
+              <div className="min-h-0 overflow-hidden bg-[rgba(15,13,10,0.54)] px-3 py-2 text-[11px] leading-relaxed text-neutral-300">
+                {!selectedOption ? (
+                  <div className="flex h-full min-h-0 flex-col">
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-[9px] uppercase tracking-[0.16em] text-[#f2d39e]">
+                          Pick One Route
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-neutral-400">
+                          This item has one enhancement slot total.
+                        </div>
+                      </div>
+                      <div className="shrink-0 border border-[#72582d] bg-[rgba(35,25,13,0.86)] px-2 py-0.5 text-[9px] uppercase tracking-[0.13em] text-[#f7deb0]">
+                        1 choice only
+                      </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
+
+                    <div className="min-h-0 flex-1 space-y-1.5 overflow-hidden">
                       {selectedOptions.map((option) => {
-                        const isSelected =
-                          option.skill === selectedOption?.skill;
+                        const materialShortfall =
+                          getEnhancementMaterialShortfall(option);
+                        const hasSkillReward =
+                          getEnhancerQaSkillReward(option) > 0;
 
                         return (
                           <button
@@ -1502,99 +1666,204 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                 current
                                   ? {
                                       ...current,
-                                      skill: option.skill || current.skill,
+                                      skill: option.skill,
                                     }
                                   : current,
                               );
                               setEnhanceError("");
                               setIsComplete(false);
                             }}
-                            className={`rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] ${
-                              isSelected
-                                ? "border-[#b98a3f] bg-[#2a1d10] text-[#f7deb0]"
-                                : singleBusy || !!bulkBusyPlayer
-                                  ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
-                                  : "border-[#5b4926] bg-[rgba(20,20,20,0.75)] text-neutral-300 hover:border-[#8a6830] hover:text-[#f7deb0]"
+                            className={`grid h-[92px] w-full grid-cols-[minmax(0,1fr)_84px] gap-3 border px-3 py-2 text-left transition-colors ${
+                              singleBusy || !!bulkBusyPlayer
+                                ? "cursor-not-allowed border-neutral-800 bg-neutral-950/60 text-neutral-500"
+                                : "border-[#4c3a20] bg-[rgba(16,16,16,0.72)] text-neutral-300 hover:border-[#8a6830] hover:bg-[rgba(36,26,13,0.72)]"
                             }`}
                           >
-                            {getCraftSkillName(
-                              option.skill || eCraftingSkill.NoCrafting,
-                            )}
+                            <div className="min-w-0">
+                              <div className="min-w-0">
+                                <div className="text-[13px] font-semibold leading-none text-[#f6efe0]">
+                                  {getEnhancementChoiceTitle(option)}
+                                </div>
+                                <div className="mt-1 text-[10px] leading-snug text-neutral-400">
+                                  {getEnhancementChoiceSummary(option)}
+                                </div>
+                              </div>
+
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {getEnhancementChoiceBenefitDetails(option).map(
+                                  (detail) => (
+                                    <span
+                                      key={`${chosenItem.item.objectId}-${option.skill}-${detail}`}
+                                      className="bg-[rgba(35,27,18,0.78)] px-1.5 py-0.5 text-[9px] leading-none text-[#e7d0a4]"
+                                    >
+                                      {detail}
+                                    </span>
+                                  ),
+                                )}
+                              </div>
+
+                              <div className="mt-1.5 grid grid-cols-2 gap-1 text-[9px] leading-none">
+                                <div
+                                  className={`truncate bg-[rgba(20,16,11,0.76)] px-1.5 py-1 ${
+                                    materialShortfall
+                                      ? "text-red-300"
+                                      : "text-[#d8c08f]"
+                                  }`}
+                                >
+                                  {getEnhancementMaterialLine(option)}
+                                </div>
+                                <div
+                                  className={`truncate bg-[rgba(20,16,11,0.76)] px-1.5 py-1 ${
+                                    hasSkillReward
+                                      ? "text-[#f4e3bf]"
+                                      : "text-neutral-500"
+                                  }`}
+                                >
+                                  {getEnhancementRewardLine(
+                                    option,
+                                    chosenItem.player,
+                                    playerInfo,
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-end">
+                              <div className="border border-[#5b4926] bg-[rgba(20,20,20,0.72)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-neutral-300">
+                                Select
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                )}
-                <div className="text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
-                  On Completion
-                </div>
-                <div className="mt-2">
-                  While this item is equipped, killing green-or-higher monsters
-                  feeds quality assessment progress into it. Once that progress
-                  reaches full completion, the item gains the benefits shown
-                  below
-                  {selectedAllowsCompletionXp
-                    ? " and still grants the usual quality-assessment completion experience."
-                    : ". This route does not grant additional completion experience."}
-                </div>
-                {getEnhancerQaSkillReward(selectedOption) > 0 ? (
-                  <div className="mt-2 rounded-lg border border-[#5f4a25] bg-[rgba(24,18,11,0.76)] px-3 py-2 text-[#f4e3bf]">
-                    Your reward at full completion: +
-                    {getEnhancerQaSkillReward(selectedOption)}{" "}
-                    {getCraftSkillName(
-                      selectedOption?.skill || eCraftingSkill.NoCrafting,
-                    )}{" "}
-                    skill point
-                    {getEnhancerQaSkillReward(selectedOption) === 1 ? "" : "s"}
-                  </div>
                 ) : (
-                  <div className="mt-2 rounded-lg border border-neutral-700 bg-[rgba(18,18,18,0.76)] px-3 py-2 text-neutral-300">
-                    This enhancement route does not award crafting skill points.
-                  </div>
-                )}
-                {hasOriginalCrafter(chosenItem?.item) &&
-                  getCrafterQaSkillReward(selectedOption) > 0 && (
-                    <div className="mt-2 rounded-lg border border-[#5f4a25] bg-[rgba(24,18,11,0.76)] px-3 py-2 text-[#f4e3bf]">
-                      Crafter reward at full completion: +
-                      {getCrafterQaSkillReward(selectedOption)}{" "}
-                      {getCraftSkillName(
-                        selectedOption?.skill || eCraftingSkill.NoCrafting,
-                      )}{" "}
-                      skill point
-                      {getCrafterQaSkillReward(selectedOption) === 1 ? "" : "s"}
+                  <div className="grid h-full min-h-0 grid-rows-[48px_minmax(0,1fr)] gap-2">
+                    <div className="border-b border-[#5b4926]/70 pb-1 text-center">
+                      <div className="text-[9px] uppercase tracking-[0.18em] text-[#f2d39e]">
+                        {getEnhancementChoiceTitle(selectedOption)}
+                      </div>
+                      <div className="mx-auto mt-1 max-w-[680px] text-[10px] leading-snug text-neutral-300">
+                        Kills with this item equipped feed quality assessment
+                        progress.
+                        {selectedAllowsCompletionXp
+                          ? " Keeps normal completion experience."
+                          : " without extra completion experience."}
+                      </div>
                     </div>
-                  )}
-                {getEnhancerQaSkillReward(selectedOption) > 0 && (
-                  <div className="mt-1 text-neutral-400">
-                    Craft skill points are earned along the way as quality
-                    assessment advances, with the final skill-up tick landing
-                    when the item fully completes if it is still eligible for
-                    gains.
+
+                    <div className="flex min-h-0 items-center justify-center px-3">
+                      <div className="w-full max-w-[620px]">
+                        <div className="flex min-h-[116px] flex-col justify-center border border-[#3e321f] bg-[rgba(11,11,11,0.62)] px-5 py-2 text-center">
+                          {renderItemGains()}
+                        </div>
+
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[10px]">
+                          <div className="bg-[rgba(24,18,11,0.76)] px-3 py-1.5 text-[#f4e3bf]">
+                            {(selectedOption.preview?.barsNeeded || 0) > 0
+                              ? `Cost: ${selectedOption.preview?.barsNeeded || 0} ${selectedOption.preview?.name || "materials"}`
+                              : "Cost: none"}
+                          </div>
+                          {getEnhancerQaSkillReward(selectedOption) > 0 ? (
+                            <div className="bg-[rgba(24,18,11,0.76)] px-3 py-1.5 text-[#f4e3bf]">
+                              {`Reward: +${getEnhancerQaSkillReward(selectedOption)} ${getCraftSkillName(
+                                selectedOption?.skill ||
+                                  eCraftingSkill.NoCrafting,
+                              )} skill point${
+                                getEnhancerQaSkillReward(selectedOption) === 1
+                                  ? ""
+                                  : "s"
+                              }`}
+                            </div>
+                          ) : (
+                            <Tooltip
+                              overlayClassName="pop-in pointer-events-none"
+                              destroyTooltipOnHide={true}
+                              placement="top"
+                              trigger={["hover"]}
+                              overlay={
+                                <div className="max-w-[260px] border border-[#7d6332] bg-[rgba(8,8,8,0.96)] px-3 py-2 text-xs leading-snug text-[#f4e3bf] shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+                                  {getEnhancementNoRewardReason(
+                                    selectedOption,
+                                    chosenItem.player,
+                                    playerInfo,
+                                    activeEnhancementSkill,
+                                  )}
+                                </div>
+                              }
+                            >
+                              <div className="cursor-help bg-[rgba(24,18,11,0.76)] px-3 py-1.5 text-[#f4e3bf] underline decoration-dotted underline-offset-2">
+                                Reward: no crafting skill points
+                              </div>
+                            </Tooltip>
+                          )}
+                        </div>
+                        {hasOriginalCrafter(chosenItem?.item) &&
+                          getCrafterQaSkillReward(selectedOption) > 0 && (
+                            <div className="mt-1 bg-[rgba(24,18,11,0.76)] px-3 py-1.5 text-center text-[10px] text-[#f4e3bf]">
+                              Crafter reward at full completion: +
+                              {getCrafterQaSkillReward(selectedOption)}{" "}
+                              {getCraftSkillName(
+                                selectedOption?.skill ||
+                                  eCraftingSkill.NoCrafting,
+                              )}{" "}
+                              skill point
+                              {getCrafterQaSkillReward(selectedOption) === 1
+                                ? ""
+                                : "s"}
+                            </div>
+                          )}
+                        {getEnhancerQaSkillReward(selectedOption) > 0 && (
+                          <div className="mt-1 text-center text-[10px] text-neutral-400">
+                            Skill points are earned as quality assessment
+                            advances.
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
-                <div className="mt-4 rounded-xl border border-[#5b4926] bg-[rgba(11,11,11,0.72)] px-4 py-4">
-                  {renderItemGains()}
-                </div>
               </div>
 
-              {!isComplete && selectedOption && (
-                <div className="mt-5 flex justify-center">
-                  <DAoCButton
-                    onClick={() => {
-                      enhanceItem();
-                    }}
+              {selectedOption && (
+                <div className="grid grid-cols-[minmax(0,1fr)_140px_240px] items-center gap-3 border-t border-[#5b4926]/70 pt-1.5">
+                  <div className="min-w-0 truncate pr-2 text-[11px] leading-none text-red-500">
+                    {enhanceError}
+                  </div>
+                  <button
+                    type="button"
                     disabled={singleBusy || !!bulkBusyPlayer}
-                    className="rounded-lg border border-[#493416] px-6 py-3"
+                    onClick={() => {
+                      setChosenItem((current) =>
+                        current ? { ...current, skill: undefined } : current,
+                      );
+                      setEnhanceError("");
+                      setIsComplete(false);
+                    }}
+                    className={`h-[30px] w-[140px] border px-2 text-[10px] uppercase tracking-[0.12em] ${
+                      singleBusy || !!bulkBusyPlayer
+                        ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
+                        : "border-[#7d6332] bg-[#21170f] text-[#f7deb0] hover:bg-[#2b1e13]"
+                    }`}
                   >
-                    {singleBusy ? "Enhancing..." : "Enhance"}
-                  </DAoCButton>
-                </div>
-              )}
-
-              {enhanceError && (
-                <div className="mt-4 text-center text-sm text-red-500">
-                  {enhanceError}
+                    Back To Options
+                  </button>
+                  {!isComplete && (
+                    <DAoCButton
+                      onClick={() => {
+                        enhanceItem();
+                      }}
+                      disabled={singleBusy || !!bulkBusyPlayer}
+                      className="h-[32px] w-[240px] whitespace-nowrap border border-[#493416] px-4 py-2 text-[13px]"
+                    >
+                      {singleBusy
+                        ? "Enhancing..."
+                        : `Enhance ${getCraftSkillName(
+                            selectedOption.skill || eCraftingSkill.NoCrafting,
+                          )}`}
+                    </DAoCButton>
+                  )}
                 </div>
               )}
             </div>

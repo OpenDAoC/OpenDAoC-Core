@@ -4,6 +4,78 @@ import { isTauri } from "../http/http";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
+const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
+const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
+
+const normalizeBtChatAppTabId = (name: string) =>
+  `app-${
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-") || "tab"
+  }`;
+
+function persistBtChatAppTab(data: any): void {
+  const tabName =
+    typeof data?.tabName === "string"
+      ? data.tabName
+      : typeof data?.TabName === "string"
+        ? data.TabName
+        : typeof data?.name === "string"
+          ? data.name
+          : typeof data?.Name === "string"
+            ? data.Name
+            : undefined;
+  const jsxSource =
+    typeof data?.jsxSource === "string"
+      ? data.jsxSource
+      : typeof data?.JsxSource === "string"
+        ? data.JsxSource
+        : typeof data?.jsx === "string"
+          ? data.jsx
+          : typeof data?.Jsx === "string"
+            ? data.Jsx
+            : undefined;
+
+  if (!tabName || !jsxSource) {
+    console.warn("[Realtime] Cannot persist BT chat app tab; missing data", {
+      data,
+    });
+    return;
+  }
+
+  const id = normalizeBtChatAppTabId(tabName);
+  const label =
+    (typeof data?.label === "string" && data.label.trim()) ||
+    (typeof data?.Label === "string" && data.Label.trim()) ||
+    tabName;
+
+  try {
+    const storedTabs = localStorage.getItem(BT_CHAT_TABS_STORAGE_KEY);
+    const parsedTabs = storedTabs ? JSON.parse(storedTabs) : [];
+    const tabs = Array.isArray(parsedTabs) ? parsedTabs : [];
+    const nextTabs = [
+      ...tabs.filter((tab) => tab?.id !== id),
+      {
+        id,
+        label,
+        kind: "app",
+        jsxSource,
+      },
+    ];
+
+    localStorage.setItem(BT_CHAT_TABS_STORAGE_KEY, JSON.stringify(nextTabs));
+    localStorage.setItem(BT_CHAT_ACTIVE_TAB_STORAGE_KEY, id);
+    console.info("[Realtime] Persisted BT chat app tab", {
+      id,
+      label,
+      tabCount: nextTabs.length,
+    });
+  } catch (error) {
+    console.error("[Realtime] Failed to persist BT chat app tab", error);
+  }
+}
+
 function emit(event: string, payload?: any): void {
   if (isTauri) {
     tauriEmit(event, payload);
@@ -19,7 +91,7 @@ export function handleServerMessage(message: any): void {
   }
 
   emit("websocketmessage", message);
-  console.log("[Realtime] Processing message type:", message.Type);
+  console.log("[Realtime] Processing message type:", message.Type, message);
 
   switch (message.Type) {
     case MessageType.OpenWindow:
@@ -30,6 +102,10 @@ export function handleServerMessage(message: any): void {
         }
         message.ExtraData.scale = message.Data.Scale;
       }
+      console.info("[Realtime] Opening BTUI window", {
+        data: message.Data,
+        extraData: message.ExtraData,
+      });
       openWindow(message.Data, message.ExtraData);
       break;
     case MessageType.ClientState:
@@ -61,6 +137,18 @@ export function handleServerMessage(message: any): void {
       break;
     case MessageType.AccountHomeUpdate:
       emit("accounthomeupdate", {});
+      break;
+    case MessageType.BTChatTab:
+      console.info("[Realtime] Emitting BT chat tab update", {
+        data: message.Data,
+      });
+      persistBtChatAppTab(message.Data);
+      emit("btwebsocketmessage", message);
+      if (isTauri) {
+        void openWindow({ WindowName: "Chat" });
+      } else if (!window.location.pathname.startsWith("/btui/chat")) {
+        window.open("/btui/chat", "btui-chat");
+      }
       break;
     default:
       emit("btwebsocketmessage", message);

@@ -47,6 +47,8 @@ export class FindRelatedBugResult {
   id!: string;
   title!: string;
   description!: string;
+  timestamp?: number;
+  similarity?: number;
 }
 
 export class BugReportValidationResponse {

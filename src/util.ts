@@ -92,6 +92,7 @@ export enum WindowType {
   QuestLog,
   BTForm,
   Guild,
+  GmNpc,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

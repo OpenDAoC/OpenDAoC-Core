@@ -15,6 +15,16 @@ export interface GuildMemberSummary {
   realmRank?: string;
   online?: boolean;
   note?: string;
+  rankLevel?: number;
+  rankTitle?: string;
+  permissions?: string[];
+  canChangeRank?: boolean;
+}
+
+export interface GuildRankInfo {
+  level: number;
+  title: string;
+  permissions: string[];
 }
 
 export interface GuildPinnedMessage {
@@ -61,9 +71,13 @@ export interface GuildWindowSnapshot {
   viewer?: {
     characterId?: string;
     characterName?: string;
+    rankLevel?: number;
     isLeader?: boolean;
+    canManageRanks?: boolean;
+    canInviteMembers?: boolean;
   };
   members: GuildMemberSummary[];
+  ranks?: GuildRankInfo[];
   pinnedMessages: GuildPinnedMessage[];
   activity: GuildActivityEntry[];
   events: GuildEventInfo[];
@@ -92,3 +106,11 @@ export const respondToGuildEvent = async (
   eventId: string,
   response: "attending" | "maybe" | "declined",
 ) => httpPost("guild/events/respond", { eventId, response });
+
+export const changeGuildMemberRank = async (
+  characterId: string,
+  rankLevel: number,
+) => httpPost("guild/members/rank", { characterId, rankLevel });
+
+export const inviteGuildMember = async (playerName: string) =>
+  httpPost("guild/members/invite", { playerName });
