@@ -24,6 +24,11 @@ namespace Blackthorn.GS
     public class Quest_TW_DeserterAmano : BlackthornQuest
     {
         // TW - Deserter Amano
+        public const int QUEST_ID = 700006;
+        public const string uuid = "Quest_TW_DeserterAmano";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_DeserterAmano(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_TW_DeserterAmano(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
@@ -83,6 +88,86 @@ namespace Blackthorn.GS
         public override void AbortQuest()
         {
             base.AbortQuest();
+        }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Deserter Amano",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Hunt down Deserter Amano and report to Magus Crystolos.",
+                    StoryText = "Amano has betrayed the Church and must be stopped before more innocents are harmed.",
+                    AcceptText = "Speak with your trainer in Camelot City to begin this mission.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_DeserterAmano",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_DeserterAmano).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with your trainer in Camelot City about the deserter Amano.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_DeserterAmanoBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_DeserterAmano.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DeserterAmanoBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
         }
     }
 
@@ -382,6 +467,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Magus Crystolos";
+        }
+    }
+
+    public static class Quest_TW_DeserterAmano_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_DeserterAmano.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_DeserterAmano.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_DeserterAmano.QUEST_ID,
+                    Name = "Deserter Amano",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Stop the treacherous Deserter Amano who conspires with goblin raiders.",
+                    StoryText = "Amano has abandoned his faith and now preys upon the innocent.",
+                    AcceptText = "Speak with your Trainer to begin this quest.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_DeserterAmano",
+                    UUID = Quest_TW_DeserterAmano.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_DeserterAmano).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_DeserterAmano.QUEST_ID,
+                    Description = "Speak with your Trainer in Camelot",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_DeserterAmano: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DeserterAmano initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DeserterAmano unloaded");
         }
     }
 }

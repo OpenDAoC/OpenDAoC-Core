@@ -22,6 +22,11 @@ namespace Blackthorn.GS
     public class Quest_TW_PassageToEternityIV : BlackthornQuest
     {
         // TW - Passage to Eternity IV (Final)
+        public const int QUEST_ID = 700010;
+        public const string uuid = "Quest_TW_PassageToEternityIV";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_PassageToEternityIV(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_TW_PassageToEternityIV(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
         
@@ -88,6 +93,86 @@ namespace Blackthorn.GS
         public override void AbortQuest()
         {
             base.AbortQuest();
+        }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityIV(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Passage to Eternity IV",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Confront Sister Blythe in the ancient temple of Arawn.",
+                    StoryText = "Your final trial leads into Lyonesse where Sister Blythe has fallen to corruption.",
+                    AcceptText = "Speak with Roben Fraomar in Cornwall Station to begin the final passage.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_PassageToEternityIV",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_PassageToEternityIV).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with Roben Fraomar in Cornwall Station to learn of the final trial.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityIV(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_PassageToEternityIVBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_PassageToEternityIV.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityIVBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
         }
     }
 
@@ -317,6 +402,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+        }
+    }
+
+    public static class Quest_TW_PassageToEternityIV_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_PassageToEternityIV.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_PassageToEternityIV.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityIV(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_PassageToEternityIV.QUEST_ID,
+                    Name = "Passage to Eternity IV",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Face Sister Blythe in the ancient temple of Arawn to complete the passage to eternity.",
+                    StoryText = "The culmination of your journey leads to Sister Blythe in the temple of Arawn.",
+                    AcceptText = "Speak with Roben Fraomar to begin the final passage.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_PassageToEternityIV",
+                    UUID = Quest_TW_PassageToEternityIV.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_PassageToEternityIV).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_PassageToEternityIV.QUEST_ID,
+                    Description = "Speak with Roben Fraomar",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityIV(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_PassageToEternityIV: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityIV initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityIV unloaded");
         }
     }
 }

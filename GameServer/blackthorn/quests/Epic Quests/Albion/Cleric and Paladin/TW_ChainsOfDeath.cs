@@ -26,6 +26,11 @@ namespace Blackthorn.GS
     public class Quest_TW_ChainsOfDeath : BlackthornQuest
     {
         // TW - Chains of Death
+        public const int QUEST_ID = 700005;
+        public const string uuid = "Quest_TW_ChainsOfDeath";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_ChainsOfDeath(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_TW_ChainsOfDeath(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
@@ -112,6 +117,86 @@ namespace Blackthorn.GS
                 m_questPlayer.Inventory.RemoveItem(cloak);
                 m_questPlayer.Out.SendMessage("The Netherwordly Cloak has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
+        }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Chains of Death",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Investigate Aricoer's artifact and break Erich's curse.",
+                    StoryText = "The Church has uncovered a bone figurine tied to unholy sacrifice, and your investigation leads to Erich in Cornwall.",
+                    AcceptText = "Speak with your trainer in Camelot City to begin your investigation.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ChainsOfDeath",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ChainsOfDeath).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with your trainer in Camelot City about the mysterious figurine.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_ChainsOfDeathBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_ChainsOfDeath.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChainsOfDeathBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
         }
     }
 
@@ -696,6 +781,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+        }
+    }
+
+    public static class Quest_TW_ChainsOfDeath_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_ChainsOfDeath.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_ChainsOfDeath.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_ChainsOfDeath.QUEST_ID,
+                    Name = "Chains of Death",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Investigate the cursed box and confront Erich in the ruined Roman villa.",
+                    StoryText = "The wizards have broken the seals upon Aricoer's cursed box.",
+                    AcceptText = "Speak with your Trainer to begin this quest.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ChainsOfDeath",
+                    UUID = Quest_TW_ChainsOfDeath.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ChainsOfDeath).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_ChainsOfDeath.QUEST_ID,
+                    Description = "Speak with your Trainer in Camelot",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_ChainsOfDeath: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChainsOfDeath initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChainsOfDeath unloaded");
         }
     }
 }

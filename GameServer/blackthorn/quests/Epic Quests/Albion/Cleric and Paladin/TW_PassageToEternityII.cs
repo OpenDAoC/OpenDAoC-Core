@@ -24,6 +24,11 @@ namespace Blackthorn.GS
     public class Quest_TW_PassageToEternityII : BlackthornQuest
     {
         // TW - Passage to Eternity II
+        public const int QUEST_ID = 700009;
+        public const string uuid = "Quest_TW_PassageToEternityII";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_PassageToEternityII(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_TW_PassageToEternityII(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
         
@@ -91,6 +96,86 @@ namespace Blackthorn.GS
                 m_questPlayer.Inventory.RemoveItem(wormtooth);
                 m_questPlayer.Out.SendMessage("The Sockburn Wormtooth has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
+        }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityII(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Passage to Eternity II",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Track the cyhraeth and slay the Sockburn worm.",
+                    StoryText = "The Church suspects deeper corruption in the Pennine Mountains and sends you to confront it.",
+                    AcceptText = "Speak with your trainer in Camelot City to begin this mission.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_PassageToEternityII",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_PassageToEternityII).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with your trainer to learn of the Church's suspicions.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityII(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_PassageToEternityIIBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_PassageToEternityII.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityIIBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
         }
     }
 
@@ -461,6 +546,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+        }
+    }
+
+    public static class Quest_TW_PassageToEternityII_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_PassageToEternityII.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_PassageToEternityII.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityII(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_PassageToEternityII.QUEST_ID,
+                    Name = "Passage to Eternity II",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Face the cyhraeth and slay the Sockburn worm in the Pennine Mountains.",
+                    StoryText = "The Church believes the cyhraeth may be involved with dark forces.",
+                    AcceptText = "Speak with your Trainer to begin this quest.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_PassageToEternityII",
+                    UUID = Quest_TW_PassageToEternityII.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_PassageToEternityII).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_PassageToEternityII.QUEST_ID,
+                    Description = "Speak with your Trainer in Camelot",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_PassageToEternityII(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_PassageToEternityII: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityII initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_PassageToEternityII unloaded");
         }
     }
 }

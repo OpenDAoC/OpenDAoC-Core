@@ -29,6 +29,11 @@ namespace Blackthorn.GS
     public class Quest_TW_DepartedFellowship : BlackthornQuest
     {
         // TW - Departed Fellowship
+        public const int QUEST_ID = 700001;
+        public const string uuid = "Quest_TW_DepartedFellowship";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_DepartedFellowship(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_TW_DepartedFellowship(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
@@ -136,7 +141,90 @@ namespace Blackthorn.GS
                 m_questPlayer.Out.SendMessage("The glowing gnarled branch has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
         }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"Quest_TW_DepartedFellowship already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_DepartedFellowship(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Departed Fellowship",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Investigate the corrupted druids threatening Albion and slay Archdruid Cadwallen.",
+                    StoryText = "The Church's investigation into the evil cults that plague Albion has led to a troubling discovery: " +
+                                "druids of a corrupted order have been performing dark rituals in the depths of the Campacorentin forest.",
+                    AcceptText = "Speak with your trainer in Camelot City to begin your investigation of the evil cult.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_DepartedFellowship",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_DepartedFellowship).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with your trainer in Camelot City.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_DepartedFellowship(dbQuest));
+
+                log.Info("Quest_TW_DepartedFellowship initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_DepartedFellowship: {ex.Message}", ex);
+            }
+        }
     }
+
+    public static class Quest_TW_DepartedFellowshipBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_DepartedFellowship.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DepartedFellowshipBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+        }
+    }
+
+    // --- All Step classes unchanged below ---
 
     public class Step_DF_SpeakWithTrainer : BlackthornQuestStep
     {
@@ -813,6 +901,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+        }
+    }
+
+    public static class Quest_TW_DepartedFellowship_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_DepartedFellowship.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_DepartedFellowship.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_DepartedFellowship(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_DepartedFellowship.QUEST_ID,
+                    Name = "Departed Fellowship",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Stop Archdruid Cadwallen and the corrupted druid order.",
+                    StoryText = "Druids of a corrupted order perform dark rituals in Campacorentin forest.",
+                    AcceptText = "Speak with your Trainer to begin this quest.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_DepartedFellowship",
+                    UUID = Quest_TW_DepartedFellowship.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_DepartedFellowship).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_DepartedFellowship.QUEST_ID,
+                    Description = "Speak with your Trainer in Camelot",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_DepartedFellowship(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_DepartedFellowship: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DepartedFellowship initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_DepartedFellowship unloaded");
         }
     }
 }

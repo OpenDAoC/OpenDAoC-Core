@@ -29,6 +29,11 @@ namespace Blackthorn.GS
     public class Quest_TW_ListOfDenial : BlackthornQuest
     {
         //Traveler's Way -- List of Denial
+        public const int QUEST_ID = 700003;
+        public const string uuid = "Quest_TW_ListOfDenial";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_ListOfDenial(DBRewardQuest dataQuest)
             : base(dataQuest)
         {
@@ -105,6 +110,86 @@ namespace Blackthorn.GS
                 m_questPlayer.Inventory.RemoveItem(plans);
                 m_questPlayer.Out.SendMessage("The Battle Plans have been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
+        }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ListOfDenial(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - List of Denial",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Recover Camelot's stolen battle plans from traitors.",
+                    StoryText = "Lady Winchell has asked you to recover stolen battle plans before traitors can escape with them.",
+                    AcceptText = "Speak with Lady Winchell in Camelot to begin this mission.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ListOfDenial",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ListOfDenial).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with Lady Winchell in Camelot.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ListOfDenial(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_ListOfDenialBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_ListOfDenial.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ListOfDenialBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
         }
     }
 
@@ -513,6 +598,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Scribe Veral";
+        }
+    }
+
+    public static class Quest_TW_ListOfDenial_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_ListOfDenial.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_ListOfDenial.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ListOfDenial(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_ListOfDenial.QUEST_ID,
+                    Name = "List of Denial",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Recover stolen battle plans from traitors at Castle Sauvage.",
+                    StoryText = "Treacherous guards have stolen vital battle plans from Castle Sauvage.",
+                    AcceptText = "Speak with Lady Winchell and recover the battle plans.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ListOfDenial",
+                    UUID = Quest_TW_ListOfDenial.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ListOfDenial).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_ListOfDenial.QUEST_ID,
+                    Description = "Speak with Lady Winchell at Castle Sauvage",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ListOfDenial(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_ListOfDenial: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ListOfDenial initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ListOfDenial unloaded");
         }
     }
 }
