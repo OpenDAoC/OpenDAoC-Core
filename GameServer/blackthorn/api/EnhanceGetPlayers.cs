@@ -18,14 +18,17 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static bool IsPrimaryEnhancementSkill(eCraftingSkill skill)
+        public static bool IsBaseEnhancementSkill(eCraftingSkill skill)
         {
-            return AbstractCraftingSkill.PrimaryEnhancementSkills.Contains(skill);
+            return skill == eCraftingSkill.ArmorCrafting
+                || skill == eCraftingSkill.Fletching
+                || skill == eCraftingSkill.Tailoring
+                || skill == eCraftingSkill.WeaponCrafting;
         }
 
-        public static bool IsSecondaryEnhancementSkill(eCraftingSkill skill)
+        public static bool IsSpecialEnhancementSkill(eCraftingSkill skill)
         {
-            return AbstractCraftingSkill.SecondaryEnhancementSkills.Contains(skill);
+            return skill == eCraftingSkill.Alchemy || skill == eCraftingSkill.SpellCrafting;
         }
 
         private static IEnumerable<DbInventoryItem> GetEnhanceableInventoryItems(GamePlayer player)
@@ -162,13 +165,13 @@ namespace DOL.GS
             return selectedCraftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(item), true, true, targetPlayer);
         }
 
-        private static eCraftingSkill GetPrimaryEnhancementSkill(DbInventoryItem item)
+        private static eCraftingSkill GetBaseEnhancementSkill(DbInventoryItem item)
         {
             if (item == null)
                 return eCraftingSkill.NoCrafting;
 
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
-            if (!EnhanceGetPlayers.IsPrimaryEnhancementSkill(itemCraftSkill))
+            if (!EnhanceGetPlayers.IsBaseEnhancementSkill(itemCraftSkill))
                 return eCraftingSkill.NoCrafting;
 
             if (itemCraftSkill == eCraftingSkill.SpellCrafting || itemCraftSkill == eCraftingSkill.Alchemy)
@@ -177,15 +180,15 @@ namespace DOL.GS
             return itemCraftSkill;
         }
 
-        public EnhancementPreviewResponse primaryEnhancementPreview
+        public EnhancementPreviewResponse baseEnhancementPreview
         {
             get;set;
         }
-        public EnhancementPreviewResponse secondaryEnhancementSpellcraftPreview
+        public EnhancementPreviewResponse spellcraftEnhancementPreview
         {
             get; set;
         }
-        public EnhancementPreviewResponse secondaryEnhancementAlchemyPreview
+        public EnhancementPreviewResponse alchemyEnhancementPreview
         {
             get; set;
         }
@@ -199,12 +202,17 @@ namespace DOL.GS
             get;
             set;
         }
-        public PrimaryEnhancement primaryEnhancement
+        public EnhancementData baseEnhancement
         {
             get;
             set;
         }
-        public SecondaryEnhancement secondaryEnhancement
+        public EnhancementData alchemyEnhancement
+        {
+            get;
+            set;
+        }
+        public EnhancementData spellcraftEnhancement
         {
             get;
             set;
@@ -212,66 +220,57 @@ namespace DOL.GS
         public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
-            if (!EnhanceGetPlayers.IsPrimaryEnhancementSkill(selectedSkill) && !EnhanceGetPlayers.IsSecondaryEnhancementSkill(selectedSkill))
+            if (!EnhanceGetPlayers.IsBaseEnhancementSkill(selectedSkill) && !EnhanceGetPlayers.IsSpecialEnhancementSkill(selectedSkill))
                 return;
               
-            // Get item data for detailed enhancement information
             var itemData = item.ItemData;
             
-            // Set up primary enhancement information
-            if (itemData != null && itemData.EnhancementType > 0)
+            if (itemData != null && itemData.BaseEnhancementType > 0)
             {
-                primaryEnhancement = new PrimaryEnhancement
-                {
-                    crafterName = EnhancementManager.GetCrafterName((eCraftingSkill)itemData.EnhancementType),
-                    enhancedBy = itemData.EnhancedBy,
-                    enhancementType = itemData.EnhancementType,
-                    completed = itemData.QualityAssessmentCompleted,
-                    progress = $"{itemData.QualityAssessmentXP / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
-                };
+                baseEnhancement = BuildEnhancementData(item, itemData, (eCraftingSkill)itemData.BaseEnhancementType, itemData.EnhancedBy);
             }
 
-            // Set up secondary enhancement information
-            if (itemData != null && itemData.SecondaryEnhancementType > 0)
+            if (itemData?.HasAlchemyEnhancement == true)
             {
-                secondaryEnhancement = new SecondaryEnhancement
-                {
-                    crafterName = EnhancementManager.GetCrafterName((eCraftingSkill)itemData.SecondaryEnhancementType),
-                    enhancedBy = itemData.SecondaryEnhancedBy,
-                    enhancementType = itemData.SecondaryEnhancementType,
-                    completed = itemData.SecondaryQualityAssessmentCompleted,
-                    progress = $"{itemData.SecondaryQualityAssessmentXP / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
-                };
-            }
-            if ((itemData?.EnhancementType ?? 0) == 0)
-            {
-                eCraftingSkill primarySkill = GetPrimaryEnhancementSkill(item);
-                if (primarySkill != eCraftingSkill.NoCrafting)
-                    primaryEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, primarySkill);
+                alchemyEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.Alchemy, itemData.AlchemyEnhancedBy);
             }
 
-            secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
-            secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
+            if (itemData?.HasSpellcraftEnhancement == true)
+            {
+                spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
+            }
+
+            if (!QualityAssessmentService.HasAnyEnhancement(itemData))
+            {
+                eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
+                if (baseSkill != eCraftingSkill.NoCrafting)
+                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill);
+
+                spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
+                alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
+            }
+        }
+
+        private static EnhancementData BuildEnhancementData(DbInventoryItem item, DbItemData itemData, eCraftingSkill skill, string enhancedBy)
+        {
+            return new EnhancementData
+            {
+                crafterName = EnhancementManager.GetCrafterName(skill),
+                enhancedBy = enhancedBy,
+                enhancementType = (int)skill,
+                completed = QualityAssessmentService.IsSharedQualityAssessmentCompleted(itemData),
+                progress = $"{QualityAssessmentService.GetSharedQualityAssessmentXP(itemData) / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
+            };
         }
     }
     
-    public class PrimaryEnhancement
+    public class EnhancementData
     {
         public string crafterName { get; set; }
         public string enhancedBy { get; set; }
         public int enhancementType { get; set; }
         public bool completed { get; set; }
         public string progress { get; set; }
-    }
-    
-    public class SecondaryEnhancement
-    {
-        public string crafterName { get; set; }
-        public string enhancedBy { get; set; }
-        public int enhancementType { get; set; }
-        public bool completed { get; set; }
-        public string progress { get; set; }
-        public bool canEnhance { get; set; }
     }
 
     public class EnhancePlayer

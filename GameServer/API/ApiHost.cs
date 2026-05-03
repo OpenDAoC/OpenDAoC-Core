@@ -704,7 +704,7 @@ namespace DOL.GS.API
             if (itemData != null)
             {
                 this.enhancedBy = itemData.EnhancedBy;
-                this.enchancementType = itemData.EnhancementType;
+                this.enchancementType = itemData.BaseEnhancementType;
                 // note: not currently recording the account enhanced by or account crafted by here - unsure if needed
                 this.craftedBy = itemData.CraftedBy;
                 this.craftedIn = itemData.CraftedInTown;

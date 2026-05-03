@@ -145,13 +145,14 @@ namespace Blackthorn.GS
                 if (item?.ItemData == null)
                     continue;
 
-                bool unfinishedPrimary = item.ItemData.EnhancementType > 0 &&
+                bool unfinishedPrimary = item.ItemData.BaseEnhancementType > 0 &&
                     !item.ItemData.QualityAssessmentCompleted &&
                     item.ItemData.AccountEnhancedBy == player.AccountName;
 
-                bool unfinishedSecondary = item.ItemData.SecondaryEnhancementType > 0 &&
-                    !item.ItemData.SecondaryQualityAssessmentCompleted &&
-                    item.ItemData.AccountSecondaryEnhancedBy == player.AccountName;
+                bool unfinishedSecondary = QualityAssessmentService.HasSpecialEffectEnhancement(item.ItemData) &&
+                    !item.ItemData.QualityAssessmentCompleted &&
+                    item.ItemData.AccountAlchemyEnhancedBy == player.AccountName
+                    || item.ItemData.AccountSpellcraftEnhancedBy == player.AccountName;
 
                 if (unfinishedPrimary || unfinishedSecondary)
                     return true;

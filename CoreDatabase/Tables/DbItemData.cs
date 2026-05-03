@@ -33,22 +33,23 @@ namespace DOL.Database
         private bool m_isCrafted;
         private string m_craftedBy;
         private string m_enhancedBy;
-        private int m_enhancementType;
-        private string m_secondaryEnhancedBy;
-        private int m_secondaryEnhancementType;
+        private int m_baseEnhancementType;
+        private bool m_hasAlchemyEnhancement;
+        private bool m_hasSpellcraftEnhancement;
+        private string m_alchemyEnhancedBy;
+        private string m_spellcraftEnhancedBy;
         private long m_qualityAssessmentXP;
         private int m_qualityAssessmentLevel;
         private int m_qualityAssessmentSkillPoints;
         private bool m_qualityAssessmentCompleted;
-        private long m_secondaryQualityAssessmentXP;
-        private bool m_secondaryQualityAssessmentCompleted;
         private string m_boughtInTown;
         private string m_craftedInTown;
         private bool m_deleted;
         private int m_itemLevelPreEnhancement;
         private string m_metadata;
         private string m_accountEnhancedBy;
-        private string m_accountSecondaryEnhancedBy;
+        private string m_accountAlchemyEnhancedBy;
+        private string m_accountSpellcraftEnhancedBy;
         private string m_accountCraftedBy;
 
         /// <summary>
@@ -58,22 +59,23 @@ namespace DOL.Database
         {
             m_craftedBy = string.Empty;
             m_enhancedBy = string.Empty;
-            m_enhancementType = 0;
-            m_secondaryEnhancedBy = string.Empty;
-            m_secondaryEnhancementType = 0;
+            m_baseEnhancementType = 0;
+            m_hasAlchemyEnhancement = false;
+            m_hasSpellcraftEnhancement = false;
+            m_alchemyEnhancedBy = string.Empty;
+            m_spellcraftEnhancedBy = string.Empty;
             m_qualityAssessmentXP = 0;
             m_qualityAssessmentLevel = 0;
             m_qualityAssessmentSkillPoints = 0;
             m_qualityAssessmentCompleted = false;
-            m_secondaryQualityAssessmentXP = 0;
-            m_secondaryQualityAssessmentCompleted = false;
             m_boughtInTown = string.Empty;
             m_craftedInTown = string.Empty;
             m_deleted = false;
             m_itemLevelPreEnhancement = 0;
             m_metadata = string.Empty;
             m_accountEnhancedBy = string.Empty;
-            m_accountSecondaryEnhancedBy = string.Empty;
+            m_accountAlchemyEnhancedBy = string.Empty;
+            m_accountSpellcraftEnhancedBy = string.Empty;
             m_accountCraftedBy = string.Empty;
         }
 
@@ -117,45 +119,58 @@ namespace DOL.Database
             }
         }
 
-        /// <summary>
-        /// The crafting skill type used for enhancement (eCraftingSkill)
-        /// </summary>
         [DataElement(AllowDbNull = true)]
-        public int EnhancementType
+        public int BaseEnhancementType
         {
-            get { return m_enhancementType; }
+            get { return m_baseEnhancementType; }
             set
             {
                 Dirty = true;
-                m_enhancementType = value;
+                m_baseEnhancementType = value;
             }
         }
 
-        /// <summary>
-        /// The name of the player who performed the secondary enhancement
-        /// </summary>
         [DataElement(AllowDbNull = true)]
-        public string SecondaryEnhancedBy
+        public bool HasAlchemyEnhancement
         {
-            get { return m_secondaryEnhancedBy; }
+            get { return m_hasAlchemyEnhancement; }
             set
             {
                 Dirty = true;
-                m_secondaryEnhancedBy = value;
+                m_hasAlchemyEnhancement = value;
             }
         }
 
-        /// <summary>
-        /// The crafting skill type used for secondary enhancement (eCraftingSkill)
-        /// </summary>
         [DataElement(AllowDbNull = true)]
-        public int SecondaryEnhancementType
+        public bool HasSpellcraftEnhancement
         {
-            get { return m_secondaryEnhancementType; }
+            get { return m_hasSpellcraftEnhancement; }
             set
             {
                 Dirty = true;
-                m_secondaryEnhancementType = value;
+                m_hasSpellcraftEnhancement = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string AlchemyEnhancedBy
+        {
+            get { return m_alchemyEnhancedBy; }
+            set
+            {
+                Dirty = true;
+                m_alchemyEnhancedBy = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string SpellcraftEnhancedBy
+        {
+            get { return m_spellcraftEnhancedBy; }
+            set
+            {
+                Dirty = true;
+                m_spellcraftEnhancedBy = value;
             }
         }
 
@@ -184,34 +199,6 @@ namespace DOL.Database
             {
                 Dirty = true;
                 m_qualityAssessmentCompleted = value;
-            }
-        }
-
-        /// <summary>
-        /// The XP gained towards secondary quality assessment crafting skill rewards
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public long SecondaryQualityAssessmentXP
-        {
-            get { return m_secondaryQualityAssessmentXP; }
-            set
-            {
-                Dirty = true;
-                m_secondaryQualityAssessmentXP = value;
-            }
-        }
-
-        /// <summary>
-        /// Whether secondary quality assessment has been completed for this item
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public bool SecondaryQualityAssessmentCompleted
-        {
-            get { return m_secondaryQualityAssessmentCompleted; }
-            set
-            {
-                Dirty = true;
-                m_secondaryQualityAssessmentCompleted = value;
             }
         }
 
@@ -285,17 +272,25 @@ namespace DOL.Database
             }
         }
 
-        /// <summary>
-        /// The account name of the player who secondary enhanced this item
-        /// </summary>
         [DataElement(AllowDbNull = true)]
-        public string AccountSecondaryEnhancedBy
+        public string AccountAlchemyEnhancedBy
         {
-            get { return m_accountSecondaryEnhancedBy; }
+            get { return m_accountAlchemyEnhancedBy; }
             set
             {
                 Dirty = true;
-                m_accountSecondaryEnhancedBy = value;
+                m_accountAlchemyEnhancedBy = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string AccountSpellcraftEnhancedBy
+        {
+            get { return m_accountSpellcraftEnhancedBy; }
+            set
+            {
+                Dirty = true;
+                m_accountSpellcraftEnhancedBy = value;
             }
         }
 

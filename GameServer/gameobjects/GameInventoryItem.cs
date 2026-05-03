@@ -436,9 +436,11 @@ namespace DOL.GS
                 }
 
                 // Enhance delve top:
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy))
                 {
-                    double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
+                    double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
                 }
             }
@@ -470,15 +472,18 @@ namespace DOL.GS
 
             // Enhance delve bottom
             if (ItemData != null && 
-                ((!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false)))
+                ((!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy)) && ItemData.QualityAssessmentCompleted == false))
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
                 delve.Add($"Kill monsters or players to fully enhance this item!");
                 double rewardPercent = 100 / thresholds.totalTicks;
-                eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+                bool hasOnlySpecialEnhancements = ItemData.BaseEnhancementType <= 0 &&
+                    (ItemData.HasAlchemyEnhancement || ItemData.HasSpellcraftEnhancement);
 
-                if (skill == eCraftingSkill.SpellCrafting || skill == eCraftingSkill.Alchemy)
+                if (hasOnlySpecialEnhancements)
                 {
                     delve.Add($"Your item will receive extra quality and its magical enhancement will grow stronger every {rewardPercent}%.");
                 }
@@ -526,7 +531,14 @@ namespace DOL.GS
                         int lastComma = playersText.LastIndexOf(", ");
                         playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} point every {rewardPercent}%.");
+                    string skillText = ItemData.BaseEnhancementType > 0
+                        ? CraftingMgr.GetSkillFriendlyName((eCraftingSkill)ItemData.BaseEnhancementType)
+                        : string.Join("/", Array.FindAll(new[]
+                        {
+                            ItemData.HasAlchemyEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.Alchemy) : null,
+                            ItemData.HasSpellcraftEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting) : null
+                        }, name => !string.IsNullOrEmpty(name)));
+                    delve.Add($"{playersText} will also gain a {skillText} point every {rewardPercent}%.");
                 }
 
                 // Show experience rewards

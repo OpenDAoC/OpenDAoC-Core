@@ -1214,21 +1214,16 @@ namespace DOL.GS
 
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
 
-			if (HasEnhancementOfSkill(item.ItemData, eSkill))
+			if (UsesItemCraftEnhancementSlot(eSkill) && eSkill != itemCraftSkill)
+			{
+				return new EnhancementError(eEnhancementError.Unsupported);
+			}
+
+			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData))
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
 
-			if (item.ItemData != null && UsesItemCraftEnhancementSlot(eSkill) && item.ItemData.EnhancementType > 0)
-			{
-				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
-			}
-
-			if (item.ItemData != null && UsesSpecialEffectEnhancementSlot(eSkill) && item.ItemData.SecondaryEnhancementType > 0 && !item.ItemData.SecondaryQualityAssessmentCompleted)
-			{
-				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
-			}
-			 
             if (item.Description.Contains($"Cannot Be Upgraded"))
             {
 				return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
@@ -1308,7 +1303,13 @@ namespace DOL.GS
 			if (itemData == null)
 				return false;
 
-			if (itemData.EnhancementType == (int)skill || itemData.SecondaryEnhancementType == (int)skill)
+			if (itemData.BaseEnhancementType == (int)skill)
+				return true;
+
+			if (skill == eCraftingSkill.Alchemy && itemData.HasAlchemyEnhancement)
+				return true;
+
+			if (skill == eCraftingSkill.SpellCrafting && itemData.HasSpellcraftEnhancement)
 				return true;
 
 			ItemMetadata metadata = itemData.GetMetadata();
@@ -1556,6 +1557,11 @@ namespace DOL.GS
                 newItemData.Dirty = true; // Mark for periodic save
 				newItem.ItemData = newItemData;
 				GameServer.Database.AddObject(newItemData);
+				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
+				if (UsesItemCraftEnhancementSlot(eSkill))
+				{
+					QualityAssessmentService.ApplyCompletedBaseEnhancementIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData);
+				}
                 //ItemDataCache.Update(newItemData); // Update cache
 
 				// Add the replacement item back into the original slot when possible.
@@ -1657,12 +1663,13 @@ namespace DOL.GS
         {
             // Determine if this is primary or secondary enhancement
 			bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
+			long sharedQualityAssessmentXP = QualityAssessmentService.GetSharedQualityAssessmentXP(itemDataToCopy);
+			bool sharedQualityAssessmentCompleted = QualityAssessmentService.IsSharedQualityAssessmentCompleted(itemDataToCopy);
 
             DbItemData itemData = new DbItemData
             {
                 ObjectId = inventoryItem.ObjectId,
-                QualityAssessmentXP = itemDataToCopy?.QualityAssessmentXP ?? 0,
-                SecondaryQualityAssessmentXP = itemDataToCopy?.SecondaryQualityAssessmentXP ?? 0,
+                QualityAssessmentXP = sharedQualityAssessmentXP,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
                 AccountCraftedBy = itemDataToCopy?.AccountCraftedBy ?? string.Empty,
                 CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
@@ -1671,53 +1678,59 @@ namespace DOL.GS
                 ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level,
 				EnhancedBy = itemDataToCopy?.EnhancedBy ?? string.Empty,
 				AccountEnhancedBy = itemDataToCopy?.AccountEnhancedBy ?? string.Empty,
-				EnhancementType = itemDataToCopy?.EnhancementType ?? 0,
+				BaseEnhancementType = itemDataToCopy?.BaseEnhancementType ?? 0,
 				QualityAssessmentCompleted = itemDataToCopy?.QualityAssessmentCompleted ?? false,
-				SecondaryEnhancedBy = itemDataToCopy?.SecondaryEnhancedBy ?? string.Empty,
-				AccountSecondaryEnhancedBy = itemDataToCopy?.AccountSecondaryEnhancedBy ?? string.Empty,
-				SecondaryEnhancementType = itemDataToCopy?.SecondaryEnhancementType ?? 0,
-				SecondaryQualityAssessmentCompleted = itemDataToCopy?.SecondaryQualityAssessmentCompleted ?? false,
+				AlchemyEnhancedBy = itemDataToCopy?.AlchemyEnhancedBy ?? string.Empty,
+				AccountAlchemyEnhancedBy = itemDataToCopy?.AccountAlchemyEnhancedBy ?? string.Empty,
+				SpellcraftEnhancedBy = itemDataToCopy?.SpellcraftEnhancedBy ?? string.Empty,
+				AccountSpellcraftEnhancedBy = itemDataToCopy?.AccountSpellcraftEnhancedBy ?? string.Empty,
+				HasAlchemyEnhancement = itemDataToCopy?.HasAlchemyEnhancement ?? false,
+				HasSpellcraftEnhancement = itemDataToCopy?.HasSpellcraftEnhancement ?? false,
             };
 
             // Set enhancement fields based on type
-            if (UsesSpecialEffectEnhancementSlot(eSkill))
+            if (eSkill == eCraftingSkill.Alchemy)
             {
-                itemData.SecondaryEnhancedBy = enhancer.Name;
-                itemData.AccountSecondaryEnhancedBy = enhancer.AccountName;
-                itemData.SecondaryEnhancementType = (int)eSkill;
-				itemData.SecondaryQualityAssessmentXP = 0;
-				itemData.SecondaryQualityAssessmentCompleted = false;
+				itemData.AlchemyEnhancedBy = enhancer.Name;
+				itemData.AccountAlchemyEnhancedBy = enhancer.AccountName;
+				itemData.HasAlchemyEnhancement = true;
+            }
+            else if (eSkill == eCraftingSkill.SpellCrafting)
+            {
+				itemData.SpellcraftEnhancedBy = enhancer.Name;
+				itemData.AccountSpellcraftEnhancedBy = enhancer.AccountName;
+				itemData.HasSpellcraftEnhancement = true;
             }
             else if (isPrimarySkill)
             {
                 itemData.EnhancedBy = enhancer.Name;
                 itemData.AccountEnhancedBy = enhancer.AccountName;
-                itemData.EnhancementType = (int)eSkill;
-				itemData.QualityAssessmentXP = 0;
-				itemData.QualityAssessmentCompleted = false;
+				itemData.BaseEnhancementType = (int)eSkill;
+				itemData.QualityAssessmentXP = sharedQualityAssessmentXP;
+				itemData.QualityAssessmentCompleted = sharedQualityAssessmentCompleted;
             }
             else
             {
-                // Fallback for other skills
-                itemData.SecondaryEnhancedBy = enhancer.Name;
-                itemData.AccountSecondaryEnhancedBy = enhancer.AccountName;
-                itemData.SecondaryEnhancementType = (int)eSkill;
-				itemData.SecondaryQualityAssessmentXP = 0;
-				itemData.SecondaryQualityAssessmentCompleted = false;
+                itemData.BaseEnhancementType = (int)eSkill;
             }
+			QualityAssessmentService.SyncSharedQualityAssessment(itemData);
 
 			ItemMetadata md = itemDataToCopy != null ? itemDataToCopy.GetMetadata() : null;
 			if (md == null)
 			{
 				md = new ItemMetadata();
 			}
-			if (itemDataToCopy?.QualityAssessmentCompleted == true && itemDataToCopy.EnhancementType > 0)
+			if (itemDataToCopy?.QualityAssessmentCompleted == true && itemDataToCopy.BaseEnhancementType > 0)
 			{
-				AddCompletedEnhancementTypeToMetadata(md, (eCraftingSkill)itemDataToCopy.EnhancementType);
+				AddCompletedEnhancementTypeToMetadata(md, (eCraftingSkill)itemDataToCopy.BaseEnhancementType);
 			}
-			if (itemDataToCopy?.SecondaryQualityAssessmentCompleted == true && itemDataToCopy.SecondaryEnhancementType > 0)
+			if (itemDataToCopy?.QualityAssessmentCompleted == true && itemDataToCopy.HasAlchemyEnhancement)
 			{
-				AddCompletedEnhancementTypeToMetadata(md, (eCraftingSkill)itemDataToCopy.SecondaryEnhancementType);
+				AddCompletedEnhancementTypeToMetadata(md, eCraftingSkill.Alchemy);
+			}
+			if (itemDataToCopy?.QualityAssessmentCompleted == true && itemDataToCopy.HasSpellcraftEnhancement)
+			{
+				AddCompletedEnhancementTypeToMetadata(md, eCraftingSkill.SpellCrafting);
 			}
 
 			if (eSkill == eCraftingSkill.SpellCrafting && !md.AdditionalData.ContainsKey("spellcraftEnhancementTier"))
@@ -1996,7 +2009,7 @@ namespace DOL.GS
                         AccountCraftedBy = player.AccountName,
                         EnhancedBy = player.Name,
                         AccountEnhancedBy = player.AccountName,
-                        EnhancementType = (int)eSkill,
+                        BaseEnhancementType = (int)eSkill,
                         IsCrafted = true,
                         ItemLevelPreEnhancement = newItem.Level
                     };
@@ -2018,7 +2031,7 @@ namespace DOL.GS
                     newItem.ItemData.AccountCraftedBy = player.AccountName;
                     newItem.ItemData.EnhancedBy = player.Name;
                     newItem.ItemData.AccountEnhancedBy = player.AccountName;
-                    newItem.ItemData.EnhancementType = (int)eSkill;
+                    newItem.ItemData.BaseEnhancementType = (int)eSkill;
                     newItem.ItemData.IsCrafted = true;
                     // Only set ItemLevelPreEnhancement if not already set (preserve original value)
                     if (newItem.ItemData.ItemLevelPreEnhancement == 0)

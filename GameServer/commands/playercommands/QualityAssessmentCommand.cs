@@ -96,7 +96,7 @@ namespace DOL.GS.Commands
 
             // Check if the item is enhanced
             var itemData = GameServer.Database.FindObjectByKey<DOL.Database.DbItemData>(item.Id_nb);
-            bool isEnhanced = itemData != null && itemData.EnhancementType > 0;
+            bool isEnhanced = itemData != null && QualityAssessmentService.HasAnyEnhancement(itemData);
 
             if (!isEnhanced)
             {
