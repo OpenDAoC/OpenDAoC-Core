@@ -150,6 +150,16 @@ interface ActiveEnhancementTimer {
   startedAt: number;
 }
 
+interface EnhancementRequest {
+  requestId: string;
+  enhancerName: string;
+  itemId: string;
+  itemName: string;
+  itemSlot: number;
+  craftSkillValue: eCraftingSkill;
+  secondsRemaining: number;
+}
+
 interface Props {
   chosenCraftSkill: eCraftingSkill;
   inventoryItems: InventoryItem[];
@@ -397,6 +407,9 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     undefined,
   );
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<EnhancementRequest[]>(
+    [],
+  );
 
   const [config] = useState<{
     gamePath: string;
@@ -533,6 +546,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
       setError("");
       setEnhanceGroups(response.players);
+      setPendingRequests(response.pendingRequests || []);
       setChosenItem((current) => {
         if (!current) return current;
 
@@ -615,6 +629,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           return;
         }
 
+        if (response.pendingApproval) {
+          setBulkStatus(response.message || "Enhancement request sent.");
+          setChosenItem(undefined);
+          return;
+        }
+
         setEnhanceError("");
         setIsComplete(true);
       })
@@ -690,6 +710,45 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       })
       .finally(() => {
         setBulkBusyPlayer("");
+        clearEnhancementTimer();
+      });
+  };
+
+  const decideEnhancementRequest = (
+    request: EnhancementRequest,
+    decision: "accept" | "decline",
+  ) => {
+    setBulkStatus("");
+    setEnhanceError("");
+    setSingleBusy(decision === "accept");
+
+    if (decision === "accept") {
+      startEnhancementTimer(
+        `Enhancing ${request.itemName}`,
+        `${request.enhancerName} • ${getCraftSkillName(request.craftSkillValue)}`,
+        3000,
+      );
+    }
+
+    httpPost(`enhance/request/${decision}`, {
+      requestId: request.requestId,
+    })
+      .then((response) => {
+        if (response.error) {
+          setBulkStatus(response.error);
+          return;
+        }
+
+        setBulkStatus(
+          response.message ||
+            (decision === "accept"
+              ? `Accepted ${request.enhancerName}'s enhancement request.`
+              : `Declined ${request.enhancerName}'s enhancement request.`),
+        );
+        getEnhanceGroups(true);
+      })
+      .finally(() => {
+        setSingleBusy(false);
         clearEnhancementTimer();
       });
   };
@@ -1124,7 +1183,54 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               </button>
             </div>
 
-            {visibleGroups.length === 0 && (
+            {pendingRequests.length > 0 && (
+              <div className="mb-3 rounded-xl border border-[#7a5a2b] bg-[rgba(24,17,10,0.88)] px-3 py-3">
+                <div className="mb-2 text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
+                  Enhancement Requests
+                </div>
+                <div className="space-y-2">
+                  {pendingRequests.map((request) => (
+                    <div
+                      key={request.requestId}
+                      className="flex items-center gap-3 rounded-lg border border-[#4f3d22] bg-[rgba(10,10,10,0.58)] px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-semibold text-[#f6efe0]">
+                          {request.enhancerName} wants to enhance{" "}
+                          {request.itemName}
+                        </div>
+                        <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-neutral-400">
+                          {getCraftSkillName(request.craftSkillValue)} •{" "}
+                          {request.secondsRemaining}s remaining
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={singleBusy || !!bulkBusyPlayer}
+                        onClick={() =>
+                          decideEnhancementRequest(request, "decline")
+                        }
+                        className="rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-neutral-300 hover:border-red-700 hover:text-red-200 disabled:cursor-not-allowed disabled:text-neutral-600"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        disabled={singleBusy || !!bulkBusyPlayer}
+                        onClick={() =>
+                          decideEnhancementRequest(request, "accept")
+                        }
+                        className="rounded-lg border border-[#8a6830] bg-[#24180f] px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-[#f7deb0] hover:bg-[#312013] disabled:cursor-not-allowed disabled:border-neutral-700 disabled:bg-neutral-900 disabled:text-neutral-600"
+                      >
+                        Accept
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {visibleGroups.length === 0 && pendingRequests.length === 0 && (
               <div className="rounded-xl border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-6 text-center text-sm text-neutral-400">
                 No nearby targets have items ready for enhancement.
               </div>
