@@ -68,7 +68,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (EnhanceComplete.TryGetMaterialError(preview, out string materialError))
+                if (EnhanceComplete.TryGetMaterialError(preview, out string materialError, enhancerPlayer.Name))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = materialError });
                     completionSource.SetResult();

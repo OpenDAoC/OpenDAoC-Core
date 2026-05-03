@@ -273,7 +273,7 @@ namespace DOL.GS
                 return 0;
             }
 
-            if (TryGetMaterialError(preview, out string materialError))
+            if (TryGetMaterialError(preview, out string materialError, ReferenceEquals(enhancerPlayer, targetPlayer) ? null : enhancerPlayer.Name))
             {
                 scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
                 {
@@ -331,7 +331,7 @@ namespace DOL.GS
             return player?.CraftTimer?.IsAlive == true;
         }
 
-        internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error)
+        internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error, string payerName = null)
         {
             error = null;
             if (preview?.Preview == null)
@@ -340,7 +340,9 @@ namespace DOL.GS
             if (preview.Preview.BarsCount >= preview.Preview.BarsNeeded)
                 return false;
 
-            error = $"You need {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but you only have {preview.Preview.BarsCount}!";
+            error = string.IsNullOrWhiteSpace(payerName)
+                ? $"You need {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but you only have {preview.Preview.BarsCount}!"
+                : $"{payerName} needs {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but only has {preview.Preview.BarsCount}!";
             return true;
         }
     }
