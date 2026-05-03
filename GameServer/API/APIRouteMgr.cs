@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -27,7 +28,8 @@ namespace DOL.GS.API
             public string Route { get; set; }
             public string Description { get; set; }
             public bool RequiresAuth { get; set; }
-            public IAPIRouteHandler Handler { get; set; }
+            public Type HandlerType { get; set; }
+            public Func<IAPIRouteHandler> HandlerFactory { get; set; }
             
             public override string ToString()
             {
@@ -78,7 +80,8 @@ namespace DOL.GS.API
                                 Route = attribute.Route,
                                 Description = attribute.Description,
                                 RequiresAuth = attribute.RequiresAuth,
-                                Handler = (IAPIRouteHandler)Activator.CreateInstance(type)
+                                HandlerType = type,
+                                HandlerFactory = CreateHandlerFactory(type)
                             };
                             
                             m_apiRoutes.Add(routeKey, routeInfo);
@@ -136,7 +139,8 @@ namespace DOL.GS.API
                 try
                 {
                     var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    await routeInfo.Handler.HandleRequest(context, tcs);
+                    var handler = routeInfo.HandlerFactory();
+                    await handler.HandleRequest(context, tcs);
                 }
                 catch (Exception ex)
                 {
@@ -183,6 +187,19 @@ namespace DOL.GS.API
 
             if (log.IsDebugEnabled)
                 log.Debug($"Registered API route: {routeInfo}");
+        }
+
+        private static Func<IAPIRouteHandler> CreateHandlerFactory(Type handlerType)
+        {
+            ConstructorInfo constructor = handlerType.GetConstructor(Type.EmptyTypes);
+            if (constructor == null)
+            {
+                throw new InvalidOperationException($"API route handler '{handlerType.FullName}' must have a public parameterless constructor.");
+            }
+
+            NewExpression newExpression = Expression.New(constructor);
+            UnaryExpression castExpression = Expression.Convert(newExpression, typeof(IAPIRouteHandler));
+            return Expression.Lambda<Func<IAPIRouteHandler>>(castExpression).Compile();
         }
 
         /// <summary>
