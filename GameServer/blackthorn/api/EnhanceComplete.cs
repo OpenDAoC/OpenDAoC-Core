@@ -8,6 +8,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -123,6 +124,29 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
+            {
+                EnhancementRequest request = EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill);
+                playerWithItemBeingEnhanced.Out.SendMessage(
+                    $"{enhancerPlayer.Name} wants to enhance your {dbItem.Name}. Open /enhance within {EnhancementRequestService.RequestTimeoutSeconds} seconds to accept or decline.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+                enhancerPlayer.Out.SendMessage(
+                    $"Enhancement request sent to {playerWithItemBeingEnhanced.Name}.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    pendingApproval = true,
+                    requestId = request?.Id,
+                    message = $"{playerWithItemBeingEnhanced.Name} must approve this enhancement in /enhance."
+                });
+                return;
+            }
+
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill) = state;

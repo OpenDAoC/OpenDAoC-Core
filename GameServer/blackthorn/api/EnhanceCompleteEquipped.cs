@@ -7,6 +7,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -120,6 +121,52 @@ namespace DOL.GS
                 {
                     success = false,
                     error = "Target has no enhanceable equipped or backpack items"
+                });
+                return;
+            }
+
+            if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
+            {
+                List<string> requestedItems = new();
+                foreach (string itemId in equippedItemIds)
+                {
+                    DbInventoryItem dbItem = playerWithItemBeingEnhanced.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == itemId);
+                    if (dbItem == null)
+                        continue;
+
+                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill);
+                    if (choice == null || !string.IsNullOrEmpty(choice.Preview?.Error) || EnhanceComplete.TryGetMaterialError(choice.Preview, out _))
+                        continue;
+
+                    requestedItems.Add(dbItem.Name);
+                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill);
+                }
+
+                if (requestedItems.Count == 0)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Target has no items currently eligible for enhancement"
+                    });
+                    return;
+                }
+
+                playerWithItemBeingEnhanced.Out.SendMessage(
+                    $"{enhancerPlayer.Name} wants to enhance {requestedItems.Count} of your items. Open /enhance within {EnhancementRequestService.RequestTimeoutSeconds} seconds to accept or decline.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+                enhancerPlayer.Out.SendMessage(
+                    $"Enhancement request sent to {playerWithItemBeingEnhanced.Name}.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    pendingApproval = true,
+                    requestCount = requestedItems.Count,
+                    message = $"{playerWithItemBeingEnhanced.Name} must approve these enhancements in /enhance."
                 });
                 return;
             }
