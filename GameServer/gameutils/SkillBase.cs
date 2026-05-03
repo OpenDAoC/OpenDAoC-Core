@@ -2326,6 +2326,32 @@ namespace DOL.GS
 			return spellList;
 		}
 
+		public static List<Spell> GetAllSpells()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_spellIndex.Values.Select(spell => (Spell)spell.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
+		}
+
+		public static List<SpellLine> GetAllSpellLines()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_spellLineIndex.Values.Select(line => (SpellLine)line.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
+		}
+
 		/// <summary>
 		/// Update or add a spell to the global spell list. Useful for adding procs and charges to items without restarting server.
 		/// This will not update a spell in a spell line.
@@ -2746,6 +2772,19 @@ namespace DOL.GS
 				styleRes.Add((Style)constraint.Item1.Clone());
 
 			return styleRes;
+		}
+
+		public static List<Style> GetAllStyles()
+		{
+			m_syncLockUpdates.EnterReadLock();
+			try
+			{
+				return m_styleIndex.Values.Select(style => (Style)style.Clone()).ToList();
+			}
+			finally
+			{
+				m_syncLockUpdates.ExitReadLock();
+			}
 		}
 
 		/// <summary>

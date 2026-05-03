@@ -125,77 +125,45 @@ namespace DOL.GS
                 return new List<object>();
             }
 
-            List<DbSpellLine> spellLines = GameServer.Database.SelectAllObjects<DbSpellLine>().ToList();
-            Dictionary<string, DbSpellLine> spellLineByKey = spellLines
-                .Where(line => !string.IsNullOrWhiteSpace(line.KeyName))
-                .GroupBy(line => line.KeyName, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-            List<DbLineXSpell> lineSpells = GameServer.Database.SelectAllObjects<DbLineXSpell>().ToList();
-            Dictionary<int, List<DbLineXSpell>> lineSpellsBySpellId = lineSpells
-                .GroupBy(lineSpell => lineSpell.SpellID)
-                .ToDictionary(group => group.Key, group => group.ToList());
-
             bool Matches(string value) =>
                 !string.IsNullOrWhiteSpace(value) &&
                 value.Contains(normalized, StringComparison.OrdinalIgnoreCase);
 
-            return GameServer.Database.SelectAllObjects<DbSpell>()
-                .Select(spell =>
-                {
-                    lineSpellsBySpellId.TryGetValue(spell.SpellID, out List<DbLineXSpell> matches);
-                    DbLineXSpell bestLineSpell = matches?.OrderBy(lineSpell => lineSpell.Level).FirstOrDefault();
-                    DbSpellLine bestLine = null;
-                    if (bestLineSpell != null && !string.IsNullOrWhiteSpace(bestLineSpell.LineName))
-                    {
-                        spellLineByKey.TryGetValue(bestLineSpell.LineName, out bestLine);
-                    }
-
-                    bool directMatch =
-                        Matches(spell.Name) ||
-                        Matches(spell.SpellID.ToString()) ||
-                        Matches(spell.PackageID) ||
-                        Matches(spell.Type) ||
-                        Matches(spell.Target) ||
-                        Matches(spell.DamageType.ToString());
-                    bool lineMatch = matches?.Any(lineSpell =>
-                    {
-                        spellLineByKey.TryGetValue(lineSpell.LineName ?? string.Empty, out DbSpellLine line);
-                        return Matches(lineSpell.LineName) ||
-                               Matches(line?.Name) ||
-                               Matches(line?.KeyName) ||
-                               Matches(line?.Spec) ||
-                               Matches(line?.ClassIDHint.ToString());
-                    }) == true;
-
-                    return new
-                    {
-                        spell,
-                        lineSpell = bestLineSpell,
-                        line = bestLine,
-                        matched = directMatch || lineMatch
-                    };
-                })
-                .Where(result => result.spell != null && result.matched)
-                .OrderBy(result => result.line?.Name ?? result.lineSpell?.LineName ?? result.spell.PackageID)
-                .ThenBy(result => result.lineSpell?.Level ?? 999)
-                .ThenBy(result => result.spell.Name)
+            List<SkillSpellSearchEntry> entries = BuildSpellSearchEntries();
+            return entries
+                .Where(entry =>
+                    entry.Spell != null &&
+                    (Matches(entry.Spell.Name) ||
+                     Matches(entry.Spell.ID.ToString()) ||
+                     Matches(entry.Spell.SpellType.ToString()) ||
+                     Matches(entry.Spell.Target.ToString()) ||
+                     Matches(entry.Spell.DamageTypeToString()) ||
+                     Matches(entry.LineName) ||
+                     Matches(entry.LineKey) ||
+                     Matches(entry.Spec) ||
+                     Matches(entry.ClassIdHint?.ToString()) ||
+                     entry.ClassNames.Any(Matches)))
+                .OrderBy(entry => entry.LineName ?? entry.LineKey ?? string.Empty)
+                .ThenBy(entry => entry.Spell.Level)
+                .ThenBy(entry => entry.Spell.Name)
                 .Take(SearchLimit)
-                .Select(result => new
+                .Select(entry => new
                 {
-                    id = result.spell.SpellID,
-                    id_nb = result.spell.SpellID.ToString(),
-                    name = result.spell.Name,
-                    level = result.lineSpell?.Level ?? 1,
-                    icon = result.spell.Icon,
-                    iconLocation = result.spell.Icon,
-                    spec = result.line?.Spec ?? result.spell.PackageID,
-                    line = result.line?.Name ?? result.lineSpell?.LineName ?? result.spell.PackageID,
-                    lineKey = result.line?.KeyName ?? result.lineSpell?.LineName,
-                    classIdHint = result.line?.ClassIDHint,
-                    type = result.spell.Type,
-                    target = result.spell.Target,
-                    damageType = result.spell.DamageType.ToString(),
-                    description = result.spell.Description
+                    id = entry.Spell.ID,
+                    id_nb = entry.Spell.ID.ToString(),
+                    name = entry.Spell.Name,
+                    level = entry.Spell.Level,
+                    icon = entry.Spell.Icon,
+                    iconLocation = entry.Spell.Icon,
+                    spec = entry.Spec ?? entry.LineKey ?? "Mob Spells",
+                    line = entry.LineName ?? entry.LineKey ?? "Mob Spells",
+                    lineKey = entry.LineKey,
+                    classIdHint = entry.ClassIdHint,
+                    classNames = entry.ClassNames,
+                    type = entry.Spell.SpellType.ToString(),
+                    target = entry.Spell.Target.ToString(),
+                    damageType = entry.Spell.DamageType.ToString(),
+                    description = entry.Spell.Description
                 })
                 .Cast<object>()
                 .ToList();
@@ -209,32 +177,141 @@ namespace DOL.GS
                 return new List<object>();
             }
 
-            return GameServer.Database.SelectAllObjects<DbStyle>()
+            return SkillBase.GetAllStyles()
                 .Where(style =>
                     style != null &&
                     ((style.Name ?? string.Empty).Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
-                     (style.SpecKeyName ?? string.Empty).Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
+                     (style.Spec ?? string.Empty).Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
                      style.OpeningRequirementValue.ToString().Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
                      style.ID.ToString().Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
-                     style.StyleID.ToString().Contains(normalized, StringComparison.OrdinalIgnoreCase)))
-                .OrderBy(style => style.Name)
+                     style.ClassID.ToString().Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
+                     GetClassName(style.ClassID).Contains(normalized, StringComparison.OrdinalIgnoreCase)))
+                .OrderBy(style => style.Spec)
+                .ThenBy(style => style.Level)
+                .ThenBy(style => style.Name)
                 .Take(SearchLimit)
                 .Select(style => new
                 {
                     id = style.ID,
-                    id_nb = $"{style.ID}|{style.ClassId}",
-                    classId = style.ClassId,
+                    id_nb = $"{style.ID}|{style.ClassID}",
+                    classId = style.ClassID,
+                    className = GetClassName(style.ClassID),
                     name = style.Name,
-                    level = style.SpecLevelRequirement,
+                    level = style.Level,
                     icon = style.Icon,
                     iconLocation = style.Icon,
-                    spec = style.SpecKeyName,
+                    spec = style.Spec,
                     type = "Style",
                     opening = style.OpeningRequirementValue,
                     growthRate = style.GrowthRate
                 })
                 .Cast<object>()
                 .ToList();
+        }
+
+        private static List<SkillSpellSearchEntry> BuildSpellSearchEntries()
+        {
+            Dictionary<string, SpellLine> linesByKey = SkillBase.GetAllSpellLines()
+                .Where(line => !string.IsNullOrWhiteSpace(line.KeyName))
+                .GroupBy(line => line.KeyName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, HashSet<int>> classHintsByLine = BuildClassHintsBySpellLine();
+            Dictionary<int, SkillSpellSearchEntry> entriesBySpellId = new();
+
+            foreach (SpellLine line in linesByKey.Values)
+            {
+                List<Spell> lineSpells = SkillBase.GetSpellList(line.KeyName);
+                classHintsByLine.TryGetValue(line.KeyName, out HashSet<int> classHints);
+
+                foreach (Spell spell in lineSpells)
+                {
+                    if (spell == null || entriesBySpellId.ContainsKey(spell.ID))
+                    {
+                        continue;
+                    }
+
+                    int? classIdHint = classHints?.OrderBy(id => id).FirstOrDefault();
+                    entriesBySpellId[spell.ID] = new SkillSpellSearchEntry
+                    {
+                        Spell = spell,
+                        LineName = line.Name,
+                        LineKey = line.KeyName,
+                        Spec = line.Spec,
+                        ClassIdHint = classIdHint > 0 ? classIdHint : null,
+                        ClassNames = classHints?
+                            .OrderBy(id => id)
+                            .Select(GetClassName)
+                            .Where(name => !string.IsNullOrWhiteSpace(name))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList() ?? new List<string>()
+                    };
+                }
+            }
+
+            foreach (Spell spell in SkillBase.GetAllSpells())
+            {
+                if (spell != null && !entriesBySpellId.ContainsKey(spell.ID))
+                {
+                    entriesBySpellId[spell.ID] = new SkillSpellSearchEntry
+                    {
+                        Spell = spell,
+                        LineName = "Mob Spells",
+                        LineKey = GlobalSpellsLines.Mob_Spells,
+                        Spec = GlobalSpellsLines.Mob_Spells,
+                        ClassNames = new List<string>()
+                    };
+                }
+            }
+
+            return entriesBySpellId.Values.ToList();
+        }
+
+        private static Dictionary<string, HashSet<int>> BuildClassHintsBySpellLine()
+        {
+            Dictionary<string, HashSet<int>> classHintsByLine = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (eCharacterClass classValue in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                int classId = (int)classValue;
+                if (classId <= 0)
+                {
+                    continue;
+                }
+
+                foreach (Specialization spec in SkillBase.GetSpecializationCareer(classId).Keys)
+                {
+                    foreach (Tuple<SpellLine, int> lineConstraint in SkillBase.GetSpecsSpellLines(spec.KeyName))
+                    {
+                        SpellLine line = lineConstraint.Item1;
+                        if (line == null || string.IsNullOrWhiteSpace(line.KeyName))
+                        {
+                            continue;
+                        }
+
+                        int hint = lineConstraint.Item2 > 0 ? lineConstraint.Item2 : classId;
+                        if (!classHintsByLine.TryGetValue(line.KeyName, out HashSet<int> classHints))
+                        {
+                            classHints = new HashSet<int>();
+                            classHintsByLine[line.KeyName] = classHints;
+                        }
+
+                        classHints.Add(hint);
+                    }
+                }
+            }
+
+            return classHintsByLine;
+        }
+
+        private static string GetClassName(int classId)
+        {
+            if (classId <= 0)
+            {
+                return string.Empty;
+            }
+
+            ICharacterClass characterClass = ScriptMgr.FindCharacterClass(classId);
+            return characterClass?.Name ?? ((eCharacterClass)classId).ToString();
         }
 
         internal static GmNpcAbilityResult AddSpell(string npcId, string abilityId)
@@ -450,6 +527,16 @@ namespace DOL.GS
     {
         public string npcId { get; set; }
         public string abilityId { get; set; }
+    }
+
+    internal class SkillSpellSearchEntry
+    {
+        public Spell Spell { get; set; }
+        public string LineName { get; set; }
+        public string LineKey { get; set; }
+        public string Spec { get; set; }
+        public int? ClassIdHint { get; set; }
+        public List<string> ClassNames { get; set; } = new();
     }
 
     public class GmNpcAbilityResult
