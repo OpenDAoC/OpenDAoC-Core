@@ -449,6 +449,8 @@ namespace DOL.GS
             return new
             {
                 isValid = true,
+                privLevel = Client?.Account?.PrivLevel ?? 0,
+                isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
                 level = Level,
                 classId = CharacterClass.ID,
                 className = CharacterClass.Name,
