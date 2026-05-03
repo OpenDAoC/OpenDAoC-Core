@@ -189,6 +189,9 @@ namespace DOL.GS
                 ActiveCharIndex++;
             }
 
+            if (log.IsWarnEnabled)
+                log.WarnFormat("[DBTRACE_CONTEXT] Character enter-world load: FillObjectRelations<DbCoreCharacter> for character={0} account={1}; this loads DOLCharactersXCustomParam and other character relations.", dolChar.Name, Account?.Name);
+
             await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
             object playerObject = null;

@@ -14,6 +14,7 @@ namespace DOL.GS
 {
 	internal static class AccountFriendService
 	{
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
 		private const int AccountHomeCacheSeconds = 600;
@@ -1025,6 +1026,9 @@ namespace DOL.GS
 
 		private static DbCoreCharacter FindCharacterByName(string characterName)
 		{
+			if (log.IsWarnEnabled)
+				log.WarnFormat("[DBTRACE_CONTEXT] Account friends: resolving identifier by character name via SelectObject<DbCoreCharacter>. characterName={0}", characterName);
+
 			return GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(characterName));
 		}
 
@@ -1091,6 +1095,9 @@ namespace DOL.GS
 			IEnumerable<DbCoreCharacter> characters = account?.Characters?.Where(character => character != null);
 			if (characters == null || !characters.Any())
 			{
+				if (log.IsWarnEnabled)
+					log.WarnFormat("[DBTRACE_CONTEXT] Account friends: account.Characters empty; querying DOLCharacters for latest character. account={0}", account.Name);
+
 				characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(account.Name));
 			}
 

@@ -282,6 +282,9 @@ namespace DOL.GS
                     return;
                 }
 
+                if (log.IsWarnEnabled)
+                    log.Warn($"[DBTRACE_CONTEXT] Autogroup queue: querying DOLCharactersXCustomParam for autogroup_leader. character={player.Name} objectId={player.ObjectId}");
+
                 var leaderChoice = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId).And(DB.Column("KeyName").IsEqualTo("autogroup_leader")));
                 if (leaderChoice == null)
                 {

@@ -349,8 +349,6 @@ namespace DOL.GS.API.Routes
                 return true;
             }
 
-            string updatedAccessToken = RotateAccessToken(account, version, "during access token login");
-
             int number = rand.Next(1000, 9999);
             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
@@ -360,8 +358,8 @@ namespace DOL.GS.API.Routes
             await context.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                token = updatedAccessToken,
-                accessToken = updatedAccessToken,
+                token = accessToken,
+                accessToken = accessToken,
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number

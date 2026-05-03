@@ -72,9 +72,10 @@ namespace DOL.GS.API.Routes
             bool valid = true;
 
             if (player == null && RequiresPlayerInGame)
-            {
+            { 
                 var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
                 {
+                    log.WarnFormat("[DBTRACE_CONTEXT] Launcher/API fallback cache miss: querying DOLCharacters for offline/no-player account character list. account={0} route={1}", AccountName, c.Request.Path);
                     return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
                         new AccountCharacterDto()
                         {
