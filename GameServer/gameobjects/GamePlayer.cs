@@ -12104,7 +12104,7 @@ namespace DOL.GS
                     catch (Exception ex)
                     {
                         if (log.IsWarnEnabled)
-                            log.Warn($"Failed to load First Blood mob kills for player {Name} from Redis.", ex);
+                            log.Warn($"Failed to load First Kill mob kills for player {Name} from Redis.", ex);
 
                         mobKills = [];
                     }
@@ -12276,7 +12276,7 @@ namespace DOL.GS
                     m_mobTypeTaskProgressDirty = false;
                 }
 
-                // First Blood kills are stored in Redis and loaded into a per-player cache on login.
+                // First Kill kills are stored in Redis and loaded into a per-player cache on login.
 
                 var achievements = Client.Account.GetAchievementsSnapshot();
                 foreach (var achievement in achievements)
@@ -12940,7 +12940,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 if (log.IsWarnEnabled)
-                    log.Warn($"Failed to save First Blood mob kill '{name}' for player {Name} to Redis.", ex);
+                    log.Warn($"Failed to save First Kill mob kill '{name}' for player {Name} to Redis.", ex);
             }
         }
 

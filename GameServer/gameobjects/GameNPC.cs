@@ -2850,7 +2850,7 @@ namespace DOL.GS
 
 						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
 						{
-							message += $" This monster will grant First Blood experience.";
+							message += $" This monster will grant First Kill experience.";
 						}
 
 						/*

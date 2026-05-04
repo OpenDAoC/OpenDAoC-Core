@@ -2610,7 +2610,7 @@ namespace DOL.GS
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
 
-                    // Only award First Blood bonus if player has XP gain enabled
+                    // Only award First Kill bonus if player has XP gain enabled
                     if (GainXP)
                     {
                         long expMult = 1;
@@ -2624,8 +2624,8 @@ namespace DOL.GS
 
                         long experienceValue = arguments.ExpTotal * expMult;
 
-                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
                         //   GainExperience(eXPSource.Other, experienceValue, false,
                         GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
