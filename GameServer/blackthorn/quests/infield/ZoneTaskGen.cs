@@ -1,6 +1,7 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using log4net;
@@ -1199,12 +1200,16 @@ namespace Blackthorn.GS
         }
         public static void SendNPCDialog(GameNPC npc)
         {
-            if (npc.Brain is ControlledMobBrain) return;
-
+            if (npc.Brain is ControlledMobBrain) return; 
             if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
             {
                 foreach (BTPlayer player in npc.GetPlayersInRadius(500))
                 {
+                    if (player.Realm != npc.Realm) continue;
+                    if (!npc.IsVisibleTo(player)) continue;
+                    if (npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) continue;
+                    if (npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME)) continue;
+                    if (npc is GameKeepGuard) continue;
                     bool sentToPlayer = false;
 
                     foreach (DQRewardQ quest in ZoneTaskGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
