@@ -18,6 +18,7 @@
  */
 
 using BlackthornLauncher;
+using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -42,48 +43,236 @@ namespace DOL.GS.Commands
         "&invadetown",
         ePrivLevel.Admin,
         "invadetown.",
-        "invadetown"
+        "invadetown",
+        "invadetown stop"
         )]
     public class invadetownhandler : AbstractCommandHandler, ICommandHandler
     {
+        private const int MaxInvadingMonsters = 250;
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
-            List<GameNPC> friendlyNPCs = player.GetNPCsInRadius(5000).Where(a => !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && !GameServer.ServerRules.IsAllowedToAttack(player, a, true)).ToList();
-            List<GameNPC> enemyNPCs = player.GetNPCsInRadius(15000).Where(a => GameServer.ServerRules.IsAllowedToAttack(player, a, true)).ToList();
 
-            if (player.TargetObject != null && player.TargetObject is GameNPC)
+            if (player?.CurrentZone == null)
             {
-                enemyNPCs = new List<GameNPC>()
-                {
-                    player.TargetObject as GameNPC
-                };
+                DisplayMessage(client, "You must be in a zone to invade a town.");
+                return;
             }
-            foreach (GameNPC enemy in enemyNPCs)//.Take(25))
+
+            NPCArea_TownInfluence town = FindNearestTown(player);
+
+            if (town == null)
             {
-                StandardMobBrain brain = enemy.Brain as StandardMobBrain;
-                if (brain == null) continue;
-
-                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue;
-                GameNPC npc = friendlyNPCs[Util.Random(0, friendlyNPCs.Count - 1)];
-                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, npc, true))
-                {
-
-                   // player.Out.SendMessage($"cant ttack {enemy.Name} to kill {npc.Name}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
-                }
-                else
-                {
-                   // player.Out.SendMessage($"Wow, sent  {enemy.Name} to kill {npc.Name}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
-                }
-                brain.AddToAggroList(npc, 10000);
-                brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-                npc.WalkTo(new Point3D(npc.X, npc.Y, npc.Z), npc.MaxSpeed);
+                DisplayMessage(client, "No town influence area was found in this region.");
+                return;
             }
-            player.Out.SendMessage($"Wow, sent {enemyNPCs.Count} enemy npcs", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
 
+            if (args.Length > 1 && args[1].Equals("stop", StringComparison.OrdinalIgnoreCase))
+            {
+                StopTownInvasion(client, player, town);
+                return;
+            }
 
+            ushort zoneId = town.CurrentZone?.ID ?? player.CurrentZone.ID;
+            List<GameNPC> zoneNpcs = NpcMgr.GetNPCOfZoneID(zoneId).ToList();
+            List<GameNPC> invadingMonsters = zoneNpcs
+                .Where(npc => CanInvadeTown(npc, town, out _))
+                .OrderBy(npc => npc.GetDistanceTo(town))
+                .Take(MaxInvadingMonsters)
+                .ToList();
+
+            int assigned = 0;
+            int defenders = 0;
+
+            foreach (GameNPC npc in invadingMonsters)
+            {
+                StandardMobBrain brain = npc.Brain as StandardMobBrain;
+                brain.AssignTownInvasion(town);
+                assigned++;
+            }
+
+            foreach (GameNPC npc in town.GetNPCsInRadius(2500))
+            {
+                if (!CanDefendTown(npc, town))
+                    continue;
+
+                StandardMobBrain brain = npc.Brain as StandardMobBrain;
+                brain.AssignTownDefense(town);
+                defenders++;
+            }
+
+            int eligible = zoneNpcs.Count(npc => CanInvadeTown(npc, town, out _));
+            int skipped = Math.Max(0, eligible - assigned);
+
+            BroadcastTownInvasion(town, $"{town.Name} is under attack! Monsters throughout {town.CurrentZone?.Description ?? "the zone"} are converging on the town.");
+            DisplayMessage(client, $"Town invasion started for {town.Name}. Assigned {assigned}/{eligible} eligible mobs from zone {zoneId}; capped at {MaxInvadingMonsters}. Town defenders: {defenders}.");
+            log.Info($"Admin {player.Name} started town invasion for {town.Name} in zone {zoneId}. Assigned {assigned}/{eligible}, capped at {MaxInvadingMonsters}, defenders {defenders}, skipped by cap {skipped}.");
+        }
+
+        private void StopTownInvasion(GameClient client, BTPlayer admin, NPCArea_TownInfluence town)
+        {
+            ushort zoneId = town.CurrentZone?.ID ?? admin.CurrentZone.ID;
+            int stopped = 0;
+
+            foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(zoneId))
+            {
+                if (npc?.Brain is not StandardMobBrain brain || !brain.IsAttackingTown)
+                    continue;
+
+                if (brain.TownInvasion?.Town != town)
+                    continue;
+
+                npc.StopAttack();
+                npc.StopCurrentSpellcast();
+                npc.TargetObject = null;
+                npc.StopMoving();
+                brain.ClearAggroList();
+                brain.ClearTownInvasion(true);
+                brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+                brain.NextThinkTick = GameLoop.GameLoopTime;
+                stopped++;
+            }
+
+            int defendersStopped = 0;
+
+            foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(zoneId))
+            {
+                if (npc?.Brain is not StandardMobBrain brain || !brain.IsDefendingTown)
+                    continue;
+
+                if (brain.TownDefense?.Town != town)
+                    continue;
+
+                npc.StopAttack();
+                npc.StopCurrentSpellcast();
+                npc.TargetObject = null;
+                npc.StopMoving();
+                brain.ClearAggroList();
+                brain.ClearTownDefense(true);
+                brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                brain.NextThinkTick = GameLoop.GameLoopTime;
+                defendersStopped++;
+            }
+
+            BroadcastTownInvasion(town, $"The attack on {town.Name} has been called off. The monsters are retreating.");
+            DisplayMessage(client, $"Town invasion stopped for {town.Name}. Sent {stopped} mobs back to spawn and released {defendersStopped} defenders.");
+            log.Info($"Admin {admin.Name} stopped town invasion for {town.Name} in zone {zoneId}. Stopped {stopped} mobs and released {defendersStopped} defenders.");
+        }
+
+        private static NPCArea_TownInfluence FindNearestTown(GamePlayer player)
+        {
+            return NPCArea_TownInfluence.Towns
+                .Where(town => town != null &&
+                               town.ObjectState == GameObject.eObjectState.Active &&
+                               town.CurrentRegionID == player.CurrentRegionID)
+                .OrderBy(town => player.GetDistanceTo(town))
+                .FirstOrDefault();
+        }
+
+        private static bool CanInvadeTown(GameNPC npc, NPCArea_TownInfluence town, out string reason)
+        {
+            reason = string.Empty;
+
+            if (npc == null || town == null)
+            {
+                reason = "missing npc or town";
+                return false;
+            }
+
+            if (npc == town || npc is NPCArea || npc is GameTaxi || npc is GameTrainingDummy)
+            {
+                reason = "utility npc";
+                return false;
+            }
+
+            if (npc.ObjectState != GameObject.eObjectState.Active || !npc.IsAlive || npc.IsRespawning)
+            {
+                reason = "inactive";
+                return false;
+            }
+
+            if (npc.CurrentZone == null || town.CurrentZone == null || npc.CurrentZone.ID != town.CurrentZone.ID)
+            {
+                reason = "wrong zone";
+                return false;
+            }
+
+            if (npc.Realm != eRealm.None)
+            {
+                reason = "not a monster";
+                return false;
+            }
+
+            if (npc.Brain is not StandardMobBrain)
+            {
+                reason = "unsupported brain";
+                return false;
+            }
+
+            if (npc.Brain is IControlledBrain)
+            {
+                reason = "controlled npc";
+                return false;
+            }
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE) ||
+                npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) ||
+                npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME))
+            {
+                reason = "non-combat flag";
+                return false;
+            }
+
+            if (npc.MaxSpeed <= 0)
+            {
+                reason = "immobile";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool CanDefendTown(GameNPC npc, NPCArea_TownInfluence town)
+        {
+            if (npc == null || town == null || npc == town)
+                return false;
+
+            if (npc is NPCArea or GameTaxi or GameTrainingDummy)
+                return false;
+
+            if (npc.ObjectState != GameObject.eObjectState.Active || !npc.IsAlive || npc.IsRespawning)
+                return false;
+
+            if (npc.Realm is not (>= eRealm.Albion and <= eRealm.Hibernia))
+                return false;
+
+            if (npc.Brain is not StandardMobBrain || npc.Brain is IControlledBrain)
+                return false;
+
+            if (npc.CurrentRegionID != town.CurrentRegionID)
+                return false;
+
+            if (npc.MaxSpeed <= 0)
+                return false;
+
+            return true;
+        }
+
+        private static void BroadcastTownInvasion(NPCArea_TownInfluence town, string message)
+        {
+            eRealm realm = town.GetNPCsInRadius(2500)
+                .Where(npc => npc != null && npc.Realm is >= eRealm.Albion and <= eRealm.Hibernia)
+                .Select(npc => npc.Realm)
+                .FirstOrDefault();
+
+            foreach (GamePlayer player in realm == eRealm.None
+                         ? ClientService.Instance.GetPlayersOfZone(town.CurrentZone)
+                         : ClientService.Instance.GetPlayersOfRealm(realm))
+            {
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
         }
     }
 }
