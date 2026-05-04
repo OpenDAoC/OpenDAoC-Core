@@ -65,26 +65,10 @@ namespace DOL.GS
                     }
                 } 
 
-                //we should cache!!
-                List<DbCoreCharacter> pendingRequestCharacters = new List<DbCoreCharacter>();
+                Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(acceptedPostings);
                 if (log.IsWarnEnabled)
-                    log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving pending request characters via FindObjectByKey<DbCoreCharacter>. account={0} postings={1}", accountName, acceptedPostings.Count);
+                    log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolved characters via batched SelectObjects<DbCoreCharacter>. account={0} postings={1} characters={2}", accountName, acceptedPostings.Count, charactersById.Count);
 
-                foreach (var posting in acceptedPostings)
-                {
-                    foreach (var role in posting.Roles)
-                    {
-                        foreach (var request in role.JoinRequests)
-                        {
-                            //  if (!request.IsPending) continue;
-                            DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(request.CharacterId);
-                            if (character != null)
-                            {
-                                pendingRequestCharacters.Add(character);
-                            }
-                        }
-                    }
-                }
                 // Convert postings to API response format
                 List<object> postingList = new List<object>();
                 foreach (var p in acceptedPostings)
@@ -94,10 +78,7 @@ namespace DOL.GS
                     // Add owner
                     if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
                     {
-                        if (log.IsWarnEnabled)
-                            log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving owner character via FindObjectByKey<DbCoreCharacter>. account={0} postingId={1} characterId={2}", accountName, p.DBPosting.ObjectId, p.DBPosting.CreatorCharacterId);
-
-                        ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
+                        charactersById.TryGetValue(p.DBPosting.CreatorCharacterId, out ownerCharacter);
                         if (ownerCharacter != null)
                         {
                             groupMembers.Add(new PostingCharacterDto()
@@ -119,10 +100,7 @@ namespace DOL.GS
                             {
                                 continue;
                             }
-                            if (log.IsWarnEnabled)
-                                log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving accepted request character via FindObjectByKey<DbCoreCharacter>. account={0} postingId={1} characterId={2}", accountName, p.DBPosting.ObjectId, request.CharacterId);
-
-                            DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(request.CharacterId);
+                            charactersById.TryGetValue(request.CharacterId, out DbCoreCharacter character);
                             if (character == null) continue;
                             groupMembers.Add(new PostingCharacterDto()
                             {
@@ -158,7 +136,17 @@ namespace DOL.GS
                             },
                             joinRequests = a.JoinRequests.Select(b =>
                             {
-                                var character = pendingRequestCharacters.FirstOrDefault(c => c.ObjectId == b.CharacterId);
+                                charactersById.TryGetValue(b.CharacterId, out DbCoreCharacter character);
+                                if (character == null)
+                                {
+                                    return new
+                                    {
+                                        id = b.ObjectId,
+                                        isPending = b.IsPending,
+                                        character = LfgPostingApiMapper.CreateDeletedCharacterDto(b.CharacterId)
+                                    };
+                                }
+
                                 return new
                                 {
                                     id = b.ObjectId,

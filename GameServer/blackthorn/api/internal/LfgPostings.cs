@@ -89,24 +89,9 @@ namespace DOL.GS
                         postings = postings.Take(limit.Value).ToList();
                     }
 
-                    List<DbCoreCharacter> requestCharacters = new List<DbCoreCharacter>();
-                    foreach (LFGPosting posting in postings)
-                    {
-                        foreach (LFGPostingRoleDto role in posting.Roles)
-                        {
-                            foreach (DbLfgJoinRequest joinRequest in role.JoinRequests)
-                            {
-                                if (log.IsWarnEnabled)
-                                    log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for join request character. postingId={0} characterId={1}", posting.DBPosting.ObjectId, joinRequest.CharacterId);
-
-                                DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(joinRequest.CharacterId);
-                                if (character != null)
-                                {
-                                    requestCharacters.Add(character);
-                                }
-                            }
-                        }
-                    }
+                    Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: resolved characters via batched SelectObjects<DbCoreCharacter>. postings={0} characters={1}", postings.Count, charactersById.Count);
 
                     List<object> postingList = new List<object>();
                     foreach (LFGPosting posting in postings)
@@ -115,10 +100,7 @@ namespace DOL.GS
                         DbCoreCharacter ownerCharacter = null;
                         if (!string.IsNullOrEmpty(posting.DBPosting.CreatorCharacterId))
                         {
-                            if (log.IsWarnEnabled)
-                                log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for posting owner. postingId={0} characterId={1}", posting.DBPosting.ObjectId, posting.DBPosting.CreatorCharacterId);
-
-                            ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                            charactersById.TryGetValue(posting.DBPosting.CreatorCharacterId, out ownerCharacter);
                             if (ownerCharacter != null)
                             {
                                 groupMembers.Add(new PostingCharacterDto
@@ -142,10 +124,7 @@ namespace DOL.GS
                                     continue;
                                 }
 
-                                if (log.IsWarnEnabled)
-                                    log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for accepted join request character. postingId={0} characterId={1}", posting.DBPosting.ObjectId, joinRequest.CharacterId);
-
-                                DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(joinRequest.CharacterId);
+                                charactersById.TryGetValue(joinRequest.CharacterId, out DbCoreCharacter character);
                                 if (character == null)
                                 {
                                     continue;
@@ -184,7 +163,7 @@ namespace DOL.GS
                                 },
                                 joinRequests = role.JoinRequests.Select(joinRequest =>
                                 {
-                                    DbCoreCharacter character = requestCharacters.FirstOrDefault(value => value.ObjectId == joinRequest.CharacterId);
+                                    charactersById.TryGetValue(joinRequest.CharacterId, out DbCoreCharacter character);
                                     if (character == null)
                                     {
                                         return new
@@ -192,15 +171,7 @@ namespace DOL.GS
                                             id = joinRequest.ObjectId,
                                             isPending = joinRequest.IsPending,
                                             isAccepted = joinRequest.IsAccepted,
-                                            character = new PostingCharacterDto
-                                            {
-                                                id = joinRequest.CharacterId,
-                                                name = "Deleted",
-                                                level = 1,
-                                                classId = 1,
-                                                isMe = false,
-                                                realm = 0
-                                            }
+                                            character = LfgPostingApiMapper.CreateDeletedCharacterDto(joinRequest.CharacterId)
                                         };
                                     }
 
