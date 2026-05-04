@@ -28,9 +28,28 @@ namespace Blackthorn.GS
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
+        private const int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * 2;
+        private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
+
+        public static bool TryReserveObjectiveAlert(GamePlayer player)
+        {
+            if (player == null)
+            {
+                return false;
+            }
+
+            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
+            if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertGlobalCooldownMilliseconds)
+            {
+                return false;
+            }
+
+            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, GameLoop.GameLoopTime);
+            return true;
+        }
 
         public static void Tick()
         {
@@ -1250,6 +1269,11 @@ namespace Blackthorn.GS
 
                                 ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
                                 string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading);
+                                if (!TryReserveObjectiveAlert(player))
+                                {
+                                    break;
+                                }
+
                                 player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
                                 player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                                 sentToPlayer = true;
