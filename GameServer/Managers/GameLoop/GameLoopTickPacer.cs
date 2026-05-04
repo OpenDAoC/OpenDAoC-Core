@@ -16,6 +16,7 @@ namespace DOL.GS
         private bool _running;
         private Thread _busyWaitThresholdThread;
         private int _busyWaitThreshold;
+        private bool _logWaitTiming;
 
         private double _gameLoopTime;
         private double _totalElapsedTime;
@@ -23,6 +24,11 @@ namespace DOL.GS
 
         public GameLoopTickPacerStats Stats { get; private set; }
         public int BusyWaitThreshold => Volatile.Read(ref _busyWaitThreshold);
+        public bool LogWaitTiming
+        {
+            get => Volatile.Read(ref _logWaitTiming);
+            set => Volatile.Write(ref _logWaitTiming, value);
+        }
 
         public GameLoopTickPacer(double tickDuration)
         {
@@ -75,6 +81,8 @@ namespace DOL.GS
             if (sleepFor >= busyWaitThreshold)
                 Thread.Sleep(sleepFor - busyWaitThreshold);
 
+            LogWaitTimingSnapshot("after sleep", busyWaitThreshold);
+
             if (_tickDuration > _stopwatch.Elapsed.TotalMilliseconds)
             {
                 // Any small number will do here. Technically, this could be 0.
@@ -82,6 +90,8 @@ namespace DOL.GS
                 while (_tickDuration > _stopwatch.Elapsed.TotalMilliseconds)
                     Thread.SpinWait(10);
             }
+
+            LogWaitTimingSnapshot("after spinwait", busyWaitThreshold);
 
             double elapsedTime = _stopwatch.Elapsed.TotalMilliseconds;
             _totalElapsedTime += elapsedTime;
@@ -91,6 +101,15 @@ namespace DOL.GS
             _gameLoopTime += elapsedTime < _tickDuration ? elapsedTime : _tickDuration;
             Stats.RecordTick(_totalElapsedTime);
             return (long) _gameLoopTime;
+        }
+
+        private void LogWaitTimingSnapshot(string stage, int busyWaitThreshold)
+        {
+            if (!LogWaitTiming || !log.IsInfoEnabled)
+                return;
+
+            double remaining = _tickDuration - _stopwatch.Elapsed.TotalMilliseconds;
+            log.Info($"{nameof(GameLoopTickPacer)} {stage}: remaining={remaining:0.###}ms, busyWaitThreshold={busyWaitThreshold}ms");
         }
 
         private void UpdateBusyWaitThreshold()
