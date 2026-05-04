@@ -131,5 +131,17 @@ namespace Blackthorn.GS
 
         [StringValue("Recharger")]
         Recharger = 20,
+
+        [StringValue("EmptyLot")]
+        EmptyLot = 21,
+
+        [StringValue("SupplyCamp")]
+        SupplyCamp = 22,
+
+        [StringValue("ScoutCamp")]
+        ScoutCamp = 23,
+
+        [StringValue("MapPing")]
+        MapPing = 24,
     }
 }
