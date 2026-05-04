@@ -112,7 +112,7 @@ namespace DOL.GS
             if (missingCharacterIds.Count > 0)
             {
                 foreach (DbCoreCharacter character in GameServer.Database
-                    .SelectObjects<DbCoreCharacter>(DB.Column("ObjectId").IsIn(missingCharacterIds)))
+                    .SelectObjects<DbCoreCharacter>(DB.Column("DOLCharacters_ID").IsIn(missingCharacterIds)))
                 {
                     charactersById[character.ObjectId] = character;
                     BTCache.Set(GetCharacterCacheKey(character.ObjectId), () => character, CharacterCacheSeconds);
