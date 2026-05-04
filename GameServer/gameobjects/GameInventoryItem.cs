@@ -1,6 +1,7 @@
 using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
 using DOL.GS.Spells;
 using DOL.Language;
 using System;
@@ -428,9 +429,10 @@ namespace DOL.GS
                 if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
                 {
                     string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
-                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                    string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
+                    if (!string.IsNullOrEmpty(enhancerDisplay))
                     {
-                        msg += $", Enhanced by {ItemData.EnhancedBy}";
+                        msg += $", Enhanced by {enhancerDisplay}";
                     }
                     delve.Add(msg);
                 }
@@ -443,6 +445,19 @@ namespace DOL.GS
                     double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
                 }
+            }
+            if ((ItemData == null || !QualityAssessmentService.HasAnyEnhancement(ItemData))
+                && (GlobalConstants.IsArmor(Object_Type) || GlobalConstants.IsWeapon(Object_Type) || GlobalConstants.IsInstrument(Object_Type))
+                && Level > 0
+                && Level < ServerProperties.Properties.ENHANCE_ITEM_LEVEL_MAX
+                && (Description == null || !Description.Contains("Cannot Be Upgraded")))
+            {
+                var salvageCalc = new SalvageCalculator();
+                SalvageReturn salvage = salvageCalc.GetSalvage(player, this, true);
+                string salvageFamily = salvage?.Material ?? "matching salvage materials";
+                string baseCraft = CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(this));
+                delve.Add($"Eligible for enhancement: {baseCraft} base refinement. Salvage family: {salvageFamily}.");
+                delve.Add("Special enhancement routes: Alchemy or Spellcrafting may also be applied when eligible.");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -498,7 +513,7 @@ namespace DOL.GS
 
                 // Check if current player is involved
                 bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
-                bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
+                bool isPlayerEnhancer = QualityAssessmentService.GetEnhancerNames(ItemData).Contains(player.Name);
 
                 if (isPlayerCrafter || isPlayerEnhancer)
                 {
@@ -506,17 +521,19 @@ namespace DOL.GS
                 }
                 experiencePlayers.Add("you");
 
-                // Add EnhancedBy if different from player
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
+                foreach (string enhancerName in QualityAssessmentService.GetEnhancerNames(ItemData))
                 {
-                    rewardPlayers.Add(ItemData.EnhancedBy);
-                    experiencePlayers.Add(ItemData.EnhancedBy);
+                    if (enhancerName == player.Name)
+                        continue;
+
+                    rewardPlayers.Add(enhancerName);
+                    experiencePlayers.Add(enhancerName);
                 }
 
                 // Add CraftedBy if different from player and different from EnhancedBy
                 if (!string.IsNullOrEmpty(ItemData.CraftedBy) &&
                     ItemData.CraftedBy != player.Name &&
-                    ItemData.CraftedBy != ItemData.EnhancedBy)
+                    !QualityAssessmentService.GetEnhancerNames(ItemData).Contains(ItemData.CraftedBy))
                 {
                     rewardPlayers.Add(ItemData.CraftedBy);
                     experiencePlayers.Add(ItemData.CraftedBy);

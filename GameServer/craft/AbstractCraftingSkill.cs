@@ -1457,7 +1457,8 @@ namespace DOL.GS
             enhancerPlayer.Out.SendMessage($"You enhance {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			if (enhancerPlayer.Name != playerWithItemBeingEnhanced.Name)
 			{
-				playerWithItemBeingEnhanced.Out.SendMessage($"You enhance {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string crafterName = EnhancementManager.GetCrafterName(eSkill);
+				playerWithItemBeingEnhanced.Out.SendMessage($"{enhancerPlayer.Name}, {crafterName}, enhances your {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 			DiscordGatewayService.SendMessage($"{enhancerPlayer.Name} enhanced {playerWithItemBeingEnhanced.Name}'s {weapon.Name}"); 
 

@@ -613,7 +613,7 @@ namespace DOL.GS
 					return storedSpec;
 			}
 
-			return specs[0];
+			return SelectSpellSpecForSource(specs, GetSpellcraftEnhancementSourceKey(item), tier);
 		}
 
 		private static bool TryGetSpellcraftEnhancementPassiveKey(DbInventoryItem item, out string passiveKey)
@@ -656,7 +656,29 @@ namespace DOL.GS
 			if (specs.Count == 0)
 				return null;
 
-			return specs[0];
+			return SelectSpellSpecForSource(specs, sourceKey, tier);
+		}
+
+		private static SpellcraftEnhancementSpellSpec SelectSpellSpecForSource(List<SpellcraftEnhancementSpellSpec> specs, string sourceKey, int tier)
+		{
+			if (specs == null || specs.Count == 0)
+				return null;
+
+			if (string.IsNullOrWhiteSpace(sourceKey))
+				return specs[0];
+
+			unchecked
+			{
+				uint hash = 2166136261;
+				string selectionKey = $"{sourceKey}:{tier}";
+				for (int i = 0; i < selectionKey.Length; i++)
+				{
+					hash ^= selectionKey[i];
+					hash *= 16777619;
+				}
+
+				return specs[(int)(hash % (uint)specs.Count)];
+			}
 		}
 
 		private static string GetSpellcraftEnhancementSourceKey(DbInventoryItem item)

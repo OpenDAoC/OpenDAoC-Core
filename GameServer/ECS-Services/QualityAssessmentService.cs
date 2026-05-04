@@ -74,6 +74,36 @@ namespace DOL.GS
             metadata.AdditionalData[EnhancementAwardsCompletionXpKey] = awardsCompletionXp ? 1 : 0;
         }
 
+        public static List<string> GetEnhancerNames(DbItemData itemData)
+        {
+            var names = new List<string>();
+            if (itemData == null)
+                return names;
+
+            AddUniqueName(names, itemData.EnhancedBy);
+            AddUniqueName(names, itemData.AlchemyEnhancedBy);
+            AddUniqueName(names, itemData.SpellcraftEnhancedBy);
+            return names;
+        }
+
+        public static string GetEnhancerDisplayText(DbItemData itemData)
+        {
+            var names = GetEnhancerNames(itemData);
+            if (names.Count == 0)
+                return string.Empty;
+
+            return string.Join(", ", names);
+        }
+
+        private static void AddUniqueName(List<string> names, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+
+            if (!names.Contains(value))
+                names.Add(value);
+        }
+
         /// <summary>
         /// Gets the original item level from metadata, falling back to ItemLevelPreEnhancement
         /// </summary>

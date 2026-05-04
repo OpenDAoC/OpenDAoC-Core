@@ -703,7 +703,7 @@ namespace DOL.GS.API
             DbItemData itemData = item.ItemData;
             if (itemData != null)
             {
-                this.enhancedBy = itemData.EnhancedBy;
+                this.enhancedBy = QualityAssessmentService.GetEnhancerDisplayText(itemData);
                 this.enchancementType = itemData.BaseEnhancementType;
                 // note: not currently recording the account enhanced by or account crafted by here - unsure if needed
                 this.craftedBy = itemData.CraftedBy;

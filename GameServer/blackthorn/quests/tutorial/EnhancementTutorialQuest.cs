@@ -16,6 +16,7 @@ namespace Blackthorn.GS
     public class EnhancementTutorialQuest : BlackthornQuest
     {
         public const int ENHANCEMENT_TUTORIAL_QUEST_ID = 888891;
+        private const int TutorialRewardCount = 5;
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -29,9 +30,9 @@ namespace Blackthorn.GS
         {
         }
 
-        public override string Story => "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items, test it in combat, then come back for the next step.";
+        public override string Story => "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items with salvage materials from its own family, test it in combat, then come back for the next step.";
 
-        public override string QuestLogDescription => "Use /enhance, improve one of your own items, use it in combat, talk to your crafting master, then enhance an item for another player.";
+        public override string QuestLogDescription => "Use /enhance, improve one of your own items, earn Quality Assessment progress in combat, review the reward rules with your crafting master, then enhance an item for another player.";
 
         public override bool CanObjectStartQuest(GameObject obj)
         {
@@ -60,6 +61,16 @@ namespace Blackthorn.GS
             return MatchesCraftingMaster(npc, player);
         }
 
+        public override bool FinishQuest(GameObject obj)
+        {
+            bool finished = base.FinishQuest(obj);
+            if (!finished || QuestPlayer is not BTPlayer player)
+                return finished;
+
+            GiveTutorialSalvageReward(player);
+            return true;
+        }
+
         const string uuid = "EnhancementTutorialQuest";
         public static void InitializeEnhancementTutorialQuest()
         {
@@ -80,9 +91,9 @@ namespace Blackthorn.GS
                     Name = "Craft Lesson: First Enhancement",
                     Category = "Introduction",
                     StartObject = "{}",
-                    Summary = "Use /enhance, practice your first item enhancement, and see what happens when you use the item in combat.",
-                    StoryText = "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items, test it in combat, then come back for the next step.",
-                    AcceptText = "Start by using /enhance to open the enhancement window. Improve one of your own items, fight a few enemies with it equipped, then come back and I will walk you through the rest.",
+                    Summary = "Use /enhance, practice your first item enhancement, and learn how Quality Assessment grows in combat.",
+                    StoryText = "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items with salvage materials from its own family, test it in combat, then come back for the next step.",
+                    AcceptText = "Start by using /enhance to open the enhancement window. Improve one of your own items, note the salvage material it asks for, fight a few enemies with it equipped, then come back and I will walk you through the rest.",
                     MaxCount = 1,
                     MinLevel = 1,
                     MaxLevel = 50,
@@ -182,7 +193,8 @@ namespace Blackthorn.GS
 								  player.CraftingPrimarySkill == eCraftingSkill.SpellCrafting ||
 								  player.CraftingPrimarySkill == eCraftingSkill.Alchemy;
 
-            player.Out.SendMessage($"{skillName} enhancement costs salvage materials up front, then the item must finish Quality Assessment in combat.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{skillName} enhancement costs salvage materials up front, and it uses the same material family the item salvages into.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("After the enhancement is applied, the item must finish Quality Assessment in combat before its full rewards settle in.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             if (primaryEnhancement)
             {
@@ -202,6 +214,34 @@ namespace Blackthorn.GS
 
             player.Out.SendMessage("At full completion, the owner, crafter, and enhancer can each receive yellow-mob experience; the item is repaired to full; and uncolored weapons gain a gray finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("Some enhancement lines also add focus, procs, or a missing stat when Quality Assessment completes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void GiveTutorialSalvageReward(BTPlayer player)
+        {
+            string itemId = player.Realm switch
+            {
+                eRealm.Hibernia => "copper_metal_bars",
+                _ => "bronze_metal_bars",
+            };
+
+            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
+            if (template == null)
+            {
+                log.Error($"Enhancement tutorial reward template not found: {itemId}");
+                return;
+            }
+
+            DbInventoryItem rewardItem = GameInventoryItem.Create(template);
+            rewardItem.Count = TutorialRewardCount;
+
+            if (!player.ReceiveItem(null, rewardItem))
+            {
+                player.CreateItemOnTheGround(rewardItem);
+                player.Out.SendMessage($"Your backpack is full, {TutorialRewardCount} {template.Name} have been placed on the ground.", eChatType.CT_Important, eChatLoc.CL_PopupWindow);
+                return;
+            }
+
+            player.Out.SendMessage($"Your crafting master gives you {TutorialRewardCount} {template.Name} to begin your enhancement work.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
     }
 
@@ -236,7 +276,7 @@ namespace Blackthorn.GS
             Target = 1;
         }
 
-        public override string Description => $"Enhance one of your own items with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)}, then equip it for the next step.";
+        public override string Description => $"Enhance one of your own items with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)} using its salvage-family materials, then equip it for the next step.";
 
         public override void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
@@ -263,7 +303,7 @@ namespace Blackthorn.GS
                 if (Current >= Target)
                     return "Return to your crafting master for the next lesson.";
 
-                return $"Equip your enhanced item, kill {Current}/{Target} green-or-better enemies, then delve it to track progress in the delve window.";
+                return $"Equip your enhanced item, kill {Current}/{Target} green-or-better enemies, then delve it to track Quality Assessment progress.";
             }
         }
 
@@ -297,7 +337,7 @@ namespace Blackthorn.GS
             Target = 1;
         }
 
-        public override string Description => "Return to your crafting master and review what your enhancement can earn.";
+        public override string Description => "Return to your crafting master and review the salvage and Quality Assessment rewards for your enhancement.";
 
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
