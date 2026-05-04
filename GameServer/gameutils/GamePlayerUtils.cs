@@ -475,9 +475,7 @@ namespace DOL.GS
                     SpellLine line = sl;
 
                     if (existingMap.TryGetValue(sl.ID, out var existingTuple))
-                    {
                         line = existingTuple.Item1 == sl ? existingTuple.Item1 : sl;
-                    }
 
                     // Populate the inner list with skills.
                     SpellLine key = spellsMap.Keys.FirstOrDefault(k => k.ID == sl.ID);
