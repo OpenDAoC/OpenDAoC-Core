@@ -71,6 +71,9 @@ namespace DOL.GS
                     }
 
                     // Verify ownership
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] LFG remove member: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} ownerCharacterId={2} removeCharacterId={3}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId, dto.CharacterId);
+
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     if (postingOwner == null || postingOwner.AccountName != accountName)
                     {

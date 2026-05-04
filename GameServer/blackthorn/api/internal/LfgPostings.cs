@@ -96,6 +96,9 @@ namespace DOL.GS
                         {
                             foreach (DbLfgJoinRequest joinRequest in role.JoinRequests)
                             {
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for join request character. postingId={0} characterId={1}", posting.DBPosting.ObjectId, joinRequest.CharacterId);
+
                                 DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(joinRequest.CharacterId);
                                 if (character != null)
                                 {
@@ -112,6 +115,9 @@ namespace DOL.GS
                         DbCoreCharacter ownerCharacter = null;
                         if (!string.IsNullOrEmpty(posting.DBPosting.CreatorCharacterId))
                         {
+                            if (log.IsWarnEnabled)
+                                log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for posting owner. postingId={0} characterId={1}", posting.DBPosting.ObjectId, posting.DBPosting.CreatorCharacterId);
+
                             ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                             if (ownerCharacter != null)
                             {
@@ -135,6 +141,9 @@ namespace DOL.GS
                                 {
                                     continue;
                                 }
+
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: FindObjectByKey<DbCoreCharacter> for accepted join request character. postingId={0} characterId={1}", posting.DBPosting.ObjectId, joinRequest.CharacterId);
 
                                 DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(joinRequest.CharacterId);
                                 if (character == null)

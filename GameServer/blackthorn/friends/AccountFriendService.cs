@@ -1611,6 +1611,9 @@ LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
 WHERE {activityInClause};";
 
 			AccountHomeSqlData data = new AccountHomeSqlData();
+			if (log.IsWarnEnabled)
+				log.WarnFormat("[DBTRACE_CONTEXT] Account home SQL: ExecuteReader includes DOLCharacters latest-character joins/subqueries. account={0} recommended={1} activityAccounts={2}", accountName, recommendedAccountNames?.Count ?? 0, activityAccountNames?.Count ?? 0);
+
 			GameServer.Database.ExecuteReader(sql, parameters, reader =>
 			{
 				if (reader.Read())

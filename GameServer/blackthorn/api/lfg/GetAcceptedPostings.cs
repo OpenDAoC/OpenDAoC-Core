@@ -67,6 +67,9 @@ namespace DOL.GS
 
                 //we should cache!!
                 List<DbCoreCharacter> pendingRequestCharacters = new List<DbCoreCharacter>();
+                if (log.IsWarnEnabled)
+                    log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving pending request characters via FindObjectByKey<DbCoreCharacter>. account={0} postings={1}", accountName, acceptedPostings.Count);
+
                 foreach (var posting in acceptedPostings)
                 {
                     foreach (var role in posting.Roles)
@@ -91,6 +94,9 @@ namespace DOL.GS
                     // Add owner
                     if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
                     {
+                        if (log.IsWarnEnabled)
+                            log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving owner character via FindObjectByKey<DbCoreCharacter>. account={0} postingId={1} characterId={2}", accountName, p.DBPosting.ObjectId, p.DBPosting.CreatorCharacterId);
+
                         ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
                         if (ownerCharacter != null)
                         {
@@ -113,6 +119,9 @@ namespace DOL.GS
                             {
                                 continue;
                             }
+                            if (log.IsWarnEnabled)
+                                log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolving accepted request character via FindObjectByKey<DbCoreCharacter>. account={0} postingId={1} characterId={2}", accountName, p.DBPosting.ObjectId, request.CharacterId);
+
                             DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(request.CharacterId);
                             if (character == null) continue;
                             groupMembers.Add(new PostingCharacterDto()
