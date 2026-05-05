@@ -229,10 +229,10 @@ namespace DOL.GS.PacketHandler
 
 					// Add All Spells...
 					int spellIndex = 0;
-					foreach (Skill sk in spXsl.Item2.OrderBy(a => System.Guid.NewGuid().ToString()))
+					foreach (Skill sk in spXsl.Item2)
 					{
 						spellLogEntries?.Add($"{spellIndex}:{sk?.Name ?? "<null>"}/internal={sk?.InternalID ?? 0}");
-
+						 
 						if (sk is Spell)
 						{
 							Spell sp = (Spell)sk;
