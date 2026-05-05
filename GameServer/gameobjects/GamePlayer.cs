@@ -15657,6 +15657,12 @@ namespace DOL.GS
             InitializeRandomDecks();
         }
 
+		public override void OnZoneChanged(Zone oldZone, Zone newZone)
+		{
+			base.OnZoneChanged(oldZone, newZone);
+			SpellCrafting.HandleZoneChanged(this, oldZone, newZone);
+		}
+
         /// <summary>
         /// Create this players inventory
         /// </summary>
