@@ -2281,7 +2281,7 @@ namespace DOL.GS
 
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
-        public MacroSpecialization MacroSpecialization = null;
+        public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
 
         public bool IsRecording { get; private set; }
@@ -2451,7 +2451,6 @@ namespace DOL.GS
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
             }
-            MacroSpecialization = new MacroSpecialization("Sequence", "Sequence", 1);
         }
         public void AddMacroTemplate(DBMacroTemplate template)
         {
