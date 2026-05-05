@@ -278,6 +278,9 @@ namespace DOL.GS
 			if (item == null || player == null)
 				return;
 
+			if (player.CurrentZone?.IsRvR == true)
+				return;
+
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 			if (spellLine == null)
 				return;
@@ -298,6 +301,12 @@ namespace DOL.GS
 		{
 			if (player?.Inventory?.EquippedItems == null)
 				return;
+
+			if (player.CurrentZone?.IsRvR == true)
+			{
+				RemoveActiveSpellcraftEnhancementBuffs(player);
+				return;
+			}
 
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 			if (spellLine == null)
@@ -341,6 +350,26 @@ namespace DOL.GS
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
+		}
+
+		public static void HandleZoneChanged(GamePlayer player, Zone oldZone, Zone newZone)
+		{
+			if (player == null)
+				return;
+
+			bool wasRvR = oldZone?.IsRvR == true;
+			bool isRvR = newZone?.IsRvR == true;
+
+			if (wasRvR == isRvR)
+				return;
+
+			if (isRvR)
+			{
+				RemoveActiveSpellcraftEnhancementBuffs(player);
+				return;
+			}
+
+			RefreshEquippedSpellcraftEnhancementBuffs(player);
 		}
 
 		private static bool HasActiveConflictingEffect(GamePlayer player, ECSGameSpellEffect spellcraftEffect)
@@ -465,6 +494,20 @@ namespace DOL.GS
 			foreach (ECSGameSpellEffect effect in spellEffects)
 			{
 				if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
+					continue;
+
+				effect.End();
+			}
+		}
+
+		private static void RemoveActiveSpellcraftEnhancementBuffs(GamePlayer player)
+		{
+			if (player?.effectListComponent == null)
+				return;
+
+			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects().ToList())
+			{
+				if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
 					continue;
 
 				effect.End();
