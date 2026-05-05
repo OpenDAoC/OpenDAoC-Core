@@ -1219,6 +1219,11 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.Unsupported);
 			}
 
+			if (eSkill == eCraftingSkill.Alchemy && item.ProcSpellID != 0)
+			{
+				return new EnhancementError(eEnhancementError.AlreadyHasProc);
+			}
+
 			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData))
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
