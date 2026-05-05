@@ -342,8 +342,10 @@ namespace DOL.GS
 
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
-                OwnerPlayer.Out.SendUpdatePlayer();
+
+                //SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer, otherwise quickbars will be broken
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+                OwnerPlayer.Out.SendUpdatePlayer();
             }
         }
 
@@ -386,8 +388,9 @@ namespace DOL.GS
         //    OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
-            OwnerPlayer.Out.SendUpdatePlayer();
+            //SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer, otherwise quickbars will be broken
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+            OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.PlayerObjectCache.Clear();
 
         }
