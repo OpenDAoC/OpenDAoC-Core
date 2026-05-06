@@ -286,7 +286,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (selectedMarker) {
     return (
-      <div className="w-[400px] border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => {
@@ -334,7 +334,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "echoes") {
     return (
-      <div className="w-[400px]">
+      <div className="w-full">
         <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
           <button onClick={() => setCustomRightSide("")}>
             <svg
@@ -371,7 +371,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "loot") {
     return (
-      <div className="w-[400px]">
+      <div className="w-full">
         <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
           <button onClick={() => setCustomRightSide("")}>
             <svg
@@ -409,7 +409,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "markers") {
     return (
-      <div className="w-[400px] border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => setCustomRightSide("")}

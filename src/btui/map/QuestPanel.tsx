@@ -65,7 +65,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   };
 
   return (
-    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-[400px]">
+    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-full">
       <div className="w-full flex justify-between px-2 mb-2 bg-black rounded-t-md">
         <Tooltip
           overlayClassName="pop-in pointer-events-none"
