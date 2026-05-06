@@ -17,7 +17,8 @@
     "characterpage",
     "lfg",
     "chat",
-    "questlog"
+    "questlog",
+    "minimenu"
   ],
   "permissions": [
     {

@@ -383,12 +383,26 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             type_str = "Craft";
             window_name_label = "LFG".to_string();
         }
+        "GuildFinder" => {
+            url = "/btui/guildfinder".to_string();
+            width = 850.0;
+            height = 580.0;
+            type_str = "GuildFinder";
+            window_name_label = "GuildFinder".to_string();
+        }
         "Guild" => {
             url = "/btui/guild".to_string();
             width = 943.0;
             height = 620.0;
             type_str = "Guild";
             window_name_label = "Guild".to_string();
+        }
+        "RealmWar" => {
+            url = "/btui/realmwar".to_string();
+            width = 1180.0;
+            height = 760.0;
+            type_str = "RealmWar";
+            window_name_label = "RealmWar".to_string();
         }
         "GmNpc" | "GMNpc" | "GameNPC" => {
             log::info!(
@@ -425,6 +439,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/bugs".to_string();
             width = 650.0;
             type_str = "Craft";
+        }
+        "Feedback" => {
+            url = "/btui/feedback".to_string();
+            width = 461.0;
+            height = 790.0;
+            type_str = "MiniMenu";
+            window_name_label = "Feedback".to_string();
         }
         "Journal" | "Map" => {
             url = "/btui/map".to_string();
@@ -468,11 +489,25 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
              width = 600.0;
              height = 80.0;
          }
+        "MiniMenu" => {
+             url = "/btui/minimenu".to_string();
+             type_str = "MiniMenu";
+             width = 360.0;
+             height = 285.0;
+             window_name_label = "MiniMenu".to_string();
+        }
         "RealmHonor" => {
              url = "/btui/realmhonormenu".to_string();
              type_str = "RealmHonor";
              width = 1000.0;
              height = 657.0;
+        }
+        "Loyalty" | "RealmLoyalty" => {
+             url = "/btui/loyalty".to_string();
+             type_str = "Loyalty";
+             width = 720.0;
+             height = 520.0;
+             window_name_label = "Loyalty".to_string();
         }
         "Template" => {
             url = "/btui/template".to_string();
@@ -499,6 +534,20 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
         log::info!("[WindowHandler] found open window... using magic to unminiimize");
+        let is_plain_toggle_request =
+            matches!(dto.window_name.as_str(), "Map" | "Craft" | "MiniMenu") && extra_data.is_none();
+        if is_plain_toggle_request && win.is_visible().unwrap_or(false) {
+            log::info!(
+                "[WindowHandler] hiding visible {} window for toggle request",
+                window_name_label
+            );
+            let _ = win.hide();
+            set_current_window(app.state::<CurrentWindow>(), 0);
+
+            let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+            unsafe { set_foreground(pid); }
+            return;
+        }
         
         let mut scale = 1.0;
         if let Some(extra) = &extra_data {

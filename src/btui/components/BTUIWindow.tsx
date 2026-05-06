@@ -22,13 +22,22 @@ let ws = 1;
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
+const MIN_OPACITY = 0.1;
+const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
+const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
 const getWindowScaleStorageKey = (type: WindowType) =>
   `${WINDOW_SCALE_STORAGE_PREFIX}:${WindowType[type]}`;
+
+const clampWindowOpacity = (opacity: number) =>
+  Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
+
+const getWindowOpacityStorageKey = (type: WindowType) =>
+  `${WINDOW_OPACITY_STORAGE_PREFIX}:${WindowType[type]}`;
 
 const readStoredWindowScale = (type: WindowType) => {
   try {
@@ -48,11 +57,38 @@ const readStoredWindowScale = (type: WindowType) => {
   }
 };
 
+const readStoredWindowOpacity = (type: WindowType) => {
+  try {
+    const storedValue = localStorage.getItem(getWindowOpacityStorageKey(type));
+    if (!storedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(storedValue);
+    if (!Number.isFinite(parsedValue)) {
+      return null;
+    }
+
+    return clampWindowOpacity(parsedValue);
+  } catch (_error) {
+    return null;
+  }
+};
+
 const persistWindowScale = (type: WindowType, scale: number) => {
   try {
     localStorage.setItem(
       getWindowScaleStorageKey(type),
       String(clampWindowScale(scale)),
+    );
+  } catch (_error) {}
+};
+
+const persistWindowOpacity = (type: WindowType, opacity: number) => {
+  try {
+    localStorage.setItem(
+      getWindowOpacityStorageKey(type),
+      String(clampWindowOpacity(opacity)),
     );
   } catch (_error) {}
 };
@@ -106,6 +142,7 @@ export default function BTUIWindow({
   );
   const lastWindowScale = useRef<number>(1);
   const [windowScale, setWindowScale] = useState<number>(1);
+  const [windowOpacity, setWindowOpacity] = useState<number>(1);
   const containerRef = useRef<HTMLDivElement>(null);
   const windowScaleRef = useRef(windowScale);
   // RAF throttle refs for smooth resize
@@ -126,6 +163,12 @@ export default function BTUIWindow({
     ws = wss;
     persistWindowScale(type, wss);
   }, [type, window.location]);
+
+  useEffect(() => {
+    const storedOpacity = readStoredWindowOpacity(type) || 1;
+    setWindowOpacity(storedOpacity);
+    persistWindowOpacity(type, storedOpacity);
+  }, [type]);
 
   useEffect(() => {
     if (authStatus === AuthStatus.InValid) {
@@ -402,7 +445,7 @@ export default function BTUIWindow({
         }
       }
     } catch (e) {}
-  }, [isGameWindowActive, isClosed, isIngame]);
+  }, [isGameWindowActive, isBTUIWindowActive, isClosed, isIngame]);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -422,6 +465,10 @@ export default function BTUIWindow({
   useEffect(() => {
     persistWindowScale(type, windowScale);
   }, [type, windowScale]);
+
+  useEffect(() => {
+    persistWindowOpacity(type, windowOpacity);
+  }, [type, windowOpacity]);
 
   const changeScale = async (scale: number) => {
     //   getCurrentWebView().setZoom(scale);
@@ -446,6 +493,12 @@ export default function BTUIWindow({
         baseDir: BaseDirectory.Resource,
       },
     );
+  };
+
+  const changeOpacity = (opacity: number) => {
+    const nextOpacity = clampWindowOpacity(opacity);
+    setWindowOpacity(nextOpacity);
+    persistWindowOpacity(type, nextOpacity);
   };
 
   // Resize handlers using refs for stable references
@@ -643,6 +696,10 @@ export default function BTUIWindow({
   // Calculate scaled dimensions - use Math.floor to avoid sub-pixel scrollbar issues
   const scaledWidth = width ? Math.floor(width * windowScale) : undefined;
   const scaledHeight = height ? Math.floor(height * windowScale) : undefined;
+  const effectiveOpacity =
+    typeof style?.opacity === "number"
+      ? Math.max(0, Math.min(1, style.opacity)) * windowOpacity
+      : windowOpacity;
 
   return (
     <div
@@ -670,6 +727,7 @@ export default function BTUIWindow({
           ...style,
           transform: `scale(${windowScale})`,
           transformOrigin: "top left",
+          opacity: effectiveOpacity,
         }}
         onFocus={(_e) => {
           /*e.target.blur()*/
@@ -719,7 +777,7 @@ export default function BTUIWindow({
       {contextMenu &&
         (() => {
           const menuW = 154;
-          const menuH = 105;
+          const menuH = 164;
           const x =
             contextMenu.x + menuW > window.innerWidth
               ? contextMenu.x - menuW
@@ -731,6 +789,9 @@ export default function BTUIWindow({
           return (
             <div
               className="overflow-hidden text-left text-sm text-neutral-100 shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+              onMouseDown={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
               style={{
                 position: "fixed",
                 top: y,
@@ -747,6 +808,26 @@ export default function BTUIWindow({
                 <span className="daoc-yellow">
                   {Math.round(windowScale * 100)}%
                 </span>
+              </div>
+              <div className="border-b border-neutral-800/80 px-3 py-2">
+                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
+                  <span>Opacity</span>
+                  <span className="daoc-yellow">
+                    {Math.round(windowOpacity * 100)}%
+                  </span>
+                </div>
+                <input
+                  aria-label="Window opacity"
+                  className="btui-roleplay-slider"
+                  type="range"
+                  min={MIN_OPACITY}
+                  max={MAX_OPACITY}
+                  step={0.05}
+                  value={windowOpacity}
+                  onChange={(event) =>
+                    changeOpacity(Number(event.currentTarget.value))
+                  }
+                />
               </div>
               <button
                 className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white"
@@ -766,6 +847,15 @@ export default function BTUIWindow({
                 disabled={windowScale === 1}
               >
                 Reset Size
+              </button>
+              <button
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white disabled:text-neutral-600"
+                onClick={() => {
+                  changeOpacity(1);
+                }}
+                disabled={windowOpacity === 1}
+              >
+                Reset Opacity
               </button>
             </div>
           );

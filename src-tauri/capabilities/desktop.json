@@ -18,7 +18,8 @@
     "lfg",
     "chat",
     "questlog",
-    "sequences"
+    "sequences",
+    "minimenu"
   ],
   "permissions": [
     "http:default",

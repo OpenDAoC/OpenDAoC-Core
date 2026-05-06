@@ -43,6 +43,7 @@ import QuestLog from "./btui/questlog";
 import BTFormWindow from "./btui/form";
 import GuildContainer from "./btui/guild/container";
 import GmNpcWindow from "./btui/gmnpc";
+import LoyaltyWindow from "./btui/loyalty";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -174,6 +175,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/realmhonormenu",
     element: <RealmHonorMenu />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/loyalty",
+    element: isTauri ? <LoyaltyWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

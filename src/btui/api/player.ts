@@ -163,6 +163,32 @@ export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
   return data;
 };
 
+export interface RealmLoyaltyState {
+  accountName: string;
+  characterRealm: number;
+  characterLevel: number;
+  hasDevice: boolean;
+  isActive: boolean;
+  realm: number;
+  status: string;
+  declaredAt?: string;
+  canRedeclareSameRealmAt?: string;
+  canDeclareOtherRealmAt?: string;
+  warningExpiresAt?: string;
+  conflictStatus?: string;
+  conflictSummary?: string;
+  canDeclare: boolean;
+  declareBlockedReason?: string;
+}
+
+export const getRealmLoyalty = async (): Promise<{
+  success: boolean;
+  loyalty?: RealmLoyaltyState;
+  error?: string;
+}> => {
+  return await httpGet(`realm/loyalty`);
+};
+
 export const getEntityInfluences = async () => {
   let data = await httpGet(`player/influence`);
   return data;

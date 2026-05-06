@@ -17,6 +17,7 @@ import BTFormWindow from "../btui/form";
 import GuildContainer from "../btui/guild/container";
 import Sequences, { Sequence } from "../btui/macros";
 import GmNpcWindow from "../btui/gmnpc";
+import LoyaltyWindow from "../btui/loyalty";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -114,6 +115,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "GM NPC",
     path: "/btui/gmnpc",
     Component: GmNpcWindow,
+  },
+  {
+    label: "Loyalty",
+    path: "/btui/loyalty",
+    Component: LoyaltyWindow,
   },
 ];
 

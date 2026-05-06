@@ -93,6 +93,7 @@ export enum WindowType {
   BTForm,
   Guild,
   GmNpc,
+  Loyalty,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

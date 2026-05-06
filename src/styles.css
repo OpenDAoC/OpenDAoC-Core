@@ -9,6 +9,14 @@
   src: url("../font/imperator/Imperator.ttf");
 }
 @font-face {
+  font-family: "ImperatorSmallCaps";
+  src: url("../font/imperator/ImperatorSmallCaps.ttf");
+}
+@font-face {
+  font-family: "ImperatorSmallCapsBold";
+  src: url("../font/imperator/ImperatorSmallCaps Bold.ttf");
+}
+@font-face {
   font-family: "Ysabeau";
   src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
 }
