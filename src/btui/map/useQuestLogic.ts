@@ -107,10 +107,11 @@ export const useQuestLogic = ({
           continue;
         }
 
+        // Probably shouldnt hide those
         // Hide purple quests (quest is 5+ levels above player)
-        if ((cleanedQuest.recommendedLevel ?? 0) - playerLevel >= 5) {
-          continue;
-        }
+        //if ((cleanedQuest.recommendedLevel ?? 0) - playerLevel >= 5) {
+        //  continue;
+        //}
       }
 
       if (isQuestInZone(cleanedQuest, playerZoneId)) {
