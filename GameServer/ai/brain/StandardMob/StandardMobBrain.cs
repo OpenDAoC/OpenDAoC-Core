@@ -1110,7 +1110,7 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
-            if (ad != null && ad.IsHit && ad.Damage + ad.CriticalDamage > 0)
+            if (ad != null && ((ad.IsHit && ad.Damage + ad.CriticalDamage > 0) || (ad.CausesCombat && ad.IsSpellResisted)))
                 _lastDamagedTick = GameLoop.GameLoopTime;
 
             if (IsUnderForcedReturnImmunity)
@@ -1137,7 +1137,7 @@ namespace DOL.AI.Brain
             if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
                 return false;
 
-            long referenceTick = Math.Max(_aggroStartTick, _lastDamagedTick);
+            long referenceTick = Math.Max(Math.Max(_aggroStartTick, _lastDamagedTick), Body.LastAttackTick);
             return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
         }
 
