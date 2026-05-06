@@ -28,6 +28,7 @@ export enum MapMarkerType {
   SharedLocation = "SharedLocation",
   ClassTrainer = "ClassTrainer",
   PoisonMerchant = "PoisonMerchant",
+  PotionMerchant = "PotionMerchant",
   ArrowMerchant = "ArrowMerchant",
   VaultMerchant = "VaultMerchant",
   ArmorMerchant = "ArmorMerchant",
@@ -37,6 +38,10 @@ export enum MapMarkerType {
   BindStone = "BindStone",
   Recharger = "Recharger",
   Gravestone = "Gravestone",
+  EmptyLot = "EmptyLot",
+  SupplyCamp = "SupplyCamp",
+  ScoutCamp = "ScoutCamp",
+  MapPing = "MapPing",
 }
 
 const serviceMarkerConfig: Partial<
@@ -46,6 +51,11 @@ const serviceMarkerConfig: Partial<
     src: "/client/maps/objects/poison_merchant.png",
     alt: "Poison Merchant",
     glow: "rgba(192,132,252,0.75)",
+  },
+  [MapMarkerType.PotionMerchant]: {
+    src: "/client/maps/objects/potion_merchant.png",
+    alt: "Potion Merchant",
+    glow: "rgba(59,130,246,0.8)",
   },
   [MapMarkerType.ArrowMerchant]: {
     src: "/client/maps/objects/arrow_merchant.png",
@@ -86,6 +96,16 @@ const serviceMarkerConfig: Partial<
     src: "/client/maps/objects/recharger.png",
     alt: "Recharger",
     glow: "rgba(96,165,250,0.75)",
+  },
+  [MapMarkerType.SupplyCamp]: {
+    src: "/client/maps/objects/supply_camp.png",
+    alt: "Supply Camp",
+    glow: "rgba(251,191,36,0.95)",
+  },
+  [MapMarkerType.ScoutCamp]: {
+    src: "/client/maps/objects/scout_camp.png",
+    alt: "Scout Camp",
+    glow: "rgba(132,204,22,0.95)",
   },
 };
 
@@ -341,6 +361,7 @@ export default function UIMapMarker({
           </div>
         );
       case MapMarkerType.PoisonMerchant:
+      case MapMarkerType.PotionMerchant:
       case MapMarkerType.ArrowMerchant:
       case MapMarkerType.VaultMerchant:
       case MapMarkerType.ArmorMerchant:
@@ -348,9 +369,14 @@ export default function UIMapMarker({
       case MapMarkerType.DyeMerchant:
       case MapMarkerType.Healer:
       case MapMarkerType.BindStone:
-      case MapMarkerType.Recharger: {
+      case MapMarkerType.Recharger:
+      case MapMarkerType.SupplyCamp:
+      case MapMarkerType.ScoutCamp: {
         const config = serviceMarkerConfig[marker.type];
         if (!config) return null;
+        const isCampMarker =
+          marker.type === MapMarkerType.SupplyCamp ||
+          marker.type === MapMarkerType.ScoutCamp;
 
         return (
           <div
@@ -362,7 +388,9 @@ export default function UIMapMarker({
               top: `${drawCoords.y}px`,
               width: `${width}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              filter: `drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`,
+              filter: isCampMarker
+                ? `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`
+                : `drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`,
             }}
             title={marker.name}
           >
@@ -397,6 +425,30 @@ export default function UIMapMarker({
             <img
               src="/client/maps/objects/gravestone_marker.png"
               alt="Gravestone"
+              className="h-auto w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        );
+      case MapMarkerType.EmptyLot:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-20 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${Math.max(width * 0.82, 28)}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.72)) drop-shadow(0 0 7px rgba(251,191,36,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
+            }}
+            title={marker.name}
+          >
+            <img
+              src="/client/maps/objects/empty_lot_marker.png"
+              alt="Empty lot"
               className="h-auto w-full object-contain"
               draggable={false}
             />
@@ -632,6 +684,29 @@ export default function UIMapMarker({
             title={marker.name}
           >
             +
+          </button>
+        );
+      case MapMarkerType.MapPing:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-50 h-[52px] w-[52px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 12px rgba(250,204,21,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name}
+          >
+            <span className="absolute left-1/2 top-1/2 h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20" />
+            <img
+              src="/client/maps/objects/map_ping_marker_96.png"
+              alt="Group map ping"
+              className="relative h-full w-full object-contain"
+              draggable={false}
+            />
           </button>
         );
     }

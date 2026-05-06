@@ -30,7 +30,10 @@ const readCachedMapObjects = (): MapMarker[] => {
 const writeCachedMapObjects = (markers: MapMarker[]) => {
   try {
     const worldMarkers = markers.filter(
-      (marker) => marker.type !== MapMarkerType.MainPlayer,
+      (marker) =>
+        marker.type !== MapMarkerType.MainPlayer &&
+        marker.type !== MapMarkerType.EmptyLot &&
+        marker.type !== MapMarkerType.MapPing,
     );
     if (worldMarkers.length > 0) {
       localStorage.setItem(
@@ -42,6 +45,11 @@ const writeCachedMapObjects = (markers: MapMarker[]) => {
     // Map markers are a convenience cache; storage failures should never break the map.
   }
 };
+
+const isExpiredMapPing = (marker: MapMarker) =>
+  marker.type === MapMarkerType.MapPing &&
+  typeof marker.metadata?.expiresAt === "string" &&
+  Date.parse(marker.metadata.expiresAt) <= Date.now();
 
 export const useMapWebsocket = (
   setEntityInfluences: (data: any) => void,
@@ -79,7 +87,9 @@ export const useMapWebsocket = (
           ),
         });
         setStateMarkers((prevMarkers) => {
-          const next = [...prevMarkers];
+          const next = prevMarkers.filter(
+            (marker) => !isExpiredMapPing(marker),
+          );
           for (const marker of markers) {
             const idx = next.findIndex((m) => m.id === marker.id);
             if (idx === -1) {
@@ -157,6 +167,17 @@ export const useMapWebsocket = (
   );
 
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setStateMarkers((prevMarkers) => {
+        const next = prevMarkers.filter((marker) => !isExpiredMapPing(marker));
+        return next.length === prevMarkers.length ? prevMarkers : next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, []);
 
   // Derive only the two primitives the zone-bounds effect needs.
   // This prevents the effect from running on every position update.

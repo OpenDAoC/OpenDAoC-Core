@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
@@ -11,6 +11,11 @@ import AreaRegions from "../components/AreaRegions";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
 import FogOfWarOverlay from "./FogOfWarOverlay";
+import {
+  getLocFromSingleZonePixel,
+  MapCursorLocDisplay,
+  CursorLoc,
+} from "./MapCursorLoc";
 
 const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
 const formatZoneMapFileName = (zoneId: number) =>
@@ -40,6 +45,16 @@ interface SingleZoneMapProps {
   showRealmOverview: boolean;
   showingFrontiers: boolean;
   playerInfo: any;
+  onPingToGroup?: (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => void;
 }
 
 const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
@@ -56,7 +71,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onSelectMap,
   showRealmOverview,
   showingFrontiers,
+  onPingToGroup,
 }) => {
+  const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
@@ -99,9 +116,43 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       return 34;
     }
     if (serviceMarkerTypes.has(marker.type)) {
+      if (
+        marker.type === MapMarkerType.SupplyCamp ||
+        marker.type === MapMarkerType.ScoutCamp
+      ) {
+        return 58;
+      }
       return 34;
     }
     return 50;
+  };
+
+  const handleMapContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.nativeEvent.stopImmediatePropagation();
+    if (!currentMap || !onPingToGroup) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    const loc = getLocFromSingleZonePixel(
+      localX,
+      localY,
+      currentMap,
+      playerMarker,
+    );
+    if (!loc) return;
+
+    onPingToGroup({
+      zoneId: currentMap.ZoneID,
+      x: loc.x,
+      y: loc.y,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      menuX: localX,
+      menuY: localY,
+    });
   };
 
   return (
@@ -114,6 +165,24 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         backgroundColor: "black",
         overflow: "hidden",
       }}
+      onMouseMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setCursorLoc(
+          getLocFromSingleZonePixel(
+            event.clientX - rect.left,
+            event.clientY - rect.top,
+            currentMap,
+            playerMarker,
+          ),
+        );
+      }}
+      onMouseLeave={() => setCursorLoc(null)}
+      onMouseDownCapture={(event) => {
+        if (event.button !== 2) return;
+        handleMapContextMenu(event);
+      }}
+      onContextMenu={handleMapContextMenu}
+      onContextMenuCapture={handleMapContextMenu}
     >
       <FogOfWarOverlay
         currentMap={currentMap}
@@ -155,6 +224,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         selectedQuest={selectedQuest}
         questMapMarkers={questMapMarkers}
       />
+      <MapCursorLocDisplay loc={cursorLoc} />
 
       {!showRealmOverview &&
         !showingFrontiers &&

@@ -24,6 +24,8 @@ const REPUTATION_TIERS: ReputationTier[] = [
 interface Props {
   mapMarker?: MapMarker;
   getInfluence?: (name: string) => EntityInfluence | undefined;
+  zoneName?: string;
+  regionName?: string;
 }
 
 const realmInfo = (realm?: number | string) => {
@@ -84,7 +86,40 @@ const getKeepImage = (realm?: number | string) => {
   }
 };
 
-export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
+const getCampImage = (type: MapMarkerType) =>
+  type === MapMarkerType.SupplyCamp
+    ? "/client/maps/objects/supply_camp.png"
+    : "/client/maps/objects/scout_camp.png";
+
+const formatLotCost = (value?: number | string) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return "Unknown";
+  }
+
+  const mithril = Math.floor(amount / 10000000000);
+  const platinum = Math.floor((amount % 10000000000) / 10000000);
+  const gold = Math.floor((amount % 10000000) / 10000);
+  const silver = Math.floor((amount % 10000) / 100);
+  const copper = Math.floor(amount % 100);
+
+  const parts = [
+    mithril > 0 ? `${mithril}m` : "",
+    platinum > 0 ? `${platinum}p` : "",
+    gold > 0 ? `${gold}g` : "",
+    silver > 0 ? `${silver}s` : "",
+    copper > 0 ? `${copper}c` : "",
+  ].filter(Boolean);
+
+  return parts.length > 0 ? parts.join(" ") : "0c";
+};
+
+export default function SelectedMapMarker({
+  mapMarker,
+  getInfluence,
+  zoneName,
+  regionName,
+}: Props) {
   if (!mapMarker) {
     return null;
   }
@@ -247,6 +282,7 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
         </div>
       );
     case MapMarkerType.PoisonMerchant:
+    case MapMarkerType.PotionMerchant:
     case MapMarkerType.ArrowMerchant:
     case MapMarkerType.VaultMerchant:
     case MapMarkerType.ArmorMerchant:
@@ -254,13 +290,53 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
     case MapMarkerType.DyeMerchant:
     case MapMarkerType.Healer:
     case MapMarkerType.BindStone:
+    case MapMarkerType.SupplyCamp:
+    case MapMarkerType.ScoutCamp:
     case MapMarkerType.Recharger:
       return (
         <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md p-3">
-          <div className="ysabeauBold text-yellow-200">{mapMarker.name}</div>
+          {(mapMarker.type === MapMarkerType.SupplyCamp ||
+            mapMarker.type === MapMarkerType.ScoutCamp) && (
+            <div className="mb-3 flex items-center gap-3 border-b border-neutral-800 pb-2">
+              <img
+                src={getCampImage(mapMarker.type)}
+                alt=""
+                className="h-[48px] w-[48px] object-contain"
+                draggable={false}
+              />
+              <div className="min-w-0">
+                <div className="ysabeauBold truncate text-base text-yellow-200">
+                  {mapMarker.name}
+                </div>
+                <div
+                  className={`text-xs uppercase ${realmInfo(mapMarker.metadata?.realm).text}`}
+                >
+                  {realmInfo(mapMarker.metadata?.realm).name}
+                </div>
+              </div>
+            </div>
+          )}
+          {mapMarker.type !== MapMarkerType.SupplyCamp &&
+            mapMarker.type !== MapMarkerType.ScoutCamp && (
+              <div className="ysabeauBold text-yellow-200">
+                {mapMarker.name}
+              </div>
+            )}
           <div className="text-sm text-neutral-200">
             {mapMarker.metadata?.serviceType || "Merchant"}
           </div>
+          {mapMarker.type === MapMarkerType.SupplyCamp && (
+            <div className="mt-2 text-xs text-neutral-400">
+              Supplies: {mapMarker.metadata?.currentSupplies ?? 0}/
+              {mapMarker.metadata?.supplyCapacity ?? 0}
+            </div>
+          )}
+          {mapMarker.type === MapMarkerType.ScoutCamp && (
+            <div className="mt-2 text-xs text-neutral-400">
+              Detection refresh radius:{" "}
+              {mapMarker.metadata?.refreshRadius ?? "-"}
+            </div>
+          )}
           {mapMarker.metadata?.itemCount > 0 && (
             <div className="text-xs text-neutral-400">
               {mapMarker.metadata.itemCount} matching wares
@@ -301,9 +377,76 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
             <div className="border border-neutral-800 bg-black/45 p-2">
               <div className="text-neutral-500">Zone</div>
               <div className="truncate text-neutral-100">
-                {mapMarker.zoneId ?? "Unknown"}
+                {zoneName ?? mapMarker.zoneId ?? "Unknown"}
               </div>
             </div>
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">X</div>
+              <div className="text-neutral-100">{Math.round(mapMarker.x)}</div>
+            </div>
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">Y</div>
+              <div className="text-neutral-100">{Math.round(mapMarker.y)}</div>
+            </div>
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">Z</div>
+              <div className="text-neutral-100">
+                {Number.isFinite(Number(mapMarker.z))
+                  ? Math.round(Number(mapMarker.z))
+                  : 0}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    case MapMarkerType.EmptyLot:
+      return (
+        <div className="border border-amber-900/70 bg-neutral-950 p-3 text-sm text-neutral-200">
+          <div className="mb-3 flex items-center gap-3 border-b border-amber-900/50 pb-2">
+            <img
+              src="/client/maps/objects/empty_lot_marker.png"
+              alt=""
+              className="h-[56px] w-[56px] object-contain"
+              draggable={false}
+            />
+            <div className="min-w-0">
+              <div className="ysabeauBold truncate text-base text-amber-100">
+                Lot {mapMarker.metadata?.houseNumber ?? mapMarker.objectId}
+              </div>
+              <div className="text-xs uppercase text-neutral-500">
+                Empty housing lot
+              </div>
+            </div>
+          </div>
+
+          <div className="divide-y divide-neutral-800 border border-neutral-800 bg-black/55">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-neutral-500">Cost</span>
+              <span className="ysabeauBold text-amber-100">
+                {formatLotCost(mapMarker.metadata?.price)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-neutral-500">Lot Number</span>
+              <span className="text-neutral-100">
+                {mapMarker.metadata?.houseNumber ?? mapMarker.objectId ?? "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-neutral-500">Region</span>
+              <span className="text-neutral-100">
+                {regionName ?? mapMarker.metadata?.regionId ?? "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-neutral-500">Zone</span>
+              <span className="truncate pl-3 text-right text-neutral-100">
+                {zoneName ?? mapMarker.zoneId ?? "Unknown"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
             <div className="border border-neutral-800 bg-black/45 p-2">
               <div className="text-neutral-500">X</div>
               <div className="text-neutral-100">{Math.round(mapMarker.x)}</div>

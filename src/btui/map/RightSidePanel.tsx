@@ -4,6 +4,7 @@ import { ZoneEchoMob, LootRecommendation } from "../api/player";
 import { getServiceMarkerIcon, MapMarkerType } from "../components/MapMarker";
 import { useMemo, useState } from "react";
 import { MapZone } from "../../models/MapZone";
+import regionData from "../../data/region_data.json";
 
 interface RightSidePanelProps {
   customRightSide: string;
@@ -39,6 +40,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     MapMarkerType.QuestStepGoal,
     MapMarkerType.ClassTrainer,
     MapMarkerType.PoisonMerchant,
+    MapMarkerType.PotionMerchant,
     MapMarkerType.ArrowMerchant,
     MapMarkerType.VaultMerchant,
     MapMarkerType.ArmorMerchant,
@@ -47,7 +49,10 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     MapMarkerType.Healer,
     MapMarkerType.BindStone,
     MapMarkerType.Recharger,
+    MapMarkerType.SupplyCamp,
+    MapMarkerType.ScoutCamp,
     MapMarkerType.Gravestone,
+    MapMarkerType.EmptyLot,
     MapMarkerType.Town,
     MapMarkerType.PortCamp,
     MapMarkerType.EchoCamp,
@@ -67,6 +72,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.EchoCamp]: "Echo Camps",
     [MapMarkerType.ClassTrainer]: "Class Trainers",
     [MapMarkerType.PoisonMerchant]: "Poison Merchants",
+    [MapMarkerType.PotionMerchant]: "Potion Merchants",
     [MapMarkerType.ArrowMerchant]: "Arrow Merchants",
     [MapMarkerType.VaultMerchant]: "Vault Merchants",
     [MapMarkerType.ArmorMerchant]: "Armor Merchants",
@@ -75,7 +81,10 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.Healer]: "Healers",
     [MapMarkerType.BindStone]: "Bind Stones",
     [MapMarkerType.Recharger]: "Rechargers",
+    [MapMarkerType.SupplyCamp]: "Supply Camps",
+    [MapMarkerType.ScoutCamp]: "Scout Camps",
     [MapMarkerType.Gravestone]: "Gravestones",
+    [MapMarkerType.EmptyLot]: "Empty Lots",
     [MapMarkerType.LootRecommendation]: "Loot",
     [MapMarkerType.Boss]: "Bosses",
     [MapMarkerType.SharedLocation]: "Shared Locations",
@@ -86,6 +95,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.ClassTrainer]: "/client/maps/objects/class_trainer.png",
     [MapMarkerType.PoisonMerchant]: getServiceMarkerIcon(
       MapMarkerType.PoisonMerchant,
+    ),
+    [MapMarkerType.PotionMerchant]: getServiceMarkerIcon(
+      MapMarkerType.PotionMerchant,
     ),
     [MapMarkerType.ArrowMerchant]: getServiceMarkerIcon(
       MapMarkerType.ArrowMerchant,
@@ -105,7 +117,10 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.Healer]: getServiceMarkerIcon(MapMarkerType.Healer),
     [MapMarkerType.BindStone]: getServiceMarkerIcon(MapMarkerType.BindStone),
     [MapMarkerType.Recharger]: getServiceMarkerIcon(MapMarkerType.Recharger),
+    [MapMarkerType.SupplyCamp]: getServiceMarkerIcon(MapMarkerType.SupplyCamp),
+    [MapMarkerType.ScoutCamp]: getServiceMarkerIcon(MapMarkerType.ScoutCamp),
     [MapMarkerType.Gravestone]: "/client/maps/objects/gravestone_marker.png",
+    [MapMarkerType.EmptyLot]: "/client/maps/objects/empty_lot_marker.png",
     [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.png",
     [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.png",
     [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.png",
@@ -122,6 +137,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     },
     [MapMarkerType.PoisonMerchant]: {
       text: "text-purple-200",
+    },
+    [MapMarkerType.PotionMerchant]: {
+      text: "text-blue-200",
     },
     [MapMarkerType.ArrowMerchant]: {
       text: "text-amber-200",
@@ -147,11 +165,20 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.Recharger]: {
       text: "text-blue-200",
     },
+    [MapMarkerType.SupplyCamp]: {
+      text: "text-amber-200",
+    },
+    [MapMarkerType.ScoutCamp]: {
+      text: "text-emerald-200",
+    },
     [MapMarkerType.Keep]: {
       text: "text-red-200",
     },
     [MapMarkerType.Gravestone]: {
       text: "text-indigo-200",
+    },
+    [MapMarkerType.EmptyLot]: {
+      text: "text-amber-100",
     },
   };
 
@@ -184,12 +211,33 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     return new Map(allZones.map((zone) => [zone.ZoneID, zone.ZoneName]));
   }, [allZones]);
 
+  const regionNameById = useMemo(() => {
+    return new Map(
+      Object.values(regionData).map((region: any) => [
+        region.RegionID,
+        region.RegionName,
+      ]),
+    );
+  }, []);
+
   const getMarkerZoneName = (marker: MapMarker) => {
     if (marker.zoneId == null) {
       return "-";
     }
 
     return zoneNameById.get(marker.zoneId) ?? `Zone ${marker.zoneId}`;
+  };
+
+  const getMarkerRegionName = (marker: MapMarker) => {
+    const regionId =
+      marker.metadata?.regionId ??
+      allZones.find((zone) => zone.ZoneID === marker.zoneId)?.RegionID;
+
+    if (regionId == null) {
+      return "-";
+    }
+
+    return regionNameById.get(Number(regionId)) ?? `Region ${regionId}`;
   };
 
   const visibleMarkerCount = useMemo(
@@ -241,7 +289,10 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
       <div className="w-[400px] border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
-            onClick={() => setSelectedMarker(undefined)}
+            onClick={() => {
+              setSelectedMarker(undefined);
+              setCustomRightSide("");
+            }}
             className="flex h-[30px] w-[30px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
             title="Back"
           >
@@ -273,6 +324,8 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
           <SelectedMapMarker
             mapMarker={selectedMarker}
             getInfluence={getInfluence}
+            zoneName={getMarkerZoneName(selectedMarker)}
+            regionName={getMarkerRegionName(selectedMarker)}
           />
         </div>
       </div>

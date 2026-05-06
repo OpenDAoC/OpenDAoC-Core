@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import regionData from "../../data/region_data.json";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker } from "../../models/Quest";
@@ -12,6 +12,7 @@ interface UseMapPanZoomProps {
   playerInfo: any;
   stateMarkers: MapMarker[];
   allZones: any[];
+  initialTransform?: { x: number; y: number; scale: number };
 }
 
 export const useMapPanZoom = ({
@@ -20,16 +21,23 @@ export const useMapPanZoom = ({
   playerInfo,
   stateMarkers,
   allZones,
+  initialTransform,
 }: UseMapPanZoomProps) => {
-  const defaultTransform =
-    showRealmOverview || showingFrontiers
-      ? { x: -413, y: 262, scale: 0.176 }
-      : { x: 0, y: 0, scale: 1 };
-  const [mapTransform, setMapTransform] = useState(defaultTransform);
+  const defaultTransform = useMemo(
+    () =>
+      showRealmOverview || showingFrontiers
+        ? { x: -413, y: 262, scale: 0.176 }
+        : { x: 0, y: 0, scale: 1 },
+    [showRealmOverview, showingFrontiers],
+  );
+  const [mapTransform, setMapTransform] = useState(
+    initialTransform ?? defaultTransform,
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragDistance, setDragDistance] = useState(0);
   const prevShowRealmOverviewRef = useRef(false);
+  const restoredInitialTransformRef = useRef(!!initialTransform);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -180,6 +188,11 @@ export const useMapPanZoom = ({
   useEffect(() => {
     const wasShowing = prevShowRealmOverviewRef.current;
     prevShowRealmOverviewRef.current = showRealmOverview;
+
+    if (restoredInitialTransformRef.current) {
+      restoredInitialTransformRef.current = false;
+      return;
+    }
 
     if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
 

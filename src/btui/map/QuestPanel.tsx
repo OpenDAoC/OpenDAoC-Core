@@ -9,8 +9,6 @@ import type { ActivePosting } from "../lfg";
 interface QuestPanelProps {
   questCategories: QuestCategory[];
   selectedQuestId: number;
-  onlyShowMyQuests: boolean;
-  setOnlyShowMyQuests: (value: boolean) => void;
   onSelectQuest: (quest: Quest) => void;
   isFetching: boolean;
   isFetched: boolean;
@@ -42,8 +40,6 @@ const getOpenSlotCount = (posting: ActivePosting) =>
 const QuestPanel: React.FC<QuestPanelProps> = ({
   questCategories,
   selectedQuestId,
-  onlyShowMyQuests,
-  setOnlyShowMyQuests,
   onSelectQuest,
   isFetching,
   isFetched,
@@ -89,14 +85,6 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             {isFetching ? "Refetching Quests..." : "Quests"}
           </div>
         </Tooltip>
-        <button
-          onClick={() => setOnlyShowMyQuests(!onlyShowMyQuests)}
-          className={`rounded-md text-xs px-2 ${
-            onlyShowMyQuests ? "bg-neutral-800 border border-yellow-900" : ""
-          }`}
-        >
-          Only Show My Quests
-        </button>
       </div>
       <div className="text-left max-h-[582px] overflow-y-auto">
         {playerInfo?.zoneId === 299 && (

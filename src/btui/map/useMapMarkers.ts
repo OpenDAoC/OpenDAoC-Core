@@ -1,8 +1,12 @@
 import { useMemo } from "react";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import { MapMarker, Quest } from "../../models/Quest";
-import { MapMarkerType, serviceMarkerTypes } from "../components/MapMarker";
+import { MapMarkerType } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
+import {
+  defaultMarkerVisibility,
+  MarkerVisibilitySettings,
+} from "./markerSettings";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -16,6 +20,7 @@ interface UseMapMarkersProps {
   allmapobjects: any;
   lootRecommendationsMapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
+  markerVisibility: MarkerVisibilitySettings;
 }
 
 const isDrawableMarker = (marker: MapMarker) =>
@@ -37,8 +42,11 @@ const getUniqueDrawableMarkers = (markers: MapMarker[]) => {
   });
 };
 
-const isDefaultHiddenMarker = (marker: MapMarker) =>
-  serviceMarkerTypes.has(marker.type);
+const isVisibleMarkerType = (
+  marker: MapMarker,
+  markerVisibility: MarkerVisibilitySettings,
+) =>
+  markerVisibility[marker.type] ?? defaultMarkerVisibility[marker.type] ?? true;
 
 const isAreaQuestValue = (value: unknown) =>
   String(value ?? "").toLowerCase() === "areaquest";
@@ -81,6 +89,7 @@ export const useMapMarkers = ({
   allmapobjects,
   lootRecommendationsMapMarkers,
   focusedMarkerId,
+  markerVisibility,
 }: UseMapMarkersProps) => {
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
@@ -188,9 +197,10 @@ export const useMapMarkers = ({
     () =>
       markerBrowserMarkers.filter(
         (marker) =>
-          !isDefaultHiddenMarker(marker) || marker.id === focusedMarkerId,
+          isVisibleMarkerType(marker, markerVisibility) ||
+          marker.id === focusedMarkerId,
       ),
-    [markerBrowserMarkers, focusedMarkerId],
+    [markerBrowserMarkers, focusedMarkerId, markerVisibility],
   );
 
   return { mapMarkersToDraw, markerBrowserMarkers, staticBTUIMarkers };

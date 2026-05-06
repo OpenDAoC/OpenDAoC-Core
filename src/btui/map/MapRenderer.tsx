@@ -35,6 +35,16 @@ interface MapRendererProps {
     west: MapZone[];
     east: MapZone[];
   };
+  onPingToGroup?: (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => void;
 }
 
 const MapRenderer: React.FC<MapRendererProps> = ({
@@ -62,6 +72,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   questMapMarkers,
   focusedMarkerId,
   connectedZones,
+  onPingToGroup,
 }) => {
   if (showRealmOverview || showingFrontiers) {
     return (
@@ -83,6 +94,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         handleWheel={handleWheel}
         setMapTransform={setMapTransform}
         focusedMarkerId={focusedMarkerId}
+        onPingToGroup={onPingToGroup}
       />
     );
   }
@@ -103,6 +115,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       showRealmOverview={showRealmOverview}
       showingFrontiers={showingFrontiers}
       playerInfo={playerInfo}
+      onPingToGroup={onPingToGroup}
     />
   );
 };

@@ -88,6 +88,21 @@ export class SignalRService {
     });
   }
 
+  async sendMapPing(message: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+  }): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendMapPing", {
+      ZoneId: message.zoneId,
+      X: Math.round(message.x),
+      Y: Math.round(message.y),
+      Z: Math.round(message.z ?? 0),
+    });
+  }
+
   async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
     if (isOpen) {
       this.openWindows.add(windowName);

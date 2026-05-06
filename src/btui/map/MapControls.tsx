@@ -1,7 +1,15 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import Tooltip from "rc-tooltip";
 import { MapZone } from "../../models/MapZone";
+import DAoCCheckbox from "../components/DAoCCheckbox";
 import { isAreaRegionsEnabled } from "./MapConstants";
+import {
+  configurableMarkerTypes,
+  defaultMarkerVisibility,
+  MarkerVisibilitySettings,
+  markerTypeLabels,
+} from "./markerSettings";
+import { MapMarkerType } from "../components/MapMarker";
 
 interface MapControlsProps {
   showingFrontiers: boolean;
@@ -10,6 +18,8 @@ interface MapControlsProps {
   currentMap: MapZone | undefined;
   showQuestsPanel: boolean;
   setShowQuestsPanel: (value: boolean) => void;
+  onlyShowMyQuests: boolean;
+  setOnlyShowMyQuests: (value: boolean) => void;
   showAreaRegions: boolean;
   setShowAreaRegions: (value: boolean) => void;
   showAreaLabels: boolean;
@@ -19,6 +29,8 @@ interface MapControlsProps {
   onSelectMap: (map: MapZone) => void;
   playerZones: MapZone[];
   centerOverviewOnPlayer: () => void;
+  markerVisibility: MarkerVisibilitySettings;
+  setMarkerVisibility: (value: MarkerVisibilitySettings) => void;
 }
 
 const MapControls: React.FC<MapControlsProps> = ({
@@ -28,6 +40,8 @@ const MapControls: React.FC<MapControlsProps> = ({
   currentMap,
   showQuestsPanel,
   setShowQuestsPanel,
+  onlyShowMyQuests,
+  setOnlyShowMyQuests,
   showAreaRegions,
   setShowAreaRegions,
   showAreaLabels,
@@ -37,7 +51,32 @@ const MapControls: React.FC<MapControlsProps> = ({
   onSelectMap,
   playerZones,
   centerOverviewOnPlayer: _centerOverviewOnPlayer,
+  markerVisibility,
+  setMarkerVisibility,
 }) => {
+  const setMarkerTypeVisible = (type: MapMarkerType, visible: boolean) => {
+    setMarkerVisibility({
+      ...markerVisibility,
+      [type]: visible,
+    });
+  };
+  const isMarkerTypeVisible = (type: MapMarkerType) =>
+    markerVisibility[type] ?? defaultMarkerVisibility[type] ?? true;
+  const areAllMarkersVisible = configurableMarkerTypes.every((type) =>
+    isMarkerTypeVisible(type),
+  );
+  const setAllMarkersVisible = (visible: boolean) => {
+    setMarkerVisibility(
+      configurableMarkerTypes.reduce<MarkerVisibilitySettings>(
+        (settings, type) => {
+          settings[type] = visible;
+          return settings;
+        },
+        {},
+      ),
+    );
+  };
+
   return (
     <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
       <div className="flex justify-start items-center gap-2">
@@ -150,53 +189,81 @@ const MapControls: React.FC<MapControlsProps> = ({
           </>
         )}
 
-        <button
-          onClick={() => setShowQuestsPanel(!showQuestsPanel)}
-          className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
-            showQuestsPanel
-              ? "bg-neutral-900 text-gray-300 hover:bg-neutral-700"
-              : "bg-black text-yellow-500 hover:bg-neutral-900"
-          }`}
-          title={showQuestsPanel ? "Hide quests panel" : "Show quests panel"}
-        >
-          {showQuestsPanel ? (
-            <>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-4 h-4"
+        <Menu as="div" className="relative inline-block text-left z-[9999]">
+          <MenuButton
+            className="flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md bg-black text-yellow-500 transition-colors hover:bg-neutral-900"
+            title="Map settings"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-4 h-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+              />
+            </svg>
+            <span className="ysabeauBold">Settings</span>
+          </MenuButton>
+          <MenuItems className="absolute right-0 mt-2 w-[330px] max-h-[460px] overflow-y-auto origin-top-right rounded-md bg-neutral-900 border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none p-3 text-white">
+            <div className="ysabeauBold text-sm text-yellow-400 border-b border-neutral-700 pb-1">
+              Map Settings
+            </div>
+            <div className="py-2 border-b border-neutral-800">
+              <DAoCCheckbox
+                key={`quests-${showQuestsPanel}`}
+                defaultValue={showQuestsPanel}
+                onToggled={setShowQuestsPanel}
+                containerClassName="text-sm"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"
-                />
-              </svg>
-              <span className="ysabeauBold">Hide Quests</span>
-            </>
-          ) : (
-            <>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-4 h-4"
+                <span className="ysabeauBold">Show Quests Panel</span>
+              </DAoCCheckbox>
+              <DAoCCheckbox
+                key={`my-quests-${onlyShowMyQuests}`}
+                defaultValue={onlyShowMyQuests}
+                onToggled={setOnlyShowMyQuests}
+                containerClassName="mt-2 text-sm"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5"
-                />
-              </svg>
-              <span className="ysabeauBold">Show Quests</span>
-            </>
-          )}
-        </button>
+                <span className="ysabeauBold">Only Show My Quests</span>
+              </DAoCCheckbox>
+            </div>
+            <div className="pt-2">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="ysabeauBold text-xs uppercase text-neutral-400">
+                  Markers
+                </div>
+                <button
+                  className="border border-neutral-700 bg-black px-2 py-0.5 text-xs text-yellow-500 hover:bg-neutral-800"
+                  onClick={() => setAllMarkersVisible(!areAllMarkersVisible)}
+                >
+                  {areAllMarkersVisible ? "Hide All" : "Show All"}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                {configurableMarkerTypes.map((type) => (
+                  <DAoCCheckbox
+                    key={`${type}-${isMarkerTypeVisible(type)}`}
+                    defaultValue={isMarkerTypeVisible(type)}
+                    onToggled={(visible) => setMarkerTypeVisible(type, visible)}
+                    containerClassName="text-xs min-w-0"
+                  >
+                    <span className="truncate">{markerTypeLabels[type]}</span>
+                  </DAoCCheckbox>
+                ))}
+              </div>
+            </div>
+          </MenuItems>
+        </Menu>
         <div className="">
           <Menu as="div" className="relative inline-block text-left z-[9999]">
             <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">

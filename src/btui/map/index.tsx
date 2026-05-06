@@ -39,7 +39,13 @@ import { useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
 import { httpGet } from "../../http/http";
+import { signalRService } from "../../services/signalRService";
 import type { ActivePosting, ActivePostingsResponse } from "../lfg";
+import {
+  MAP_MARKER_VISIBILITY_STORAGE_KEY,
+  MarkerVisibilitySettings,
+  readMarkerVisibilitySettings,
+} from "./markerSettings";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -55,6 +61,45 @@ interface SharedLocationPayload {
   y: number;
   z?: number;
 }
+
+interface PersistedMapView {
+  showRealmOverview?: boolean;
+  showQuestsPanel?: boolean;
+  overrideZoneId?: number;
+  selectedMarkerId?: string;
+  focusedMarkerId?: string;
+  mapTransform?: { x: number; y: number; scale: number };
+}
+
+interface MapPingContextMenu {
+  left: number;
+  top: number;
+  zoneId: number;
+  x: number;
+  y: number;
+  z?: number;
+}
+
+const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
+
+const readPersistedMapView = (): PersistedMapView => {
+  try {
+    const raw = localStorage.getItem(MAP_VIEW_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as PersistedMapView;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writePersistedMapView = (view: PersistedMapView): void => {
+  try {
+    localStorage.setItem(MAP_VIEW_STORAGE_KEY, JSON.stringify(view));
+  } catch {
+    // Best-effort UI preference only.
+  }
+};
 
 const readSharedLocationPayload = (): SharedLocationPayload | null => {
   try {
@@ -150,6 +195,7 @@ const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
 };
 
 function Map() {
+  const persistedMapView = useMemo(readPersistedMapView, []);
   const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
@@ -169,7 +215,9 @@ function Map() {
     refetchEntityInfluences();
   }, []);
 
-  const [showRealmOverview, setShowRealmOverview] = useState(false);
+  const [showRealmOverview, setShowRealmOverview] = useState(
+    persistedMapView.showRealmOverview ?? false,
+  );
   const [customRightSide, setCustomRightSide] = useState<string>("");
   const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
     "showAreaRegions",
@@ -179,11 +227,27 @@ function Map() {
     "showAreaLabels",
     false,
   );
-  const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
-  const [showQuestsPanel, setShowQuestsPanel] = useState(true);
+  const [markerVisibility, setMarkerVisibility] =
+    useLocalStorage<MarkerVisibilitySettings>(
+      MAP_MARKER_VISIBILITY_STORAGE_KEY,
+      readMarkerVisibilitySettings(),
+    );
+  const [onlyShowMyQuests, setOnlyShowMyQuests] = useLocalStorage(
+    "btui-map-only-show-my-quests",
+    false,
+  );
+  const [showQuestsPanel, setShowQuestsPanel] = useState(
+    persistedMapView.showQuestsPanel ?? true,
+  );
   const [parentSizes, setParentSizes] = useState(0);
+  const allZones: MapZone[] = zoneData;
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(
-    undefined,
+    () =>
+      persistedMapView.overrideZoneId == null
+        ? undefined
+        : allZones.find(
+            (zone) => zone.ZoneID === persistedMapView.overrideZoneId,
+          ),
   );
   const [echoesOfZone, setEchoesOfZone] = useState<ZoneEchoMob[]>([]);
   const [lootRecommendations, setLootRecommendations] = useState<
@@ -193,16 +257,28 @@ function Map() {
     useState<MapMarker[]>([]);
   const [sharedLocationMarker, setSharedLocationMarker] =
     useState<MapMarker | null>(null);
-  const [focusedMarkerId, setFocusedMarkerId] = useState<string | null>(null);
-
-  const allZones: MapZone[] = zoneData;
+  const [focusedMarkerId, setFocusedMarkerId] = useState<string | null>(
+    persistedMapView.focusedMarkerId ??
+      persistedMapView.selectedMarkerId ??
+      null,
+  );
+  const [hasRestoredPersistedMarker, setHasRestoredPersistedMarker] = useState(
+    !persistedMapView.selectedMarkerId,
+  );
+  const [mapPingContextMenu, setMapPingContextMenu] =
+    useState<MapPingContextMenu | null>(null);
 
   // When the player changes zone, clear manual overrides unless this map was
   // opened from a shared chat location.
   useEffect(() => {
     if (sharedLocationMarker) return;
+    if (persistedMapView.overrideZoneId != null) return;
     setOverrideMapZone(undefined);
-  }, [playerInfo?.zoneId, sharedLocationMarker]);
+  }, [
+    persistedMapView.overrideZoneId,
+    playerInfo?.zoneId,
+    sharedLocationMarker,
+  ]);
 
   const currentMap = useMemo(() => {
     if (overrideMapZone) {
@@ -268,6 +344,7 @@ function Map() {
     playerInfo,
     stateMarkers,
     allZones,
+    initialTransform: persistedMapView.mapTransform,
   });
 
   useEffect(() => {
@@ -379,6 +456,7 @@ function Map() {
     allmapobjects,
     lootRecommendationsMapMarkers,
     focusedMarkerId,
+    markerVisibility,
   });
 
   const visibleMapMarkers = useMemo(
@@ -413,6 +491,57 @@ function Map() {
       .sort((a, b) => getAcceptedGroupSize(b) - getAcceptedGroupSize(a))
       .slice(0, 5);
   }, [activePostings, playerInfo?.level]);
+
+  useEffect(() => {
+    if (hasRestoredPersistedMarker) {
+      return;
+    }
+
+    if (selectedMarker || !persistedMapView.selectedMarkerId) {
+      setHasRestoredPersistedMarker(true);
+      return;
+    }
+    const marker = visibleMapMarkers.find(
+      (marker) => marker.id === persistedMapView.selectedMarkerId,
+    );
+    if (marker) {
+      setSelectedMarker(marker);
+      setFocusedMarkerId(marker.id);
+      setHasRestoredPersistedMarker(true);
+      return;
+    }
+
+    if (visibleMapMarkers.length > 0) {
+      setHasRestoredPersistedMarker(true);
+    }
+  }, [
+    persistedMapView.selectedMarkerId,
+    selectedMarker,
+    setSelectedMarker,
+    visibleMapMarkers,
+    hasRestoredPersistedMarker,
+  ]);
+
+  useEffect(() => {
+    if (!hasRestoredPersistedMarker) return;
+
+    writePersistedMapView({
+      showRealmOverview,
+      showQuestsPanel,
+      overrideZoneId: overrideMapZone?.ZoneID,
+      selectedMarkerId: selectedMarker?.id,
+      focusedMarkerId: focusedMarkerId ?? undefined,
+      mapTransform,
+    });
+  }, [
+    focusedMarkerId,
+    hasRestoredPersistedMarker,
+    mapTransform,
+    overrideMapZone?.ZoneID,
+    selectedMarker?.id,
+    showRealmOverview,
+    showQuestsPanel,
+  ]);
 
   const onSelectMap = (map: MapZone) => {
     setSharedLocationMarker(null);
@@ -450,6 +579,43 @@ function Map() {
     if (!marker) {
       setFocusedMarkerId(null);
     }
+  };
+
+  const showMapPingContextMenu = (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => {
+    const menuWidth = 176;
+    const menuHeight = 42;
+    const left = Math.max(8, Math.min(ping.menuX ?? 120, 588 - menuWidth - 8));
+    const top = Math.max(8, Math.min(ping.menuY ?? 120, 588 - menuHeight - 8));
+
+    setMapPingContextMenu({
+      left,
+      top,
+      zoneId: ping.zoneId,
+      x: ping.x,
+      y: ping.y,
+      z: ping.z,
+    });
+  };
+
+  const sendMapPingToGroup = async () => {
+    if (!mapPingContextMenu) return;
+    const ping = mapPingContextMenu;
+    setMapPingContextMenu(null);
+    await signalRService.sendMapPing({
+      zoneId: ping.zoneId,
+      x: ping.x,
+      y: ping.y,
+      z: ping.z,
+    });
   };
 
   useEffect(() => {
@@ -512,6 +678,7 @@ function Map() {
         />
         <div
           className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
+          onClick={() => setMapPingContextMenu(null)}
         >
           <button
             data-tauri-drag-region
@@ -532,6 +699,8 @@ function Map() {
                   currentMap={currentMap}
                   showQuestsPanel={showQuestsPanel}
                   setShowQuestsPanel={setShowQuestsPanel}
+                  onlyShowMyQuests={onlyShowMyQuests}
+                  setOnlyShowMyQuests={setOnlyShowMyQuests}
                   showAreaRegions={showAreaRegions}
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
@@ -541,6 +710,8 @@ function Map() {
                   onSelectMap={onSelectMap}
                   playerZones={playerZones}
                   centerOverviewOnPlayer={centerOverviewOnPlayer}
+                  markerVisibility={markerVisibility}
+                  setMarkerVisibility={setMarkerVisibility}
                 />
               </Suspense>
               <div className="relative">
@@ -601,8 +772,33 @@ function Map() {
                       questMapMarkers={questMapMarkers}
                       focusedMarkerId={focusedMarkerId}
                       connectedZones={connectedZones}
+                      onPingToGroup={showMapPingContextMenu}
                     />
                   </Suspense>
+                )}
+                {mapPingContextMenu && (
+                  <div
+                    className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#f4e5b1] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+                    style={{
+                      left: mapPingContextMenu.left,
+                      top: mapPingContextMenu.top,
+                    }}
+                    onClick={(event) => event.stopPropagation()}
+                    onContextMenu={(event) => event.preventDefault()}
+                  >
+                    <button
+                      className="flex h-[30px] w-full items-center justify-start gap-2 px-2 text-left text-[14px] leading-[18px] hover:bg-white/10"
+                      onClick={() => void sendMapPingToGroup()}
+                    >
+                      <img
+                        src="/client/maps/objects/map_ping_marker_96.png"
+                        alt=""
+                        className="h-[20px] w-[20px] object-contain"
+                        draggable={false}
+                      />
+                      Ping to Group
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -615,8 +811,6 @@ function Map() {
                     <QuestPanel
                       questCategories={questCategories}
                       selectedQuestId={selectedQuestId}
-                      onlyShowMyQuests={onlyShowMyQuests}
-                      setOnlyShowMyQuests={setOnlyShowMyQuests}
                       onSelectQuest={onSelectQuest}
                       isFetching={isFetching}
                       isFetched={isFetched}

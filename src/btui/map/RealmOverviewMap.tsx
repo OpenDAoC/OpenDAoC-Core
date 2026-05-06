@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -7,6 +7,7 @@ import UIMapMarker, {
   serviceMarkerTypes,
 } from "../components/MapMarker";
 import LazyZoneImage from "./LazyZoneImage";
+import { CursorLoc, MapCursorLocDisplay } from "./MapCursorLoc";
 
 interface RealmOverviewMapProps {
   showingFrontiers: boolean;
@@ -28,6 +29,16 @@ interface RealmOverviewMapProps {
   setMapTransform: React.Dispatch<
     React.SetStateAction<{ x: number; y: number; scale: number }>
   >;
+  onPingToGroup?: (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => void;
 }
 
 const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
@@ -48,8 +59,10 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   handleWheel,
   focusedMarkerId,
   setMapTransform,
+  onPingToGroup,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
 
   if (!playerInfo?.realm) {
     return <div>You are realm 0, no map found</div>;
@@ -119,16 +132,98 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
     return { x, y };
   };
 
+  const getCursorLocFromOverviewPixel = (
+    pixelX: number,
+    pixelY: number,
+  ): (CursorLoc & { zoneId: number }) | null => {
+    const worldX = (pixelX - mapTransform.x) / mapTransform.scale;
+    const worldY = (pixelY - mapTransform.y) / mapTransform.scale;
+    const zoneSize = 588;
+
+    for (const zone of zonesToShow) {
+      if (showingFrontiers && !(zone as any).IsFrontiers) {
+        continue;
+      }
+
+      const transformZone = transform(zone);
+      const localX = worldX - transformZone.x;
+      const localY = worldY - transformZone.y;
+
+      if (
+        localX >= 0 &&
+        localY >= 0 &&
+        localX <= zoneSize &&
+        localY <= zoneSize
+      ) {
+        return {
+          zoneId: zone.ZoneID,
+          x: (localX / zoneSize) * 65536,
+          y: (localY / zoneSize) * 65536,
+        };
+      }
+    }
+
+    return null;
+  };
+
+  const handleMapContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.nativeEvent.stopImmediatePropagation();
+    if (!onPingToGroup) return;
+
+    const rect = mapContainerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+
+    const loc = getCursorLocFromOverviewPixel(localX, localY);
+    if (!loc) return;
+
+    onPingToGroup({
+      zoneId: loc.zoneId,
+      x: loc.x,
+      y: loc.y,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      menuX: localX,
+      menuY: localY,
+    });
+  };
+
   return (
     <div
       ref={mapContainerRef}
       className="w-[588px] h-[588px] overflow-hidden cursor-grab"
       style={{ position: "relative" }}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
+      onMouseDown={(event) => {
+        if (event.button === 2) {
+          return;
+        }
+        handleMouseDown(event);
+      }}
+      onMouseDownCapture={(event) => {
+        if (event.button !== 2) return;
+        handleMapContextMenu(event);
+      }}
+      onMouseMove={(event) => {
+        handleMouseMove(event);
+        const rect = event.currentTarget.getBoundingClientRect();
+        setCursorLoc(
+          getCursorLocFromOverviewPixel(
+            event.clientX - rect.left,
+            event.clientY - rect.top,
+          ),
+        );
+      }}
       onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseLeave}
+      onMouseLeave={() => {
+        handleMouseLeave();
+        setCursorLoc(null);
+      }}
       onWheel={handleWheel}
+      onContextMenu={handleMapContextMenu}
+      onContextMenuCapture={handleMapContextMenu}
     >
       <div
         className="absolute bg-transparent"
@@ -189,6 +284,8 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                   });
                 }
               }}
+              onContextMenu={handleMapContextMenu}
+              onContextMenuCapture={handleMapContextMenu}
             >
               <LazyZoneImage
                 zoneImageUrl={zoneImageUrl}
@@ -245,9 +342,12 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                 ? 120
                 : marker.type === MapMarkerType.Keep
                   ? 52
-                  : serviceMarkerTypes.has(marker.type)
-                    ? 28
-                    : 40;
+                  : marker.type === MapMarkerType.SupplyCamp ||
+                      marker.type === MapMarkerType.ScoutCamp
+                    ? 48
+                    : serviceMarkerTypes.has(marker.type)
+                      ? 28
+                      : 40;
             const adjustedMarker = {
               ...marker,
               x: (adjustedX * zoneW) / 588,
@@ -302,6 +402,10 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
           ↺
         </button>
       </div>
+      <MapCursorLocDisplay
+        loc={cursorLoc}
+        className="bottom-[10px] right-[56px]"
+      />
     </div>
   );
 };
