@@ -317,6 +317,8 @@ function Map() {
     selectedQuest,
     onSelectQuest,
     handleQuestBack,
+    showAllQuests,
+    setShowAllQuests,
   } = useQuestLogic({
     quests,
     onlyShowMyQuests,
@@ -818,6 +820,8 @@ function Map() {
                       playerInfo={playerInfo}
                       activeGroupsNeedingPlayers={activeGroupsNeedingPlayers}
                       zoneExploreProgress={zoneExploreProgress}
+                      showAllQuests={showAllQuests}
+                      setShowAllQuests={setShowAllQuests}
                     />
                   </Suspense>
                 </div>
