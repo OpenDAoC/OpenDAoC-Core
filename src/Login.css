@@ -613,6 +613,261 @@
   );
 }
 
+.launcher-wow-quickbar-shell {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 4px 7px 6px;
+  border: 1px solid rgba(34, 31, 28, 0.98);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(30, 28, 26, 0.97), rgba(10, 10, 11, 0.98)),
+    linear-gradient(180deg, rgba(14, 13, 14, 0.98), rgba(5, 5, 6, 0.99));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+.launcher-wow-quickbar {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.launcher-wow-quickbar-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 37px;
+  height: 37px;
+  padding: 0;
+  border: 1px solid rgba(29, 18, 9, 0.98);
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(118, 76, 33, 0.95),
+    rgba(48, 26, 12, 0.98)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 165, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.4),
+    0 4px 8px rgba(0, 0, 0, 0.34);
+  transition:
+    transform 120ms ease,
+    filter 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.launcher-wow-quickbar-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 170, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 7px 14px rgba(0, 0, 0, 0.42);
+}
+
+.launcher-wow-quickbar-button-active {
+  background: linear-gradient(
+    180deg,
+    rgba(168, 34, 20, 0.98),
+    rgba(90, 12, 10, 0.98)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 201, 162, 0.28),
+    inset 0 0 0 1px rgba(255, 182, 122, 0.24),
+    0 0 0 1px rgba(255, 118, 82, 0.18),
+    0 7px 16px rgba(88, 10, 10, 0.42);
+}
+
+.launcher-wow-quickbar-button-gm {
+  background: linear-gradient(
+    180deg,
+    rgba(150, 110, 30, 0.96),
+    rgba(72, 47, 12, 0.98)
+  );
+}
+
+.launcher-wow-quickbar-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(0, 0, 0, 0.75);
+  border-radius: 5px;
+  background:
+    radial-gradient(
+      circle at 30% 24%,
+      rgba(73, 108, 126, 0.18),
+      transparent 48%
+    ),
+    linear-gradient(180deg, rgba(19, 34, 43, 0.94), rgba(8, 13, 17, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(142, 184, 205, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.launcher-wow-quickbar-button-active .launcher-wow-quickbar-frame {
+  background:
+    radial-gradient(
+      circle at 28% 24%,
+      rgba(255, 179, 76, 0.24),
+      transparent 48%
+    ),
+    linear-gradient(180deg, rgba(63, 23, 13, 0.98), rgba(25, 8, 6, 0.98));
+}
+
+.launcher-wow-quickbar-button-gm .launcher-wow-quickbar-frame {
+  background:
+    radial-gradient(
+      circle at 30% 24%,
+      rgba(250, 231, 159, 0.18),
+      transparent 48%
+    ),
+    linear-gradient(180deg, rgba(73, 56, 18, 0.98), rgba(30, 20, 6, 0.98));
+}
+
+.launcher-wow-quickbar-icon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  image-rendering: auto;
+  filter: saturate(1.03) contrast(1.04);
+}
+
+.launcher-wow-tooltip {
+  border: 1px solid rgba(151, 117, 63, 0.95);
+  border-radius: 6px;
+  background: rgba(9, 8, 7, 0.96);
+  color: #f6e6bb;
+  padding: 5px 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.btm-reference-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #d1cdc4;
+}
+
+.btm-reference-panel {
+  position: relative;
+  width: 190px;
+  min-height: 216px;
+  padding: 9px 7px 8px;
+  border: 1px solid #7b4f3b;
+  background: linear-gradient(180deg, #1c1b19 0%, #111110 26%, #070707 100%);
+  box-shadow:
+    inset 0 0 0 1px #0a0a0a,
+    inset 0 0 0 2px #393630,
+    inset 0 1px 0 rgba(225, 218, 204, 0.11),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.95);
+}
+
+.btm-reference-corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d6d2c7;
+  font-size: 8px;
+  line-height: 1;
+  font-family: "ImperatorSmallCapsBold", Georgia, serif;
+  text-shadow:
+    1px 0 0 #050505,
+    0 1px 0 #050505;
+  pointer-events: none;
+}
+
+.btm-reference-corner-tl {
+  top: -4px;
+  left: -4px;
+}
+
+.btm-reference-corner-tr {
+  top: -4px;
+  right: -4px;
+}
+
+.btm-reference-corner-bl {
+  bottom: -4px;
+  left: -4px;
+}
+
+.btm-reference-corner-br {
+  bottom: -4px;
+  right: -4px;
+}
+
+.btm-reference-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px 6px;
+}
+
+.btm-reference-button {
+  display: flex;
+  height: 18px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border: 1px solid #57534b;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #32302d 0%, #1a1918 38%, #080808 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 225, 211, 0.16),
+    inset 1px 0 0 rgba(232, 225, 211, 0.08),
+    inset -1px 0 0 rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(0, 0, 0, 0.65);
+  color: #d8d3c8;
+  font-family: "ImperatorSmallCapsBold", "ImperatorSmallCaps", Georgia, serif;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow:
+    1px 0 0 #050505,
+    0 1px 0 #050505,
+    0 0 1px #050505;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    filter 100ms ease,
+    color 100ms ease,
+    border-color 100ms ease;
+}
+
+.btm-reference-button-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: clip;
+  text-transform: uppercase;
+  transform: translateY(0);
+}
+
+.btm-reference-button:hover {
+  border-color: #736f65;
+  color: #ece7da;
+  filter: brightness(1.07);
+}
+
 .launcher-friends-rail {
   background: linear-gradient(
     180deg,
@@ -914,6 +1169,66 @@
   letter-spacing: 0.02em;
 }
 
+.login-recovery-panel {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 1rem 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(241, 199, 109, 0.18);
+  background:
+    linear-gradient(180deg, rgba(8, 7, 11, 0.86), rgba(14, 11, 16, 0.88)),
+    rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.login-recovery-kicker {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(241, 199, 109, 0.82);
+}
+
+.login-recovery-back {
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(191, 181, 163, 0.8);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.login-recovery-back:hover {
+  color: rgba(241, 199, 109, 0.92);
+}
+
+.login-recovery-title {
+  margin-top: 0.35rem;
+  color: rgba(247, 242, 233, 0.96);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.login-recovery-copy,
+.login-recovery-help,
+.login-recovery-status {
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(221, 214, 201, 0.82);
+}
+
+.login-recovery-help {
+  color: rgba(191, 181, 163, 0.78);
+}
+
+.login-recovery-status {
+  color: rgba(232, 224, 210, 0.9);
+}
+
 /* ══════════════════════════════════════════
    Logged-In Layout  (li-*)
    ══════════════════════════════════════════ */
@@ -1203,66 +1518,112 @@
   display: flex;
   flex-direction: column;
   gap: 0;
+  padding: 1.2rem 1.1rem 1rem;
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 7, 7, 0.84),
+    rgba(16, 12, 10, 0.9)
+  );
+  border: 1px solid rgba(224, 190, 122, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 48px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
 }
 
 .li-displayname-title {
   font-family: "Imperator", Georgia, serif;
-  font-size: 1rem;
+  font-size: 1.04rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(210, 185, 155, 0.92);
+  color: rgba(242, 220, 176, 0.98);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
   text-align: center;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+
+.li-displayname-kicker {
+  margin-bottom: 0.45rem;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(241, 199, 109, 0.84);
 }
 
 .li-displayname-desc {
-  font-size: 11px;
-  color: rgba(185, 172, 148, 0.45);
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(240, 231, 214, 0.8);
   text-align: center;
-  letter-spacing: 0.04em;
-  margin-bottom: 0.9rem;
+  letter-spacing: 0.02em;
+  margin-bottom: 1rem;
+}
+
+.li-displayname-hint,
+.li-displayname-help {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgba(221, 214, 201, 0.82);
+  text-align: center;
+}
+
+.li-displayname-hint {
+  margin-bottom: 0.95rem;
+}
+
+.li-displayname-help {
+  margin-top: 0.9rem;
+  color: rgba(191, 181, 163, 0.76);
 }
 
 .li-displayname-row {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
   align-items: stretch;
+  margin-bottom: 0.7rem;
 }
 
 .li-displayname-input {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(11, 10, 11, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(210, 200, 180, 0.9);
+  background: rgba(18, 15, 13, 0.88);
+  border: 1px solid rgba(236, 210, 160, 0.16);
+  color: rgba(251, 246, 236, 0.97);
   font-family: "Ysabeau";
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
   text-align: left;
-  padding: 0.7rem 1rem;
-  border-radius: 4px;
+  padding: 0.82rem 1rem;
+  border-radius: 10px;
   outline: none;
-  transition: border-color 120ms ease;
-  line-height: 1;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background 120ms ease;
+  line-height: 1.2;
   margin: 0;
 }
 
 .li-displayname-input::placeholder {
-  color: rgba(185, 172, 148, 0.28);
-  font-style: italic;
-  letter-spacing: 0.08em;
+  color: rgba(224, 210, 184, 0.5);
+  font-style: normal;
+  letter-spacing: 0.03em;
 }
 
 .li-displayname-input:focus {
-  border-color: rgba(195, 157, 72, 0.35);
+  border-color: rgba(241, 199, 109, 0.74);
+  box-shadow: 0 0 0 3px rgba(241, 199, 109, 0.12);
+  background: rgba(22, 18, 15, 0.94);
 }
 
 .li-displayname-btn {
   width: 100% !important;
   max-width: 100% !important;
-  font-size: 0.82rem !important;
-  padding: 0.7rem 1rem !important;
+  font-size: 0.84rem !important;
+  padding: 0.82rem 1rem !important;
   opacity: 1;
   transition:
     filter 160ms ease,
@@ -1277,18 +1638,19 @@
 }
 
 .li-displayname-status {
-  margin-top: 0.5rem;
-  font-size: 11px;
+  margin-top: 0.3rem;
+  font-size: 12px;
   text-align: center;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
 }
 
 .li-displayname-status-ok {
-  color: rgba(140, 195, 100, 0.8);
+  color: rgba(166, 224, 129, 0.96);
 }
 
 .li-displayname-status-err {
-  color: rgba(210, 90, 80, 0.85);
+  color: rgba(255, 148, 132, 0.96);
 }
 
 /* ── Friends Rail ── */

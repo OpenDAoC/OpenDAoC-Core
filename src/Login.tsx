@@ -108,6 +108,10 @@ function Login() {
     playNow,
     accountHome,
     updateDisplayName,
+    startEmailVerification,
+    confirmEmailVerification,
+    requestPasswordReset,
+    confirmPasswordReset,
     updatePrivacyMode,
     respondToFriendRequest,
     updateStatus,
@@ -328,6 +332,8 @@ function Login() {
             onClose={close}
             error={error}
             onClearError={() => setError("")}
+            onRequestPasswordReset={requestPasswordReset}
+            onConfirmPasswordReset={confirmPasswordReset}
           />
         );
       case "logged in":
@@ -339,6 +345,8 @@ function Login() {
             onPlayNow={verifyAndPlay}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
+            onStartEmailVerification={startEmailVerification}
+            onConfirmEmailVerification={confirmEmailVerification}
             onUpdatePrivacyMode={updatePrivacyMode}
             onRespondToFriendRequest={respondToFriendRequest}
             onUpdateStatus={updateStatus}
@@ -364,6 +372,8 @@ function Login() {
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
+              onStartEmailVerification={startEmailVerification}
+              onConfirmEmailVerification={confirmEmailVerification}
               onUpdatePrivacyMode={updatePrivacyMode}
               onRespondToFriendRequest={respondToFriendRequest}
               onUpdateStatus={updateStatus}

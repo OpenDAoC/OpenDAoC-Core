@@ -11,6 +11,7 @@ import {
   LauncherFriendRequest,
   LauncherFriendStatus,
   LauncherFriendSummary,
+  RecoveryActionResponse,
 } from "./useLoginActions";
 import FriendProfileModal, {
   CLASS_IMAGE_OVERRIDES,
@@ -122,6 +123,14 @@ interface LoginFormProps {
   onClose: () => void;
   error: string;
   onClearError: () => void;
+  onRequestPasswordReset: (
+    identifier: string,
+  ) => Promise<RecoveryActionResponse>;
+  onConfirmPasswordReset: (
+    identifier: string,
+    code: string,
+    newPassword: string,
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function LoginForm({
@@ -138,9 +147,30 @@ export function LoginForm({
   onClose,
   error,
   onClearError,
+  onRequestPasswordReset,
+  onConfirmPasswordReset,
 }: LoginFormProps) {
   const isChecking = !serverStats.loaded;
   const isOffline = serverStats.status === "Offline";
+  const [showReset, setShowReset] = React.useState(false);
+  const [resetIdentifier, setResetIdentifier] = React.useState("");
+  const [resetCode, setResetCode] = React.useState("");
+  const [resetPassword, setResetPassword] = React.useState("");
+  const [resetStatus, setResetStatus] = React.useState("");
+  const [resetBusy, setResetBusy] = React.useState(false);
+  const [resetCooldown, setResetCooldown] = React.useState(0);
+
+  React.useEffect(() => {
+    if (resetCooldown <= 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setResetCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [resetCooldown]);
 
   return (
     <div className="login-layout">
@@ -210,47 +240,154 @@ export function LoginForm({
               alt="Blackthorn"
               draggable={false}
             />
-            <input
-              value={details.username}
-              onChange={(e) => {
-                onClearError();
-                onSetUsername(e.target.value);
-              }}
-              onKeyDown={onKeyDown}
-              className="login-field"
-              placeholder="Account Name"
-              autoComplete="username"
-            />
-            <input
-              type="password"
-              value={details.password}
-              onChange={(e) => {
-                onClearError();
-                onSetPassword(e.target.value);
-              }}
-              onKeyDown={onKeyDown}
-              className="login-field"
-              placeholder="Password"
-              autoComplete="current-password"
-            />
-            <div className="login-create-account-hint">
-              <span className="login-create-account-link">
-                Create Account..
-              </span>
-              <div className="login-create-account-tooltip">
-                Enter your credentials to automatically create an account.
+            {!showReset ? (
+              <>
+                <input
+                  value={details.username}
+                  onChange={(e) => {
+                    onClearError();
+                    onSetUsername(e.target.value);
+                  }}
+                  onKeyDown={onKeyDown}
+                  className="login-field"
+                  placeholder="Account Name"
+                  autoComplete="username"
+                />
+                <input
+                  type="password"
+                  value={details.password}
+                  onChange={(e) => {
+                    onClearError();
+                    onSetPassword(e.target.value);
+                  }}
+                  onKeyDown={onKeyDown}
+                  className="login-field"
+                  placeholder="Password"
+                  autoComplete="current-password"
+                />
+                <div className="login-create-account-hint">
+                  <span className="login-create-account-link">
+                    Create Account..
+                  </span>
+                  <div className="login-create-account-tooltip">
+                    Enter your credentials to create an account. You will need
+                    to verify an email before you can play or recover your
+                    password.
+                  </div>
+                </div>
+                {error && <div className="login-error">{error}</div>}
+                <button
+                  className="login-btn"
+                  onClick={async () => {
+                    const ok = await onLogin();
+                    if (ok) setAutoLoginStatus("succeeded");
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  className="mt-3 text-xs uppercase tracking-[0.22em] text-neutral-400 transition hover:text-white"
+                  onClick={() => {
+                    setShowReset(true);
+                    setResetStatus("");
+                    onClearError();
+                  }}
+                >
+                  Forgot Password?
+                </button>
+              </>
+            ) : (
+              <div className="login-recovery-panel">
+                <button
+                  className="login-recovery-back"
+                  onClick={() => {
+                    setShowReset(false);
+                    setResetStatus("");
+                  }}
+                >
+                  Back To Sign In
+                </button>
+                <div className="login-recovery-kicker">Recovery Center</div>
+                <div className="login-recovery-title">
+                  Reset your password by email code
+                </div>
+                <div className="login-recovery-copy">
+                  Use your account name or recovery email. If the account has a
+                  verified email, we will send a one-time code. Check spam or
+                  promotions if it does not show up right away.
+                </div>
+                <input
+                  value={resetIdentifier}
+                  onChange={(e) => setResetIdentifier(e.target.value)}
+                  className="login-field"
+                  placeholder="Account Name or Email"
+                />
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value)}
+                    className="login-field"
+                    placeholder="Verification Code"
+                  />
+                  <button
+                    className="login-btn min-w-[160px]"
+                    disabled={resetBusy || resetCooldown > 0}
+                    onClick={async () => {
+                      setResetBusy(true);
+                      const result =
+                        await onRequestPasswordReset(resetIdentifier);
+                      if (result.success && result.cooldownSeconds) {
+                        setResetCooldown(result.cooldownSeconds);
+                      }
+                      setResetStatus(
+                        result.success
+                          ? "If that account has a verified email, a reset code has been sent. Please check spam or promotions too."
+                          : result.error || "Failed to send reset code.",
+                      );
+                      setResetBusy(false);
+                    }}
+                  >
+                    {resetCooldown > 0
+                      ? `Resend in ${resetCooldown}s`
+                      : "Send Code"}
+                  </button>
+                </div>
+                <input
+                  type="password"
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  className="login-field mt-2"
+                  placeholder="New Password"
+                />
+                <button
+                  className="login-btn mt-2"
+                  disabled={resetBusy}
+                  onClick={async () => {
+                    setResetBusy(true);
+                    const result = await onConfirmPasswordReset(
+                      resetIdentifier,
+                      resetCode,
+                      resetPassword,
+                    );
+                    setResetStatus(
+                      result.success
+                        ? "Password reset. You can sign in now."
+                        : result.error || "Failed to reset password.",
+                    );
+                    setResetBusy(false);
+                  }}
+                >
+                  Confirm Reset
+                </button>
+                <div className="login-recovery-help">
+                  No longer have access to that email? Contact support, because
+                  unverified accounts cannot be recovered automatically.
+                </div>
+                {resetStatus && (
+                  <div className="login-recovery-status">{resetStatus}</div>
+                )}
               </div>
-            </div>
-            {error && <div className="login-error">{error}</div>}
-            <button
-              className="login-btn"
-              onClick={async () => {
-                const ok = await onLogin();
-                if (ok) setAutoLoginStatus("succeeded");
-              }}
-            >
-              Sign In
-            </button>
+            )}
           </div>
         )}
       </div>
@@ -352,6 +489,10 @@ interface LoggedInViewProps {
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
     displayName: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  onStartEmailVerification: (email: string) => Promise<RecoveryActionResponse>;
+  onConfirmEmailVerification: (
+    code: string,
   ) => Promise<{ success: boolean; error?: string }>;
   onUpdatePrivacyMode: (
     privacyMode: boolean,
@@ -680,6 +821,120 @@ function DisplayNameEditor({
   );
 }
 
+function EmailVerificationEditor({
+  maskedEmail,
+  onStartVerification,
+  onConfirmVerification,
+}: {
+  maskedEmail?: string;
+  onStartVerification: (email: string) => Promise<RecoveryActionResponse>;
+  onConfirmVerification: (
+    code: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+}) {
+  const [email, setEmail] = React.useState("");
+  const [code, setCode] = React.useState("");
+  const [status, setStatus] = React.useState("");
+  const [isSending, setIsSending] = React.useState(false);
+  const [isConfirming, setIsConfirming] = React.useState(false);
+  const [cooldown, setCooldown] = React.useState(0);
+
+  React.useEffect(() => {
+    if (cooldown <= 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  return (
+    <div className="li-displayname-box">
+      <div className="li-displayname-kicker">Recovery Setup</div>
+      <div className="li-displayname-title">Verify Your Email</div>
+      <div className="li-displayname-desc">
+        Every Blackthorn account now needs a verified recovery email before
+        entering the realm.
+      </div>
+      {maskedEmail && (
+        <div className="li-displayname-hint">
+          Current pending or saved email: {maskedEmail}
+        </div>
+      )}
+      <div className="li-displayname-row">
+        <input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="li-displayname-input"
+          placeholder="name@example.com"
+        />
+        <button
+          className="li-action-btn li-displayname-btn"
+          disabled={isSending || cooldown > 0}
+          onClick={async () => {
+            setIsSending(true);
+            setStatus("");
+            const result = await onStartVerification(email);
+            if (result.success && result.cooldownSeconds) {
+              setCooldown(result.cooldownSeconds);
+            }
+            setStatus(
+              result.success
+                ? "Verification code sent. Check spam or promotions if it is not in your inbox."
+                : result.error || "Failed to send verification email.",
+            );
+            setIsSending(false);
+          }}
+        >
+          {isSending
+            ? "Sending..."
+            : cooldown > 0
+              ? `Resend in ${cooldown}s`
+              : "Send Code"}
+        </button>
+      </div>
+      <div className="li-displayname-row">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className="li-displayname-input"
+          placeholder="Verification Code"
+        />
+        <button
+          className="li-action-btn li-displayname-btn"
+          disabled={isConfirming}
+          onClick={async () => {
+            setIsConfirming(true);
+            setStatus("");
+            const result = await onConfirmVerification(code);
+            setStatus(
+              result.success
+                ? "Email verified."
+                : result.error || "Failed to verify email.",
+            );
+            setIsConfirming(false);
+          }}
+        >
+          {isConfirming ? "Checking..." : "Verify"}
+        </button>
+      </div>
+      {status && (
+        <div
+          className={`li-displayname-status${status === "Email verified." || status === "Verification code sent." ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
+        >
+          {status}
+        </div>
+      )}
+      <div className="li-displayname-help">
+        Once verified, this email becomes your password recovery address.
+      </div>
+    </div>
+  );
+}
+
 export function LoggedInView({
   accountHome,
   version,
@@ -687,6 +942,8 @@ export function LoggedInView({
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
+  onStartEmailVerification,
+  onConfirmEmailVerification,
   onRespondToFriendRequest,
   onUpdateStatus,
   onSetFriendFavorite,
@@ -715,6 +972,7 @@ export function LoggedInView({
     React.useState<string>("");
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
+  const [showEmailSetup, setShowEmailSetup] = React.useState(false);
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -957,9 +1215,36 @@ export function LoggedInView({
                   </button>
                 </>
               ) : isTauri ? (
-                <button className="li-action-btn" onClick={onPlayNow}>
-                  Enter the Realm
-                </button>
+                <>
+                  <button className="li-action-btn" onClick={onPlayNow}>
+                    Enter the Realm
+                  </button>
+                  {previewHome.requiresEmailVerification && (
+                    <>
+                      <button
+                        className="li-action-btn"
+                        style={{ marginTop: "0.65rem", fontSize: "0.74rem" }}
+                        onClick={() => setShowEmailSetup((prev) => !prev)}
+                      >
+                        {showEmailSetup
+                          ? "Hide Recovery Email Setup"
+                          : "Set Up Recovery Email"}
+                      </button>
+                      {showEmailSetup && (
+                        <div
+                          className="li-displayname-wrap"
+                          style={{ marginTop: "0.85rem" }}
+                        >
+                          <EmailVerificationEditor
+                            maskedEmail={previewHome.maskedEmail}
+                            onStartVerification={onStartEmailVerification}
+                            onConfirmVerification={onConfirmEmailVerification}
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
               ) : (
                 <WebHamburgerMenuOptions />
               )}

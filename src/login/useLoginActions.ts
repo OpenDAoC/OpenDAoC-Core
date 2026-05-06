@@ -68,6 +68,8 @@ export interface LauncherAccountHome {
   accountName: string;
   displayName: string;
   requiresDisplayName: boolean;
+  requiresEmailVerification: boolean;
+  maskedEmail?: string;
   privacyMode: boolean;
   status: LauncherFriendStatus;
   friends: LauncherFriendSummary[];
@@ -75,6 +77,13 @@ export interface LauncherAccountHome {
   pendingFriendRequests: LauncherFriendRequest[];
   activityFeed: LauncherFriendActivity[];
   characterPage?: number;
+}
+
+export interface RecoveryActionResponse {
+  success: boolean;
+  error?: string;
+  cooldownSeconds?: number;
+  maskedEmail?: string;
 }
 
 interface UseLoginActionsParams {
@@ -214,7 +223,7 @@ export function useLoginActions({
         versionRef.current = ver;
       }
 
-      const requestBody: any = { version: ver };
+      const requestBody: any = { version: ver, hwid };
 
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -386,6 +395,7 @@ export function useLoginActions({
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
                 version: versionRef.current || version,
+                hwid,
               });
               if (refreshed.error) {
                 localStorage.removeItem("accessToken");
@@ -502,6 +512,93 @@ export function useLoginActions({
     } catch (e) {
       console.error("Failed to update display name", e);
       return { success: false, error: "Failed to update display name." };
+    }
+  };
+
+  const startEmailVerification = async (
+    email: string,
+  ): Promise<RecoveryActionResponse> => {
+    try {
+      const response = await httpPost(`account/email/start-verification`, {
+        email,
+      });
+      if (response?.success) {
+        applyAccountHome(response);
+        return {
+          success: true,
+          cooldownSeconds: response?.cooldownSeconds as number | undefined,
+          maskedEmail: response?.maskedEmail as string | undefined,
+        };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to send verification email.",
+        cooldownSeconds: response?.cooldownSeconds as number | undefined,
+        maskedEmail: response?.maskedEmail as string | undefined,
+      };
+    } catch (e) {
+      console.error("Failed to start email verification", e);
+      return { success: false, error: "Failed to send verification email." };
+    }
+  };
+
+  const confirmEmailVerification = async (code: string) => {
+    try {
+      const response = await httpPost(`account/email/confirm-verification`, {
+        code,
+      });
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to verify email.",
+      };
+    } catch (e) {
+      console.error("Failed to confirm email verification", e);
+      return { success: false, error: "Failed to verify email." };
+    }
+  };
+
+  const requestPasswordReset = async (
+    identifier: string,
+  ): Promise<RecoveryActionResponse> => {
+    try {
+      const response = await httpPost(`forgot-password/request`, {
+        identifier,
+      });
+      return {
+        success: !!response?.success,
+        error: response?.error || "",
+        cooldownSeconds: response?.cooldownSeconds as number | undefined,
+      };
+    } catch (e) {
+      console.error("Failed to request password reset", e);
+      return { success: false, error: "Failed to request password reset." };
+    }
+  };
+
+  const confirmPasswordReset = async (
+    identifier: string,
+    code: string,
+    newPassword: string,
+  ) => {
+    try {
+      const response = await httpPost(`forgot-password/confirm`, {
+        identifier,
+        code,
+        newPassword,
+      });
+      return {
+        success: !!response?.success,
+        error: response?.error || "",
+      };
+    } catch (e) {
+      console.error("Failed to confirm password reset", e);
+      return { success: false, error: "Failed to reset password." };
     }
   };
 
@@ -688,6 +785,10 @@ export function useLoginActions({
     playNow,
     refreshAccountHome,
     updateDisplayName,
+    startEmailVerification,
+    confirmEmailVerification,
+    requestPasswordReset,
+    confirmPasswordReset,
     updateStatus,
     updatePrivacyMode,
     setFriendFavorite,
