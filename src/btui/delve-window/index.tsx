@@ -228,9 +228,32 @@ function DelveWindow() {
                   Crafted by {item.craftedBy} in {item.craftedIn}
                 </div>
               )}
-              {item.enhancedBy && (
-                <div className="text-xss text-yellow-300 mt-4">
-                  Enhanced by {item.enhancedBy}
+              {(item.enhancedBy ||
+                (!item.enhancedBy && item.salvage && enhanceData)) && (
+                <div className="mt-4 w-full rounded-md border border-[#4d3f28] bg-[rgba(16,12,8,0.78)] px-3 py-2 text-[11px] leading-snug">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-[#f2d39e]">
+                    Enhancement
+                  </div>
+                  {item.enhancedBy ? (
+                    <div className="mt-1 text-[#f6efe0]">
+                      Enhanced by {item.enhancedBy}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mt-1 text-[#f6efe0]">
+                        Eligible for enhancement
+                      </div>
+                      <div className="mt-1 text-neutral-300">
+                        Uses the same salvage family as this item's salvage
+                        return.
+                      </div>
+                      <div className="mt-1 text-neutral-400">
+                        +{enhanceData?.levelIncrease} levels, +
+                        {enhanceData?.qualityIncrease}% quality after
+                        completion.
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -274,7 +297,7 @@ function DelveWindow() {
               </div>
 
               {!item.enhancedBy && item.salvage && enhanceData && (
-                <div className="text-xss mt-4">
+                <div className="text-xss mt-3">
                   <div
                     className={` flex justify-start items-center rounded-md h-[48px]`}
                   >
@@ -294,6 +317,10 @@ function DelveWindow() {
                         <div className="">
                           <div className="">
                             {enhanceData?.barsNeeded} {item.salvage?.name}
+                          </div>
+                          <div className="mt-1 text-[10px] text-neutral-300">
+                            Uses the same material family this item salvages
+                            into.
                           </div>
                         </div>
                       </div>

@@ -110,6 +110,9 @@ function DelveEnhanceItem({
             {item.salvage?.count} {item.salvage?.name}
           </div>
         </div>
+        <div className="mt-2 text-sm text-neutral-300">
+          Enhancement uses the same material family this item salvages into.
+        </div>
 
         {inventoryItem?.enhancedBy ? (
           <div className="mt-4 ysabeauBold text-lg text-center ">
