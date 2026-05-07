@@ -103,16 +103,20 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       </div>
 
       {/* Zone explore progress */}
-      <div className="relative h-[28px] overflow-hidden border-b border-neutral-800 bg-black">
+      <div className="relative h-[26px] overflow-hidden border-b border-neutral-800 bg-black">
         <div
-          style={{ width: zoneExploreProgress.percent }}
-          className="absolute inset-y-0 left-0 bg-purple-950/80"
+          style={{
+            width: zoneExploreProgress.percent,
+            background:
+              "linear-gradient(to right, rgba(88,28,135,0.7) 0%, rgba(88,28,135,0.7) 65%, rgba(88,28,135,0.0) 100%)",
+          }}
+          className="absolute inset-y-0 left-0"
         />
         <div className="relative flex h-full items-center justify-between px-3">
-          <span className="text-xs text-neutral-400">
+          <span className="text-xs leading-none text-neutral-400">
             Explore {playerInfo?.zoneName}
           </span>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs leading-none text-neutral-500">
             {zoneExploreProgress.percent}
           </span>
         </div>
@@ -189,7 +193,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
               className="flex h-[27px] w-full items-center justify-between bg-neutral-900/80 px-2 transition-colors hover:bg-neutral-800/80"
             >
               <div className="flex items-center gap-2">
-                <span className="flex w-2 -translate-y-[5px] items-center justify-center text-xs text-neutral-500">
+                <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
                   {isCategoryExpanded(category.name) ? "−" : "+"}
                 </span>
                 <span className="ysabeauBold text-[13px] leading-none text-btgold">
