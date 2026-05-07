@@ -146,7 +146,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
 
   if (canRevealDetails === null) {
     return (
-      <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={onClickBack}
@@ -167,7 +167,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
               />
             </svg>
           </button>
-          <div className="ysabeauBold text-sm text-[#c4a882]">
+          <div className="ysabeauBold text-sm text-btgold">
             Gathering rumors...
           </div>
         </div>
@@ -180,7 +180,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
 
   if (!canRevealDetails) {
     return (
-      <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={onClickBack}
@@ -202,13 +202,13 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
             </svg>
           </button>
           <div className="min-w-0 flex-1 leading-none">
-            <div className="truncate ysabeauBold text-sm leading-none text-[#c4a882]">
+            <div className="truncate ysabeauBold text-sm leading-none text-btgold">
               {selectedQuest.name}
             </div>
           </div>
         </div>
         <div className="flex h-[591px] flex-col items-center justify-center px-5 text-center">
-          <div className="ysabeauBold text-[#c4a882] text-xl mb-4">
+          <div className="ysabeauBold text-btgold text-xl mb-4">
             The tale is still half-hidden.
           </div>
           <div className="text-base leading-7 text-neutral-200">

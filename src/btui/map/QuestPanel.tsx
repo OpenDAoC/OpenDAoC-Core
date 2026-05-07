@@ -69,7 +69,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   };
 
   return (
-    <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {/* Header */}
       <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
         <Tooltip
@@ -84,7 +84,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           }
         >
           <button
-            className="ysabeauBold text-base text-[#c4a882] transition-colors hover:text-white"
+            className="ysabeauBold text-base text-btgold transition-[filter]"
             onClick={() => refetchQuests()}
           >
             {isFetching ? "Refreshing..." : "Quests"}
@@ -94,7 +94,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           onClick={() => setShowAllQuests(!showAllQuests)}
           className={`-mr-2 border px-2 py-1 text-xs transition-colors ${
             showAllQuests
-              ? "border-[#695645] bg-neutral-800 text-[#c4a882]"
+              ? "border-[#5c3a18] bg-neutral-800 text-btgold"
               : "border-neutral-700 text-neutral-500 hover:border-neutral-500 hover:text-neutral-200"
           }`}
         >
@@ -192,7 +192,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 <span className="flex w-2 -translate-y-[5px] items-center justify-center text-xs text-neutral-500">
                   {isCategoryExpanded(category.name) ? "−" : "+"}
                 </span>
-                <span className="ysabeauBold text-[13px] leading-none text-[#c4a882]">
+                <span className="ysabeauBold text-[13px] leading-none text-btgold">
                   {category.name}
                 </span>
               </div>

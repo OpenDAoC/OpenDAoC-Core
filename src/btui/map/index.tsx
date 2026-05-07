@@ -430,7 +430,7 @@ function Map() {
   const onWebsocketMessage = (_message: any) => {};
 
   const renderLoadingState = () => (
-    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-[#c4a882]">
+    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-btgold">
       Loading map...
     </div>
   );
@@ -714,7 +714,7 @@ function Map() {
           ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="relative border border-[#695645]/45">
+            <div className="relative border border-[#5c3a18]/45">
               <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
@@ -740,7 +740,10 @@ function Map() {
                   setMarkerVisibility={setMarkerVisibility}
                 />
               </Suspense>
-              <div className="relative">
+              <div
+                className="relative"
+                onContextMenu={(e) => e.stopPropagation()}
+              >
                 {showQuestsPanel &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !selectedMarker && (
@@ -750,7 +753,7 @@ function Map() {
                           customRightSide === "markers" ? "" : "markers",
                         )
                       }
-                      className={`absolute right-[8px] top-[8px] z-[3000] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
+                      className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
                         customRightSide === "markers"
                           ? "border-neutral-400 bg-neutral-800"
                           : "border-neutral-700"
@@ -804,22 +807,25 @@ function Map() {
                 )}
                 {mapPingContextMenu && (
                   <div
-                    className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#c4a882] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+                    className="absolute z-[99999] w-fit overflow-hidden"
                     style={{
                       left: mapPingContextMenu.left,
                       top: mapPingContextMenu.top,
+                      background: "rgba(10,10,10,0.96)",
+                      border: "1px solid rgba(105,86,69,0.72)",
+                      boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
                     }}
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.preventDefault()}
                   >
                     <button
-                      className="flex h-[30px] w-full items-center justify-start gap-2 px-2 text-left text-[14px] leading-[18px] hover:bg-white/10"
+                      className="flex h-[26px] w-full items-center gap-2 px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white whitespace-nowrap"
                       onClick={() => void sendMapPingToGroup()}
                     >
                       <img
                         src="/client/maps/objects/map_ping_marker_96.png"
                         alt=""
-                        className="h-[20px] w-[20px] object-contain"
+                        className="h-[16px] w-[16px] object-contain"
                         draggable={false}
                       />
                       Ping to Group
@@ -894,8 +900,8 @@ function Map() {
                   </Suspense>
                 )}
                 {hoveredFogArea && showMonsterThreat && (
-                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#695645]/45 bg-black px-3 py-2">
-                    <div className="ysabeauBold truncate text-sm leading-tight text-[#c4a882] mb-1.5">
+                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#5c3a18]/45 bg-black px-3 py-2">
+                    <div className="ysabeauBold truncate text-sm leading-tight text-btgold mb-1.5">
                       {hoveredFogArea.name}
                     </div>
                     {hoveredFogArea.composition && (
@@ -904,7 +910,7 @@ function Map() {
                           Monster Threat
                         </div>
                         <div
-                          className="mb-1 border border-[#695645]/30 overflow-hidden"
+                          className="mb-1 border border-[#5c3a18]/30 overflow-hidden"
                           style={{ height: 8, display: "flex" }}
                         >
                           {hoveredFogArea.composition.total > 0 ? (

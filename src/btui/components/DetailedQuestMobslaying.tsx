@@ -137,7 +137,7 @@ export default function DetailedQuestMobslaying({
   let mobType = quest.name.replace("Slay ", "");
 
   return (
-    <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -167,7 +167,7 @@ export default function DetailedQuestMobslaying({
           </svg>
         </button>
         <div className="min-w-0 flex-1 leading-none">
-          <div className="truncate ysabeauBold text-sm leading-none text-[#c4a882]">
+          <div className="truncate ysabeauBold text-sm leading-none text-btgold">
             {quest?.name}
           </div>
         </div>
@@ -190,7 +190,7 @@ export default function DetailedQuestMobslaying({
           </DAoCButton>
         ) : null}
         {quest.isFinished ? (
-          <div className="ml-auto shrink-0 text-[11px] text-[#c4a882]">
+          <div className="ml-auto shrink-0 text-[11px] text-btgold">
             Completed
           </div>
         ) : null}

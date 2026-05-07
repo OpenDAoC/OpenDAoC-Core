@@ -172,7 +172,7 @@ export default function DetailedQuest({
     (step) => step.id === quest?.currentStepId,
   );
   return (
-    <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -202,12 +202,12 @@ export default function DetailedQuest({
           </svg>
         </button>
         <div className="min-w-0 flex-1 leading-none">
-          <div className="truncate ysabeauBold text-sm leading-none text-[#c4a882]">
+          <div className="truncate ysabeauBold text-sm leading-none text-btgold">
             {quest?.name}
           </div>
           {quest.recommendedLevel && (
             <div
-              className={`text-[10px] leading-none ${quest.nameColor ?? "text-neutral-500"}`}
+              className={`text-[13px] leading-none mt-0.5 ${quest.nameColor ?? "text-neutral-500"}`}
             >
               Lvl. {quest.recommendedLevel}
             </div>
@@ -232,7 +232,7 @@ export default function DetailedQuest({
           </DAoCButton>
         ) : null}
         {quest.isFinished ? (
-          <div className="ml-auto shrink-0 text-[11px] text-[#c4a882]">
+          <div className="ml-auto shrink-0 text-[11px] text-btgold">
             Completed
           </div>
         ) : null}

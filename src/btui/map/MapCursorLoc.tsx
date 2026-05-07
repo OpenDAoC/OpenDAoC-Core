@@ -85,8 +85,8 @@ export const MapCursorLocDisplay = ({
   className?: string;
 }) => (
   <div
-    className={`pointer-events-none absolute z-[9999] min-w-[128px] border border-black/80 bg-black/85 px-2 py-[2px] text-right font-mono text-[12px] leading-[16px] text-[#c4a882] shadow-[0_1px_4px_rgba(0,0,0,0.9)] ${className}`}
+    className={`pointer-events-none absolute z-[9999] w-fit whitespace-nowrap border border-neutral-700 bg-black/80 px-2 py-[2px] font-mono text-[12px] leading-[16px] shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] ${className}`}
   >
-    {formatCursorLoc(loc)}
+    <span className="text-btgold">{formatCursorLoc(loc)}</span>
   </div>
 );

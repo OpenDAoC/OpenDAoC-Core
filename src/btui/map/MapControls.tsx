@@ -87,7 +87,7 @@ const MapControls: React.FC<MapControlsProps> = ({
         <div className="flex items-center gap-1.5">
           {showingFrontiers ? (
             <button
-              className="ysabeauBold text-sm text-[#c4a882] hover:text-white transition-colors"
+              className="ysabeauBold text-sm text-btgold transition-[filter]"
               onClick={() => setShowRealmOverview(true)}
             >
               Frontiers
@@ -95,7 +95,7 @@ const MapControls: React.FC<MapControlsProps> = ({
           ) : (
             <>
               <button
-                className="ysabeauBold text-sm text-[#c4a882] hover:text-white transition-colors"
+                className="ysabeauBold text-sm text-btgold transition-[filter]"
                 onClick={() => setShowRealmOverview(true)}
               >
                 {playerInfo?.regionName}
@@ -125,7 +125,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                   onClick={() => setShowAreaRegions(!showAreaRegions)}
                   className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
                     showAreaRegions
-                      ? "bg-neutral-900 text-[#c4a882] hover:bg-neutral-700"
+                      ? "bg-neutral-900 text-btgold hover:bg-neutral-700"
                       : "bg-black text-gray-300 hover:bg-neutral-900"
                   }`}
                   title={
@@ -165,7 +165,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                   onClick={() => setShowAreaLabels(!showAreaLabels)}
                   className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
                     showAreaLabels
-                      ? "bg-neutral-900 text-[#c4a882] hover:bg-neutral-700"
+                      ? "bg-neutral-900 text-btgold hover:bg-neutral-700"
                       : "bg-black text-gray-300 hover:bg-neutral-900"
                   }`}
                   title={
@@ -196,7 +196,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             </>
           )}
 
-          <Menu as="div" className="relative inline-block text-left z-[9999]">
+          <Menu as="div" className="relative inline-block text-left z-[10000]">
             <div className="inline-flex items-center justify-end gap-1 text-white translate-y-[2px]">
               <button
                 className="flex items-center text-neutral-400 hover:text-white transition-colors"
@@ -284,14 +284,14 @@ const MapControls: React.FC<MapControlsProps> = ({
 
                       return (
                         <div key={categoryName} className="mb-2 w-[120px]">
-                          <div className="text-[#c4a882] font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
+                          <div className="text-btgold font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
                             {categoryName}
                           </div>
                           {categoryName === "Frontiers" && (
                             <MenuItem>
                               {({}) => (
                                 <button
-                                  className="w-full mb-px px-1 text-xs text-left hover:text-[#c4a882]"
+                                  className="w-full mb-px px-1 text-xs text-left hover-text-btgold"
                                   onClick={() =>
                                     onSelectMap({
                                       ZoneID: 0,
@@ -313,7 +313,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                             <MenuItem key={map.ZoneName}>
                               {({}) => (
                                 <button
-                                  className="whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-[#c4a882]"
+                                  className="whitespace-nowrap w-full mb-px px-1 text-xs text-left hover-text-btgold"
                                   onClick={() => onSelectMap(map)}
                                 >
                                   {map.ZoneName}
@@ -333,7 +333,7 @@ const MapControls: React.FC<MapControlsProps> = ({
       </div>
       <Menu as="div" className="absolute bottom-2 left-2 z-[9999]">
         <MenuButton
-          className="flex h-[32px] w-[32px] items-center justify-center border border-[#695645]/45 bg-black/80 text-[#c4a882] transition-colors hover:bg-neutral-900"
+          className="flex h-[38px] w-[38px] items-center justify-center border border-neutral-700 bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900"
           title="Map settings"
         >
           <svg
@@ -342,7 +342,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             viewBox="0 0 24 24"
             strokeWidth={1.5}
             stroke="currentColor"
-            className="size-4"
+            className="size-4 text-[#a88a64]"
           >
             <path
               strokeLinecap="round"
@@ -357,7 +357,7 @@ const MapControls: React.FC<MapControlsProps> = ({
           </svg>
         </MenuButton>
         <MenuItems className="absolute left-0 bottom-10 w-[330px] max-h-[460px] overflow-y-auto origin-bottom-left rounded-md bg-neutral-900 border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none p-3 text-white">
-          <div className="ysabeauBold text-sm text-[#c4a882] border-b border-neutral-700 pb-1">
+          <div className="ysabeauBold text-sm text-btgold border-b border-neutral-700 pb-1">
             Map Settings
           </div>
           <div className="py-2 border-b border-neutral-800">
@@ -392,7 +392,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                 Markers
               </div>
               <button
-                className="border border-neutral-700 bg-black px-2 py-0.5 text-xs text-[#c4a882] hover:bg-neutral-800"
+                className="border border-neutral-700 bg-black px-2 py-0.5 text-xs text-btgold hover:bg-neutral-800"
                 onClick={() => setAllMarkersVisible(!areAllMarkersVisible)}
               >
                 {areAllMarkersVisible ? "Hide All" : "Show All"}
