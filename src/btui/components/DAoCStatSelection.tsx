@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import propertyData from "./../../data/property_data.json";
 import BTInput from "./BTInput";
 const availablePropertyies: any[] = propertyData.filter((a) => {
@@ -20,10 +20,12 @@ interface Props {
 
 export default function DAoCStatSelection({ ref, refType }: Props) {
   const [showSelectStat, setShowSelectStat] = useState<boolean>(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [filter, setFilter] = useState<string>("");
   const [filteredStats, setFilteredStats] =
     useState<any[]>(availablePropertyies);
+
   useEffect(() => {
     setFilteredStats(
       availablePropertyies.filter((a) =>
@@ -31,42 +33,75 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
       ),
     );
   }, [filter]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setShowSelectStat(false);
+      }
+    };
+    if (showSelectStat) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showSelectStat]);
+
   return (
     <div className="bg-neutral-50a0 rounded-md flex justify-start items-center gap-4 text-left">
-      <div className="w-48 overflow-none relative">
+      <div className="w-48 overflow-none relative" ref={dropdownRef}>
         <div
           className="bg-neutral-800 py-2 px-2 rounded-md"
           onClick={() => setShowSelectStat((A) => !A)}
         >
-          {getPropertyName(refType?.current?.value || 0)} is at least
+          {refType?.current?.value
+            ? `${getPropertyName(refType.current.value)} is at least`
+            : "Undefined"}
         </div>
 
         {showSelectStat && (
-          <div className="z-10 overflow-y-scroll h-[200px] w-64 absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md">
-            <div className="w-full sticky top-0">
+          <div className="z-10 w-64 absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
+            <div className="p-1.5 border-b border-neutral-700">
               <BTInput
-                className="text-white bg-neutral-700"
-                placeholder="Filter"
+                className="text-white bg-neutral-700 w-full px-2"
+                placeholder="Filter stats…"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               />
             </div>
-            {filteredStats.map((b) => (
+            <div className="overflow-y-auto max-h-[180px] p-1">
               <div
-                className="hover:bg-neutral-900 w-full"
+                className="hover:bg-neutral-700 px-2 py-0.5 rounded cursor-pointer text-sm text-neutral-400 italic"
                 onClick={() => {
-                  refType.current!.text = b.value;
-                  refType.current!.value = b.name;
-                  // Default value to 1 if not already set
-                  if (ref.current && !Number(ref.current.value)) {
-                    ref.current.value = "1";
+                  if (refType.current) {
+                    refType.current.text = "";
+                    refType.current.value = 0 as any;
                   }
+                  if (ref.current) ref.current.value = "";
                   setShowSelectStat(false);
                 }}
               >
-                {b.value}
+                Undefined
               </div>
-            ))}
+              {filteredStats.map((b) => (
+                <div
+                  key={b.name}
+                  className="hover:bg-neutral-700 px-2 py-0.5 rounded cursor-pointer text-sm"
+                  onClick={() => {
+                    refType.current!.text = b.value;
+                    refType.current!.value = b.name;
+                    if (ref.current && !Number(ref.current.value)) {
+                      ref.current.value = "1";
+                    }
+                    setShowSelectStat(false);
+                  }}
+                >
+                  {b.value}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
