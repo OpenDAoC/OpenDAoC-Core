@@ -714,7 +714,7 @@ function Map() {
           ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="relative border border-[#5c3a18]/45">
+            <div className="relative border border-[#4a4540]/45">
               <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
@@ -812,14 +812,14 @@ function Map() {
                       left: mapPingContextMenu.left,
                       top: mapPingContextMenu.top,
                       background: "rgba(10,10,10,0.96)",
-                      border: "1px solid rgba(105,86,69,0.72)",
+                      border: "1px solid rgba(76,72,68,0.72)",
                       boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
                     }}
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.preventDefault()}
                   >
                     <button
-                      className="flex h-[26px] w-full items-center gap-2 px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white whitespace-nowrap"
+                      className="flex h-[26px] w-full items-center gap-2 px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white whitespace-nowrap"
                       onClick={() => void sendMapPingToGroup()}
                     >
                       <img
@@ -900,7 +900,7 @@ function Map() {
                   </Suspense>
                 )}
                 {hoveredFogArea && showMonsterThreat && (
-                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#5c3a18]/45 bg-black px-3 py-2">
+                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#4a4540]/45 bg-black px-3 py-2">
                     <div className="ysabeauBold truncate text-sm leading-tight text-btgold mb-1.5">
                       {hoveredFogArea.name}
                     </div>
@@ -910,7 +910,7 @@ function Map() {
                           Monster Threat
                         </div>
                         <div
-                          className="mb-1 border border-[#5c3a18]/30 overflow-hidden"
+                          className="mb-1 border border-[#4a4540]/30 overflow-hidden"
                           style={{ height: 8, display: "flex" }}
                         >
                           {hoveredFogArea.composition.total > 0 ? (

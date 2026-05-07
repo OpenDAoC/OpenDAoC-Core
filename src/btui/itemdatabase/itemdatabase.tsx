@@ -175,12 +175,12 @@ function ItemDatabase({
       name: filterName.trim(),
       filter: {
         ...searchFilter,
-        stat1Value: stat1Ref.current || 0,
-        stat1Type: stat1TypeRef.current || 0,
-        stat2Value: stat2Ref.current || 0,
-        stat2Type: stat2TypeRef.current || 0,
-        stat3Value: stat3Ref.current || 0,
-        stat3Type: stat3TypeRef.current || 0,
+        btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
+        btBonus1: stat1TypeRef.current?.value || 0,
+        btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
+        btBonus2: stat2TypeRef.current?.value || 0,
+        btBonus3Value: stat3Ref.current?.valueAsNumber || 0,
+        btBonus3: stat3TypeRef.current?.value || 0,
       },
     };
 
@@ -200,19 +200,19 @@ function ItemDatabase({
   const loadFilter = (filterData: { name: string; filter: SearchFilter }) => {
     setSearchFilter(filterData.filter);
 
-    // Update stat refs
-    if (stat1Ref.current !== undefined)
-      (stat1Ref as any).current = filterData.filter.btBonus1Value || null;
-    if (stat1TypeRef.current !== undefined)
-      (stat1TypeRef as any).current = filterData.filter.btBonus1 || null;
-    if (stat2Ref.current !== undefined)
-      (stat2Ref as any).current = filterData.filter.btBonus2Value || null;
-    if (stat2TypeRef.current !== undefined)
-      (stat2TypeRef as any).current = filterData.filter.btBonus2 || null;
-    if (stat3Ref.current !== undefined)
-      (stat3Ref as any).current = filterData.filter.btBonus3Value || null;
-    if (stat3TypeRef.current !== undefined)
-      (stat3TypeRef as any).current = filterData.filter.btBonus3 || null;
+    // Update stat input elements and type refs without replacing the DOM element refs
+    if (stat1Ref.current)
+      stat1Ref.current.value = String(filterData.filter.btBonus1Value || "");
+    if (stat1TypeRef.current)
+      stat1TypeRef.current.value = filterData.filter.btBonus1 ?? 0;
+    if (stat2Ref.current)
+      stat2Ref.current.value = String(filterData.filter.btBonus2Value || "");
+    if (stat2TypeRef.current)
+      stat2TypeRef.current.value = filterData.filter.btBonus2 ?? 0;
+    if (stat3Ref.current)
+      stat3Ref.current.value = String(filterData.filter.btBonus3Value || "");
+    if (stat3TypeRef.current)
+      stat3TypeRef.current.value = filterData.filter.btBonus3 ?? 0;
 
     setShowLoadFilterMenu(false);
     success(`Filter "${filterData.name}" loaded!`);

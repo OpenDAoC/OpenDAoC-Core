@@ -57,6 +57,10 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
                 onClick={() => {
                   refType.current!.text = b.value;
                   refType.current!.value = b.name;
+                  // Default value to 1 if not already set
+                  if (ref.current && !Number(ref.current.value)) {
+                    ref.current.value = "1";
+                  }
                   setShowSelectStat(false);
                 }}
               >

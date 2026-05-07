@@ -286,7 +286,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (selectedMarker) {
     return (
-      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => {
@@ -409,7 +409,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "markers") {
     return (
-      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => setCustomRightSide("")}
@@ -442,7 +442,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
         </div>
 
         <div className="border-b border-neutral-800 bg-neutral-900/70 p-2">
-          <div className="flex h-[34px] items-center border border-neutral-700 bg-black px-2 focus-within:border-[#5c3a18]">
+          <div className="flex h-[34px] items-center border border-neutral-700 bg-black px-2 focus-within:border-[#4a4540]">
             <span className="mr-2 text-sm text-neutral-500">Search</span>
             <input
               value={markerSearch}

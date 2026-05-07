@@ -238,18 +238,18 @@ input[type="number"] {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(82, 67, 50, 0.2);
+  background: rgba(50, 48, 46, 0.2);
   border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(139, 113, 83, 0.7);
+  background: rgba(100, 96, 92, 0.7);
   border-radius: 4px;
-  border: 1px solid rgba(82, 67, 50, 0.5);
+  border: 1px solid rgba(70, 67, 64, 0.5);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 138, 100, 0.8);
+  background: rgba(130, 125, 118, 0.8);
 }
 
 .btui-roleplay-slider {
@@ -266,13 +266,13 @@ input[type="number"] {
 
 .btui-roleplay-slider::-webkit-slider-runnable-track {
   height: 8px;
-  border: 1px solid rgba(181, 127, 49, 0.72);
+  border: 1px solid rgba(100, 96, 92, 0.72);
   background:
-    linear-gradient(180deg, rgba(255, 223, 154, 0.2), rgba(31, 20, 10, 0.1)),
-    linear-gradient(90deg, #221508, #755221 55%, #d2ae61);
+    linear-gradient(180deg, rgba(220, 212, 204, 0.12), rgba(20, 19, 18, 0.1)),
+    linear-gradient(90deg, #141312, #4a4540 55%, #ac9f93);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(255, 235, 180, 0.12);
+    0 1px 0 rgba(220, 212, 204, 0.08);
 }
 
 .btui-roleplay-slider::-webkit-slider-thumb {
@@ -280,7 +280,7 @@ input[type="number"] {
   height: 18px;
   margin-top: -6px;
   appearance: none;
-  border: 1px solid rgba(255, 230, 162, 0.88);
+  border: 1px solid rgba(210, 204, 196, 0.7);
   background:
     linear-gradient(
       90deg,
@@ -288,27 +288,27 @@ input[type="number"] {
       rgba(0, 0, 0, 0.5) 45% 55%,
       transparent 55%
     ),
-    linear-gradient(180deg, #f2d38c, #7b5222 58%, #2e1c0b);
+    linear-gradient(180deg, #dad4cc, #6b6560 58%, #232120);
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 215, 0.52),
+    inset 0 1px 0 rgba(240, 236, 230, 0.35),
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .btui-roleplay-slider::-moz-range-track {
   height: 8px;
-  border: 1px solid rgba(181, 127, 49, 0.72);
+  border: 1px solid rgba(100, 96, 92, 0.72);
   background:
-    linear-gradient(180deg, rgba(255, 223, 154, 0.2), rgba(31, 20, 10, 0.1)),
-    linear-gradient(90deg, #221508, #755221 55%, #d2ae61);
+    linear-gradient(180deg, rgba(220, 212, 204, 0.12), rgba(20, 19, 18, 0.1)),
+    linear-gradient(90deg, #141312, #4a4540 55%, #ac9f93);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(255, 235, 180, 0.12);
+    0 1px 0 rgba(220, 212, 204, 0.08);
 }
 
 .btui-roleplay-slider::-moz-range-thumb {
   width: 14px;
   height: 18px;
-  border: 1px solid rgba(255, 230, 162, 0.88);
+  border: 1px solid rgba(210, 204, 196, 0.7);
   border-radius: 0;
   background:
     linear-gradient(
@@ -317,9 +317,9 @@ input[type="number"] {
       rgba(0, 0, 0, 0.5) 45% 55%,
       transparent 55%
     ),
-    linear-gradient(180deg, #f2d38c, #7b5222 58%, #2e1c0b);
+    linear-gradient(180deg, #dad4cc, #6b6560 58%, #232120);
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 215, 0.52),
+    inset 0 1px 0 rgba(240, 236, 230, 0.35),
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
@@ -399,7 +399,7 @@ input[type="number"] {
 }
 
 .text-btgold {
-  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -410,14 +410,14 @@ input[type="number"] {
 }
 /* Hover INTO btgold (for items that are neutral by default) */
 .hover-text-btgold:hover {
-  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 /* Group hover into btgold */
 .group:hover .group-hover-text-btgold {
-  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  background: linear-gradient(180deg, #dad4cc 0%, #ac9f93 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

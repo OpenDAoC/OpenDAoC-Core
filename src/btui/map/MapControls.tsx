@@ -342,7 +342,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             viewBox="0 0 24 24"
             strokeWidth={1.5}
             stroke="currentColor"
-            className="size-4 text-[#a88a64]"
+            className="size-4 text-[#9c9590]"
           >
             <path
               strokeLinecap="round"
