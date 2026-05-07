@@ -331,7 +331,7 @@ function LFGCreateFlow({
 
                   <div className="lfg-subpanel p-4 text-left">
                     <div className="lfg-mini-label">Owner controls</div>
-                    <div className="text-sm text-amber-100/78">
+                    <div className="text-sm text-neutral-300">
                       The selected character owns applicant controls.
                     </div>
                   </div>
@@ -384,7 +384,7 @@ function LFGCreateFlow({
                         placeholder="e.g., Darkness Falls run, need heals + tank"
                         className="lfg-field"
                       />
-                      <div className="text-xs text-amber-100/60 mt-1 text-left">
+                      <div className="mt-1 text-left text-xs text-neutral-500">
                         {formData.objective?.length || 0}/100
                       </div>
                     </div>
@@ -503,16 +503,16 @@ function LFGCreateFlow({
                             maxGroupSize: formData.maxGroupSize || 8,
                           })
                         }
-                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                        className={`w-full rounded border p-4 text-left transition-all ${
                           formData.groupingMode === "open"
-                            ? "bg-amber-500/20 border-amber-300"
-                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                            ? "border-slate-300/55 bg-slate-600/18 shadow-[inset_0_0_0_1px_rgba(226,232,240,0.05)]"
+                            : "border-neutral-700/70 bg-black/20 hover:border-slate-400/30"
                         }`}
                       >
                         <div className="font-bold text-white">
                           A) Open to All (Instant Join)
                         </div>
-                        <div className="text-sm text-amber-100/75 mt-1">
+                        <div className="mt-1 text-sm text-neutral-400">
                           Anyone can join without permission
                         </div>
                       </button>
@@ -527,16 +527,16 @@ function LFGCreateFlow({
                             maxGroupSize: formData.maxGroupSize || 8,
                           })
                         }
-                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                        className={`w-full rounded border p-4 text-left transition-all ${
                           formData.groupingMode === "open-approval"
-                            ? "bg-amber-500/20 border-amber-300"
-                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                            ? "border-slate-300/55 bg-slate-600/18 shadow-[inset_0_0_0_1px_rgba(226,232,240,0.05)]"
+                            : "border-neutral-700/70 bg-black/20 hover:border-slate-400/30"
                         }`}
                       >
                         <div className="font-bold text-white">
                           B) Open to All (Approval Required)
                         </div>
-                        <div className="text-sm text-amber-100/75 mt-1">
+                        <div className="mt-1 text-sm text-neutral-400">
                           Players can request but you must accept them
                         </div>
                       </button>
@@ -550,23 +550,23 @@ function LFGCreateFlow({
                             maxGroupSize: undefined,
                           })
                         }
-                        className={`w-full p-4 rounded border-2 transition-all text-left ${
+                        className={`w-full rounded border p-4 text-left transition-all ${
                           formData.groupingMode === "roles"
-                            ? "bg-amber-500/20 border-amber-300"
-                            : "bg-black/20 border-amber-200/10 hover:border-amber-200/30"
+                            ? "border-slate-300/55 bg-slate-600/18 shadow-[inset_0_0_0_1px_rgba(226,232,240,0.05)]"
+                            : "border-neutral-700/70 bg-black/20 hover:border-slate-400/30"
                         }`}
                       >
                         <div className="font-bold text-white">
                           C) Specific Roles Required
                         </div>
-                        <div className="text-sm text-amber-100/75 mt-1">
+                        <div className="mt-1 text-sm text-neutral-400">
                           Only players with selected roles can apply
                         </div>
                       </button>
                     </div>
 
                     {formData.groupingMode && (
-                      <div className="mt-4 p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                      <div className="mt-4 rounded border border-slate-500/25 bg-slate-950/45 p-3 text-left text-sm text-neutral-300">
                         {formData.groupingMode === "open" &&
                           "Anyone can join your group instantly without any approval needed."}
                         {formData.groupingMode === "open-approval" &&
@@ -639,7 +639,7 @@ function LFGCreateFlow({
                               </div>
                             ))
                           ) : (
-                            <div className="text-sm text-amber-100/70 text-left">
+                            <div className="text-left text-sm text-neutral-400">
                               Select roles on the left to set counts.
                             </div>
                           )}
@@ -669,20 +669,20 @@ function LFGCreateFlow({
                             }
                             className="lfg-field"
                           />
-                          <div className="text-xs text-amber-100/60 mt-1 text-left">
+                          <div className="mt-1 text-left text-xs text-neutral-500">
                             Total people that can join (including you)
                           </div>
                         </div>
 
                         {formData.groupingMode === "open-approval" && (
-                          <div className="p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                          <div className="rounded border border-slate-500/25 bg-slate-950/45 p-3 text-left text-sm text-neutral-300">
                             Players will request to join and you'll review each
                             one individually.
                           </div>
                         )}
 
                         {formData.groupingMode === "open" && (
-                          <div className="p-3 bg-amber-900/20 border border-amber-700/30 rounded text-sm text-amber-100/80 text-left">
+                          <div className="rounded border border-slate-500/25 bg-slate-950/45 p-3 text-left text-sm text-neutral-300">
                             Players can join instantly until the group reaches
                             maximum capacity.
                           </div>
@@ -700,7 +700,7 @@ function LFGCreateFlow({
                     <div className="mt-2 text-lg ysabeauBold text-white">
                       {formData.objective?.trim() || "Group listing"}
                     </div>
-                    <div className="mt-2 text-sm text-amber-100/75">
+                    <div className="mt-2 text-sm text-neutral-300">
                       {selectedCharacter
                         ? `${selectedCharacter.name} leads as a level ${selectedCharacter.level} ${eCharacterClass[selectedCharacter.classId]}.`
                         : "No leader selected."}
@@ -791,8 +791,8 @@ function LFGCreateFlow({
           )}
         </div>
 
-        <div className="lfg-sticky-footer flex items-center justify-between gap-3 pt-3 mt-3 border-t border-amber-200/10 shrink-0 sticky bottom-0">
-          <div className="text-left text-xs text-amber-100/72">
+        <div className="lfg-sticky-footer sticky bottom-0 mt-3 flex shrink-0 items-center justify-between gap-3 border-t border-neutral-700/60 pt-3">
+          <div className="text-left text-xs text-neutral-400">
             {selectedCharacter
               ? `${selectedCharacter.name} selected`
               : "Choose a leader to start"}

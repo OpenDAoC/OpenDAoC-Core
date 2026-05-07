@@ -262,7 +262,7 @@ function LFGForm({
                   ))}
                 </select>
                 {selectedCharacter && (
-                  <div className="text-xs text-amber-100/70 mt-2 text-left">
+                  <div className="mt-2 text-left text-xs text-neutral-400">
                     Level {selectedCharacter.level}{" "}
                     {eCharacterClass[selectedCharacter.classId]}
                   </div>
@@ -281,7 +281,7 @@ function LFGForm({
                   placeholder="e.g., Darkness Falls run, need heals + tank"
                   className="lfg-field"
                 />
-                <div className="text-xs text-amber-100/60 mt-1 text-left">
+                <div className="mt-1 text-left text-xs text-neutral-500">
                   {formData.objective?.length || 0}/100
                 </div>
               </div>
@@ -300,10 +300,10 @@ function LFGForm({
                         onClick={() =>
                           toggleRole(role as keyof typeof eLFGClassRole)
                         }
-                        className={`px-2 py-1.5 rounded border flex items-center justify-center gap-1 transition-colors ${
+                        className={`flex items-center justify-center gap-1 rounded border px-2 py-1.5 transition-colors ${
                           selected
-                            ? "bg-amber-500/20 border-amber-300 text-amber-100"
-                            : "bg-black/20 border-amber-200/10 text-neutral-200 hover:border-amber-200/30"
+                            ? "border-slate-300/55 bg-slate-600/18 text-slate-100 shadow-[inset_0_0_0_1px_rgba(226,232,240,0.05)]"
+                            : "border-neutral-700/70 bg-black/20 text-neutral-200 hover:border-slate-400/30"
                         }`}
                       >
                         <span className="text-[13px] leading-tight">
@@ -315,9 +315,9 @@ function LFGForm({
                 </div>
 
                 {formData.neededRoles.length > 0 && (
-                  <div className="space-y-2 bg-black/20 p-3 rounded border border-amber-200/10">
+                  <div className="space-y-2 rounded border border-neutral-700/70 bg-black/20 p-3">
                     <div className="lfg-mini-label">Role counts</div>
-                    <div className="text-xs text-amber-100/70 mb-2 text-left">
+                    <div className="mb-2 text-left text-xs text-neutral-400">
                       {groupSize} open slot{groupSize === 1 ? "" : "s"}
                     </div>
                     {formData.neededRoles.map((neededRole) => (
@@ -478,11 +478,11 @@ function LFGForm({
                     <div className="text-sm font-bold text-left">
                       Advanced Options
                     </div>
-                    <div className="text-xs text-amber-100/60 mt-1">
+                    <div className="mt-1 text-xs text-neutral-500">
                       Start time and loot rules
                     </div>
                   </div>
-                  <span className="text-xs text-amber-100/70">
+                  <span className="text-xs text-neutral-400">
                     {showAdvanced ? "Hide" : "Show"}
                   </span>
                 </button>
@@ -547,7 +547,7 @@ function LFGForm({
                 <div className="lfg-summary-value">
                   {groupSize || 0} slot{groupSize === 1 ? "" : "s"} needed
                 </div>
-                <div className="text-xs text-amber-100/70 mt-2">
+                <div className="mt-2 text-xs text-neutral-400">
                   {selectedCharacter
                     ? `${selectedCharacter.name} leads this listing as a level ${selectedCharacter.level} ${eCharacterClass[selectedCharacter.classId]}.`
                     : "Choose a character to anchor the listing and start recruiting."}
@@ -568,7 +568,7 @@ function LFGForm({
               </div>
 
               <div className="lfg-subpanel p-4 text-left">
-                <div className="mt-3 space-y-2 text-sm text-amber-100/78">
+                <div className="mt-3 space-y-2 text-sm text-neutral-300">
                   <div>
                     {selectedCharacter ? "Done" : "Missing"}: leader selected
                   </div>
@@ -595,8 +595,8 @@ function LFGForm({
           )}
         </div>
 
-        <div className="lfg-sticky-footer flex items-center justify-between gap-3 pt-3 mt-3 border-t border-amber-200/10 shrink-0 sticky bottom-0">
-          <div className="text-left text-xs text-amber-100/72">
+        <div className="lfg-sticky-footer sticky bottom-0 mt-3 flex shrink-0 items-center justify-between gap-3 border-t border-neutral-700/60 pt-3">
+          <div className="text-left text-xs text-neutral-400">
             <div>
               {selectedCharacter
                 ? `${selectedCharacter.name} is ready to lead.`

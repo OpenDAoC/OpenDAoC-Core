@@ -99,7 +99,7 @@ const getAgeColorClass = (color: string) => {
     case "green":
       return "text-green-400";
     case "yellow":
-      return "text-yellow-400";
+      return "text-slate-300";
     case "red":
       return "text-red-400";
     default:
@@ -685,11 +685,11 @@ const getNeededRoleText = (posting: ActivePosting) => {
 const getListingToneClass = (posting: ActivePosting) => {
   const openSlots = getOpenSlotCount(posting);
   if (openSlots === 0) {
-    return "text-amber-200/70";
+    return "text-slate-300";
   }
 
   if (openSlots === 1 || posting.pendingRequestCount > 0) {
-    return "text-amber-300";
+    return "text-slate-200";
   }
 
   return "text-green-300";
@@ -733,14 +733,14 @@ function PostingListCard({
       onClick={onSelect}
       className={`w-full text-left lfg-panel lfg-reference-row transition-colors ${
         selected
-          ? "is-selected border-amber-200/40 bg-amber-800/15"
-          : "hover:border-amber-200/25"
+          ? "is-selected border-slate-300/40 bg-slate-700/15"
+          : "hover:border-slate-300/25"
       }`}
     >
       <div className="flex justify-between items-start gap-3">
         <div>
           <div className="font-bold text-white">{posting.creatorName}</div>
-          <div className="text-xs text-amber-100/65">
+          <div className="text-xs text-neutral-400">
             {posting.activityType} • {posting.groupSize}
           </div>
         </div>
@@ -772,12 +772,12 @@ function PostingListCard({
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-[11px] text-amber-100/70">
+      <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-400">
         <span>
           Lvl {posting.minLevel}-{posting.maxLevel}
         </span>
         {posting.pendingRequestCount > 0 && (
-          <span className="text-yellow-400">
+          <span className="text-slate-300">
             {posting.pendingRequestCount} pending
           </span>
         )}
@@ -809,14 +809,14 @@ function ListingBoardRow({
       </div>
 
       <div className="min-w-0 lfg-reference-main">
-        <div className="text-[15px] text-amber-50 ysabeauBold leading-tight">
+        <div className="text-[15px] text-white ysabeauBold leading-tight">
           {posting.creatorName}'s Group
         </div>
-        <div className="text-[12px] text-amber-100/72 mt-1">
+        <div className="text-[12px] text-neutral-300 mt-1">
           {posting.activityType} • {posting.groupSize}
         </div>
         {posting.objective && (
-          <div className="text-[11px] text-amber-50/76 mt-1 line-clamp-1">
+          <div className="text-[11px] text-neutral-400 mt-1 line-clamp-1">
             {posting.objective}
           </div>
         )}
@@ -834,7 +834,7 @@ function ListingBoardRow({
 
       <div className={`lfg-reference-status ${getListingToneClass(posting)}`}>
         {getNeededRoleText(posting)}
-        <div className="text-[10px] text-amber-100/54 mt-1">
+        <div className="text-[10px] text-neutral-500 mt-1">
           {scheduled
             ? formatRelativeStartTime(posting.startTime)
             : posting.formattedAge}
@@ -906,6 +906,86 @@ function ListingSection({
             onSelect={() => onSelect(posting.postingId)}
           />
         ))}
+      </div>
+    </div>
+  );
+}
+
+function EmptyListingsState({
+  totalListings,
+  hasFilters,
+  onClearFilters,
+  onCreateListing,
+}: {
+  totalListings: number;
+  hasFilters: boolean;
+  onClearFilters: () => void;
+  onCreateListing: () => void;
+}) {
+  return (
+    <div className="h-[245px] overflow-hidden border border-neutral-700/80 bg-[linear-gradient(180deg,rgba(17,18,20,0.95)_0%,rgba(8,9,11,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.9)]">
+      <div className="relative h-full p-5">
+        <div className="absolute inset-x-5 top-4 h-px bg-gradient-to-r from-transparent via-slate-400/24 to-transparent" />
+        <div className="absolute inset-x-5 bottom-4 h-px bg-gradient-to-r from-transparent via-black/90 to-transparent" />
+
+        <div className="grid h-full grid-cols-[112px_minmax(0,1fr)_180px] items-stretch gap-5">
+          <div className="flex items-center justify-center border border-neutral-700/80 bg-[linear-gradient(180deg,rgba(39,39,42,0.44)_0%,rgba(5,5,6,0.8)_100%)] shadow-[inset_0_0_18px_rgba(0,0,0,0.7)]">
+            <div className="text-center">
+              <div className="text-[30px] ysabeauBold leading-none text-neutral-100">
+                LFG
+              </div>
+              <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                Board
+              </div>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col justify-center text-left">
+            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
+              Recruitment Board
+            </div>
+            <div className="mt-2 text-[28px] ysabeauBold leading-none text-white">
+              {hasFilters ? "No notices match." : "The board is quiet."}
+            </div>
+            <div className="mt-4 max-w-[500px] text-sm leading-5 text-neutral-400">
+              {hasFilters
+                ? totalListings > 0
+                  ? "There are notices here, but the current filters have tucked them away."
+                  : "No one is recruiting right now. You can post the first call."
+                : "No one is recruiting right now. Post a call for allies and it will appear here for your realm."}
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {["Leveling", "RvR", "Raids"].map((label) => (
+                <span
+                  key={label}
+                  className="border border-neutral-700/70 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-neutral-300"
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center gap-2 border-l border-neutral-800/90 pl-5">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="h-9 border border-slate-500/35 bg-slate-800/60 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-100 transition-colors hover:border-slate-300/50 hover:bg-slate-700/70"
+              >
+                Show Notices
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onCreateListing}
+              className="h-9 border border-neutral-600/80 bg-black/35 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-200 transition-colors hover:border-slate-400/40 hover:text-white"
+            >
+              Create Listing
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1134,6 +1214,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   const filteredUpcomingPostings = filteredPostings.filter((posting) =>
     isScheduledPosting(posting),
   );
+  const hasListingFilters =
+    searchQuery.trim().length > 0 ||
+    activityFilter !== "All" ||
+    roleFilter !== "All" ||
+    timingFilter !== "All" ||
+    onlyNeedPlayers;
 
   const selectedPosting = activePostingsOnly.find(
     (posting) => posting.postingId === selectedPostingId,
@@ -1394,13 +1480,21 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     setShowCharacterModal(true);
   };
 
+  const clearListingFilters = () => {
+    setSearchQuery("");
+    setActivityFilter("All");
+    setRoleFilter("All");
+    setTimingFilter("All");
+    setOnlyNeedPlayers(false);
+  };
+
   const isEditorMode = showForm || showEditModal;
   const isDetailView = Boolean(selectedPosting) && !isEditorMode;
 
   return (
     <div className="w-full h-full flex flex-col lfg-window-shell">
       {isEditorMode ? (
-        <div className="px-5 pt-4 pb-3 border-b border-amber-200/10 lfg-topbar">
+        <div className="px-5 pt-4 pb-3 border-b border-neutral-700/50 lfg-topbar">
           <div className="flex items-center justify-between gap-4">
             <div className="text-left">
               <div className="text-[18px] ysabeauBold text-white">
@@ -1432,13 +1526,13 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
           </div>
         </div>
       ) : isDetailView ? (
-        <div className="px-5 pt-3 pb-2 border-b border-amber-200/10 lfg-topbar">
+        <div className="px-5 pt-3 pb-2 border-b border-neutral-700/50 lfg-topbar">
           <div className="flex items-center justify-between gap-4">
             <div className="text-left min-w-0">
               <div className="text-[18px] ysabeauBold text-white truncate">
                 {selectedPosting?.creatorName}&apos;s Group
               </div>
-              <div className="text-xs text-amber-100/70 truncate">
+              <div className="text-xs text-neutral-400 truncate">
                 {selectedPosting?.activityType} • {selectedPosting?.groupSize}
               </div>
             </div>
@@ -1460,7 +1554,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
           </div>
         </div>
       ) : (
-        <div className="px-5 pt-1 pb-0 border-b border-amber-200/10 lfg-topbar">
+        <div className="px-5 pt-1 pb-0 border-b border-neutral-700/50 lfg-topbar">
           <div className="lfg-reference-header">
             <div className="lfg-reference-title-row">
               <div className="text-left">
@@ -1489,7 +1583,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
           <div className="lfg-reference-tabs lfg-reference-tabs-static">
             <div className="lfg-reference-tab active">Listings</div>
-            <div className="ml-auto flex items-center text-xs text-amber-100/60 px-1">
+            <div className="ml-auto flex items-center text-xs text-neutral-500 px-1">
               {shouldUsePreviewData ? (
                 <span className="lfg-reference-preview">Preview Data</span>
               ) : (
@@ -1504,7 +1598,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         {showEditModal && (
           <div className="h-full p-5">
             <div className="lfg-panel h-full min-h-0 flex flex-col overflow-hidden">
-              <div className="px-5 py-4 border-b border-amber-200/10 flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-neutral-700/50 flex items-center justify-between">
                 <div className="text-left">
                   <div className="text-lg ysabeauBold text-white">
                     Edit Posting
@@ -1574,7 +1668,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                 </span>
                               )}
                             </div>
-                            <div className="text-sm text-amber-100/70 mt-1">
+                            <div className="text-sm text-neutral-400 mt-1">
                               {selectedPosting.activityType} •{" "}
                               {selectedPosting.groupSize}
                             </div>
@@ -1614,7 +1708,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             {calculatePostingAcceptedGroupSize(selectedPosting)}
                             /{calculatePostingMaxSize(selectedPosting)}
                           </div>
-                          <div className="text-xs text-amber-100/70">
+                          <div className="text-xs text-neutral-400">
                             {selectedPosting.groupMembers.length} current member
                             {selectedPosting.groupMembers.length === 1
                               ? ""
@@ -1635,7 +1729,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                 )
                               : "Forming now"}
                           </div>
-                          <div className="text-xs text-amber-100/70">
+                          <div className="text-xs text-neutral-400">
                             {selectedPosting.startTime
                               ? formatStartTimeInUserLocale(
                                   selectedPosting.startTime,
@@ -1656,7 +1750,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             <div className="lfg-summary-value">
                               {selectedPosting.pendingRequestCount}
                             </div>
-                            <div className="text-xs text-amber-100/70">
+                            <div className="text-xs text-neutral-400">
                               Applicant
                               {selectedPosting.pendingRequestCount === 1
                                 ? ""
@@ -1764,7 +1858,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     <div className="font-medium text-white">
                                       {request.character?.name}
                                     </div>
-                                    <div className="text-xs text-amber-100/70">
+                                    <div className="text-xs text-neutral-400">
                                       Lvl {request.character?.level}{" "}
                                       {
                                         eCharacterClass[
@@ -1820,7 +1914,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     ),
                                   ).map(([roleKey, roles]) => (
                                     <div key={roleKey}>
-                                      <div className="text-xs uppercase tracking-[0.2em] text-amber-200/70 mb-2 text-left">
+                                      <div className="text-xs uppercase tracking-[0.2em] text-slate-300 mb-2 text-left">
                                         {getRoleLabel(
                                           roleKey as keyof typeof eLFGClassRole,
                                         )}
@@ -1841,7 +1935,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                                 <div className="font-medium text-white">
                                                   {request.character?.name}
                                                 </div>
-                                                <div className="text-xs text-amber-100/70">
+                                                <div className="text-xs text-neutral-400">
                                                   Lvl {request.character?.level}{" "}
                                                   {
                                                     eCharacterClass[
@@ -1922,7 +2016,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     <div className="font-medium text-white">
                                       {member.name}
                                     </div>
-                                    <div className="text-xs text-amber-100/70">
+                                    <div className="text-xs text-neutral-400">
                                       {eCharacterClass[member.classId]} • Lvl{" "}
                                       {member.level}
                                     </div>
@@ -1939,12 +2033,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                               : member.id,
                                           );
                                         }}
-                                        className="text-xs text-amber-100/70 hover:text-white"
+                                        className="text-xs text-neutral-400 hover:text-white"
                                       >
                                         Manage
                                       </button>
                                       {activeMemberMenuId === member.id && (
-                                        <div className="absolute right-0 top-full mt-1 w-40 bg-neutral-900 border border-amber-200/20 rounded shadow-lg z-10">
+                                        <div className="absolute right-0 top-full mt-1 w-40 bg-neutral-900 border border-neutral-700 rounded shadow-lg z-10">
                                           <button
                                             onClick={(e) => {
                                               e.stopPropagation();
@@ -1961,7 +2055,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                       )}
                                     </div>
                                   ) : (
-                                    <span className="text-xs text-amber-100/60">
+                                    <span className="text-xs text-neutral-500">
                                       {member.isMe ? "You" : ""}
                                     </span>
                                   )}
@@ -2008,7 +2102,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                         Select a posting from the left to see full details,
                         required roles, and join options.
                       </div>
-                      <div className="mt-4 text-xs text-amber-100/60">
+                      <div className="mt-4 text-xs text-neutral-500">
                         Future groups can be reserved now, with in-game
                         reminders near start time.
                       </div>
@@ -2157,10 +2251,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                       </div>
                     )
                   ) : (
-                    <div className="lfg-empty-state">
-                      No groups match your search. Try a different term or
-                      create a new listing.
-                    </div>
+                    <EmptyListingsState
+                      totalListings={activePostingsOnly.length}
+                      hasFilters={hasListingFilters}
+                      onClearFilters={clearListingFilters}
+                      onCreateListing={() => setShowForm(true)}
+                    />
                   )}
                 </div>
 
@@ -2187,7 +2283,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                 Close
               </button>
             </div>
-            <div className="text-sm text-amber-100/70 mb-4 text-left">
+            <div className="text-sm text-neutral-400 mb-4 text-left">
               Select which character to apply as{" "}
               {getRoleLabel(
                 (selectedRoleForRequest?.dbRole.role ||
@@ -2218,11 +2314,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                       selectedPosting.realm > 0 &&
                       character.realm !== selectedPosting.realm
                         ? "opacity-30 cursor-not-allowed"
-                        : "hover:border-amber-200/30"
+                        : "hover:border-slate-300/30"
                     }`}
                   >
                     <div className="font-bold text-white">{character.name}</div>
-                    <div className="text-xs text-amber-100/70">
+                    <div className="text-xs text-neutral-400">
                       Level {character.level}{" "}
                       {eCharacterClass[character.classId]}
                     </div>
@@ -2255,7 +2351,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
               </button>
             </div>
 
-            <div className="text-sm text-amber-100/70 mb-4 text-left">
+            <div className="text-sm text-neutral-400 mb-4 text-left">
               Search for a player to transfer ownership of this posting to.
             </div>
 
@@ -2266,7 +2362,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                 onChange={(e) => setTransferSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearchTransfer()}
                 placeholder="Character name..."
-                className="flex-1 bg-black/25 border border-amber-200/20 rounded px-3 py-2 text-white"
+                className="flex-1 bg-black/25 border border-neutral-700 rounded px-3 py-2 text-white"
               />
               <button
                 onClick={handleSearchTransfer}
@@ -2284,10 +2380,10 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                     key={character.id}
                     onClick={() => handleTransferOwnership(character.id)}
                     disabled={isTransferring}
-                    className="w-full text-left lfg-subpanel p-3 hover:border-amber-200/30 disabled:opacity-50"
+                    className="w-full text-left lfg-subpanel p-3 hover:border-slate-300/30 disabled:opacity-50"
                   >
                     <div className="font-bold text-white">{character.name}</div>
-                    <div className="text-xs text-amber-100/70">
+                    <div className="text-xs text-neutral-400">
                       Lvl {character.level} {character.className}
                     </div>
                   </button>

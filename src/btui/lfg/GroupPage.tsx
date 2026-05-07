@@ -23,12 +23,12 @@ function MemberCard({
           {member.name}{" "}
           {member.isMe && <span className="text-xs text-sky-300">(You)</span>}
         </div>
-        <div className="text-xs text-amber-100/75">
+        <div className="text-xs text-neutral-400">
           Level {member.level} {eCharacterClass[member.classId]}
         </div>
       </div>
       {getClassBonus(member.classId) && (
-        <div className="text-xs text-amber-300 font-medium text-right">
+        <div className="text-xs text-slate-300 font-medium text-right">
           {getClassBonus(member.classId)}
         </div>
       )}
@@ -56,17 +56,17 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
               <div className="text-sm text-neutral-200">
                 {myGroupPosting.creatorName}'s party
               </div>
-              <div className="text-xs text-amber-100/70 mt-1">
+              <div className="mt-1 text-xs text-neutral-400">
                 {myGroupPosting.activityType} • {myGroupPosting.groupSize} •{" "}
                 {memberCount} member{memberCount === 1 ? "" : "s"}
               </div>
             </div>
             {amILeader && (
               <div className="lfg-subpanel px-3 py-2 flex items-center gap-2">
-                <span className="text-[11px] text-amber-200/80 font-bold uppercase tracking-[0.2em]">
+                <span className="text-[11px] text-slate-300 font-bold uppercase tracking-[0.2em]">
                   Security
                 </span>
-                <select className="bg-black/25 border border-amber-200/20 text-xs rounded px-2 py-1 text-white focus:outline-none">
+                <select className="rounded border border-neutral-600/80 bg-black/30 px-2 py-1 text-xs text-white outline-none focus:border-slate-400/60">
                   <option>Open to All</option>
                   <option>Private</option>
                 </select>
@@ -96,7 +96,7 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
           placement="bottom"
           overlay={
             <div className="bg-black p-2 max-w-xs border border-neutral-600 shadow-xl">
-              <div className="font-bold text-yellow-500 mb-1">
+              <div className="mb-1 font-bold text-slate-200">
                 Downlevel Mechanics
               </div>
               <div className="text-xs text-secondary-text">
@@ -107,7 +107,7 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
             </div>
           }
         >
-          <div className="text-xs text-amber-100/70 underline decoration-dotted cursor-help">
+          <div className="cursor-help text-xs text-neutral-400 underline decoration-dotted">
             What is Downlevel?
           </div>
         </Tooltip>
@@ -122,14 +122,14 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
           openGroups.map((posting) => (
             <div
               key={posting.postingId}
-              className="lfg-panel p-4 hover:border-amber-200/30 transition-colors"
+              className="lfg-panel p-4 transition-colors hover:border-slate-300/25"
             >
               <div className="flex justify-between items-start gap-4">
                 <div className="text-left">
                   <div className="font-bold text-white text-lg">
                     {posting.creatorName}'s Group
                   </div>
-                  <div className="text-xs text-amber-100/70 mb-2">
+                  <div className="mb-2 text-xs text-neutral-400">
                     {posting.activityType} • {posting.groupSize} • Lvl{" "}
                     {posting.minLevel}-{posting.maxLevel}
                   </div>
@@ -151,7 +151,7 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
                 {posting.groupMembers.map((member) => (
                   <div
                     key={member.id}
-                    className="text-xs text-amber-100/70 bg-black/20 px-2 py-0.5 rounded"
+                    className="rounded border border-neutral-700/60 bg-black/20 px-2 py-0.5 text-xs text-neutral-300"
                   >
                     {member.name} ({eCharacterClass[member.classId]})
                   </div>

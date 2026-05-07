@@ -289,6 +289,113 @@ const pinPrompts = [
   "Need help with an epic step.",
 ];
 
+const guildClasses = {
+  shell:
+    "h-full w-full overflow-hidden pl-[10px] pr-[33px] pt-[35px] pb-[14px] text-white [text-shadow:1px_1px_1px_rgba(0,0,0,0.95)]",
+  topbar:
+    "grid grid-cols-[minmax(0,1fr)_280px] items-center gap-3 border border-neutral-700 bg-[linear-gradient(180deg,rgba(24,24,24,0.92),rgba(12,12,12,0.92))] px-3 py-2",
+  title: "truncate ysabeauBold text-[22px] leading-none text-white",
+  heading: "ysabeauBold text-[15px] leading-none text-white",
+  kicker: "mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-300",
+  motd: "mt-1 truncate text-[11px] leading-snug text-neutral-400",
+  small: "text-[10px] leading-snug text-neutral-400",
+  statStrip: "grid grid-cols-3 gap-2",
+  stat: "flex h-[44px] flex-col items-center justify-center border border-neutral-600 bg-[rgba(12,12,12,0.82)] text-[10px] uppercase tracking-[0.14em] text-neutral-300 transition-colors hover:bg-neutral-800",
+  statActive:
+    "border-slate-400 bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
+  tabs: "flex h-[28px] items-stretch border border-neutral-700 bg-[rgba(12,12,12,0.82)]",
+  tab: "min-w-[118px] border-r border-neutral-700 px-3 text-[11px] uppercase tracking-[0.14em] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200 last:border-r-0",
+  tabActive:
+    "bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
+  panel:
+    "min-h-0 border border-neutral-700 bg-[linear-gradient(180deg,rgba(20,20,20,0.88),rgba(10,10,10,0.9))] px-3 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.25)]",
+  sectionTitle:
+    "mb-2 flex items-start justify-between gap-3 border-b border-neutral-700 pb-2",
+  sectionTitleCentered:
+    "mb-2 flex items-center justify-between gap-3 border-b border-neutral-700 pb-2 text-center",
+  miniButton:
+    "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-700 disabled:text-neutral-500",
+  list: "min-h-0 overflow-y-auto pr-1",
+  empty:
+    "border border-dashed border-neutral-700 bg-[rgba(12,12,12,0.72)] px-3 py-4 text-center text-sm text-neutral-400",
+  pinRow: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  pinRowMine:
+    "border-slate-500 bg-[rgba(24,24,24,0.92)] shadow-[inset_2px_0_0_rgba(203,213,225,0.7)]",
+  pinAuthor:
+    "mb-1 flex items-center gap-1 text-[11px] font-semibold text-white",
+  pinMessage: "text-[12px] leading-snug text-neutral-200",
+  input:
+    "w-full border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-neutral-500",
+  textarea:
+    "w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-neutral-500",
+  pinEditor: "mt-2 grid grid-cols-[minmax(0,1fr)_72px] gap-2",
+  meterWrap:
+    "mt-2 flex items-center justify-between gap-3 text-[10px] text-neutral-400",
+  meterBar:
+    "h-[5px] flex-1 overflow-hidden border border-neutral-700 bg-black/70",
+  meterFill: "block h-full bg-[linear-gradient(90deg,#6b7280,#f6ef00)]",
+  promptRow: "mt-2 flex flex-wrap gap-1.5",
+  promptButton:
+    "border border-neutral-700 bg-[rgba(18,18,18,0.82)] px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-100",
+  filterStrip: "flex items-center gap-1.5 text-neutral-400",
+  feedRow:
+    "grid grid-cols-[28px_minmax(0,1fr)] gap-2 border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  feedMark:
+    "flex h-[28px] w-[28px] items-center justify-center border border-neutral-600 bg-neutral-900 text-[10px] font-bold text-slate-200",
+  feedActor: "font-semibold text-white",
+  spotlight:
+    "mb-2 grid grid-cols-[42px_minmax(0,1fr)] gap-3 border border-neutral-600 bg-[rgba(18,18,18,0.9)] px-3 py-3",
+  spotlightLive:
+    "border-neutral-400 shadow-[inset_0_0_0_1px_rgba(246,239,0,0.18)]",
+  spotlightIcon:
+    "flex h-[42px] w-[42px] items-center justify-center border border-neutral-600 bg-neutral-900 text-slate-200",
+  eventTitle: "truncate text-[13px] font-semibold leading-none text-white",
+  eventForm: "flex flex-col gap-2",
+  timePresets: "flex gap-2",
+  eventRow: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  rsvp: "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:bg-neutral-800",
+  rsvpActive:
+    "border-slate-400 bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
+  eventDescription: "mt-2 text-[11px] leading-snug text-neutral-300",
+  attendanceBar:
+    "mt-2 h-[6px] overflow-hidden border border-neutral-700 bg-black/70",
+  attendanceFill: "block h-full bg-[linear-gradient(90deg,#52525b,#cbd5e1)]",
+  eventActions: "mt-2 flex gap-2",
+  roster: "min-h-0 overflow-y-auto pr-1 space-y-1.5",
+  rosterButton:
+    "grid w-full grid-cols-[14px_minmax(0,1fr)_28px] items-center gap-2 border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2 text-left transition-colors hover:bg-neutral-800",
+  rosterButtonActive:
+    "border-neutral-500 bg-neutral-800 shadow-[inset_3px_0_0_rgba(246,239,0,0.65)]",
+  onlineDot: "h-[8px] w-[8px] border border-neutral-500 bg-neutral-800",
+  onlineDotActive: "border-slate-300 bg-slate-300",
+  compactActions: "flex gap-1.5",
+  memberView: "flex min-h-0 flex-col gap-2",
+  inviteRow:
+    "grid grid-cols-[120px_minmax(0,1fr)_70px] items-center gap-2 border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  inviteCopyTitle: "text-[11px] font-semibold text-white",
+  inviteCopySub: "text-[10px] text-neutral-400",
+  rankCard:
+    "grid grid-cols-[38px_minmax(0,1fr)_132px] items-center gap-3 border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-3",
+  rankEmblem:
+    "flex h-[38px] w-[38px] items-center justify-center border border-neutral-600 bg-neutral-900 text-slate-200",
+  rankName: "truncate text-[13px] font-semibold text-white",
+  rankBadge: "border border-neutral-600 bg-neutral-900 px-2 py-1 text-right",
+  rankControl: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  select:
+    "mt-1 w-full border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-500",
+  memberNote: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
+  permissionList: "flex flex-wrap gap-1.5",
+  permissionBadge:
+    "border border-neutral-600 bg-neutral-900 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-neutral-300",
+  rankLadder: "grid grid-cols-2 gap-1.5",
+  rankLadderButton:
+    "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-2 py-2 text-left transition-colors hover:bg-neutral-800",
+  rankLadderActive:
+    "border-slate-400 bg-neutral-800 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
+  footer:
+    "grid grid-cols-[170px_minmax(0,1fr)] items-center gap-3 border border-neutral-700 bg-[rgba(10,10,10,0.9)] px-3 text-[10px] uppercase tracking-[0.14em] text-neutral-400",
+};
+
 function SectionTitle({
   title,
   detail,
@@ -301,10 +408,14 @@ function SectionTitle({
   centered?: boolean;
 }) {
   return (
-    <div className={`guild-section-title ${centered ? "is-centered" : ""}`}>
+    <div
+      className={
+        centered ? guildClasses.sectionTitleCentered : guildClasses.sectionTitle
+      }
+    >
       <div>
-        <div className="guild-heading">{title}</div>
-        {detail && <div className="guild-kicker">{detail}</div>}
+        <div className={guildClasses.heading}>{title}</div>
+        {detail && <div className={guildClasses.kicker}>{detail}</div>}
       </div>
       {action}
     </div>
@@ -589,9 +700,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
   };
 
   return (
-    <div className="guild-window-shell h-full w-full overflow-hidden pl-[10px] pr-[33px] pt-[35px] pb-[14px]">
+    <div className={guildClasses.shell}>
       <div className="h-full w-full grid grid-rows-[72px_28px_minmax(0,1fr)_30px] gap-2">
-        <div className="guild-topbar">
+        <div className={guildClasses.topbar}>
           <div className="flex items-center gap-3 min-w-0">
             <GuildEmblem
               emblem={snapshot.guild?.emblem}
@@ -599,26 +710,26 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
               className="w-[42px] h-[63px]"
             />
             <div className="min-w-0 text-left">
-              <div className="guild-title truncate">
+              <div className={guildClasses.title}>
                 {snapshot.guild?.name || "Guild"}
               </div>
-              <div className="guild-kicker">
+              <div className={guildClasses.kicker}>
                 {getRealmName(snapshot.guild?.realm || 0)} guild hall
               </div>
-              <div className="guild-motd truncate">
+              <div className={guildClasses.motd}>
                 {snapshot.guild?.motd || "No message of the day set."}
               </div>
             </div>
           </div>
 
-          <div className="guild-stat-strip">
-            <div className="guild-stat">
+          <div className={guildClasses.statStrip}>
+            <div className={guildClasses.stat}>
               <span>{snapshot.guild?.onlineCount || onlineMembers.length}</span>
               Online
             </div>
             <button
               type="button"
-              className={`guild-stat ${activeGuildTab === "members" ? "is-active" : ""}`}
+              className={`${guildClasses.stat} ${activeGuildTab === "members" ? guildClasses.statActive : ""}`}
               onClick={() => setActiveGuildTab("members")}
               title="Open members"
             >
@@ -627,25 +738,25 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
               </span>
               Members
             </button>
-            <div className="guild-stat">
+            <div className={guildClasses.stat}>
               <span>{sortedEvents.length}</span>
               Events
             </div>
           </div>
         </div>
 
-        <div className="guild-window-tabs">
+        <div className={guildClasses.tabs}>
           <button
             type="button"
             onClick={() => setActiveGuildTab("guild")}
-            className={activeGuildTab === "guild" ? "is-active" : ""}
+            className={`${guildClasses.tab} ${activeGuildTab === "guild" ? guildClasses.tabActive : ""}`}
           >
             Guild Hall
           </button>
           <button
             type="button"
             onClick={() => setActiveGuildTab("members")}
-            className={activeGuildTab === "members" ? "is-active" : ""}
+            className={`${guildClasses.tab} ${activeGuildTab === "members" ? guildClasses.tabActive : ""}`}
           >
             Members
           </button>
@@ -654,7 +765,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
         {activeGuildTab === "guild" ? (
           <div className="min-h-0 grid grid-cols-[minmax(0,1fr)_270px] gap-2">
             <div className="min-h-0 grid grid-rows-[190px_minmax(0,1fr)] gap-2">
-              <div className="guild-panel min-h-0 flex flex-col">
+              <div className={`${guildClasses.panel} flex flex-col`}>
                 <SectionTitle
                   title="Pinned Messages"
                   detail={`${snapshot.pinnedMessages.length} guild notes`}
@@ -663,37 +774,40 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       <button
                         type="button"
                         onClick={handleRemovePin}
-                        className="guild-mini-button"
+                        className={guildClasses.miniButton}
                       >
                         Clear Mine
                       </button>
                     ) : null
                   }
                 />
-                <div className="guild-pin-list">
+                <div className={`${guildClasses.list} space-y-1.5`}>
                   {snapshot.pinnedMessages.map((pin: GuildPinnedMessage) => (
                     <div
                       key={pin.id}
-                      className={`guild-pin-row ${pin.characterId === viewerCharacterId ? "is-mine" : ""}`}
+                      className={`${guildClasses.pinRow} ${pin.characterId === viewerCharacterId ? guildClasses.pinRowMine : ""}`}
                     >
-                      <div className="guild-pin-author">
+                      <div className={guildClasses.pinAuthor}>
                         {pin.characterId === viewerCharacterId && <FaStar />}
                         {pin.characterName}
                       </div>
-                      <div className="guild-pin-message">{pin.message}</div>
-                      <div className="guild-small">
+                      <div className={guildClasses.pinMessage}>
+                        {pin.message}
+                      </div>
+                      <div className={guildClasses.small}>
                         {formatRelativeTime(pin.createdAt)}
                       </div>
                     </div>
                   ))}
                   {snapshot.pinnedMessages.length === 0 && (
-                    <div className="guild-empty-state">
+                    <div className={guildClasses.empty}>
                       No messages pinned yet.
                     </div>
                   )}
                 </div>
-                <div className="guild-pin-editor">
+                <div className={guildClasses.pinEditor}>
                   <input
+                    className={guildClasses.input}
                     value={pinDraft}
                     onChange={(event) => setPinDraft(event.target.value)}
                     maxLength={120}
@@ -708,23 +822,26 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                     type="button"
                     onClick={handlePinSubmit}
                     disabled={authStatus !== AuthStatus.Valid}
+                    className={guildClasses.miniButton}
                   >
                     Pin
                   </button>
                 </div>
-                <div className="guild-pin-meter">
+                <div className={guildClasses.meterWrap}>
                   <span>{pinDraft.length}/120</span>
-                  <div>
+                  <div className={guildClasses.meterBar}>
                     <i
+                      className={guildClasses.meterFill}
                       style={{
                         width: `${Math.min(100, (pinDraft.length / 120) * 100)}%`,
                       }}
                     />
                   </div>
                 </div>
-                <div className="guild-prompt-row">
+                <div className={guildClasses.promptRow}>
                   {pinPrompts.slice(0, 3).map((prompt) => (
                     <button
+                      className={guildClasses.promptButton}
                       key={prompt}
                       type="button"
                       onClick={() => setPinDraft(prompt)}
@@ -735,7 +852,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                 </div>
               </div>
 
-              <div className="guild-panel min-h-0 flex flex-col">
+              <div className={`${guildClasses.panel} flex flex-col`}>
                 <SectionTitle
                   title="Activity Feed"
                   detail={
@@ -744,7 +861,10 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       : getActivityFilterLabel(activityFilter)
                   }
                   action={
-                    <div className="guild-filter-strip" title="Filter activity">
+                    <div
+                      className={guildClasses.filterStrip}
+                      title="Filter activity"
+                    >
                       <FaFilter />
                       {(
                         [
@@ -759,9 +879,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                           key={filter}
                           type="button"
                           onClick={() => setActivityFilter(filter)}
-                          className={
-                            activityFilter === filter ? "is-active" : ""
-                          }
+                          className={`${guildClasses.miniButton} ${activityFilter === filter ? guildClasses.tabActive : ""}`}
                         >
                           {filter === "all"
                             ? "All"
@@ -773,27 +891,27 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                     </div>
                   }
                 />
-                <div className="guild-feed-list">
+                <div className={`${guildClasses.list} space-y-1.5`}>
                   {filteredActivity.map((entry) => (
-                    <div key={entry.id} className="guild-feed-row">
-                      <div className="guild-feed-mark">
+                    <div key={entry.id} className={guildClasses.feedRow}>
+                      <div className={guildClasses.feedMark}>
                         {getActivityMark(entry)}
                       </div>
                       <div className="min-w-0">
                         <div className="text-white">
-                          <span className="guild-feed-actor">
+                          <span className={guildClasses.feedActor}>
                             {entry.actorName}
                           </span>{" "}
                           {entry.message}
                         </div>
-                        <div className="guild-small">
+                        <div className={guildClasses.small}>
                           {formatRelativeTime(entry.createdAt)}
                         </div>
                       </div>
                     </div>
                   ))}
                   {filteredActivity.length === 0 && (
-                    <div className="guild-empty-state">
+                    <div className={guildClasses.empty}>
                       No guild activity yet.
                     </div>
                   )}
@@ -802,7 +920,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="min-h-0">
-              <div className="guild-panel min-h-0 flex flex-col">
+              <div className={`${guildClasses.panel} flex flex-col`}>
                 <SectionTitle
                   title="Events"
                   detail={
@@ -814,7 +932,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       <button
                         type="button"
                         onClick={() => setShowEventForm((current) => !current)}
-                        className="guild-mini-button"
+                        className={guildClasses.miniButton}
                       >
                         {showEventForm ? "List" : "Add"}
                       </button>
@@ -824,16 +942,16 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
 
                 {!showEventForm && spotlightEvent && (
                   <div
-                    className={`guild-event-spotlight ${isCurrentEvent(spotlightEvent) ? "is-live" : ""}`}
+                    className={`${guildClasses.spotlight} ${isCurrentEvent(spotlightEvent) ? guildClasses.spotlightLive : ""}`}
                   >
-                    <div className="guild-spotlight-icon">
+                    <div className={guildClasses.spotlightIcon}>
                       <FaCalendarDay />
                     </div>
                     <div className="min-w-0">
-                      <div className="guild-event-title truncate">
+                      <div className={guildClasses.eventTitle}>
                         {spotlightEvent.title}
                       </div>
-                      <div className="guild-small truncate">
+                      <div className={`${guildClasses.small} truncate`}>
                         {isCurrentEvent(spotlightEvent)
                           ? "Happening now"
                           : formatRelativeTime(spotlightEvent.startsAt)}
@@ -845,8 +963,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                 )}
 
                 {showEventForm ? (
-                  <div className="guild-event-form">
+                  <div className={guildClasses.eventForm}>
                     <input
+                      className={guildClasses.input}
                       value={eventDraft.title}
                       onChange={(event) =>
                         setEventDraft((current) => ({
@@ -858,6 +977,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       placeholder="Event title"
                     />
                     <input
+                      className={guildClasses.input}
                       value={eventDraft.startsAt}
                       onChange={(event) =>
                         setEventDraft((current) => ({
@@ -867,20 +987,23 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       }
                       type="datetime-local"
                     />
-                    <div className="guild-time-presets">
+                    <div className={guildClasses.timePresets}>
                       <button
+                        className={guildClasses.miniButton}
                         type="button"
                         onClick={() => setEventStartsIn(60)}
                       >
                         <FaClock /> 1h
                       </button>
                       <button
+                        className={guildClasses.miniButton}
                         type="button"
                         onClick={() => setEventStartsIn(180)}
                       >
                         <FaClock /> 3h
                       </button>
                       <button
+                        className={guildClasses.miniButton}
                         type="button"
                         onClick={() => setEventStartsIn(24 * 60)}
                       >
@@ -888,6 +1011,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       </button>
                     </div>
                     <textarea
+                      className={guildClasses.textarea}
                       value={eventDraft.description}
                       onChange={(event) =>
                         setEventDraft((current) => ({
@@ -898,20 +1022,24 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       maxLength={160}
                       placeholder="Description"
                     />
-                    <button type="button" onClick={handleCreateEvent}>
+                    <button
+                      type="button"
+                      onClick={handleCreateEvent}
+                      className={guildClasses.miniButton}
+                    >
                       Publish Event
                     </button>
                   </div>
                 ) : (
-                  <div className="guild-event-list">
+                  <div className={`${guildClasses.list} space-y-1.5`}>
                     {sortedEvents.map((event) => (
-                      <div key={event.id} className="guild-event-row">
+                      <div key={event.id} className={guildClasses.eventRow}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="guild-event-title truncate">
+                            <div className={guildClasses.eventTitle}>
                               {event.title}
                             </div>
-                            <div className="guild-small">
+                            <div className={guildClasses.small}>
                               {isCurrentEvent(event)
                                 ? "Happening now"
                                 : formatRelativeTime(event.startsAt)}
@@ -922,38 +1050,40 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                           <button
                             type="button"
                             onClick={() => handleEventResponse(event)}
-                            className={`guild-rsvp ${event.isAttending ? "is-active" : ""}`}
+                            className={`${guildClasses.rsvp} ${event.isAttending ? guildClasses.rsvpActive : ""}`}
                           >
                             {event.isAttending ? "Going" : "RSVP"}
                           </button>
                         </div>
-                        <div className="guild-event-description">
+                        <div className={guildClasses.eventDescription}>
                           {event.description}
                         </div>
-                        <div className="guild-small">
+                        <div className={guildClasses.small}>
                           {event.attendingCount || 0} going
                           {event.maybeCount
                             ? ` | ${event.maybeCount} maybe`
                             : ""}
                         </div>
-                        <div className="guild-attendance-bar">
+                        <div className={guildClasses.attendanceBar}>
                           <i
+                            className={guildClasses.attendanceFill}
                             style={{
                               width: `${Math.min(100, ((event.attendingCount || 0) / Math.max(1, onlineMembers.length || 8)) * 100)}%`,
                             }}
                           />
                         </div>
-                        <div className="guild-event-actions">
+                        <div className={guildClasses.eventActions}>
                           <button
                             type="button"
                             onClick={() => handleEventResponse(event)}
-                            className={event.isAttending ? "is-active" : ""}
+                            className={`${guildClasses.miniButton} ${event.isAttending ? guildClasses.tabActive : ""}`}
                           >
                             Going
                           </button>
                           <button
                             type="button"
                             onClick={() => handleEventMaybe(event)}
+                            className={guildClasses.miniButton}
                           >
                             Maybe
                           </button>
@@ -961,7 +1091,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       </div>
                     ))}
                     {sortedEvents.length === 0 && (
-                      <div className="guild-empty-state">
+                      <div className={guildClasses.empty}>
                         No upcoming events.
                       </div>
                     )}
@@ -972,23 +1102,23 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           </div>
         ) : (
           <div className="min-h-0 grid grid-cols-[286px_minmax(0,1fr)] gap-2">
-            <div className="guild-panel min-h-0 flex flex-col">
+            <div className={`${guildClasses.panel} flex flex-col`}>
               <SectionTitle
                 title="Members"
                 detail={`${sortedMembers.length} guildmates`}
                 centered
               />
-              <div className="guild-rank-roster is-large">
+              <div className={guildClasses.roster}>
                 {sortedMembers.map((member) => (
                   <button
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedMemberId(member.id)}
-                    className={
-                      selectedMember?.id === member.id ? "is-selected" : ""
-                    }
+                    className={`${guildClasses.rosterButton} ${selectedMember?.id === member.id ? guildClasses.rosterButtonActive : ""}`}
                   >
-                    <i className={member.online ? "is-online" : ""} />
+                    <i
+                      className={`${guildClasses.onlineDot} ${member.online ? guildClasses.onlineDotActive : ""}`}
+                    />
                     <span>
                       <strong>{member.name}</strong>
                       <small>
@@ -1002,16 +1132,16 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="min-h-0">
-              <div className="guild-panel min-h-0 flex flex-col">
+              <div className={`${guildClasses.panel} flex flex-col`}>
                 <SectionTitle
                   title="Member Command"
                   detail="Rank and permissions"
                   action={
-                    <div className="guild-compact-actions">
+                    <div className={guildClasses.compactActions}>
                       <button
                         type="button"
                         onClick={() => setShowInviteMenu((current) => !current)}
-                        className={showInviteMenu ? "is-active" : ""}
+                        className={`${guildClasses.miniButton} ${showInviteMenu ? guildClasses.tabActive : ""}`}
                         disabled={!canInviteMembers}
                       >
                         Invite
@@ -1019,7 +1149,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       <button
                         type="button"
                         onClick={() => setShowRankTools((current) => !current)}
-                        className={showRankTools ? "is-active" : ""}
+                        className={`${guildClasses.miniButton} ${showRankTools ? guildClasses.tabActive : ""}`}
                         disabled={!canManageRanks}
                       >
                         Rank
@@ -1029,7 +1159,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                         onClick={() =>
                           setShowMemberDetails((current) => !current)
                         }
-                        className={showMemberDetails ? "is-active" : ""}
+                        className={`${guildClasses.miniButton} ${showMemberDetails ? guildClasses.tabActive : ""}`}
                       >
                         Details
                       </button>
@@ -1037,14 +1167,19 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   }
                 />
 
-                <div className="guild-member-rank-view is-compact">
+                <div className={guildClasses.memberView}>
                   {showInviteMenu && (
-                    <div className="guild-invite-row is-menu">
-                      <div className="guild-invite-copy">
-                        <div>Invite player</div>
-                        <span>Character must be online.</span>
+                    <div className={guildClasses.inviteRow}>
+                      <div>
+                        <div className={guildClasses.inviteCopyTitle}>
+                          Invite player
+                        </div>
+                        <span className={guildClasses.inviteCopySub}>
+                          Character must be online.
+                        </span>
                       </div>
                       <input
+                        className={guildClasses.input}
                         value={inviteDraft}
                         onChange={(event) => setInviteDraft(event.target.value)}
                         maxLength={32}
@@ -1055,29 +1190,32 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                         type="button"
                         onClick={handleInviteSubmit}
                         disabled={!canInviteMembers}
+                        className={guildClasses.miniButton}
                       >
                         Send
                       </button>
                     </div>
                   )}
 
-                  <div className="guild-member-rank-card is-command">
-                    <div className="guild-rank-emblem">
+                  <div className={guildClasses.rankCard}>
+                    <div className={guildClasses.rankEmblem}>
                       <FaUserShield />
                     </div>
                     <div className="min-w-0">
-                      <div className="guild-rank-name truncate">
+                      <div className={guildClasses.rankName}>
                         {selectedMember?.name || "No member selected"}
                       </div>
-                      <div className="guild-small truncate">
+                      <div className={`${guildClasses.small} truncate`}>
                         Lvl {selectedMember?.level ?? "-"}{" "}
                         {selectedMember?.className || "Member"} -{" "}
                         {selectedMember?.realmRank || "RR-"}
                       </div>
                     </div>
-                    <div className="guild-rank-badge">
-                      <span>Rank {selectedMember?.rankLevel ?? "-"}</span>
-                      <strong>
+                    <div className={guildClasses.rankBadge}>
+                      <span className="block text-[10px] uppercase tracking-[0.14em] text-neutral-400">
+                        Rank {selectedMember?.rankLevel ?? "-"}
+                      </span>
+                      <strong className="block text-[12px] font-semibold text-slate-200">
                         {selectedMember?.rankTitle ||
                           selectedMemberRank?.title ||
                           "Unknown"}
@@ -1086,9 +1224,10 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   </div>
 
                   {showRankTools && (
-                    <div className="guild-rank-control">
-                      <label>Assign Rank</label>
+                    <div className={guildClasses.rankControl}>
+                      <label className={guildClasses.kicker}>Assign Rank</label>
                       <select
+                        className={guildClasses.select}
                         value={selectedMember?.rankLevel ?? ""}
                         disabled={
                           !selectedMember || assignableRanks.length === 0
@@ -1114,24 +1253,33 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                     </div>
                   )}
 
-                  <div className="guild-member-note">
-                    <span>{selectedMember?.online ? "Online" : "Offline"}</span>
-                    <p>{selectedMember?.note || "No personal note yet."}</p>
+                  <div className={guildClasses.memberNote}>
+                    <span className="inline-block border border-neutral-600 bg-neutral-900 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-slate-200">
+                      {selectedMember?.online ? "Online" : "Offline"}
+                    </span>
+                    <p className="mt-2 text-[12px] leading-snug text-neutral-300">
+                      {selectedMember?.note || "No personal note yet."}
+                    </p>
                   </div>
 
                   {showMemberDetails && (
-                    <div className="guild-rank-permission-list">
+                    <div className={guildClasses.permissionList}>
                       {(selectedMember?.permissions?.length
                         ? selectedMember.permissions
                         : selectedMemberRank?.permissions || []
                       ).map((permission) => (
-                        <span key={permission}>{permission}</span>
+                        <span
+                          key={permission}
+                          className={guildClasses.permissionBadge}
+                        >
+                          {permission}
+                        </span>
                       ))}
                       {!(
                         selectedMember?.permissions?.length ||
                         selectedMemberRank?.permissions?.length
                       ) && (
-                        <div className="guild-empty-state">
+                        <div className={guildClasses.empty}>
                           No rank permissions listed.
                         </div>
                       )}
@@ -1139,7 +1287,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   )}
 
                   {showRankTools && (
-                    <div className="guild-rank-ladder is-compact">
+                    <div className={guildClasses.rankLadder}>
                       {(snapshot.ranks || []).map((rank) => (
                         <button
                           key={rank.level}
@@ -1152,18 +1300,18 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                               setSelectedMemberId(memberAtRank.id);
                             }
                           }}
-                          className={
-                            selectedMember?.rankLevel === rank.level
-                              ? "is-selected"
-                              : ""
-                          }
+                          className={`${guildClasses.rankLadderButton} ${selectedMember?.rankLevel === rank.level ? guildClasses.rankLadderActive : ""}`}
                         >
-                          <strong>{rank.level}</strong>
-                          <span>{rank.title}</span>
+                          <strong className="block text-[13px] text-slate-200">
+                            {rank.level}
+                          </strong>
+                          <span className="block mt-1 text-[11px] text-neutral-300">
+                            {rank.title}
+                          </span>
                         </button>
                       ))}
                       {(snapshot.ranks || []).length === 0 && (
-                        <div className="guild-empty-state">
+                        <div className={guildClasses.empty}>
                           No guild ranks loaded.
                         </div>
                       )}
@@ -1175,7 +1323,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           </div>
         )}
 
-        <div className="guild-footer">
+        <div className={guildClasses.footer}>
           <span>{guildStatusLabel}</span>
           <span>
             {statusMessage ||
