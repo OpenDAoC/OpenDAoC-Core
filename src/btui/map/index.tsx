@@ -219,6 +219,22 @@ function Map() {
     persistedMapView.showRealmOverview ?? false,
   );
   const [customRightSide, setCustomRightSide] = useState<string>("");
+  const [hoveredFogArea, setHoveredFogArea] = useState<{
+    name: string;
+    composition: {
+      total: number;
+      dominantLabel: string;
+      dominantColor: string;
+      segments: { label: string; percent: number; color: string }[];
+    } | null;
+  } | null>(null);
+  useEffect(() => {
+    const handler = (e: Event) => {
+      setHoveredFogArea((e as CustomEvent).detail ?? null);
+    };
+    window.addEventListener("fog-area-hover", handler);
+    return () => window.removeEventListener("fog-area-hover", handler);
+  }, []);
   const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
     "showAreaRegions",
     true,
@@ -235,6 +251,10 @@ function Map() {
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useLocalStorage(
     "btui-map-only-show-my-quests",
     false,
+  );
+  const [showMonsterThreat, setShowMonsterThreat] = useLocalStorage(
+    "btui-map-show-monster-threat",
+    true,
   );
   const [showQuestsPanel, setShowQuestsPanel] = useState(
     persistedMapView.showQuestsPanel ?? true,
@@ -410,7 +430,7 @@ function Map() {
   const onWebsocketMessage = (_message: any) => {};
 
   const renderLoadingState = () => (
-    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-[#f4e5b1]">
+    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-btgold">
       Loading map...
     </div>
   );
@@ -555,6 +575,7 @@ function Map() {
   };
 
   const onSelectMarker = (marker: MapMarker) => {
+    setCustomRightSide("");
     if (marker.questId) {
       setSelectedQuestId(marker.questId);
     } else {
@@ -573,6 +594,7 @@ function Map() {
       }
     }
 
+    setCustomRightSide("");
     setSelectedMarker(marker);
   };
 
@@ -679,7 +701,7 @@ function Map() {
           }}
         />
         <div
-          className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
+          className={`pl-[20px] pr-[20px]  select-none pt-[16px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
           onClick={() => setMapPingContextMenu(null)}
         >
           <button
@@ -692,7 +714,7 @@ function Map() {
           ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="relative border border-black border-opacity-50 rounded-md">
+            <div className="relative border border-[#5c3a18]/45">
               <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
@@ -703,6 +725,8 @@ function Map() {
                   setShowQuestsPanel={setShowQuestsPanel}
                   onlyShowMyQuests={onlyShowMyQuests}
                   setOnlyShowMyQuests={setOnlyShowMyQuests}
+                  showMonsterThreat={showMonsterThreat as boolean}
+                  setShowMonsterThreat={setShowMonsterThreat}
                   showAreaRegions={showAreaRegions}
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
@@ -716,7 +740,10 @@ function Map() {
                   setMarkerVisibility={setMarkerVisibility}
                 />
               </Suspense>
-              <div className="relative">
+              <div
+                className="relative"
+                onContextMenu={(e) => e.stopPropagation()}
+              >
                 {showQuestsPanel &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !selectedMarker && (
@@ -726,7 +753,7 @@ function Map() {
                           customRightSide === "markers" ? "" : "markers",
                         )
                       }
-                      className={`absolute right-[8px] top-[8px] z-[3000] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
+                      className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
                         customRightSide === "markers"
                           ? "border-neutral-400 bg-neutral-800"
                           : "border-neutral-700"
@@ -780,22 +807,25 @@ function Map() {
                 )}
                 {mapPingContextMenu && (
                   <div
-                    className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#f4e5b1] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+                    className="absolute z-[99999] w-fit overflow-hidden"
                     style={{
                       left: mapPingContextMenu.left,
                       top: mapPingContextMenu.top,
+                      background: "rgba(10,10,10,0.96)",
+                      border: "1px solid rgba(105,86,69,0.72)",
+                      boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
                     }}
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.preventDefault()}
                   >
                     <button
-                      className="flex h-[30px] w-full items-center justify-start gap-2 px-2 text-left text-[14px] leading-[18px] hover:bg-white/10"
+                      className="flex h-[26px] w-full items-center gap-2 px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white whitespace-nowrap"
                       onClick={() => void sendMapPingToGroup()}
                     >
                       <img
                         src="/client/maps/objects/map_ping_marker_96.png"
                         alt=""
-                        className="h-[20px] w-[20px] object-contain"
+                        className="h-[16px] w-[16px] object-contain"
                         draggable={false}
                       />
                       Ping to Group
@@ -804,71 +834,113 @@ function Map() {
                 )}
               </div>
             </div>
-            {showQuestsPanel &&
-              (!selectedQuestId || selectedQuestId <= 0) &&
-              !customRightSide &&
-              !selectedMarker && (
-                <div className="flex w-[372px] flex-col">
+            {showQuestsPanel && (
+              <div className="relative w-[372px]">
+                {(!selectedQuestId || selectedQuestId <= 0) &&
+                  !customRightSide &&
+                  !selectedMarker && (
+                    <div className="flex flex-col">
+                      <Suspense fallback={null}>
+                        <QuestPanel
+                          questCategories={questCategories}
+                          selectedQuestId={selectedQuestId}
+                          onSelectQuest={onSelectQuest}
+                          isFetching={isFetching}
+                          isFetched={isFetched}
+                          refetchQuests={refetchQuests}
+                          playerInfo={playerInfo}
+                          activeGroupsNeedingPlayers={
+                            activeGroupsNeedingPlayers
+                          }
+                          zoneExploreProgress={zoneExploreProgress}
+                          showAllQuests={showAllQuests}
+                          setShowAllQuests={setShowAllQuests}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
+                {selectedQuestId >= 0 &&
+                  selectedQuest &&
+                  !selectedMarker &&
+                  !customRightSide && (
+                    <Suspense fallback={null}>
+                      <QuestDetailView
+                        selectedQuest={selectedQuest}
+                        refetchQuests={refetchQuests}
+                        onClickBack={handleQuestBack}
+                        inventoryItems={inventoryItems}
+                        questMapMarkers={questMapMarkers}
+                        onSelectQuest={onSelectQuest}
+                        playerInfo={playerInfo}
+                        allZones={allZones}
+                        allQuests={quests || []}
+                        setOverrideMapZone={setOverrideMapZone}
+                      />
+                    </Suspense>
+                  )}
+                {(selectedMarker || customRightSide) && (
                   <Suspense fallback={null}>
-                    <QuestPanel
-                      questCategories={questCategories}
-                      selectedQuestId={selectedQuestId}
-                      onSelectQuest={onSelectQuest}
-                      isFetching={isFetching}
-                      isFetched={isFetched}
-                      refetchQuests={refetchQuests}
+                    <RightSidePanel
+                      customRightSide={customRightSide}
+                      selectedMarker={selectedMarker}
+                      echoesOfZone={echoesOfZone}
+                      lootRecommendations={lootRecommendations}
                       playerInfo={playerInfo}
-                      activeGroupsNeedingPlayers={activeGroupsNeedingPlayers}
-                      zoneExploreProgress={zoneExploreProgress}
-                      showAllQuests={showAllQuests}
-                      setShowAllQuests={setShowAllQuests}
-                    />
-                  </Suspense>
-                </div>
-              )}
-            {showQuestsPanel &&
-              selectedQuestId >= 0 &&
-              selectedQuest &&
-              !selectedMarker &&
-              selectedQuest && (
-                <div className="w-[372px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
-                  <Suspense fallback={null}>
-                    <QuestDetailView
-                      selectedQuest={selectedQuest}
-                      refetchQuests={refetchQuests}
-                      onClickBack={handleQuestBack}
-                      inventoryItems={inventoryItems}
-                      questMapMarkers={questMapMarkers}
-                      onSelectQuest={onSelectQuest}
-                      playerInfo={playerInfo}
+                      mapMarkers={
+                        sharedLocationMarker
+                          ? [...markerBrowserMarkers, sharedLocationMarker]
+                          : markerBrowserMarkers
+                      }
                       allZones={allZones}
-                      allQuests={quests || []}
-                      setOverrideMapZone={setOverrideMapZone}
+                      getInfluence={getInfluence}
+                      onFocusMarker={onFocusMarker}
+                      setCustomRightSide={setCustomRightSide}
+                      setSelectedMarker={setSelectedMarkerAndFocus}
                     />
                   </Suspense>
-                </div>
-              )}
-            {showQuestsPanel && (selectedMarker || customRightSide) && (
-              <div className="w-[372px]">
-                <Suspense fallback={null}>
-                  <RightSidePanel
-                    customRightSide={customRightSide}
-                    selectedMarker={selectedMarker}
-                    echoesOfZone={echoesOfZone}
-                    lootRecommendations={lootRecommendations}
-                    playerInfo={playerInfo}
-                    mapMarkers={
-                      sharedLocationMarker
-                        ? [...markerBrowserMarkers, sharedLocationMarker]
-                        : markerBrowserMarkers
-                    }
-                    allZones={allZones}
-                    getInfluence={getInfluence}
-                    onFocusMarker={onFocusMarker}
-                    setCustomRightSide={setCustomRightSide}
-                    setSelectedMarker={setSelectedMarkerAndFocus}
-                  />
-                </Suspense>
+                )}
+                {hoveredFogArea && showMonsterThreat && (
+                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#5c3a18]/45 bg-black px-3 py-2">
+                    <div className="ysabeauBold truncate text-sm leading-tight text-btgold mb-1.5">
+                      {hoveredFogArea.name}
+                    </div>
+                    {hoveredFogArea.composition && (
+                      <>
+                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                          Monster Threat
+                        </div>
+                        <div
+                          className="mb-1 border border-[#5c3a18]/30 overflow-hidden"
+                          style={{ height: 8, display: "flex" }}
+                        >
+                          {hoveredFogArea.composition.total > 0 ? (
+                            hoveredFogArea.composition.segments
+                              .filter((s) => s.percent > 0)
+                              .map((s) => (
+                                <div
+                                  key={s.label}
+                                  style={{
+                                    width: `${s.percent}%`,
+                                    background: s.color,
+                                  }}
+                                />
+                              ))
+                          ) : (
+                            <div className="w-full bg-neutral-800" />
+                          )}
+                        </div>
+                        <div
+                          className="text-xs font-semibold"
+                          style={{
+                            color: hoveredFogArea.composition.dominantColor,
+                          }}
+                        >
+                          {hoveredFogArea.composition.dominantLabel}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

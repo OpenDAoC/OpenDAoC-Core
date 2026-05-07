@@ -286,14 +286,14 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (selectedMarker) {
     return (
-      <div className="w-full border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
-        <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => {
               setSelectedMarker(undefined);
               setCustomRightSide("");
             }}
-            className="flex h-[30px] w-[30px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+            className="flex h-[24px] w-[24px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
             title="Back"
           >
             <svg
@@ -302,7 +302,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
               viewBox="0 0 24 24"
               strokeWidth={1.5}
               stroke="currentColor"
-              className="size-6"
+              className="size-4"
             >
               <path
                 strokeLinecap="round"
@@ -312,15 +312,15 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
             </svg>
           </button>
           <div className="min-w-0 flex-1 leading-none">
-            <div className="mb-px truncate ysabeauBold text-base leading-none text-[#f4e5b1]">
+            <div className="truncate ysabeauBold text-sm leading-none text-btgold">
               {selectedMarker?.name}
             </div>
-            <div className="text-[11px] leading-none text-neutral-400">
+            <div className="text-[10px] leading-none text-neutral-500">
               {getMarkerZoneName(selectedMarker)}
             </div>
           </div>
         </div>
-        <div className="custom-scrollbar max-h-[556px] overflow-y-auto bg-neutral-950/90 p-2">
+        <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90 p-2">
           <SelectedMapMarker
             mapMarker={selectedMarker}
             getInfluence={getInfluence}
@@ -409,11 +409,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "markers") {
     return (
-      <div className="w-full border border-black bg-neutral-950 text-left shadow-[0_0_0_1px_rgba(115,95,55,0.45),0_8px_18px_rgba(0,0,0,0.55)]">
-        <div className="flex h-[43px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <button
             onClick={() => setCustomRightSide("")}
-            className="flex h-[30px] w-[30px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+            className="flex h-[24px] w-[24px] items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
             title="Back"
           >
             <svg
@@ -422,7 +422,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
               viewBox="0 0 24 24"
               strokeWidth={1.5}
               stroke="currentColor"
-              className="size-6"
+              className="size-4"
             >
               <path
                 strokeLinecap="round"
@@ -432,17 +432,17 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
             </svg>
           </button>
           <div className="min-w-0 flex-1 leading-none">
-            <div className="mb-px truncate ysabeauBold text-base leading-none text-[#f4e5b1]">
+            <div className="truncate ysabeauBold text-sm leading-none text-btgold">
               Markers
             </div>
-            <div className="text-[11px] leading-none text-neutral-400">
+            <div className="text-[10px] leading-none text-neutral-500">
               {visibleMarkerCount} visible
             </div>
           </div>
         </div>
 
         <div className="border-b border-neutral-800 bg-neutral-900/70 p-2">
-          <div className="flex h-[34px] items-center border border-neutral-700 bg-black px-2 focus-within:border-[#a38b55]">
+          <div className="flex h-[34px] items-center border border-neutral-700 bg-black px-2 focus-within:border-[#5c3a18]">
             <span className="mr-2 text-sm text-neutral-500">Search</span>
             <input
               value={markerSearch}
@@ -453,7 +453,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
           </div>
         </div>
 
-        <div className="custom-scrollbar h-[513px] overflow-y-auto bg-neutral-950/90 p-2">
+        <div className="custom-scrollbar h-[538px] overflow-y-auto bg-neutral-950/90 p-2">
           {markerGroups.length === 0 ? (
             <div className="flex h-[140px] items-center justify-center border border-neutral-800 bg-black/60 text-sm text-neutral-300">
               No markers match.

@@ -137,7 +137,7 @@ export default function DetailedQuestMobslaying({
   let mobType = quest.name.replace("Slay ", "");
 
   return (
-    <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
+    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -146,15 +146,18 @@ export default function DetailedQuestMobslaying({
           onConfirm={onAbandonQuest}
         />
       )}
-      <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
-        <button onClick={onClickBack}>
+      <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+        <button
+          onClick={onClickBack}
+          className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth={1.5}
             stroke="currentColor"
-            className="size-6"
+            className="size-4"
           >
             <path
               strokeLinecap="round"
@@ -163,23 +166,23 @@ export default function DetailedQuestMobslaying({
             />
           </svg>
         </button>
-        <div className="leading-none">
-          <div className=" mb-px ysabeauBold text-base leading-none ">
+        <div className="min-w-0 flex-1 leading-none">
+          <div className="truncate ysabeauBold text-sm leading-none text-btgold">
             {quest?.name}
           </div>
         </div>
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto hover:text-red-500 cursor-pointer text-xs"
+            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
-            Abandon Quest
+            Abandon
           </div>
         )}
         {quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
           <DAoCButton
-            className="ml-auto"
+            className="ml-auto shrink-0"
             onClick={handleCompleteQuest}
             disabled={!canCompleteQuest}
           >
@@ -187,10 +190,12 @@ export default function DetailedQuestMobslaying({
           </DAoCButton>
         ) : null}
         {quest.isFinished ? (
-          <div className="ml-auto text-yellow-500">Quest Completed</div>
+          <div className="ml-auto shrink-0 text-[11px] text-btgold">
+            Completed
+          </div>
         ) : null}
       </div>
-      <div className="px-2">
+      <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90 px-2 py-2">
         {!quest?.isLocked && (
           <div
             className={`mt-2 h-[50px] overflow-y-auto`}

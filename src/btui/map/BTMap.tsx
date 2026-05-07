@@ -163,7 +163,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
       />
       {mapPingContextMenu && (
         <div
-          className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#f4e5b1] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+          className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-btgold shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
           style={{ left: mapPingContextMenu.left, top: mapPingContextMenu.top }}
           onClick={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.preventDefault()}

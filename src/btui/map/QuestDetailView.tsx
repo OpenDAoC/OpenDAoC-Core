@@ -146,16 +146,19 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
 
   if (canRevealDetails === null) {
     return (
-      <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
-        <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
-          <button onClick={onClickBack}>
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+          <button
+            onClick={onClickBack}
+            className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
               strokeWidth={1.5}
               stroke="currentColor"
-              className="size-6"
+              className="size-4"
             >
               <path
                 strokeLinecap="round"
@@ -164,7 +167,12 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
               />
             </svg>
           </button>
-          <div className="ysabeauBold text-base">Gathering rumors...</div>
+          <div className="ysabeauBold text-sm text-btgold">
+            Gathering rumors...
+          </div>
+        </div>
+        <div className="flex h-[591px] items-center justify-center text-sm text-neutral-500">
+          Loading quest details...
         </div>
       </div>
     );
@@ -172,16 +180,19 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
 
   if (!canRevealDetails) {
     return (
-      <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
-        <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
-          <button onClick={onClickBack}>
+      <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+        <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+          <button
+            onClick={onClickBack}
+            className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
               strokeWidth={1.5}
               stroke="currentColor"
-              className="size-6"
+              className="size-4"
             >
               <path
                 strokeLinecap="round"
@@ -190,14 +201,14 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
               />
             </svg>
           </button>
-          <div className="leading-none">
-            <div className="mb-px ysabeauBold text-base leading-none">
+          <div className="min-w-0 flex-1 leading-none">
+            <div className="truncate ysabeauBold text-sm leading-none text-btgold">
               {selectedQuest.name}
             </div>
           </div>
         </div>
-        <div className="px-5 py-6 text-center flex flex-col justify-center h-[560px]">
-          <div className="ysabeauBold text-yellow-200 text-xl mb-4">
+        <div className="flex h-[591px] flex-col items-center justify-center px-5 text-center">
+          <div className="ysabeauBold text-btgold text-xl mb-4">
             The tale is still half-hidden.
           </div>
           <div className="text-base leading-7 text-neutral-200">

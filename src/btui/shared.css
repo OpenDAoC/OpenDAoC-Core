@@ -398,6 +398,31 @@ input[type="number"] {
   background-color: #ad29f2;
 }
 
+.text-btgold {
+  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: filter 160ms ease;
+}
+.text-btgold:hover {
+  filter: brightness(1.2);
+}
+/* Hover INTO btgold (for items that are neutral by default) */
+.hover-text-btgold:hover {
+  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Group hover into btgold */
+.group:hover .group-hover-text-btgold {
+  background: linear-gradient(180deg, #c4a882 0%, #a08f7e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .bg_80p {
   background: url(/client/bg_80p.jpg);
   background-size: cover;
