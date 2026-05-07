@@ -110,6 +110,10 @@ namespace DOL.GS
 				m_battlegroupMembers.Add(player,leader);
 
                 player.isInBG = true; //Xarik: Player is in BG
+
+                // Show the current leader icon on the minimap for the newly joined member.
+                if (m_battlegroupLeader != null)
+                    SendLeaderIconToPlayer(player);
 			}
 			return true;
 		}
@@ -214,15 +218,68 @@ namespace DOL.GS
             return m_battlegroupLeader;
         }
 
+        // Icon IDs used for the BG leader on the minimap.
+        // 9 = Midgard, 19 = Hibernia, 29 = Albion correspond to realm-themed minotaur icons the client recognises.
+        private static byte GetLeaderIconId(eRealm realm) => realm switch
+        {
+            eRealm.Midgard  => 9,
+            eRealm.Hibernia => 19,
+            eRealm.Albion   => 29,
+            _               => 9
+        };
+
+        private void SendLeaderIconToPlayer(GamePlayer recipient)
+        {
+            if (m_battlegroupLeader == null) return;
+            recipient.Out.SendMinotaurRelicMapUpdate(
+                GetLeaderIconId(m_battlegroupLeader.Realm),
+                m_battlegroupLeader.CurrentRegionID,
+                m_battlegroupLeader.X, m_battlegroupLeader.Y, m_battlegroupLeader.Z);
+        }
+
+        private void SendLeaderIconToAllMembers()
+        {
+            if (m_battlegroupLeader == null) return;
+            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicMapUpdate(iconId,
+                    m_battlegroupLeader.CurrentRegionID,
+                    m_battlegroupLeader.X, m_battlegroupLeader.Y, m_battlegroupLeader.Z);
+        }
+
+        private static void RemoveLeaderIconFromPlayer(GamePlayer player, eRealm leaderRealm)
+        {
+            player.Out.SendMinotaurRelicMapRemove(GetLeaderIconId(leaderRealm));
+        }
+
+        private void RemoveLeaderIconFromAllMembers()
+        {
+            if (m_battlegroupLeader == null) return;
+            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicMapRemove(iconId);
+        }
+
+        // Throttled: sends the leader's current position to all members (max once per second).
+        private long _leaderIconLastUpdateTick = 0;
+
+        public void BroadcastLeaderIcon()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now - _leaderIconLastUpdateTick < 1000) return;
+            _leaderIconLastUpdateTick = now;
+            SendLeaderIconToAllMembers();
+        }
+
         public bool SetBGLeader(GamePlayer player)
         {
-            if (player != null)
-            {
-                m_battlegroupLeader = player;
-                return true;
-            }
+            if (player == null) return false;
+            if (m_battlegroupLeader == player) return true; // already leader, nothing to do
 
-            return false;
+            RemoveLeaderIconFromAllMembers();
+            m_battlegroupLeader = player;
+            SendLeaderIconToAllMembers();
+            return true;
         }
         public bool IsBGTreasurer(GameLiving living)
         {
@@ -446,6 +503,11 @@ namespace DOL.GS
 				{
                     member.Out.SendMessage(player.Name + " has left the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
+
+                // Remove the leader icon from the departing player's minimap.
+                if (m_battlegroupLeader != null)
+                    RemoveLeaderIconFromPlayer(player, m_battlegroupLeader.Realm);
+
 				if (m_battlegroupMembers.Count == 1)
 				{
 					ArrayList lastPlayers = new ArrayList(m_battlegroupMembers.Count);
