@@ -164,13 +164,13 @@ export const getItemImageUrl = (
 export const getConLevel = (mobLevel: number, playerLevel: number) => {
   const diff = mobLevel - playerLevel;
 
-  if (diff >= 5) return "daoc-purple";
-  if (diff >= 3) return "daoc-red";
-  if (diff === 2) return "daoc-orange";
-  if (diff === 1 || diff === 0) return "daoc-yellow";
-  if (diff >= -4 && diff <= -1) return "daoc-blue";
-  if (diff <= -5) return "daoc-green";
-  return "daoc-grey";
+  if (diff >= 5) return "daoc-purple"; // player ≤ mob-5
+  if (diff >= 3) return "daoc-red"; // player mob-4 or mob-3
+  if (diff >= 1) return "daoc-orange"; // player mob-2 or mob-1
+  if (diff >= -2) return "daoc-yellow"; // player mob, mob+1 or mob+2
+  if (diff >= -5) return "daoc-blue"; // player mob+3 to mob+5
+  if (diff >= -8) return "daoc-green"; // player mob+6 to mob+8
+  return "daoc-gray"; // player mob+9 or higher
 };
 
 // ── Canonical icon rendering system ──────────────────────────────────────────

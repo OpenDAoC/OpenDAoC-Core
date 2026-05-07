@@ -20,6 +20,8 @@ interface QuestPanelProps {
     current: number;
     max: number;
   };
+  showAllQuests: boolean;
+  setShowAllQuests: (value: boolean) => void;
 }
 
 const getOpenSlotCount = (posting: ActivePosting) =>
@@ -47,6 +49,8 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   playerInfo,
   activeGroupsNeedingPlayers,
   zoneExploreProgress,
+  showAllQuests,
+  setShowAllQuests,
 }) => {
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
     Record<string, boolean>
@@ -65,8 +69,8 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   };
 
   return (
-    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-[400px]">
-      <div className="w-full flex justify-between px-2 mb-2 bg-black rounded-t-md">
+    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-full">
+      <div className="w-full flex justify-between items-center px-2 mb-2 bg-black rounded-t-md">
         <Tooltip
           overlayClassName="pop-in pointer-events-none"
           destroyTooltipOnHide={true}
@@ -79,12 +83,22 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           }
         >
           <div
-            className="text-center ysabeauBold text-lg px-2 py-1 "
+            className="text-center ysabeauBold text-lg px-2 py-1 cursor-pointer"
             onClick={() => refetchQuests()}
           >
             {isFetching ? "Refetching Quests..." : "Quests"}
           </div>
         </Tooltip>
+        <button
+          onClick={() => setShowAllQuests(!showAllQuests)}
+          className={`ml-auto rounded-md text-xs px-2 py-1 ${
+            showAllQuests
+              ? "bg-neutral-800 border border-yellow-900 text-yellow-300"
+              : "text-neutral-400 hover:text-white"
+          }`}
+        >
+          All Quests
+        </button>
       </div>
       <div className="text-left max-h-[582px] overflow-y-auto">
         {playerInfo?.zoneId === 299 && (

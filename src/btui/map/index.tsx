@@ -317,6 +317,8 @@ function Map() {
     selectedQuest,
     onSelectQuest,
     handleQuestBack,
+    showAllQuests,
+    setShowAllQuests,
   } = useQuestLogic({
     quests,
     onlyShowMyQuests,
@@ -806,7 +808,7 @@ function Map() {
               (!selectedQuestId || selectedQuestId <= 0) &&
               !customRightSide &&
               !selectedMarker && (
-                <div className="flex w-[420px] flex-col">
+                <div className="flex w-[372px] flex-col">
                   <Suspense fallback={null}>
                     <QuestPanel
                       questCategories={questCategories}
@@ -818,6 +820,8 @@ function Map() {
                       playerInfo={playerInfo}
                       activeGroupsNeedingPlayers={activeGroupsNeedingPlayers}
                       zoneExploreProgress={zoneExploreProgress}
+                      showAllQuests={showAllQuests}
+                      setShowAllQuests={setShowAllQuests}
                     />
                   </Suspense>
                 </div>
@@ -827,7 +831,7 @@ function Map() {
               selectedQuest &&
               !selectedMarker &&
               selectedQuest && (
-                <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+                <div className="w-[372px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
                   <Suspense fallback={null}>
                     <QuestDetailView
                       selectedQuest={selectedQuest}
@@ -845,25 +849,27 @@ function Map() {
                 </div>
               )}
             {showQuestsPanel && (selectedMarker || customRightSide) && (
-              <Suspense fallback={null}>
-                <RightSidePanel
-                  customRightSide={customRightSide}
-                  selectedMarker={selectedMarker}
-                  echoesOfZone={echoesOfZone}
-                  lootRecommendations={lootRecommendations}
-                  playerInfo={playerInfo}
-                  mapMarkers={
-                    sharedLocationMarker
-                      ? [...markerBrowserMarkers, sharedLocationMarker]
-                      : markerBrowserMarkers
-                  }
-                  allZones={allZones}
-                  getInfluence={getInfluence}
-                  onFocusMarker={onFocusMarker}
-                  setCustomRightSide={setCustomRightSide}
-                  setSelectedMarker={setSelectedMarkerAndFocus}
-                />
-              </Suspense>
+              <div className="w-[372px]">
+                <Suspense fallback={null}>
+                  <RightSidePanel
+                    customRightSide={customRightSide}
+                    selectedMarker={selectedMarker}
+                    echoesOfZone={echoesOfZone}
+                    lootRecommendations={lootRecommendations}
+                    playerInfo={playerInfo}
+                    mapMarkers={
+                      sharedLocationMarker
+                        ? [...markerBrowserMarkers, sharedLocationMarker]
+                        : markerBrowserMarkers
+                    }
+                    allZones={allZones}
+                    getInfluence={getInfluence}
+                    onFocusMarker={onFocusMarker}
+                    setCustomRightSide={setCustomRightSide}
+                    setSelectedMarker={setSelectedMarkerAndFocus}
+                  />
+                </Suspense>
+              </div>
             )}
           </div>
         </div>

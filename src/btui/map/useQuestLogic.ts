@@ -25,6 +25,7 @@ export const useQuestLogic = ({
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
   );
+  const [showAllQuests, setShowAllQuests] = useState(false);
 
   const isQuestInZone = (quest: Quest, zoneId?: number) => {
     if (!zoneId) {
@@ -100,8 +101,17 @@ export const useQuestLogic = ({
         continue;
       }
 
-      if (playerLevel - (cleanedQuest.recommendedLevel ?? 0) >= 10) {
-        continue;
+      if (!showAllQuests) {
+        // Hide grey quests (player is 9+ levels above quest)
+        if (playerLevel - (cleanedQuest.recommendedLevel ?? 0) >= 9) {
+          continue;
+        }
+
+        // Probably shouldnt hide those
+        // Hide purple quests (quest is 5+ levels above player)
+        //if ((cleanedQuest.recommendedLevel ?? 0) - playerLevel >= 5) {
+        //  continue;
+        //}
       }
 
       if (isQuestInZone(cleanedQuest, playerZoneId)) {
@@ -112,7 +122,13 @@ export const useQuestLogic = ({
     }
 
     return [...currentQuests, ...currentZoneQuests, ...otherQuests];
-  }, [onlyShowMyQuests, playerInfo?.level, playerInfo?.zoneId, quests]);
+  }, [
+    onlyShowMyQuests,
+    showAllQuests,
+    playerInfo?.level,
+    playerInfo?.zoneId,
+    quests,
+  ]);
 
   const questCategories = useMemo(() => {
     const activeQuests = visibleQuests.filter(
@@ -240,5 +256,7 @@ export const useQuestLogic = ({
     selectedQuest,
     onSelectQuest,
     handleQuestBack,
+    showAllQuests,
+    setShowAllQuests,
   };
 };
