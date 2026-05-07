@@ -157,7 +157,7 @@ export const useQuestLogic = ({
     if (currentZoneQuests.length > 0) {
       newCategories.push({
         name: playerInfo?.zoneName
-          ? `Current Zone - ${playerInfo.zoneName}`
+          ? `${playerInfo.zoneName} | Current Zone`
           : "Current Zone",
         quests: currentZoneQuests,
       });

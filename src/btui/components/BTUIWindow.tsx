@@ -798,12 +798,12 @@ export default function BTUIWindow({
                 left: x,
                 zIndex: 99999,
                 background: "rgba(10,10,10,0.96)",
-                border: "1px solid rgba(163,139,85,0.72)",
+                border: "1px solid rgba(105,86,69,0.72)",
                 minWidth: `${menuW}px`,
                 boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
               }}
             >
-              <div className="flex h-[27px] items-center justify-between border-b border-yellow-900/45 px-3 text-[12px] text-neutral-400">
+              <div className="flex h-[27px] items-center justify-between border-b border-[#695645]/45 px-3 text-[12px] text-neutral-400">
                 <span>Window</span>
                 <span className="daoc-yellow">
                   {Math.round(windowScale * 100)}%
@@ -830,7 +830,7 @@ export default function BTUIWindow({
                 />
               </div>
               <button
-                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white"
+                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#695645]/20 hover:text-white"
                 onClick={() => {
                   setContextMenu(null);
                   window.location.reload();
@@ -839,7 +839,7 @@ export default function BTUIWindow({
                 Reload
               </button>
               <button
-                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white disabled:text-neutral-600"
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#695645]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
                   changeScale(1.0);
@@ -849,7 +849,7 @@ export default function BTUIWindow({
                 Reset Size
               </button>
               <button
-                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-yellow-950/35 hover:text-white disabled:text-neutral-600"
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#695645]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   changeOpacity(1);
                 }}
@@ -883,7 +883,7 @@ export default function BTUIWindow({
           width="16"
           height="16"
           viewBox="0 0 16 16"
-          className="text-gray-500 group-hover:text-yellow-500 transition-colors"
+          className="text-gray-500 group-hover:text-[#c4a882] transition-colors"
           style={{
             position: "absolute",
             right: 4,

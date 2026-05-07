@@ -78,11 +78,11 @@ const MapControls: React.FC<MapControlsProps> = ({
   };
 
   return (
-    <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
-      <div className="flex justify-start items-center gap-2">
+    <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
+      <div className="flex items-center gap-1.5">
         {showingFrontiers ? (
           <button
-            className="ysabeauBold"
+            className="ysabeauBold text-sm text-[#c4a882] hover:text-white transition-colors"
             onClick={() => setShowRealmOverview(true)}
           >
             Frontiers
@@ -90,19 +90,19 @@ const MapControls: React.FC<MapControlsProps> = ({
         ) : (
           <>
             <button
-              className="ysabeauBold"
+              className="ysabeauBold text-sm text-[#c4a882] hover:text-white transition-colors"
               onClick={() => setShowRealmOverview(true)}
             >
               {playerInfo?.regionName}
             </button>
-            <div>&gt;</div>
-            <button className="whitespace-nowrap">
+            <span className="text-neutral-600 text-xs">›</span>
+            <button className="text-sm text-neutral-300 hover:text-white transition-colors whitespace-nowrap">
               {currentMap?.ZoneName}
             </button>
           </>
         )}
       </div>
-      <div className="flex justify-end items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {isAreaRegionsEnabled && !showRealmOverview && !showingFrontiers && (
           <>
             <Tooltip
@@ -120,7 +120,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                 onClick={() => setShowAreaRegions(!showAreaRegions)}
                 className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
                   showAreaRegions
-                    ? "bg-neutral-900 text-yellow-500 hover:bg-neutral-700"
+                    ? "bg-neutral-900 text-[#c4a882] hover:bg-neutral-700"
                     : "bg-black text-gray-300 hover:bg-neutral-900"
                 }`}
                 title={
@@ -160,7 +160,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                 onClick={() => setShowAreaLabels(!showAreaLabels)}
                 className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
                   showAreaLabels
-                    ? "bg-neutral-900 text-yellow-500 hover:bg-neutral-700"
+                    ? "bg-neutral-900 text-[#c4a882] hover:bg-neutral-700"
                     : "bg-black text-gray-300 hover:bg-neutral-900"
                 }`}
                 title={showAreaLabels ? "Hide area labels" : "Show area labels"}
@@ -191,7 +191,7 @@ const MapControls: React.FC<MapControlsProps> = ({
 
         <Menu as="div" className="relative inline-block text-left z-[9999]">
           <MenuButton
-            className="flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md bg-black text-yellow-500 transition-colors hover:bg-neutral-900"
+            className="flex items-center gap-1 px-2 h-[26px] text-xs border border-neutral-800 bg-black text-[#c4a882] transition-colors hover:bg-neutral-900"
             title="Map settings"
           >
             <svg
@@ -216,7 +216,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             <span className="ysabeauBold">Settings</span>
           </MenuButton>
           <MenuItems className="absolute right-0 mt-2 w-[330px] max-h-[460px] overflow-y-auto origin-top-right rounded-md bg-neutral-900 border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none p-3 text-white">
-            <div className="ysabeauBold text-sm text-yellow-400 border-b border-neutral-700 pb-1">
+            <div className="ysabeauBold text-sm text-[#c4a882] border-b border-neutral-700 pb-1">
               Map Settings
             </div>
             <div className="py-2 border-b border-neutral-800">
@@ -243,7 +243,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                   Markers
                 </div>
                 <button
-                  className="border border-neutral-700 bg-black px-2 py-0.5 text-xs text-yellow-500 hover:bg-neutral-800"
+                  className="border border-neutral-700 bg-black px-2 py-0.5 text-xs text-[#c4a882] hover:bg-neutral-800"
                   onClick={() => setAllMarkersVisible(!areAllMarkersVisible)}
                 >
                   {areAllMarkersVisible ? "Hide All" : "Show All"}
@@ -266,9 +266,9 @@ const MapControls: React.FC<MapControlsProps> = ({
         </Menu>
         <div className="">
           <Menu as="div" className="relative inline-block text-left z-[9999]">
-            <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+            <div className="inline-flex items-center justify-end gap-1 text-white">
               <button
-                className="mr-2"
+                className="text-neutral-400 hover:text-white transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -295,7 +295,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                   viewBox="0 0 24 24"
                   strokeWidth={1}
                   stroke="currentColor"
-                  className="size-6"
+                  className="size-4"
                 >
                   <path
                     strokeLinecap="round"
@@ -309,7 +309,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                   />
                 </svg>
               </button>
-              <MenuButton className="min-w-[100px] inline-flex justify-end items-center">
+              <MenuButton className="inline-flex items-center gap-0.5 text-sm text-neutral-200 hover:text-white transition-colors">
                 <div className="whitespace-nowrap">
                   {currentMap?.ZoneName || "Not set"}
                 </div>
@@ -355,14 +355,14 @@ const MapControls: React.FC<MapControlsProps> = ({
 
                       return (
                         <div key={categoryName} className="mb-2 w-[120px]">
-                          <div className="text-yellow-400 font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
+                          <div className="text-[#c4a882] font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
                             {categoryName}
                           </div>
                           {categoryName === "Frontiers" && (
                             <MenuItem>
                               {({}) => (
                                 <button
-                                  className={`w-full mb-pxf px-1 text-xs text-left hover:text-yellow-500`}
+                                  className={`w-full mb-pxf px-1 text-xs text-left hover:text-[#c4a882]`}
                                   onClick={() =>
                                     onSelectMap({
                                       ZoneID: 0,
@@ -384,7 +384,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                             <MenuItem key={map.ZoneName}>
                               {({}) => (
                                 <button
-                                  className={`whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
+                                  className={`whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-[#c4a882]`}
                                   onClick={() => onSelectMap(map)}
                                 >
                                   {map.ZoneName}

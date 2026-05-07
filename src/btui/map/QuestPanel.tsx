@@ -69,8 +69,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   };
 
   return (
-    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-full">
-      <div className="w-full flex justify-between items-center px-2 mb-2 bg-black rounded-t-md">
+    <div className="w-full border border-[#695645]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      {/* Header */}
+      <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
         <Tooltip
           overlayClassName="pop-in pointer-events-none"
           destroyTooltipOnHide={true}
@@ -82,64 +83,82 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             </div>
           }
         >
-          <div
-            className="text-center ysabeauBold text-lg px-2 py-1 cursor-pointer"
+          <button
+            className="ysabeauBold text-base text-[#c4a882] transition-colors hover:text-white"
             onClick={() => refetchQuests()}
           >
-            {isFetching ? "Refetching Quests..." : "Quests"}
-          </div>
+            {isFetching ? "Refreshing..." : "Quests"}
+          </button>
         </Tooltip>
         <button
           onClick={() => setShowAllQuests(!showAllQuests)}
-          className={`ml-auto rounded-md text-xs px-2 py-1 ${
+          className={`border px-2 py-1 text-xs transition-colors ${
             showAllQuests
-              ? "bg-neutral-800 border border-yellow-900 text-yellow-300"
-              : "text-neutral-400 hover:text-white"
+              ? "border-[#695645] bg-neutral-800 text-[#c4a882]"
+              : "border-neutral-700 text-neutral-500 hover:border-neutral-500 hover:text-neutral-200"
           }`}
         >
           All Quests
         </button>
       </div>
-      <div className="text-left max-h-[582px] overflow-y-auto">
+
+      {/* Zone explore progress */}
+      <div className="relative h-[28px] overflow-hidden border-b border-neutral-800 bg-black">
+        <div
+          style={{ width: zoneExploreProgress.percent }}
+          className="absolute inset-y-0 left-0 bg-purple-950/80"
+        />
+        <div className="relative flex h-full items-center justify-between px-3">
+          <span className="text-xs text-neutral-400">
+            Explore {playerInfo?.zoneName}
+          </span>
+          <span className="text-xs text-neutral-500">
+            {zoneExploreProgress.percent}
+          </span>
+        </div>
+      </div>
+
+      {/* Scrollable content */}
+      <div className="custom-scrollbar h-[560px] overflow-y-auto bg-neutral-950/90">
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
         )}
 
+        {/* Groups needing players */}
         {activeGroupsNeedingPlayers.length > 0 && (
-          <div className="mb-4">
-            <div className="flex w-full items-center justify-between bg-black ysabeauBold border border-neutral-800 px-2 py-1 mb-1 text-base">
-              <div className="flex justify-start items-center gap-2">
-                <div>Groups Needing Players</div>
-              </div>
-              <div className="text-xs text-gray-300">
+          <div className="border-b border-neutral-800">
+            <div className="flex h-[27px] items-center justify-between bg-neutral-900/80 px-2">
+              <span className="ysabeauBold text-[13px] leading-none text-emerald-300">
+                Groups Needing Players
+              </span>
+              <span className="min-w-[26px] border border-neutral-700 bg-black px-1 text-center text-[11px] leading-[17px] text-neutral-300">
                 {activeGroupsNeedingPlayers.length}
-              </div>
+              </span>
             </div>
-            <div className="pl-4">
+            <div className="flex flex-col">
               {activeGroupsNeedingPlayers.map((posting) => {
                 const openSlotCount = getOpenSlotCount(posting);
-
                 return (
                   <div
                     key={posting.postingId}
-                    className="bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300"
+                    className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 truncate">
+                      <div className="min-w-0 truncate text-sm text-neutral-100">
                         {posting.creatorName}'s Group
                       </div>
                       <div className="shrink-0 text-xs text-green-300">
                         Lvl {posting.minLevel}-{posting.maxLevel}
                       </div>
                     </div>
-                    <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-amber-100/70">
+                    <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-neutral-400">
                       <span className="min-w-0 truncate">
                         {posting.activityType} - {posting.groupSize}
                       </span>
                       <span className="shrink-0">{openSlotCount} open</span>
                     </div>
                     {posting.objective && (
-                      <div className="mt-1 line-clamp-2 text-xs text-neutral-400">
+                      <div className="mt-1 line-clamp-2 text-xs text-neutral-500">
                         {posting.objective}
                       </div>
                     )}
@@ -150,109 +169,90 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           </div>
         )}
 
-        <button className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center relative">
-          <div
-            style={{
-              width: `${zoneExploreProgress.percent}`,
-              zIndex: 0,
-              background:
-                "linear-gradient(90deg,rgba(144, 0, 255, 1) 33%, rgba(0, 0, 0, 1) 98%)",
-            }}
-            className="absolute left-0 top-0 w-full h-full bg-purple-5f00 opacity-50"
-          ></div>
-          <div
-            style={{ zIndex: 1 }}
-            className="f left-0 top-0 w-full h-full text-left flex justify-between items-center"
-          >
-            <div>Explore {playerInfo?.zoneName}</div>
-
-            <div className="flex justify-between items-center gap-1">
-              {zoneExploreProgress.percent}
-            </div>
-          </div>
-        </button>
-
+        {/* Empty state */}
         {questCategories.length === 0 && !isFetching && isFetched && (
-          <div className="px-4 text-center text-xl py-32 ">
+          <div className="flex h-[140px] items-center justify-center px-4 text-center text-sm text-neutral-400">
             {(playerInfo?.level ?? 0) < 5
-              ? " You need to reach level 5 to start questing!"
+              ? "You need to reach level 5 to start questing!"
               : "There are no current quests or unlocked-area quests to show right now."}
           </div>
         )}
+
+        {/* Quest categories */}
         {questCategories.map((category) => (
-          <div className="mb-4" key={category.name}>
+          <div
+            key={category.name}
+            className="border-b border-neutral-800 last:border-b-0"
+          >
             <button
               onClick={() => toggleCategory(category.name)}
-              className={`flex w-full items-center justify-between bg-black ysabeauBold border border-neutral-800 px-2 py-1 mb-1 text-base`}
+              className="flex h-[27px] w-full items-center justify-between bg-neutral-900/80 px-2 transition-colors hover:bg-neutral-800/80"
             >
-              <div className="flex justify-start items-center gap-2">
-                <span className="text-lg leading-none">
-                  {isCategoryExpanded(category.name) ? "-" : "+"}
+              <div className="flex items-center gap-2">
+                <span className="w-3 text-center text-xs leading-none text-neutral-500">
+                  {isCategoryExpanded(category.name) ? "−" : "+"}
                 </span>
-                <div>{category.name}</div>
+                <span className="ysabeauBold text-[13px] leading-none text-[#c4a882]">
+                  {category.name}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                {!isCategoryExpanded(category.name) && (
-                  <span className="text-xs text-gray-300">
-                    {category.quests.length}
-                  </span>
+                {category.icon && (
+                  <span className="text-sm leading-none">{category.icon}</span>
                 )}
-                <div>{category.icon}</div>
               </div>
             </button>
             {isCategoryExpanded(category.name) && (
-              <div className="pl-4">
+              <div className="flex flex-col">
                 {category.quests.map((quest) => (
                   <button
                     key={quest.id}
-                    className={`${
-                      selectedQuestId === quest.id ? "text-yellow-300" : ""
-                    } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
                     onClick={() => onSelectQuest(quest)}
+                    className={`flex min-h-[34px] w-full items-center gap-2 border-b border-neutral-900 bg-black/55 px-3 text-left text-sm last:border-b-0 hover:bg-neutral-900 transition-colors ${
+                      selectedQuestId === quest.id
+                        ? "text-yellow-300"
+                        : "text-neutral-300"
+                    } ${quest.isLocked || !quest.playerHas ? "opacity-40" : ""}`}
                   >
-                    {(!quest.isLocked && !quest.isComplete) ||
-                    quest.isFinished ? (
-                      <BoringCheckbox
-                        defaultValue={quest.isFinished}
-                        showHalfValue={quest.steps.some(
-                          (a: QuestStep) => a.current > 0,
-                        )}
-                        onToggled={() => {}}
-                      />
-                    ) : null}
-                    {quest.isLocked && !quest.isComplete ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="rgb(85, 85, 85)"
-                        className="size-5"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                      {quest.isComplete && !quest.isFinished ? (
+                        <span className="handInAnim text-base leading-none text-yellow-200">
+                          !
+                        </span>
+                      ) : (!quest.isLocked && !quest.isComplete) ||
+                        quest.isFinished ? (
+                        <BoringCheckbox
+                          defaultValue={quest.isFinished}
+                          showHalfValue={quest.steps.some(
+                            (a: QuestStep) => a.current > 0,
+                          )}
+                          onToggled={() => {}}
                         />
-                      </svg>
-                    ) : null}
-                    {quest.isComplete && !quest.isFinished && (
-                      <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
-                        <div className="handInAnim">!</div>
-                      </div>
-                    )}
-                    <div
-                      className={`ml-1 ${
-                        quest.isLocked || !quest.playerHas ? "opacity-30" : ""
-                      }`}
-                    >
+                      ) : quest.isLocked && !quest.isComplete ? (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="rgb(85,85,85)"
+                          className="size-4"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                          />
+                        </svg>
+                      ) : null}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
                       {quest.name}{" "}
-                      {category.name !== "Introduction" ? (
-                        <span className={`${quest.nameColor}`}>
+                      {category.name !== "Introduction" && (
+                        <span className={quest.nameColor}>
                           (Lvl. {quest.recommendedLevel})
                         </span>
-                      ) : null}
-                    </div>
+                      )}
+                    </span>
                   </button>
                 ))}
               </div>

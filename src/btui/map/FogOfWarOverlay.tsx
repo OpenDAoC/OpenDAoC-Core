@@ -649,7 +649,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             width: 262,
             pointerEvents: "auto",
             overflow: "hidden",
-            border: "1px solid rgba(231, 191, 113, 0.42)",
+            border: "1px solid rgba(105, 86, 69, 0.42)",
             borderRadius: 14,
             background:
               "linear-gradient(145deg, rgba(18,19,22,0.96) 0%, rgba(10,11,14,0.92) 52%, rgba(22,18,12,0.9) 100%)",
@@ -670,7 +670,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
               inset: 0,
               pointerEvents: "none",
               background:
-                "radial-gradient(circle at top right, rgba(255,196,92,0.18), transparent 34%), radial-gradient(circle at bottom left, rgba(87,142,255,0.12), transparent 28%)",
+                "radial-gradient(circle at top right, rgba(105,86,69,0.18), transparent 34%), radial-gradient(circle at bottom left, rgba(87,142,255,0.12), transparent 28%)",
             }}
           />
           <div
@@ -694,7 +694,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                     fontSize: 10,
                     letterSpacing: "0.18em",
                     textTransform: "uppercase",
-                    color: "rgba(255, 216, 150, 0.72)",
+                    color: "rgba(196, 168, 130, 0.72)",
                     marginBottom: 4,
                   }}
                 >
@@ -705,7 +705,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                     fontWeight: 700,
                     fontSize: 16,
                     color: "#fff4da",
-                    textShadow: "0 1px 10px rgba(255, 212, 123, 0.12)",
+                    textShadow: "0 1px 10px rgba(105, 86, 69, 0.12)",
                   }}
                 >
                   {hoveredPolygon.polygon.name}
@@ -769,9 +769,9 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                   alignItems: "center",
                   justifyContent: "center",
                   background:
-                    "linear-gradient(180deg, rgba(255,213,131,0.22), rgba(255,165,66,0.12))",
-                  border: "1px solid rgba(255, 208, 122, 0.28)",
-                  color: "#ffeec3",
+                    "linear-gradient(180deg, rgba(105,86,69,0.22), rgba(105,86,69,0.10))",
+                  border: "1px solid rgba(105, 86, 69, 0.28)",
+                  color: "#c4a882",
                   fontSize: 16,
                   fontWeight: 700,
                 }}
@@ -800,7 +800,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                   borderRadius: 24,
                   background:
                     "linear-gradient(180deg, rgba(26,23,20,0.72), rgba(17,16,18,0.82))",
-                  border: "1px solid rgba(192, 150, 98, 0.18)",
+                  border: "1px solid rgba(105, 86, 69, 0.18)",
                   boxShadow:
                     "inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px rgba(0,0,0,0.22)",
                 }}
@@ -851,7 +851,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                     background:
                       "linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 40%, rgba(0,0,0,0.16) 100%)",
                     boxShadow:
-                      "inset 0 2px 8px rgba(255,255,255,0.1), inset 0 -3px 10px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px rgba(255,180,92,0.08)",
+                      "inset 0 2px 8px rgba(255,255,255,0.1), inset 0 -3px 10px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px rgba(105,86,69,0.08)",
                     display: "flex",
                     marginBottom: 0,
                   }}
@@ -954,7 +954,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                       alignItems: "center",
                       gap: 6,
                       marginTop: 14,
-                      color: "rgba(233, 214, 181, 0.76)",
+                      color: "rgba(196, 168, 130, 0.76)",
                       fontSize: 12,
                       fontWeight: 600,
                       textShadow: "0 1px 12px rgba(0,0,0,0.3)",
@@ -968,7 +968,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                   <div
                     style={{
                       marginTop: 8,
-                      color: "rgba(245, 236, 222, 0.72)",
+                      color: "rgba(200, 185, 170, 0.72)",
                       fontSize: 11,
                     }}
                   >

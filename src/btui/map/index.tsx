@@ -410,7 +410,7 @@ function Map() {
   const onWebsocketMessage = (_message: any) => {};
 
   const renderLoadingState = () => (
-    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-[#f4e5b1]">
+    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-[#c4a882]">
       Loading map...
     </div>
   );
@@ -555,6 +555,7 @@ function Map() {
   };
 
   const onSelectMarker = (marker: MapMarker) => {
+    setCustomRightSide("");
     if (marker.questId) {
       setSelectedQuestId(marker.questId);
     } else {
@@ -573,6 +574,7 @@ function Map() {
       }
     }
 
+    setCustomRightSide("");
     setSelectedMarker(marker);
   };
 
@@ -679,7 +681,7 @@ function Map() {
           }}
         />
         <div
-          className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
+          className={`pl-[20px] pr-[20px]  select-none pt-[16px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
           onClick={() => setMapPingContextMenu(null)}
         >
           <button
@@ -692,7 +694,7 @@ function Map() {
           ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="relative border border-black border-opacity-50 rounded-md">
+            <div className="relative border border-[#695645]/45">
               <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
@@ -780,7 +782,7 @@ function Map() {
                 )}
                 {mapPingContextMenu && (
                   <div
-                    className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#f4e5b1] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+                    className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-[#c4a882] shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
                     style={{
                       left: mapPingContextMenu.left,
                       top: mapPingContextMenu.top,
@@ -830,8 +832,9 @@ function Map() {
               selectedQuestId >= 0 &&
               selectedQuest &&
               !selectedMarker &&
+              !customRightSide &&
               selectedQuest && (
-                <div className="w-[372px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+                <div className="w-[372px]">
                   <Suspense fallback={null}>
                     <QuestDetailView
                       selectedQuest={selectedQuest}
