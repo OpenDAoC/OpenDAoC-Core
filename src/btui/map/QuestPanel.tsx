@@ -92,7 +92,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         </Tooltip>
         <button
           onClick={() => setShowAllQuests(!showAllQuests)}
-          className={`border px-2 py-1 text-xs transition-colors ${
+          className={`-mr-2 border px-2 py-1 text-xs transition-colors ${
             showAllQuests
               ? "border-[#695645] bg-neutral-800 text-[#c4a882]"
               : "border-neutral-700 text-neutral-500 hover:border-neutral-500 hover:text-neutral-200"
@@ -189,7 +189,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
               className="flex h-[27px] w-full items-center justify-between bg-neutral-900/80 px-2 transition-colors hover:bg-neutral-800/80"
             >
               <div className="flex items-center gap-2">
-                <span className="w-3 text-center text-xs leading-none text-neutral-500">
+                <span className="flex w-2 -translate-y-[5px] items-center justify-center text-xs text-neutral-500">
                   {isCategoryExpanded(category.name) ? "−" : "+"}
                 </span>
                 <span className="ysabeauBold text-[13px] leading-none text-[#c4a882]">

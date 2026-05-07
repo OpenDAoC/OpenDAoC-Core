@@ -219,6 +219,22 @@ function Map() {
     persistedMapView.showRealmOverview ?? false,
   );
   const [customRightSide, setCustomRightSide] = useState<string>("");
+  const [hoveredFogArea, setHoveredFogArea] = useState<{
+    name: string;
+    composition: {
+      total: number;
+      dominantLabel: string;
+      dominantColor: string;
+      segments: { label: string; percent: number; color: string }[];
+    } | null;
+  } | null>(null);
+  useEffect(() => {
+    const handler = (e: Event) => {
+      setHoveredFogArea((e as CustomEvent).detail ?? null);
+    };
+    window.addEventListener("fog-area-hover", handler);
+    return () => window.removeEventListener("fog-area-hover", handler);
+  }, []);
   const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
     "showAreaRegions",
     true,
@@ -235,6 +251,10 @@ function Map() {
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useLocalStorage(
     "btui-map-only-show-my-quests",
     false,
+  );
+  const [showMonsterThreat, setShowMonsterThreat] = useLocalStorage(
+    "btui-map-show-monster-threat",
+    true,
   );
   const [showQuestsPanel, setShowQuestsPanel] = useState(
     persistedMapView.showQuestsPanel ?? true,
@@ -705,6 +725,8 @@ function Map() {
                   setShowQuestsPanel={setShowQuestsPanel}
                   onlyShowMyQuests={onlyShowMyQuests}
                   setOnlyShowMyQuests={setOnlyShowMyQuests}
+                  showMonsterThreat={showMonsterThreat as boolean}
+                  setShowMonsterThreat={setShowMonsterThreat}
                   showAreaRegions={showAreaRegions}
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
@@ -806,72 +828,113 @@ function Map() {
                 )}
               </div>
             </div>
-            {showQuestsPanel &&
-              (!selectedQuestId || selectedQuestId <= 0) &&
-              !customRightSide &&
-              !selectedMarker && (
-                <div className="flex w-[372px] flex-col">
+            {showQuestsPanel && (
+              <div className="relative w-[372px]">
+                {(!selectedQuestId || selectedQuestId <= 0) &&
+                  !customRightSide &&
+                  !selectedMarker && (
+                    <div className="flex flex-col">
+                      <Suspense fallback={null}>
+                        <QuestPanel
+                          questCategories={questCategories}
+                          selectedQuestId={selectedQuestId}
+                          onSelectQuest={onSelectQuest}
+                          isFetching={isFetching}
+                          isFetched={isFetched}
+                          refetchQuests={refetchQuests}
+                          playerInfo={playerInfo}
+                          activeGroupsNeedingPlayers={
+                            activeGroupsNeedingPlayers
+                          }
+                          zoneExploreProgress={zoneExploreProgress}
+                          showAllQuests={showAllQuests}
+                          setShowAllQuests={setShowAllQuests}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
+                {selectedQuestId >= 0 &&
+                  selectedQuest &&
+                  !selectedMarker &&
+                  !customRightSide && (
+                    <Suspense fallback={null}>
+                      <QuestDetailView
+                        selectedQuest={selectedQuest}
+                        refetchQuests={refetchQuests}
+                        onClickBack={handleQuestBack}
+                        inventoryItems={inventoryItems}
+                        questMapMarkers={questMapMarkers}
+                        onSelectQuest={onSelectQuest}
+                        playerInfo={playerInfo}
+                        allZones={allZones}
+                        allQuests={quests || []}
+                        setOverrideMapZone={setOverrideMapZone}
+                      />
+                    </Suspense>
+                  )}
+                {(selectedMarker || customRightSide) && (
                   <Suspense fallback={null}>
-                    <QuestPanel
-                      questCategories={questCategories}
-                      selectedQuestId={selectedQuestId}
-                      onSelectQuest={onSelectQuest}
-                      isFetching={isFetching}
-                      isFetched={isFetched}
-                      refetchQuests={refetchQuests}
+                    <RightSidePanel
+                      customRightSide={customRightSide}
+                      selectedMarker={selectedMarker}
+                      echoesOfZone={echoesOfZone}
+                      lootRecommendations={lootRecommendations}
                       playerInfo={playerInfo}
-                      activeGroupsNeedingPlayers={activeGroupsNeedingPlayers}
-                      zoneExploreProgress={zoneExploreProgress}
-                      showAllQuests={showAllQuests}
-                      setShowAllQuests={setShowAllQuests}
-                    />
-                  </Suspense>
-                </div>
-              )}
-            {showQuestsPanel &&
-              selectedQuestId >= 0 &&
-              selectedQuest &&
-              !selectedMarker &&
-              !customRightSide &&
-              selectedQuest && (
-                <div className="w-[372px]">
-                  <Suspense fallback={null}>
-                    <QuestDetailView
-                      selectedQuest={selectedQuest}
-                      refetchQuests={refetchQuests}
-                      onClickBack={handleQuestBack}
-                      inventoryItems={inventoryItems}
-                      questMapMarkers={questMapMarkers}
-                      onSelectQuest={onSelectQuest}
-                      playerInfo={playerInfo}
+                      mapMarkers={
+                        sharedLocationMarker
+                          ? [...markerBrowserMarkers, sharedLocationMarker]
+                          : markerBrowserMarkers
+                      }
                       allZones={allZones}
-                      allQuests={quests || []}
-                      setOverrideMapZone={setOverrideMapZone}
+                      getInfluence={getInfluence}
+                      onFocusMarker={onFocusMarker}
+                      setCustomRightSide={setCustomRightSide}
+                      setSelectedMarker={setSelectedMarkerAndFocus}
                     />
                   </Suspense>
-                </div>
-              )}
-            {showQuestsPanel && (selectedMarker || customRightSide) && (
-              <div className="w-[372px]">
-                <Suspense fallback={null}>
-                  <RightSidePanel
-                    customRightSide={customRightSide}
-                    selectedMarker={selectedMarker}
-                    echoesOfZone={echoesOfZone}
-                    lootRecommendations={lootRecommendations}
-                    playerInfo={playerInfo}
-                    mapMarkers={
-                      sharedLocationMarker
-                        ? [...markerBrowserMarkers, sharedLocationMarker]
-                        : markerBrowserMarkers
-                    }
-                    allZones={allZones}
-                    getInfluence={getInfluence}
-                    onFocusMarker={onFocusMarker}
-                    setCustomRightSide={setCustomRightSide}
-                    setSelectedMarker={setSelectedMarkerAndFocus}
-                  />
-                </Suspense>
+                )}
+                {hoveredFogArea && showMonsterThreat && (
+                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#695645]/45 bg-black px-3 py-2">
+                    <div className="ysabeauBold truncate text-sm leading-tight text-[#c4a882] mb-1.5">
+                      {hoveredFogArea.name}
+                    </div>
+                    {hoveredFogArea.composition && (
+                      <>
+                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                          Monster Threat
+                        </div>
+                        <div
+                          className="mb-1 border border-[#695645]/30 overflow-hidden"
+                          style={{ height: 8, display: "flex" }}
+                        >
+                          {hoveredFogArea.composition.total > 0 ? (
+                            hoveredFogArea.composition.segments
+                              .filter((s) => s.percent > 0)
+                              .map((s) => (
+                                <div
+                                  key={s.label}
+                                  style={{
+                                    width: `${s.percent}%`,
+                                    background: s.color,
+                                  }}
+                                />
+                              ))
+                          ) : (
+                            <div className="w-full bg-neutral-800" />
+                          )}
+                        </div>
+                        <div
+                          className="text-xs font-semibold"
+                          style={{
+                            color: hoveredFogArea.composition.dominantColor,
+                          }}
+                        >
+                          {hoveredFogArea.composition.dominantLabel}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

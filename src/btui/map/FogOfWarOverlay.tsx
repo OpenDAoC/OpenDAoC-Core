@@ -101,9 +101,6 @@ interface FogOfWarOverlayProps {
 
 interface HoveredPolygonState {
   polygon: ExplorationPolygon;
-  x: number;
-  y: number;
-  uiScale: number;
 }
 
 interface MonsterCompositionSegment {
@@ -112,12 +109,6 @@ interface MonsterCompositionSegment {
   color: string;
   glow: string;
   percent: number;
-}
-
-interface HoveredCompositionSegment {
-  label: string;
-  percent: number;
-  color: string;
 }
 
 function getMonsterComposition(
@@ -198,8 +189,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   >(undefined);
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
-  const [hoveredCompositionSegment, setHoveredCompositionSegment] =
-    useState<HoveredCompositionSegment | null>(null);
   const discoveringRef = useRef(false);
   const hideTooltipTimeoutRef = useRef<number | null>(null);
   // Tracks locally-confirmed discoveries keyed by zoneId so stale server
@@ -250,56 +239,39 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     }
   };
 
+  const dispatchAreaHover = (polygon: ExplorationPolygon | null) => {
+    const comp = polygon?.tooltip?.monsters
+      ? getMonsterComposition(polygon.tooltip.monsters)
+      : null;
+    window.dispatchEvent(
+      new CustomEvent("fog-area-hover", {
+        detail: polygon ? { name: polygon.name, composition: comp } : null,
+      }),
+    );
+  };
+
   const hideTooltip = () => {
     clearHideTooltipTimeout();
     setHoveredPolygon(null);
-    setHoveredCompositionSegment(null);
+    dispatchAreaHover(null);
   };
 
   const scheduleHideTooltip = () => {
     clearHideTooltipTimeout();
     hideTooltipTimeoutRef.current = window.setTimeout(() => {
       setHoveredPolygon(null);
-      setHoveredCompositionSegment(null);
+      dispatchAreaHover(null);
       hideTooltipTimeoutRef.current = null;
     }, 90);
   };
 
   const setTooltipFromEvent = (
-    event: React.MouseEvent<SVGPolygonElement>,
+    _event: React.MouseEvent<SVGPolygonElement>,
     polygon: ExplorationPolygon,
   ) => {
     clearHideTooltipTimeout();
-    const tooltipWidth = 262;
-    const tooltipHeight = 380;
-    const margin = 12;
-
-    // The BTUIWindow applies a CSS scale transform. event.clientX/Y are raw
-    // screen pixels, but the SVG is rendered at a scaled size. Derive the
-    // actual scale from the SVG's rendered rect vs its logical size so the
-    // tooltip always appears right next to the cursor regardless of window scale.
-    const svgEl = event.currentTarget.ownerSVGElement;
-    const rect = svgEl?.getBoundingClientRect();
-    const uiScale = rect ? rect.width / MAP_PX : 1;
-
-    const rawX = event.clientX / uiScale;
-    const rawY = event.clientY / uiScale;
-
-    setHoveredPolygon({
-      polygon,
-      x: Math.max(
-        8,
-        Math.min(rawX + margin, window.innerWidth / uiScale - tooltipWidth - 8),
-      ),
-      y: Math.max(
-        8,
-        Math.min(
-          rawY + margin,
-          window.innerHeight / uiScale - tooltipHeight - 8,
-        ),
-      ),
-      uiScale,
-    });
+    setHoveredPolygon({ polygon });
+    dispatchAreaHover(polygon);
   };
 
   const fetchPolygons = (
@@ -638,348 +610,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           />
         ))}
       </svg>
-
-      {hoveredPolygon && (
-        <div
-          style={{
-            position: "fixed",
-            top: hoveredPolygon.y,
-            left: hoveredPolygon.x,
-            zIndex: 99999,
-            width: 262,
-            pointerEvents: "auto",
-            overflow: "hidden",
-            border: "1px solid rgba(105, 86, 69, 0.42)",
-            borderRadius: 14,
-            background:
-              "linear-gradient(145deg, rgba(18,19,22,0.96) 0%, rgba(10,11,14,0.92) 52%, rgba(22,18,12,0.9) 100%)",
-            backdropFilter: "blur(10px)",
-            color: "#f6ecd2",
-            boxShadow:
-              "0 18px 36px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06)",
-            padding: 0,
-            fontSize: 12,
-            lineHeight: 1.35,
-          }}
-          onMouseEnter={clearHideTooltipTimeout}
-          onMouseLeave={scheduleHideTooltip}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              pointerEvents: "none",
-              background:
-                "radial-gradient(circle at top right, rgba(105,86,69,0.18), transparent 34%), radial-gradient(circle at bottom left, rgba(87,142,255,0.12), transparent 28%)",
-            }}
-          />
-          <div
-            style={{
-              position: "relative",
-              padding: "12px 14px 14px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                marginBottom: 10,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    letterSpacing: "0.18em",
-                    textTransform: "uppercase",
-                    color: "rgba(196, 168, 130, 0.72)",
-                    marginBottom: 4,
-                  }}
-                >
-                  Polygon Intel
-                </div>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: 16,
-                    color: "#fff4da",
-                    textShadow: "0 1px 10px rgba(105, 86, 69, 0.12)",
-                  }}
-                >
-                  {hoveredPolygon.polygon.name}
-                </div>
-              </div>
-              <div
-                style={{
-                  padding: "4px 8px",
-                  borderRadius: 999,
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  background: "rgba(255,255,255,0.05)",
-                  color: hoveredPolygon.polygon.discovered
-                    ? "#dff4cd"
-                    : "#f2d9ac",
-                  fontSize: 10,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                }}
-              >
-                {hoveredPolygon.polygon.discovered
-                  ? "Discovered"
-                  : "Undiscovered"}
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr auto",
-                alignItems: "center",
-                gap: 10,
-                padding: "9px 10px",
-                borderRadius: 10,
-                background: "rgba(255,255,255,0.045)",
-                border: "1px solid rgba(255,255,255,0.06)",
-                marginBottom: 10,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    color: "rgba(206, 219, 255, 0.72)",
-                    marginBottom: 3,
-                  }}
-                >
-                  Quest Window
-                </div>
-                <div style={{ color: "#f7f2e5" }}>
-                  Quests from -1 to +5 levels
-                </div>
-              </div>
-              <div
-                style={{
-                  minWidth: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background:
-                    "linear-gradient(180deg, rgba(105,86,69,0.22), rgba(105,86,69,0.10))",
-                  border: "1px solid rgba(105, 86, 69, 0.28)",
-                  color: "#c4a882",
-                  fontSize: 16,
-                  fontWeight: 700,
-                }}
-              >
-                {hoveredPolygon?.polygon?.tooltip?.quests?.inRangeCount}
-              </div>
-            </div>
-
-            <div
-              style={{
-                fontSize: 10,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "rgba(255,255,255,0.56)",
-                marginBottom: 7,
-              }}
-            >
-              Monster Threat
-            </div>
-
-            {monsterComposition && (
-              <div
-                style={{
-                  position: "relative",
-                  padding: "16px 16px 14px",
-                  borderRadius: 24,
-                  background:
-                    "linear-gradient(180deg, rgba(26,23,20,0.72), rgba(17,16,18,0.82))",
-                  border: "1px solid rgba(105, 86, 69, 0.18)",
-                  boxShadow:
-                    "inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px rgba(0,0,0,0.22)",
-                }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    borderRadius: 24,
-                    background: `radial-gradient(circle at 14% 64%, rgba(247,203,83,0.14), transparent 26%), radial-gradient(circle at 48% 56%, rgba(240,141,60,0.18), transparent 24%), radial-gradient(circle at 72% 56%, rgba(220,91,87,0.16), transparent 22%), radial-gradient(circle at 92% 58%, rgba(157,108,255,0.18), transparent 20%)`,
-                    pointerEvents: "none",
-                    opacity: monsterComposition.total > 0 ? 1 : 0.35,
-                  }}
-                />
-                <div
-                  style={{
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    marginBottom: 14,
-                  }}
-                >
-                  <div
-                    className="w-full text-center"
-                    style={{
-                      color: monsterComposition.dominantColor,
-                      fontSize: 14,
-                      fontWeight: 800,
-                      lineHeight: 1.05,
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
-                      whiteSpace: "pre-line",
-                      textShadow: `0 0 18px ${monsterComposition.dominantColor}66`,
-                    }}
-                  >
-                    {monsterComposition.dominantLabel}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    position: "relative",
-                    height: 32,
-                    borderRadius: 999,
-                    overflow: "hidden",
-                    background:
-                      "linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 40%, rgba(0,0,0,0.16) 100%)",
-                    boxShadow:
-                      "inset 0 2px 8px rgba(255,255,255,0.1), inset 0 -3px 10px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px rgba(105,86,69,0.08)",
-                    display: "flex",
-                    marginBottom: 0,
-                  }}
-                >
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background:
-                        "linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.08) 34%, transparent 34%, transparent 100%)",
-                      pointerEvents: "none",
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: 999,
-                      boxShadow:
-                        "inset 0 0 26px rgba(255,255,255,0.06), 0 0 18px rgba(255,189,96,0.12)",
-                      pointerEvents: "none",
-                    }}
-                  />
-                  {monsterComposition.total > 0 ? (
-                    monsterComposition.segments
-                      .filter((segment) => segment.percent > 0)
-                      .map((segment) => (
-                        <div
-                          key={segment.label}
-                          style={{
-                            width: `${segment.percent}%`,
-                            minWidth: segment.percent > 0 ? 2 : 0,
-                            background: `linear-gradient(180deg, rgba(255,255,255,0.34), ${segment.color} 26%, ${segment.color} 68%, rgba(0,0,0,0.22) 100%)`,
-                            boxShadow: `0 0 18px ${segment.glow}`,
-                            borderRight: "1px solid rgba(255,255,255,0.12)",
-                            position: "relative",
-                            zIndex: 1,
-                            cursor: "default",
-                          }}
-                          onMouseEnter={() =>
-                            setHoveredCompositionSegment({
-                              label: segment.label,
-                              percent: segment.percent,
-                              color: segment.color,
-                            })
-                          }
-                          onMouseLeave={() =>
-                            setHoveredCompositionSegment(null)
-                          }
-                        />
-                      ))
-                  ) : (
-                    <div
-                      style={{
-                        width: "100%",
-                        background:
-                          "linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02))",
-                      }}
-                    />
-                  )}
-                </div>
-
-                {hoveredCompositionSegment && (
-                  <div
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 7,
-                      marginTop: 12,
-                      padding: "5px 9px",
-                      borderRadius: 999,
-                      background: "rgba(8,8,10,0.78)",
-                      border: "1px solid rgba(255,255,255,0.09)",
-                      color: "#f3ede0",
-                      fontSize: 11,
-                      boxShadow: "0 6px 16px rgba(0,0,0,0.26)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 999,
-                        background: hoveredCompositionSegment.color,
-                        boxShadow: `0 0 10px ${hoveredCompositionSegment.color}`,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span>
-                      {hoveredCompositionSegment.label}{" "}
-                      {Math.round(hoveredCompositionSegment.percent)}%
-                    </span>
-                  </div>
-                )}
-
-                {!hoveredCompositionSegment && monsterComposition.total > 0 && (
-                  <div
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      marginTop: 14,
-                      color: "rgba(196, 168, 130, 0.76)",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      textShadow: "0 1px 12px rgba(0,0,0,0.3)",
-                    }}
-                  >
-                    <span>Hover the bar for breakdown</span>
-                  </div>
-                )}
-
-                {monsterComposition.total <= 0 && (
-                  <div
-                    style={{
-                      marginTop: 8,
-                      color: "rgba(200, 185, 170, 0.72)",
-                      fontSize: 11,
-                    }}
-                  >
-                    No yellow, orange, red, or purple monsters detected.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </>
   );
 };
