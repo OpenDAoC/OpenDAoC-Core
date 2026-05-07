@@ -11,26 +11,35 @@ interface Props {
   asDropdown?: boolean;
 }
 
-const PAGE_ICONS: Record<string, string> = {
-  "/btui/craft": "/icons/web-quickbar/craft.png",
-  "/btui/map": "/icons/web-quickbar/map.png",
-  "/btui/bugs": "/icons/web-quickbar/bugs.png",
-  "/btui/feedback": "/icons/web-quickbar/feedback.png",
-  "/btui/itemdatabase": "/icons/web-quickbar/item-database.png",
-  "/btui/auctionhouse": "/icons/web-quickbar/market-explorer.png",
-  "/btui/template": "/icons/web-quickbar/template-builder.png",
-  "/btui/charactercustomiser": "/icons/web-quickbar/character-customiser.png",
-  "/btui/sequences": "/icons/web-quickbar/sequences.png",
-  "/btui/inventory": "/icons/web-quickbar/inventory.png",
-  "/btui/merchant": "/icons/web-quickbar/merchant.png",
-  "/btui/lfg": "/icons/web-quickbar/lfg.png",
-  "/btui/guildfinder": "/icons/web-quickbar/guild-finder.png",
-  "/btui/guild": "/icons/web-quickbar/guild.png",
-  "/btui/realmwar": "/icons/web-quickbar/realm-war.png",
-  "/btui/chat": "/icons/web-quickbar/chat.png",
-  "/btui/form": "/icons/web-quickbar/form.png",
-  "/btui/loyalty": "/icons/web-quickbar/loyalty.png",
-  "/btui/gmnpc": "/icons/web-quickbar/gm-npc.png",
+const DAOC_SPRITE = "/icons/web-quickbar/daoc-itm-1200.jpg";
+const SPRITE_COLS = 10;
+const SPRITE_ROWS = 10;
+
+type SpriteCoord = {
+  col: number;
+  row: number;
+};
+
+const PAGE_ICONS: Record<string, SpriteCoord> = {
+  "/btui/craft": { col: 4, row: 8 },
+  "/btui/map": { col: 2, row: 7 },
+  "/btui/bugs": { col: 5, row: 4 },
+  "/btui/feedback": { col: 7, row: 7 },
+  "/btui/itemdatabase": { col: 4, row: 7 },
+  "/btui/auctionhouse": { col: 3, row: 3 },
+  "/btui/template": { col: 5, row: 7 },
+  "/btui/charactercustomiser": { col: 8, row: 7 },
+  "/btui/sequences": { col: 3, row: 7 },
+  "/btui/inventory": { col: 8, row: 3 },
+  "/btui/merchant": { col: 9, row: 7 },
+  "/btui/lfg": { col: 6, row: 3 },
+  "/btui/guildfinder": { col: 0, row: 7 },
+  "/btui/guild": { col: 1, row: 4 },
+  "/btui/realmwar": { col: 6, row: 8 },
+  "/btui/chat": { col: 6, row: 7 },
+  "/btui/form": { col: 2, row: 7 },
+  "/btui/loyalty": { col: 2, row: 4 },
+  "/btui/gmnpc": { col: 8, row: 7 },
 };
 
 export default function WebHamburgerMenuOptions({
@@ -71,19 +80,57 @@ export default function WebHamburgerMenuOptions({
       ]
     : visiblePages;
 
+  const wrapperClassName = asDropdown
+    ? "absolute right-0 top-full z-50 mt-2"
+    : "flex justify-center";
+
+  const shellClassName =
+    "inline-flex max-w-full border border-neutral-700 bg-[linear-gradient(180deg,rgba(24,24,24,0.96),rgba(8,8,8,0.98))] px-[7px] py-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.65),0_12px_24px_rgba(0,0,0,0.38)]";
+
+  const navClassName = "flex flex-nowrap justify-start gap-[5px]";
+
+  const getButtonClassName = (isActive: boolean, isGmButton: boolean) =>
+    [
+      "group relative inline-flex h-[37px] w-[37px] items-center justify-center border p-0 transition-all duration-150",
+      "border-neutral-700 bg-[linear-gradient(180deg,rgba(58,58,58,0.95),rgba(22,22,22,0.98))]",
+      "shadow-[inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-2px_0_rgba(0,0,0,0.45),0_4px_8px_rgba(0,0,0,0.32)]",
+      "hover:-translate-y-px hover:bg-[linear-gradient(180deg,rgba(70,70,70,0.98),rgba(28,28,28,0.98))] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.09),inset_0_-2px_0_rgba(0,0,0,0.52),0_7px_14px_rgba(0,0,0,0.42)]",
+      isActive
+        ? "border-slate-400 bg-[linear-gradient(180deg,rgba(76,85,99,0.98),rgba(30,41,59,0.98))] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_0_0_1px_rgba(226,232,240,0.12),0_0_0_1px_rgba(148,163,184,0.15),0_8px_18px_rgba(15,23,42,0.45)]"
+        : "",
+      isGmButton && !isActive
+        ? "border-neutral-500 bg-[linear-gradient(180deg,rgba(82,82,82,0.96),rgba(30,30,30,0.98))]"
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+  const getFrameClassName = (isActive: boolean, isGmButton: boolean) =>
+    [
+      "inline-flex h-[28px] w-[28px] items-center justify-center border border-black/80 bg-[linear-gradient(180deg,rgba(31,41,55,0.96),rgba(8,11,18,0.98))] shadow-[inset_0_1px_0_rgba(203,213,225,0.1),inset_0_-1px_0_rgba(0,0,0,0.5)]",
+      isActive
+        ? "bg-[linear-gradient(180deg,rgba(71,85,105,0.98),rgba(15,23,42,0.98))] shadow-[inset_0_1px_0_rgba(241,245,249,0.16),inset_0_-1px_0_rgba(0,0,0,0.55)]"
+        : "",
+      isGmButton && !isActive
+        ? "bg-[linear-gradient(180deg,rgba(55,65,81,0.98),rgba(17,24,39,0.98))]"
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+  const getSpriteStyle = (coord: SpriteCoord) => ({
+    backgroundImage: `url(${DAOC_SPRITE})`,
+    backgroundPosition: `${(coord.col / (SPRITE_COLS - 1)) * 100}% ${(coord.row / (SPRITE_ROWS - 1)) * 100}%`,
+    backgroundSize: `${SPRITE_COLS * 100}% ${SPRITE_ROWS * 100}%`,
+    backgroundRepeat: "no-repeat" as const,
+  });
+
   return (
-    <div
-      className={
-        asDropdown
-          ? "absolute right-0 top-full z-50 mt-2"
-          : "flex justify-center"
-      }
-    >
-      <div className="launcher-wow-quickbar-shell">
-        <nav className="launcher-wow-quickbar" aria-label="Navigation quickbar">
+    <div className={wrapperClassName}>
+      <div className={shellClassName}>
+        <nav className={navClassName} aria-label="Navigation quickbar">
           {toolbarPages.map((page) => {
-            const iconSrc =
-              PAGE_ICONS[page.path] ?? "/icons/web-quickbar/spare.png";
+            const iconCoord = PAGE_ICONS[page.path] ?? { col: 8, row: 3 };
             const isActive = location.pathname === page.path;
             const isGmButton = page.path === "/btui/gmnpc";
 
@@ -95,7 +142,9 @@ export default function WebHamburgerMenuOptions({
                 placement="bottom"
                 trigger={["hover"]}
                 overlay={
-                  <div className="launcher-wow-tooltip">{page.label}</div>
+                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
+                    {page.label}
+                  </div>
                 }
               >
                 <button
@@ -104,18 +153,15 @@ export default function WebHamburgerMenuOptions({
                       ? void handleGmNpcNavigate()
                       : handleNavigate(page.path)
                   }
-                  className={`launcher-wow-quickbar-button ${
-                    isActive ? "launcher-wow-quickbar-button-active" : ""
-                  } ${isGmButton ? "launcher-wow-quickbar-button-gm" : ""}`}
+                  className={getButtonClassName(isActive, isGmButton)}
                   aria-label={page.label}
                   title={page.label}
                 >
-                  <span className="launcher-wow-quickbar-frame">
-                    <img
-                      src={iconSrc}
-                      alt=""
-                      className="launcher-wow-quickbar-icon-image"
-                      draggable={false}
+                  <span className={getFrameClassName(isActive, isGmButton)}>
+                    <span
+                      aria-hidden="true"
+                      className="block h-full w-full border border-white/5"
+                      style={getSpriteStyle(iconCoord)}
                     />
                   </span>
                 </button>

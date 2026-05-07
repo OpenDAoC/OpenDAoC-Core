@@ -443,15 +443,15 @@ input[type="number"] {
 
 .enhance-shell {
   box-shadow:
-    inset 0 0 0 1px rgba(222, 166, 73, 0.08),
-    inset 0 18px 28px rgba(255, 214, 139, 0.025),
+    inset 0 0 0 1px rgba(163, 163, 163, 0.08),
+    inset 0 10px 18px rgba(255, 255, 255, 0.02),
     0 16px 38px rgba(0, 0, 0, 0.42);
 }
 
 .enhance-header {
   background:
-    linear-gradient(90deg, rgba(51, 32, 13, 0.5), rgba(8, 8, 8, 0.06) 72%),
-    rgba(0, 0, 0, 0.14);
+    linear-gradient(90deg, rgba(38, 38, 38, 0.45), rgba(8, 8, 8, 0.06) 72%),
+    rgba(0, 0, 0, 0.18);
 }
 
 .enhance-stat {
@@ -460,15 +460,15 @@ input[type="number"] {
   grid-template-columns: 34px minmax(0, 1fr);
   align-items: center;
   gap: 7px;
-  border: 1px solid rgba(138, 104, 48, 0.42);
-  background: rgba(9, 8, 7, 0.52);
+  border: 1px solid rgba(82, 82, 82, 0.85);
+  background: rgba(10, 10, 10, 0.62);
   padding: 0 8px;
 }
 
 .enhance-stat span {
   min-width: 0;
   overflow: hidden;
-  color: #fff2c9;
+  color: #e5e5e5;
   font-size: 0.82rem;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -478,7 +478,7 @@ input[type="number"] {
 .enhance-stat small {
   min-width: 0;
   overflow: hidden;
-  color: #b9a27a;
+  color: #a3a3a3;
   font-size: 0.55rem;
   letter-spacing: 0.12em;
   line-height: 1;
@@ -492,12 +492,12 @@ input[type="number"] {
 }
 
 .enhance-stat-wide span {
-  color: #efd2a1;
+  color: #f6ef00;
 }
 
 .enhance-group {
   box-shadow:
-    inset 0 1px 0 rgba(255, 233, 178, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 4px 10px rgba(0, 0, 0, 0.22);
 }
 
@@ -515,19 +515,23 @@ input[type="number"] {
   align-items: center;
   gap: 6px;
   padding: 0 8px;
-  color: #bda982;
-  background: rgba(11, 10, 8, 0.72);
+  color: #a3a3a3;
+  background: rgba(12, 12, 12, 0.78);
   text-align: left;
+  box-shadow: inset -1px 0 0 rgba(64, 64, 64, 0.45);
 }
 
 .enhance-tabs button:hover,
 .enhance-tabs button.is-active {
-  color: #fff0bf;
+  color: #f5f5f5;
   background: linear-gradient(
     180deg,
-    rgba(69, 43, 15, 0.72),
-    rgba(20, 14, 8, 0.82)
+    rgba(38, 38, 38, 0.9),
+    rgba(18, 18, 18, 0.92)
   );
+  box-shadow:
+    inset 0 -2px 0 rgba(246, 239, 0, 0.7),
+    inset -1px 0 0 rgba(82, 82, 82, 0.55);
 }
 
 .enhance-tabs span {
@@ -544,43 +548,43 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.26);
-  color: #e8d2a6;
+  background: rgba(0, 0, 0, 0.36);
+  color: #d4d4d4;
   font-size: 0.58rem;
 }
 
 .enhance-item-row {
   min-height: 42px;
-  background: rgba(10, 10, 10, 0.52);
-  box-shadow: inset 0 -1px 0 rgba(138, 104, 48, 0.16);
+  background: rgba(10, 10, 10, 0.58);
+  box-shadow: inset 0 -1px 0 rgba(64, 64, 64, 0.4);
 }
 
 .enhance-item-row:hover {
   box-shadow:
-    inset 3px 0 0 rgba(214, 166, 84, 0.64),
-    inset 0 1px 0 rgba(255, 233, 178, 0.06);
+    inset 3px 0 0 rgba(246, 239, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .enhance-detail {
   background:
-    linear-gradient(180deg, rgba(43, 29, 14, 0.42), rgba(9, 9, 9, 0.2)),
+    linear-gradient(180deg, rgba(24, 24, 24, 0.42), rgba(9, 9, 9, 0.2)),
     rgba(12, 12, 12, 0.7);
   box-shadow:
-    inset 0 1px 0 rgba(255, 233, 178, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
 .lfg-panel {
   background: linear-gradient(
     180deg,
-    rgba(25, 15, 10, 0.84) 0%,
-    rgba(13, 9, 7, 0.88) 100%
+    rgba(24, 24, 24, 0.9) 0%,
+    rgba(10, 10, 10, 0.92) 100%
   );
-  border: 1px solid rgba(226, 186, 126, 0.22);
+  border: 1px solid rgba(115, 115, 115, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 230, 180, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 10px 24px rgba(0, 0, 0, 0.28);
-  border-radius: 14px;
+  border-radius: 6px;
   backdrop-filter: blur(3px);
 }
 
@@ -600,14 +604,14 @@ input[type="number"] {
     ),
     linear-gradient(
       90deg,
-      rgba(214, 174, 110, 0.05) 0%,
+      rgba(148, 163, 184, 0.04) 0%,
       transparent 6%,
       transparent 94%,
-      rgba(214, 174, 110, 0.05) 100%
+      rgba(148, 163, 184, 0.04) 100%
     ),
     radial-gradient(
       circle at top left,
-      rgba(161, 111, 52, 0.1) 0%,
+      rgba(100, 116, 139, 0.08) 0%,
       transparent 30%
     );
 }
@@ -615,8 +619,8 @@ input[type="number"] {
 .lfg-topbar {
   background: linear-gradient(
     180deg,
-    rgba(15, 10, 7, 0.4) 0%,
-    rgba(15, 10, 7, 0.14) 100%
+    rgba(20, 20, 20, 0.48) 0%,
+    rgba(12, 12, 12, 0.18) 100%
   );
 }
 
@@ -660,7 +664,7 @@ input[type="number"] {
   display: flex;
   align-items: stretch;
   gap: 0;
-  border-top: 1px solid rgba(214, 174, 110, 0.22);
+  border-top: 1px solid rgba(115, 115, 115, 0.24);
   margin: 0 -20px;
   padding: 0 20px;
 }
@@ -669,23 +673,23 @@ input[type="number"] {
   min-width: 168px;
   padding: 0.82rem 1.15rem;
   text-align: left;
-  color: rgba(211, 181, 133, 0.78);
+  color: rgba(163, 163, 163, 0.86);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-size: 0.84rem;
-  border-right: 1px solid rgba(214, 174, 110, 0.18);
-  border-left: 1px solid rgba(214, 174, 110, 0.08);
+  border-right: 1px solid rgba(82, 82, 82, 0.36);
+  border-left: 1px solid rgba(82, 82, 82, 0.16);
   background: rgba(10, 9, 8, 0.16);
 }
 
 .lfg-reference-tab.active {
-  color: #efd6a9;
+  color: #f5f5f5;
   background: linear-gradient(
     180deg,
-    rgba(60, 40, 19, 0.34) 0%,
-    rgba(19, 15, 11, 0.18) 100%
+    rgba(38, 38, 38, 0.5) 0%,
+    rgba(18, 18, 18, 0.24) 100%
   );
-  box-shadow: inset 0 -2px 0 rgba(224, 176, 97, 0.9);
+  box-shadow: inset 0 -2px 0 rgba(203, 213, 225, 0.85);
 }
 
 .lfg-reference-primary,
@@ -699,23 +703,23 @@ input[type="number"] {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-size: 0.76rem;
-  border: 1px solid rgba(216, 174, 97, 0.46);
-  color: #eed4a8;
+  border: 1px solid rgba(115, 115, 115, 0.4);
+  color: #e5e7eb;
   background: linear-gradient(
     180deg,
-    rgba(82, 54, 24, 0.92) 0%,
-    rgba(36, 25, 15, 0.92) 100%
+    rgba(38, 38, 38, 0.94) 0%,
+    rgba(18, 18, 18, 0.94) 100%
   );
   box-shadow:
-    inset 0 0 0 1px rgba(245, 214, 154, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
     0 0 0 1px rgba(15, 11, 8, 0.65);
 }
 
 .lfg-reference-secondary {
   background: linear-gradient(
     180deg,
-    rgba(28, 23, 18, 0.92) 0%,
-    rgba(18, 15, 12, 0.92) 100%
+    rgba(30, 30, 30, 0.92) 0%,
+    rgba(14, 14, 14, 0.92) 100%
   );
 }
 
@@ -734,35 +738,35 @@ input[type="number"] {
 .lfg-subpanel {
   background: linear-gradient(
     180deg,
-    rgba(255, 248, 232, 0.04) 0%,
-    rgba(255, 248, 232, 0.015) 100%
+    rgba(255, 255, 255, 0.025) 0%,
+    rgba(255, 255, 255, 0.01) 100%
   );
-  border: 1px solid rgba(226, 186, 126, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.05);
-  border-radius: 12px;
+  border: 1px solid rgba(115, 115, 115, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
 }
 
 .lfg-hero-panel {
   background:
     radial-gradient(
       circle at top right,
-      rgba(181, 121, 54, 0.14) 0%,
+      rgba(148, 163, 184, 0.08) 0%,
       transparent 32%
     ),
     linear-gradient(
       180deg,
-      rgba(33, 21, 15, 0.92) 0%,
-      rgba(18, 12, 9, 0.88) 100%
+      rgba(24, 24, 24, 0.92) 0%,
+      rgba(12, 12, 12, 0.9) 100%
     );
 }
 
 .lfg-tab {
   border-radius: 9999px;
-  border: 1px solid rgba(226, 186, 126, 0.12);
+  border: 1px solid rgba(115, 115, 115, 0.18);
   padding: 0.55rem 1.05rem;
   font-size: 0.875rem;
   font-weight: 700;
-  color: rgba(255, 240, 214, 0.72);
+  color: rgba(212, 212, 212, 0.78);
   transition:
     color 0.18s ease,
     border-color 0.18s ease,
@@ -770,29 +774,29 @@ input[type="number"] {
 }
 
 .lfg-tab:hover {
-  color: rgba(255, 247, 232, 0.96);
-  border-color: rgba(226, 186, 126, 0.18);
+  color: rgba(245, 245, 245, 0.96);
+  border-color: rgba(148, 163, 184, 0.24);
   background: rgba(255, 255, 255, 0.03);
 }
 
 .lfg-tab.active {
-  color: #fff7e7;
-  border-color: rgba(239, 202, 145, 0.34);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.34);
   background: linear-gradient(
     180deg,
-    rgba(159, 99, 36, 0.4) 0%,
-    rgba(95, 50, 18, 0.42) 100%
+    rgba(71, 85, 105, 0.32) 0%,
+    rgba(30, 41, 59, 0.3) 100%
   );
-  box-shadow: inset 0 1px 0 rgba(255, 233, 195, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .lfg-toolbar-button {
   height: 34px;
   min-width: 76px;
   border-radius: 9999px;
-  border: 1px solid rgba(226, 186, 126, 0.2);
-  background: rgba(18, 12, 9, 0.36);
-  color: rgba(255, 238, 205, 0.84);
+  border: 1px solid rgba(115, 115, 115, 0.22);
+  background: rgba(18, 18, 18, 0.5);
+  color: rgba(229, 231, 235, 0.86);
   padding: 0 0.95rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -803,47 +807,47 @@ input[type="number"] {
 }
 
 .lfg-toolbar-button:hover {
-  background: rgba(33, 22, 15, 0.48);
-  border-color: rgba(239, 202, 145, 0.28);
-  color: #fff6e3;
+  background: rgba(30, 30, 30, 0.66);
+  border-color: rgba(148, 163, 184, 0.26);
+  color: #f8fafc;
 }
 
 .lfg-chip {
   border-radius: 9999px;
-  border: 1px solid rgba(226, 186, 126, 0.16);
+  border: 1px solid rgba(115, 115, 115, 0.18);
   background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 244, 223, 0.92);
+  color: rgba(229, 231, 235, 0.92);
   padding: 0.25rem 0.65rem;
   font-size: 0.75rem;
   line-height: 1rem;
 }
 
 .lfg-chip-soft {
-  border-color: rgba(226, 186, 126, 0.1);
+  border-color: rgba(115, 115, 115, 0.12);
   background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 238, 212, 0.72);
+  color: rgba(212, 212, 212, 0.74);
 }
 
 .lfg-chip-highlight {
-  border-color: rgba(240, 200, 124, 0.3);
-  background: rgba(171, 113, 44, 0.18);
-  color: #fff3cf;
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(71, 85, 105, 0.2);
+  color: #e2e8f0;
 }
 
 .lfg-summary-card {
-  border-radius: 14px;
-  border: 1px solid rgba(226, 186, 126, 0.2);
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.22);
   background: linear-gradient(
     180deg,
-    rgba(88, 49, 18, 0.35) 0%,
-    rgba(24, 15, 10, 0.7) 100%
+    rgba(45, 45, 45, 0.3) 0%,
+    rgba(14, 14, 14, 0.72) 100%
   );
   padding: 0.85rem 1rem;
   text-align: left;
 }
 
 .lfg-summary-label {
-  color: rgba(255, 226, 177, 0.72);
+  color: rgba(203, 213, 225, 0.76);
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -851,23 +855,23 @@ input[type="number"] {
 }
 
 .lfg-summary-value {
-  color: #fff7e7;
+  color: #f8fafc;
   font-size: 1.1rem;
   font-weight: 700;
 }
 
 .lfg-kicker {
-  color: rgba(255, 220, 164, 0.72);
+  color: rgba(203, 213, 225, 0.74);
   font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.2em;
 }
 
 .lfg-empty-state {
-  border-radius: 16px;
-  border: 1px dashed rgba(226, 186, 126, 0.24);
+  border-radius: 6px;
+  border: 1px dashed rgba(115, 115, 115, 0.26);
   background: rgba(0, 0, 0, 0.18);
-  color: rgba(255, 235, 203, 0.72);
+  color: rgba(212, 212, 212, 0.74);
   padding: 1.25rem;
 }
 
@@ -877,7 +881,7 @@ input[type="number"] {
 }
 
 .lfg-empty-title {
-  color: #fff4dc;
+  color: #f8fafc;
   font-size: 1.1rem;
   font-weight: 700;
 }
@@ -887,7 +891,7 @@ input[type="number"] {
 }
 
 .lfg-mini-label {
-  color: rgba(255, 220, 164, 0.7);
+  color: rgba(203, 213, 225, 0.72);
   font-size: 0.58rem;
   line-height: 0.72rem;
   text-transform: uppercase;
@@ -913,9 +917,9 @@ input[type="number"] {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border: 1px solid rgba(226, 186, 126, 0.14);
+  border: 1px solid rgba(115, 115, 115, 0.18);
   background: rgba(0, 0, 0, 0.2);
-  color: rgba(255, 238, 212, 0.72);
+  color: rgba(212, 212, 212, 0.76);
   font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -928,23 +932,23 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(226, 186, 126, 0.22);
+  border: 1px solid rgba(115, 115, 115, 0.24);
   background: rgba(0, 0, 0, 0.24);
   font-size: 0.72rem;
 }
 
 .lfg-step-tab.is-active,
 .lfg-step-tab.is-complete {
-  border-color: rgba(239, 202, 145, 0.34);
-  background: rgba(143, 90, 28, 0.24);
-  color: #fff4dc;
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(71, 85, 105, 0.24);
+  color: #f8fafc;
 }
 
 .lfg-step-panel {
-  border: 1px solid rgba(226, 186, 126, 0.14);
+  border: 1px solid rgba(115, 115, 115, 0.18);
   background: linear-gradient(
     180deg,
-    rgba(255, 248, 232, 0.035) 0%,
+    rgba(255, 255, 255, 0.025) 0%,
     rgba(0, 0, 0, 0.12) 100%
   );
   padding: 1rem;
@@ -954,9 +958,9 @@ input[type="number"] {
 .lfg-character-option,
 .lfg-role-option {
   min-height: 54px;
-  border: 1px solid rgba(226, 186, 126, 0.14);
+  border: 1px solid rgba(115, 115, 115, 0.18);
   background: rgba(0, 0, 0, 0.2);
-  color: rgba(255, 238, 212, 0.78);
+  color: rgba(229, 231, 235, 0.8);
   padding: 0.65rem 0.75rem;
   text-align: left;
   transition:
@@ -972,7 +976,7 @@ input[type="number"] {
 }
 
 .lfg-character-option span:last-child {
-  color: rgba(255, 238, 212, 0.62);
+  color: rgba(212, 212, 212, 0.64);
   font-size: 0.76rem;
 }
 
@@ -986,9 +990,9 @@ input[type="number"] {
 .lfg-character-option.is-active,
 .lfg-role-option:hover,
 .lfg-role-option.is-active {
-  border-color: rgba(239, 202, 145, 0.34);
-  background: rgba(143, 90, 28, 0.28);
-  color: #fff4dc;
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(71, 85, 105, 0.22);
+  color: #f8fafc;
 }
 
 .lfg-editor-grid {
@@ -1000,29 +1004,29 @@ input[type="number"] {
 
 .lfg-field {
   width: 100%;
-  border-radius: 10px;
-  border: 1px solid rgba(226, 186, 126, 0.16);
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.2);
   background: rgba(0, 0, 0, 0.2);
-  color: #fff7e7;
+  color: #f8fafc;
   padding: 0.7rem 0.9rem;
   font-size: 0.92rem;
   outline: none;
 }
 
 .lfg-field::placeholder {
-  color: rgba(255, 229, 186, 0.38);
+  color: rgba(163, 163, 163, 0.5);
 }
 
 .lfg-field:focus {
-  border-color: rgba(239, 202, 145, 0.34);
-  box-shadow: 0 0 0 1px rgba(239, 202, 145, 0.12);
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.12);
 }
 
 .lfg-action-button {
-  border-radius: 10px;
-  border: 1px solid rgba(226, 186, 126, 0.16);
+  border-radius: 6px;
+  border: 1px solid rgba(115, 115, 115, 0.2);
   background: rgba(0, 0, 0, 0.2);
-  color: #fff7e7;
+  color: #f8fafc;
   transition:
     border-color 0.18s ease,
     background-color 0.18s ease;
@@ -1030,7 +1034,7 @@ input[type="number"] {
 
 .lfg-action-button:hover {
   background: rgba(0, 0, 0, 0.32);
-  border-color: rgba(239, 202, 145, 0.26);
+  border-color: rgba(148, 163, 184, 0.26);
 }
 
 .lfg-list-card {
@@ -1060,9 +1064,9 @@ input[type="number"] {
 .lfg-sticky-footer {
   background: linear-gradient(
     180deg,
-    rgba(12, 8, 6, 0.12) 0%,
-    rgba(12, 8, 6, 0.82) 30%,
-    rgba(12, 8, 6, 0.9) 100%
+    rgba(10, 12, 18, 0.08) 0%,
+    rgba(8, 10, 14, 0.78) 28%,
+    rgba(7, 9, 13, 0.92) 100%
   );
   backdrop-filter: blur(4px);
 }
@@ -1099,9 +1103,9 @@ input[type="number"] {
 
 .lfg-reference-preview {
   border-radius: 9999px;
-  border: 1px solid rgba(216, 174, 97, 0.24);
-  color: rgba(239, 217, 178, 0.86);
-  background: rgba(64, 42, 18, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: rgba(226, 232, 240, 0.82);
+  background: rgba(30, 41, 59, 0.3);
   padding: 0.28rem 0.8rem;
   font-size: 0.68rem;
   letter-spacing: 0.06em;
@@ -1112,23 +1116,23 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: rgba(239, 217, 178, 0.78);
+  color: rgba(203, 213, 225, 0.78);
   font-size: 0.74rem;
 }
 
 .lfg-board-pulse span {
-  border: 1px solid rgba(216, 174, 97, 0.18);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(100, 116, 139, 0.24);
+  background: rgba(2, 6, 23, 0.24);
   padding: 0.28rem 0.65rem;
 }
 
 .lfg-upcoming-strip {
-  border-top: 1px solid rgba(214, 174, 110, 0.12);
-  border-bottom: 1px solid rgba(214, 174, 110, 0.14);
+  border-top: 1px solid rgba(100, 116, 139, 0.14);
+  border-bottom: 1px solid rgba(100, 116, 139, 0.16);
   background: linear-gradient(
     180deg,
-    rgba(96, 60, 23, 0.2) 0%,
-    rgba(16, 12, 9, 0.24) 100%
+    rgba(30, 41, 59, 0.16) 0%,
+    rgba(8, 10, 14, 0.24) 100%
   );
   padding: 0.9rem 1.4rem 1rem;
 }
@@ -1142,9 +1146,9 @@ input[type="number"] {
 }
 
 .lfg-upcoming-view-all {
-  border: 1px solid rgba(226, 186, 126, 0.2);
-  color: rgba(255, 238, 205, 0.84);
-  background: rgba(18, 12, 9, 0.32);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: rgba(226, 232, 240, 0.84);
+  background: rgba(9, 12, 18, 0.32);
   padding: 0.42rem 0.85rem;
   font-size: 0.74rem;
   text-transform: uppercase;
@@ -1159,8 +1163,8 @@ input[type="number"] {
 
 .lfg-upcoming-card {
   text-align: left;
-  border: 1px solid rgba(226, 186, 126, 0.16);
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(5, 8, 14, 0.28);
   padding: 0.75rem;
   min-height: 112px;
   transition:
@@ -1171,18 +1175,18 @@ input[type="number"] {
 
 .lfg-upcoming-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(239, 202, 145, 0.34);
-  background: rgba(104, 61, 20, 0.16);
+  border-color: rgba(148, 163, 184, 0.36);
+  background: rgba(30, 41, 59, 0.18);
 }
 
 .lfg-upcoming-time {
-  color: #ffe1a6;
+  color: #cbd5e1;
   font-size: 0.8rem;
   font-weight: 700;
 }
 
 .lfg-upcoming-title {
-  color: #fff5df;
+  color: #f5f5f5;
   font-size: 0.95rem;
   font-weight: 700;
   margin-top: 0.35rem;
@@ -1193,13 +1197,13 @@ input[type="number"] {
 
 .lfg-upcoming-meta,
 .lfg-upcoming-need {
-  color: rgba(255, 238, 212, 0.68);
+  color: rgba(212, 212, 212, 0.72);
   font-size: 0.74rem;
   margin-top: 0.28rem;
 }
 
 .lfg-upcoming-need {
-  color: rgba(134, 239, 172, 0.82);
+  color: rgba(148, 163, 184, 0.88);
 }
 
 .lfg-reference-filter-bar {
@@ -1212,9 +1216,9 @@ input[type="number"] {
 .lfg-reference-search,
 .lfg-reference-select {
   height: 42px;
-  border: 1px solid rgba(214, 174, 110, 0.26);
-  background: rgba(11, 10, 9, 0.56);
-  color: #efd9b2;
+  border: 1px solid rgba(82, 82, 91, 0.82);
+  background: rgba(8, 10, 14, 0.72);
+  color: #e5e7eb;
   padding: 0 0.95rem;
   outline: none;
   font-size: 0.84rem;
@@ -1224,7 +1228,7 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 0.7rem;
-  color: #ead8b8;
+  color: rgba(212, 212, 212, 0.88);
   font-size: 0.78rem;
   grid-column: 1 / -1;
   min-height: 26px;
@@ -1233,21 +1237,21 @@ input[type="number"] {
 .lfg-reference-checkbox input {
   width: 20px;
   height: 20px;
-  accent-color: #d2a053;
+  accent-color: #94a3b8;
 }
 
 .lfg-timing-segment {
   height: 42px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: 1px solid rgba(214, 174, 110, 0.26);
-  background: rgba(11, 10, 9, 0.42);
+  border: 1px solid rgba(82, 82, 91, 0.82);
+  background: rgba(8, 10, 14, 0.68);
 }
 
 .lfg-timing-segment button {
-  color: rgba(239, 217, 178, 0.78);
+  color: rgba(212, 212, 212, 0.76);
   font-size: 0.78rem;
-  border-right: 1px solid rgba(214, 174, 110, 0.14);
+  border-right: 1px solid rgba(63, 63, 70, 0.9);
 }
 
 .lfg-timing-segment button:last-child {
@@ -1255,8 +1259,8 @@ input[type="number"] {
 }
 
 .lfg-timing-segment button.is-active {
-  color: #fff4dc;
-  background: rgba(157, 101, 35, 0.34);
+  color: #f5f5f5;
+  background: rgba(51, 65, 85, 0.62);
 }
 
 .lfg-reference-row {
@@ -1281,8 +1285,8 @@ input[type="number"] {
 
 .lfg-reference-row-interactive:hover {
   transform: translateY(-1px);
-  border-color: rgba(239, 202, 145, 0.34);
-  background: rgba(104, 61, 20, 0.14);
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(30, 41, 59, 0.14);
   box-shadow:
     inset 0 0 0 1px rgba(255, 234, 198, 0.03),
     0 8px 18px rgba(0, 0, 0, 0.18);
@@ -1358,9 +1362,9 @@ input[type="number"] {
 
 .lfg-reference-action-cell {
   height: 30px;
-  border: 1px solid rgba(216, 174, 97, 0.34);
-  background: rgba(54, 36, 18, 0.58);
-  color: #efd3a3;
+  border: 1px solid rgba(100, 116, 139, 0.34);
+  background: rgba(15, 23, 42, 0.52);
+  color: #cbd5e1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1382,61 +1386,75 @@ input[type="number"] {
 }
 
 .lfg-listing-section-title {
-  color: #fff4dc;
+  color: #f5f5f5;
   font-size: 0.95rem;
   font-weight: 700;
 }
 
 .lfg-listing-section-description {
-  color: rgba(255, 238, 212, 0.62);
+  color: rgba(163, 163, 163, 0.7);
   font-size: 0.74rem;
 }
 
 .lfg-listing-section-count {
-  color: rgba(239, 217, 178, 0.74);
+  color: rgba(203, 213, 225, 0.74);
   font-size: 0.72rem;
 }
 
 .lfg-schedule-preset {
   min-height: 36px;
-  border: 1px solid rgba(226, 186, 126, 0.16);
-  background: rgba(0, 0, 0, 0.22);
-  color: rgba(255, 238, 212, 0.82);
+  border: 1px solid rgba(71, 85, 105, 0.72);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 26, 36, 0.92) 0%,
+    rgba(8, 11, 18, 0.94) 100%
+  );
+  color: rgba(226, 232, 240, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 232, 240, 0.05),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
   font-size: 0.82rem;
 }
 
 .lfg-schedule-preset:hover,
 .lfg-schedule-preset.is-active {
-  border-color: rgba(239, 202, 145, 0.34);
-  background: rgba(143, 90, 28, 0.3);
-  color: #fff4dc;
+  border-color: rgba(148, 163, 184, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(51, 65, 85, 0.92) 0%,
+    rgba(30, 41, 59, 0.96) 100%
+  );
+  color: #f5f5f5;
+  box-shadow:
+    inset 0 1px 0 rgba(241, 245, 249, 0.08),
+    0 0 0 1px rgba(148, 163, 184, 0.08);
 }
 
 .lfg-schedule-summary {
-  border: 1px solid rgba(226, 186, 126, 0.12);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(82, 82, 91, 0.5);
+  background: rgba(5, 8, 14, 0.22);
   padding: 0.75rem;
 }
 
 .lfg-reminder-note {
   margin-top: 0.6rem;
-  border-top: 1px solid rgba(226, 186, 126, 0.12);
+  border-top: 1px solid rgba(82, 82, 91, 0.42);
   padding-top: 0.55rem;
-  color: rgba(134, 239, 172, 0.82);
+  color: rgba(148, 163, 184, 0.82);
   font-size: 0.72rem;
   line-height: 1.25;
 }
 
 .lfg-reference-results {
   text-align: center;
-  color: rgba(226, 201, 160, 0.84);
+  color: rgba(203, 213, 225, 0.84);
   padding: 0.8rem 1.4rem 0.9rem;
   font-size: 0.88rem;
 }
 
 .lfg-reference-note {
-  border-top: 1px solid rgba(214, 174, 110, 0.16);
-  color: rgba(224, 200, 164, 0.74);
+  border-top: 1px solid rgba(82, 82, 91, 0.42);
+  color: rgba(163, 163, 163, 0.74);
   padding: 0.95rem 1.4rem 1.1rem;
   font-size: 0.85rem;
 }
@@ -1444,21 +1462,21 @@ input[type="number"] {
 .lfg-search-input {
   width: 100%;
   border-radius: 10px;
-  border: 1px solid rgba(226, 186, 126, 0.16);
-  background: rgba(0, 0, 0, 0.18);
-  color: #fff7e7;
+  border: 1px solid rgba(82, 82, 91, 0.5);
+  background: rgba(5, 8, 14, 0.22);
+  color: #f5f5f5;
   padding: 0.7rem 0.9rem;
   font-size: 0.92rem;
   outline: none;
 }
 
 .lfg-search-input::placeholder {
-  color: rgba(255, 229, 186, 0.38);
+  color: rgba(163, 163, 163, 0.42);
 }
 
 .lfg-search-input:focus {
-  border-color: rgba(239, 202, 145, 0.34);
-  box-shadow: 0 0 0 1px rgba(239, 202, 145, 0.12);
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.12);
 }
 
 .lfg-window-shell .p-5 {
