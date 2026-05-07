@@ -9,6 +9,7 @@
     "local": "node ./scripts/run-local.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
+    "deploy:launcher": "node ./scripts/deploy-launcher-from-tag.mjs",
     "publish:launcher": "node ./scripts/publish-launcher-to-prod.mjs",
     "prepare": "husky"
   },
