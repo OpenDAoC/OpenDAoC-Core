@@ -16,6 +16,7 @@ use clap::{self, Parser};
 use log::LevelFilter;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     env, fs,
     io::{self, Read},
     path::{Path, PathBuf},
@@ -27,7 +28,7 @@ use std::{
     },
     thread,
 };
-use tauri::{menu::Menu, AppHandle, Manager, Wry};
+use tauri::{menu::Menu, AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
 
@@ -52,6 +53,8 @@ pub struct MouseEnabled(AtomicBool);
 pub struct ConfigState(Mutex<Config>);
 
 pub struct ZoneBoundsState(Mutex<zone_bounds::ZoneBoundsCache>);
+
+pub struct RuntimeHotkeys(Mutex<HashMap<String, String>>);
 
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
@@ -202,6 +205,122 @@ struct Output {
     stdout: String,
     stderr: String,
     status: i32,
+}
+
+#[tauri::command]
+fn set_runtime_hotkeys(bindings: HashMap<String, String>, state: State<RuntimeHotkeys>) {
+    log::info!("[Hotkeys] Updating runtime inputbot hotkeys: {:?}", bindings);
+    let mut hotkeys = state.0.lock().unwrap();
+    *hotkeys = bindings;
+}
+
+fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
+    let hotkeys = app.state::<RuntimeHotkeys>();
+    let action_id = {
+        let hotkeys = hotkeys.0.lock().unwrap();
+        hotkeys.get(key).cloned()
+    };
+
+    if let Some(action_id) = action_id {
+        let state = app.state::<ChatBoxUsed>();
+        let app_state = app.state::<AppState>();
+        let using_chat = get_chatbox_used(state.clone());
+        let daoc_active = get_daoc_active(app_state.clone());
+        let btui_active = get_btui_active(app_state.clone());
+        let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        let daoc_is_foreground =
+            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        log::info!(
+            "[Hotkeys] inputbot key={} action={} using_chat={} daoc_active={} btui_active={} daoc_pid={} daoc_is_foreground={}",
+            key,
+            action_id,
+            using_chat,
+            daoc_active,
+            btui_active,
+            daoc_pid,
+            daoc_is_foreground
+        );
+
+        if !using_chat && daoc_is_foreground {
+            let _ = app.emit("bt-runtime-hotkey", action_id);
+        }
+    }
+}
+
+fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
+    keybd_key.bind(move || {
+        emit_runtime_hotkey(&app, key);
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+}
+
+fn bind_chatbox_tracking(app: AppHandle) {
+    let slash_app = app.clone();
+    SlashKey.bind(move || {
+        let daoc_pid = get_daoc_pid(slash_app.state::<DAOCProcessId>());
+        let daoc_is_foreground =
+            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            log::info!("[Hotkeys] Slash detected while DAoC focused; enabling chatbox guard");
+            set_chatbox_used(
+                slash_app.state::<ChatBoxUsed>(),
+                true,
+                &slash_app,
+            );
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let right_bracket_app = app.clone();
+    RBracketKey.bind(move || {
+        let daoc_pid = get_daoc_pid(right_bracket_app.state::<DAOCProcessId>());
+        let daoc_is_foreground =
+            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            log::info!("[Hotkeys] ] detected while DAoC focused; enabling chatbox guard");
+            set_chatbox_used(
+                right_bracket_app.state::<ChatBoxUsed>(),
+                true,
+                &right_bracket_app,
+            );
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let enter_app = app.clone();
+    EnterKey.bind(move || {
+        let daoc_pid = get_daoc_pid(enter_app.state::<DAOCProcessId>());
+        let daoc_is_foreground =
+            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            let state = enter_app.state::<ChatBoxUsed>();
+            let using_chat = get_chatbox_used(state.clone());
+            log::info!(
+                "[Hotkeys] Enter detected while DAoC focused; toggling chatbox guard from {}",
+                using_chat
+            );
+            set_chatbox_used(state, !using_chat, &enter_app);
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let escape_app = app.clone();
+    EscapeKey.bind(move || {
+        let daoc_pid = get_daoc_pid(escape_app.state::<DAOCProcessId>());
+        let daoc_is_foreground =
+            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            let state = escape_app.state::<ChatBoxUsed>();
+            let using_chat = get_chatbox_used(state.clone());
+            if using_chat {
+                log::info!(
+                    "[Hotkeys] Escape detected while DAoC focused; clearing chatbox guard",
+                );
+                set_chatbox_used(state, false, &escape_app);
+            }
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
 }
 
 #[derive(Parser, Debug)]
@@ -363,6 +482,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(log_builder.build())
         .manage(AppState {
             count: Mutex::new(0),
@@ -380,6 +500,7 @@ pub fn run() {
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .manage(ConfigState(Mutex::new(config)))
         .manage(ZoneBoundsState(Mutex::new(zone_bounds::ZoneBoundsCache::new())))
+        .manage(RuntimeHotkeys(Mutex::new(HashMap::new())))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -488,85 +609,36 @@ pub fn run() {
             }
             drop(cache);
 
-            let config = get_config(app_clone2.state::<ConfigState>());
-            // Temp disable keybinds
-            config.key_bindings.journal.bind(move || {
-                let state = app_clone1.state::<ChatBoxUsed>();
-                let app_state = app_clone1.state::<AppState>();
+            bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
+            bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
+            bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
+            bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
+            bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
+            bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
+            bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
+            bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
+            bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
+            bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
+            bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
+            bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
+            bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
+            bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
+            bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
+            bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
+            bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
+            bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
+            bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
+            bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
+            bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
+            bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
+            bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
+            bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
+            bind_chatbox_tracking(app_clone1.clone());
 
-                let using_chat = get_chatbox_used(state.clone());
-                let daoc_active = get_daoc_active(app_state.clone());
-                let btui_active = get_btui_active(app_state.clone());
-                log::debug!(
-                    "[Setup] J pressed using chat: {}, daoc focused: {}",
-                    using_chat,
-                    daoc_active
-                );
-                if !using_chat && daoc_active || btui_active {
-                    hide_show(MAP_WINDOW_NAME, &app_clone1);
-                }
+            thread::spawn(move || {
+                log::info!("[Setup] Started inputbot handler");
+                inputbot::handle_input_events(false);
             });
-
-            // CKey.bind(move || {
-            //     let state = app_clone2.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
-            //         hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // EnterKey.bind(move || {
-            //     log::debug!("[Setup] enter pressed");
-            //     let state = app_clone3.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if get_game_window_active() {
-            //         log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
-            //         set_chatbox_used(state, !using_chat, &app_clone3);
-            //     }
-            // });
-
-            // SlashKey.bind(move || {
-            //     log::debug!("[Setup] / pressed");
-            //     let state = app_clone4.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() {
-            //         log::debug!("[Setup] / pressed not using chat");
-            //         set_chatbox_used(state, true, &app_clone4);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // RBracketKey.bind(move || {
-            //     log::debug!("[Setup] ] pressed");
-            //     let state = app_clone5.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() {
-            //         log::debug!("[Setup] ] pressed not using chat");
-            //         set_chatbox_used(state, true, &app_clone5);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // TabKey.bind(move || {
-            //     let app_state = app_clone6.state::<AppState>();
-
-            //     if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
-            //         hide_show(HIDE_ALL_NAME, &app_clone6)
-            //     }
-            // });
-
-            // thread::spawn(move || {
-            //     log::debug!("[Setup] Started input handler");
-            //     inputbot::handle_input_events(false);
-            // });
 
             // match get_hwid_id() {
             //     Ok(hwid) => log::debug!("{}", hwid),
@@ -606,7 +678,8 @@ pub fn run() {
             handle_spec_swap_ini,
             delete_delve_file,
             get_zone_bounds,
-            set_window_geometry
+            set_window_geometry,
+            set_runtime_hotkeys
         ]);
     builder
         .build(tauri::generate_context!())

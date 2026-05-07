@@ -17,18 +17,16 @@ import { isTauri } from "../http/http";
 import { getDevMode } from "../util";
 import { CONFIG } from "../config";
 import * as path from "@tauri-apps/api/path";
+import {
+  DEFAULT_KEY_BINDINGS,
+  normalizeKeyBindings,
+} from "../hotkeys/hotkeyActions";
 
 const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
-  keyBindings: { craft: "C", map: "M", journal: "J" },
-};
-
-const DEFAULT_KEY_BINDINGS: KeyBindings = {
-  craft: "C",
-  map: "M",
-  journal: "J",
+  keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
 export interface InitResult {
@@ -201,7 +199,7 @@ export function useLoginConfig() {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
-        keyBindings: { craft: "C", map: "M", journal: "J" },
+        keyBindings: DEFAULT_KEY_BINDINGS,
       });
     }
 
@@ -211,6 +209,7 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
     const gamePath = await path.join(conf.gamePath);
 
     // Parallelize: check DLL, get client version, and get HWID in parallel
@@ -228,14 +227,12 @@ export function useLoginConfig() {
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
       await saveConfig(conf);
     }
 
     setConfig(conf);
-    if (conf.keyBindings) {
-      setKeyBindings(conf.keyBindings);
-    }
+    setKeyBindings(normalizeKeyBindings(conf.keyBindings));
 
     return { dllGood, config: conf, hwid, lastUsername };
   };

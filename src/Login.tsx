@@ -14,6 +14,7 @@ import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import { signalRService } from "./services/signalRService";
 import { websocketService } from "./services/websocketService";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
+import { useLauncherHotkeys } from "./hotkeys/useLauncherHotkeys";
 import {
   ServerStatusBadge,
   UpdateProgressView,
@@ -79,6 +80,7 @@ function Login() {
     config,
     setConfig,
     keyBindings,
+    setKeyBindings,
     version,
     versionRef,
     cVersion,
@@ -91,6 +93,8 @@ function Login() {
     initialize,
     getExeExists,
   } = useLoginConfig();
+
+  useLauncherHotkeys(keyBindings, state === "logged in");
 
   // --- Actions hook ---
   const {
@@ -397,6 +401,7 @@ function Login() {
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
+              onOpenKeybindings={() => setState("keybindings")}
             />
           </>
         );
@@ -408,6 +413,7 @@ function Login() {
             error={error}
             setError={setError}
             onConfigChange={setConfig}
+            onKeyBindingsChange={setKeyBindings}
             onSaveConfig={saveConfig}
             onBack={() => setState("logged in")}
           />

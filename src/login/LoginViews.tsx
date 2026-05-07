@@ -1716,6 +1716,7 @@ interface SettingsPanelProps {
   onSetCharacterPage: (
     page: 1 | 2,
   ) => Promise<{ success: boolean; error?: string }>;
+  onOpenKeybindings: () => void;
 }
 
 function SettingsDisplayNameEditor({
@@ -1788,6 +1789,7 @@ export function SettingsPanel({
   onUpdateDisplayName,
   onUpdatePrivacyMode,
   onSetCharacterPage,
+  onOpenKeybindings,
 }: SettingsPanelProps) {
   const [charPageStatus, setCharPageStatus] = React.useState<string>("");
   const [charPageIsError, setCharPageIsError] = React.useState(false);
@@ -1961,6 +1963,22 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
+
+        <button
+          className="settings-toggle-row"
+          style={{ marginTop: "0.65rem" }}
+          onClick={onOpenKeybindings}
+        >
+          <span className="settings-toggle-copy">
+            <span className="settings-toggle-title">Keybindings</span>
+            <span className="settings-toggle-desc">
+              Configure global BTUI hotkeys, including Q for BTMap.
+            </span>
+          </span>
+          <span className="settings-path-icon" aria-hidden="true">
+            →
+          </span>
+        </button>
 
         {/* Display name + Save Settings */}
         {accountHome && (

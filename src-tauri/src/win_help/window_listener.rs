@@ -115,6 +115,21 @@ pub fn set_foreground(process_id: u32) {
     }
 }
 
+pub fn is_process_foreground(process_id: u32) -> bool {
+    if process_id == 0 {
+        return false;
+    }
+
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.0.is_null() {
+        return false;
+    }
+
+    let mut foreground_pid: u32 = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut foreground_pid)) };
+    foreground_pid == process_id
+}
+
 /// This is the callback function that will be executed on the event.
 /// It now also retrieves and prints the title of the new foreground window.
 unsafe extern "system" fn event_callback(

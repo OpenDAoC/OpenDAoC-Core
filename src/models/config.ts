@@ -1,8 +1,6 @@
-export interface KeyBindings {
-  craft: string;
-  map: string;
-  journal: string;
-}
+import type { KeyBindings } from "../hotkeys/hotkeyActions";
+
+export type { KeyBindings };
 
 export enum LogFilter {
   /// A level lower than all log levels.
@@ -36,10 +34,6 @@ export interface Config {
   lastPatchVersion?: string;
   devOptions: DevOptions;
   loginOptions: LoginOptions;
-  keyBindings: {
-    craft: string;
-    map: string;
-    journal: string;
-  };
+  keyBindings: KeyBindings;
   autoLogin?: boolean;
 }
