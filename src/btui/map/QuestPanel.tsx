@@ -108,7 +108,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           style={{
             width: zoneExploreProgress.percent,
             background:
-              "linear-gradient(to right, rgba(88,28,135,0.7) 0%, rgba(88,28,135,0.7) 65%, rgba(88,28,135,0.0) 100%)",
+              zoneExploreProgress.percent === "100%"
+                ? "rgba(88,28,135,0.7)"
+                : "linear-gradient(to right, rgba(88,28,135,0.7) 0%, rgba(88,28,135,0.7) 65%, rgba(88,28,135,0.0) 100%)",
           }}
           className="absolute inset-y-0 left-0"
         />
