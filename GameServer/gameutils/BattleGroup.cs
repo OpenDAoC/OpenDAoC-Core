@@ -114,6 +114,10 @@ namespace DOL.GS
                 // Show the current leader icon on the minimap for the newly joined member.
                 if (m_battlegroupLeader != null)
                     SendLeaderIconToPlayer(player);
+
+                // Show all active beams to the newly joined member.
+                foreach (var (beamed, effectID) in m_beams)
+                    player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
 			}
 			return true;
 		}
@@ -227,6 +231,64 @@ namespace DOL.GS
             eRealm.Albion   => 29,
             _               => 9
         };
+
+        // Beam effects (159=red, 160=white, 161=yellow). Keyed by the beamed player.
+        private readonly Dictionary<GamePlayer, int> m_beams = new();
+
+        public void ApplyBeam(GamePlayer target, int effectID)
+        {
+            // If the target already has a different beam, clear it on all clients first.
+            if (m_beams.TryGetValue(target, out int existing) && existing != effectID)
+            {
+                foreach (GamePlayer member in Members.Keys)
+                    member.Out.SendMinotaurRelicWindow(target, existing, false);
+                target.Out.SendMinotaurRelicWindow(target, existing, false);
+            }
+            m_beams[target] = effectID;
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicWindow(target, effectID, true);
+        }
+
+        public void RemoveBeam(GamePlayer target)
+        {
+            if (!m_beams.Remove(target, out int effectID)) return;
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicWindow(target, effectID, false);
+            target.Out.SendMinotaurRelicWindow(target, effectID, false);
+        }
+
+        // Called when a player leaves so their screen is cleaned up and
+        // remaining members no longer see the departing player's beam.
+        // Must be called AFTER the player has been removed from m_battlegroupMembers.
+        private void CleanupBeamsOnLeave(GamePlayer departing)
+        {
+            if (m_beams.Remove(departing, out int ownEffect))
+            {
+                foreach (GamePlayer member in Members.Keys)
+                    member.Out.SendMinotaurRelicWindow(departing, ownEffect, false);
+                departing.Out.SendMinotaurRelicWindow(departing, ownEffect, false);
+            }
+            foreach (var kv in m_beams)
+                departing.Out.SendMinotaurRelicWindow(kv.Key, kv.Value, false);
+        }
+
+        // Called directly from PlayerInitRequestHandler when a BG member enters a new region.
+        // Re-sends all active beams to that player (their client re-initialised),
+        // and if they carry a beam their new OID is broadcast to all other members.
+        public void OnMemberEnteredRegion(GamePlayer player)
+        {
+            if (m_beams.Count == 0) return;
+
+            // Step 1: player's client is fresh — send every active beam to them.
+            foreach (var (beamed, effectID) in m_beams)
+                player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
+
+            // Step 2: if this player has a beam, their OID changed — update all other members.
+            if (m_beams.TryGetValue(player, out int myEffect))
+                foreach (GamePlayer member in Members.Keys)
+                    if (member != player)
+                        member.Out.SendMinotaurRelicWindow(player, myEffect, true);
+        }
 
         private void SendLeaderIconToPlayer(GamePlayer recipient)
         {
@@ -507,6 +569,9 @@ namespace DOL.GS
                 // Remove the leader icon from the departing player's minimap.
                 if (m_battlegroupLeader != null)
                     RemoveLeaderIconFromPlayer(player, m_battlegroupLeader.Realm);
+
+                // Clean up beam visuals for the departing player and remaining members.
+                CleanupBeamsOnLeave(player);
 
 				if (m_battlegroupMembers.Count == 1)
 				{

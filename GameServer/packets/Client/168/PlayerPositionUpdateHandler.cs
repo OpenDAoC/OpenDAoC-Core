@@ -36,8 +36,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player.isInBG)
             {
                 BattleGroup bg = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
-                if (bg != null && bg.IsBGLeader(client.Player))
-                    bg.BroadcastLeaderIcon();
+                if (bg != null)
+                {
+                    if (bg.IsBGLeader(client.Player))
+                        bg.BroadcastLeaderIcon();
+                }
             }
         }
 
