@@ -168,11 +168,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
-<<<<<<< feature/thidranki-xp-relic
-                if (player.Client.Account.PrivLevel > 1)
-=======
                 if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
->>>>>>> master
                     return;
                 
                 AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, WorldMgr.VISIBILITY_DISTANCE);
