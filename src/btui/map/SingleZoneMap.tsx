@@ -134,8 +134,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     if (!currentMap || !onPingToGroup) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
-    const localX = event.clientX - rect.left;
-    const localY = event.clientY - rect.top;
+    const cssScale = rect.width / event.currentTarget.offsetWidth;
+    const localX = (event.clientX - rect.left) / cssScale;
+    const localY = (event.clientY - rect.top) / cssScale;
     const loc = getLocFromSingleZonePixel(
       localX,
       localY,
@@ -167,10 +168,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       }}
       onMouseMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
+        const cssScale = rect.width / event.currentTarget.offsetWidth;
         setCursorLoc(
           getLocFromSingleZonePixel(
-            event.clientX - rect.left,
-            event.clientY - rect.top,
+            (event.clientX - rect.left) / cssScale,
+            (event.clientY - rect.top) / cssScale,
             currentMap,
             playerMarker,
           ),

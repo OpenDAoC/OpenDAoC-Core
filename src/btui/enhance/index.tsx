@@ -1707,7 +1707,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               onClick={() =>
                                 onClickItem(selectedGroup.name, item)
                               }
-                              className={`grid w-full grid-cols-[34px_minmax(0,1fr)_156px] items-center gap-3 px-2 py-2 text-left enhance-item-row ${
+                              className={`grid w-full grid-cols-[36px_minmax(0,1fr)_156px] items-center gap-3 px-2 py-2 text-left enhance-item-row ${
                                 isSelectable && !singleBusy && !bulkBusyPlayer
                                   ? "text-white hover:bg-[rgba(36,36,36,0.62)]"
                                   : "text-white/35"
@@ -1721,7 +1721,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                     iconVersion,
                                   ),
                                 }}
-                                className="slot h-[30px] w-[30px] shrink-0 border border-transparent"
+                                className="slot h-[32px] w-[32px] shrink-0 border border-transparent"
                               ></div>
 
                               <div className="min-w-0 flex-1 overflow-hidden">
@@ -1815,7 +1815,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   style={{
                     background: getItemImageUrl2(
                       chosenItem.item.model || 1,
-                      2,
+                      1.5,
                       iconVersion,
                     ),
                   }}

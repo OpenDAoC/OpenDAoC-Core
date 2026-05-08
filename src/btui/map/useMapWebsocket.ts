@@ -152,14 +152,86 @@ export const useMapWebsocket = (
         if (markers.length === 0) {
           return;
         }
+
+        // Stamp any zone bounds that are already in our cache so the markers
+        // carry correct coordinates from the very first render.
+        const markersWithCachedBounds = markers.map((m) => {
+          if (m.mapAreaWidth != null && m.mapAreaWidth > 0) return m;
+          if (m.zoneId == null) return m;
+          const cached = zoneBoundsCache.current.get(m.zoneId);
+          if (!cached) return m;
+          return {
+            ...m,
+            mapAreaX: cached.offsetX,
+            mapAreaY: cached.offsetY,
+            mapAreaWidth: cached.width,
+            mapAreaHeight: cached.height,
+          };
+        });
+
         setStateMarkers((prevMarkers) => {
           const playerMarkers = prevMarkers.filter(
             (marker) => marker.type === MapMarkerType.MainPlayer,
           );
-          const next = [...playerMarkers, ...markers];
+          const next = [...playerMarkers, ...markersWithCachedBounds];
           writeCachedMapObjects(next);
           return next;
         });
+
+        // For zones whose bounds aren't cached yet, fetch them and patch the
+        // markers in state once the Rust call resolves.
+        const uncachedZoneIds = [
+          ...new Set(
+            markers
+              .map((m) => m.zoneId)
+              .filter(
+                (id): id is number =>
+                  id != null && !zoneBoundsCache.current.has(id),
+              ),
+          ),
+        ];
+
+        for (const zoneId of uncachedZoneIds) {
+          invoke<{
+            zone_id: number;
+            offset_x: number;
+            offset_y: number;
+            width: number;
+            height: number;
+          } | null>("get_zone_bounds", { zoneId })
+            .then((raw) => {
+              const bounds =
+                raw && raw.width > 0
+                  ? {
+                      offsetX: raw.offset_x,
+                      offsetY: raw.offset_y,
+                      width: raw.width,
+                      height: raw.height,
+                    }
+                  : null;
+              zoneBoundsCache.current.set(zoneId, bounds);
+              if (bounds) {
+                setStateMarkers((prev) => {
+                  const next = prev.map((m) => {
+                    if (m.zoneId !== zoneId) return m;
+                    if (m.mapAreaWidth != null && m.mapAreaWidth > 0) return m;
+                    return {
+                      ...m,
+                      mapAreaX: bounds.offsetX,
+                      mapAreaY: bounds.offsetY,
+                      mapAreaWidth: bounds.width,
+                      mapAreaHeight: bounds.height,
+                    };
+                  });
+                  writeCachedMapObjects(next);
+                  return next;
+                });
+              }
+            })
+            .catch(() => {
+              zoneBoundsCache.current.set(zoneId, null);
+            });
+        }
       } else if (message.Type === MessageType.EntityInfluences) {
         setEntityInfluences(message.Data);
       }

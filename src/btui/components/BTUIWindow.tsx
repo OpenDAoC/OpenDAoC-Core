@@ -802,21 +802,21 @@ export default function BTUIWindow({
                 left: x,
                 zIndex: 99999,
                 background: "rgba(10,10,10,0.96)",
-                border: "1px solid rgba(105,86,69,0.72)",
+                border: "1px solid rgba(76,72,68,0.72)",
                 minWidth: `${menuW}px`,
                 boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
               }}
             >
-              <div className="flex h-[27px] items-center justify-between border-b border-[#5c3a18]/45 px-3 text-[12px] text-neutral-400">
+              <div className="flex h-[27px] items-center justify-between border-b border-[#4a4540]/45 px-3 text-[12px] text-neutral-400">
                 <span>Window</span>
-                <span className="daoc-yellow">
+                <span className="text-btgold">
                   {Math.round(windowScale * 100)}%
                 </span>
               </div>
               <div className="border-b border-neutral-800/80 px-3 py-2">
                 <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
                   <span>Opacity</span>
-                  <span className="daoc-yellow">
+                  <span className="text-btgold">
                     {Math.round(windowOpacity * 100)}%
                   </span>
                 </div>
@@ -834,7 +834,7 @@ export default function BTUIWindow({
                 />
               </div>
               <button
-                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white"
+                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
                 onClick={() => {
                   setContextMenu(null);
                   window.location.reload();
@@ -843,7 +843,7 @@ export default function BTUIWindow({
                 Reload
               </button>
               <button
-                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white disabled:text-neutral-600"
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
                   changeScale(1.0);
@@ -853,7 +853,7 @@ export default function BTUIWindow({
                 Reset Size
               </button>
               <button
-                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#5c3a18]/20 hover:text-white disabled:text-neutral-600"
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   changeOpacity(1);
                 }}

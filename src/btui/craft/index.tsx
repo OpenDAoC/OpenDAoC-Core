@@ -97,7 +97,7 @@ const CraftItemButton = React.memo(
               }`}
             ></div>
           </Tooltip>
-          <div>{displayName}</div>
+          <div className="text-btgold">{displayName}</div>
           <div className="ml-auto">{item.skill}</div>
         </button>
         <DAoCButtonSmall
@@ -153,7 +153,24 @@ function Craft({
 
   const [craftingItem, setCraftingItem] = useState<any>(null);
   const [buyError, setBuyError] = useState<string>("");
+  const [buyErrorFading, setBuyErrorFading] = useState(false);
   const [openedCategories, setOpenedCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!buyError) {
+      setBuyErrorFading(false);
+      return;
+    }
+    const fadeTimer = setTimeout(() => setBuyErrorFading(true), 3300);
+    const clearTimer = setTimeout(() => {
+      setBuyError("");
+      setBuyErrorFading(false);
+    }, 4000);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [buyError]);
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
   const [config] = useState<{
@@ -699,7 +716,7 @@ function Craft({
                 }
               >
                 <div
-                  className="text-lg font-bold ysabeauBold"
+                  className="text-lg font-bold ysabeauBold text-btgold"
                   onClick={() => {
                     console.log("[Craft] onClickCraft refetchInventory");
                     refetchManualCraftCategories();
@@ -850,7 +867,7 @@ function Craft({
                 }
               >
                 <div
-                  className="text-lg font-bold ysabeauBold -mt-0 ml-3 shrink-0"
+                  className="text-lg font-bold ysabeauBold -mt-0 ml-3 shrink-0 text-btgold"
                   onClick={() => {
                     refetchManualCraftCategories();
                     refetchInventory();
@@ -867,7 +884,7 @@ function Craft({
                   style={{ width: "fit-content" }}
                 >
                   <MenuButton className="inline-flex items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                    <span className="leading-none max-w-[150px] overflow-hidden whitespace-nowrap text-ellipsis">
+                    <span className="leading-none max-w-[150px] overflow-hidden whitespace-nowrap text-ellipsis text-btgold">
                       {getCraftSkillName(chosenCraftSkill)}
                     </span>
                     <svg
@@ -876,7 +893,7 @@ function Craft({
                       viewBox="0 0 24 24"
                       strokeWidth={1.5}
                       stroke="currentColor"
-                      className="ml-1 w-4 h-4 shrink-0"
+                      className="ml-1 w-4 h-4 shrink-0 text-[#ac9f93]"
                     >
                       <path
                         strokeLinecap="round"
@@ -885,13 +902,13 @@ function Craft({
                       />
                     </svg>
                   </MenuButton>
-                  <MenuItems className="absolute right-0 mt-2 w-32 origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none z-50">
+                  <MenuItems className="absolute left-1/2 -translate-x-1/2 mt-2 w-32 origin-top divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none z-50">
                     <div className="px-1 py-1 text-white">
                       {craftSkills.map((skill: CraftSkill, key) => (
                         <MenuItem key={`${key}-${skill.name}-${skill.value}`}>
                           {({}) => (
                             <button
-                              className="w-full mb-2 text-xs text-left hover:text-yellow-500"
+                              className="w-full mb-2 text-xs text-left text-btgold hover:text-yellow-300"
                               onClick={() => {
                                 setChosenCraftSkill(skill.value);
                                 setSearchItemsToShow([]);
@@ -962,7 +979,7 @@ function Craft({
                           </button>
                         )}
 
-                        <button className="text-left font-bold w-full px-1">
+                        <button className="text-left font-bold w-full px-1 text-btgold">
                           {category.name}
                         </button>
                       </div>
@@ -1082,11 +1099,13 @@ function Craft({
                         ></div>
 
                         <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
-                          <div className="ysabeauBold text-xs truncate w-full">
+                          <div className="ysabeauBold text-xs truncate w-full text-btgold">
                             {ingredient.info?.name}
                           </div>
                           <div className="w-full flex justify-between items-center">
-                            <div className="text-xs">
+                            <div
+                              className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
+                            >
                               {ingredient.currentCount}/{ingredient.needed}
                             </div>
                             <DAoCGold
@@ -1145,7 +1164,7 @@ function Craft({
                             style={{ width: percentage + "%" }}
                           ></div>
                         </div>
-                        <div className="absolute inset-0 px-6 z-10 flex items-center justify-center ysabeauBold">
+                        <div className="absolute inset-0 px-6 z-10 flex items-center justify-center ysabeauBold text-btgold">
                           {countToCraft > 1 ? `${countToCraft}x ` : ""}
                           {selectedItem.name}
                         </div>
@@ -1154,7 +1173,9 @@ function Craft({
                     {/* BOTTOM HALF: ingredients */}
                     <div className="flex-1 flex flex-col min-h-0 border-t border-neutral-800/50 pt-2">
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <div className="text-left text-sm">Ingredients:</div>
+                        <div className="text-left text-sm text-btgold">
+                          Ingredients:
+                        </div>
                         <DAoCGold price={totalIngredientsPrice || 0} />
                       </div>
                       <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
@@ -1177,11 +1198,13 @@ function Craft({
                             ></div>
 
                             <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
-                              <div className="ysabeauBold text-xs truncate w-full">
+                              <div className="ysabeauBold text-xs truncate w-full text-btgold">
                                 {ingredient.info?.name}
                               </div>
                               <div className="w-full flex justify-between items-center">
-                                <div className="text-xs">
+                                <div
+                                  className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
+                                >
                                   {ingredient.currentCount}/{ingredient.needed}
                                 </div>
                                 <DAoCGold
@@ -1218,8 +1241,15 @@ function Craft({
             <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
               {buyError && (
                 <div
-                  onClick={() => setBuyError("")}
-                  className="absolute w-[300px] left-[80px] bottom-[45px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
+                  onClick={() => {
+                    setBuyError("");
+                    setBuyErrorFading(false);
+                  }}
+                  style={{
+                    transition: "opacity 0.7s ease",
+                    opacity: buyErrorFading ? 0 : 1,
+                  }}
+                  className="absolute w-[300px] left-[80px] bottom-[65px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
                 >
                   <div className="text-red-500">{buyError}</div>
                 </div>
@@ -1256,7 +1286,7 @@ function Craft({
                   type="number"
                   min={1}
                   max={999}
-                  className="w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none"
+                  className="w-[40px] text-center text-btgold bg-neutral-600 border border-[#ac9f93] active:outline-none outline-none"
                 />
                 <button
                   onClick={(e) =>
@@ -1282,7 +1312,7 @@ function Craft({
                 </button>
                 <button
                   onClick={onClickMax}
-                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
+                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-btgold"
                   title="Set to maximum craftable amount"
                 >
                   Max
@@ -1301,7 +1331,7 @@ function Craft({
                       selectedRecipe,
                     )
                   }
-                  className="px-4 py-1 baseButton text-xs"
+                  className="px-4 py-1 baseButton text-xs text-btgold"
                   title="Buy only what you are missing from your inventory"
                 >
                   Buy Missing
@@ -1319,7 +1349,7 @@ function Craft({
                       true,
                     )
                   }
-                  className="px-4 py-1 baseButton text-xs"
+                  className="px-4 py-1 baseButton text-xs text-btgold"
                   title="Buy the full required amount regardless of inventory"
                 >
                   Buy

@@ -146,4 +146,8 @@ impl ZoneBoundsCache {
     pub fn get_bounds(&self, zone_id: u32) -> Option<ZoneBounds> {
         self.bounds.get(&zone_id).cloned()
     }
+
+    pub fn get_all_bounds(&self) -> Vec<ZoneBounds> {
+        self.bounds.values().cloned().collect()
+    }
 }
