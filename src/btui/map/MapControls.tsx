@@ -333,7 +333,7 @@ const MapControls: React.FC<MapControlsProps> = ({
       </div>
       <Menu as="div" className="absolute bottom-2 left-2 z-[9999]">
         <MenuButton
-          className="flex h-[38px] w-[38px] items-center justify-center border border-neutral-700 bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900"
+          className="flex h-[28px] w-[28px] items-center justify-center border border-neutral-700 bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900"
           title="Map settings"
         >
           <svg
@@ -342,7 +342,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             viewBox="0 0 24 24"
             strokeWidth={1.5}
             stroke="currentColor"
-            className="size-4 text-[#9c9590]"
+            className="size-3.5 text-[#9c9590]"
           >
             <path
               strokeLinecap="round"
