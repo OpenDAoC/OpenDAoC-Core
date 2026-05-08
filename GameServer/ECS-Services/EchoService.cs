@@ -1651,7 +1651,8 @@ namespace DOL.GS
                 }
                 else
                 {
-                    _brain.Body.PathTo(new Vector3(hx, hy, _camp.CenterZ), speed);
+                    // Use camp center Z as the hint — good enough for the first walk since mobs start near camp.
+                    _brain.Body.PathTo(NavmeshZ(_brain.Body, hx, hy, _camp.CenterZ), speed);
                 }
                 return;
             }
@@ -1660,10 +1661,34 @@ namespace DOL.GS
                 return;
 
             _currentAngle += ORBIT_STEP_RADIANS;
-            _brain.Body.PathTo(new Vector3(
-                _camp.CenterX + (float)(Math.Cos(_currentAngle) * CIRCLE_RADIUS),
-                _camp.CenterY + (float)(Math.Sin(_currentAngle) * CIRCLE_RADIUS),
-                _camp.CenterZ), speed);
+            float ox = _camp.CenterX + (float)(Math.Cos(_currentAngle) * CIRCLE_RADIUS);
+            float oy = _camp.CenterY + (float)(Math.Sin(_currentAngle) * CIRCLE_RADIUS);
+            // Use the mob's current Z as the hint for subsequent steps — it's on the navmesh already,
+            // and adjacent orbit steps (60° apart) are close enough in elevation for a good search seed.
+            _brain.Body.PathTo(NavmeshZ(_brain.Body, ox, oy, _brain.Body.Z), speed);
+        }
+
+        /// <summary>
+        /// Queries the navmesh floor at (x, y) to get the correct terrain Z for a PathTo destination.
+        /// The orbit circle is flat (computed from CenterZ) but mobs may be on hills, so each
+        /// orbit XY can be at a different elevation. Without this correction PathTo receives a
+        /// destination that is off-mesh and returns NoPathFound, causing JumpToClosestReachableNode
+        /// to teleport the mob to the wrong location — the mob never reaches its home position,
+        /// _onCircle stays false, and OrbitReady is never set.
+        /// XY is intentionally preserved so the arrival distance check (XY-only) remains accurate.
+        /// </summary>
+        private static Vector3 NavmeshZ(GameNPC body, float x, float y, float hintZ)
+        {
+            Zone zone = body.CurrentZone;
+
+            if (zone == null || !zone.IsPathfindingEnabled)
+                return new Vector3(x, y, hintZ);
+
+            // Search from 512 above hintZ downward over a 1024-unit depth — covers hills and valleys.
+            Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(
+                zone, new Vector3(x, y, hintZ + 512f), 1024f, PathfindingProvider.Instance.DefaultFilters);
+
+            return floor.HasValue ? new Vector3(x, y, floor.Value.Z) : new Vector3(x, y, hintZ);
         }
     }
 }
