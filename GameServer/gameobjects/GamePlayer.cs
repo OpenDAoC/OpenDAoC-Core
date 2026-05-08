@@ -2132,7 +2132,7 @@ namespace DOL.GS
 
             m_prayAction = new(this, new(_ =>
             {
-                long xpValue = gravestone.Consume();
+                long xpValue = gravestone.Consume(); // Consume() handles the btmap notification internally.
 
                 if (xpValue > 0)
                 {
@@ -2141,7 +2141,6 @@ namespace DOL.GS
                 }
 
                 m_prayAction = null;
-                (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                 return 0;
             }), 5000);
 
