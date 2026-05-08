@@ -17,7 +17,7 @@ namespace DOL.GS
         }
 
         public abstract void ExecuteForEach<T>(List<T> items, int toExclusive, Action<T> action);
-
+        public abstract void ExecuteForEachSharded<T>(List<T>[] shards, int[] shardStartIndices, int totalCount, Action<T> action);
         public abstract void Dispose();
 
         public T GetObjectForTick<T>() where T : IPooledObject<T>, new()

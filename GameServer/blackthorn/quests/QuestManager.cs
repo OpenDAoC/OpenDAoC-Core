@@ -43,12 +43,10 @@ namespace Blackthorn.GS
 
         public static Type[] ValidQuestGeneratorsForQuestGiver(GameNPC questGiver)
         {
-            if (questGiver is RoamingQuestNPC)
+            if (questGiver is InvisibleQuestStarterNPC)
             {
-                return new Type[]
-                {
-                    typeof(QuestGen_Roaming)
-                };
+                // Invisible area starters use InFieldQuestGen and area auto-grant flow.
+                return Array.Empty<Type>();
             }
             /*
             if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)

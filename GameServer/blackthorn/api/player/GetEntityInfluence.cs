@@ -12,7 +12,7 @@ using Blackthorn.GS;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/player/influence", "Get player's entity influence values", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/player/influence", "Get player's entity influence values")]
     public class GetEntityInfluence : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

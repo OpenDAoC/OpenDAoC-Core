@@ -122,6 +122,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     player.Out.SendMessage(outputReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     player.styleComponent.AutomaticBackupStyleMap[key] = style;
+
+                    if (player is BTPlayer btPlayer)
+                        btPlayer.OnDoAction(EPlayerAction.ConfigureBackupStyle, EventArgs.Empty);
+
                     return;
                 }
 

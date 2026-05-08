@@ -40,8 +40,34 @@ namespace DOL.GS
                     player.Group != null ? player.Group.MemberCount.ToString() : "1",
                     player.CurrentZone.Description,
                     player.GuildNote,
-                    player.GuildName);
+                    player.GuildName,
+                    player.RealmLevel.ToString());
                 value[player.InternalID] = member;
+            }
+        }
+
+        public static void AddCharacterToGuildMemberViews(Guild guild, DbCoreCharacter character)
+        {
+            if (guild == null || character == null)
+                return;
+
+            lock (_lock)
+            {
+                if (!_guildMemberViews.TryGetValue(guild, out Dictionary<string, GuildMemberView> value))
+                    return;
+
+                GuildMemberView member = new(
+                    character.ObjectId,
+                    character.Name,
+                    character.Level.ToString(),
+                    character.Class.ToString(),
+                    character.GuildRank.ToString(),
+                    "0",
+                    character.LastPlayed.ToShortDateString(),
+                    character.GuildNote,
+                    null,
+                    character.RealmLevel.ToString());
+                value[character.ObjectId] = member;
             }
         }
 
@@ -443,7 +469,8 @@ namespace DOL.GS
                     "0",
                     character.LastPlayed.ToShortDateString(),
                     character.GuildNote,
-                    null);
+                    null,
+                    character.RealmLevel.ToString());
 
                 guildMemberViews.Add(character.ObjectId, member);
             }
@@ -536,6 +563,7 @@ namespace DOL.GS
             public string ZoneOrOnline { get; set; }
             public string Note { get; set; }
             public string Guild { get; }
+            public string RealmLevel { get; set; }
 
             public string this[eSocialWindowSortColumn i] => i switch
             {
@@ -559,7 +587,8 @@ namespace DOL.GS
                 string group,
                 string zoneOrOnline,
                 string note,
-                string guild)
+                string guild,
+                string realmLevel = "0")
             {
                 InternalID = internalID;
                 Name = name;
@@ -570,6 +599,7 @@ namespace DOL.GS
                 ZoneOrOnline = zoneOrOnline;
                 Note = note;
                 Guild = string.IsNullOrEmpty(guild) ? "(Unknown)" : guild;
+                RealmLevel = realmLevel;
             }
 
             public string ToString(int position, int guildPop, eSocialWindowTab tab)
@@ -588,6 +618,7 @@ namespace DOL.GS
                 GroupSize = player.Group == null ? "1" : "2";
                 ZoneOrOnline = player.CurrentZone.Description;
                 Note = player.GuildNote;
+                RealmLevel = player.RealmLevel.ToString();
             }
 
             public enum eSocialWindowSort : int

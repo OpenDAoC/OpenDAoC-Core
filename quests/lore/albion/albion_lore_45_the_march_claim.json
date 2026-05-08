@@ -1,0 +1,211 @@
+{
+  "id": "albion_lore_45_the_march_claim",
+  "questId": 9245,
+  "name": "Lore of Albion: The March Claim",
+  "category": "lore/albion",
+  "realm": 1,
+  "questDependency": "Lore of Albion: Oath of the North Road",
+  "storytext": "Snowdonia proved that Albion's old order can still be named and answered in the proper sequence. That truth immediately sharpens the danger. If road and chapel still recognize lawful claim, then the next question is whether the wild march recognizes it as well, or whether it has begun offering a rival peace of its own. Sir Defi has seen enough of Pennine Mountains to know the difference between lawless danger and something older that has decided to challenge the crown deliberately. Brother Alfred believes the church tablet can still draw a formal answer there, but only if the lesser cries of grief and misrule are first cut away. This chapter asks whether the march will hear Albion's claim as burden and guardianship, or answer with a court of its own.",
+  "summary": "Take Sir Defi's charge into Pennine Mountains, learn the chapel wording from Brother Alfred, clear the crying dead from the claim-path, raise the tablet before a mustered ellyll guard, and return with proof that the western march is now answering in conscious order.",
+  "acceptText": "Stay a little longer in the north. Snowdonia answered the oath, but Pennine will tell us whether the march accepts that answer or seeks to counterfeit it. Speak first with Brother Alfred and take the tablet from him. Then carry it west, cut through the cries meant to unmake rightful claim, and raise it where the ellyll have already begun mustering around a rival peace.",
+  "finishText": "Sir Defi says the march did not snarl blindly or scatter at the tablet. It heard the claim and answered with a gathered household of its own. That means Lyonesse cannot be postponed much longer. If drowned land and drowned household are also listening, Albion's argument is now moving toward sovereignty itself.",
+  "minLevel": 45,
+  "maxLevel": 49,
+  "recommendedLevel": 45,
+  "moneyReward": 5600,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Sir Defi",
+    "RegionID": 239
+  },
+  "metadata": {
+    "realmName": "Albion",
+    "tier": 45,
+    "chapterRole": "the wild march answers the claim",
+    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
+    "route": "Snowdonia -> Pennine Mountains -> Snowdonia",
+    "databaseAnchors": {
+      "overlandRegionId": 239,
+      "zones": [ "Snowdonia", "Pennine Mountains" ],
+      "mobs": [ "cyhraeth", "ellyll guard", "ellyll sage" ],
+      "npcs": [ "Sir Defi", "Brother Alfred" ],
+      "items": [ "Carved_Tablet,_1_of_3" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-45-sir-defi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Hear Sir Defi explain why Pennine Mountains must answer next.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Snowdonia proved the road still knows how to be challenged. Pennine will tell us whether the march still knows the difference between protection and possession. If the wild has started offering its own rival peace, it must be answered before Lyonesse hears of it and answers in deeper water."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Defi frames this chapter as the next rung in Albion's argument: after public oath comes the march itself, where lawful burden and rival claim begin to resemble one another from a distance."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-brother-alfred",
+      "order": 2,
+      "type": "talk_to_npc",
+      "description": "Ask Brother Alfred for the proper chapel wording before carrying the claim west.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The march does not answer to force first. It answers to sequence. You must carry the tablet as burden, not trophy, and you must remember that a claim is lawful only when it promises keeping as well as command. If you accept that charge, answer me with [I bear the king's peace as burden]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Alfred sharpens the chain's meaning again: Albion is not testing whether it can dominate the land, but whether it can still bear the obligations that make claim rightful."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-whisper-alfred",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Give Brother Alfred the answer that lets you carry the claim westward.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "phrase": "I bear the king's peace as burden.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then take the tablet. Let the march hear not only the crown's right, but the crown's duty."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-tablet",
+      "order": 4,
+      "type": "receive_item_from_npc",
+      "description": "Receive the carved tablet from Brother Alfred.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3"
+    },
+    {
+      "stepId": "albion-lore-45-pennine",
+      "order": 5,
+      "type": "travel_to_zone",
+      "description": "Go into Pennine Mountains and find where the march has begun answering the claim for itself.",
+      "targetCount": 1,
+      "zoneName": "Pennine Mountains",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Pennine does not feel empty or merely hostile. It feels adjudicative, as though the hills have already begun listening for which law will be spoken most convincingly."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-cyhraeth",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat cyhraeth whose crying is unraveling the claim-path through the march.",
+      "targetCount": 4,
+      "mobName": "cyhraeth",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cries are not random lament. They are objections, trying to make every sworn burden sound like trespass before the true answer is even spoken."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-use-tablet",
+      "order": 7,
+      "type": "use_item",
+      "description": "Raise the carved tablet before a mustered ellyll guard and let the march answer openly.",
+      "targetCount": 1,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "prerequisite": {
+        "type": "BeNearMonsters",
+        "monster": "ellyll guard",
+        "minCount": 4,
+        "failMessage": "You must stand before a mustered ellyll guard to raise the tablet and force the march's answer."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tablet does not calm the hills. It summons form. The ellyll gather more tightly, and for a breath the whole march feels like a court deciding whether Albion's burden is still lawful."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-sages",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat ellyll sages interpreting the march's answer as a rival peace.",
+      "targetCount": 2,
+      "mobName": "ellyll sage",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The sages fight like heralds rather than raiders. The march is not denying order. It is trying to supply another one."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-return-tablet",
+      "order": 9,
+      "type": "give_item_to_npc",
+      "description": "Return the carved tablet to Brother Alfred.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then Pennine heard the burden and answered with rival keeping. That is graver than mere rebellion. It means the challenge has become articulate enough to offer an order of its own."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Alfred judges the march's answer as formal and dangerous: Albion is no longer facing scattered resistance, but a competing vision of who ought to keep the land."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-defi-judgment",
+      "order": 10,
+      "type": "talk_to_npc",
+      "description": "Tell Sir Defi how Pennine answered and hear what must now follow.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then there is no more hiding from Lyonesse. If the march can answer as a rival keeper, the drowned west may answer as a rival crown. Take that to Gerol. He will know what it means better than I, but I know enough to say this much: the next chapter is sovereignty."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Defi points the chain toward its capstone. After road, household, oath, and march, Lyonesse must now answer the question of rightful rule."
+        }
+      ]
+    }
+  ]
+}

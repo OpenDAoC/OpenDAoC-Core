@@ -426,6 +426,7 @@ namespace DOL.GS
 			try
 			{
 				LootMgr.Init();
+				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
 
 				long mobs = 0;
 				long merchants = 0;
@@ -799,25 +800,11 @@ namespace DOL.GS
 
 		public static GameObject GetObjectsByInternalID(string id)
 		{
-			foreach (Region region in m_regions.Values)
-			{
-				foreach (GameObject obj in region.Objects)
-				{
-					if (id == obj.InternalID) return obj;
-				}
-			}
-			return null;
+			return NpcMgr.GetNPCByInternalID(id);
         }
         public static GameNPC GetNPCByInternalID(string id)
         {
-            foreach (Region region in m_regions.Values)
-            {
-                foreach (GameObject obj in region.Objects)
-                {
-                    if (obj is GameNPC && id == obj.InternalID) return obj as GameNPC;
-                }
-            }
-            return null;
+            return NpcMgr.GetNPCByInternalID(id);
         }
 
         /// <summary>
@@ -898,7 +885,7 @@ namespace DOL.GS
         /// <param name="realm"></param>
         /// <param name="region"></param>
         /// <returns></returns>
-        public static List<GameNPC> GetNPCsByType(Type type, eRealm realm, ushort region)
+		public static List<GameNPC> GetNPCsByType(Type type, eRealm realm, ushort region)
 		{
 			Region reg;
 			if (!m_regions.TryGetValue(region, out reg))

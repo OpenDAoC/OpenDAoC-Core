@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -56,19 +56,109 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
+            if (player == null)
+                return;
+
+            if (args.Length < 2)
+            {
+                player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             switch (args[1])
             {
                 /*
                 case "priceupdate":
                     {
-                        player.Out.SendMessage($"grabbingdd", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"grabbingdd", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         //    List<DbItemTemplate> items = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Object_Type").IsEqualTo(11)).ToList();
 
                         var items = StartDbCache.Items;
-                        player.Out.SendMessage($"Got {items.Count} swords", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"Got {items.Count} swords", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "myquests":
+                {
+                    foreach (var quest in player.QuestList.Keys)
+                    {
+
+                        if (quest is DQRewardQ dataQuest)
+                        {
+                            string tetext = quest.Name += "\n";
+                            foreach (var goal in dataQuest.Goals)
+                            {
+                                tetext += $"{goal.Current}/{goal.Target} - {goal.Description}";
+                            }
+                            player.Out.SendMessage(tetext, eChatType.CT_Action, eChatLoc.CL_ChatWindow);
+                        }
+                    }
+                    break;
+                }
+                case "icq":
+                IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
+                player.Out.SendMessage($"Done", eChatType.CT_Staff, eChatLoc.CL_PopupWindow);
+                break;
+                case "yellowxp":
+                    if (player.TargetObject == null)
+                    {
+
+                        player.Out.SendMessage($"need target", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
+                    long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max((byte)1, (byte)player.TargetObject.Level));
+                     long neededForLevel = GamePlayer.GetExperienceAmountForLevel(player.Level + 1) - GamePlayer.GetExperienceAmountForLevel(player.Level);
+
+
+                    double v = (double)(baseExp / (double)neededForLevel);
+                    player.Out.SendMessage($"Thate's {v * 100}% baseExp: {baseExp.ToString("N0")}/{neededForLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
+                case "hello":
+                    player.Say($"world");
+                    break;
+                case "genquest":
+                    RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
+                    break;
+                case "zonelevels":
+                    foreach (var clump in player.CurrentZone.GetNPCsOfZone(eRealm.None).GroupBy(a => (a.Level / 5) * 5).OrderBy(a => a.Key))
+                    {
+                        player.Out.SendMessage($"{player.CurrentZone.Description} has {clump.ToList().Count} monsters level {clump.Key}-{clump.Key + 4}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    break;
+                case "questlist":
+                    {
+                        player.Out.SendMessage($"THere are {GameObject.DataQuestCache.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        foreach (var quest in GameObject.DataQuestCache.Where(a => (int)Math.Abs(player.Level - a.Level) <= 3))
+                        {
+                            player.Out.SendMessage($"{quest.Name} is {quest.Level}-{quest.MaxLevel}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        }
+                        break;
+                    }
+                case "roamingnuke":
+                    {
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<InvisibleQuestStarterNPC>().ToList();
+                        foreach (GameNPC nn in roamingNPCs)
+                        {
+                            nn.Delete();
+                            nn.DeleteFromDatabase();
+                            NpcMgr.RemoveNPC(nn);
+                            log.Info($"removed");
+                        }
+                        break;
+                    }
+                case "roamingjump":
+                    {
+
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<InvisibleQuestStarterNPC>().ToList();
+                        if (roamingNPCs.Count == 0)
+                        {
+                            player.Out.SendMessage($"No roaming npcs in this zone", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            return;
+                        }
+                        var randomNpc = roamingNPCs[Util.Random(0, roamingNPCs.Count - 1)];
+                        player.MoveTo(randomNpc.CurrentRegionID, randomNpc.X, randomNpc.Y, randomNpc.Z, 100);
+                        break;
+                    }
                 case "jump":
                     player.MoveTo(player.TargetObject.CurrentRegionID, player.TargetObject.X, player.TargetObject.Y, player.TargetObject.Z, player.TargetObject.Heading);
                     break;
@@ -142,6 +232,35 @@ namespace DOL.GS.Commands
                         player.TempProperties.SetProperty("effectidtest", id);
                         player.Out.SendSpellEffectAnimation(player, player, id, 0, false, 1);
                         player.Out.SendMessage($"Showing id {id}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "scbuff":
+                    {
+                        const string sourceName = "Spellcraft Test Buff";
+                        const string sourceKey = "TEST_SPELLCRAFT_BUFF";
+
+                        if (args.Length < 3)
+                        {
+                            player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        SpellCrafting.RemoveSpellcraftEnhancementBuffs(player, 3, sourceName, sourceKey);
+
+                        if (args[2].Equals("clear", StringComparison.OrdinalIgnoreCase))
+                        {
+                            player.Out.SendMessage("Cleared spellcraft test buffs.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            break;
+                        }
+
+                        if (!int.TryParse(args[2], out int tier) || tier < 1 || tier > 3)
+                        {
+                            player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        SpellCrafting.ApplySpellcraftEnhancementBuffs(player, tier, sourceName, sourceKey);
+                        player.Out.SendMessage($"Applied spellcraft test buff tier {tier}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "loadpostings":
@@ -366,7 +485,7 @@ namespace DOL.GS.Commands
                             }
                             count += 1;
                         }
-                        player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         break;
                     }
                 case "zonemarkers":
@@ -384,7 +503,7 @@ namespace DOL.GS.Commands
                                 zoneId = npc.CurrentZone.ID,
                             });
                         }
-                        player.Out.SendMessage($"Sent {markers.Count} markers", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"Sent {markers.Count} markers", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         player.WebSocket.SendAllMapObjects(markers);
                         break;
                     }
@@ -395,7 +514,7 @@ namespace DOL.GS.Commands
                     {
                         foreach (var skillItem in DumpCraftingData.SkillData.OrderBy(a => a.type).ThenBy(a => a.realm))
                         {
-                            player.Out.SendMessage($"{CraftingMgr.GetSkillFriendlyName((eCraftingSkill)skillItem.type)} has {skillItem.response.recipes.Count} recipes on {GlobalConstants.RealmToName((eRealm)skillItem.realm)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                            player.Out.SendMessage($"{CraftingMgr.GetSkillFriendlyName((eCraftingSkill)skillItem.type)} has {skillItem.response.recipes.Count} recipes on {GlobalConstants.RealmToName((eRealm)skillItem.realm)}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
 
                         }
                         break;
@@ -407,7 +526,7 @@ namespace DOL.GS.Commands
                     }
                 case "questused":
                     string txt = args[2];
-                    player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                     break;
                 case "named":
                     {
@@ -421,11 +540,11 @@ namespace DOL.GS.Commands
                             }
                             if (mob.IsNamed)
                             {
-                                player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage($"{mob.Name}", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                                 count += 1;
                             }
                         }
-                        player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"{count} named", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                         break;
                     }
                 case "questgiver":
@@ -439,14 +558,14 @@ namespace DOL.GS.Commands
                     if (regionPotentialGiversNPCs.Count ==0)
                     {
 
-                        player.Out.SendMessage($"no givers found", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"no givers found", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                         return;
                     }
 
                     var questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
                     if (questGiver != null)
                     {
-                        player.Out.SendMessage($"Found giver {questGiver.Name} in {questGiver.CurrentZone.Description}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"Found giver {questGiver.Name} in {questGiver.CurrentZone.Description}", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "redislist":

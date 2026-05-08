@@ -55,6 +55,9 @@ namespace DOL.GS
             {
                 return null;
             }
+
+            List<string> projectedSpecLevels = GetProjectedSpecLevelLines();
+
             var lis = new List<string>()
             {
                 $"Your level has been temporarily scaled up to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
@@ -65,7 +68,31 @@ namespace DOL.GS
                 if (kvp.Value == 0) continue;
                 lis.Add($"{kvp.Value} {SkillBase.GetPropertyName(kvp.Key)}");
             }
+
+            if (projectedSpecLevels.Count > 0)
+            {
+                lis.Add("\nProjected Spec:");
+                lis.AddRange(projectedSpecLevels);
+            }
+
             return lis;
+        }
+
+        private List<string> GetProjectedSpecLevelLines()
+        {
+            if (OwnerPlayer == null || OwnerPlayer.Level <= 0 || OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+            {
+                return new List<string>();
+            }
+
+            return OwnerPlayer.GetSpecList()
+                .Where(spec => spec.Trainable && spec.Level > 0)
+                .Select(spec =>
+                {
+                    int projectedLevel = Math.Max(1, (int)(OwnerPlayer.BolsterLevel * ((double)spec.Level / OwnerPlayer.Level)));
+                    return $"{spec.Name}: {spec.Level} -> {projectedLevel}";
+                })
+                .ToList();
         }
 
         readonly Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();
@@ -189,13 +216,27 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Recalculates all bolster bonuses based on current equipment.
-        /// Call this when equipment changes to keep bonuses accurate.
+        /// Recalculates all bolster bonuses and spell map based on current player state.
+        /// Call this when the player levels up, trains, or changes equipment.
         /// </summary>
         public void RecalculateBonuses()
         {
-            if (OwnerPlayer == null || OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+            if (OwnerPlayer == null)
                 return;
+
+            // Always remove previously applied bonuses first, regardless of whether we'll reapply them.
+            // This matters when the player reaches the bolster level cap (e.g. level 34→35 in Thidranki):
+            // the old bonuses must be stripped even though no new ones will be added.
+            RemoveAllBonuses();
+
+            if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+            {
+                OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
+                OwnerPlayer.Out.SendCharResistsUpdate();
+                OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+                return;
+            }
 
             List<eProperty> classStats = new List<eProperty>()
             {
@@ -205,8 +246,8 @@ namespace DOL.GS
                 eProperty.Constitution
             };
 
-            // Remove old bonuses
-            RemoveAllBonuses();
+            // Rebuild spell map — spec ratios change on level-up/train
+            RebuildSpellMap();
 
             // Recalculate and apply fresh
             ApplyGearFillStatBonuses(classStats);
@@ -215,6 +256,47 @@ namespace DOL.GS
 
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
+            OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+        }
+
+        private void RebuildSpellMap()
+        {
+            ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
+
+            foreach (var spellLine in OwnerPlayer.GetSpellLines())
+            {
+                double mult = spellLine.IsBaseLine
+                    ? 1
+                    : (double)spellLine.Level / (double)OwnerPlayer.Level;
+
+                double maxSpellLevel = mult * OwnerPlayer.BolsterLevel;
+
+                List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => IsSpeccedSpellFreeForBolster(a) == false).ToList();
+                List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
+                List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
+
+                var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+
+                foreach (var grp in availableSpellGrps)
+                {
+                    var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
+                    var grpCurrentSpells = currentSpells.Where(a =>
+                        a.SpellType == grp.Key.SpellType &&
+                        a.Target == grp.Key.Target &&
+                        a.Group == grp.Key.Group &&
+                        a.IsAoE == grp.Key.IsAoE &&
+                        a.IsInstantCast == grp.Key.IsInstantCast &&
+                        a.HasSubSpell == grp.Key.HasSubSpell).ToList();
+
+                    for (int i = 0; i < grpCurrentSpells.Count; i++)
+                    {
+                        var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
+                        spellMapping.TryAdd(grpCurrentSpells[i].ID, upgradedSpell);
+                    }
+                }
+            }
+
+            OwnerPlayer.BolsterSpellMap = spellMapping;
         }
 
         public static bool IsSpeccedSpellFreeForBolster(Spell spell)
@@ -228,85 +310,22 @@ namespace DOL.GS
             return spell.SpellType.ToString().Contains("Summon");
         }
         public override void OnStartEffect()
-        { 
+        {
             givenAbilityBonuses.Clear();
             givenBuffBonus4Bonuses.Clear();
 
             if (OwnerPlayer != null)
             {
-
                 // Cancel buff barrels and item charge buffs that count against the 2-of cap
                 OwnerPlayer.CancelBolsterSensitiveBuffs();
                 if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
                 {
-                    OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>(); ;
+                    OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
                     return;
                 }
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
-
-                ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
-
-                foreach (var spellLine in OwnerPlayer.GetSpellLines()) 
-                {
-                    double mult = 0;
-                    if (spellLine.IsBaseLine)
-                    {
-                        mult = 1;
-                    } else
-                    {
-                        mult = (double)((double)spellLine.Level / (double)OwnerPlayer.Level);
-                        //mult = (double)(spellLine.Level / OwnerPlayer.Level);
-                    }
-
-                    double maxSpellLevel = mult * OwnerPlayer.BolsterLevel;
-
-                    //OwnerPlayer.Out.SendMessage($"{spellLine.Name} maxSpellLevel: {maxSpellLevel}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
-
-                    //summon spells are given to players  via GetLinesSpellsForLiving in Specialization.cs
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => IsSpeccedSpellFreeForBolster(a) == false).ToList();
-                    List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
-                    List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
-
-                 
-                    //var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    //int index = 0;
-
-              
-                    foreach (var grp in availableSpellGrps)
-                    {
-                        var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
-                        var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.Group == grp.Key.Group && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
-
-                        for (int i = 0; i < grpCurrentSpells.Count; i++)
-                        {
-                            var spell = grpCurrentSpells[i];
-                            //available = 5
-                            //current = 3
-
-                            //current 0 should become [2]
-                            //current 1 should be [3]
-                            //current 2 should become [4]
-                            //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
-                            //Consolls {grpAvailableSpells.Count}, grpCurrentSpells {grpCurrentSpells.Count},  i: {i}");
-                            var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
-                            //OwnerPlayer.Say($"{spell.Name} upgraded to {upgradedSpell.Name}");
-                            //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
-                            spellMapping.TryAdd(spell.ID, upgradedSpell);
-                        }
-
-                        //index += 1;
-                    }/*
-                    for (int i = 0; i < currentSpellGrps.Count(); i++)
-                    {
-                        var currentGrp = currentSpellGrps[i];
-                        var availableGrp = availableSpellGrps[i];
-
-                    }*/
-                }
-                OwnerPlayer.BolsterSpellMap = spellMapping;
+                RebuildSpellMap();
 
                 List<eProperty> classStats = new List<eProperty>()
                 {
@@ -332,8 +351,8 @@ namespace DOL.GS
         {
             // Cancel buff barrels and item charge buffs when bolster ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
-            OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>(); ;
-            
+            OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+
             // Release any active pets when bolster ends to prevent exploits
             if (OwnerPlayer?.ControlledBrain != null)
             {

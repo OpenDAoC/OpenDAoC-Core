@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,7 +17,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/salvage-items", "Buy craft ingredients", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/salvage-items", "Buy craft ingredients")]
     public class SalvageItems : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

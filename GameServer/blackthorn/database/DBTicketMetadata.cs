@@ -18,6 +18,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using BlackthornLauncher;
 using DOL.GS;
@@ -46,6 +47,12 @@ namespace DOL.Database
         /// </summary>
         [JsonProperty("Level")]
         public int Level { get; set; }
+
+        /// <summary>
+        /// Optional screenshots attached to the ticket (data URLs).
+        /// </summary>
+        [JsonProperty("Screenshots")]
+        public List<string> Screenshots { get; set; } = new();
 
         /// <summary>
         /// Creates a new DBTicketMetadata instance

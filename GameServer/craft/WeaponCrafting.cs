@@ -134,9 +134,9 @@ namespace DOL.GS
 
             return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);*/
         }
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
+		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
         {
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon,inclBars, silent);
+			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon,inclBars, silent, targetPlayer);
             if (!string.IsNullOrEmpty(response.Error)) return response;
             if (response.Preview != null) 
             {

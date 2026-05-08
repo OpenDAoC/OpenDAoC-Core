@@ -6,7 +6,6 @@ using System.Reflection;
 using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
-using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging;
 
@@ -45,7 +44,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                 checkInstanceLogin = true;
             }
             else
+            {
                 player.Notify(GamePlayerEvent.RegionChanged, player);
+
+                if (player.isInBG)
+                {
+                    BattleGroup bg = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                    bg?.OnMemberEnteredRegion(player);
+                }
+            }
 
             if (player.TempProperties.GetProperty<bool>(GamePlayer.RELEASING_PROPERTY))
             {
@@ -85,9 +92,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
                 CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
-
-            // Check realm timer and move player to bind if realm timer is not for this realm.
-            RealmTimer.CheckRealmTimer(player);
 
             //[BT]
             // Check realm switching timer for RvR zone access
@@ -164,7 +168,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
+<<<<<<< feature/thidranki-xp-relic
                 if (player.Client.Account.PrivLevel > 1)
+=======
+                if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+>>>>>>> master
                     return;
                 
                 AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, WorldMgr.VISIBILITY_DISTANCE);
@@ -193,7 +201,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                         if (player.Level > k.BaseLevel)
                         {
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerInitRequestHandler.LevelCap"), eChatType.CT_YouWereHit, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerInitRequestHandler.LevelCap"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             player.MoveTo((ushort) player.BindRegion, player.BindXpos, player.BindYpos, player.BindZpos, (ushort) player.BindHeading);
                             break;
                         }

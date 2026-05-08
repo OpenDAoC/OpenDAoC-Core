@@ -36,6 +36,7 @@ namespace DOL.GS
             if (_playerOwner.IsSalvagingOrRepairing)
             {
                 _playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(_playerOwner.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(_playerOwner);
                 _playerOwner.CraftTimer.Stop();
                 _playerOwner.CraftTimer = null;
                 _playerOwner.Out.SendCloseTimerWindow();

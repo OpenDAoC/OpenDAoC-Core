@@ -1,8 +1,7 @@
-using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
 using System;
 using System.Collections;
 using System.Text;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -216,26 +215,30 @@ namespace DOL.GS.Commands
 				result.Append(">");
 			}
 
-			result.Append(" the Level ");
-			result.Append(player.Level);
-			if (player.ClassNameFlag)
+			bool targetIsStaff = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+			if (!targetIsStaff)
 			{
-				result.Append(" ");
-				result.Append(player.CharacterClass.Name);
-			}
-			else if (player.CharacterClass != null)
-			{
-				result.Append(" ");
-				AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
-				result.Append(player.CraftTitle.GetValue(source.Player, player));
-			}
-			else
-			{
-				if (log.IsErrorEnabled)
-					log.Error("no character class spec in who commandhandler for player " + player.Name);
+				result.Append(" the Level ");
+				result.Append(player.Level);
+				if (player.ClassNameFlag)
+				{
+					result.Append(" ");
+					result.Append(player.CharacterClass.Name);
+				}
+				else if (player.CharacterClass != null)
+				{
+					result.Append(" ");
+					AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
+					result.Append(player.CraftTitle.GetValue(source.Player, player));
+				}
+				else
+				{
+					if (log.IsErrorEnabled)
+						log.Error("no character class spec in who commandhandler for player " + player.Name);
+				}
 			}
 
-			if (player.CurrentZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
+			if (!targetIsStaff && player.CurrentZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
 			{
 				// If '/who' source is a Player and target is plvl 3, do not return zone description (only return for Admins if Admin is source)
 				if (source.Account.PrivLevel == (uint)ePrivLevel.Player && player.Client.Account.PrivLevel == (uint)ePrivLevel.Player || source.Account.PrivLevel == (uint)ePrivLevel.Admin)
@@ -258,7 +261,7 @@ namespace DOL.GS.Commands
 			}
 			else
 			{
-				if (log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
+				if (!targetIsStaff && log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
 					log.Error("no currentzone in who commandhandler for player " + player.Name);
 			}
 			ChatGroup mychatgroup = player.TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY);
@@ -376,13 +379,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-                //[BT]
-                // Apply realm timer filter for string-based searches
-                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
-                {
-                    return false; // Exclude players with active timers in RvR zones
-                }
-                if (player.Name.ToLower().Contains(m_filterString))
+				//[BT]
+				// Apply realm timer filter for string-based searches
+				if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+				{
+					return false; // Exclude players with active timers in RvR zones
+				}
+				if (player.Name.ToLower().Contains(m_filterString))
 					return true;
 				if (player.GuildName.ToLower().Contains(m_filterString))
 					return true;
@@ -390,6 +393,12 @@ namespace DOL.GS.Commands
 					return false;
 				if (player.CharacterClass.Name.ToLower().Contains(m_filterString))
 					return true;
+				if (!player.ClassNameFlag && player.CharacterClass != null)
+				{
+					string craftTitle = player.CraftTitle.GetValue(player, player);
+					if (!string.IsNullOrEmpty(craftTitle) && craftTitle.ToLower().Contains(m_filterString))
+						return true;
+				}
 				if (player.CurrentZone != null && player.CurrentZone.Description.ToLower().Contains(m_filterString))
 					return true;
 				return false;

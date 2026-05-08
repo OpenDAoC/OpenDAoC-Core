@@ -582,7 +582,7 @@ namespace Blackthorn.GS
                 int previousProgress = camp.GetKillProgress();
 
                 // Reset the camp progression
-                camp.KilledMobIds.Clear();
+                camp.KillCount = 0;
                 camp.UpdateActivityTime();
                 camp.CompletedAndAwaitingRemoval = false; // Reset the removal flag
 
@@ -844,15 +844,6 @@ namespace Blackthorn.GS
                 VisualMob = null;
             }
 
-            //Clean up event handlers
-            if (Camp != null)
-            {
-                foreach (var mob in Camp.Members)
-                {
-                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(EchoService.Instance.OnCampMobDying));
-                }
-            }
-
             Camp = null;
             base.Delete();
         }
@@ -1051,6 +1042,12 @@ namespace Blackthorn.GS
 
         public void NotifyItsOver(GameObject killer = null)
         {
+            ushort zoneId = CurrentZone?.ID ?? Camp?.Members?.FirstOrDefault(m => m?.CurrentZone != null)?.CurrentZone?.ID ?? 0;
+            if (zoneId > 0 && Camp != null)
+            {
+                EchoService.Instance.RemoveEchoCampMarkerForClearedCamp(zoneId, Camp);
+            }
+
             foreach (GamePlayer pl in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 pl.Out.SendSpellEffectAnimation(this, this, 1315, 0, false, 1);

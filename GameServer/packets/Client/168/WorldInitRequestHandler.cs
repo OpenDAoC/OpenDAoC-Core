@@ -110,6 +110,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
+            AccountFriendService.NotifyFriendsOfPresenceChange(player.Client.Account.Name);
+
             // this is bind stuff
             // make sure that players don't start dead when coming in
             // that's important since if client moves the player it requests player creation
@@ -169,7 +171,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 bool charFound = false;
                 string selectedChar = string.Empty;
                 int realmOffset = charIndex - (client.Account.Realm * 10 - 10);
-                int charSlot = client.Account.Realm * 100 + realmOffset;
+                int charSlot = client.Account.Realm * 100 + realmOffset + (client.CharacterPage == 2 ? 10 : 0);
 
                 for (int i = 0; i < client.Account.Characters.Length; i++)
                 {

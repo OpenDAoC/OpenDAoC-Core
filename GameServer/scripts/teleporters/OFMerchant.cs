@@ -58,6 +58,37 @@ namespace DOL.GS.Scripts
 
         #endregion AddToWorld
 
+        #region OnPlayerBuy
+
+        public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
+        {
+            bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+
+            int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            DbItemTemplate template = !inBuybackMode ? TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber) : null;
+
+            base.OnPlayerBuy(player, item_slot, number);
+
+            if (template == null || template.Item_Type != (int)eInventorySlot.Mythical)
+                return;
+
+            DbInventoryItem boughtItem = null;
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item.Id_nb == template.Id_nb)
+                {
+                    boughtItem = item;
+                    break;
+                }
+            }
+
+            if (boughtItem != null)
+                player.Inventory.MoveItem((eInventorySlot)boughtItem.SlotPosition, eInventorySlot.Mythical, 1);
+        }
+
+        #endregion OnPlayerBuy
+
     }
     
     public class OFMerchantHome : GameMerchant
@@ -121,9 +152,42 @@ namespace DOL.GS.Scripts
 
         #endregion AddToWorld
 
+        #region OnPlayerBuy
+
+        public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
+        {
+            bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+
+            int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            DbItemTemplate template = !inBuybackMode ? TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber) : null;
+
+            base.OnPlayerBuy(player, item_slot, number);
+
+            if (template == null || template.Item_Type != (int)eInventorySlot.Mythical)
+                return;
+
+            DbInventoryItem boughtItem = null;
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item.Id_nb == template.Id_nb)
+                {
+                    boughtItem = item;
+                    break;
+                }
+            }
+
+            if (boughtItem != null)
+                player.Inventory.MoveItem((eInventorySlot)boughtItem.SlotPosition, eInventorySlot.Mythical, 1);
+        }
+
+        #endregion OnPlayerBuy
 
         public override bool Interact(GamePlayer player)
         {
+            if (!base.Interact(player))
+                return false;
+            player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
             player.Out.SendMerchantWindow(TradeItems, eMerchantWindowType.Normal);
             return true;
         }

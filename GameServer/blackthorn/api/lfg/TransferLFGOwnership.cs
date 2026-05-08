@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/transfer-ownership", "Transfer ownership of an LFG posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/transfer-ownership", "Transfer ownership of an LFG posting")]
     public class TransferLFGOwnership : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

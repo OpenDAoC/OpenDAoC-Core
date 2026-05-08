@@ -1,9 +1,10 @@
-using System;
 using System.Collections;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.Language;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -12,6 +13,7 @@ namespace DOL.GS
         private int _emblem;
         protected ECSGameTimer _respawnTimer = null;
         protected readonly Lock _respawnTimerLock = new();
+        protected DbWorldObject _dbWorldObject;
 
         public int RespawnInterval { get; set; }
         public string TranslationId { get; set; }
@@ -64,8 +66,6 @@ namespace DOL.GS
             }
         }
 
-        public GameStaticItem() : base() { }
-
         public override ushort Heading
         {
             get => base.Heading;
@@ -85,7 +85,7 @@ namespace DOL.GS
             {
                 base.Level = value;
 
-                if (ObjectState == eObjectState.Active)
+                if (ObjectState is eObjectState.Active)
                     ClientService.CreateObjectForPlayers(this);
             }
         }
@@ -111,83 +111,71 @@ namespace DOL.GS
             return list;
         }
 
+        
         public override void LoadFromDatabase(DataObject obj)
         {
-            DbWorldObject item = obj as DbWorldObject;
+            _dbWorldObject = obj as DbWorldObject;
             base.LoadFromDatabase(obj);
             LoadedFromScript = false;
-            CurrentRegionID = item.Region;
-            TranslationId = item.TranslationId;
-			Name = item.Name;
-            LootTableName = item.LootTableName;
-            ExamineArticle = item.ExamineArticle;
-            Model = item.Model;
-            Emblem = item.Emblem;
-            Realm = (eRealm) item.Realm;
-            Heading = item.Heading;
-            X = item.X;
-            Y = item.Y;
-            Z = item.Z;
-            RespawnInterval = item.RespawnInterval;
+            CurrentRegionID = _dbWorldObject.Region;
+            TranslationId = _dbWorldObject.TranslationId;
+            Name = _dbWorldObject.Name;
+            LootTableName = _dbWorldObject.LootTableName; // [BT]
+            ExamineArticle = _dbWorldObject.ExamineArticle;
+            Model = _dbWorldObject.Model;
+            Emblem = _dbWorldObject.Emblem;
+            Realm = (eRealm) _dbWorldObject.Realm;
+            Heading = _dbWorldObject.Heading;
+            X = _dbWorldObject.X;
+            Y = _dbWorldObject.Y;
+            Z = _dbWorldObject.Z;
+            RespawnInterval = _dbWorldObject.RespawnInterval;
         }
 
         public override void SaveIntoDatabase()
         {
-            DbWorldObject obj = null;
+            if (LoadedFromScript)
+                return;
 
-            if (InternalID != null)
-                obj = GameServer.Database.FindObjectByKey<DbWorldObject>(InternalID);
-
-            if (obj == null)
-            {
-                if (LoadedFromScript == false)
-                    obj = new DbWorldObject();
-                else
-                    return;
-            }
-
-            obj.TranslationId = TranslationId;
-			obj.LootTableName = LootTableName;
-			obj.Name = Name;
-            obj.ExamineArticle = ExamineArticle;
-            obj.Model = Model;
-            obj.Emblem = Emblem;
-            obj.Realm = (byte)Realm;
-            obj.Heading = Heading;
-            obj.Region = CurrentRegionID;
-            obj.X = X;
-            obj.Y = Y;
-            obj.Z = Z;
-            obj.ClassType = this.GetType().ToString();
-            obj.RespawnInterval = RespawnInterval;
+            _dbWorldObject ??= new();
+            _dbWorldObject.ClassType = GetType().ToString();
+            _dbWorldObject.TranslationId = TranslationId;
+            _dbWorldObject.Name = Name;
+            _dbWorldObject.LootTableName = LootTableName; // [BT]
+            _dbWorldObject.ExamineArticle = ExamineArticle;
+            _dbWorldObject.Model = Model;
+            _dbWorldObject.Emblem = Emblem;
+            _dbWorldObject.Realm = (byte) Realm;
+            _dbWorldObject.Heading = Heading;
+            _dbWorldObject.Region = CurrentRegionID;
+            _dbWorldObject.X = X;
+            _dbWorldObject.Y = Y;
+            _dbWorldObject.Z = Z;
+            _dbWorldObject.RespawnInterval = RespawnInterval;
 
             if (InternalID == null)
             {
-                GameServer.Database.AddObject(obj);
-                InternalID = obj.ObjectId;
+                GameServer.Database.AddObject(_dbWorldObject);
+                InternalID = _dbWorldObject.ObjectId;
             }
             else
-                GameServer.Database.SaveObject(obj);
+                GameServer.Database.SaveObject(_dbWorldObject);
         }
 
         public override void Delete()
         {
             Notify(GameObjectEvent.Delete, this);
-            RemoveFromWorld(0);
+            RemoveFromWorld();
             ObjectState = eObjectState.Deleted;
         }
 
         public override void DeleteFromDatabase()
         {
-            if(InternalID != null)
+            if (InternalID != null)
             {
-                DbWorldObject obj = GameServer.Database.FindObjectByKey<DbWorldObject>(InternalID);
-
-                if (obj != null)
-                  GameServer.Database.DeleteObject(obj);
+                GameServer.Database.DeleteObject(_dbWorldObject);
+                InternalID = null;
             }
-
-            InternalID = null;
         }
 
         public override bool AddToWorld()
@@ -201,47 +189,30 @@ namespace DOL.GS
 
         public override bool RemoveFromWorld()
         {
-            return RemoveFromWorld(RespawnInterval);
+            if (!base.RemoveFromWorld())
+                return false;
+
+            StartRespawn(RespawnInterval);
+            return true;
         }
 
-        public virtual bool RemoveFromWorld(int respawnSeconds)
+        public virtual void StartRespawn(int respawnSeconds)
         {
-            if (base.RemoveFromWorld())
-            {
-                if (respawnSeconds > 0)
-                    StartRespawn(Math.Max(1, respawnSeconds));
+            if (respawnSeconds <= 0)
+                return;
 
-                return true;
-            }
-
-            return false;
-        }
-
-        protected virtual void StartRespawn(int respawnSeconds)
-        {
             lock (_respawnTimerLock)
             {
                 if (_respawnTimer == null)
-                {
-                    _respawnTimer = new ECSGameTimer(this);
-                    _respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
+                    _respawnTimer = new(this, RespawnTimerCallback, respawnSeconds * 1000);
+                else
                     _respawnTimer.Start(respawnSeconds * 1000);
-                }
             }
         }
 
         protected virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
-            lock (_respawnTimerLock)
-            {
-                if (_respawnTimer != null)
-                {
-                    _respawnTimer.Stop();
-                    _respawnTimer = null;
-                    AddToWorld();
-                }
-            }
-
+            AddToWorld();
             return 0;
         }
 
@@ -257,7 +228,17 @@ namespace DOL.GS
                 btPlayer.OnDoAction(EPlayerAction.InteractWithObject, new DOL.Events.InteractEventArgs(player));
             }
 
+            if (player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
+            {
+                object extraData = null;
+                p.WebSocket.OpenWindow("Craft", extraData);
+            }
             return true;
+        }
+
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            return base.ReceiveItem(source, item);
         }
     }
 }

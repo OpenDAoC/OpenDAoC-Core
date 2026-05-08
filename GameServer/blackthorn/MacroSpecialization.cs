@@ -8,10 +8,13 @@ namespace DOL.GS
 {
     public class MacroSpecialization : Specialization
     {
+        private const int MacroSpecializationId = 900003;
+        private const int MacroSpellLineId = 900004;
+
         SpellLine m_line = null;
-        public MacroSpecialization(string keyname, string displayname, ushort icon) : base(keyname, displayname, icon)
+        public MacroSpecialization(string keyname, string displayname, ushort icon) : base(keyname, displayname, icon, MacroSpecializationId)
         {
-            m_line = new SpellLine("Macros", "Macros", "Macros", true);
+            m_line = new SpellLine("Sequence", "Sequence", MacroSpellLineId, "Sequence", false);
         }
         public override bool Trainable
         {

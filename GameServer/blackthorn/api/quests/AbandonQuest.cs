@@ -14,7 +14,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/quests/abandon", "Abandon a quest", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/quests/abandon", "Abandon a quest")]
     public class AbandonQuest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

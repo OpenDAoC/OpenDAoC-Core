@@ -154,6 +154,7 @@ namespace DOL.GS.PacketHandler
         PlayerDismountRequest = 0xC8,        // 0x60 ^ 168
         PlayerHeadingUpdate = 0xBA,          // 0x12 ^ 168  also known as Short State
         PlayerPickupHouseItem = 0x0D,        // 0xA5 ^ 168
+        ClientFilterSettings = 0xDC,         // 0x74 ^ 168
         PlayerMoveItem = 0xDD,               // 0x75 ^ 168
         DetailRequest = 0xD8,                // 0x70 ^ 168
         BuyHookPoint = 0x64,                 // 0xCC ^ 168
@@ -251,6 +252,8 @@ namespace DOL.GS.PacketHandler
     /// </summary>
     public enum eChatLoc : byte
     {
+        // Note: Modern clients (1.127) seems to determine the actual window to print to based on the eChatType, not the eChatLoc.
+        // Meaning this is mostly just a legacy value. NPCs send text as CT_Say or CT_System based on this.
         CL_ChatWindow = 0x0,
         CL_PopupWindow = 0x1,
         CL_SystemWindow = 0x2
@@ -261,7 +264,7 @@ namespace DOL.GS.PacketHandler
     /// </summary>
     public enum eChatType : byte
     {
-        CT_System = 0x00,
+        // Chat channels.
         CT_Say = 0x01,
         CT_Send = 0x02,
         CT_Group = 0x03,
@@ -275,37 +278,47 @@ namespace DOL.GS.PacketHandler
         CT_Alliance = 0x0b,
         CT_BattleGroup = 0x0c,
         CT_BattleGroupLeader = 0x0d,
-        // 0x0e sends nothing (tested with client v1.99)
-        CT_Staff = 0xf,
+        CT_Staff = 0xf, // Can't be disabled by the client.
+        CT_LookingForGroup = 0x23,
+        CT_Trade = 0x24,
 
+        // Message types.
         CT_Spell = 0x10,
         CT_YouHit = 0x11,
-        CT_YouWereHit = 0x12,
-        CT_Skill = 0x13,
+        CT_System = 0x12,
+        CT_Items = 0x13,
         CT_Merchant = 0x14,
-        CT_YouDied = 0x15,
-        CT_PlayerDied = 0x16,
+        CT_YourDeath = 0x15,
+        CT_OthersDeath = 0x16,
         CT_OthersCombat = 0x17,
-        CT_DamageAdd = 0x18,
+        CT_ResistsChanged = 0x18,
         CT_SpellExpires = 0x19,
         CT_Loot = 0x1a,
         CT_SpellResisted = 0x1b,
         CT_Important = 0x1c,
         CT_Damaged = 0x1d,
-        CT_Missed = 0x1e,
+        CT_Action = 0x1e,
         CT_SpellPulse = 0x1f,
+
         CT_KilledByAlb = 0x20,
         CT_KilledByMid = 0x21,
         CT_KilledByHib = 0x22,
-        CT_LFG = 0x23,
-        CT_Trade = 0x24,
 
         CT_SocialInterface = 0x64,
         CT_ScreenCenter = 0xC8,
         CT_ScreenCenterSmaller = 0xC9,
         CT_ScreenCenter_And_CT_System = 0xCA,
-        CT_ScreenCenterSmaller_And_CT_System = 0xCB,
-    } ;
+        CT_ScreenCenterSmaller_And_CT_System = 0xCB
+    };
+
+    public enum eEffectFilter : byte
+    {
+        All = 0x00,
+        Self = 0x01,
+        None = 0x02,
+        Group = 0x03,
+        Others = 0x04
+    }
 
     public enum eEmote : byte
     {
@@ -686,6 +699,7 @@ namespace DOL.GS.PacketHandler
         void SendPlayerRevive(GamePlayer revivedPlayer);
         void SendUpdatePlayer();
         void SendUpdatePlayerSkills(bool updateInternalCache);
+        void SendNonHybridSpellLines(bool updateInternalCache);
         void SendUpdateWeaponAndArmorStats();
         void SendCustomTextWindow(string caption, IList<string> text);
         void SendPlayerTitles();
@@ -771,7 +785,6 @@ namespace DOL.GS.PacketHandler
         void SendMovingObjectCreate(GameMovingObject obj);
         void SendSetControlledHorse(GamePlayer player);
         void SendControlledHorse(GamePlayer player, bool flag);
-        void SendNonHybridSpellLines();
         void SendCrash(string str);
         void SendRegionColorScheme();
         void SendRegionColorScheme(byte color);

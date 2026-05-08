@@ -15,7 +15,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/mail/claim-all", "Claim all mail items", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/mail/claim-all", "Claim all mail items")]
     public class ClaimAllMail : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

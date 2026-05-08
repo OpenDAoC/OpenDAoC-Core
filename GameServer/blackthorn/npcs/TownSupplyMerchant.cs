@@ -539,7 +539,7 @@ namespace Blackthorn.GS
                     //create the new tags for the uniqueitem
                     DbItemData newItemData = new DbItemData
                     {
-                        Id_nb = uniqueItem.Id_nb,
+                        ObjectId = item.ObjectId,
                         CraftedBy = item.Creator,
                         AccountCraftedBy = item.ItemData != null ? item.ItemData.AccountCraftedBy : string.Empty,
                         IsCrafted = item.IsCrafted,

@@ -1,9 +1,13 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Threading.Tasks;
+using DOL.Database;
 using DOL.GameServerConsole;
 using DOL.GS;
+using DOL.GS.ServerProperties;
 
 namespace DOL.DOLServer.Actions
 {
@@ -36,8 +40,14 @@ namespace DOL.DOLServer.Actions
             get { return "Starts the DOL server in console mode"; }
         }
 
-        private bool crashOnFail = false;
+        /// <summary>
+        /// Mock client for console commands
+        /// </summary>
+        private static GameClient _consoleClient;
 
+        private bool _crashOnFail = false;
+
+        private const string SocketPath = "/run/gameserver/cmd.sock";
 
         private static bool StartServer()
         {
@@ -46,25 +56,83 @@ namespace DOL.DOLServer.Actions
             return start;
         }
 
-		public void OnAction(Hashtable parameters)
-		{
-			Console.WriteLine("Starting...");
-			FileInfo configFile;
-			FileInfo currentAssembly = null;
-			if (parameters["-config"] != null)
-			{
-				Console.WriteLine("Using config file: " + parameters["-config"]);
-				configFile = new FileInfo((String)parameters["-config"]);
-			}
-			else
-			{
-				currentAssembly = new FileInfo(Assembly.GetEntryAssembly().Location);
-				Console.WriteLine("Loading config file from path!");
-				string configPath = currentAssembly.DirectoryName + Path.DirectorySeparatorChar + "config" + Path.DirectorySeparatorChar + "serverconfig.xml";
-				Console.WriteLine($"ConfigPath is {configPath}");
-				configFile = new FileInfo(configPath);
-			}
-			if (parameters.ContainsKey("-crashonfail")) crashOnFail = true;
+        private static void StartSocketListener()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Unix)
+                return;
+
+            try
+            {
+                if (File.Exists(SocketPath))
+                    File.Delete(SocketPath);
+
+                UnixDomainSocketEndPoint endpoint = new(SocketPath);
+                Socket server = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                server.Bind(endpoint);
+                server.Listen(5);
+
+                Console.WriteLine($"Command socket listening at {SocketPath}");
+
+                _ = AcceptLoopAsync(server);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Command socket unavailable ({e.Message}). Server will run without it.");
+            }
+        }
+
+        private static async Task AcceptLoopAsync(Socket server)
+        {
+            while (true)
+            {
+                Socket conn;
+                try { conn = await server.AcceptAsync(); }
+                catch { break; }
+
+                _ = HandleConnectionAsync(conn);
+            }
+        }
+
+        private static async Task HandleConnectionAsync(Socket conn)
+        {
+            using var s = conn;
+            try
+            {
+                using var reader = new StreamReader(new NetworkStream(s));
+                string line;
+                while ((line = await reader.ReadLineAsync()) != null)
+                {
+                    if (line.Length > 0)
+                        ProcessCommand(line);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Command socket connection error: {e.Message}");
+            }
+        }
+
+        public void OnAction(Hashtable parameters)
+        {
+            Console.WriteLine("Starting...");
+            FileInfo configFile;
+            FileInfo currentAssembly = null;
+            if (parameters["-config"] != null)
+            {
+                Console.WriteLine("Using config file: " + parameters["-config"]);
+                configFile = new FileInfo((String)parameters["-config"]);
+            }
+            else
+            {
+                currentAssembly = new FileInfo(Assembly.GetEntryAssembly().Location);
+                Console.WriteLine("Loading config file from path!");
+                string configPath = currentAssembly.DirectoryName + Path.DirectorySeparatorChar + "config" + Path.DirectorySeparatorChar + "serverconfig.xml";
+                Console.WriteLine($"ConfigPath is {configPath}");
+                configFile = new FileInfo(configPath);
+            }
+
+            if (parameters.ContainsKey("-crashonfail"))
+                _crashOnFail = true;
 
             var config = new GameServerConfiguration();
             if (configFile.Exists)
@@ -83,12 +151,14 @@ namespace DOL.DOLServer.Actions
             }
 
             GameServer.CreateInstance(config);
+            StartSocketListener();
             StartServer();
 
-            if (crashOnFail && GameServer.Instance.ServerStatus == EGameServerStatus.GSS_Closed)
+            if (_crashOnFail && GameServer.Instance.ServerStatus == EGameServerStatus.GSS_Closed)
             {
                 throw new ApplicationException("Server did not start properly.");
             }
+
 
             bool run = true;
 
@@ -96,7 +166,7 @@ namespace DOL.DOLServer.Actions
             {
                 string line = Console.ReadLine();
 
-                if (line == null)
+                if (string.IsNullOrEmpty(line))
                     continue;
 
                 switch (line.ToLower())
@@ -108,32 +178,69 @@ namespace DOL.DOLServer.Actions
                         Console.Clear();
                         break;
                     default:
-                    {
-                        if (line.Length <= 0)
-                            break;
-
-                        if (line[0] != '/')
-                            line = $"/{line}";
-
-                        GameClient client = new(null);
-                        client.Out = new ConsolePacketLib();
-
-                        try
-                        {
-                            if (!ScriptMgr.HandleCommand(client, $"&{line[1..]}"))
-                                Console.WriteLine($"Unknown command: {line}");
-                        }
-                        catch (Exception e)
-                        {
-                            Console.WriteLine(e.ToString());
-                        }
-
+                        ProcessCommand(line);
                         break;
-                    }
                 }
             }
 
+            // [BT]
+            try
+            {
+                if (File.Exists(SocketPath))
+                    File.Delete(SocketPath);
+            }
+            catch { /* best-effort cleanup */ }
+
             GameServer.Instance?.Stop();
+        }
+
+        private static void ProcessCommand(string line)
+        {
+            try
+            {
+                if (line[0] != '/')
+                    line = $"/{line}";
+
+                EnsureConsoleClientIsInitialized();
+
+                if (!ScriptMgr.HandleCommand(_consoleClient, $"&{line[1..]}"))
+                {
+                    ConsoleColor before = Console.ForegroundColor;
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine($"Unknown command: {line}");
+                    Console.ForegroundColor = before;
+                }
+            }
+            catch (Exception e)
+            {
+                ConsoleColor before = Console.ForegroundColor;
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine(e.ToString());
+                Console.ForegroundColor = before;
+            }
+        }
+
+        private static void EnsureConsoleClientIsInitialized()
+        {
+            if (_consoleClient != null)
+                return;
+
+            _consoleClient = new(null)
+            {
+                Account = new()
+                {
+                    Name = "ConsoleAdmin",
+                    Language = Properties.SERV_LANGUAGE,
+                    PrivLevel = (uint) ePrivLevel.Admin
+                },
+                ClientState = GameClient.eClientState.Playing,
+                Out = new ConsolePacketLib()
+            };
+            _consoleClient.Player = new(_consoleClient, null)
+            {
+                Name = _consoleClient.Account.Name,
+                Realm = eRealm.None
+            };
         }
     }
 }

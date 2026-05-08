@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/searchmarket", "Search the market", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/searchmarket", "Search the market")]
     public class SearchMarket : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

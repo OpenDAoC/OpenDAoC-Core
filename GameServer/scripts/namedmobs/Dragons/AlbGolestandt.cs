@@ -518,6 +518,19 @@ namespace DOL.AI.Brain
 		{
 			return list.OrderBy(x => Guid.NewGuid()).Take(elementsCount).ToList();
 		}
+		private void MovePetsWithPlayer(GamePlayer player, ushort regionID, int x, int y, int z, ushort heading)
+		{
+			// Move controlled pets (including Necromancer pets, summoned pets, etc.)
+			if (player.ControlledBrain?.Body != null)
+			{
+				var pet = player.ControlledBrain.Body;
+				if (pet.IsAlive && pet.ObjectState == GameObject.eObjectState.Active)
+				{
+					pet.MoveTo(regionID, x, y, z, heading);
+				}
+			}
+		}
+
 		private int ThrowPlayer(ECSGameTimer timer)
 		{
 			if (Body.IsAlive && HasAggro)
@@ -545,18 +558,34 @@ namespace DOL.AI.Brain
 						foreach (GamePlayer player in randomlyPickedPlayers)
 						{
 							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000) && Body.TargetObject != player)
-                            {
+							{
 								player.Out.SendMessage(Body.Name + " begins flapping his wings violently. You struggle to hold your footing on the ground!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 								switch (Util.Random(1, 5))
 								{
-									case 1: player.MoveTo(Body.CurrentRegionID, 391348, 755751, 1815, 2069); break;//lair spawn point
-									case 2: player.MoveTo(Body.CurrentRegionID, 398605, 754458, 1404, 1042); break;
-									case 3: player.MoveTo(Body.CurrentRegionID, 392450, 743176, 1404, 4063); break;
-									case 4: player.MoveTo(Body.CurrentRegionID, 383669, 758112, 1847, 3003); break;
-									case 5: player.MoveTo(Body.CurrentRegionID, 401432, 755310, 1728, 1065); break;
-                                }
-                                this.RemoveFromAggroList(player);
-                            }
+                                    //lair spawn point
+                                    case 1:
+										player.MoveTo(Body.CurrentRegionID, 391348, 755751, 1815, 2069);
+										MovePetsWithPlayer(player, Body.CurrentRegionID, 391348, 755751, 1815, 2069);
+										break;
+									case 2:
+										player.MoveTo(Body.CurrentRegionID, 398605, 754458, 1404, 1042);
+										MovePetsWithPlayer(player, Body.CurrentRegionID, 398605, 754458, 1404, 1042);
+										break;
+									case 3:
+										player.MoveTo(Body.CurrentRegionID, 392450, 743176, 1404, 4063);
+										MovePetsWithPlayer(player, Body.CurrentRegionID, 392450, 743176, 1404, 4063);
+										break;
+									case 4:
+										player.MoveTo(Body.CurrentRegionID, 383669, 758112, 1847, 3003);
+										MovePetsWithPlayer(player, Body.CurrentRegionID, 383669, 758112, 1847, 3003);
+										break;
+									case 5:
+										player.MoveTo(Body.CurrentRegionID, 401432, 755310, 1728, 1065);
+										MovePetsWithPlayer(player, Body.CurrentRegionID, 401432, 755310, 1728, 1065);
+										break;
+								}
+								this.RemoveFromAggroList(player);
+							}
 						}
 						randomlyPickedPlayers.Clear();//clear list after port
 					}

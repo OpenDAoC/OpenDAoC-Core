@@ -1,28 +1,31 @@
-using DOL.GS.Quests;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Commands;
+using DOL.GS.Quests;
+using NLog.Targets;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    public class RoamingQuestManager : GameServiceBase
+    public class RoamingQuestManager
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private static RoamingQuestManager _instance;
-        public static RoamingQuestManager Instance => _instance ??= new RoamingQuestManager();
 
-        private const int NPCS_PER_ZONE = 2; // 2-3 per zone
-        private long _lastCheck;
+        private const int NPCS_PER_ZONE = 9;
+        private const long CHECK_INTERVAL_MS = 15000;
+        private const int QUEST_EXPIRY_BUFFER_MINUTES = 2;
+        private static readonly ConcurrentDictionary<string, long> _generationInFlightByNpc = new();
+        //private readonly ConcurrentDictionary<ushort, ConcurrentDictionary<string, byte>> _activeInFieldGiversByZone = new();
 
-        private RoamingQuestManager()
-        {
-            _lastCheck = GameLoop.GameLoopTime;
-        }
+
+
+        static ConcurrentDictionary<ushort, List<DQRewardQ>> questsByZone = null;
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -36,7 +39,7 @@ namespace Blackthorn.GS
 
         private static void OnQuestAccepted(DOLEvent e, object sender, EventArgs args)
         {
-            if (args is QuestEventArgs qargs && qargs.Source is RoamingQuestNPC npc)
+            if (args is QuestEventArgs qargs && qargs.Source is InvisibleQuestStarterNPC npc)
             {
                 var quest = GameObject.DataQuestCache.FirstOrDefault(a => a.ID == qargs.QuestID);
                 if (quest != null && quest is DQRewardQ dq)
@@ -46,80 +49,460 @@ namespace Blackthorn.GS
             }
         }
 
-        public override void Tick()
+        public static void Tick()
         { 
-            // Check population every 5 minutes
-            if (GameLoop.GameLoopTime - _lastCheck > 3000)
+            if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
             {
-                log.Info($"check pop");
-                CheckPopulation();
-                _lastCheck = GameLoop.GameLoopTime;
+                log.Info($"In field quest gen is currently disabled");
+                return;
             }
+            
+            if ((questsByZone == null && GameObject.DataQuestCache.Count > 0) || false)
+            {
+                log.Info($"RoamingQuests: Filling questsByZone");
+                questsByZone = new ConcurrentDictionary<ushort, List<DQRewardQ>>();
+                foreach (var quest in GameObject.DataQuestCache)
+                {
+                    if (!quest.IsInFieldQuest) continue;
+                    foreach (var giver in quest.Givers)
+                    {
+                        if (giver.CurrentZone == null) continue;
+                        if (!questsByZone.ContainsKey(giver.CurrentZone.ID))
+                        {
+                            questsByZone[giver.CurrentZone.ID] = new List<DQRewardQ>();
+                        }
+                        questsByZone[giver.CurrentZone.ID].Add(quest);
+                    }
+                }
+            }
+            Stopwatch watch = Stopwatch.StartNew();
+            CheckPopulation();
+            watch.Stop();
+            log.Info($"Check population watch took {watch.ElapsedMilliseconds}ms");
+    
         }
 
-        private void InitialSpawn()
+        public static void InitialSpawn()
         {
             CheckPopulation();
         }
-
-        private void CheckPopulation()
+        static int GetMaxQuestsForZone(Zone zone)
         {
+            switch (zone.ID)
+            {
+                case 0: //camelot hills
+                case 100: //mularn
+                case 200: //lough derg
+                    return 15;
+            }
+            return 9;
+        }
+
+        public static async Task CheckPopulation()
+        { 
+            int generated = 0;
+            DateTime activeQuestCutoff = DateTime.UtcNow.AddMinutes(QUEST_EXPIRY_BUFFER_MINUTES);
+            Stopwatch w2 = Stopwatch.StartNew();
+            //ReconcileActiveQuestIndex(activeQuestCutoff);
+            w2.Stop();
+            log.Info($"CheckPopulation - ReconcileActiveQuestIndex took {w2.ElapsedMilliseconds}ms");
             foreach (var zone in WorldMgr.Zones.Values)
             {
-                if (zone.IsDungeon || zone.IsRvR || zone.ID == 0 || !zone.InGame) continue;
+                if (zone.IsDungeon || zone.IsRvR || zone.ID == 0 || !zone.InGame || zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity) continue;
+                if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
 
-                if (zone.ID != 200) continue;
-
-                var roamingNPCs = NpcMgr.GetNPCOfZoneID(zone.ID).OfType<RoamingQuestNPC>().ToList();
-                Console.WriteLine($"Got {roamingNPCs.Count} roaming");
-                foreach (GameNPC npc in roamingNPCs)
+               // if (zone.ZoneRegion.ID != 241) continue;
+                if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
                 {
-                    Console.WriteLine($"Npc {npc.Name}");
+                    log.Info($"CheckPopulation - In field quest gen is currently disabled");
+                    return;
                 }
-                if (roamingNPCs.Count < NPCS_PER_ZONE)
+                //  if (zone.ZoneRegion.ID != 239) continue;
+                var zoneNpcs = NpcMgr.GetNPCOfZoneID(zone.ID);
+                if (zoneNpcs.Count == 0)
                 {
-                    int needed = NPCS_PER_ZONE - roamingNPCs.Count;
-                    for (int i = 0; i < needed; i++)
+                    log.Info($"CheckPopulation - Zero npcs in {zone.Description}");
+                    continue;
+                }
+
+                int activeQuestGiverCount = GetActiveQuestCountForZone(zone.ID);
+
+                int maxQuestsPerZone = GetMaxQuestsForZone(zone);
+
+                if (activeQuestGiverCount >= maxQuestsPerZone)
+                {
+                    continue;
+                }
+                List<GameNPC> availableCandidates = new(maxQuestsPerZone);
+                for (int i = 0; i < zoneNpcs.Count; i++)
+                {
+                    GameNPC npc = zoneNpcs[i];
+                    
+                    if (!IsEligibleQuestGiver(npc))
                     {
-                        SpawnNPCInZone(zone);
+                        continue;
+                    }
+                    /*
+                    if (HasActiveInFieldQuest(npc))
+                    {
+                        continue;
+                    }*/
+                  //  log.Info($"Lets go");
+
+                    if (availableCandidates.Count < maxQuestsPerZone)
+                    {
+                        // We never need more than the per-zone cap worth of candidates.
+                        availableCandidates.Add(npc);
+                    }
+                }
+
+                int needed = maxQuestsPerZone - activeQuestGiverCount;
+                if (needed > 0 && availableCandidates.Count < needed)
+                {
+                    int missing = needed - availableCandidates.Count;
+                    log.Info($"CheckPopulation - short {missing} ({needed}) town quest giver candidates in {zone.Description}. {availableCandidates.Count} availableCandidate npcs");
+                }
+
+                if (needed <= 0)
+                {
+                    continue;
+                }
+
+                //for (int i = 0; i < needed && availableCandidates.Count > 0; i++)
+                for (int i = 0; i < 1 && availableCandidates.Count > 0; i++)
+                {
+                    int pickIndex = Util.Random(0, availableCandidates.Count - 1);
+                    GameNPC npc = availableCandidates[pickIndex];
+                    int lastIndex = availableCandidates.Count - 1;
+                    availableCandidates[pickIndex] = availableCandidates[lastIndex];
+                    availableCandidates.RemoveAt(lastIndex);
+                    if (TryGenerateQuestForNpc(npc))
+                    {
+                        generated++;
+                    }
+                    await Task.Delay(200);
+                    if (generated >= 5)
+                    {
+                        break;
                     }
                 }
             }
         }
 
-        public void OnNPCRemoved(ushort zoneId)
+        public static void OnNPCRemoved(ushort zoneId)
         {
             Zone zone = WorldMgr.GetZone(zoneId);
             if (zone != null)
             {
-                SpawnNPCInZone(zone);
+                List<GameNPC> zoneNpcs = NpcMgr.GetNPCOfZoneID(zone.ID);
+                if (zoneNpcs.Count == 0)
+                {
+                    return;
+                }
+
+                GameNPC selected = null;
+                int seen = 0;
+                for (int i = 0; i < zoneNpcs.Count; i++)
+                {
+                    GameNPC npc = zoneNpcs[i];
+                    if (!IsEligibleQuestGiver(npc))// || /*HasActiveInFieldQuest(npc)*/)
+                    {
+                        continue;
+                    }
+
+                    seen++;
+                    if (Util.Random(1, seen) == 1)
+                    {
+                        selected = npc;
+                    }
+                }
+
+                if (selected != null)
+                {
+                    TryGenerateQuestForNpc(selected);
+                }
             }
         }
 
-        private async void SpawnNPCInZone(Zone zone)
+        public static GameNPC SpawnNPCInZone(Zone zone)
         {
-            // Pick random location in zone 
-            int x = zone.XOffset + Util.Random(0, 50000);
-            int y = zone.YOffset + Util.Random(0, 50000);
-            int z = 5000;// fix this zone.GetGroundZ(x, y);
+            log.Info($"SpawnNPCInZone is disabled in {zone?.Description}; roaming quest NPCs were removed.");
+            return null;
+        }
 
-            RoamingQuestNPC npc = new RoamingQuestNPC();
-            npc.Name = "Roaming Adventurer " + System.Guid.NewGuid().ToString().Substring(1, 6);
-            npc.Model = 10; // Randomize later
-            npc.Level = 10; // Adjust based on zone level
-            npc.Realm = eRealm.None;
-            npc.CurrentRegionID = (ushort)zone.ZoneRegion.ID;
-            npc.X = x;
-            npc.Y = y;
-            npc.Z = z;
-            npc.RoamingRange = 2000;
-            npc.SetOwnBrain(new RoamingQuestBrain());
-            npc.AddToWorld();
+        public static bool IsEligibleQuestGiver(GameNPC npc)
+        {
+            if (npc == null)// || npc.LocalTownController == null)
+            {
+                return false;
+            }
 
-            log.Info($"Spawned RoamingQuestNPC {npc.Name} in {zone.Description} at {x}, {y}");
+            if (npc is InvisibleQuestStarterNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            {
+                return false;
+            }
 
-            // Generate quest for this NPC
-            await QuestGen_Roaming.Instance.GenerateQuestForNPC(npc);
+            if (npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) || npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS))
+            {
+                return false;
+            }
+
+            return npc.Realm != eRealm.None;
+            /*
+            if (npc == null || npc.CurrentZone == null || string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                return false;
+            }
+
+            if (npc is RoamingQuestNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            {
+                return false;
+            }
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) || npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS))
+            {
+                return false;
+            }
+            if (npc.Realm == eRealm.None) return false;
+
+            return true;*/
+        }
+        /*
+        private static bool HasActiveInFieldQuest(GameNPC npc)
+        {
+            return Instance.IsNpcMarkedActive(npc);
+        }
+        */
+        /*
+        private bool IsNpcMarkedActive(GameNPC npc)
+        {
+
+            if (npc == null || npc.CurrentZone == null || string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                return false;
+            }
+
+            if (!_activeInFieldGiversByZone.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<string, byte> zoneEntries))
+            {
+                return false;
+            }
+
+            return zoneEntries.ContainsKey(npc.InternalID);
+        }*/
+
+        public static int GetActiveQuestCountForZone(ushort zoneId)
+        {/*
+            if (_activeInFieldGiversByZone.TryGetValue(zoneId, out ConcurrentDictionary<string, byte> zoneEntries))
+            {
+                return zoneEntries.Count;
+            }
+            */
+            if (questsByZone != null && questsByZone.TryGetValue(zoneId, out List<DQRewardQ> quests))
+            {
+                int count = 0;
+                foreach (var qq in quests)
+                {
+                    if (qq.IsActive) count += 1;
+                }
+                return count;
+            }
+            return 0;
+        }
+
+        /*
+        private void MarkNpcActive(GameNPC npc)
+        {
+            if (npc == null || npc.CurrentZone == null || string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                return;
+            }
+
+            ConcurrentDictionary<string, byte> zoneEntries = _activeInFieldGiversByZone.GetOrAdd(
+                npc.CurrentZone.ID,
+                _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
+            zoneEntries[npc.InternalID] = 1;
+        }
+        */
+        /*
+        private void ReconcileActiveQuestIndex(DateTime activeQuestCutoff)
+        {
+            Dictionary<ushort, ConcurrentDictionary<string, byte>> rebuilt = BuildActiveQuestIndexFromCache(activeQuestCutoff);
+
+            foreach (ushort existingZoneId in _activeInFieldGiversByZone.Keys)
+            {
+                if (!rebuilt.ContainsKey(existingZoneId))
+                {
+                    _activeInFieldGiversByZone.TryRemove(existingZoneId, out _);
+                }
+            }
+
+            foreach (var kv in rebuilt)
+            {
+                _activeInFieldGiversByZone.AddOrUpdate(kv.Key, kv.Value, (_, __) => kv.Value);
+            }
+        }
+
+        private static Dictionary<ushort, ConcurrentDictionary<string, byte>> BuildActiveQuestIndexFromCache(DateTime activeQuestCutoff)
+        {
+            Dictionary<ushort, ConcurrentDictionary<string, byte>> byZone = new();
+            var questCache = GameObject.DataQuestCache;
+            for (int i = 0; i < questCache.Count; i++)
+            {
+                var quest = questCache[i];
+                if (quest == null)
+                {
+                    continue;
+                } 
+
+                if (quest.EndTime.Year > 1 && quest.EndTime <= activeQuestCutoff)
+                {
+                    continue;
+                }
+
+                if (!TryGetQuestStartInternalId(quest, out string internalId) || !TryResolveQuestZoneId(quest, internalId, out ushort zoneId))
+                {
+                    continue;
+                }
+
+                if (!byZone.TryGetValue(zoneId, out ConcurrentDictionary<string, byte> zoneEntries))
+                {
+                    zoneEntries = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
+                    byZone[zoneId] = zoneEntries;
+                }
+
+                zoneEntries[internalId] = 1;
+            }
+
+            return byZone;
+        }
+
+        private static bool TryGetQuestStartInternalId(DQRewardQ quest, out string internalId)
+        {
+            internalId = null;
+            if (quest?.StartCriteria == null || quest.StartCriteria.Count == 0)
+            {
+                return false;
+            }
+
+            object value = null;
+            if (!quest.StartCriteria.TryGetValue("InternalID", out value))
+            {
+                // Fallback for any casing inconsistencies.
+                foreach (var kv in quest.StartCriteria)
+                {
+                    if (string.Equals(kv.Key, "InternalID", StringComparison.OrdinalIgnoreCase))
+                    {
+                        value = kv.Value;
+                        break;
+                    }
+                }
+            }
+
+            if (value == null)
+            {
+                return false;
+            }
+
+            string id = value.ToString();
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                return false;
+            }
+
+            internalId = id;
+            return true;
+        }
+
+        private static bool TryResolveQuestZoneId(DQRewardQ quest, string internalId, out ushort zoneId)
+        {
+            zoneId = 0;
+
+            if (quest?.Givers != null && quest.Givers.Count > 0)
+            {
+                for (int i = 0; i < quest.Givers.Count; i++)
+                {
+                    if (quest.Givers[i] is GameNPC giverNpc && giverNpc.CurrentZone != null)
+                    {
+                        zoneId = giverNpc.CurrentZone.ID;
+                        return true;
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(internalId))
+            {
+                GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
+                if (npc?.CurrentZone != null)
+                {
+                    zoneId = npc.CurrentZone.ID;
+                    return true;
+                }
+            }
+
+            return false;
+        }*/
+
+        public static bool TryGenerateQuestForNpc(GameNPC npc)
+        {
+            if (!npc.SaveInDB)
+            {
+                npc.SaveIntoDatabase();
+            }
+            if (npc == null || string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                log.Info($"TryGenerateQuestForNpc failed for {npc.Name} - not saved into database yet? {npc.SaveInDB}"); 
+                return false;
+            }
+
+            string key = npc.InternalID;
+            long now = GameLoop.GameLoopTime;
+            if (!_generationInFlightByNpc.TryAdd(key, now))
+            {
+                log.Info($"Already trying to generate for this {npc.Name}");
+               // return false;
+            }
+
+            _ = GenerateAndAttachQuest(npc, key);
+            return true;
+        }
+
+        public static async Task GenerateAndAttachQuest(GameNPC npc, string key)
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            try
+            { 
+                DQRewardQ generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(npc);
+                if (generated == null)
+                {
+                    watch.Stop();
+                    log.Info($"###GenerateQuest failed for {npc.Name}, took {watch.ElapsedMilliseconds}ms");
+                    return;
+                }
+
+                //MarkNpcActive(npc);
+                npc.LoadDataQuests(null);
+                log.Info($"Attached in-field quest to NPC {npc.Name} ({npc.InternalID}) in zone {npc.CurrentZone?.Description}");
+                questsByZone?.AddOrUpdate(
+                    npc.CurrentZone.ID,
+                    _ => new List<DQRewardQ>() { generated },
+                    (_, existing) =>
+                    {
+                        existing.Add(generated);
+                        return existing;
+                    });
+                watch.Stop();
+                log.Info($"###GenerateQuest suceeded for {npc.Name}, took {watch.ElapsedMilliseconds}ms");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed attaching in-field quest to {npc?.Name} ({npc?.InternalID}): {ex.Message}", ex);
+                watch.Stop();
+                log.Info($"###GenerateQuest failed with exception for {npc.Name}, took {watch.ElapsedMilliseconds}ms");
+            }
+            finally
+            {
+                _generationInFlightByNpc.TryRemove(key, out _);
+            }
         }
     }
 }

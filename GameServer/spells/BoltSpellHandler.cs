@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
@@ -78,7 +79,7 @@ namespace DOL.GS.Spells
             else
             {
                 ad.AttackResult = eAttackResult.Blocked;
-                MessageToLiving(ad.Target, $"You partially block {Caster.GetName(0, false)}'s spell!", eChatType.CT_Missed);
+                MessageToLiving(ad.Target, $"You partially block {Caster.GetName(0, false)}'s spell!", eChatType.CT_Action);
                 MessageToCaster($"{ad.Target.GetName(0, true)} blocks!", eChatType.CT_YouHit);
             }
 
@@ -135,12 +136,29 @@ namespace DOL.GS.Spells
             else
                 MessageToCaster($"You miss!", eChatType.CT_YouHit);
 
-            MessageToLiving(target, Caster.GetName(0, false) + " missed!", eChatType.CT_Missed);
+            MessageToLiving(target, Caster.GetName(0, false) + " missed!", eChatType.CT_Action);
         }
 
         public void BaseStartSpell(GameLiving target)
         {
             base.StartSpell(target);
+        }
+
+        public override List<GameLiving> SelectTargets(GameObject castTarget)
+        {
+            // A bolt can remain in-flight after the caster dies. Bypass IsAllowedToAttack, which blocks
+            // attacks from dead entities, so the in-flight bolt can still deal damage to a valid target.
+            if (!Caster.IsAlive)
+            {
+                List<GameLiving> list = GameLoop.GetListForTick<GameLiving>();
+
+                if (castTarget is GameLiving target && target.IsAlive && target.ObjectState is GameObject.eObjectState.Active && !target.HasAbility("DamageImmunity"))
+                    list.Add(target);
+
+                return list;
+            }
+
+            return base.SelectTargets(castTarget);
         }
 
         public override void OnEndOfCastLosCheck(GameLiving target, LosCheckResponse response)

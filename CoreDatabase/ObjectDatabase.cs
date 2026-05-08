@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
@@ -531,7 +532,9 @@ namespace DOL.Database
 					{
 						// Check if Loading is needed
 						if (!(relation.Relation.AutoLoad || force))
+						{
 							continue;
+						}
 						
 						var remoteName = AttributeUtil.GetTableOrViewName(relation.ValueType);
 						try
@@ -543,7 +546,6 @@ namespace DOL.Database
 							// Select Object On Relation Constraint
 							var localBind = tableHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.LocalField, StringComparison.OrdinalIgnoreCase));
 							var remoteBind = remoteHandler.FieldElementBindings.Single(bind => bind.ColumnName.Equals(relation.Relation.RemoteField, StringComparison.OrdinalIgnoreCase));
-							
 							FillObjectRelationsImpl(relation, localBind, remoteBind, remoteHandler, grp);
 						}
 						catch (Exception re)
@@ -580,6 +582,7 @@ namespace DOL.Database
 		/// <param name="dataObjects">DataObjects to Populate</param>
 		protected virtual void FillObjectRelationsImpl(ElementBinding relationBind, ElementBinding localBind, ElementBinding remoteBind, DataTableHandler remoteHandler, IEnumerable<DataObject> dataObjects)
 		{
+			List<DataObject> dataObjectList = dataObjects.ToList();
 			Type type = relationBind.ValueType;
 			bool isElementType = false;
 
@@ -592,7 +595,7 @@ namespace DOL.Database
 			if (remoteHandler.UsesPreCaching)
 			{
 				// This Select directly corresponds to each item in dataObjects, maintaining order.
-				var objsResults = dataObjects.Select(obj =>
+				var objsResults = dataObjectList.Select(obj =>
 				{
 					if (remoteHandler.PrimaryKeys.All(pk => pk.ColumnName.Equals(remoteBind.ColumnName, StringComparison.OrdinalIgnoreCase)))
 					{
@@ -626,13 +629,13 @@ namespace DOL.Database
 					}
 				});
 
-				var resultByObjsFromCache = dataObjects.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
+				var resultByObjsFromCache = dataObjectList.Zip(objsResults, (dataObj, results) => new { DataObject = dataObj, Results = results });
 				AssignRelations(resultByObjsFromCache, isElementType, type, relationBind);
 				FillObjectRelations(resultByObjsFromCache.SelectMany(result => result.Results), false);
 				return;
 			}
 
-			List<object> localKeys = dataObjects
+			List<object> localKeys = dataObjectList
 				.Select(o => localBind.GetValue(o))
 				.Where(v => v != null)
 				.Distinct()
@@ -640,7 +643,7 @@ namespace DOL.Database
 
 			if (localKeys.Count == 0)
 			{
-				foreach (DataObject obj in dataObjects)
+				foreach (DataObject obj in dataObjectList)
 					relationBind.SetValue(obj, null);
 
 				return;
@@ -648,9 +651,11 @@ namespace DOL.Database
 
 			WhereClause batchWhereClause = DB.Column(remoteBind.ColumnName).IsIn(localKeys);
 			IEnumerable<DataObject> allRelatedObjects = MultipleSelectObjectsImpl(remoteHandler, [batchWhereClause]).FirstOrDefault() ?? Enumerable.Empty<DataObject>();
-			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjects.ToLookup(r => remoteBind.GetValue(r));
+			List<DataObject> allRelatedObjectList = allRelatedObjects.ToList();
 
-			var resultByObjs = dataObjects.Select(obj =>
+			ILookup<object, DataObject> relatedObjectsMap = allRelatedObjectList.ToLookup(r => remoteBind.GetValue(r));
+
+			var resultByObjs = dataObjectList.Select(obj =>
 			{
 				object localKeyValue = localBind.GetValue(obj);
 				IEnumerable<DataObject> related;
@@ -765,7 +770,7 @@ namespace DOL.Database
 		public IList<TObject> SelectObjects<TObject>(WhereClause whereClause)
 			where TObject : DataObject
 		{
-			return MultipleSelectObjects<TObject>(new[] { whereClause }).First();
+			return MultipleSelectObjects<TObject>(new[] { whereClause }).FirstOrDefault();
 		}
 
 		public List<TObject> SelectObjectsRaw<TObject>(string where)
@@ -897,6 +902,11 @@ namespace DOL.Database
 		/// <param name="rawQuery">Raw Command</param>
 		/// <returns>True if the Command succeeded</returns>
 		public virtual bool ExecuteNonQuery(string rawQuery)
+		{
+			throw new NotImplementedException();
+		}
+
+		public virtual void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
 		{
 			throw new NotImplementedException();
 		}

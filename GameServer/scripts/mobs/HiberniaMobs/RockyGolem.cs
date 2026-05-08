@@ -7,27 +7,7 @@ namespace DOL.GS
 {
 	public class RockyGolem : GameNPC
 	{
-		private static readonly Dictionary<string, DateTime> _playerTeleportCooldowns = new Dictionary<string, DateTime>();
-		private const int TeleportCooldownSeconds = 5;
-		private static readonly TimeSpan TeleportCooldown = TimeSpan.FromSeconds(TeleportCooldownSeconds);
-
-		private readonly ECSGameTimer.ECSTimerCallback _teleportPlayersCallback;
-
-		public RockyGolem()
-		{
-			_teleportPlayersCallback = new ECSGameTimer.ECSTimerCallback(TeleportPlayers);
-		}
-
-		// region 224 teleport platform positions
-		private static readonly Point3D Port1a = new Point3D(34172, 30368, 14748); // heading 16
-		private static readonly Point3D Port1b = new Point3D(34173, 30381, 15310); // heading 1999
-		private static readonly Point3D Port1c = new Point3D(34171, 30381, 16366); // heading 2017
-		private static readonly Point3D Port2a = new Point3D(30876, 32132, 14492); // heading 3058
-		private static readonly Point3D Port2b = new Point3D(30878, 32133, 16410); // heading 3042
-		private static readonly Point3D Port2c = new Point3D(30900, 32131, 15654); // heading 997
-		private static readonly Point3D Port3a = new Point3D(30112, 32645, 13980); // heading 3018
-		private static readonly Point3D Port3b = new Point3D(30131, 32643, 14940); // heading 1029
-		private static readonly Point3D Port3c = new Point3D(30131, 32643, 13021); // heading 865
+		private RockyGolemPortal _portal;
 
 		#region Stats
 		public override short Constitution { get => base.Constitution; set => base.Constitution = 200; }
@@ -38,6 +18,9 @@ namespace DOL.GS
 
 		public override bool AddToWorld()
 		{
+			_portal?.Delete();
+			_portal = null;
+
 			Name = "rocky golem";
 			Model = 114;
 			Level = (byte)Util.Random(40, 42);
@@ -46,7 +29,7 @@ namespace DOL.GS
 			Race = 2003;
 			Flags = 0;
 			SetOwnBrain(new RockyGolemBrain());
-			LoadedFromScript = false;//load from database
+			LoadedFromScript = false;
 			SaveIntoDatabase();
 			return base.AddToWorld();
 		}
@@ -54,91 +37,122 @@ namespace DOL.GS
 		public override void Die(GameObject killer)
 		{
 			base.Die(killer);
-			BroadcastDeathEffect($"The {Name} says, \"Ahh, I feel the power of the stone... through the living rock I send you!\"");
-			new ECSGameTimer(this, _teleportPlayersCallback, 1000);
-		}
-
-		private void BroadcastDeathEffect(string message)
-		{
 			foreach (GamePlayer player in GetPlayersInRadius(1000))
 			{
 				player.Out.SendSpellCastAnimation(this, 2803, 3);
-				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"The {Name} says, \"Ahh, I feel the power of the stone... through the living rock I send you!\"", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 			}
+			SpawnPortal();
 		}
 
-		private bool CanTeleportPlayer(GamePlayer player)
+		private void SpawnPortal()
 		{
-			if (!_playerTeleportCooldowns.TryGetValue(player.InternalID, out DateTime lastTeleport))
-				return true;
-			return (DateTime.UtcNow - lastTeleport) >= TeleportCooldown;
+			if (!TryGetDestinations(out var d)) return;
+
+			_portal = new RockyGolemPortal(d.x1, d.y1, d.z1, d.h1, d.name1, d.x2, d.y2, d.z2, d.h2, d.name2);
+			_portal.CurrentRegionID = CurrentRegionID;
+			_portal.X = SpawnPoint.X;
+			_portal.Y = SpawnPoint.Y;
+			_portal.Z = SpawnPoint.Z;
+			_portal.Heading = SpawnHeading;
+			_portal.AddToWorld();
 		}
 
-		private void DoTeleport(Point3D platform, int x, int y, int z, int heading)
+		private bool TryGetDestinations(out (int x1, int y1, int z1, int h1, string name1, int x2, int y2, int z2, int h2, string name2) d)
 		{
-			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, platform, 70))
-			{
-				if (player.IsAlive && CanTeleportPlayer(player))
-				{
-					player.MoveTo(CurrentRegionID, x, y, z, (ushort)heading);
-					_playerTeleportCooldowns[player.InternalID] = DateTime.UtcNow;
-				}
-			}
-		}
-
-		private int TeleportPlayers(ECSGameTimer timer)
-		{
-			if (IsAlive)
-				return 0;
-
 			switch (PackageID)
 			{
 				#region 1st teleports
-				case "TreibhPort1a":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port1a, 34173, 30381, 15310, 1999);
-					else                        DoTeleport(Port1a, 34171, 30381, 16366, 2017);
-					break;
-				case "TreibhPort1b":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port1b, 34172, 30368, 14748,   16);
-					else                        DoTeleport(Port1b, 34171, 30381, 16366, 2017);
-					break;
-				case "TreibhPort1c":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port1c, 34172, 30368, 14748,   16);
-					else                        DoTeleport(Port1c, 34173, 30381, 15310, 1999);
-					break;
+				case "TreibhPort1a": d = (34173, 30381, 15310, 1999, "Middle Platform", 34171, 30381, 16366, 2017, "Upper Platform"); return true;
+				case "TreibhPort1b": d = (34172, 30368, 14748,   16, "Lower Platform",  34171, 30381, 16366, 2017, "Upper Platform"); return true;
+				case "TreibhPort1c": d = (34172, 30368, 14748,   16, "Lower Platform",  34173, 30381, 15310, 1999, "Middle Platform"); return true;
 				#endregion
 				#region 2nd teleports
-				case "TreibhPort2a":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port2a, 30878, 32133, 16410, 3042);
-					else                        DoTeleport(Port2a, 30900, 32131, 15654,  997);
-					break;
-				case "TreibhPort2b":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port2b, 30876, 32132, 14492, 3058);
-					else                        DoTeleport(Port2b, 30900, 32131, 15654,  997);
-					break;
-				case "TreibhPort2c":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port2c, 30876, 32132, 14492, 3058);
-					else                        DoTeleport(Port2c, 30878, 32133, 16393, 3042);
-					break;
+				case "TreibhPort2a": d = (30878, 32133, 16410, 3042, "Upper Platform",  30900, 32131, 15654,  997, "Middle Platform"); return true;
+				case "TreibhPort2b": d = (30876, 32132, 14492, 3058, "Lower Platform",  30900, 32131, 15654,  997, "Middle Platform"); return true;
+				case "TreibhPort2c": d = (30876, 32132, 14492, 3058, "Lower Platform",  30878, 32133, 16393, 3042, "Upper Platform");  return true;
 				#endregion
 				#region 3rd teleports
-				case "TreibhPort3a":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port3a, 30131, 32643, 14940, 1029);
-					else                        DoTeleport(Port3a, 30131, 32643, 13021,  865);
-					break;
-				case "TreibhPort3b":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port3b, 30112, 32645, 13980, 3018);
-					else                        DoTeleport(Port3b, 30131, 32643, 13021,  865);
-					break;
-				case "TreibhPort3c":
-					if (Util.Random(1, 2) == 1) DoTeleport(Port3c, 30112, 32645, 13980, 3018);
-					else                        DoTeleport(Port3c, 30131, 32643, 14940, 1029);
-					break;
+				case "TreibhPort3a": d = (30131, 32643, 14940, 1029, "Upper Platform",  30131, 32643, 13021,  865, "Lower Platform"); return true;
+				case "TreibhPort3b": d = (30112, 32645, 13980, 3018, "Middle Platform", 30131, 32643, 13021,  865, "Lower Platform"); return true;
+				case "TreibhPort3c": d = (30112, 32645, 13980, 3018, "Middle Platform", 30131, 32643, 14940, 1029, "Upper Platform");  return true;
 				#endregion
+				default: d = default; return false;
+			}
+		}
+	}
+
+	public class RockyGolemPortal : GameNPC
+	{
+		private static readonly TimeSpan CooldownDuration = TimeSpan.FromSeconds(5);
+
+		private readonly object _lock = new object();
+		private readonly Dictionary<string, DateTime> _cooldowns = new Dictionary<string, DateTime>();
+		private readonly HashSet<string> _pendingPlayers = new HashSet<string>();
+
+		private readonly int _x1, _y1, _z1, _h1, _x2, _y2, _z2, _h2;
+		private readonly string _name1, _name2;
+
+		public RockyGolemPortal(
+			int x1, int y1, int z1, int h1, string name1,
+			int x2, int y2, int z2, int h2, string name2)
+		{
+			_x1 = x1; _y1 = y1; _z1 = z1; _h1 = h1; _name1 = name1;
+			_x2 = x2; _y2 = y2; _z2 = z2; _h2 = h2; _name2 = name2;
+		}
+
+		public override bool AddToWorld()
+		{
+			Name = "spirit of rocky golem";
+			Model = 114;
+			Level = 1;
+			Size = 50;
+			Flags = eFlags.PEACE | eFlags.GHOST;
+			LoadedFromScript = true;
+			return base.AddToWorld();
+		}
+
+		public override bool Interact(GamePlayer player)
+		{
+			if (!base.Interact(player)) return false;
+			TurnTo(player, 10000);
+			lock (_lock) _pendingPlayers.Add(player.InternalID);
+			player.Out.SendMessage(
+				$"The spirit of rocky golem beckons you.\nWhere do you wish to go?\n[{_name1}]\n[{_name2}]",
+				eChatType.CT_System, eChatLoc.CL_PopupWindow);
+			return true;
+		}
+
+		public override bool WhisperReceive(GameLiving source, string str)
+		{
+			if (source is not GamePlayer player) return base.WhisperReceive(source, str);
+
+			bool wasPending;
+			lock (_lock) wasPending = _pendingPlayers.Remove(player.InternalID);
+			if (!wasPending) return base.WhisperReceive(source, str);
+
+			if (str == _name1)      Teleport(player, _x1, _y1, _z1, _h1);
+			else if (str == _name2) Teleport(player, _x2, _y2, _z2, _h2);
+			else                    return base.WhisperReceive(source, str);
+
+			return true;
+		}
+
+		private void Teleport(GamePlayer player, int x, int y, int z, int heading)
+		{
+			if (!player.IsAlive) return;
+
+			lock (_lock)
+			{
+				if (_cooldowns.TryGetValue(player.InternalID, out DateTime last) && DateTime.UtcNow - last < CooldownDuration)
+				{
+					player.Out.SendMessage("The spirit's power is not yet ready for you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				_cooldowns[player.InternalID] = DateTime.UtcNow;
 			}
 
-			new ECSGameTimer(this, _teleportPlayersCallback, 2000);
-			return 0;
+			player.MoveTo(CurrentRegionID, x, y, z, (ushort)heading);
 		}
 	}
 }

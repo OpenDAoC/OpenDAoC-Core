@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/realm/bg", "Get battleground status", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/realm/bg", "Get battleground status")]
     public class GetBGStatus : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

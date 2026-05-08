@@ -1,4 +1,4 @@
-﻿using Blackthorn.GS;
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -79,11 +79,21 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        public string TriggersJson
+        {
+            get;
+            set;
+        }
         public List<string> InteractInternalIDs
         {
             get;
             set;
         } = new List<string>();
+        public bool IsActive
+        {
+            get;
+            set;
+        } = false;
         public enum GoalType : byte
         {
             Search = 2,				// Search in a specified location to advance the goal.
@@ -120,6 +130,7 @@ namespace DOL.GS.Quests
                 m_yOffset = dbStep.YOffset;
                 m_zoneID = dbStep.ZoneID;
                 MessageOnAdvance = dbStep.MessageOnAdvance;
+                TriggersJson = dbStep.TriggersJson;
                 InteractInternalIDs = dbStep.InteractInternalIDs.Split(',').ToList();
             }
             
@@ -150,6 +161,7 @@ namespace DOL.GS.Quests
                 m_zoneID = step.ZoneID;
                 Target = step.RepeatNo;
                 MessageOnAdvance = step.MessageOnAdvance;
+                TriggersJson = step.TriggersJson;
                 InteractInternalIDs = !string.IsNullOrEmpty(step.InteractInternalIDs) ? step.InteractInternalIDs.Split(';').ToList() : new List<string>();
 
             } else
@@ -198,11 +210,13 @@ namespace DOL.GS.Quests
             m_xOffset = sourceGoal.m_xOffset;
             m_yOffset = sourceGoal.m_yOffset;
             MessageOnAdvance = sourceGoal.MessageOnAdvance;
+            TriggersJson = sourceGoal.TriggersJson;
             InteractInternalIDs = sourceGoal.InteractInternalIDs;
+            IsActive = sourceGoal.IsActive;
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
+            MapMarkers = sourceGoal.MapMarkers;
         }
         
         public virtual string BTUIStepDescription
@@ -487,7 +501,6 @@ namespace DOL.GS.Quests
                 else
                 {
                     m_quest.SetDQCustomProperty(String.Format("step{0}Current", ID), value.ToString());
-                    m_quest.SaveIntoDatabase();
                 }
             }
         }
@@ -504,10 +517,6 @@ namespace DOL.GS.Quests
             set
             {
                 m_target = value;
-                if (m_quest.QuestPlayer != null)
-                {
-                    m_quest.SaveIntoDatabase();
-                }
             }
         }
 

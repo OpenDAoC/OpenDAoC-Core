@@ -1016,7 +1016,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerCount)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -1053,6 +1053,15 @@ namespace DOL.GS
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
 					evadeChance += 15 * 0.01;
+
+				// Evade chance is reduced by the number of attackers.
+				// The reduction amount is believed to be relatively small compared to parry.
+				// We use the same formula, but each additional attacker beyond the first contributes 1/3.
+				if (attackerCount > 0)
+				{
+					double effectiveAttackers = 1 + (attackerCount - 1) / 3.0;
+					evadeChance /= effectiveAttackers;
+				}
 
 				// Reduce chance by attacker's defense penetration.
 				evadeChance *= 1 - ad.DefensePenetration;
@@ -1139,7 +1148,7 @@ namespace DOL.GS
 				{
 					parryChance *= 0.001;
 
-					// Parry chance is divided by the number of attackers.
+					// Parry chance is reduced by the number of attackers.
 					// The penalty was reduced in 1.87.
 					if (attackerCount > 0)
 						parryChance /= attackerCount;
@@ -1308,7 +1317,7 @@ namespace DOL.GS
 		private void ConsumeEngageEndurance(GamePlayer player)
 		{
 			Endurance -= EngageAbilityHandler.ENGAGE_ENDURANCE_COST;
-			player?.Out.SendMessage("You concentrate on blocking the blow!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+			player?.Out.SendMessage("You concentrate on blocking the blow!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 		}
 
 		private double CalculateBaseBlockChance(GamePlayer player, DbInventoryItem shield, AttackData ad)
@@ -1751,22 +1760,22 @@ namespace DOL.GS
 						{
 							case eAttackResult.Blocked:
 							{
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 								break;
 							}
 							case eAttackResult.Parried:
 							{
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 								break;
 							}
 							case eAttackResult.Evaded:
 							{
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 								break;
 							}
 							case eAttackResult.Fumbled:
 							{
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 								break;
 							}
 							case eAttackResult.Missed:
@@ -1774,7 +1783,7 @@ namespace DOL.GS
 								if (ad.AttackType is eAttackType.Spell)
 									break;
 
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 								break;
 							}
 							case eAttackResult.HitStyle:
@@ -1921,8 +1930,13 @@ namespace DOL.GS
 					if (effect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
 						continue;
 
-					if (ShouldBeCancelled(attackData, effect) )
-						effect.End();
+					if (ShouldBeCancelled(attackData, effect))
+					{
+						if (effect.SpellHandler.Spell.SpellType is eSpellType.SpellcraftSpeedEnhancement)
+							effect.Disable();
+						else
+							effect.End();
+					}
 				}
 			}
 
@@ -1944,15 +1958,28 @@ namespace DOL.GS
 				foreach (ECSGameSpellEffect effect in ownerEffects)
 				{
 					if (ShouldBeCancelled(attackData, effect))
-						effect.End();
+					{
+						if (effect.SpellHandler.Spell.SpellType is eSpellType.SpellcraftSpeedEnhancement)
+							effect.Disable();
+						else
+							effect.End();
+					}
+				}
+
+				// Also cancel Speed of Sound on the owner if the pet attacks.
+				if (npcBrain.Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+				{
+					var sosEffect = npcBrain.Owner.effectListComponent.GetAbilityEffects(eEffect.SpeedOfSound);
+					foreach (var sos in sosEffect)
+						sos.End();
 				}
 			}
 
 			static bool ShouldBeCancelled(AttackData attackData, ECSGameSpellEffect effect)
 			{
-				// Cancel most movement speed buffs if the attack did any damage.
-				// Otherwise, only cancel non-pulsing ones.
-				return attackData.Damage > 0 || !effect.SpellHandler.Spell.IsPulsing;
+				// Cancel movement speed buffs if the attack did any damage or is a taunt spell.
+				// Non-pulsing movement speed buffs are always canceled.
+				return attackData.Damage > 0 || !effect.SpellHandler.Spell.IsPulsing || attackData.SpellHandler?.Spell.SpellType is eSpellType.Taunt;
 			}
 		}
 

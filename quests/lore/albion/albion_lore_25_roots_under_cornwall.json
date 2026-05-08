@@ -1,0 +1,247 @@
+{
+  "id": "albion_lore_25_roots_under_cornwall",
+  "questId": 9225,
+  "name": "Lore of Albion: Roots Under Cornwall",
+  "category": "lore/albion",
+  "realm": 1,
+  "questDependency": "Lore of Albion: The Yarley Watch",
+  "storytext": "Commander Hayward's scouts find the trouble spreading beneath root and field. Cornwall has always stood at the edge of Arthur's peace, where farm lanes meet older woods and older bargains, but now the signs are changing: bucca no longer steal at random, hunters no longer stalk for meat, and elder trees move as if the king's roads have begun to offend the land itself. If the last chapter proved that Cornwall's danger could organize road and grave together, this one must discover what it is trying to do with that order. Arthurian peace was never only a matter of armies. It was also lane, chapel, boundary stone, and the right of common folk to pass west without being quietly unmade by the land beneath them.",
+  "summary": "Take the Yarleys' witness together, follow the false trails from farm lane to ruined church to elder grove, and carry Cornwall's deeper warning east to those who can read what it means.",
+  "acceptText": "Do not treat this as another border skirmish. Hear the Yarleys out properly, then follow the trail they point to without breaking the line of it. If bucca, hunters, and walking elder roots are all answering the same summons, I want the whole pattern laid bare from first mark to final grove before you return east.",
+  "finishText": "Master Gerol hears the tale and grows quiet. What began as scattered trouble in Cornwall now reads like a single wound in the realm, one that does not merely threaten Albion's roads but argues against the old peace that made them roads at all.",
+  "minLevel": 25,
+  "maxLevel": 29,
+  "recommendedLevel": 25,
+  "moneyReward": 2500,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Commander Hayward",
+    "RegionID": 239
+  },
+  "metadata": {
+    "realmName": "Albion",
+    "tier": 25,
+    "chapterRole": "counter-law revealed",
+    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
+    "route": "Cornwall Station -> Yarley's Farm -> Brother Jarrel Ruined Church -> Great Elder Beech Gathering -> Salisbury Plains",
+    "databaseAnchors": {
+      "overlandRegionId": 239,
+      "zones": [ "Cornwall", "Salisbury Plains" ],
+      "areas": [ "Yarley's Farm", "Brother Jarrel Ruined Church", "Great Elder Beech Gathering", "Glasan's Quiet Contemplation" ],
+      "mobs": [ "bucca", "cornwall hunter", "elder beech" ],
+      "npcs": [ "Commander Hayward", "Addard Yarley", "John Yarley", "Laius' Spirit", "Master Gerol" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-25-hayward-orders",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Commander Hayward how the Cornwall threat has changed.",
+      "targetCount": 1,
+      "npcName": "Commander Hayward",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The bucca have stopped stealing hens and started marking paths. My scouts found their tracks beside hunters' camps and elder roots that moved after sundown. Something west of the farms is drawing folk step by step away from the lane and toward older claims."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Commander Hayward wants the whole sequence traced in one pass, starting at Yarley's Farm. He suspects Cornwall's separate threats are actually stages in a single design."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-reach-yarleys",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Go to Yarley's Farm and follow the first signs of Cornwall's changed pattern.",
+      "targetCount": 1,
+      "areaName": "Yarley's Farm",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The farm sits at the edge of ordinary life: furrows, hedges, hens, and smoke. If the western threat has learned to touch such a place without openly destroying it, then it has grown subtler than raiding."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-yarley-farm",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Speak with Addard Yarley and learn how the trouble first touched the farms.",
+      "targetCount": 1,
+      "npcName": "Addard Yarley",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "It began with scratched marks in the mud and hens gone from the yard. Then the tracks started leading folk away from the road instead of toward the coops. A body follows a false path before the mind knows it has chosen one."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Addard Yarley confirms the bucca are not merely stealing. They are shaping movement around the farm, tempting folk off the safe lane and into prepared ground."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-john-yarley",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Speak with John Yarley before you leave the farm and ask where the false trails lead.",
+      "targetCount": 1,
+      "npcName": "John Yarley",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Addard's right about the marks. The little devils leave them where the lane bends west, toward Brother Jarrel's old church. The hunters wait beyond that, never shooting, only watching. Someone is turning folk off the king's road in stages, as if each place farther west asks a little more surrender than the last."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "John Yarley gives you the line of the deception: false trails at the farm, watchers at the ruined church, and something farther west that neither he nor Addard dares name."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-bucca-tracks",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Break the bucca false-trail pack working the lanes west of Yarley's Farm.",
+      "targetCount": 4,
+      "mobName": "bucca",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bucca marks do not scatter at random. Even their panicked scratches keep turning west, toward the ruined church, as though the farm lane were only the first hand upon the traveler."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-ruined-church",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Reach Brother Jarrel Ruined Church, where the road-watchers have begun pacing the old ground.",
+      "targetCount": 1,
+      "areaName": "Brother Jarrel Ruined Church",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruined church sits where road, memory, and old worship still touch. It feels like the next chamber of the same argument begun at the farm lane: first mislead the traveler, then observe who still chooses the king's way."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-hunter-shadow",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat cornwall hunters shadowing the farm roads.",
+      "targetCount": 4,
+      "mobName": "cornwall hunter",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These hunters are not stalking game. Their stations face lane, wall, and church-ground, and the signs around them point farther west still. The false trails were only a funnel."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-elder-gathering",
+      "order": 8,
+      "type": "travel_to_area",
+      "description": "Follow the pattern onward to the Great Elder Beech Gathering, where the last part of Cornwall's summons is taking root.",
+      "targetCount": 1,
+      "areaName": "Great Elder Beech Gathering",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The elder grove feels less like woodland than an assembly. Farm-lane deceit and roadside watching both seem to have been preparing this place, as if the traveler stripped from the road were meant to be delivered here in spirit if not in body."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-elder-roots",
+      "order": 9,
+      "type": "kill_enemies",
+      "description": "Cut down elder beech touched by the spreading corruption and see what the false trails were feeding.",
+      "targetCount": 5,
+      "mobName": "elder beech",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The elder roots grip broken stones and lane-edge earth alike. Cornwall's pattern is clear now: mislead the traveler, watch the faithful road, then let root and old wild claim what has been turned aside."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-return-salisbury",
+      "order": 10,
+      "type": "travel_to_area",
+      "description": "Return east to Glasan's Quiet Contemplation in Salisbury Plains with the full pattern you uncovered.",
+      "targetCount": 1,
+      "areaName": "Glasan's Quiet Contemplation",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The old stone-ground of Salisbury feels less like ruin now and more like a court of judgment. What was only threatening in Cornwall can finally be read here as a challenge laid against Albion's older order."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-laius-spirit",
+      "order": 11,
+      "type": "talk_to_npc",
+      "description": "Seek Laius' Spirit and ask what the old roads make of Cornwall's wound.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "These roads were sworn beneath older kings. First the traveler is tempted aside, then the faithful path is watched, then root and old silence close over what remains. That is not mere danger. It is a counter-law, an argument by land and memory against the road's right to pass."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Laius' Spirit identifies Cornwall's corruption as a deliberate answer to Albion's old road-oaths: a counter-claim by land, root, and older memory."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-25-master-gerol",
+      "order": 12,
+      "type": "talk_to_npc",
+      "description": "Tell Master Gerol how Cornwall's roots point back toward Salisbury.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Bucca, hunters, walking elder roots... no, that is not chance. Cornwall has shown us a sequence: first the traveler is turned, then the road is judged, then the old wild moves to close the matter. If the land now remembers enough to argue with Albion's peace, then we must ask what in the realm taught it the form of that argument."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Master Gerol concludes that Cornwall is not suffering random corruption. The land is answering Albion in the grammar of old road-oaths, which points him toward places where passage, household, and formal peace were once bound together."
+        }
+      ]
+    }
+  ]
+}

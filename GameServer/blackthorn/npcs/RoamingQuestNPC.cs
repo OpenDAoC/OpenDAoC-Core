@@ -1,15 +1,64 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    public class RoamingQuestNPC : GameNPC
+    public class InvisibleQuestStarterNPC : NPCArea
     {
-        public RoamingQuestNPC() : base()
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod()?.DeclaringType);
+        private bool _questGenerationRequested;
+
+        public InvisibleQuestStarterNPC() : base()
         {
+        }
+
+        public override string DisplayMessage => string.Empty;
+
+        public override bool AddToWorld()
+        {
+            if (Brain is not InvisibleQuestStarterBrain)
+            {
+                SetOwnBrain(new InvisibleQuestStarterBrain());
+            }
+
+            // Invisible automatic quest area starter.
+            Flags |= GameNPC.eFlags.PEACE | GameNPC.eFlags.CANTTARGET | GameNPC.eFlags.DONTSHOWNAME | GameNPC.eFlags.INVISIBLETOPLAYERS;
+            bool added = base.AddToWorld();
+            log.Info("InvisibleQuestStarterNPC added to world");
+           /*
+            if (added && !_questGenerationRequested)
+            {
+                _questGenerationRequested = true;
+                _ = GenerateQuestOnAddToWorld();
+                log.Info($"Roaming add to world generatiung quest...");
+            } 
+              */
+            return added;
+        } 
+        private async Task GenerateQuestOnAddToWorld()
+        {
+            try
+            {
+                DQRewardQ generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
+                if (generated == null)
+                {
+                    log.Warn($"Invisible quest starter NPC {Name} was added to world but no valid quest could be generated.");
+                    _questGenerationRequested = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _questGenerationRequested = false;
+                log.Error($"Failed generating quest for invisible quest starter NPC {Name}: {ex.Message}", ex);
+            }
         }
 
         public override bool Interact(GamePlayer player)
@@ -21,40 +70,115 @@ namespace Blackthorn.GS
             return true;
         }
 
-        public void OnQuestAccepted(GamePlayer player, DOL.GS.Quests.DQRewardQ quest)
+        public override void OnEnterArea(BTPlayer player)
         {
-            // Set expiration to 1 hour
-            if (quest.DBDataQuest != null)
+            base.OnEnterArea(player);
+
+            if (player == null)
             {
-                quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
-                GameServer.Database.SaveObject(quest.DBDataQuest);
-                
-                // Also update the in-memory quest object if it's currently active for the player
-                quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
+                return;
             }
 
-            // NPC disappears
-            this.Delete();
+            List<DQRewardQ> npcAreaQuests = DQRewardQList
+                .Where(q => q is AreaQuest)
+                .ToList();
 
-            // Notify manager to spawn a replacement
-            RoamingQuestManager.Instance.OnNPCRemoved(this.CurrentZone.ID);
+            if (npcAreaQuests.Count == 0)
+            {
+                return;
+            }
+
+            int grantedCount = 0;
+            int reactivatedCount = 0;
+
+            foreach (DQRewardQ questTemplate in npcAreaQuests)
+            {
+                if (questTemplate == null)
+                {
+                    continue;
+                }
+
+                DQRewardQ existingQuest = player.QuestList.Keys
+                    .OfType<DQRewardQ>()
+                    .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                if (existingQuest is AreaQuest existingAreaQuest)
+                {
+                    existingAreaQuest.SetAreaActive(true);
+                    reactivatedCount++;
+                    continue;
+                }
+
+                if (!questTemplate.CheckQuestQualification(this, player))
+                {
+                    continue;
+                }
+
+                player.GiveQuest(questTemplate.ID, isSilent: true);
+
+                DQRewardQ grantedQuest = player.QuestList.Keys
+                    .OfType<DQRewardQ>()
+                    .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                if (grantedQuest is AreaQuest grantedAreaQuest)
+                {
+                    grantedAreaQuest.SetAreaActive(true);
+                    grantedCount++;
+                }
+            }
+
+            if (grantedCount > 0)
+            {
+                player.Out.SendMessage($"You feel a quest call nearby. {grantedCount} area quest(s) started.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("These quests remain active while you stay nearby.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            }
+            else if (reactivatedCount > 0)
+            {
+                player.Out.SendMessage($"{reactivatedCount} area quest(s) reactivate as you enter the area.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            player.OnQuestsChanged();
+            player.Out.SendQuestListUpdate();
+        }
+
+        public override void OnLeaveArea(BTPlayer player)
+        {
+            base.OnLeaveArea(player);
+        }
+
+        public void OnQuestAccepted(GamePlayer player, DOL.GS.Quests.DQRewardQ quest)
+        {
+            // Keep the original generation-based expiry. Only set fallback if missing.
+            if (quest.DBDataQuest != null)
+            {
+                if (quest.DBDataQuest.EndTime.Year <= 1)
+                {
+                    quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
+                    GameServer.Database.SaveObject(quest.DBDataQuest);
+                }
+            }
+
+            // Invisible starters persist for active timed quests and are managed externally.
+        }
+        public override double MaxHealthScalingFactor => base.MaxHealthScalingFactor * 2;
+
+        public override double WeaponDamage(DbInventoryItem weapon)
+        {
+            return base.WeaponDamage(weapon) * 2;
         }
     }
 
-    public class RoamingQuestBrain : StandardMobBrain
+    public class InvisibleQuestStarterBrain : NPCAreaBrain
     {
-        public RoamingQuestBrain() : base()
+        public InvisibleQuestStarterBrain() : base()
         {
-            AggroLevel = 0; // Friendly roaming NPC
-            AggroRange = 0;
+            AggroLevel = 0;
+            AggroRange = 2500;
         }
 
         public override void Think()
         {
             base.Think();
-            
-            // Random walk logic is already handled by StandardMobState_ROAMING
-            // if CanRoam is true.
         }
     }
 }

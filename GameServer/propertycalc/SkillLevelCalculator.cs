@@ -48,6 +48,12 @@ namespace DOL.GS.PropertyCalc
                 itemBonus += player.ItemBonus[eProperty.AllArcherySkills];
 
             itemBonus += player.ItemBonus[eProperty.AllSkills];
+
+            if (player.Bolstered)
+            {
+                //For bolstered players, lets just set itemBonus to cap
+                itemBonus = itemCap;
+            }
             return Math.Min(itemBonus, itemCap);
         }
     }

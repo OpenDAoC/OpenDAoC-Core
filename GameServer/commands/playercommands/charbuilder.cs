@@ -14,7 +14,7 @@ namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&charbuilder",
-        new string[] { "&char" },
+        new string[] { "&charbuilder" },
         ePrivLevel.Player,
         "The command redirects you to the charbuilder on the website.", "/charbuilder")]
     public class CharBuilderCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
                 Data = openLink
             };
             string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
         }
     }
 }

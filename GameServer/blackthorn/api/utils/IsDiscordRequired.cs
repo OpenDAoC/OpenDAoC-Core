@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/utils/discordrequired", "Check if Discord is required", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/utils/discordrequired", "Check if Discord is required")]
     public class IsDiscordRequired : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

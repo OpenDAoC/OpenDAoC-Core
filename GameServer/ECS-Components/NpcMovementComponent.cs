@@ -6,6 +6,7 @@ using DOL.GS.Movement;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
 using static DOL.GS.GameObject;
+using static DOL.GS.Pathfinder;
 
 namespace DOL.GS
 {
@@ -56,6 +57,7 @@ namespace DOL.GS
         public bool CanMoveOnPath => !string.IsNullOrEmpty(PathID);
         public double HorizontalVelocityForClient { get; private set; }
         public bool HasActiveResetHeadingAction => _resetHeadingAction != null && _resetHeadingAction.IsAlive;
+        public bool IsPathVisualizationActive => _pathVisualization != null;
         public ref Vector3 DestinationForClient => ref _destinationForClient;
         public ref Vector3 PositionForClient => ref _positionForClientTick == GameLoop.GameLoopTime ? ref _positionForClient : ref _ownerPosition;
 
@@ -480,6 +482,13 @@ namespace DOL.GS
                 return;
             }
 
+            // Prevent network broadcast spam if the exact same destination / speed is passed.
+            if (CurrentSpeed == speed && IsDestinationValid && _destination == destination)
+            {
+                SetFlag(MovementState.WalkTo);
+                return;
+            }
+
             float distanceToTarget = (_ownerPosition - destination).Length();
 
             if (distanceToTarget > 25)
@@ -487,9 +496,7 @@ namespace DOL.GS
             else if (!IsFlagSet(MovementState.Pathfinding))
                 TurnTo(FollowTarget);
 
-            int ticksToArrive = (int) (distanceToTarget * 1000 / speed);
-
-            if (ticksToArrive <= 0)
+            if (distanceToTarget <= 0)
             {
                 _ownerPosition = destination;
 
@@ -502,7 +509,11 @@ namespace DOL.GS
             // Assume either the destination or speed has changed.
             UpdateMovement(destination, distanceToTarget, speed);
             SetFlag(MovementState.WalkTo);
-            _walkingToEstimatedArrivalTime = GameLoop.GameLoopTime + ticksToArrive;
+
+            if (IsFlagSet(MovementState.Pathfinding) || (IsFlagSet(MovementState.OnPath) && CurrentPathPoint?.WaitTime == 0))
+                distanceToTarget -= NODE_REACHED_DISTANCE;
+
+            _walkingToEstimatedArrivalTime = distanceToTarget <= 0 ? 0 : GameLoop.GameLoopTime + (long) (distanceToTarget * 1000f / speed);
         }
 
         private void PathToInternal(Vector3 destination, short speed)
@@ -515,15 +526,27 @@ namespace DOL.GS
                 return;
             }
 
-            if (_pathfinder.TryGetNextNode(zone, _ownerPosition, destination, out Vector3? _nextNode))
+            PathingStep step = _pathfinder.GetNextStep(zone, _ownerPosition, destination);
+            Vector3? snapPosition = step.SnapPosition;
+
+            if (snapPosition.HasValue)
+                _ownerPosition = snapPosition.GetValueOrDefault();
+
+            if (step.Result is NextNodeResult.Valid)
             {
-                // Continue to the next node, even on partial paths.
                 _movementRequest.Set(MovementRequestType.Path, destination, speed);
                 SetFlag(MovementState.Pathfinding);
-                WalkToInternal(_nextNode.Value, speed);
+                WalkToInternal(step.NextNode.GetValueOrDefault(), speed);
                 return;
             }
 
+            if (step.Result is NextNodeResult.Waiting)
+            {
+                PauseMovement(this, destination);
+                return;
+            }
+
+            // End of path.
             switch (_pathfinder.PathfindingStatus)
             {
                 case PathfindingStatus.PathFound:
@@ -544,26 +567,7 @@ namespace DOL.GS
                 case PathfindingStatus.BufferTooSmall:
                 case PathfindingStatus.NoPathFound: // Happens when either the current position or the destination isn't on a mesh.
                 {
-                    // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
-                    // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
-                    // This helps against exploits and misplaced NPCs.
-
-                    // Pets following their owner are teleported at their feet if both are out of combat.
-                    // This allows them to keep up if they jump down a ledge or bridge.
-                    // This can theoretically be exploited by players in combat, but it requires both the pet and the owner to leave combat.
-
-                    if (Owner.Brain is not ControlledMobBrain petBrain)
-                    {
-                        if (JumpToClosestReachableNode(this, destination))
-                            break;
-                    }
-                    else if (!Owner.InCombat && !petBrain.Owner.InCombat && FollowTarget != null && petBrain.Owner == FollowTarget)
-                    {
-                        if (TeleportPetToFloorBeneathOwner(this, petBrain))
-                            break;
-                    }
-
-                    PauseMovement(this, destination);
+                    HandleIncompletePath(this, destination);
                     break;
                 }
                 case PathfindingStatus.NotSet:
@@ -583,6 +587,40 @@ namespace DOL.GS
             {
                 component.UnsetFlag(MovementState.Pathfinding);
                 component.WalkToInternal(destination, speed);
+            }
+
+            static void PauseMovement(NpcMovementComponent component, Vector3 destination)
+            {
+                component.TurnTo((int) destination.X, (int) destination.Y);
+                component.UnsetFlag(MovementState.Pathfinding);
+
+                if (component.IsMoving)
+                    component.UpdateMovement(0);
+            }
+
+            static void HandleIncompletePath(NpcMovementComponent component, Vector3 destination)
+            {
+                // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
+                // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
+                // This helps against exploits and misplaced NPCs.
+
+                // Pets following their owner are teleported at their feet if both are out of combat.
+                // This allows them to keep up if they jump down a ledge or bridge.
+                // This can theoretically be exploited by players in combat, but it requires both the pet and the owner to leave combat.
+
+                if (component.Owner.Brain is not ControlledMobBrain petBrain)
+                {
+                    if (JumpToClosestReachableNode(component, destination))
+                        return;
+                }
+                else if (!component.Owner.InCombat && !petBrain.Owner.InCombat && 
+                         component.FollowTarget != null && petBrain.Owner == component.FollowTarget)
+                {
+                    if (TeleportPetToFloorBeneathOwner(component, petBrain))
+                        return;
+                }
+
+                PauseMovement(component, destination);
             }
 
             static bool JumpToClosestReachableNode(NpcMovementComponent component, Vector3 destination)
@@ -619,15 +657,6 @@ namespace DOL.GS
                 component._pathfinder.ForceReplot = true;
                 return true;
             }
-
-            static void PauseMovement(NpcMovementComponent component, Vector3 destination)
-            {
-                component.TurnTo((int) destination.X, (int) destination.Y);
-                component.UnsetFlag(MovementState.Pathfinding);
-
-                if (component.IsMoving)
-                    component.UpdateMovement(0);
-            }
         }
 
         private int FollowTick()
@@ -661,6 +690,17 @@ namespace DOL.GS
                 }
             }
 
+            // Snap the destination to the mesh with a generous search distance.
+            Zone zone = Owner.CurrentRegion.GetZone((int) targetPos.X, (int) targetPos.Y);
+
+            if (zone.IsPathfindingEnabled)
+            {
+                const float MAX_SNAP_DISTANCE = 128f;
+
+                if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref targetPos, MAX_SNAP_DISTANCE))
+                    return Properties.GAMENPC_FOLLOWCHECK_TIME;
+            }
+
             Vector3 relative = targetPos - _ownerPosition;
             float distanceSquared = relative.LengthSquared();
 
@@ -678,16 +718,11 @@ namespace DOL.GS
                 if (IsMoving)
                     UpdateMovement(0);
 
-                UnsetFlag(MovementState.Pathfinding); // Ensures OnArrival doesn't try to reach remaining nodes.
+                UnsetFlag(MovementState.Pathfinding); // Ensures the NPC doesn't try to reach remaining nodes.
                 return Properties.GAMENPC_FOLLOWCHECK_TIME;
             }
 
             float distance = MathF.Sqrt(distanceSquared);
-            float scale = MinFollowDistance / distance;
-
-            Vector3 destination = targetPos - relative * scale;
-            destination.Z = targetPos.Z; // May move the NPC closer than intended, but improves movement overall.
-
             short speed;
 
             // No smoothing if the NPC is attacking and is out of melee range.
@@ -696,23 +731,10 @@ namespace DOL.GS
             else
                 speed = (short) Math.Min(MaxSpeed, (distance - MinFollowDistance) * 2.5);
 
-            // Snap the destination to the mesh with a generous search distance. Use the follow target's position as a fallback.
-            if (!TrySnapToMesh(ref destination))
-            {
-                destination = targetPos;
-                TrySnapToMesh(ref destination);
-            }
-
-            PathToInternal(destination, Math.Max((short) 20, speed));
+            PathToInternal(targetPos, Math.Max((short) 20, speed));
             return Properties.GAMENPC_FOLLOWCHECK_TIME;
         }
 
-        public bool TrySnapToMesh(ref Vector3 destination)
-        {
-            const float MAX_SNAP_DISTANCE = 128f;
-            Zone zone = Owner.CurrentRegion.GetZone((int) destination.X, (int) destination.Y);
-            return PathfindingProvider.Instance.TrySnapToMesh(zone, ref destination, MAX_SNAP_DISTANCE);
-        }
 
         private void OnArrival()
         {
@@ -827,7 +849,7 @@ namespace DOL.GS
                 _positionForClient = Vector3.Lerp(_destination, _ownerPosition, ratio);
             }
 
-            magic = (float) Math.Max(15, CurrentSpeed * 0.1);
+            magic = (float) Math.Max(15, CurrentSpeed * 0.15);
             ratio = (float) ((distanceToTarget + magic) / distanceToTarget);
             _destinationForClient = Vector3.Lerp(_ownerPosition, _destination, ratio);
         }

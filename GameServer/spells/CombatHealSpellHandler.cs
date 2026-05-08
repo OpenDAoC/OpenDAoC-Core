@@ -23,7 +23,7 @@ namespace DOL.GS.Spells
 
             GamePlayer player = Caster as GamePlayer;
 
-            if (!Caster.InCombat && (player == null || player.Group == null || !player.Group.IsGroupInCombat()))
+            if (!Caster.InCombat && (player==null || player.Group==null || !player.Group.IsGroupInCombat()))
                 return false; // Do not start healing if not in combat
 
             bool didStartSpell = base.StartSpell(target);

@@ -151,8 +151,8 @@ namespace DOL.GS
 			{
 				KeepSupplyStorage.AddSupplies(keep, amount);
 
-				// Award contribution for supplying the keep
-				if (player is BTPlayer btPlayer)
+				// Only award contribution for supplies the player actually brought in.
+				if (player is BTPlayer btPlayer && btPlayer.FrontierParticipant.RecordKeepSupplyDeposit(amount) > 0)
 					FrontierParticipationService.PlayerSuppliesKeep(btPlayer);
 
 				SayTo(player, $"You deposited {amount} supplies into {keep.Name}'s storage.");

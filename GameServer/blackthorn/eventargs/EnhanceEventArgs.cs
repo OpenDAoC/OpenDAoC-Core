@@ -21,15 +21,18 @@ using System.Collections.Generic;
 using System.Text;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.Spells;
+using DOL.GS;
 
 namespace DOL.Events
 {
     public class EnhanceEventArgs : EventArgs
     {
-        public EnhanceEventArgs(DbInventoryItem item)
+        public EnhanceEventArgs(DbInventoryItem item, BTPlayer enhancer, GamePlayer itemOwner, eCraftingSkill craftSkill)
         {
-            this.Item = item;
+            Item = item;
+            Enhancer = enhancer;
+            ItemOwner = itemOwner;
+            CraftSkill = craftSkill;
         }
 
         /// <summary>
@@ -40,5 +43,22 @@ namespace DOL.Events
             get;
             set;
         }
+
+        public BTPlayer Enhancer
+        {
+            get;
+        }
+
+        public GamePlayer ItemOwner
+        {
+            get;
+        }
+
+        public eCraftingSkill CraftSkill
+        {
+            get;
+        }
+
+        public bool IsSelfEnhancement => Enhancer != null && ItemOwner != null && Enhancer.Name == ItemOwner.Name;
     }
 }

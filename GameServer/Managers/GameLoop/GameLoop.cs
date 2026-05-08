@@ -22,16 +22,27 @@ namespace DOL.GS
         private static bool _running;
         private static List<TickStep> _tickSequence;
 
+        public static int DegreeOfParallelism { get; } = Environment.ProcessorCount;
         public static double TickDuration { get; private set; }
         public static long GameLoopTime { get; private set; }
         public static string ActiveService { get; set; }
+        public static int BusyWaitThreshold => _tickPacer?.BusyWaitThreshold ?? 0;
+        public static bool LogWaitTiming
+        {
+            get => _tickPacer?.LogWaitTiming ?? false;
+            set
+            {
+                if (_tickPacer != null)
+                    _tickPacer.LogWaitTiming = value;
+            }
+        }
 
         public static bool Init()
         {
             if (Interlocked.CompareExchange(ref _running, true, false))
                 return false;
 
-            TickDuration = 1000 / Properties.GAME_LOOP_TICK_RATE;
+            TickDuration = 1000.0 / Properties.GAME_LOOP_TICK_RATE;
 
             _gameLoopThread = new(new ThreadStart(Run))
             {
@@ -67,6 +78,11 @@ namespace DOL.GS
             _threadPool.ExecuteForEach(items, toExclusive, action);
         }
 
+        public static void ExecuteForEachSharded<T>(List<T>[] shards, int[] shardStartIndices, int totalCount, Action<T> action)
+        {
+            _threadPool.ExecuteForEachSharded(shards, shardStartIndices, totalCount, action);
+        }
+
         public static T GetObjectForTick<T>() where T : IPooledObject<T>, new()
         {
             return _threadPool != null ? _threadPool.GetObjectForTick<T>() : new();
@@ -79,10 +95,10 @@ namespace DOL.GS
 
         private static void Run()
         {
-            if (Environment.ProcessorCount == 1)
+            if (DegreeOfParallelism == 1)
                 _threadPool = new GameLoopThreadPoolSingleThreaded();
             else
-                _threadPool = new GameLoopThreadPoolMultiThreaded(Environment.ProcessorCount);
+                _threadPool = new GameLoopThreadPoolMultiThreaded(DegreeOfParallelism);
 
             _threadPool.Init(); // Must be done from the game loop thread.
             BuildTickSequence();
@@ -169,7 +185,7 @@ namespace DOL.GS
             AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
-            AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
+            AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
@@ -177,16 +193,15 @@ namespace DOL.GS
             AddStep(PvPFightTrackingService.Instance, PvPFightTrackingService.Instance.Tick);
             AddStep(EloRatingService.Instance, EloRatingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);
-            //AddStep(RoamingQuestManager.Instance, RoamingQuestManager.Instance.Tick);
             // [BT] Blackthorn services end.
 
 
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);
+            AddStep(RolloverSchedulerService.Instance, RolloverSchedulerService.Instance.Tick);
 
-            // [BT] Disabled.
-            // AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
-            // AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
-            // AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
+            // The following services tick via RolloverSchedulerService.
+            // PeriodicQuestService.Initialize(); [BT] Disabled.
+            HouseRentService.Initialize();
 
             GameServiceContext.Current.Value = null;
 

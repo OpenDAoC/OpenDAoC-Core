@@ -93,7 +93,7 @@ namespace DOL.GS.PacketHandler
 				}
 			}
 
-			int firstSlot = (int) realm * 100;
+			int firstSlot = (int) realm * 100 + (m_gameClient.CharacterPage == 2 ? 10 : 0);
 			int lastSlot = firstSlot + 9;
 			uint enableRealmSwitcherBit = (uint) (GameServer.ServerRules.IsAllowedCharsInAllRealms(m_gameClient) ? 1 : 0);
 

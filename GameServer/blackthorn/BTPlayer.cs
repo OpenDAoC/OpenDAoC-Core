@@ -1,26 +1,21 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Blackthorn.GS;
+using DOL.GS.Styles;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
-using DOL.GS.Finance;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
-using DOL.GS.Spells;
-using NLog.Targets;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -117,6 +112,9 @@ namespace DOL.GS
 
         [StringValue("ChangeZone")]
         ChangeZone = 30,
+
+        [StringValue("ConfigureBackupStyle")]
+        ConfigureBackupStyle = 31,
 
         [StringValue("ItemEquipped")]
         ItemEquipped = 31,
@@ -451,6 +449,8 @@ namespace DOL.GS
             return new
             {
                 isValid = true,
+                privLevel = Client?.Account?.PrivLevel ?? 0,
+                isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
                 level = Level,
                 classId = CharacterClass.ID,
                 className = CharacterClass.Name,
@@ -504,203 +504,15 @@ namespace DOL.GS
             };
         }
 
-        static List<BTUIMapMarker> STATIC_MARKERS = new()
+        public static void PopulateMapMarkerCaches()
         {
-            new BTUIMapMarker()
-            {
-                id = $"town_cotswold",
-                name = $"Cotswold Village",
-                type = EMapMarkerType.Town.GetStringValue(),
-                x =10588,
-                y = 28560,
-                z = 2280,
-                zoneId = 0,
-                metadata = new
-                {
-                    townInfluence = 300
-                }
-            }
-        };
-        public List<BTUIMapMarker> GetMapMarkers()
-        {
-            List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-            /*
-            List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
-            {
-                var tea = WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID);
-                return WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID).Select(npc =>
-                {
-                    return new BTUIMapMarker()
-                    {
-                        id = $"town_{npc.Name}",
-                        name = npc.Name,
-                        type = EMapMarkerType.Town.GetStringValue(),
-                        x = npc.X - (npc.CurrentZone.XOffset),
-                        y = npc.Y - (npc.CurrentZone.YOffset),
-                        z = npc.Z,
-                        zoneId = npc.CurrentZone.ID,
-                        metadata = new
-                        {
-                            townInfluence = 0
-                        }
-                    };
-                }).ToList();
-
-            }, 5);
-
-            */
-             
-            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
-            {
-                if (keep.CurrentZone == null) continue;
-                markers.Add(new BTUIMapMarker()
-                {
-                    id = $"keep_{keep.KeepID}",
-                    name = keep.Name,
-                    type = EMapMarkerType.Keep.GetStringValue(),
-                    x = keep.X - (keep.CurrentZone.XOffset),
-                    y = keep.Y - (keep.CurrentZone.YOffset),
-                    z = keep.Z,
-                    zoneId = keep.CurrentZone.ID,
-                    metadata = new
-                    {
-                        inCombat = keep.InCombat,
-                        realm = keep.Realm,
-                        isPortalKeep = keep.IsPortalKeep
-                    }
-                });
-               
-            }
-            markers.AddRange(STATIC_MARKERS);
-           // markers.AddRange(regionMarkers);
-
-            // Data driven reward quests 
-            lock (_dataQuestsLock)
-            {
-                //available quests, currently broken
-
-               // var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-                foreach (DQRewardQ quest in GameObject.DataQuestCache)
-                {
-                    /*
-                    if (quest.CheckQuestQualification(this))
-                    {
-                        if (quest.StartObject == null)
-                        {
-                            quest.StartObject = quest.FindStartNPC();
-                        }
-                        if (quest.StartObject == null)
-                        {
-                            log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, startObject: {quest.DBDataQuest.StartObject}");
-                            continue;
-                        }
-                        markers.Add(new BTUIMapMarker()
-                        {
-                            id = $"quest_{quest.ID}",
-                            name = $"{quest.Name}",
-                            type = EMapMarkerType.QuestAccept.GetStringValue(),
-                            x = quest.StartObject.X - (quest.StartObject.CurrentZone.XOffset),
-                            y = quest.StartObject.Y - (quest.StartObject.CurrentZone.YOffset),
-                            z = quest.StartObject.Z,
-                            zoneId = quest.StartObject.CurrentZone.ID
-                        });
-                        Console.WriteLine($"Quest to accept!");
-                    }*/
-                }
-                //current quests
-                foreach (var quest in QuestList.Keys.Where(a => a is DQRewardQ).Select(a =>  a as  DQRewardQ))
-                {
-                    if (quest.CurrentGoal == null)
-                    {
-                        log.Info($"Quest {quest.DBDataQuest.ID} has no currentgoal for player {Name}");
-                        continue;
-                    }
-
-                    foreach (var step in quest.Goals)
-                    {
-                        foreach (var trigger in step.Triggers)
-                        {
-
-                        }
-                    }
-                    /*
-                    foreach (Trigger trigger in quest.CurrentGoal.Triggers)
-                    {
-                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue())
-                        {
-                            string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target}"; 
-                            Console.WriteLine($"Cachekey {cacheKey}");
-                            List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
-                            if (cachedMarkers == null)
-                            { 
-                                var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
-                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
-                                {
-                                    id = $"quest_step_goal_{quest.CurrentGoal.DBStepID}",
-                                    name = $"{quest.CurrentGoal.Description}",
-                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
-                                    x = npc.X - (npc.CurrentZone.XOffset),
-                                    y = npc.Y - (npc.CurrentZone.YOffset),
-                                    z = npc.Z,
-                                    zoneId = npc.CurrentZone.ID,
-                                }).ToList();
-                                BTCache.Set(cacheKey, () => npcMarkers, 600);
-                                cachedMarkers = npcMarkers;
-
-                            }
-                            Console.WriteLine($"npcMarkers {cachedMarkers.Count} for {trigger.DBTrigger.Target}");
-                            if (trigger.DBTrigger.Target == "rock imp")
-                            {
-                                foreach (var market in cachedMarkers)
-                                {
-                                    Console.WriteLine($"Markr {market.zoneId} - {market.x}, {market.y} id: {market.id}");
-                                }
-                            }
-                            Console.WriteLine($"cachedMarkers {cachedMarkers.Count} for {quest.Name}");
-                            markers.AddRange(cachedMarkers);
-                        }
-
-                    } */
-                }
-            }
-            List<GameNPC> trash = new List<GameNPC>();
-         
-         /*
-            foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(CurrentZone.ID))
-            {
-                if (npc is GameKeepGuard || npc.Level > 200) continue;
-                if (!GameServer.ServerRules.IsAllowedToAttack(this, npc, false)) continue;
-             //   if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
-                if (npc.IsNamed)
-                {
-                    if (markers.Count == 0)
-                    {
-                        Console.WriteLine($"test: {npc.CurrentZone.XOffset * npc.CurrentZone.Width}, npc.CurrentZone.XOffset: {npc.CurrentZone.XOffset}, width: {npc.CurrentZone.Width}");
-
-                    } 
-                    trash.Add(npc);
-                     
-                    
-                    markers.Add(new BTUIMapMarker()
-                    {
-                        id = $"boss_{npc.InternalID}",
-                        name = npc.Name,
-                        type = EMapMarkerType.Boss.GetStringValue(),
-                        x = npc.X - (npc.CurrentZone.XOffset),
-                        y = npc.Y - (npc.CurrentZone.YOffset),
-                        z = npc.Z,
-                        zoneId = npc.CurrentZone.ID
-                    });
-                }
-            } */
-            markers.AddRange(FrontierPortalService.LocationMapMarkers);
-
-            // Echo camp markers (dynamic)
-            markers.AddRange(DOL.GS.EchoService.Instance.EchoCampMapMarkers);
-         //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
-            return markers;
+            BTUIMapMarkerService.PopulateMapMarkerCaches();
         }
 
+        public List<BTUIMapMarker> GetMapMarkers()
+        {
+            return BTUIMapMarkerService.GetMapMarkers(this);
+        }
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
             if (base.MoveTo(regionID, x, y, z, heading))
@@ -778,7 +590,7 @@ namespace DOL.GS
                         bool resetAny = false;
                         foreach (var item in progress)
                         {
-                            if (item.Tier > 1)
+                            if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
                             {
                                 resetAny = true;
                             }
@@ -789,6 +601,7 @@ namespace DOL.GS
                         
                         if (resetAny)
                         {
+                            MarkMobTypeTaskProgressDirty();
                             Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         }
                     }
@@ -804,6 +617,23 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.OnZoneChanged(oldZone, newZone);
+
+            if (newZone?.IsDungeon == true)
+            {
+                DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
+            }
+
+            if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) entered Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                }
+            }
 
             if (newZone?.ZoneRegion.ID == 238)
             { 
@@ -902,149 +732,194 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            PerformanceMeasurer ownedMeasure = null;
             if (measure == null)
             {
-                measure = new PerformanceMeasurer($"OnDoAction_{action.GetStringValue()}", 30);
+                ownedMeasure = BTUtils.MeasurePerformance($"OnDoAction_{action.GetStringValue()}", 30);
+                measure = ownedMeasure;
             }
-            measure?.Start($"StaticFunctionsAndQuests");
-            TriggerManager.TryStaticFunctions(action, this, eventArgs);
-           
-            foreach (var quest in CurrentQuests)
-            {
-                if (quest is BlackthornQuest btQuest)
-                {
-                    foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
-                    {
-                        if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
-                        {
-                            btQuestStep.OnDoAction(action, eventArgs);
 
-                            switch (action)
+            try
+            {
+                measure?.Start($"StaticFunctionsAndQuests");
+                TriggerManager.TryStaticFunctions(action, this, eventArgs);
+                foreach (var quest in CurrentQuests)
+                {
+                    if (quest is BlackthornQuest btQuest)
+                    {
+                        foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
+                        {
+                            if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
                             {
-                                case EPlayerAction.KillPlayer:
-                                    btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.KillMob:
-                                    btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.GroupLeaderKillMob:
-                                    btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.InteractWithNPC:
-                                    btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
-                                    break;
-                                case EPlayerAction.GiveItemToNPC:
-                                    btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                                    break;
-                                case EPlayerAction.Say:
-                                    btQuestStep.OnSay(eventArgs as SayEventArgs);
-                                    break;
-                                case EPlayerAction.WhisperToNPC:
-                                    btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
-                                    break;
-                                case EPlayerAction.GiveItemToPlayer:
-                                    btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
-                                    break;
-                                case EPlayerAction.LootItem:
-                                    btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
-                                    break;
+                                btQuestStep.OnDoAction(action, eventArgs);
+
+                                switch (action)
+                                {
+                                    case EPlayerAction.KillPlayer:
+                                        btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.KillMob:
+                                        btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.GroupLeaderKillMob:
+                                        btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.InteractWithNPC:
+                                        btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                                        break;
+                                    case EPlayerAction.GiveItemToNPC:
+                                        btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                                        break;
+                                    case EPlayerAction.Say:
+                                        btQuestStep.OnSay(eventArgs as SayEventArgs);
+                                        break;
+                                    case EPlayerAction.WhisperToNPC:
+                                        btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                                        break;
+                                    case EPlayerAction.GiveItemToPlayer:
+                                        btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                                        break;
+                                    case EPlayerAction.LootItem:
+                                        btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                                        break;
+                                }
                             }
                         }
-                    }
                     
-                } else
-                {
+                    } else
+                    {
                     
-                }
-            }
-
-            // Handle mob type tasks (standalone, no quest system)
-            if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
-            {
-                if (killArgs.Target is GameNPC npc)
-                {
-                    MobTypeTaskHandler.OnMobKilled(this, npc);
-
-                    if (npc.EchoCamp != null)
-                    {
-                        int toKill = 0;
-                        int size = npc.EchoCamp.Members.Count;
-                        EchoCampNPC campNpc = npc.EchoCamp.NPC;
-                        foreach (GameNPC onpc in npc.EchoCamp.Members)
-                        {
-                            if (onpc.IsAlive)
-                            {
-                                toKill += 1;
-                            }
-                        } 
-                        if (size > 0 && campNpc != null)
-                        {
-                            if (toKill == 0)
-                            {
-                                Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                campNpc.NotifyItsOver();
-                            }
-                            else
-                            {
-                                Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                    }
-
-
-                }
-            }
-
-            measure?.End($"StaticFunctionsAndQuests");
-
-            bool anyTriggered = false;
-
-            measure?.Start($"AllPlayers");
-
-            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
-            {
-                foreach (Trigger trigger in  temp.ToList())
-                    anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
-            }
-
-            measure?.End($"AllPlayers");
-            measure?.Start($"QuestStep");
-
-            foreach (var bq in QuestList.Keys)
-            {
-                if (bq is DQRewardQ quest)
-                {
-                    foreach (var goal in quest.Goals)
-                    {
-                        if ((quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
-                        {
-                            foreach (var trigger in goal.Triggers)
-                            {
-                                if (trigger.PlayerAction != action) continue;
-                                anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
-                            }
-                        }
                     }
                 }
-            }
-            /*
-            Stopwatch oldIdeaWatch = Stopwatch.StartNew();
-            
-            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
-            {
-                Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                foreach (Trigger trigger in temp.ToList())
+
+                // Handle mob type tasks (standalone, no quest system)
+                if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
                 {
-                    if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
+                    if (killArgs.Target is GameNPC npc)
+                    {
+                        MobTypeTaskHandler.OnMobKilled(this, npc);
+
+                        if (npc.EchoCamp != null)
+                        {
+                            int toKill = 0;
+                            int size = npc.EchoCamp.Members.Count;
+                            EchoCampNPC campNpc = npc.EchoCamp.NPC;
+                            foreach (GameNPC onpc in npc.EchoCamp.Members)
+                            {
+                                if (onpc.IsAlive)
+                                {
+                                    toKill += 1;
+                                }
+                            } 
+                            if (size > 0 && campNpc != null)
+                            {
+                                if (toKill == 0)
+                                {
+                                    Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                    campNpc.NotifyItsOver();
+                                }
+                                else
+                                {
+                                    Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                            }
+                        }
+
+                        foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+                        {
+
+                            if (!questTemplate.IsActive) continue;
+                            if (!(questTemplate is AreaQuest)) continue;
+
+                            DQRewardQ existingQuest = QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (existingQuest is AreaQuest existingAreaQuest)
+                            {
+                                continue;
+                            }
+
+                            if (!questTemplate.CheckQuestQualification(npc, this))
+                            {
+                                continue;
+                            }
+
+                            this.GiveQuest(questTemplate.ID, isSilent: true);
+
+                            DQRewardQ grantedQuest = this.QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (grantedQuest is AreaQuest grantedAreaQuest)
+                            {
+                                Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                                Out.SendMessage("You have a new task: " + grantedAreaQuest.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                //grantedAreaQuest.SetAreaActive(true);
+                                //grantedCount++;
+                            }
+                        }
+
+
+                    }
+                }
+
+                measure?.End($"StaticFunctionsAndQuests");
+
+                bool anyTriggered = false;
+
+                measure?.Start($"AllPlayers");
+
+                if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
+                {
+                    foreach (Trigger trigger in  temp.ToList())
                         anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
                 }
+
+                measure?.End($"AllPlayers");
+                measure?.Start($"QuestStep");
+
+                foreach (var bq in QuestList.Keys)
+                {
+                    if (bq is DQRewardQ quest)
+                    {
+                        quest.RefreshActiveGoals();
+                        foreach (var goal in quest.Goals)
+                        {
+                            if (quest.CanProcessGoal(goal))
+                            {
+                                foreach (var trigger in goal.Triggers)
+                                {
+                                    if (trigger.PlayerAction != action) continue;
+                                    anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                                }
+                            }
+                        }
+                    }
+                }
+                /*
+                Stopwatch oldIdeaWatch = Stopwatch.StartNew();
+            
+                if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
+                {
+                    Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (Trigger trigger in temp.ToList())
+                    {
+                        if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
+                            anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                    }
+                }
+                oldIdeaWatch.Stop();
+                Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+
+                measure?.End($"QuestStep");
+
+                return anyTriggered;
             }
-            oldIdeaWatch.Stop();
-            Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-
-            measure?.End($"QuestStep");
-
-            return anyTriggered;
+            finally
+            {
+                ownedMeasure?.Dispose();
+            }
         }
 
         public bool TryTriggerTrigger(Trigger trigger, EventArgs eventArgs, PerformanceMeasurer measure)
@@ -1057,18 +932,81 @@ namespace DOL.GS
 
         public override void UseSlot(int slot, int type)
         {
+            if (IsRecording)
+            {
+                lock (Inventory.Lock)
+                {
+                    if (type == 0)
+                    {
+                        // Weapon slot uses are recorded as slot type (not item id) so macros work with any equipped weapon.
+                        // Supports both clicking an equipped weapon slot AND clicking a weapon in the backpack.
+                        eInventorySlot invSlot = (eInventorySlot)slot;
+                        if (invSlot == eInventorySlot.RightHandWeapon || invSlot == eInventorySlot.LeftHandWeapon)
+                        {
+                            RecordWeaponSlotUse("righthand", "RightHand");
+                        }
+                        else if (invSlot == eInventorySlot.TwoHandWeapon)
+                        {
+                            RecordWeaponSlotUse("twohand", "TwoHanded");
+                        }
+                        else if (invSlot == eInventorySlot.DistanceWeapon)
+                        {
+                            RecordWeaponSlotUse("ranged", "Ranged");
+                        }
+                        else
+                        {
+                            // Backpack slot — derive weapon type from Item_Type of the item.
+                            DbInventoryItem useItem = Inventory.GetItem(invSlot);
+                            if (useItem != null && useItem.Item_Type == Slot.RIGHTHAND)
+                                RecordWeaponSlotUse("righthand", "RightHand");
+                            else if (useItem != null && useItem.Item_Type == Slot.LEFTHAND)
+                                RecordWeaponSlotUse("lefthand", "LeftHand"); // left-hand weapons switch to standard slot
+                            else if (useItem != null && useItem.Item_Type == Slot.TWOHAND)
+                                RecordWeaponSlotUse("twohand", "TwoHanded");
+                            else if (useItem != null && useItem.Item_Type == Slot.RANGED)
+                                RecordWeaponSlotUse("ranged", "Distance");
+                            else if (useItem != null && (useItem.SpellID > 0 || useItem.SpellID1 > 0))
+                                RecordItemCharge(useItem, useItem.SpellID > 0 ? 1 : 2);
+                            else
+                                Out.SendMessage("[Sequence] Only weapons can be recorded as item uses. You can also record items by clicking the item or charge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        return;
+                    }
+                    else
+                    {
+                        DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+                        if (useItem != null)
+                        {
+                            RecordItemCharge(useItem, type);
+                            return;
+                        }
+                    }
+                }
+            }
+
             base.UseSlot(slot, type);
 
-            lock (Inventory.Lock)
+            if (!IsRecording)
             {
-                DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
-
-                if (useItem != null)
+                lock (Inventory.Lock)
                 {
-                    OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
+                    DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+                    if (useItem != null)
+                        OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
                 }
             }
         }
+
+        protected override void UseItemCharge(DbInventoryItem useItem, int type)
+        {
+            if (IsRecording)
+            {
+                RecordItemCharge(useItem, type);
+                return;
+            }
+            base.UseItemCharge(useItem, type);
+        }
+
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
@@ -1140,9 +1078,13 @@ namespace DOL.GS
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
+            GiveQuest(baseQuest, isSilent, isRepeatable);
+        }
+        public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
+        {
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
-            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
@@ -1151,16 +1093,18 @@ namespace DOL.GS
             DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
+            dq.RefreshActiveGoals();
             if (!isSilent)
             {
                 this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
                 this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
-            
+
             // Fire the GiveQuest action for triggers
-            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(questId, null, isSilent));
+            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(baseQuest.ID, null, isSilent));
 
             this.OnQuestsChanged();
+            this.Out.SendQuestListUpdate();
         }
 
 
@@ -1180,14 +1124,18 @@ namespace DOL.GS
                     return;
                 }
 
-                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
 
                
                 DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
 
                 dq.Step = 1;
                 this.AddQuest(dq);
+                if (dq.Goals.Count > 0 && dq.Goals.Any(a => a.IsActive == false))
+                {
+                    dq.Goals.FirstOrDefault().IsActive = true;
+                }
                 if (!isSilent)
                 {
                     this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
@@ -1308,18 +1256,18 @@ namespace DOL.GS
                 case EBolsterType.Thidranki:
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                        if (bolsterEffect != null)
-                            bolsterEffect.End();
-
-                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                        if (handler != null)
+                        if (bolsterEffect is Blackthorn_BGBolsterECSEffect btBolster)
                         {
-                            handler.Execute(null, this);
+                            // Recalculate in-place — same pattern as OF bolster, no destroy/recreate cycle
+                            btBolster.RecalculateBonuses();
+                        }
+                        else
+                        {
+                            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                            handler?.Execute(null, this);
                         }
                         if (refreshNpcs)
-                        {
                             PlayerObjectCache.Clear();
-                        }
                     }
                     break;
                 case EBolsterType.OldFrontiers:
@@ -1596,6 +1544,10 @@ namespace DOL.GS
                     speed *= (1.0 + helperBonus);
                     Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
+
+                /*SpellCrafting.SpellcraftEnhancementBuff spellcraftBuff = SpellCrafting.GetEquippedSpellcraftEnhancementBuff(this);
+                if (spellcraftBuff != null && spellcraftBuff.CraftSpeedBonus > 0)
+                    speed *= (1.0 + spellcraftBuff.CraftSpeedBonus);*/
                 
                 return speed;
             }
@@ -1871,9 +1823,16 @@ namespace DOL.GS
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }
 
-                if (CurrentZone != null && CurrentZone.ID == 299)
+                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    CheckBattlegroundRealmLevelCap(Properties.Old_Thid_MaxRealmLevel);
+                    int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                    if (Level >= 36 || RealmLevel > thidRRCap)
+                    {
+                        string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                        Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        log.Info($"Player {Name} (ID: {ObjectId}) logged in to Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                        MoveToBind();
+                    }
                 }
 
                 var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
@@ -1927,10 +1886,11 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                if (Level > 35)
+                // Here was a bug that player had 30x of them and couldnt group
+                /*if (Level > 35)
                 {
                     RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
-                }
+                }*/
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {
@@ -1942,7 +1902,7 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[15th January Patch]: Fixed an issue causing bolstered players to have far less AF/HP than they should. Introduced a new /items command.";
+                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
@@ -1952,13 +1912,13 @@ namespace DOL.GS
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
-                    //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
-                    if (latestLauncher > accountVersion)
+                    if (latestLauncher > 0 && latestLauncher > accountVersion)
                     {
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        string latestVersionStr = Launcher.FormatVersion(latestLauncher);
+                        string currentVersionStr = Launcher.FormatVersion(accountVersion);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
@@ -2007,12 +1967,12 @@ namespace DOL.GS
                 }
                 if (gatheringPromotions.Count > 0) {
 
-                    Out.SendMessage($"Upcoming Gatherings:", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Upcoming Gatherings:", eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                     foreach (var gathering in gatheringPromotions)
                     {
-                        Out.SendMessage(gathering, eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage(gathering, eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                     }
-                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }
@@ -2040,29 +2000,48 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
-                    long expMult = 1;
-                    if (npc.IsNamed) {
-                        expMult = 4;
-                    }
-                    if (npc.Level >= 35) {
-                        expMult *= 2;
-                    }
 
-                    
-                    long experienceValue = arguments.ExpTotal * expMult;
- 
-                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    // Only award First Kill bonus if player has XP gain enabled
+                    if (GainXP)
+                    {
+                        long expMult = 1;
+                        if (npc.IsNamed) {
+                            expMult = 4;
+                        }
+                        if (npc.Level >= 35) {
+                            expMult *= 2;
+                        }
 
-                    //   GainExperience(eXPSource.Other, experienceValue, false,
-                    GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+
+                        long experienceValue = arguments.ExpTotal * expMult;
+
+                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+
+                        //   GainExperience(eXPSource.Other, experienceValue, false,
+                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                    }
                 }
-                
+
             }
         } 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) revived in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                    return;
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
@@ -2080,16 +2059,14 @@ namespace DOL.GS
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
             
             // Check if player is in Thidranki and has reached level 36+
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                // Send initial warning message to player
-                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                
-                // Log the event
-                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 30-minute removal countdown.");
-                
-                // Start the removal timer - first warning at 10 minutes (20 min remaining)
-                _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                if (_thidrankiRemovalTimer == null)
+                {
+                    Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting removal countdown.");
+                    _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                }
             }
 
             if (Bolstered)
@@ -2162,8 +2139,11 @@ namespace DOL.GS
         private void CheckBattlegroundRealmLevelCap(int maxRealmLevel)
         {
             if (CurrentRegion == null) return;
+            if (Client.Account.PrivLevel > (uint)ePrivLevel.Player) return;
 
-            var pRRank = maxRealmLevel / 10 + 1;
+            int capRank = maxRealmLevel / 10 + 1;
+            int capSubLevel = maxRealmLevel % 10;
+            string capRankStr = $"R{capRank}L{capSubLevel}";
 
             if (RealmLevel > maxRealmLevel)
             {
@@ -2171,11 +2151,11 @@ namespace DOL.GS
                 if (_thidrankiRemovalTimer != null)
                 {
                     // Timer already exists, inform player about existing countdown
-                    Out.SendMessage($"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage($"You have exceeded the maximum realm rank ({capRankStr}) allowed in this battleground!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                string message = $"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground! You will be removed in 30 minutes.";
+                string message = $"You have exceeded the maximum realm rank ({capRankStr}) allowed in this battleground! You will be removed in 30 minutes.";
                 Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
                 // Start the removal timer - first warning at 10 minutes (20 min remaining)
@@ -2259,20 +2239,18 @@ namespace DOL.GS
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
 
-            // Check if player is level 36+ in Thidranki and update their position to bind point
-            // We don't teleport them now to avoid interrupting the quit process
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. You will respawn at your bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-                log.Info($"Player {Name} (ID: {ObjectId}) is level {Level} in Thidranki on quit. Setting position to bind point.");
-
-                // Update the player's stored position to their bind point without actually moving them
-                // This way when they log back in, they'll be at their bind point
-                DBCharacter.Xpos = BindXpos;
-                DBCharacter.Ypos = BindYpos;
-                DBCharacter.Zpos = BindZpos;
-                DBCharacter.Region = BindRegion;
-                DBCharacter.Direction = BindHeading;
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
+                    DBCharacter.Xpos = BindXpos;
+                    DBCharacter.Ypos = BindYpos;
+                    DBCharacter.Zpos = BindZpos;
+                    DBCharacter.Region = BindRegion;
+                    DBCharacter.Direction = BindHeading;
+                }
             }
 
             return base.Quit(forced);
@@ -2284,6 +2262,19 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.Release(releaseCommand, forced);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) released in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
@@ -2296,8 +2287,15 @@ namespace DOL.GS
 
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
-        public MacroSpecialization MacroSpecialization = null;
+        public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
+
+        public bool IsRecording { get; private set; }
+        private readonly List<string> _recordedSteps = new();
+        private ushort _recordingFirstIcon;
+
+        private const int MaxMacroSteps = 13;
+        private const int MaxMacros = 15;
  
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
@@ -2305,13 +2303,9 @@ namespace DOL.GS
             await base.LoadFromDatabaseAsync(obj);
 
             OnQuestsChanged();
-            /*
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
-            Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
-            RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
-            */
             if (this is FakePlayer == false)
             {
                 ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
@@ -2328,8 +2322,23 @@ namespace DOL.GS
                         max = grp.Count()
                     };
                 }
+
+                foreach (Zone dungeonZone in WorldMgr.Zones.Values.Where(zone => zone != null && zone.IsDungeon))
+                {
+                    string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
+                    this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
+                    {
+                        current = ExploreList.Contains(dungeonZoneKey) ? 1 : 0,
+                        max = 1
+                    };
+                }
                 
                 LoadParticipantData();
+
+                if (CurrentZone?.IsDungeon == true)
+                {
+                    DiscoverArea.TryDiscoverDungeonZone(this, CurrentZone, out _);
+                }
             }
         }
 
@@ -2443,18 +2452,11 @@ namespace DOL.GS
             SpellMacros = new List<Spell>();
             foreach (var macro in Macros.OrderBy(a => a.CreationDate))
             {
-                int tooltipId = Client.LastMacroToolTipID++; 
-                //MacroSpell spell = new MacroSpell(macro.Name, 100000 + tooltipId, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
+                int tooltipId = Client.LastMacroToolTipID++;
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
-            } 
-            if (Macros.Count > 0)
-            {
-                MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
             }
-
-            Console.WriteLine($"Player loaded, has {Macros.Count} macros {SpellMacros.Count} SpellMacros");
         }
         public void AddMacroTemplate(DBMacroTemplate template)
         {
@@ -2477,15 +2479,147 @@ namespace DOL.GS
             this.LoadMacroData();
             this.Out.SendUpdatePlayerSkills(true);
         }
+
+        public void CancelRecording()
+        {
+            if (!IsRecording)
+            {
+                Out.SendMessage("[Sequence] You are currently not recording.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            IsRecording = false;
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+            Out.SendMessage("[Sequence] Recording cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void StartRecording()
+        {
+            if (Macros.Count >= MaxMacros)
+            {
+                Out.SendMessage($"[Sequence] You have reached the maximum of {MaxMacros} sequences. Delete one before recording a new one.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+            IsRecording = true;
+            Out.SendMessage($"[Sequence] Recording started. Type any command, cast a spell, use a style, ability or item charge to record it. Type /sequence save <name> when done.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordSpell(Spell spell, SpellLine line)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (_recordingFirstIcon == 0)
+                _recordingFirstIcon = spell.Icon;
+            _recordedSteps.Add($"spell|{line.KeyName}|{spell.ID}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {spell.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordStyle(Style style)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"style|{style.ID}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {style.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordAbility(Ability ability)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"ability|{ability.KeyName}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {ability.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordSpec(string keyName, string displayName)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"spec|{keyName}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordItemCharge(DbInventoryItem item, int type)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"itemcharge|{item.Id_nb}|{type}");
+            int chargeSpellId = type == 2 ? item.SpellID1 : item.SpellID;
+            Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
+            string chargeName = chargeSpell?.Name ?? item.Name;
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. Use {chargeName} (Charge) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private void RecordWeaponSlotUse(string slotKey, string displayName)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"useitem|{slotKey}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. Use {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordCommand(string cmd)
+        {
+            if (string.IsNullOrWhiteSpace(cmd)) { Out.SendMessage("[Sequence] Cannot record an empty command.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (cmd[0] != '/')
+                cmd = "/" + cmd;
+            _recordedSteps.Add($"cmd|{cmd}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. Command '{cmd}' recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public bool SaveRecording(string name, out string error)
+        {
+            if (!IsRecording) { error = "You are not recording. Use /sequence record to start."; return false; }
+            if (_recordedSteps.Count <= 0) { error = "You need at least 1 action before saving."; return false; }
+            if (string.IsNullOrWhiteSpace(name)) { error = "Please provide a name: /sequence save <name>"; return false; }
+
+            if (Macros.Exists(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                error = $"A sequence named '{name}' already exists. Delete it first with /sequence delete {name}";
+                return false;
+            }
+
+            int stepCount = _recordedSteps.Count;
+            string command = string.Join('\n', _recordedSteps);
+            IsRecording = false;
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+
+            var macro = new DBMacro()
+            {
+                PlayerID = ObjectId,
+                Name = name,
+                Command = command,
+                Icon = _recordingFirstIcon > 0 ? _recordingFirstIcon : 14347,
+                IconType = 0,
+                CreationDate = DateTime.UtcNow
+            };
+            GameServer.Database.AddObject(macro);
+            Macros.Add(macro);
+            LoadMacroData();
+            Out.SendUpdatePlayerSkills(true);
+            Out.SendMessage($"[Sequence] '{name}' saved with {stepCount} step(s).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            error = null;
+            return true;
+        }
+
+        public void DeleteMacro(string name)
+        {
+            var macro = Macros.Find(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (macro == null)
+            {
+                Out.SendMessage($"[Sequence] No sequence named '{name}' found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            Macros.Remove(macro);
+            GameServer.Database.DeleteObject(macro);
+            LoadMacroData();
+            Out.SendUpdatePlayerSkills(true);
+            Out.SendMessage($"[Sequence] '{name}' deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public override IList<Specialization> GetSpecList()
         {
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
-            {
-                //basebase.Add(MacroSpecialization);
-            }
+                basebase.Add(MacroSpecialization);
             return basebase;
-
         }
         public virtual void OnChangeRegion(ushort newRegionId)
         {
@@ -2698,3 +2832,4 @@ namespace DOL.GS
         }
     }
 }
+

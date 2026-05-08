@@ -1,6 +1,7 @@
 using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
 using DOL.GS.Spells;
 using DOL.Language;
 using System;
@@ -180,8 +181,6 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(classType))
             {
                 GameInventoryItem gameItem = ScriptMgr.CreateObjectFromClassType<GameInventoryItem, DbInventoryItem>(classType, item);
-                if (gameItem == null) return null;
-                gameItem.ItemData = ItemDataCache.GetItemData(gameItem.Id_nb);
                 if (gameItem != null)
                     return gameItem;
 
@@ -190,7 +189,7 @@ namespace DOL.GS
             }
 
             var newItem = new GameInventoryItem(item);
-            newItem.ItemData = ItemDataCache.GetItemData(newItem.Id_nb);
+            //newItem.ItemData = ItemDataCache.GetItemData(newItem.Id_nb);
             return newItem;
         }
 
@@ -203,12 +202,6 @@ namespace DOL.GS
         public virtual void OnReceive(GamePlayer player)
         {
             m_owner = player;
-
-            // Load item data from cache if it exists
-            if (!string.IsNullOrEmpty(Id_nb))
-            {
-                ItemData = ItemDataCache.GetItemData(Id_nb);
-            }
         }
 
 
@@ -258,34 +251,8 @@ namespace DOL.GS
         public virtual void OnEquipped(GamePlayer player)
         {
             CheckValid(player);
-            /*
-            player.Out.SendMessage($"Equipped item {this.Name}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
-
-
-            SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-
-            DbSpell spell = new DbSpell();
-            spell.AllowAdd = false;
-            spell.CastTime = 0;
-            spell.Duration = 3600 * 10 * 10;
-            spell.RecastDelay = 0;
-            spell.ClientEffect = 18;
-            spell.Icon = 18;
-            spell.Damage = 10;
-            spell.Name = "Thunder Add";
-            spell.Range = 1500;
-            spell.SpellID = 990004;
-            spell.Target = "Self";
-            spell.Type = "DamageAdd";
-            spell.DamageType = (int)eDamageType.Matter;
-            Spell procSpell =  new Spell(spell, Level);
-            if (procSpell != null)
-            {
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, procSpell, line);
-                spellHandler.StartSpell(player);
-                player.Out.SendMessage($"Equipped item  started spell", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            } */
+            SpellCrafting.ApplySpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -295,6 +262,8 @@ namespace DOL.GS
         public virtual void OnUnEquipped(GamePlayer player)
         {
             CheckValid(player);
+
+            SpellCrafting.RemoveSpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -455,28 +424,40 @@ namespace DOL.GS
                 delve.Add(Description);
                 delve.Add(" ");
             }
-            if (ItemData == null)
-            {
-                ItemData = ItemDataCache.GetItemData(Id_nb);
-            }
             if (ItemData != null)
             {
                 if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
                 {
                     string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
-                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                    string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
+                    if (!string.IsNullOrEmpty(enhancerDisplay))
                     {
-                        msg += $", Enhanced by {ItemData.EnhancedBy}";
+                        msg += $", Enhanced by {enhancerDisplay}";
                     }
                     delve.Add(msg);
                 }
 
                 // Enhance delve top:
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy))
                 {
-                    double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
+                    double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
                 }
+            }
+            if ((ItemData == null || !QualityAssessmentService.HasAnyEnhancement(ItemData))
+                && (GlobalConstants.IsArmor(Object_Type) || GlobalConstants.IsWeapon(Object_Type) || GlobalConstants.IsInstrument(Object_Type))
+                && Level > 0
+                && Level < ServerProperties.Properties.ENHANCE_ITEM_LEVEL_MAX
+                && (Description == null || !Description.Contains("Cannot Be Upgraded")))
+            {
+                var salvageCalc = new SalvageCalculator();
+                SalvageReturn salvage = salvageCalc.GetSalvage(player, this, true);
+                string salvageFamily = salvage?.Material ?? "matching salvage materials";
+                string baseCraft = CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(this));
+                delve.Add($"Eligible for enhancement: {baseCraft} base refinement. Salvage family: {salvageFamily}.");
+                delve.Add("Special enhancement routes: Alchemy or Spellcrafting may also be applied when eligible.");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -506,14 +487,25 @@ namespace DOL.GS
 
             // Enhance delve bottom
             if (ItemData != null && 
-                ((!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false)))
+                ((!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy)) && ItemData.QualityAssessmentCompleted == false))
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
                 delve.Add($"Kill monsters or players to fully enhance this item!");
                 double rewardPercent = 100 / thresholds.totalTicks;
-                delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
-                eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+                bool hasOnlySpecialEnhancements = ItemData.BaseEnhancementType <= 0 &&
+                    (ItemData.HasAlchemyEnhancement || ItemData.HasSpellcraftEnhancement);
+
+                if (hasOnlySpecialEnhancements)
+                {
+                    delve.Add($"Your item will receive extra quality and its magical enhancement will grow stronger every {rewardPercent}%.");
+                }
+                else
+                {
+                    delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
+                }
 
                 // Build list of unique players who will receive rewards
                 var rewardPlayers = new List<string>();
@@ -521,7 +513,7 @@ namespace DOL.GS
 
                 // Check if current player is involved
                 bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
-                bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
+                bool isPlayerEnhancer = QualityAssessmentService.GetEnhancerNames(ItemData).Contains(player.Name);
 
                 if (isPlayerCrafter || isPlayerEnhancer)
                 {
@@ -529,17 +521,19 @@ namespace DOL.GS
                 }
                 experiencePlayers.Add("you");
 
-                // Add EnhancedBy if different from player
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
+                foreach (string enhancerName in QualityAssessmentService.GetEnhancerNames(ItemData))
                 {
-                    rewardPlayers.Add(ItemData.EnhancedBy);
-                    experiencePlayers.Add(ItemData.EnhancedBy);
+                    if (enhancerName == player.Name)
+                        continue;
+
+                    rewardPlayers.Add(enhancerName);
+                    experiencePlayers.Add(enhancerName);
                 }
 
                 // Add CraftedBy if different from player and different from EnhancedBy
                 if (!string.IsNullOrEmpty(ItemData.CraftedBy) &&
                     ItemData.CraftedBy != player.Name &&
-                    ItemData.CraftedBy != ItemData.EnhancedBy)
+                    !QualityAssessmentService.GetEnhancerNames(ItemData).Contains(ItemData.CraftedBy))
                 {
                     rewardPlayers.Add(ItemData.CraftedBy);
                     experiencePlayers.Add(ItemData.CraftedBy);
@@ -554,7 +548,14 @@ namespace DOL.GS
                         int lastComma = playersText.LastIndexOf(", ");
                         playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} point every {rewardPercent}%.");
+                    string skillText = ItemData.BaseEnhancementType > 0
+                        ? CraftingMgr.GetSkillFriendlyName((eCraftingSkill)ItemData.BaseEnhancementType)
+                        : string.Join("/", Array.FindAll(new[]
+                        {
+                            ItemData.HasAlchemyEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.Alchemy) : null,
+                            ItemData.HasSpellcraftEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting) : null
+                        }, name => !string.IsNullOrEmpty(name)));
+                    delve.Add($"{playersText} will also gain a {skillText} point every {rewardPercent}%.");
                 }
 
                 // Show experience rewards
@@ -751,21 +752,13 @@ namespace DOL.GS
 
             if (!shortInfo)
             {
-                if (ProcSpellID != 0 || ProcSpellID1 != 0 || SpellID != 0 || SpellID1 != 0)
-                {
-                    int requiredLevel = LevelRequirement > 0 ? LevelRequirement : Math.Min(50, Level);
-                    if (requiredLevel > 1)
-                    {
-                        output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
-                        output.Add(" ");
-                    }
-                }
-
                 if (Object_Type == (int)eObjectType.Magical && Item_Type == (int)eInventorySlot.FirstBackpack) // potion
                 {
                     // let WritePotion handle the rest of the display
                     return;
                 }
+
+                SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
 
 
                 #region Proc1
@@ -1052,428 +1045,45 @@ namespace DOL.GS
         public double GetTotalUtility()
         {
             double totalUti = 0;
-
-            //based off of eProperty
-            //1-8 == stats = *.6667
-            //9 == power cap = *2
-            //10 == maxHP =  *.25
-            //11-19 == resists = *2
-            //20-115 == skill = *5
-            //163 == all magic = *5
-            //164 == all melee = *5
-            //167 == all dual weild = *5
-            //168 == all archery = *5
-            if (Bonus1Type != 0 &&
-                Bonus1 != 0)
-            {
-                if (Bonus1Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus1 * .6667;
-                }
-                else if (Bonus1Type == 9)
-                {
-                    totalUti += Bonus1;
-                }
-                else if (Bonus1Type == 10)
-                {
-                    totalUti += Bonus1 * .25;
-                }
-                else if (Bonus1Type < 20)
-                {
-                    totalUti += Bonus1 * 2;
-                }
-                else if (Bonus1Type < 115)
-                {
-                    totalUti += Bonus1 * 5;
-                }
-                else if (Bonus1Type == 163
-                  || Bonus1Type == 164
-                  || Bonus1Type == 167
-                  || Bonus1Type == 168
-                  || Bonus1Type == 213)
-                {
-                    totalUti += Bonus1 * 5;
-                }
-            }
-
-            if (Bonus2Type != 0 &&
-                Bonus2 != 0)
-            {
-                if (Bonus2Type < 9 || Bonus2Type == 156)
-                {
-                    totalUti += Bonus2 * .6667;
-                }
-                else if (Bonus2Type == 9)
-                {
-                    totalUti += Bonus2;
-                }
-                else if (Bonus2Type == 10)
-                {
-                    totalUti += Bonus2 * .25;
-                }
-                else if (Bonus2Type < 20)
-                {
-                    totalUti += Bonus2 * 2;
-                }
-                else if (Bonus2Type < 115)
-                {
-                    totalUti += Bonus2 * 5;
-                }
-                else if (Bonus2Type == 163
-                  || Bonus2Type == 164
-                  || Bonus2Type == 167
-                  || Bonus2Type == 168
-                  || Bonus2Type == 213)
-                {
-                    totalUti += Bonus2 * 5;
-                }
-            }
-
-            if (Bonus3Type != 0 &&
-                Bonus3 != 0)
-            {
-                if (Bonus3Type < 9 || Bonus3Type == 156)
-                {
-                    totalUti += Bonus3 * .6667;
-                }
-                else if (Bonus3Type == 9)
-                {
-                    totalUti += Bonus3;
-                }
-                else if (Bonus3Type == 10)
-                {
-                    totalUti += Bonus3 * .25;
-                }
-                else if (Bonus3Type < 20)
-                {
-                    totalUti += Bonus3 * 2;
-                }
-                else if (Bonus3Type < 115)
-                {
-                    totalUti += Bonus3 * 5;
-                }
-                else if (Bonus3Type == 163
-                  || Bonus3Type == 164
-                  || Bonus3Type == 167
-                  || Bonus3Type == 168
-                  || Bonus3Type == 213)
-                {
-                    totalUti += Bonus3 * 5;
-                }
-            }
-
-            if (Bonus4Type != 0 &&
-                Bonus4 != 0)
-            {
-                if (Bonus4Type < 9 || Bonus4Type == 156)
-                {
-                    totalUti += Bonus4 * .6667;
-                }
-                else if (Bonus4Type == 9)
-                {
-                    totalUti += Bonus4;
-                }
-                else if (Bonus4Type == 10)
-                {
-                    totalUti += Bonus4 * .25;
-                }
-                else if (Bonus4Type < 20)
-                {
-                    totalUti += Bonus4 * 2;
-                }
-                else if (Bonus4Type < 115)
-                {
-                    totalUti += Bonus4 * 5;
-                }
-                else if (Bonus4Type == 163
-                  || Bonus4Type == 164
-                  || Bonus4Type == 167
-                  || Bonus4Type == 168
-                  || Bonus4Type == 213)
-                {
-                    totalUti += Bonus4 * 5;
-                }
-            }
-
-            if (Bonus5Type != 0 &&
-                Bonus5 != 0)
-            {
-                if (Bonus5Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus5 * .6667;
-                }
-                else if (Bonus5Type == 9)
-                {
-                    totalUti += Bonus5;
-                }
-                else if (Bonus5Type == 10)
-                {
-                    totalUti += Bonus5 * .25;
-                }
-                else if (Bonus5Type < 20)
-                {
-                    totalUti += Bonus5 * 2;
-                }
-                else if (Bonus5Type < 115)
-                {
-                    totalUti += Bonus5 * 5;
-                }
-                else if (Bonus5Type == 163
-                  || Bonus5Type == 164
-                  || Bonus5Type == 167
-                  || Bonus5Type == 168
-                  || Bonus5Type == 213)
-                {
-                    totalUti += Bonus5 * 5;
-                }
-            }
-
-            if (Bonus6Type != 0 &&
-                Bonus6 != 0)
-            {
-                if (Bonus6Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus6 * .6667;
-                }
-                else if (Bonus6Type == 9)
-                {
-                    totalUti += Bonus6;
-                }
-                else if (Bonus6Type == 10)
-                {
-                    totalUti += Bonus6 * .25;
-                }
-                else if (Bonus6Type < 20)
-                {
-                    totalUti += Bonus6 * 2;
-                }
-                else if (Bonus6Type < 115)
-                {
-                    totalUti += Bonus6 * 5;
-                }
-                else if (Bonus6Type == 163
-                  || Bonus6Type == 164
-                  || Bonus6Type == 167
-                  || Bonus6Type == 168
-                  || Bonus6Type == 213)
-                {
-                    totalUti += Bonus6 * 5;
-                }
-            }
-
-            if (Bonus7Type != 0 &&
-                Bonus7 != 0)
-            {
-                if (Bonus7Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus7 * .6667;
-                }
-                else if (Bonus7Type == 9)
-                {
-                    totalUti += Bonus7;
-                }
-                else if (Bonus7Type == 10)
-                {
-                    totalUti += Bonus7 * .25;
-                }
-                else if (Bonus7Type < 20)
-                {
-                    totalUti += Bonus7 * 2;
-                }
-                else if (Bonus7Type < 115)
-                {
-                    totalUti += Bonus7 * 5;
-                }
-                else if (Bonus7Type == 163
-                  || Bonus7Type == 164
-                  || Bonus7Type == 167
-                  || Bonus7Type == 168
-                  || Bonus7Type == 213)
-                {
-                    totalUti += Bonus7 * 5;
-                }
-            }
-            if (Bonus8Type != 0 &&
-                Bonus8 != 0)
-            {
-                if (Bonus8Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus8 * .6667;
-                }
-                else if (Bonus8Type == 9)
-                {
-                    totalUti += Bonus8;
-                }
-                else if (Bonus8Type == 10)
-                {
-                    totalUti += Bonus8 * .25;
-                }
-                else if (Bonus8Type < 20)
-                {
-                    totalUti += Bonus8 * 2;
-                }
-                else if (Bonus8Type < 115)
-                {
-                    totalUti += Bonus8 * 5;
-                }
-                else if (Bonus8Type == 163
-                  || Bonus8Type == 164
-                  || Bonus8Type == 167
-                  || Bonus8Type == 168
-                  || Bonus8Type == 213)
-                {
-                    totalUti += Bonus8 * 5;
-                }
-            }
-            if (Bonus9Type != 0 &&
-                Bonus9 != 0)
-            {
-                if (Bonus9Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus9 * .6667;
-                }
-                else if (Bonus9Type == 9)
-                {
-                    totalUti += Bonus9;
-                }
-                else if (Bonus9Type == 10)
-                {
-                    totalUti += Bonus9 * .25;
-                }
-                else if (Bonus9Type < 20)
-                {
-                    totalUti += Bonus9 * 2;
-                }
-                else if (Bonus9Type < 115)
-                {
-                    totalUti += Bonus9 * 5;
-                }
-                else if (Bonus9Type == 163
-                  || Bonus9Type == 164
-                  || Bonus9Type == 167
-                  || Bonus9Type == 168
-                  || Bonus9Type == 213)
-                {
-                    totalUti += Bonus9 * 5;
-                }
-            }
-            if (Bonus10Type != 0 &&
-                Bonus10 != 0)
-            {
-                if (Bonus10Type < 9 || Bonus1Type == 156)
-                {
-                    totalUti += Bonus10 * .6667;
-                }
-                else if (Bonus10Type == 9)
-                {
-                    totalUti += Bonus10;
-                }
-                else if (Bonus10Type == 10)
-                {
-                    totalUti += Bonus10 * .25;
-                }
-                else if (Bonus10Type < 20)
-                {
-                    totalUti += Bonus10 * 2;
-                }
-                else if (Bonus10Type < 115)
-                {
-                    totalUti += Bonus10 * 5;
-                }
-                else if (Bonus10Type == 163
-                  || Bonus10Type == 164
-                  || Bonus10Type == 167
-                  || Bonus10Type == 168
-                  || Bonus10Type == 213)
-                {
-                    totalUti += Bonus10 * 5;
-                }
-            }
-            if (ExtraBonusType != 0 &&
-                ExtraBonus != 0)
-            {
-                if (ExtraBonusType < 9 || Bonus1Type == 156)
-                {
-                    totalUti += ExtraBonus * .6667;
-                }
-                else if (ExtraBonusType == 9)
-                {
-                    totalUti += ExtraBonus;
-                }
-                else if (ExtraBonusType == 10)
-                {
-                    totalUti += ExtraBonus * .25;
-                }
-                else if (ExtraBonusType < 20)
-                {
-                    totalUti += ExtraBonus * 2;
-                }
-                else if (ExtraBonusType < 115)
-                {
-                    totalUti += ExtraBonus * 5;
-                }
-                else if (ExtraBonusType == 163
-                  || ExtraBonusType == 164
-                  || ExtraBonusType == 167
-                  || ExtraBonusType == 168
-                  || ExtraBonusType == 213)
-                {
-                    totalUti += ExtraBonus * 5;
-                }
-            }
-
+            totalUti += GetSingleUtility((eProperty) Bonus1Type, Bonus1);
+            totalUti += GetSingleUtility((eProperty) Bonus2Type, Bonus2);
+            totalUti += GetSingleUtility((eProperty) Bonus3Type, Bonus3);
+            totalUti += GetSingleUtility((eProperty) Bonus4Type, Bonus4);
+            totalUti += GetSingleUtility((eProperty) Bonus5Type, Bonus5);
+            totalUti += GetSingleUtility((eProperty) Bonus6Type, Bonus6);
+            totalUti += GetSingleUtility((eProperty) Bonus7Type, Bonus7);
+            totalUti += GetSingleUtility((eProperty) Bonus8Type, Bonus8);
+            totalUti += GetSingleUtility((eProperty) Bonus9Type, Bonus9);
+            totalUti += GetSingleUtility((eProperty) Bonus10Type, Bonus10);
+            totalUti += GetSingleUtility((eProperty) ExtraBonusType, ExtraBonus);
             return totalUti;
         }
 
-        private double GetSingleUtility(int BonusType, int Bonus)
+        private static double GetSingleUtility(eProperty bonusType, int bonus)
         {
-            double totalUti = 0;
+            if (bonusType is eProperty.Undefined || bonus == 0)
+                return 0;
 
-            //based off of eProperty
-            //1-8 == stats = *.6667
-            //9 == power cap = *2
-            //10 == maxHP =  *.25
-            //11-19 == resists = *2
-            //20-115 == skill = *5
-            //163 == all magic = *5
-            //164 == all melee = *5
-            //167 == all dual wield = *5
-            //168 == all archery = *5
-            if (BonusType != 0 &&
-                Bonus != 0)
+            if (bonusType is (>= eProperty.Stat_First and <= eProperty.Stat_Last) or eProperty.Acuity)
+                return bonus * 0.6667;
+
+            if (bonusType is >= eProperty.Resist_First and <= eProperty.Resist_Last)
+                return bonus * 2.0;
+
+            if (bonusType is >= eProperty.Skill_First and <= eProperty.Skill_Last)
+                return bonus * 5.0;
+
+            return bonusType switch
             {
-                if (BonusType < 9 || BonusType == 156)
-                {
-                    totalUti += Bonus * .6667;
-                }
-                else if (BonusType == 9)
-                {
-                    totalUti += Bonus;
-                }
-                else if (BonusType == 10)
-                {
-                    totalUti += Bonus * .25;
-                }
-                else if (BonusType < 20)
-                {
-                    totalUti += Bonus * 2;
-                }
-                else if (BonusType < 115)
-                {
-                    totalUti += Bonus * 5;
-                }
-                else if (BonusType == 163
-                  || BonusType == 164
-                  || BonusType == 167
-                  || BonusType == 168
-                  || BonusType == 213)
-                {
-                    totalUti += Bonus * 5;
-                }
-            }
-
-
-            return totalUti;
+                eProperty.MaxMana => bonus * 2.0,
+                eProperty.MaxHealth => bonus * 0.25,
+                eProperty.AllMagicSkills or
+                eProperty.AllMeleeWeaponSkills or
+                eProperty.AllDualWieldingSkills or
+                eProperty.AllArcherySkills or
+                eProperty.AllSkills => bonus * 5.0,
+                _ => 0,
+            };
         }
 
         protected virtual void WriteBonusLine(List<string> list, GameClient client, int bonusCat, int bonusValue)
@@ -1487,7 +1097,7 @@ namespace DOL.GS
                 }
                 else
                 {
-                    string singleUti = String.Format("{0:0.00}", GetSingleUtility(bonusCat, bonusValue));
+                    string singleUti = String.Format("{0:0.00}", GetSingleUtility((eProperty) bonusCat, bonusValue));
                     //- Axe: 5 pts
                     //- Strength: 15 pts
                     //- Constitution: 15 pts

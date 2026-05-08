@@ -243,11 +243,15 @@ namespace DOL.GS
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
+			AccountFriendService.TrackRecentGroupMembers(GetPlayersInTheGroup());
+
             return true;
         }
 
         public bool RemoveMember(GameLiving living)
         {
+            List<GamePlayer> recentGroupMembers;
+
             // Handle group task quest removal/updating
             GroupTaskQuestManager.HandleMemberLeave(this, living);
             lock (_groupMembersLock)
@@ -260,7 +264,16 @@ namespace DOL.GS
 
                 if (_groupMembers.Count < 1)
                     DisbandGroup();
+
+                recentGroupMembers = _groupMembers.OfType<GamePlayer>().ToList();
             }
+
+            if (living is GamePlayer leavingPlayer)
+            {
+                recentGroupMembers.Add(leavingPlayer);
+            }
+
+            AccountFriendService.TrackRecentGroupMembers(recentGroupMembers);
 
             SendMessageToGroupMembers($"{living.Name} has left the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 

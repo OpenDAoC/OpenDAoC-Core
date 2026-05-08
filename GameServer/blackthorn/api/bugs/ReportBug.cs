@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 using BlackthornLauncher;
 using DOL.Database;
 using log4net;
@@ -53,6 +55,9 @@ namespace DOL.GS
     public class ReportBug
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const int MaxScreenshotsPerTicket = 4;
+        private const int MaxScreenshotDataUrlLength = 7_500_000;
+        private const int MaxScreenshotBytes = 5 * 1024 * 1024;
 
         static ReportBug()
         {
@@ -250,6 +255,7 @@ namespace DOL.GS
 
                 // Create metadata with player information
                 var metadata = new DBTicketMetadata(player);
+                metadata.Screenshots = await StoreScreenshotsAsync(bugReport.screenshots, ticketId);
                 
                 // Create the DBTicket object
                 var dbTicket = new DBTicket
@@ -300,6 +306,189 @@ namespace DOL.GS
                 });
             }
         }
+
+        private static async Task<List<string>> StoreScreenshotsAsync(List<string> screenshots, string ticketId)
+        {
+            var sanitized = SanitizeScreenshots(screenshots);
+            if (sanitized.Count == 0)
+            {
+                return sanitized;
+            }
+
+            var bunnyConfig = LoadBunnyConfig();
+            if (bunnyConfig == null)
+            {
+                return sanitized;
+            }
+
+            var storedUrls = new List<string>();
+            int index = 0;
+            foreach (var screenshot in sanitized)
+            {
+                if (!TryDecodeImageDataUrl(screenshot, out var mimeType, out var imageBytes))
+                {
+                    continue;
+                }
+
+                if (imageBytes.Length > MaxScreenshotBytes)
+                {
+                    continue;
+                }
+
+                string extension = GetExtensionFromMimeType(mimeType);
+                string fileName = $"{ticketId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{index}{extension}";
+                string objectPath = $"bugs/screenshots/{DateTime.UtcNow:yyyy/MM}/{fileName}";
+                index++;
+
+                var uploadedUrl = await TryUploadToBunnyAsync(bunnyConfig, objectPath, mimeType, imageBytes);
+                if (!string.IsNullOrWhiteSpace(uploadedUrl))
+                {
+                    storedUrls.Add(uploadedUrl);
+                }
+            }
+
+            // If uploads failed for any reason, retain sanitized data URLs.
+            return storedUrls.Count > 0 ? storedUrls : sanitized;
+        }
+
+        private static List<string> SanitizeScreenshots(List<string> screenshots)
+        {
+            if (screenshots == null || screenshots.Count == 0)
+            {
+                return new List<string>();
+            }
+
+            var sanitized = screenshots
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim())
+                .Where(s => s.Length <= MaxScreenshotDataUrlLength)
+                .Where(IsAllowedImageDataUrl)
+                .Distinct()
+                .Take(MaxScreenshotsPerTicket)
+                .ToList();
+
+            return sanitized;
+        }
+
+        private static bool IsAllowedImageDataUrl(string value)
+        {
+            return Regex.IsMatch(
+                value,
+                @"^data:image\/(png|jpeg|jpg|webp);base64,[a-zA-Z0-9+/=]+$",
+                RegexOptions.IgnoreCase
+            );
+        }
+
+        private static bool TryDecodeImageDataUrl(string value, out string mimeType, out byte[] imageBytes)
+        {
+            mimeType = string.Empty;
+            imageBytes = Array.Empty<byte>();
+
+            var match = Regex.Match(
+                value,
+                @"^data:(image\/(png|jpeg|jpg|webp));base64,([a-zA-Z0-9+/=]+)$",
+                RegexOptions.IgnoreCase
+            );
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            mimeType = match.Groups[1].Value.ToLowerInvariant();
+            string base64Data = match.Groups[4].Value;
+
+            try
+            {
+                imageBytes = Convert.FromBase64String(base64Data);
+                return imageBytes.Length > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string GetExtensionFromMimeType(string mimeType)
+        {
+            return mimeType switch
+            {
+                "image/png" => ".png",
+                "image/webp" => ".webp",
+                "image/jpeg" => ".jpg",
+                "image/jpg" => ".jpg",
+                _ => ".img"
+            };
+        }
+
+        private static BunnyStorageConfig LoadBunnyConfig()
+        {
+            string storageZone = Environment.GetEnvironmentVariable("BUNNY_STORAGE_ZONE");
+            string storageApiKey = Environment.GetEnvironmentVariable("BUNNY_STORAGE_API_KEY");
+            string cdnBaseUrl = Environment.GetEnvironmentVariable("BUNNY_CDN_BASE_URL");
+            string storageRegion = Environment.GetEnvironmentVariable("BUNNY_STORAGE_REGION") ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(storageZone) ||
+                string.IsNullOrWhiteSpace(storageApiKey) ||
+                string.IsNullOrWhiteSpace(cdnBaseUrl))
+            {
+                return null;
+            }
+
+            return new BunnyStorageConfig
+            {
+                StorageZone = storageZone.Trim(),
+                StorageApiKey = storageApiKey.Trim(),
+                CdnBaseUrl = cdnBaseUrl.TrimEnd('/'),
+                StorageRegion = storageRegion.Trim().ToLowerInvariant(),
+            };
+        }
+
+        private static async Task<string> TryUploadToBunnyAsync(
+            BunnyStorageConfig config,
+            string objectPath,
+            string mimeType,
+            byte[] imageBytes
+        )
+        {
+            try
+            {
+                using var httpClient = new HttpClient();
+                string host = string.IsNullOrWhiteSpace(config.StorageRegion)
+                    ? "storage.bunnycdn.com"
+                    : $"{config.StorageRegion}.storage.bunnycdn.com";
+                string uploadUrl = $"https://{host}/{config.StorageZone}/{objectPath}";
+
+                using var req = new HttpRequestMessage(HttpMethod.Put, uploadUrl)
+                {
+                    Content = new ByteArrayContent(imageBytes)
+                };
+                req.Headers.Add("AccessKey", config.StorageApiKey);
+                req.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(mimeType);
+
+                var res = await httpClient.SendAsync(req);
+                if (!res.IsSuccessStatusCode)
+                {
+                    string body = await res.Content.ReadAsStringAsync();
+                    log.Warn($"Bunny screenshot upload failed ({res.StatusCode}): {body}");
+                    return null;
+                }
+
+                return $"{config.CdnBaseUrl}/{objectPath}";
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"Failed to upload screenshot to BunnyCDN: {ex.Message}");
+                return null;
+            }
+        }
+
+        private class BunnyStorageConfig
+        {
+            public string StorageZone { get; set; }
+            public string StorageApiKey { get; set; }
+            public string StorageRegion { get; set; }
+            public string CdnBaseUrl { get; set; }
+        }
     }
 
     public class RecreateCollection
@@ -349,6 +538,12 @@ namespace DOL.GS
             get;
             set;
         }
+
+        public List<string> screenshots
+        {
+            get;
+            set;
+        } = new();
     }
 
 }

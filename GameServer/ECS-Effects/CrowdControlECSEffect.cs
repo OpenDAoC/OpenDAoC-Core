@@ -26,7 +26,6 @@ namespace DOL.GS
         protected bool OnHardCCStart()
         {
             if (Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
-            Owner.attackComponent.StopAttack();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
 
@@ -105,7 +104,7 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
-            Owner.IsStunned = false;
+            Owner.IsStunned = Owner.effectListComponent.ContainsEffectForEffectType(eEffect.Stun);
             OnHardCCStop();
             UpdatePlayerStatus();
 
@@ -154,7 +153,7 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
-            Owner.IsMezzed = false;
+            Owner.IsMezzed = Owner.effectListComponent.ContainsEffectForEffectType(eEffect.Mez);
             OnHardCCStop();
             UpdatePlayerStatus();
 

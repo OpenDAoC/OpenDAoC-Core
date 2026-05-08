@@ -13,7 +13,8 @@ namespace DOL.GS.PacketHandler
         public override void SendLoginGranted(byte color)
         {
             byte serverId = 0x05;
-                
+             
+            /* empty: commented out 14th march 2026, due to being replaced by our new system
             if (m_gameClient.Player is BTPlayer player)
             {
                 // serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0); 
@@ -21,7 +22,7 @@ namespace DOL.GS.PacketHandler
                 {
                     serverId += (byte)(player.Client.Account.ActiveSpecId - 1);
                 }
-            }
+            }*/
 
             // work around for character screen bugs when server type sent as 00 but player doesnt have a realm
             // 0x07 allows for characters in all realms
@@ -40,6 +41,10 @@ namespace DOL.GS.PacketHandler
         public override void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
             SnoopManager.CheckAndBroadcast(m_gameClient.Player, msg, type, loc);
+
+            if (m_gameClient.DisabledChatTypes.Contains(type))
+                return;
+
             SendRawMessage(msg, type, loc);
         }
 
@@ -53,9 +58,9 @@ namespace DOL.GS.PacketHandler
             pak.WriteByte((byte) type);
 
             // The @@ prefix seems to be technically needed only for the send reply feature.
-            // Otherwise the client able to print to the correct window based on eChatType.
+            // Otherwise the client is able to print to the correct window based on eChatType.
             // We're keeping it here in case something else still needs it (more research needed).
-            if (loc is eChatLoc.CL_ChatWindow)
+            if (type is eChatType.CT_Send)
                 pak.WriteNonNullTerminatedString("@@");
             else if (loc is eChatLoc.CL_PopupWindow)
                 pak.WriteNonNullTerminatedString("##");

@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/enhance/preview", "Preview item enhancement", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/enhance/preview", "Preview item enhancement")]
     public class EnhancePreview : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -45,14 +45,14 @@ namespace DOL.GS
                 return;
             }
 
-
-            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
+            eCraftingSkill selectedSkill = player.CraftingPrimarySkill;
+            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(selectedSkill);
             List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)||GlobalConstants.IsInstrument(a.Object_Type)).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player, player, selectedSkill)).ToList()
             };
 
             List<GamePlayer> enhancePlayers = player.GetPlayersInRadius(500).ToList();
@@ -62,7 +62,7 @@ namespace DOL.GS
             {
                 dto.player = player.Name;
             }
-            GamePlayer playerToEnhance = enhancePlayers.Where(a => a.Name == dto.player).FirstOrDefault();
+            BTPlayer playerToEnhance = enhancePlayers.Where(a => a.Name == dto.player).OfType<BTPlayer>().FirstOrDefault();
             DbInventoryItem dbItem = playerToEnhance?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
             if (dbItem == null)
             {
@@ -77,12 +77,12 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, item, craftSkill, playerToEnhance) = state;
+                var (context, taskCompletionSource, item, craftSkill, enhancerPlayer, playerToEnhance) = state;
 
-                EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance as BTPlayer, item, false, true);
+                EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerToEnhance);
                 await context.Response.WriteAsJsonAsync(response);
                 taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, item, craftSkill, playerToEnhance));
+            }, (c, taskCompletionSource, item, craftSkill, player, playerToEnhance));
             await taskCompletionSource.Task;
         }
     }

@@ -3,16 +3,18 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.PerformanceStatistics;
+using DOL.Logging;
 
 namespace DOL.GS
 {
     public class StatPrint
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private static volatile Timer _timer;
 
@@ -30,21 +32,22 @@ namespace DOL.GS
             if (ServerProperties.Properties.STATPRINT_FREQUENCY <= 0)
                 return true;
 
-            try
+            Task.Run(() =>
             {
-                _timer = new(new TimerCallback(PrintStats), null, 10000, 0);
-                _systemCpuUsagePercent = TryToCreateStatistic(() => new SystemCpuUsagePercent());
-                _programCpuUsagePercent = TryToCreateStatistic(() => new CurrentProcessCpuUsagePercentStatistic());
-                _pageFaultsPerSecond = TryToCreateStatistic(() => new PageFaultsPerSecondStatistic());
-                _diskTransfersPerSecond = TryToCreateStatistic(() => new DiskTransfersPerSecondStatistic());
-            }
-            catch (Exception e)
-            {
-                if (log.IsErrorEnabled)
-                    log.Error(e);
-
-                return false;
-            }
+                try
+                {
+                    _systemCpuUsagePercent = TryToCreateStatistic(() => new SystemCpuUsagePercent());
+                    _programCpuUsagePercent = TryToCreateStatistic(() => new CurrentProcessCpuUsagePercentStatistic());
+                    _pageFaultsPerSecond = TryToCreateStatistic(() => new PageFaultsPerSecondStatistic());
+                    _diskTransfersPerSecond = TryToCreateStatistic(() => new DiskTransfersPerSecondStatistic());
+                    _timer = new(PrintStats, null, 0, 0);
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error(e);
+                }
+            });
 
             return true;
         }
@@ -150,7 +153,10 @@ namespace DOL.GS
                 stats.AppendLine($"  {"GC �� (0/1/2):".PadRight(PADDING)} {gen0Delta} / {gen1Delta} / {gen2Delta}");
 
                 stats.AppendLine("[Blackthorn]");
-                stats.AppendLine($"  {"WebSocket connections:".PadRight(PADDING)} {BTWebSocketServer.AllOpenSockets.Count}");
+                int signalRConnectionCount = BlackthornWebSocket.GetActiveLauncherConnectionCount();
+                int signalRTokenCount = BlackthornWebSocket.GetConnectedLauncherTokens().Count;
+                stats.AppendLine($"  {"SignalR clients:".PadRight(PADDING)} {signalRConnectionCount}");
+                stats.AppendLine($"  {"SignalR launcher tokens:".PadRight(PADDING)} {signalRTokenCount}");
 
                 log.Info(stats.ToString());
                 Thread.CurrentThread.Priority = oldPriority;

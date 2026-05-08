@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/map/request-dynamic", "Request dynamic map positions", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/map/request-dynamic", "Request dynamic map positions")]
     public class RequestDynamicMapPositions : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -45,10 +45,26 @@ namespace DOL.GS
             }
 
             player.LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+            RequestDynamicMapPositionsDto dto = null;
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                dto = JsonConvert.DeserializeObject<RequestDynamicMapPositionsDto>(body);
+            }
+
+            if (dto?.IncludeMapObjects == true)
+            {
+                player.WebSocket.SendAllMapObjects();
+            }
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
             });
         }
+    }
+
+    public class RequestDynamicMapPositionsDto
+    {
+        public bool IncludeMapObjects { get; set; }
     }
 }

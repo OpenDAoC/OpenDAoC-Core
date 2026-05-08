@@ -12,7 +12,6 @@ namespace DOL.GS.API
         private string m_route;
         private string m_description;
         private bool m_requiresAuth;
-        private bool m_runOnGameLoop;
 
         /// <summary>
         /// Constructor for API route attribute
@@ -21,13 +20,11 @@ namespace DOL.GS.API
         /// <param name="route">Route path (e.g., "/login")</param>
         /// <param name="description">Description of the route</param>
         /// <param name="requiresAuth">Whether the route requires authentication</param>
-        /// <param name="runOnGameLoop">Whether the route handler should run on the gameloop (default: false)</param>
-        public APIRouteAttribute(APIMethod method, string route, string description = "", bool runOnGameLoop = false)
+        public APIRouteAttribute(APIMethod method, string route, string description = "")
         {
             m_method = method;
             m_route = route;
             m_description = description;
-            m_runOnGameLoop = runOnGameLoop;
         }
 
         /// <summary>
@@ -62,12 +59,5 @@ namespace DOL.GS.API
             get { return m_requiresAuth; }
         }
 
-        /// <summary>
-        /// Gets whether the route handler should run on the gameloop
-        /// </summary>
-        public bool RunOnGameLoop
-        {
-            get { return m_runOnGameLoop; }
-        }
     }
 }

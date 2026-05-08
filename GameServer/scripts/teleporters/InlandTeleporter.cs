@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,7 +49,7 @@ namespace DOL.GS.Scripts
         private readonly List<string> _unlockableMidgardLocations = new List<string>
         {
             "Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
-            "Fort Veldon", "Audliten", "Gna Faste", "Huginfell",
+            "Fort Veldon", "Audliten", "Gna Faste", "Huginfel",
             "West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
         };
 
@@ -230,7 +229,7 @@ namespace DOL.GS.Scripts
                 case "fort veldon":
                 case "audliten":
                 case "gna faste":
-                case "huginfell":
+                case "huginfel":
                     return player.Level >= 10;
                 
                 // Midgard - Level 20 locations
@@ -526,7 +525,7 @@ namespace DOL.GS.Scripts
                 }
 
                 // Check if the house at the player's house bind location still exists
-                ArrayList houses = (ArrayList) HouseMgr.GetHousesCloseToSpot((ushort) player.BindHouseRegion,
+                var houses = HouseMgr.GetHousesCloseToSpot((ushort) player.BindHouseRegion,
                     player.BindHouseXpos, player.BindHouseYpos, 700);
                 if (houses.Count == 0)
                 {
@@ -536,8 +535,8 @@ namespace DOL.GS.Scripts
                 }
 
                 // Check if the house at the player's house bind location contains a bind stone
-                House targetHouse = (House) houses[0];
-                IDictionary<uint, DbHouseHookPointItem> hookpointItems = targetHouse.HousepointItems;
+                House targetHouse = houses[0];
+                var hookpointItems = targetHouse.HousePointItems;
                 Boolean hasBindstone = false;
 
                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -680,7 +679,7 @@ namespace DOL.GS.Scripts
 
             if (player.Client.Account.PrivLevel > 1)
                 player.Out.SendMessage("Uni-Portal spell not found.",
-                    eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 
 
             this.OnTeleport(player, destination);

@@ -576,7 +576,7 @@ namespace DOL.GS.Spells
 					if (EffectOwner==Target)
 					{
 						if (playerCaster != null && !quiet)
-							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 
 						return false;
 					}
@@ -680,6 +680,15 @@ namespace DOL.GS.Spells
 						if (!quiet)
 							MessageToCaster("You must cast this spell on a creature you are controlling.", eChatType.CT_System);
 
+						return false;
+					}
+
+					if (!m_caster.IsWithinRadius(Target, Spell.CalculateEffectiveRange(m_caster)))
+					{
+						if (Caster is GamePlayer && !quiet)
+							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+
+						Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetTooFarAway));
 						return false;
 					}
 
@@ -1004,6 +1013,18 @@ namespace DOL.GS.Spells
 						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, target, false))
 							return false;
 
+						// Controlled pets (non-Hunter) cannot land spells on stealthed targets.
+						if (m_caster is GameNPC petCaster && petCaster.Brain is IControlledBrain petBrain && target is GamePlayer stealthedTarget && stealthedTarget.IsStealthed)
+						{
+							GamePlayer petOwner = petBrain.GetPlayerOwner();
+
+							if (petOwner == null || petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter)
+							{
+								(petCaster.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedTarget);
+								return false;
+							}
+						}
+
 						break;
 					}
 					case eSpellTarget.CORPSE:
@@ -1228,11 +1249,31 @@ namespace DOL.GS.Spells
 			double powerCost = m_spell.Power;
 			GamePlayer playerCaster = Caster as GamePlayer;
 
-			// Percent of max power if less than zero.
+			/*
+			 * Percent of base power if negative.
+			 * 
+			 * Base power is calculated using:
+			 * Character's inherent acuity,
+			 * Acuity from buffs,
+			 * Acuity from RAs (Augmented Acuity).
+			 * 
+			 * The following aren't used to calculate base power:
+			 * Acuity from items,
+			 * Power bonuses (from items and RAs).
+			 * 
+			 * Focus mechanic is applied.
+			 */
+
 			if (powerCost < 0)
 			{
 				if (playerCaster != null && playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
-					powerCost = playerCaster.CalculateMaxMana(playerCaster.LevelToUse, playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat)) * powerCost * -0.01;
+				{
+					eProperty manaStat = (eProperty) playerCaster.CharacterClass.ManaStat;
+					int baseStat = playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat) +
+						playerCaster.GetModifiedFromBuffs(manaStat) +
+						playerCaster.AbilityBonus[manaStat] + playerCaster.AbilityBonus[eProperty.Acuity];
+					powerCost = playerCaster.CalculateMaxMana(playerCaster.LevelToUse, baseStat) * powerCost * -0.01;
+				}
 				else
 					powerCost = Caster.MaxMana * powerCost * -0.01;
 			}
@@ -1552,7 +1593,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == player)
-										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else
 										list.Add(player);
 								}
@@ -1640,7 +1681,7 @@ namespace DOL.GS.Spells
 					if (Spell.Radius == 0)
 						return list;
 
-					// Buffs affect every pet around the targetted pet (same owner).
+					// Buffs affect every pet around the targeted pet (same owner).
 					if (pet != null)
 					{
 						foreach (GameNPC npcInRadius in pet.GetNPCsInRadius(modifiedRadius))
@@ -1676,7 +1717,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == player)
-										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else
 										list.Add(player);
 								}
@@ -1716,7 +1757,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == target)
-										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else if (!target.HasAbility("DamageImmunity"))
 										list.Add(target);
 								}
@@ -1982,11 +2023,12 @@ namespace DOL.GS.Spells
 		{
 			// [BT] More allowed spell types.
 			if ((target is GameKeepDoor or GameKeepComponent) 
-				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage 
-					&& Spell.SpellType is not eSpellType.SiegeArrow 
+				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
+					&& Spell.SpellType is not eSpellType.SiegeArrow
 					&& Spell.SpellType is not eSpellType.DirectDamage
-					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
-					&& Spell.SpellType is not eSpellType.Bolt 
+					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
+					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
+					&& Spell.SpellType is not eSpellType.Bolt
 					&& Spell.SpellType is not eSpellType.Lifedrain) 
 				&& !IsSummoningSpell)
 			{
@@ -2192,7 +2234,7 @@ namespace DOL.GS.Spells
 				effectiveness = 1.0; // Neither a potion, item, buff, or debuff.
 
 			if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog && effectiveness != 1)
-				playerCaster.Out.SendMessage($"Effectiveness (bonus / crit): {effectiveness:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+				playerCaster.Out.SendMessage($"Effectiveness (bonus / crit): {effectiveness:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 			return effectiveness;
 		}
@@ -2516,10 +2558,10 @@ namespace DOL.GS.Spells
 				spellResistRoll *= 100;
 
 				if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog)
-					playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+					playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 				if (target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
-					playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+					playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 				if (spellResistChance > spellResistRoll)
 				{
@@ -3200,7 +3242,7 @@ namespace DOL.GS.Spells
 			int criticalChance = this is not DoTSpellHandler ? Math.Min(50, m_caster.SpellCriticalChance) : 0;
 
 			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
-				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 			if (Caster.Chance(RandomDeckEvent.CriticalChance, criticalChance))
 			{

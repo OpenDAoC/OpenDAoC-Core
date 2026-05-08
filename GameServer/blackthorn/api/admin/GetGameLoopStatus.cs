@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/admin/gameloop", "Get game loop status", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/admin/gameloop", "Get game loop status")]
     public class GetGameLoopStatus : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

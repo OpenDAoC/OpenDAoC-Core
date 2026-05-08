@@ -14,7 +14,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/craft/recipes", "Get crafting recipes", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/craft/recipes", "Get crafting recipes")]
     public class GetRecipes : InGameRouteHandler
     {
         class Dto

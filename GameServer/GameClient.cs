@@ -33,6 +33,13 @@ namespace DOL.GS
             {
                 field = value;
                 this.Init(value.CustomParams, param => param.KeyName, param => param.Value);
+                // Load character page preference from the already-populated CustomParamsDictionary
+                CharacterPage = 1;
+                if (this.TryGetParamSingle<string>("CharacterPage", out string pgStr) == CustomParamsExtensions.RetrievalResult.Success
+                    && int.TryParse(pgStr, out int pg) && (pg == 1 || pg == 2))
+                {
+                    CharacterPage = pg;
+                }
                 GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
             }
         }
@@ -124,6 +131,7 @@ namespace DOL.GS
         public List<Tuple<Specialization, List<Tuple<int, int, Skill>>>> TrainerSkillCache { get; set; }
         public long LinkDeathTime { get; set; }
         public int ActiveCharIndex { get; set; } = -1;
+        public int CharacterPage { get; set; } = 1;
         public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
         public string LocalIP { get; set; } = string.Empty;
         public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
@@ -136,6 +144,8 @@ namespace DOL.GS
         public string MinorRev { get; set; } = string.Empty;
         public byte MajorBuild { get; set; } = 0;
         public byte MinorBuild { get; set; } = 0;
+        public HashSet<eChatType> DisabledChatTypes { get; } = new();
+        public eEffectFilter EffectFilter { get; set; }
 
         public GameClient(Socket socket) : base(socket) { }
 
@@ -163,7 +173,7 @@ namespace DOL.GS
                 }
             };
             string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
         }
 
 
@@ -178,6 +188,9 @@ namespace DOL.GS
                     break;
                 ActiveCharIndex++;
             }
+
+            if (log.IsWarnEnabled)
+                log.WarnFormat("[DBTRACE_CONTEXT] Character enter-world load: FillObjectRelations<DbCoreCharacter> for character={0} account={1}; this loads DOLCharactersXCustomParam and other character relations.", dolChar.Name, Account?.Name);
 
             await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));

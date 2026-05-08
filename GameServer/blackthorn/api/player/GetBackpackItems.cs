@@ -8,12 +8,13 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.SalvageCalc;
+using DOL.GS.Scripts;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/backpackItems", "Get items in player's backpack", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/backpackItems", "Get items in player's backpack")]
     public class GetBackpackItems : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -36,10 +37,11 @@ namespace DOL.GS
                 TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
                 List<AppInventoryItem> items = new List<AppInventoryItem>();
                 //foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                foreach (var item in player.Inventory.AllItems)
+                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
                     AppInventoryItem appItem = new AppInventoryItem(item);
                     appItem.slot = item.SlotPosition;
+                    DbInventoryItem salvageBasis = item;
 
                     SalvageReturn salvageReturn = null;
                     if (appItem.isTrash)
@@ -47,11 +49,11 @@ namespace DOL.GS
                         salvageReturn = trashCalc.GetSalvage(player, item);
                     } else
                     {
-                        salvageReturn = calc.GetSalvage(player, item, false);
+                        salvageReturn = calc.GetSalvage(player, salvageBasis, false);
                     }
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
-                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
                         if (materialItem == null) continue;
                         appItem.salvage = new AppInventoryItemSalvageReturn()
                         {
@@ -59,7 +61,9 @@ namespace DOL.GS
                             id_nb = salvageReturn.ID,
                             model = materialItem.Model,
                             name = materialItem.Name,
-                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                            craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
+                                ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
+                                : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis))
                         };
                     }
                     items.Add(appItem);

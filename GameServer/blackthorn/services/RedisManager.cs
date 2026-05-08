@@ -184,6 +184,45 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
+        /// Adds an item to the beginning of a Redis list while removing any prior
+        /// duplicates of the same value first.
+        /// </summary>
+        public static long AddToListUniqueFront(string key, string value, int? maxLength = null)
+        {
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
+            {
+                return 0;
+            }
+
+            if (string.IsNullOrEmpty(key))
+                throw new ArgumentException("Key cannot be null or empty", nameof(key));
+
+            if (value == null)
+                throw new ArgumentException("Value cannot be null", nameof(value));
+
+            try
+            {
+                EnsureConnection();
+
+                _database.ListRemove(key, value, 0);
+                var length = _database.ListLeftPush(key, value);
+
+                if (maxLength.HasValue && maxLength.Value > 0)
+                {
+                    _database.ListTrim(key, 0, maxLength.Value - 1);
+                    length = Math.Min(length, maxLength.Value);
+                }
+
+                return length;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error adding unique item to Redis list '{key}'", ex);
+                throw;
+            }
+        }
+
+        /// <summary>
         /// Add multiple items to the beginning of a Redis list
         /// </summary>
         /// <param name="key">The Redis list key</param>

@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -107,6 +107,7 @@ namespace DOL.GS
 
             if (_owner == null || recipe == null || skill == null)
             {
+
                 _owner?.Out.SendMessage("Could not find recipe or item to craft!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 log.Error("Crafting.MakeItem: Could not retrieve player, recipe, or raw materials to craft from CraftTimer.");
                 return;
@@ -131,8 +132,13 @@ namespace DOL.GS
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
+
                 skill.GainCraftingSkillPoints(_owner, recipe);
-                long xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
+                long xp = 0;
+                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+                {
+                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
+                }
                 //long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
                 /*long maxCraftExpThisLevel = currentLevelExp / 2;
                 if (player.Settings.CraftExpThisLevel + xp > maxCraftExpThisLevel)

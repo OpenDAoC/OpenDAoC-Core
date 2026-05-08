@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/create-posting", "Create a new LFG posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/create-posting", "Create a new LFG posting")]
     public class CreateLFGPosting : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -86,17 +86,60 @@ namespace DOL.GS
                     }
                     */
                     // Build config from DTO
+                    var normalizedNeededRoles = new List<CreateLFGPostingNeededRoleDto>();
+
+                    // Handle different grouping modes
+                    if (string.IsNullOrEmpty(dto.GroupingMode) || dto.GroupingMode == "roles")
+                    {
+                        // Specific roles mode: use provided roles
+                        normalizedNeededRoles = (dto.NeededRoles ?? new List<CreateLFGPostingNeededRoleDto>())
+                            .Where(role => role != null && role.countNeeded > 0)
+                            .ToList();
+
+                        if (normalizedNeededRoles.Count == 0)
+                        {
+                            normalizedNeededRoles = new List<CreateLFGPostingNeededRoleDto>
+                            {
+                                new CreateLFGPostingNeededRoleDto
+                                {
+                                    role = eLFGClassRole.Any,
+                                    countNeeded = 9999
+                                }
+                            };
+                        }
+                    }
+                    else if (dto.GroupingMode == "open" || dto.GroupingMode == "open-approval")
+                    {
+                        var requestedMaxSize = dto.MaxGroupSize > 0 ? dto.MaxGroupSize : 8;
+                        var openSlotCount = Math.Max(0, requestedMaxSize - 1);
+
+                        // Open to all modes: use Any role with maxGroupSize
+                        normalizedNeededRoles = new List<CreateLFGPostingNeededRoleDto>
+                        {
+                            new CreateLFGPostingNeededRoleDto
+                            {
+                                role = eLFGClassRole.Any,
+                                countNeeded = openSlotCount
+                            }
+                        };
+                    }
+
+                    // "Now" can omit startTime from the payload; normalize defaults to current UTC.
+                    var normalizedStartTime = dto.startTime <= DateTime.UnixEpoch
+                        ? DateTime.UtcNow
+                        : dto.startTime.ToUniversalTime();
+
                     var config = new LFGPostingConfig
                     {
                         ActivityType = dto.ActivityType, 
                         TimeType = dto.TimeType,
                         Objective = dto.Objective,
-                        NeededRoles = dto.NeededRoles,// dto.NeededRoles ?? new HashSet<eLFGClassRole> { eLFGClassRole.Any },
+                        NeededRoles = normalizedNeededRoles,
                         MinLevel = dto.MinLevel,
                         MaxLevel = dto.MaxLevel,
                         AutosplitCoins = dto.AutosplitCoins,
                         AutosplitLoot = dto.AutosplitLoot, 
-                        StartTime = dto.startTime,
+                        StartTime = normalizedStartTime,
                     };
 
                     // Create the posting
@@ -176,6 +219,8 @@ namespace DOL.GS
             get;
             set;
         }
+        public string GroupingMode { get; set; } // "open", "open-approval", "roles"
+        public int MaxGroupSize { get; set; }
     }
     public class CreateLFGPostingNeededRoleDto
     {

@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/db/items/search", "Search the items db", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/db/items/search", "Search the items db")]
     public class SearchDatabaseItems : InGameRouteHandler
     { 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -82,6 +82,9 @@ namespace DOL.GS
                     btProcType = searchDto.btProcType
 
                 };
+
+                if (SpellCrafting.HasMobDropVisibilityBonus(Player))
+                    searchData.btUsableOnly = true;
 
                 // Use MarketSearch.FindItems to get filtered results
                 ItemDatabaseSearch search = new ItemDatabaseSearch(Player);
@@ -168,8 +171,8 @@ namespace DOL.GS
                     items = appItems,
                     zoneData
                 });
-            }
-            catch (Exception ex)
+                }
+                catch (Exception)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {

@@ -9,14 +9,15 @@ namespace DOL.GS
     {
         private const double TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH = 500; // NPCs will switch to ranged if further than melee range + (this * maxSpeed * 0.001).
 
-        private GameNPC _npcOwner;
-        private bool _hasLos;
+        private readonly GameNPC _npcOwner;
         private CheckLosTimer _checkLosTimer;
+        private bool _hasLos;
         private GameObject _losCheckTarget;
         private bool _wasMeleeWeaponSwitchForced; // Used to prevent NPCs from switching to their ranged weapon automatically if they explicitly switched to a melee weapon during combat.
 
         private static int LosCheckInterval => Properties.CHECK_LOS_DURING_RANGED_ATTACK_MINIMUM_INTERVAL;
-        private bool IsArcherGuardOrImmobile => _npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0;
+        private bool IsArcherGuardOrImmobile => (_npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0)
+            && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcAttackAction(GameNPC owner) : base(owner)
         {
@@ -110,6 +111,19 @@ namespace DOL.GS
             if (!_npcOwner.IsAttacking)
                 return false;
 
+            // Controlled pets (non-Hunter) cannot land attacks on stealthed targets.
+            if (_npcOwner.Brain is IControlledBrain controlledBrain && _target is GamePlayer stealthedPlayer && stealthedPlayer.IsStealthed)
+            {
+                GamePlayer petOwner = controlledBrain.GetPlayerOwner();
+
+                if (petOwner == null || petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter)
+                {
+                    (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedPlayer);
+                    _npcOwner.StopAttack();
+                    return false;
+                }
+            }
+
             int meleeAttackRange = _npcOwner.MeleeAttackRange;
             int maxSpeed = _npcOwner.MaxSpeed;
 
@@ -169,7 +183,7 @@ namespace DOL.GS
             if (Properties.CHECK_LOS_BEFORE_NPC_RANGED_ATTACK)
             {
                 if (_checkLosTimer == null)
-                    _checkLosTimer = new(_npcOwner, _target, this);
+                    _checkLosTimer = new(_npcOwner, this, _target);
                 else if (_losCheckTarget != _target)
                 {
                     _hasLos = false;
@@ -199,6 +213,8 @@ namespace DOL.GS
                 _checkLosTimer = null;
             }
 
+            _hasLos = false;
+            _losCheckTarget = null;
             _wasMeleeWeaponSwitchForced = false;
             base.CleanUp();
         }
@@ -241,14 +257,14 @@ namespace DOL.GS
             _npcOwner.TurnTo(_losCheckTarget);
         }
 
-        public class CheckLosTimer : ECSGameTimerWrapperBase
+        private class CheckLosTimer : ECSGameTimerWrapperBase
         {
-            private GameNPC _npcOwner;
+            private readonly GameNPC _npcOwner;
+            private readonly NpcAttackAction _attackAction;
             private GameObject _target;
-            private NpcAttackAction _attackAction;
             private GamePlayer _losChecker;
 
-            public CheckLosTimer(GameObject owner, GameObject target, NpcAttackAction attackAction) : base(owner)
+            public CheckLosTimer(GameObject owner, NpcAttackAction attackAction, GameObject target) : base(owner)
             {
                 _npcOwner = owner as GameNPC;
                 _attackAction = attackAction;
@@ -259,6 +275,8 @@ namespace DOL.GS
             {
                 if (newTarget == null)
                 {
+                    _target = null;
+                    _losChecker = null;
                     Stop();
                     return;
                 }
@@ -269,31 +287,34 @@ namespace DOL.GS
 
                     if (_npcOwner.Brain is IControlledBrain brain)
                         _losChecker = brain.GetPlayerOwner();
-                    if (_target is GamePlayer targetPlayer)
+                    else if (_target is GamePlayer targetPlayer)
                         _losChecker = targetPlayer;
                     else if (_target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
                         _losChecker = targetBrain.GetPlayerOwner();
+                    else
+                        _losChecker = null;
                 }
 
-                // Don't bother starting the timer if there's no one to perform the LoS check.
+                // If there's no LoS checker, stop the timer and force LoS.
                 if (_losChecker == null)
                 {
                     _attackAction.ForceLos();
+                    Stop();
                     return;
                 }
 
-                if (!IsAlive && _losChecker != null)
-                {
-                    Start(1);
-                    Interval = LosCheckInterval;
-                }
+                Start(0);
+                Interval = LosCheckInterval;
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                // We normally rely on `AttackActon.CleanUp()` to stop this timer.
-                if (!_npcOwner.attackComponent.AttackState || _npcOwner.ObjectState is not eObjectState.Active)
+                if (_losChecker == null ||
+                    !_npcOwner.attackComponent.AttackState ||
+                    _npcOwner.ObjectState is not eObjectState.Active)
+                {
                     return 0;
+                }
 
                 _losChecker.Out.SendLosCheckRequest(_npcOwner, _target, _attackAction);
                 return LosCheckInterval;

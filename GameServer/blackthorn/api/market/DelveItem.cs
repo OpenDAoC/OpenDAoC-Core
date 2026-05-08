@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/delveItem", "Delve an item from market search results", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/delveItem", "Delve an item from market search results")]
     public class DelveItem : InGameRouteHandler
     {
 

@@ -131,6 +131,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(player, item);
             }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
 
@@ -161,6 +163,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(player, item);
             }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
         /// <summary>
@@ -192,6 +196,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(player, item);
             }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
         /// <summary>
@@ -224,6 +230,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(killer, item);
             }
+
+            killer.MarkMobTypeTaskProgressDirty();
         }
 
         /// <summary>
@@ -255,6 +263,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(player, item);
             }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
         /// <summary>
@@ -287,6 +297,8 @@ namespace Blackthorn.GS.Tasks
             {
                 CompleteTier(player, item);
             }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
         /// <summary>

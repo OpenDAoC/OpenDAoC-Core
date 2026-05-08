@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
+using DOL.Database.Diagnostics;
 using DOL.Database.UniqueID;
 using DOL.Timing;
 
@@ -109,6 +110,7 @@ namespace DOL.Database
         /// <returns>True if objects were added successfully; false otherwise</returns>
         protected override IEnumerable<bool> AddObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -195,6 +197,7 @@ namespace DOL.Database
                     log.ErrorFormat("Error while adding data objects in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
+            DatabaseDiagnostics.Record(tableHandler.TableName, "insert", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
 
@@ -206,13 +209,17 @@ namespace DOL.Database
         /// <returns>True if objects were saved successfully; false otherwise</returns>
         protected override IEnumerable<bool> SaveObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             List<bool> success = new();
 
             // Pre-filter to only process objects that have been marked as Dirty.
             List<DataObject> dataObjectList = dataObjects.Where(obj => obj.Dirty).ToList();
 
             if (dataObjectList.Count == 0)
+            {
+                DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, 0);
                 return success;
+            }
 
             // Get Primary Key info once. This is used for the WHERE clause on every UPDATE.
             List<ElementBinding> primaryKeyBindings = tableHandler.FieldElementBindings.Where(bind => bind.PrimaryKey != null).ToList();
@@ -314,6 +321,7 @@ namespace DOL.Database
                     CloseConnection(conn);
             }
 
+            DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, dataObjectList.Count);
             return success;
         }
 
@@ -325,6 +333,7 @@ namespace DOL.Database
         /// <returns>True if objects were deleted successfully; false otherwise</returns>
         protected override IEnumerable<bool> DeleteObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -360,10 +369,6 @@ namespace DOL.Database
                         {
                             log.ErrorFormat("Error deleting data object from table {0} Object = {1} --- keyvalue changed? {2}\n{3}", tableHandler.TableName, result.DataObject, command, Environment.StackTrace);
                             //[BT extra logging]
-                            if (result.DataObject is DbItemData id)
-                            {
-                                log.ErrorFormat($"DbItemData Id_nb: {id.Id_nb}, IsPersisted: {id.IsPersisted}, IsDeleted: {id.IsDeleted}");
-                            }
                             if (result.DataObject is DbInventoryItem im)
                             {
                                 log.ErrorFormat("DbInventoryItem Id_nb: {0}, OwnerID: {1}, IsPersisted: {2}, IsDeleted: {3}", im.Id_nb, im.OwnerID, im.IsPersisted, im.IsDeleted);
@@ -379,6 +384,7 @@ namespace DOL.Database
                     log.ErrorFormat("Error while deleting data object in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
+            DatabaseDiagnostics.Record(tableHandler.TableName, "delete", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
         #endregion
@@ -423,6 +429,7 @@ namespace DOL.Database
         /// <returns>a positive integer representing the number of objects that matched the given criteria; zero if no such objects existed</returns>
         protected override int GetObjectCountImpl<TObject>(string whereExpression)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             string tableName = AttributeUtil.GetTableOrViewName(typeof(TObject));
             DataTableHandler tableHandler;
             if (!TableDatasets.TryGetValue(tableName, out tableHandler))
@@ -436,6 +443,7 @@ namespace DOL.Database
 
             var count = ExecuteScalarImpl(command);
 
+            DatabaseDiagnostics.Record(tableName, "count", MonotonicTime.NowMs - diagnosticsStart, 1);
             return count is long ? (int)((long)count) : (int)count;
         }
 
@@ -471,6 +479,7 @@ namespace DOL.Database
 
         protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             var columns = tableHandler.FieldElementBindings.ToArray();
 
             string command = null;
@@ -490,11 +499,14 @@ namespace DOL.Database
             var dataObjects = new List<List<DataObject>>();
             ExecuteSelectImpl(command, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
-            return dataObjects.FirstOrDefault().ToList();
+            List<DataObject> results = dataObjects.FirstOrDefault()?.ToList() ?? new List<DataObject>();
+            DatabaseDiagnostics.Record(tableHandler.TableName, "select_raw", MonotonicTime.NowMs - diagnosticsStart, results.Count);
+            return results;
         }
 
         protected override IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             var columns = tableHandler.FieldElementBindings.ToArray();
 
             string selectFromExpression = string.Format("SELECT {0} FROM `{1}` ",
@@ -506,7 +518,9 @@ namespace DOL.Database
 
             ExecuteSelectImpl(selectFromExpression, whereClauseBatch, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
-            return dataObjects.ToArray();
+            IList<DataObject>[] results = dataObjects.ToArray();
+            DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, results.Sum(result => result.Count));
+            return results;
         }
 
         private void FillQueryResultList(IDataReader reader, DataTableHandler tableHandler, ElementBinding[] columns, ElementBinding primary, List<List<DataObject>> resultList)
@@ -871,9 +885,12 @@ namespace DOL.Database
         /// <returns>True if the Command succeeded</returns>
         public override bool ExecuteNonQuery(string rawQuery)
         {
+            long diagnosticsStart = MonotonicTime.NowMs;
             try
             {
-                return ExecuteNonQueryImpl(rawQuery) > 0;
+                bool result = ExecuteNonQueryImpl(rawQuery) > 0;
+                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, result ? 1 : 0);
+                return result;
             }
             catch (Exception e)
             {
@@ -881,7 +898,15 @@ namespace DOL.Database
                     log.ErrorFormat("Error while executing raw query \"{0}\"\n{1}", rawQuery, e);
             }
 
+            DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0);
             return false;
+        }
+
+        public override void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
+        {
+            long diagnosticsStart = MonotonicTime.NowMs;
+            ExecuteSelectImpl(rawQuery, new[] { parameters ?? Array.Empty<QueryParameter>() }, read);
+            DatabaseDiagnostics.Record("raw", "select", MonotonicTime.NowMs - diagnosticsStart, 0);
         }
 
         /// <summary>

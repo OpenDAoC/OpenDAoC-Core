@@ -13,7 +13,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/craft/create-station", "Create a crafting station", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/craft/create-station", "Create a crafting station")]
     public class CreateCraftingStation : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

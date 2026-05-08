@@ -212,6 +212,12 @@ namespace DOL.GS
 
         public void ExecuteWeaponStyle(Style style)
         {
+            // [BT] Macro recorder intercept
+            if (Owner is BTPlayer recPlayer && recPlayer.IsRecording)
+            {
+                recPlayer.RecordStyle(style);
+                return;
+            }
             StyleProcessor.TryToUseStyle(Owner, style);
         }
 

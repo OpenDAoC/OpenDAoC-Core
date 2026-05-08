@@ -219,10 +219,15 @@ namespace DOL.GS
             { 
 
                 // Check InternalID - if specified, must match
-                if (startObjectCriteria.ContainsKey("InternalID"))
+                if (TryGetStartCriteriaValue(startObjectCriteria, "InternalID", out object internalIdValue))
                 {
-                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (npc.InternalID != targetInternalID)
+                    string targetInternalID = internalIdValue.ToString();
+                    List<string> allowedInternalIds = targetInternalID
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(id => id.Trim())
+                        .Where(id => !string.IsNullOrWhiteSpace(id))
+                        .ToList();
+                    if (allowedInternalIds.Count == 0 || !allowedInternalIds.Contains(npc.InternalID, StringComparer.OrdinalIgnoreCase))
                         return false;
                 }
 
@@ -247,6 +252,13 @@ namespace DOL.GS
                 {
                     string targetClass = startObjectCriteria["ClassType"].ToString();
                     if (!string.Equals(npc.GetType().FullName, targetClass, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (startObjectCriteria.ContainsKey("AssignableClassType"))
+                {
+                    string targetClass = startObjectCriteria["AssignableClassType"].ToString();
+                    Type classType = ResolveType(targetClass);
+                    if (classType == null || !classType.IsAssignableFrom(npc.GetType()))
                         return false;
                 }
 
@@ -278,10 +290,15 @@ namespace DOL.GS
             try
             {
                 // Check InternalID - if specified, must match
-                if (startObjectCriteria.ContainsKey("InternalID"))
+                if (TryGetStartCriteriaValue(startObjectCriteria, "InternalID", out object internalIdValue))
                 {
-                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (internalId != targetInternalID)
+                    string targetInternalID = internalIdValue.ToString();
+                    List<string> allowedInternalIds = targetInternalID
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(id => id.Trim())
+                        .Where(id => !string.IsNullOrWhiteSpace(id))
+                        .ToList();
+                    if (allowedInternalIds.Count == 0 || !allowedInternalIds.Contains(internalId, StringComparer.OrdinalIgnoreCase))
                         return false;
                 }
 
@@ -308,6 +325,14 @@ namespace DOL.GS
                     if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
+                if (startObjectCriteria.ContainsKey("AssignableClassType"))
+                {
+                    string targetClass = startObjectCriteria["AssignableClassType"].ToString();
+                    Type assignableClassType = ResolveType(targetClass);
+                    Type npcType = ResolveType(classType);
+                    if (assignableClassType == null || npcType == null || !assignableClassType.IsAssignableFrom(npcType))
+                        return false;
+                }
 
                 // If we get here, all specified criteria matched
                 return true;
@@ -320,9 +345,61 @@ namespace DOL.GS
             return false;
         }
 
+        public static bool TryGetStartCriteriaValue(Dictionary<string, object> startObjectCriteria, string key, out object value)
+        {
+            value = null;
+            if (startObjectCriteria == null)
+            {
+                return false;
+            }
+
+            if (startObjectCriteria.TryGetValue(key, out value))
+            {
+                return true;
+            }
+
+            if (string.Equals(key, "InternalID", StringComparison.OrdinalIgnoreCase))
+            {
+                return startObjectCriteria.TryGetValue("strInternalID", out value);
+            }
+
+            return false;
+        }
+
+        private static Type ResolveType(string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                return null;
+
+            Type type = Type.GetType(typeName, false, true);
+            if (type != null)
+                return type;
+
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType(typeName, false, true);
+                if (type != null)
+                    return type;
+            }
+
+            return null;
+        }
+
         public static DbItemData GetItemData(this DbInventoryItem item)
         {
-            return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
+            if (item == null)
+                return null;
+
+            if (item.ItemData != null)
+                return item.ItemData;
+
+            if (!string.IsNullOrEmpty(item.ObjectId))
+            {
+                DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.ObjectId);
+                if (itemData != null)
+                    return itemData;
+            }
+            return null;
         }
 
         public static BTPlayer GetRequestor(this DbLfgJoinRequest request)
@@ -358,7 +435,7 @@ namespace DOL.GS
                 }
                 return weaponTypes.Contains((eObjectType)item.Object_Type);
             }
-            return true;
+            return false;
         }
         public static void MeasurePerformance(
         Action action,
@@ -376,7 +453,7 @@ namespace DOL.GS
 
         public static PerformanceMeasurer MeasurePerformance(string operationName, long minMsToPrint = 0)
         {
-            return new PerformanceMeasurer(operationName, minMsToPrint);
+            return PerformanceMeasurer.Rent(operationName, minMsToPrint);
         }
 
         // Used to lookup an offline accounts crafting skill
@@ -406,32 +483,28 @@ namespace DOL.GS
             }
         }
     }
-    class GameLoopStopwatch
-    {
-        public long Start
-        {
-            get;
-            set;
-        }
-        public long End
-        {
-            get;
-            set;
-        }
-        public long Duration
-        {
-            get
-            {
-                return End - Start;
-            }
-        }
-    }
     public class PerformanceMeasurer : IDisposable
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private readonly string _operationName;
-        private readonly Dictionary<string, GameLoopStopwatch> _stopwatches;
+        private const int InitialMeasurementCapacity = 8;
+        private const int MaxPooledMeasurers = 64;
+        private static readonly Stack<PerformanceMeasurer> _pool = new Stack<PerformanceMeasurer>();
+        private static readonly object _poolLock = new object();
+
+        private struct Measurement
+        {
+            public string Name;
+            public long Start;
+            public long End;
+
+            public long Duration => End - Start;
+        }
+
+        private string _operationName;
+        private Measurement[] _measurements;
+        private int _measurementCount;
         private bool _disposed = false;
+        private bool _pooled = false;
         private long _minMsToPrint = 0;
         public string ExtraData
         {
@@ -440,15 +513,38 @@ namespace DOL.GS
         }
         public PerformanceMeasurer(string operationName, long minMsToPrint)
         {
+            _measurements = new Measurement[InitialMeasurementCapacity];
+            Reset(operationName, minMsToPrint);
+        }
+
+        public static PerformanceMeasurer Rent(string operationName, long minMsToPrint)
+        {
+            PerformanceMeasurer measurer = null;
+            lock (_poolLock)
+            {
+                if (_pool.Count > 0)
+                {
+                    measurer = _pool.Pop();
+                }
+            }
+
+            measurer ??= new PerformanceMeasurer(operationName, minMsToPrint);
+            measurer._pooled = true;
+            measurer.Reset(operationName, minMsToPrint);
+            return measurer;
+        }
+
+        private void Reset(string operationName, long minMsToPrint)
+        {
+            Array.Clear(_measurements, 0, _measurementCount);
+            _measurementCount = 0;
             _operationName = operationName;
             _minMsToPrint = minMsToPrint;
-            _stopwatches = new Dictionary<string, GameLoopStopwatch>();
+            _disposed = false;
+            ExtraData = null;
 
             // Automatically start the main stopwatch with the operation name
-            _stopwatches[_operationName] = new GameLoopStopwatch()
-            {
-                Start = MonotonicTime.NowMs,
-            };
+            StartMeasurement(_operationName, MonotonicTime.NowMs);
         }
 
         public void Start(string name)
@@ -456,21 +552,7 @@ namespace DOL.GS
             if (_disposed)
                 throw new ObjectDisposedException(nameof(PerformanceMeasurer));
 
-            _stopwatches[name] = new GameLoopStopwatch()
-            {
-                Start = MonotonicTime.NowMs,
-            };
-            /*
-            if (_stopwatches.ContainsKey(name))
-            {
-                // If stopwatch already exists, restart it
-                _stopwatches[name].Restart();
-            }
-            else
-            {
-                // Create new stopwatch and start it
-                _stopwatches[name] = MonotonicTime.NowMs;
-            }*/
+            StartMeasurement(name, MonotonicTime.NowMs);
         }
 
         public void End(string name)
@@ -478,9 +560,10 @@ namespace DOL.GS
             if (_disposed)
                 throw new ObjectDisposedException(nameof(PerformanceMeasurer));
 
-            if (_stopwatches.ContainsKey(name) && _stopwatches[name] != null)
+            int index = IndexOf(name);
+            if (index >= 0)
             {
-                _stopwatches[name].End = MonotonicTime.NowMs;
+                _measurements[index].End = MonotonicTime.NowMs;
             }
         }
 
@@ -490,12 +573,11 @@ namespace DOL.GS
                 throw new ObjectDisposedException(nameof(PerformanceMeasurer));
 
 
-            var mainWatch = _stopwatches[_operationName];
-            if (mainWatch != null && mainWatch.Duration < _minMsToPrint)
+            if (_measurementCount > 0 && _measurements[0].Duration < _minMsToPrint)
             {
                 return;
             }
-            if (_stopwatches.Count == 0)
+            if (_measurementCount == 0)
             {
                 log.Info($"[PerformanceNew] {_operationName} - No measurements recorded.");
                 return;
@@ -508,9 +590,10 @@ namespace DOL.GS
                 sb.AppendLine($"ExtraData: {ExtraData}");
             }
 
-            foreach (var kvp in _stopwatches)
+            for (int i = 0; i < _measurementCount; i++)
             {
-                sb.AppendLine($"  {kvp.Key}: {kvp.Value.Duration} ms");
+                Measurement measurement = _measurements[i];
+                sb.AppendLine($"  {measurement.Name}: {measurement.Duration} ms");
             }
 
             log.Info(sb.ToString().TrimEnd());
@@ -521,23 +604,69 @@ namespace DOL.GS
             if (!_disposed)
             { 
                 // Stop the main stopwatch first if it's running
-                if (_stopwatches.ContainsKey(_operationName) && _stopwatches[_operationName]?.End == 0)
+                if (_measurementCount > 0 && _measurements[0].End == 0)
                 {
-                    _stopwatches[_operationName].End = MonotonicTime.NowMs;
+                    _measurements[0].End = MonotonicTime.NowMs;
                 }
 
                 // Stop any other running stopwatches
-                foreach (var stopwatch in _stopwatches.Values)
+                long now = MonotonicTime.NowMs;
+                for (int i = 0; i < _measurementCount; i++)
                 {
-                    if (stopwatch.End == 0)
+                    if (_measurements[i].End == 0)
                     {
-                        stopwatch.End = MonotonicTime.NowMs;
+                        _measurements[i].End = now;
                     }
                 }
                 Print();
 
                 _disposed = true;
+                if (_pooled)
+                {
+                    lock (_poolLock)
+                    {
+                        if (_pool.Count < MaxPooledMeasurers)
+                        {
+                            _pool.Push(this);
+                        }
+                    }
+                }
             }
+        }
+
+        private void StartMeasurement(string name, long start)
+        {
+            int index = IndexOf(name);
+            if (index >= 0)
+            {
+                _measurements[index].Start = start;
+                _measurements[index].End = 0;
+                return;
+            }
+
+            if (_measurementCount == _measurements.Length)
+            {
+                Array.Resize(ref _measurements, _measurements.Length * 2);
+            }
+
+            _measurements[_measurementCount++] = new Measurement
+            {
+                Name = name,
+                Start = start,
+            };
+        }
+
+        private int IndexOf(string name)
+        {
+            for (int i = 0; i < _measurementCount; i++)
+            {
+                if (_measurements[i].Name == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         public long GetYellowsOfExperience(int level)

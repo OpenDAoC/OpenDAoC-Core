@@ -18,8 +18,6 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         static RealmWideTaskManager()
         {
-            // Initialize the quest in database on first access
-            RealmWideTask.InitializeRealmWideTask();
         }
         /// <summary>
         /// Creates a kill mobs objective for a realm
@@ -243,6 +241,7 @@ namespace Blackthorn.GS
                     var existingQuest = btPlayer.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
                     if (existingQuest != null)
                     {
+                        existingQuest.CharDataQuest.Count = 0;
                         existingQuest.AbortQuest();
                     }
                     GiveRealmWideTaskToPlayer(player as BTPlayer);
@@ -377,7 +376,7 @@ namespace Blackthorn.GS
         {
             try
             {
-                ZoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Select(a => ushort.Parse(a)).ToList();
+                ZoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Where(a => !string.IsNullOrEmpty(a)).Select(a => ushort.Parse(a)).ToList();
             }
             catch (Exception ex)
             {

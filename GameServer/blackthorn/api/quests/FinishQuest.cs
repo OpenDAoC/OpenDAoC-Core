@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/quests/finish", "Finish a quest", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/quests/finish", "Finish a quest")]
     public class FinishQuest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

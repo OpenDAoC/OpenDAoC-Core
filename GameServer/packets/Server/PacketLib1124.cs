@@ -528,18 +528,26 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte(0x00); // unknown
                 pak.WriteByte((offer) ? (byte)0x02 : (byte)0x01); // Accept/Decline or Finish/Not Yet
                 pak.WriteByte(0x01); // Wrap
-                pak.WritePascalString(quest.Name);
 
-                String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
-                if (personalizedSummary.Length > 255)
-                {
-                    pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
-                }
-                else
-                {
-                    pak.WritePascalString(personalizedSummary);
-                }
+				string name = quest.Name;
+				if (quest.DBDataQuest.RecommendedLevel > 0)
+				{
+					name = $"{name} - Lvl {quest.DBDataQuest.RecommendedLevel}";
+				}
+                pak.WritePascalString(name);
+				pak.WritePascalString($"Recommended Level: {quest.DBDataQuest.RecommendedLevel}");
 
+				/*  String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
+                  if (personalizedSummary.Length > 255)
+                  {
+                      pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
+                  }
+                  else
+                  {
+                      pak.WritePascalString(personalizedSummary);
+                  }
+                */
+				//pak.WritePascalString("");
                 if (offer)
                 {
                     String personalizedStory = BehaviourUtils.GetPersonalizedMessage(quest.Story, player);
@@ -827,15 +835,18 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)index);
                     pak.WriteByte((byte)rquest.Name.Length);
                     var currentGoal = rquest.CurrentGoal;
-					//  List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
-					List<DQRQuestGoal> validGoals = new List<DQRQuestGoal>();
-					if (currentGoal != null)
+					List<DQRQuestGoal> validGoals = rquest.Goals.Where(a => a.IsActive).ToList();
+
+					bool showFakeFinishGoal = validGoals.Count == 0 && rquest.IsInFieldQuest;
+					 
+                    pak.WriteShort(0x00); // unknown
+					byte validGoalCount = (byte)validGoals.Count;
+					if (showFakeFinishGoal)
 					{
-						validGoals.Add(currentGoal);
+						validGoalCount += 1;
 					}
 
-                    pak.WriteShort(0x00); // unknown
-                    pak.WriteByte((byte)validGoals.Count);
+                    pak.WriteByte((byte)(validGoalCount));
                     pak.WriteByte((byte)rquest.Level);
                    // pak.WriteStringBytes(rquest.Name);
                     pak.WriteNonNullTerminatedString(rquest.Name);
@@ -892,6 +903,27 @@ namespace DOL.GS.PacketHandler
                             pak.WriteByte((byte)goalindex);
                             WriteTemplateData(pak, goal.QuestItem, 1);
                         }
+                    }
+					//Ugly
+                    if (showFakeFinishGoal)
+                    {
+                        goalindex++;
+						String goalDescf = $"Use the mystical /finish command to finish this quest!";
+                        String goalDesc = String.Format($"{goalDescf}\r", goalDescf);
+                        pak.WriteShortLowEndian((ushort)goalDesc.Length);
+                        //pak.WriteStringBytes(goalDesc);
+                        pak.WriteNonNullTerminatedString(goalDesc); 
+						pak.Fill(0, 6);
+                        pak.WriteShortLowEndian(0x00);  // unknown
+                        pak.WriteShortLowEndian(4); //type
+                        pak.WriteShortLowEndian(0x00);  // unknown
+						//zoneid, x, y
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteByte((byte)(0x00));
+                        pak.WriteByte(0x00); //questitem
+
                     }
                     SendTCP(pak);
                     return;

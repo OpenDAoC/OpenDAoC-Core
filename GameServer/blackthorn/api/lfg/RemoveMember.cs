@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/lfg/remove-member", "Remove a member from an LFG posting", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/lfg/remove-member", "Remove a member from an LFG posting")]
     public class RemoveMember : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -71,6 +71,9 @@ namespace DOL.GS
                     }
 
                     // Verify ownership
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] LFG remove member: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} ownerCharacterId={2} removeCharacterId={3}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId, dto.CharacterId);
+
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     if (postingOwner == null || postingOwner.AccountName != accountName)
                     {

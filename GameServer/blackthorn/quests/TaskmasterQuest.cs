@@ -177,7 +177,7 @@ namespace Blackthorn.GS
 
                 // Add to cache
                 var questInstance = new TaskmasterQuest(dbQuest);
-                GameObject.DataQuestCache.Add(questInstance);
+                GameObject.AddDataQuestToCache(questInstance);
 
                 log.Info("TaskmasterQuest initialized in database");
             }

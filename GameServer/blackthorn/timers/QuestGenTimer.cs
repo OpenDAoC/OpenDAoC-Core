@@ -144,6 +144,8 @@ namespace Blackthorn.GS
         static bool setupRealmTasks = false;
         static bool setupDeleteLootTemplates = false;
         static bool setupExplorationManager = false;
+        static bool setupFilledQuests = false;
+        static bool setupMapMarkerCaches = false;
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"QuestGenTimer fired");
@@ -153,6 +155,20 @@ namespace Blackthorn.GS
             {
                 log.Info($"QuestGenTimer, server isnt running yet");
                 return;
+            }
+            if (!setupFilledQuests)
+            {
+                log.Info($"Filling quests!");
+                setupFilledQuests = true;
+                GameObject.FillDataQuestCache();
+                log.Info($"Filled quests!"); 
+            }
+            if (!setupMapMarkerCaches)
+            {
+                log.Info($"Populating map marker caches!");
+                BTPlayer.PopulateMapMarkerCaches();
+                setupMapMarkerCaches = true;
+                log.Info($"Populated map marker caches!");
             }
 
             //Crappy workaround, but I only want tasks to spawn after the server is open
@@ -231,7 +247,7 @@ namespace Blackthorn.GS
         {
             // Set the flag to indicate TryGenerate is running
             isTryGenerateRunning = true;
-            
+            return new List<DQRewardQ>();
             try
             {
                 if (allDbZones == null)

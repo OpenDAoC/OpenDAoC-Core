@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/player/{playerName}/tradeskills", "Get player trade skills", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/player/{playerName}/tradeskills", "Get player trade skills")]
     public class GetPlayerTradeSkills : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

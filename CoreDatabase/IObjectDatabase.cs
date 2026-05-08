@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 
 namespace DOL.Database
 {
@@ -185,6 +186,11 @@ namespace DOL.Database
 		/// <returns>True if the Command succeeded</returns>
 		[Obsolete("Raw Non-Query are SQL Only and don't use internal Object Database Implementations...")]
 		bool ExecuteNonQuery(string rawQuery);
+
+		/// <summary>
+		/// Execute a Raw Reader on the Database.
+		/// </summary>
+		void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read);
 		#endregion
 	}
 }

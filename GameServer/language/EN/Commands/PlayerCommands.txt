@@ -160,7 +160,7 @@ Scripts.Players.Battlegroup.BattlegroupTreasurerOff:	The battlegroup does not cu
 Scripts.Players.Battlegroup.BattlegroupTreasurerOn:	You have changed the treasurer of the Battlegroup to: {0}.
 
 ## /buff
-PLCommands.Buff.Err.NotAllowed:						This command cannot be used here. You must be within a main city, border keep, or homeland area.
+PLCommands.Buff.Err.NotAllowed:						This command can only be used in your homeland, border/portal keeps or dungeon entrances.
 PLCommands.Buff.Err.NotInGroup:						You must be in a group to target by class.
 PLCommands.Buff.Err.ClassNotFound:					Your target is not in group.
 PLCommands.Buff.Err.TooFarAway:						{0} is too far away!
@@ -363,7 +363,7 @@ Scripts.Player.Guild.Help.GuildCancel:			'/gc cancel <option> [value]' to cancel
 Scripts.Player.Guild.Help.GuildClaim:			'/gc claim' to claim a keep	
 Scripts.Player.Guild.Help.GuildDecline:			'/gc decline' to decline the enter in guild	
 Scripts.Player.Guild.Help.GuildDemote:			'/gc demote [name] <rank#>' to set the rank from 0 to 10 of the player to an inferior rank	
-Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <amount>' puts money into the guild bank account.
+Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <copp|silv|gold|plat> <amount>' puts money into the guild bank account.
 Scripts.Player.Guild.Help.GuildDues:			'/gc dues <amount>' to set your guild dues %. {0}-{1}% <0 is off>
 Scripts.Player.Guild.Help.GuildEdit:			'/gc edit' to show list of all option in guild edit	
 Scripts.Player.Guild.Help.GuildEditACHear:		'/gc edit <ranknum> achear <y/n>' edits this rank to be able to hear Alliance chat	
@@ -396,6 +396,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		'/gc removeplayer <player> from 
 Scripts.Player.Guild.Help.GuildGMRename:		'/gc rename <OldName> to <NewName' Rename guild from OldName to NewName	
 Scripts.Player.Guild.Help.GuildInfo:			'/gc info' to show information on the guild	
 Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [name]' to invite targeted player to join the guild	
+Scripts.Player.Guild.Help.GuildSelfInvite:      '/gc selfinvite [sourcecharacter]' to invite yourself using one of your own guild characters.
 Scripts.Player.Guild.Help.GuildLeader:			'/gc leader [name]' to set leader successor	
 Scripts.Player.Guild.Help.GuildList:			'/gc list' to show all guild in your realm	
 Scripts.Player.Guild.Help.GuildMotd:			'/gc motd <text>' to set the message of the day of the guild	
@@ -497,7 +498,12 @@ Scripts.Player.Guild.InviteNoSelected:			You must select a player.
 Scripts.Player.Guild.InviteNoSelf:			You can't invite your self.	
 Scripts.Player.Guild.InviteNotThis:			You cannot invite this member.	
 Scripts.Player.Guild.InviteRecieved:			{0} has invited you to join their guild.	
-Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.	
+Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.
+Scripts.Player.Guild.SelfInviteNotYourAccount:		That character does not belong to your account.
+Scripts.Player.Guild.SelfInviteNotInGuild:		{0} is not in a guild.
+Scripts.Player.Guild.SelfInviteGuildNotFound:		Could not find the guild for that character.
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to invite players to the guild.
+Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?	
 Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}.	
 Scripts.Player.Guild.LevelUp:				[Guild] Your guild has advanced to level {0}!	
 Scripts.Player.Guild.LoginsOff:				You will no longer be notified of guild members logging in, type /gc logins to start receiving notifications.	

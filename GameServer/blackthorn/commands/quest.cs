@@ -21,6 +21,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Collections.Generic;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Effects;
@@ -39,7 +40,8 @@ namespace DOL.GS.Commands
         "&quest",
         ePrivLevel.Admin,
         "Quest management commands.",
-        "quest refresh <id> - Refresh a quest by ID"
+        "quest refresh <id> - Refresh a quest by ID",
+        "quest load <fileName> - Load or reload a JSON quest from the quests folder"
         )]
     public class QuestCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -62,9 +64,46 @@ namespace DOL.GS.Commands
                 case "refresh":
                     HandleRefreshCommand(player, args);
                     break;
+                case "load":
+                    HandleLoadCommand(player, args);
+                    break;
                 default:
                     ShowUsage(player);
                     break;
+            }
+        }
+
+        private void HandleLoadCommand(BTPlayer player, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                player.Out.SendMessage("Usage: quest load <fileName>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            string fileName = string.Join(" ", args.Skip(2));
+            try
+            {
+                if (!JsonQuestLoader.TryLoadQuestPreview(fileName, GameObject.DataQuestCache.Select(quest => quest.ID), out JsonQuestLoader.ImportedQuestDefinition previewQuest, out string error))
+                {
+                    player.Out.SendMessage($"Failed to load quest file '{fileName}': {error}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                GameObject.FillDataQuestCache();
+
+                if (JsonQuestLoader.TryGetLoadedQuestByFileName(fileName, out JsonQuestLoader.ImportedQuestDefinition loadedQuest))
+                {
+                    player.Out.SendMessage($"Loaded quest '{loadedQuest.Quest.Name}' from {loadedQuest.FileName} as ID {loadedQuest.Quest.ID}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                player.Out.SendMessage($"Quest cache reloaded for '{previewQuest.FileName}', but the imported quest could not be found afterwards.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error loading quest file '{fileName}': {ex.Message}", ex);
+                player.Out.SendMessage($"Error loading quest file '{fileName}': {ex.Message}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -106,6 +145,7 @@ namespace DOL.GS.Commands
         {
             player.Out.SendMessage("Quest command usage:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("  quest refresh <id> - Refresh a quest by ID", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("  quest load <fileName> - Load or reload a JSON quest from the quests folder", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 } 

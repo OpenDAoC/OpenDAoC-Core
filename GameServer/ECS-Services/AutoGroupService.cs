@@ -182,7 +182,7 @@ namespace DOL.GS
                                 PlayerQueue.Add(player, (false, autogroup.GroupType));
 
                             GroupMgr.RemoveGroup(autogroup);
-                            player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                         }
                     }
                 }
@@ -281,6 +281,9 @@ namespace DOL.GS
                     player.Client.Out.SendMessage("You are already in the autogroup queue!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"[DBTRACE_CONTEXT] Autogroup queue: querying DOLCharactersXCustomParam for autogroup_leader. character={player.Name} objectId={player.ObjectId}");
 
                 var leaderChoice = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId).And(DB.Column("KeyName").IsEqualTo("autogroup_leader")));
                 if (leaderChoice == null)

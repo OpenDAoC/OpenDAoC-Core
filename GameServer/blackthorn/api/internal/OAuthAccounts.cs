@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/internal/oauth-accounts", "internal oauth-accounts", runOnGameLoop: false)]
+    [APIRoute(APIMethod.POST, "/internal/oauth-accounts", "internal oauth-accounts")]
     public class OAuthAccountsRouteHandler : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);

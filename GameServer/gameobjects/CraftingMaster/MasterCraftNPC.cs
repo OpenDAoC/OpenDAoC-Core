@@ -19,12 +19,15 @@
 
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using System;
 
 namespace DOL.GS
 {
 	[NPCGuildScript("Crafting Master")]
 	public class MasterCraftNPC: GameMerchant
 	{
+		private const string PrimaryRespecMessagePrefix = "Changing your primary crafting skill now will cost ";
+
 		private static readonly eCraftingSkill[] m_trainedAlchSkills = 
 		{
 			eCraftingSkill.SpellCrafting,
@@ -175,7 +178,14 @@ namespace DOL.GS
 				return false;
 
 			TurnTo(player, 5000);
-			string _MasterText = $"Hello {player.Name}, do you like to get more information about Crafting and choose your interest?\n\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
+			string currentPrimaryCraftMessage = CraftNPC.GetCurrentPrimaryCraftMessage(player);
+			string _MasterText = $"Hello {player.Name}. I can explain every crafting path and help you choose one.";
+			if (!string.IsNullOrEmpty(currentPrimaryCraftMessage))
+			{
+				_MasterText += "\n\n" + currentPrimaryCraftMessage;
+			}
+
+			_MasterText += "\n\n" + CraftNPC.GetAllCraftsOverview();
 			player.Out.SendMessage(_MasterText, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 
 			return true;
@@ -192,28 +202,14 @@ namespace DOL.GS
 			
 			var playerSkills = player.GetCraftingSkillValue(eCraftingSkill.BasicCrafting);
 			
-			string _wctext = "[Order of Weaponcrafters]:\n" +
-			                 "Would you like to join the Order of [Weaponcrafters]? As a crafter of weapons, you can expect to forge swords, axes, hammers and spears. While you will excel in weapon crafting and have good skills in armor crafting, you can expect great difficulty in tailoring and fletching. A well-trained weapon crafter also has a great bit of skill to perform siege crafting should it be of need.\n"
-							+"\nWant to have [more information] about other crafting categories?\n";
-			string _actext = "\n[Order of Armorcrafters]:\n" +
-			                 "Would you like to join the Order of [Armorcrafters]? As a crafter of armor, you can expect to create armor of various types, from studded leather to chain mail armor. While you will excel in armor crafting and have good skills in tailoring and weapon craft, you can expect great difficulty in fletching. A well-trained armor crafter also has a small bit of skill to perform siege crafting should it be of need.\n"
-			                 +"\nWant to have [more information] about other crafting categories?\n";
-			string _tailtext = "\n[Order of Tailors]:\n" +
-			                   "Would you like to join the Order of [Tailors]? As a Tailor, you can expect to sew cloth and leather armor. While you will excel in tailoring and have good skills in fletching, you can expect great difficulty in weapon crafting and armor crafting. A well-trained Tailor also has a small bit of skill to perform siege crafting should it be of need.\n"
-			                   +"\nWant to have [more information] about other crafting categories?\n";
-			string _sctext = "\n[Order of Spellcrafters]:\n" +
-			                 "Would you like to join the Order of [Spellcrafters]? As a Spellcrafter, you have the ability to create gems that can be imbued onto crafted items to give them new amazing magical properties.  You also have some skill in Alchemy, as well as being able to Jewelcraft with great skill.\n"
-			                 +"\nWant to have [more information] about other crafting categories?\n";
-			string _alchtext = "\n[Order of Alchemists]:\n" +
-			                   "Would you like to join the Order of [Alchemists]? As a Alchemist, you have the ability to make dyes, poisons, and various magical potions.  You also have the ability to make magical tinctures that can add both offensive and defensive magical effects to crafted items.  You have some skill in Spellcraft, as well as being able to perform Gemcutting with great skill.\n"
-			                   +"\nWant to have [more information] about other crafting categories?\n";
-			string _siegetext = "\n[Order of Siegecrafters]:\n" +
-			                    "Would you like to join the Order of [Siegecrafters]? As an siegecrafter, you can expect to construct elaborate instruments of war to aid in the defense of our realm!\n"
-			                    +"\nWant to have [more information] about other crafting categories?\n";
-			string _fletchertext = "\n[Order of Fletchers]:\n" +
-			                       "Would you like to join the Order of [Fletchers]? As a Fletcher, you can expect to create bows, arrows and staves. While you will excel in fletching and have good skills in weapon crafting, you can expect great difficulty in armor crafting and tailoring. A well-trained Fletcher also has a great bit of skill to perform siege crafting should it be of need."
-			                       +"\nWant to have [more information] about other crafting categories?\n";
-			string _infotext = $"\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
+			string _wctext = "[Order of Weaponcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.WeaponCrafting) + "\n\nIf this sounds right, whisper [Weaponcrafters] to join or ask for [more information].";
+			string _actext = "[Order of Armorcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.ArmorCrafting) + "\n\nIf this sounds right, whisper [Armorcrafters] to join or ask for [more information].";
+			string _tailtext = "[Order of Tailors]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Tailoring) + "\n\nIf this sounds right, whisper [Tailors] to join or ask for [more information].";
+			string _sctext = "[Order of Spellcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.SpellCrafting) + "\n\nIf this sounds right, whisper [Spellcrafters] to join or ask for [more information].";
+			string _alchtext = "[Order of Alchemists]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Alchemy) + "\n\nIf this sounds right, whisper [Alchemists] to join or ask for [more information].";
+			string _siegetext = "[Order of Siegecrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.SiegeCrafting) + "\n\nIf this sounds right, whisper [Siegecrafters] to join or ask for [more information].";
+			string _fletchertext = "[Order of Fletchers]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Fletching) + "\n\nIf this sounds right, whisper [Fletchers] to join or ask for [more information].";
+			string _infotext = CraftNPC.GetAllCraftsOverview();
 			
 			switch (text)
 			{
@@ -242,151 +238,79 @@ namespace DOL.GS
 					player.Out.SendMessage(_infotext, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 					break;
 				case "Alchemists":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Alchemist_ORDER_NAME), new CustomDialogResponse(CraftAlchemistNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Alchemy, ACCEPTED_BY_Alchemist_ORDER_NAME), new CustomDialogResponse(CraftAlchemistNpcDialogResponse));
 					break;
 				case "Spellcrafters":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Spellcraft_ORDER_NAME), new CustomDialogResponse(CraftSpellcraftNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.SpellCrafting, ACCEPTED_BY_Spellcraft_ORDER_NAME), new CustomDialogResponse(CraftSpellcraftNpcDialogResponse));
 					break;
 				case "Weaponcrafters":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Weaponcraft_ORDER_NAME), new CustomDialogResponse(CraftWeaponcraftNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.WeaponCrafting, ACCEPTED_BY_Weaponcraft_ORDER_NAME), new CustomDialogResponse(CraftWeaponcraftNpcDialogResponse));
 					break;
 				case "Armorcrafters":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Armorcraft_ORDER_NAME), new CustomDialogResponse(CraftArmorcraftNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.ArmorCrafting, ACCEPTED_BY_Armorcraft_ORDER_NAME), new CustomDialogResponse(CraftArmorcraftNpcDialogResponse));
 					break;
 				case "Tailors":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Tailor_ORDER_NAME), new CustomDialogResponse(CraftTailorNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Tailoring, ACCEPTED_BY_Tailor_ORDER_NAME), new CustomDialogResponse(CraftTailorNpcDialogResponse));
 					break;
 				case "Siegecrafters":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Siegecrafter_ORDER_NAME), new CustomDialogResponse(CraftSiegecraftNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.SiegeCrafting, ACCEPTED_BY_Siegecrafter_ORDER_NAME), new CustomDialogResponse(CraftSiegecraftNpcDialogResponse));
 					break;
 				case "Fletchers":
-					player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Fletcher_ORDER_NAME), new CustomDialogResponse(CraftFletcherNpcDialogResponse));
+					player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Fletching, ACCEPTED_BY_Fletcher_ORDER_NAME), new CustomDialogResponse(CraftFletcherNpcDialogResponse));
 					break;
 				default:
 					break;
 			}
 			return true;
 		}
+
+		private string BuildPrimaryCraftSelectionDialog(GamePlayer player, eCraftingSkill targetSkill, string orderName)
+		{
+			string dialog = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", orderName);
+			long cost = CraftNPC.GetPrimaryCraftingRespecCost(player, targetSkill);
+			if (cost > 0)
+			{
+				dialog += "\n\n" + PrimaryRespecMessagePrefix + Money.GetString(cost) + ".";
+			}
+
+			return dialog;
+		}
+
+		private bool TryApplyPrimarySkillSelection(GamePlayer player, byte response, eCraftingSkill targetSkill, string acceptedOrderName)
+		{
+			if (response != 0x01)
+				return false;
+
+			return CraftNPC.TryChangePrimaryCraftingSkill(player, targetSkill, acceptedOrderName);
+		}
 		
 		protected virtual void CraftAlchemistNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.Alchemy;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Alchemist_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedAlchemistSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.Alchemy, ACCEPTED_BY_Alchemist_ORDER_NAME);
 		}
 		protected virtual void CraftSpellcraftNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.SpellCrafting;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Spellcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedSpellcraftSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.SpellCrafting, ACCEPTED_BY_Spellcraft_ORDER_NAME);
 		}
 		protected virtual void CraftWeaponcraftNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.WeaponCrafting;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Weaponcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedWeaponcraftSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.WeaponCrafting, ACCEPTED_BY_Weaponcraft_ORDER_NAME);
 		}
 		protected virtual void CraftArmorcraftNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.ArmorCrafting;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Armorcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
-			/*
-			foreach (eCraftingSkill skill in TrainedArmorcraftSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.ArmorCrafting, ACCEPTED_BY_Armorcraft_ORDER_NAME);
 		}
 		protected virtual void CraftSiegecraftNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.SiegeCrafting;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Siegecrafter_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedSiegecraftSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.SiegeCrafting, ACCEPTED_BY_Siegecrafter_ORDER_NAME);
 		}
 		protected virtual void CraftFletcherNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.Fletching;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Fletcher_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedFletchingSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.Fletching, ACCEPTED_BY_Fletcher_ORDER_NAME);
 		}
 		protected virtual void CraftTailorNpcDialogResponse(GamePlayer player, byte response)
 		{
-			if (response != 0x01)
-				return; //declined
-
-			player.CraftingPrimarySkill = eCraftingSkill.Tailoring;
-
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Tailor_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				/*
-			foreach (eCraftingSkill skill in TrainedTailorSkills)
-			{
-				player.AddCraftingSkill(skill, 1);
-			}*/
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			
+			TryApplyPrimarySkillSelection(player, response, eCraftingSkill.Tailoring, ACCEPTED_BY_Tailor_ORDER_NAME);
 		}
 	}
 }

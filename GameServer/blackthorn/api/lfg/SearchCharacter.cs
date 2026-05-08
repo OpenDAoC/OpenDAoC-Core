@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/lfg/search-character", "Search for a character by name", runOnGameLoop: true)]
+    [APIRoute(APIMethod.GET, "/lfg/search-character", "Search for a character by name")]
     public class SearchCharacter : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -53,6 +53,9 @@ namespace DOL.GS
                          DB.Column("Name").Like(query + "%")
                          .And(DB.Column("Realm").IsEqualTo(player.Realm))
                      ).Take(10).ToList();*/
+
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] LFG character search: SelectObjects<DbCoreCharacter> by name LIKE before taking 10 results. account={0} query={1}", player.Client?.Account?.Name, query);
 
                     var characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("Name").IsLike($"%{query}%")).Take(10);
 

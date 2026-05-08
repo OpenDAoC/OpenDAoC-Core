@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.AI.Brain;
+using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.Spells;
 using DOL.Logging;
 
@@ -16,8 +17,9 @@ namespace DOL.GS
 
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
+        // 30 = Focus damage shields.
         // [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist, 1081 = paladin).
-        private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211, 1081];
+        private static readonly HashSet<int> PulseSpellGroupsIgnoringOtherPulseSpells = [30, 1151, 4211, 1081];
 
         // Active and pending effects.
         private readonly Dictionary<eEffect, List<ECSGameEffect>> _effects = new();  // Dictionary of effects by their type.
@@ -110,9 +112,8 @@ namespace DOL.GS
                     if (existingEffect.IsConcentrationEffect())
                     {
                         ISpellHandler spellHandler = existingEffect.SpellHandler;
-                        int radiusToCheck = EffectHelper.GetConcentrationEffectActivationRange(spellHandler.Spell.SpellType);
 
-                        if (!spellHandler.Caster.IsWithinRadius(effect.Owner, radiusToCheck))
+                        if (!EffectHelper.IsWithinConcentrationBuffRadius(effect.Owner, spellHandler.Caster, spellHandler.Spell.SpellType))
                             continue;
                     }
 
@@ -403,49 +404,52 @@ namespace DOL.GS
             if (effectOwner == caster)
                 return;
 
-            int radiusToCheck = EffectHelper.GetConcentrationEffectActivationRange(spellHandler.Spell.SpellType);
+            bool isWithinRadius = EffectHelper.IsWithinConcentrationBuffRadius(effectOwner, caster, spellHandler.Spell.SpellType);
 
             lock (_effectsLock)
             {
                 // Check if the concentration buff needs to be enabled or disabled, based on its current state and the distance between the player and the caster.
-                if (caster.IsWithinRadius(effectOwner, radiusToCheck))
+                if (!isWithinRadius)
                 {
-                    if (spellEffect.IsDisabled)
+                    if (spellEffect.IsActive)
+                        spellEffect.Disable();
+
+                    return;
+                }
+
+                if (spellEffect.IsDisabled)
+                {
+                    // Check if the concentration buff is better than currently enabled effects.
+                    // If there isn't any other effect of this type, simply enable it.
+                    if (!_effects.TryGetValue(spellEffect.EffectType, out List<ECSGameEffect> existingEffects))
+                        spellEffect.Enable();
+                    else
                     {
-                        // Check if the concentration buff is better than currently enabled effects.
-                        // If there isn't any other effect of this type, simply enable it.
-                        if (!_effects.TryGetValue(spellEffect.EffectType, out List<ECSGameEffect> existingEffects))
+                        if (existingEffects.Count == 1)
                             spellEffect.Enable();
                         else
                         {
-                            if (existingEffects.Count == 1)
-                                spellEffect.Enable();
-                            else
+                            ECSGameEffect effectToDisable = null;
+
+                            // Get the weakest enabled effect.
+                            foreach (ECSGameEffect existingEnabledEffect in existingEffects)
                             {
-                                ECSGameEffect effectToDisable = null;
+                                if (spellEffect == existingEnabledEffect || !existingEnabledEffect.IsActive)
+                                    continue;
 
-                                // Get the weakest enabled effect.
-                                foreach (ECSGameEffect existingEnabledEffect in existingEffects)
-                                {
-                                    if (spellEffect == existingEnabledEffect || !existingEnabledEffect.IsActive)
-                                        continue;
+                                if (!spellEffect.IsBetterThan(existingEnabledEffect) || existingEnabledEffect is not ECSGameSpellEffect)
+                                    continue;
 
-                                    if (!spellEffect.IsBetterThan(existingEnabledEffect) || existingEnabledEffect is not ECSGameSpellEffect)
-                                        continue;
-
-                                    if (effectToDisable == null || existingEnabledEffect.IsBetterThan(effectToDisable))
-                                        effectToDisable = existingEnabledEffect;
-                                }
-
-                                // We shouldn't enable the concentration effect explicitly if there are any other effect of the same type.
-                                // There is a risk of the effect being activated when it shouldn't. It's safer to let `EndTick` handles it when another similar effect is stopped.
-                                effectToDisable?.Disable();
+                                if (effectToDisable == null || existingEnabledEffect.IsBetterThan(effectToDisable))
+                                    effectToDisable = existingEnabledEffect;
                             }
+
+                            // We shouldn't enable the concentration effect explicitly if there are any other effects of the same type.
+                            // There is a risk of the effect being activated when it shouldn't. It's safer to let `EndTick` handles it when another similar effect is stopped.
+                            effectToDisable?.Disable();
                         }
                     }
                 }
-                else if (spellEffect.IsActive)
-                    spellEffect.Disable();
             }
         }
 
@@ -489,6 +493,9 @@ namespace DOL.GS
                             {
                                 ISpellHandler spellHandler = spellEffect.SpellHandler;
                                 Spell spell = spellHandler?.Spell;
+
+                                if (spell.IsDynamic)
+                                    effect.OwnerPlayer?.Out.SendDelveInfo(DetailDisplayHandler.DelveSpell(spellHandler));
 
                                 if (spell.IsPulsing)
                                 {
@@ -644,16 +651,15 @@ namespace DOL.GS
                             return AddEffectResult.Failed;
                     }
 
-                    // How effects are refreshed is very badly implemented. New instances are created every time and we need to use them.
-                    // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
-                    // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
-                    // To give some examples:
+                    // How effects are refreshed is very badly implemented. New instances are created every time, and we need to use them.
+                    // Unless this is an effect being re-enabled, we generally want to stop the current instance and start the new one (but silently),
+                    // because not calling OnStopEffect / OnStartEffect means some initialization may not be performed. For example:
+                    // * Champion debuffs being forced to spec debuffs in OnStartEffect.
                     // * Effectiveness changes from resurrection illness expiring.
-                    // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
-                    // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
-                    // This should also ignore effects being re-enabled.
-                    // For those, we replace the instance directly, both in our list and in `ServiceObjectStore`.
-                    if (!existingEffect.IsDisabled && !effect.IsEnabling && !newSpell.IsPulsing)
+                    // Effects that don't want to be stopped and restarted are expected to check IsBeingReplaced themselves. For example:
+                    // * Pulsing charms.
+
+                    if (!existingEffect.IsDisabled && !effect.IsEnabling)
                     {
                         existingEffect.IsBeingReplaced = true;
 
@@ -670,8 +676,9 @@ namespace DOL.GS
                     }
                     else
                     {
+                        // Replace the instance both in our list and in ServiceObjectStore.
                         ServiceObjectStore.Remove(existingEffect);
-                        existingEffect.IsBeingReplaced = true; // Will be checked by the parent pulse effect so that it doesn't call `Stop` on it.
+                        existingEffect.IsBeingReplaced = true;
                         ServiceObjectStore.Add(effect);
                         existingEffects[i] = effect;
                         result = existingEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
@@ -861,12 +868,6 @@ namespace DOL.GS
                 {
                     bool stop = effect.FinalizeState(result);
 
-                    // Keep disabled effects in the store.
-                    // Remove other effects immediately instead of waiting for _pendingEffects to be processed.
-                    // This prevents them from ticking after being requested to stop.
-                    if (!effect.IsDisabled)
-                        ServiceObjectStore.Remove(effect);
-
                     component._pendingEffects.Enqueue(new(effect, static (effect, stop) =>
                     {
                         try
@@ -875,6 +876,10 @@ namespace DOL.GS
                                 effect.OnStopEffect();
 
                             effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
+
+                            // Keep disabled effects in the store.
+                            if (!effect.IsDisabled)
+                                ServiceObjectStore.Remove(effect);
                         }
                         catch (Exception e)
                         {
@@ -984,23 +989,12 @@ namespace DOL.GS
             Failed
         }
 
-        private readonly struct PendingEffect
+        private readonly record struct PendingEffect(ECSGameEffect Effect, Action<ECSGameEffect, bool> Action, bool State)
         {
-            private readonly ECSGameEffect _effect;
-            private readonly Action<ECSGameEffect, bool> _action;
-            private readonly bool _state;
-
-            public PendingEffect(ECSGameEffect effect, Action<ECSGameEffect, bool> action, bool state)
-            {
-                _effect = effect;
-                _action = action;
-                _state = state;
-            }
-
             public void Process()
             {
-                _action(_effect, _state);
-                _effect.IsBeingReplaced = false; // This need to always be set to false.
+                Action(Effect, State);
+                Effect.IsBeingReplaced = false; // This needs to always be set to false.
             }
         }
     }

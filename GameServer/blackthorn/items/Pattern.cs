@@ -56,13 +56,17 @@ namespace DOL.GS
                 player.Out.SendMessage(failureReason, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            
             return Id_nb switch
             {
                 var id when id.Contains("ethereal") => CombineEtherealItem(player, targetItem),
                 var id when id.Contains("recharge_stone") => ApplyPattern(player, targetItem),
-                _ => false
+                _ => SendErrorMessage(player)
             };
+        }
+        public bool SendErrorMessage(GamePlayer player)
+        {
+            player.Out.SendMessage($"Use the Craft window to use this pattern", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+            return false;
         }
 
         private bool CombineEtherealItem(GamePlayer player, DbInventoryItem targetItem)

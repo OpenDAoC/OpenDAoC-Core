@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using DOL.Database;
 using DOL.GS.RealmAbilities;
 using DOL.GS.Styles;
+using DOL.Logging;
 
 namespace DOL.GS.PacketHandler
 {
 	[PacketLib(1112, GameClient.eClientVersion.Version1112)]
 	public class PacketLib1112 : PacketLib1111
 	{
+		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
 		/// <summary>
 		/// Constructs a new PacketLib for Client Version 1.112
 		/// </summary>
@@ -184,7 +187,7 @@ namespace DOL.GS.PacketHandler
 			}
 
 			// Send List Cast Spells...
-			SendNonHybridSpellLines();
+			SendNonHybridSpellLines(updateInternalCache);
 			// clear trainer cache
 			m_gameClient.TrainerSkillCache = null;
 
@@ -197,7 +200,7 @@ namespace DOL.GS.PacketHandler
 		/// <summary>
 		/// Send non hybrid and advanced spell lines
 		/// </summary>
-		public override void SendNonHybridSpellLines()
+		public override void SendNonHybridSpellLines(bool updateInternalCache)
 		{
 			GamePlayer player = m_gameClient.Player;
 			if (player == null)
@@ -208,6 +211,8 @@ namespace DOL.GS.PacketHandler
 			int lineIndex = 0;
 			foreach (var spXsl in spellsXLines)
 			{
+				List<string> spellLogEntries = log.IsInfoEnabled ? new List<string>() : null;
+
 				// Prepare packet
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.VariousUpdate)))
 				{
@@ -223,8 +228,11 @@ namespace DOL.GS.PacketHandler
 					pak.WritePascalString(spXsl.Item1.Name);
 
 					// Add All Spells...
+					int spellIndex = 0;
 					foreach (Skill sk in spXsl.Item2)
 					{
+						spellLogEntries?.Add($"{spellIndex}:{sk?.Name ?? "<null>"}/internal={sk?.InternalID ?? 0}");
+						 
 						if (sk is Spell)
 						{
 							Spell sp = (Spell)sk;
@@ -246,7 +254,11 @@ namespace DOL.GS.PacketHandler
 							pak.WriteShort(sk.Icon);
 							pak.WritePascalString(sk.Name);
 						}
+
+						spellIndex++;
 					}
+
+					LogSendNonHybridSpellLine(player, spXsl.Item1, lineIndex, spellLogEntries, spXsl.Item2?.Count ?? 0);
 
 					// Send
 					SendTCP(pak);
@@ -267,6 +279,24 @@ namespace DOL.GS.PacketHandler
 
 			if (ForceTooltipUpdate)
 				SendForceTooltipUpdate(spellsXLines.SelectMany(e => e.Item2));
+		}
+
+		private static void LogSendNonHybridSpellLine(GamePlayer player, SpellLine spellLine, int lineIndex, List<string> spellLogEntries, int spellCount)
+		{
+			if (!log.IsInfoEnabled)
+				return;
+
+			log.InfoFormat(
+				"[QUICKBARDEBUG] [PACKET1112-SPELLLINE] player={0} class={1} classId={2} lineIndex={3} lineName={4} lineKey={5} lineId={6} spellCount={7} spells=[{8}]",
+				player?.Name ?? "<null>",
+				player?.CharacterClass?.Name ?? "<null>",
+				player?.CharacterClass?.ID ?? 0,
+				lineIndex,
+				spellLine?.Name ?? "<null>",
+				spellLine?.KeyName ?? "<null>",
+				spellLine?.ID ?? 0,
+				spellCount,
+				spellLogEntries == null ? string.Empty : string.Join(", ", spellLogEntries));
 		}
 
 		protected override void WriteTemplateData(GSTCPPacketOut pak, DbItemTemplate template, int count)

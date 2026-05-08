@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API.Realtime;
 using DOL.GS.API.RateLimiting;
 using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
@@ -25,8 +26,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -53,6 +54,14 @@ namespace DOL.GS.API
             });
 
             services.AddControllers();
+
+            services.AddSignalR()
+                .AddMessagePackProtocol(options =>
+                {
+                    options.SerializerOptions = MessagePack.MessagePackSerializerOptions.Standard
+                        .WithResolver(MessagePack.Resolvers.ContractlessStandardResolver.Instance)
+                        .WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
+                });
         }
         static RSA privRSA = null;
         static RSA pubRSA = null;
@@ -78,7 +87,6 @@ namespace DOL.GS.API
             builder.Logging.SetMinimumLevel(LogLevel.Warning); // Only show warnings and errors
             builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning); // Suppress ASP.NET Core info/debug logs
 
-            var contentRoot = Directory.GetCurrentDirectory();
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowAll",
@@ -90,12 +98,18 @@ namespace DOL.GS.API
                         .AllowAnyHeader();
                     });
             });
+
+            builder.Services.AddControllers();
+            builder.Services.AddSignalR()
+                .AddMessagePackProtocol(options =>
+                {
+                    options.SerializerOptions = MessagePack.MessagePackSerializerOptions.Standard
+                        .WithResolver(MessagePack.Resolvers.ContractlessStandardResolver.Instance)
+                        .WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
+                });
+
             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
             builder.WebHost.UseUrls("http://0.0.0.0:5000/");
-
-            var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
-
-            builder.Services.AddSpaStaticFiles(configuration => { configuration.RootPath = webRoot; });
             
             // Configure rate limiting
             builder.Services.AddRateLimiting(options =>
@@ -110,6 +124,7 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/guild");
                 options.ExcludedPaths.Add("/admin");
                 options.ExcludedPaths.Add("/launchererrors/report");
+                options.ExcludedPaths.Add("/launcherhub");
                 options.ExcludedPaths.Add("/map/request-dynamic");
 
                 // Configure endpoint-specific limits
@@ -137,8 +152,6 @@ namespace DOL.GS.API
             var _passwordVerification = new PasswordVerification();
             #endregion
 
-            #region API Docs
-
             api.UseCors("AllowAll");
             
             // Add API metrics middleware to measure response times
@@ -146,24 +159,8 @@ namespace DOL.GS.API
             
             // Add rate limiting middleware
             api.UseRateLimiting();
-            
-            api.UseStaticFiles();
 
-            api.UseStaticFiles(new StaticFileOptions()
-            {
-                FileProvider = new PhysicalFileProvider(
-                    webRoot),
-                RequestPath = new PathString("/docs")
-            });
-            api.Map("/docs", spaApp =>
-            {
-                spaApp.UseSpa(spa =>
-                {
-                    spa.Options.SourcePath = webRoot; // source path
-                });
-            });
-
-            api.Map("/", async c => { c.Response.Redirect("/docs"); });
+            LauncherSignalRNotifier.Configure(api.Services.GetRequiredService<IHubContext<LauncherHub, ILauncherHubClient>>());
 
             // Load and register all API routes using the attribute-based system
             APIRouteMgr.LoadAPIRoutes();
@@ -171,8 +168,6 @@ namespace DOL.GS.API
             
             if (log.IsInfoEnabled)
                 log.Info("API routes registered successfully");
-
-            #endregion
              
             // Market routes moved to handlers
              
@@ -186,13 +181,15 @@ namespace DOL.GS.API
 
             // ItemsForSale route moved to handler
              
-            api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
-             
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
+            //api.MapGet("/bugs/agent/pending", async c => await GetAgentBugQueue.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
+            api.MapPost("/bugs/validate-report", async c => await ValidateBugReport.Handle(c));
             api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
+            api.MapPost("/feedback/report", async c => await ReportFeedback.Handle(c));
+            api.MapHub<LauncherHub>("/launcherhub");
             
             // Discord webhook endpoint for thread messages
             // Discord webhook endpoint removed - now using Discord Gateway API instead
@@ -255,9 +252,7 @@ namespace DOL.GS.API
 
             // Create middleware to route all requests through the gameloop
             api.Use(async (context, next) => {
-                // Skip static files and documentation
-                if (context.Request.Path.StartsWithSegments("/docs") || 
-                    context.Request.Path == "/" ||
+                if (context.Request.Path == "/" ||
                     context.Request.Path == "")
                 {
                     await next();
@@ -329,6 +324,10 @@ namespace DOL.GS.API
     }
     public class AppInventoryItem
     {
+        public AppInventoryItem()
+        {
+        }
+
         public string id_nb
         {
             get;
@@ -591,6 +590,13 @@ namespace DOL.GS.API
         }
         public AppInventoryItemSalvageReturn salvage { get; set; }
 
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool isVaultItem
+        {
+            get;
+            set;
+        }
+
         public List<MobThatDropItem> MobsThatDrop
         {
             get;
@@ -624,6 +630,7 @@ namespace DOL.GS.API
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
+            this.slot = item.SlotPosition;
             this.name = item.Name;
             if (item.Template?.Utility > 0)
             {
@@ -696,8 +703,8 @@ namespace DOL.GS.API
             DbItemData itemData = item.ItemData;
             if (itemData != null)
             {
-                this.enhancedBy = itemData.EnhancedBy;
-                this.enchancementType = itemData.EnhancementType;
+                this.enhancedBy = QualityAssessmentService.GetEnhancerDisplayText(itemData);
+                this.enchancementType = itemData.BaseEnhancementType;
                 // note: not currently recording the account enhanced by or account crafted by here - unsure if needed
                 this.craftedBy = itemData.CraftedBy;
                 this.craftedIn = itemData.CraftedInTown;

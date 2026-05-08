@@ -259,12 +259,13 @@ namespace DOL.GS
 				return;
 			}
 
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositAmount", amount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+			string stringAmount = Money.GetString(amount);
+			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Scripts.Player.Guild.DepositAmount", stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 
 			foreach (GamePlayer guildPlayer in GetListOfOnlineMembers())
 			{
 				if (guildPlayer != player)
-					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, amount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+					guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(guildPlayer.Client.Account.Language, "Scripts.Player.Guild.DepositsAmount", player.Name, stringAmount), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 			}
 
 			ChangeBank(newBank, true);
@@ -492,6 +493,12 @@ namespace DOL.GS
 			}
 		}
 
+		public long CurrentWeekRps
+		{
+			get { return this.m_DBguild.CurrentWeekRps; }
+			set { this.m_DBguild.CurrentWeekRps = value; }
+		}
+
 		public long BountyPoints
 		{
 			get 
@@ -657,6 +664,7 @@ namespace DOL.GS
 				addPlayer.Out.SendMessage("You have agreed to join " + this.Name + "!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
 				addPlayer.Out.SendMessage("Your current rank is " + addPlayer.GuildRank.Title + "!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
 				SendMessageToGuildMembers(addPlayer.Name + " has joined the guild!", eChatType.CT_Group, eChatLoc.CL_SystemWindow);
+				GuildWindowApi.TrackNewMember(this, addPlayer.DBCharacter);
 			}
 			catch (Exception e)
 			{

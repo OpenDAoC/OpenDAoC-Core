@@ -632,7 +632,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Enable PvE Speed
 		/// </summary>
-		[ServerProperty("server", "enable_pve_speed", "Set to true if you wish to enable the extra 25% increase to speed when not in combat or an RvR zone", true)]
+		[ServerProperty("server", "enable_pve_speed", "Set to true if you wish to enable the extra 25% increase to speed when not in combat or an RvR zone", false)]
 		public static bool ENABLE_PVE_SPEED;
 
 		/// <summary>
@@ -1464,12 +1464,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "pvp_death_con_loss", "Loose con on pvp death on PvP servertype", true)]
 		public static bool PVP_DEATH_CON_LOSS;
-
-		/// <summary>
-		/// PvP Realm Timer. # of minutes an account must wait to change realms after pvp combat. 0 disables the timer
-		/// </summary>
-		[ServerProperty("pvp", "pvp_realm_timer_minutes", "# of minutes an account must wait to change realms after PvP combat. 0 disables the timer", 0)]
-		public static int PVP_REALM_TIMER_MINUTES;
 
 		/// <summary>
 		/// Whether releasing in a battleground should teleport the player to the portal keep
@@ -2559,12 +2553,6 @@ namespace DOL.GS.ServerProperties
 		public static int RENT_DUE_DAYS;
 
 		/// <summary>
-		/// How often, in minutes, do we check for rent?
-		/// </summary>
-		[ServerProperty("housing", "rent_check_interval", "How often, in minutes, do we check for rent?", 120)]
-		public static int RENT_CHECK_INTERVAL;
-
-		/// <summary>
 		/// How many rent payments can be stored in the lockbox?
 		/// </summary>
 		[ServerProperty("housing", "rent_lockbox_payments", "How many rent payments can be stored in the lockbox?", 4)]
@@ -2640,28 +2628,28 @@ namespace DOL.GS.ServerProperties
 		public static string DISABLED_RACES;
 
 		/// <summary>
-		/// Days before your elligable for a free level in Albion
+		/// Days before your eligible for a free level in Albion
 		/// </summary>
-		[ServerProperty("classes", "freelevel_days_albion", "days before your elligable for a free level in Albion, use -1 to deactivate", 7)]
+		[ServerProperty("classes", "freelevel_days_albion", "days before your eligible for a free level in Albion, use -1 to deactivate", 7)]
 		public static int FREELEVEL_DAYS_ALBION;
 		
 		/// <summary>
-		/// Days before your elligable for a free level in Midgard
+		/// Days before your eligible for a free level in Midgard
 		/// </summary>
-		[ServerProperty("classes", "freelevel_days_midgard", "days before your elligable for a free level in Midgard, use -1 to deactivate", 7)]
+		[ServerProperty("classes", "freelevel_days_midgard", "days before your eligible for a free level in Midgard, use -1 to deactivate", 7)]
 		public static int FREELEVEL_DAYS_MIDGARD;
 
 		/// <summary>
-		/// Days before your elligable for a free level in Hibernia
+		/// Days before your eligible for a free level in Hibernia
 		/// </summary>
-		[ServerProperty("classes", "freelevel_days_hibernia", "days before your elligable for a free level in Hibernia, use -1 to deactivate", 7)]
+		[ServerProperty("classes", "freelevel_days_hibernia", "days before your eligible for a free level in Hibernia, use -1 to deactivate", 7)]
 		public static int FREELEVEL_DAYS_HIBERNIA;
 
-		/// <summary>
-		/// Buff Range, 0 for unlimited
-		/// </summary>
-		[ServerProperty("classes", "buff_range", "The range that concentration buffs can last from the owner before it expires.  0 for unlimited.", 0)]
-		public static int BUFF_RANGE;
+		[ServerProperty("classes", "concentration_buff_range", "The range at which concentration buffs get disabled. 0 for unlimited.", 5000)]
+		public static int CONCENTRATION_BUFF_RANGE;
+
+		[ServerProperty("classes", "endurance_concentration_buff_range", "The range at which endurance concentration buffs get disabled. 0 for unlimited.", 1500)]
+		public static int ENDURANCE_CONCENTRATION_BUFF_RANGE;
 
         /// <summary>
         ///  Maximum number of Concentration spells that a single caster is allowed to cast.
@@ -2732,7 +2720,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
 
-		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 32f)]
+		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 16f)]
 		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
 
 		#endregion
@@ -3159,6 +3147,11 @@ namespace DOL.GS.ServerProperties
         #endregion
 
 
+
+        [ServerProperty("blackthorn", "launcher_error", "launcher_error", "Your launcher is outdated, please download the latest version from https://blackthorn-daoc.com/launcher")]
+        public static string LAUNCHER_ERROR;
+        [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
+        public static string GAME_IP;
 
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;

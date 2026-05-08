@@ -56,26 +56,38 @@ namespace DOL.GS.API.Routes
                 return null;
             }
 
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
-            AccountName = accName;
-
-            var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
+            if (!BlackthornWebSocket.TryGetCurrentTokenClaims(btToken, out BlackthornJwtClaims claims))
             {
-                return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
-                    new AccountCharacterDto()
-                    {
-                        id = A.ObjectId,
-                        name = A.Name,
-                        level = A.Level,
-                        realm = A.Realm,
-                        classId = A.Class
-                    }).ToList();
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    isValid = false,
+                    error = "invalid auth"
+                });
+                return null;
+            }
 
-            }, 600);
+            AccountName = claims.AccountName;
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            bool valid = true;
 
             if (player == null && RequiresPlayerInGame)
-            {
+            { 
+                var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
+                {
+                    log.WarnFormat("[DBTRACE_CONTEXT] Launcher/API fallback cache miss: querying DOLCharacters for offline/no-player account character list. account={0} route={1}", AccountName, c.Request.Path);
+                    return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
+                        new AccountCharacterDto()
+                        {
+                            id = A.ObjectId,
+                            name = A.Name,
+                            level = A.Level,
+                            realm = A.Realm,
+                            classId = A.Class
+                        }).ToList();
+
+                }, 600);
+
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,

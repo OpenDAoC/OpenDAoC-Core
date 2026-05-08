@@ -11,6 +11,7 @@ namespace DOL.Database
 	{
 		private string m_accountName;
 		private int m_accountSlot;
+		private byte m_specSwapId;
 
 		private DateTime m_creationDate;
 		private DateTime m_lastPlayed;
@@ -72,6 +73,15 @@ namespace DOL.Database
 		private int m_empathy;
 		private int m_charisma;
 
+		private int m_baseConstitution;
+		private int m_baseDexterity;
+		private int m_baseStrength;
+		private int m_baseQuickness;
+		private int m_baseIntelligence;
+		private int m_basePiety;
+		private int m_baseEmpathy;
+		private int m_baseCharisma;
+
 		//This needs to be uint and ushort!
 		private int m_xpos;
 		private int m_ypos;
@@ -92,9 +102,6 @@ namespace DOL.Database
 
 		private byte m_deathCount;
 		private int m_conLostAtDeath;
-
-		private bool m_hasGravestone;
-		private int m_gravestoneRegion;
 
 		private int m_direction;
 		private int m_maxSpeed;
@@ -131,6 +138,7 @@ namespace DOL.Database
 		private int m_respecBought; // /respec buy
 		private bool m_safetyFlag;
 		private int m_craftingPrimarySkill;
+		private DateTime m_lastPrimaryCraftingSkillChange;
 		private bool m_cancelStyle;
 		private bool m_isAnonymous;
 
@@ -196,6 +204,8 @@ namespace DOL.Database
         private int m_currentWeekDeathsPvP;
         private int m_lastWeekDeathsPvP;
 
+        private int m_currentWeekSoloKills;
+
         private long m_currentMonthRps;
         private long m_lastMonthRps;
         private int m_currentMonthDeathsPvP;
@@ -219,41 +229,8 @@ namespace DOL.Database
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
             m_castsequenceautoupgrade = true;
+            m_specSwapId = 1;
         }
-
-		/// <summary>
-		/// Gets/sets if this character has xp in a gravestone
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public bool HasGravestone
-		{
-			get
-			{
-				return m_hasGravestone;
-			}
-			set
-			{
-				m_hasGravestone = value;
-				Dirty = true;
-			}
-		}
-
-		/// <summary>
-		/// Gets/sets the region id where the gravestone of the player is located
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int GravestoneRegion
-		{
-			get
-			{
-				return m_gravestoneRegion;
-			}
-			set
-			{
-				m_gravestoneRegion = value;
-				Dirty = true;
-			}
-		}
 
 		/// <summary>
 		/// Gets/sets character constitution
@@ -389,6 +366,140 @@ namespace DOL.Database
 				m_charisma = value;
 				Dirty = true;
 			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation constitution before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseConstitution
+		{
+			get { return m_baseConstitution; }
+			set
+			{
+				m_baseConstitution = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation dexterity before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseDexterity
+		{
+			get { return m_baseDexterity; }
+			set
+			{
+				m_baseDexterity = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation strength before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseStrength
+		{
+			get { return m_baseStrength; }
+			set
+			{
+				m_baseStrength = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation quickness before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseQuickness
+		{
+			get { return m_baseQuickness; }
+			set
+			{
+				m_baseQuickness = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation intelligence before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseIntelligence
+		{
+			get { return m_baseIntelligence; }
+			set
+			{
+				m_baseIntelligence = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation piety before level gains
+		/// </summary>
+		[DataElement]
+		public int BasePiety
+		{
+			get { return m_basePiety; }
+			set
+			{
+				m_basePiety = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation empathy before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseEmpathy
+		{
+			get { return m_baseEmpathy; }
+			set
+			{
+				m_baseEmpathy = value;
+				Dirty = true;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets character creation/allocation charisma before level gains
+		/// </summary>
+		[DataElement]
+		public int BaseCharisma
+		{
+			get { return m_baseCharisma; }
+			set
+			{
+				m_baseCharisma = value;
+				Dirty = true;
+			}
+		}
+
+		public bool HasStoredBaseStats =>
+			BaseStrength > 0 &&
+			BaseDexterity > 0 &&
+			BaseConstitution > 0 &&
+			BaseQuickness > 0 &&
+			BaseIntelligence > 0 &&
+			BasePiety > 0 &&
+			BaseEmpathy > 0 &&
+			BaseCharisma > 0;
+
+		public void StoreBaseStats(int strength, int dexterity, int constitution, int quickness, int intelligence, int piety, int empathy, int charisma)
+		{
+			BaseStrength = strength;
+			BaseDexterity = dexterity;
+			BaseConstitution = constitution;
+			BaseQuickness = quickness;
+			BaseIntelligence = intelligence;
+			BasePiety = piety;
+			BaseEmpathy = empathy;
+			BaseCharisma = charisma;
 		}
 
 		/// <summary>
@@ -558,6 +669,24 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_accountName = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public byte SpecSwapId
+		{
+			get
+			{
+				if (m_specSwapId < 1 || m_specSwapId > 5)
+					return 1;
+
+				return m_specSwapId;
+			}
+			set
+			{
+				byte normalized = value < 1 ? (byte)1 : (value > 5 ? (byte)5 : value);
+				Dirty = true;
+				m_specSwapId = normalized;
 			}
 		}
 
@@ -1578,6 +1707,20 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Gets/sets the last time this character changed primary crafting skill
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastPrimaryCraftingSkillChange
+		{
+			get { return m_lastPrimaryCraftingSkillChange; }
+			set
+			{
+				Dirty = true;
+				m_lastPrimaryCraftingSkillChange = value;
+			}
+		}
+
+		/// <summary>
 		/// the cancel style
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
@@ -1964,6 +2107,16 @@ namespace DOL.Database
 		{
 			get { return m_lastWeekDeathsPvP; }
 			set { m_lastWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of solo kills this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekSoloKills
+		{
+			get { return m_currentWeekSoloKills; }
+			set { m_currentWeekSoloKills = value; Dirty = true; }
 		}
 
 		/// <summary>

@@ -343,7 +343,10 @@ namespace Blackthorn.GS
 
         public static int SaveQuestIntoDB(DBRewardQuest dbQuest, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
-            string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
+            string uuid = string.IsNullOrWhiteSpace(dbQuest.UUID)
+                ? System.Guid.NewGuid().ToString("N")
+                : dbQuest.UUID.Trim();
+            dbQuest.UUID = uuid;
             string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
             sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
@@ -353,12 +356,14 @@ namespace Blackthorn.GS
             DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
             if (questInDb == null) return 0;
             int insertedQuestId = questInDb.ID;
+            dbQuest.ID = insertedQuestId;
 
             foreach (var dbstep in questSteps)
             {
                 dbstep.QuestID = insertedQuestId;
-                string stepSql = "insert into rewardqueststep (QuestID, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID) values (";
-                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.Description)}', {dbstep.StepType}, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
+                dbstep.DataQuestCode = uuid;
+                string stepSql = "insert into rewardqueststep (QuestID, DataQuestCode, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID) values (";
+                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.DataQuestCode)}', '{GameServer.Database.Escape(dbstep.Description)}', {dbstep.StepType}, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
                 stepSql += ");";
                 Debug(stepSql);
                 GameServer.Database.ExecuteNonQuery(stepSql);
@@ -370,6 +375,7 @@ namespace Blackthorn.GS
                 var reward = new DBRewardQuestReward
                 {
                     QuestID = insertedQuestId,
+                    DataQuestCode = uuid,
                     ItemTemplateID = item.Id_nb,
                     IsOptional = true
                 };
@@ -468,7 +474,7 @@ namespace Blackthorn.GS
             }
         }
 
-        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget)
+        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget, int maxStoryChars = 240)
         {
             string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
             if (string.IsNullOrEmpty(apiKey) || apiKey == "fallback")
@@ -479,7 +485,7 @@ namespace Blackthorn.GS
 
             try
             {
-                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget);
+                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget, maxStoryChars);
                 if (!Directory.Exists($"questdump"))
                 {
                     Directory.CreateDirectory("questdump");
@@ -495,71 +501,79 @@ namespace Blackthorn.GS
             }
         }
 
-        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC)
+        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC, int maxStoryChars)
         {
             var prompt = new StringBuilder();
-            prompt.AppendLine($"I'm making a quest for a game called Dark Age of Camelot. I want you to generate a Name for this quest (max 30 characters) and a Story (max 400 characters). Here's some metadata:");
-            prompt.AppendLine($"This quest is given by '{startnpc}', in '{zone}' (INCLUDE THIS IN THE STORY)");
-            
-           
+
+            string[] emotionalAngles =
+            {
+                "a personal loss and grief that needs closure",
+                "a plea to protect innocent lives and families",
+                "a chance for honor, fame, and battlefield glory",
+                "a desperate last hope before disaster",
+                "a revenge-driven motive against a hated threat",
+                "a duty-bound mission to restore order and safety"
+            };
+            string emotionalAngle = emotionalAngles[Util.Random(0, emotionalAngles.Length - 1)];
+
+            prompt.AppendLine("Create immersive MMORPG quest text for Dark Age of Camelot.");
+            prompt.AppendLine("Return ONLY compact JSON: {\"name\":\"...\",\"story\":\"...\"}");
+            prompt.AppendLine($"Hard limits: name <= 30 chars, story <= {Math.Max(60, maxStoryChars)} chars.");
+            prompt.AppendLine("Use natural in-world language (no modern slang, no memes).");
+            prompt.AppendLine("Emotion to emphasize:");
+            prompt.AppendLine($"- {emotionalAngle}");
+            prompt.AppendLine();
+            prompt.AppendLine("Quest metadata (keep quoted names exactly as written):");
+            prompt.AppendLine($"- Quest giver: '{startnpc}'");
+            prompt.AppendLine($"- Giver location: '{zone}'");
             if (!string.IsNullOrEmpty(race) && race != "Unknown")
             {
-                prompt.AppendLine($"{startnpc}'s Race: {race}");
+                prompt.AppendLine($"- Giver race: '{race}'");
             }
-            
 
-            switch (questType.ToLower())
+            switch (questType.ToLowerInvariant())
             {
                 case "kill":
-                    if (targetNPC.IsNamed)
+                    if (targetNPC != null && targetNPC.IsNamed)
                     {
-                        prompt.AppendLine($"This quest is to kill a boss monster");
-                        prompt.AppendLine($"Boss monster to kill: '{target}'");
+                        prompt.AppendLine($"- Objective: Slay named boss '{target}'");
                     }
                     else
                     {
-                        prompt.AppendLine($"Mob to kill: '{target}'");
-                        prompt.AppendLine($"Count to kill: {count}");
+                        prompt.AppendLine($"- Objective: Kill '{target}' x{Math.Max(1, count)}");
                     }
-                    if (targetNPC != null)
+                    if (targetNPC?.CurrentZone != null)
                     {
-                        prompt.AppendLine($"Mob '{targetNPC.Name}' is in zone {targetNPC.CurrentZone.Description}  (MENTION THIS IN THE FIRST 50 CHARACTERS OF THE STORY)");
+                        prompt.AppendLine($"- Target zone: '{targetNPC.CurrentZone.Description}'");
                     }
-                    prompt.AppendLine($"Do not change the names of anything surrounded by '");
                     break;
                 case "collect":
-                    prompt.AppendLine($"Item to collect: {target}");
-                    prompt.AppendLine($"Count to collect: {count}");
+                    prompt.AppendLine($"- Objective: Collect '{target}' x{Math.Max(1, count)} from enemies");
                     break;
                 case "explore":
-                    prompt.AppendLine($"Area to explore: {target}");
+                    prompt.AppendLine($"- Objective: Explore area '{target}'");
                     break;
                 case "deliver":
-                    prompt.AppendLine($"Item to deliver: {target}");
+                    prompt.AppendLine($"- Objective: Deliver or hand in '{target}'");
                     break;
                 case "craft":
-                    prompt.AppendLine($"This is a quest which requires the player to craft a specific item so the merchant can sell it");
-                    prompt.AppendLine($"Item to craft: {target} (INCLUDE THIS IN THE STORY)");
-                    prompt.AppendLine($"Count to craft: {count}");
+                    prompt.AppendLine($"- Objective: Craft '{target}' x{Math.Max(1, count)}");
                     break;
                 case "infiltrate":
-                    prompt.AppendLine($"Target to infiltrate: {target}");
+                    prompt.AppendLine($"- Objective: Infiltrate '{target}'");
                     break;
                 default:
-                    prompt.AppendLine($"Target: {target}");
+                    prompt.AppendLine($"- Objective: '{target}'");
                     break;
             }
 
             prompt.AppendLine();
-            prompt.AppendLine("BE CREATIVE WITH THE NAME OF THE QUEST");
-            prompt.AppendLine($"DO NOT USE THE WORD {target} IN THE NAME OF THE QUEST");
-            prompt.AppendLine($"DO NOT USE THE WORD {zone} IN THE NAME OF THE QUEST");
-            prompt.AppendLine();
-            prompt.AppendLine("-------------");
-            prompt.AppendLine("DO NOT USE THE FOLLOWING WORDS: Shadows, Darkness, Whispers");
-            prompt.AppendLine("Do not mention anything about the location of the target");
-            prompt.AppendLine($"Do not mention anything about returning back to {startnpc}");
-            prompt.AppendLine($"Do not mention the gender of {startnpc}");
+            prompt.AppendLine("Writing rules:");
+            prompt.AppendLine("- The story must mention the giver location and emotional stakes.");
+            prompt.AppendLine("- Keep names in single quotes unchanged.");
+            prompt.AppendLine("- Keep the title evocative but concise.");
+            prompt.AppendLine("- Avoid overused fantasy cliches: Shadows, Darkness, Whispers.");
+            prompt.AppendLine("- Do not include markdown, explanations, or extra keys.");
             Debug($"prompt.ToString() {prompt.ToString()}");
             return prompt.ToString();
         }
@@ -921,37 +935,19 @@ namespace Blackthorn.GS
             // Call post-save action if provided
             config.PostQuestSaveAction?.Invoke(insertedQuestId, null);
             
-            List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
+            List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column(nameof(DBRewardQuestStep.DataQuestCode)).IsEqualTo(dbQuest.UUID)).ToList();
             foreach (var step in steps)
             {
-                foreach (DBTriggerXResults dbTriggerXResults in step.DBTriggerXResults)
+                DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
+                if (newDbStep == null)
                 {
-                    dbTriggerXResults.Trigger.ObjectId = System.Guid.NewGuid().ToString();
-                    DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
-                    dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
-                    dbTriggerXResults.Trigger.CustomActionPredicate = dbTriggerXResults.Trigger.CustomActionPredicate.Replace("{stepid}", newDbStep.ID.ToString());
-                    if (dbTriggerXResults.Trigger.Target == null)
-                    {
-                        dbTriggerXResults.Trigger.Target = "";
-                    }
-
-                    GameServer.Database.AddObject(dbTriggerXResults.Trigger);
-
-                    foreach (var result in dbTriggerXResults.Results)
-                    {
-                        result.ObjectId = System.Guid.NewGuid().ToString();
-                        result.TriggerID = dbTriggerXResults.Trigger.ObjectId;
-                        if (result.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())
-                        {
-                            result.Data = newDbStep.ID.ToString();
-                        }
-                        GameServer.Database.AddObject(result);
-                    }
-
-                    Trigger trigger = new Trigger(dbTriggerXResults.Trigger, dbTriggerXResults.Results);
-                    trigger.Load();
-                    TriggerManager.AddTrigger(trigger);
+                    continue;
                 }
+
+                newDbStep.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                    newDbStep.ID,
+                    step.DBTriggerXResults.Select(triggerData => (triggerData.Trigger, (IEnumerable<DBTriggerResult>)triggerData.Results)));
+                GameServer.Database.SaveObject(newDbStep);
             }
 
             Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {targetZone.Name}");

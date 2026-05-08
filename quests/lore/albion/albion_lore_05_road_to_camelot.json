@@ -1,0 +1,107 @@
+{
+  "id": "albion_lore_05_road_to_camelot",
+  "questId": 9205,
+  "name": "Lore of Albion: Road to Camelot",
+  "category": "lore/albion",
+  "realm": 1,
+  "storytext": "Every realm tells lies about itself to the young. Albion's is that the king's peace begins at Camelot's walls. It does not. It begins on the road, where ordinary travelers decide whether the lane still belongs to the crown or to whoever dares make it silent. Your first chapter in Albion's lore begins there, among the mile-marks and hedgerows of Camelot Hills, where bandits have begun testing the road's voice and Stephon the Crier keeps account of who still answers it.",
+  "summary": "Hear your trainer's charge, clear bandits from the Camelot road, and carry the first road-warning to Stephon the Crier.",
+  "acceptText": "Before you look on Camelot's walls, prove you can keep the road that leads to them. Drive off the bandits in Camelot Hills, pay attention to how they choose the lane, and then carry your first report to Stephon the Crier. In Albion, the story always begins where safe passage is first contested.",
+  "finishText": "Stephon records your warning and nods as though he expected it. A road is only stone and mud until someone keeps it in the king's name. If the trouble near Camelot is already choosing where the lane may speak, then older places farther out may soon answer in stranger ways.",
+  "minLevel": 5,
+  "maxLevel": 9,
+  "recommendedLevel": 5,
+  "moneyReward": 500,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.Trainer.GameTrainer",
+    "RegionID": 239
+  },
+  "metadata": {
+    "realmName": "Albion",
+    "tier": 5,
+    "chapterRole": "opening witness",
+    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
+    "route": "Camelot Hills -> Camelot City",
+    "databaseAnchors": {
+      "overlandRegionId": 239,
+      "cityRegionId": 10,
+      "zones": [ "Camelot Hills", "City of Camelot" ],
+      "mobs": [ "bandit" ],
+      "npcs": [ "Stephon the Crier" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-05-ask-trainer",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Speak with an Albion trainer about the bandits testing the road to Camelot.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.Trainer.GameTrainer",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Camelot can spare another recruit. The road cannot always spare another coward. Bandits have started choosing the lane itself instead of merely robbing from it. Clear them out, then tell Stephon what sort of silence they were trying to make."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Your trainer frames this as more than bandit work. If outlaws are testing the road's voice, Stephon the Crier should hear of it."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-clear-bandits",
+      "order": 2,
+      "type": "kill_enemies",
+      "description": "Defeat bandits along the road through Camelot Hills.",
+      "targetCount": 3,
+      "mobName": "bandit",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These bandits are not hiding at random. They gather where the lane narrows and the mile-marks can no longer be seen together, as if even petty lawlessness has learned to test the road where its claim is weakest."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-reach-camelot",
+      "order": 3,
+      "type": "travel_to_region",
+      "description": "Travel to Camelot City.",
+      "targetCount": 1,
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You bring your warning from hedgerow and mile-stone into Camelot itself, where such small disturbances are measured for signs of larger unrest."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-05-city-crier",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Speak with Stephon the Crier in Camelot City.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Bandits choosing where the road may speak? I do not like that. When common rogues begin behaving like judges of passage, some older lesson is loose in the realm. Take this concern east when you are ready. Salisbury keeps the stones that hear such things first."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Stephon marks this as the chain's first warning: trouble on Albion's roads is beginning to behave as if passage itself can be judged. He points you next toward Salisbury Plains."
+        }
+      ]
+    }
+  ]
+}

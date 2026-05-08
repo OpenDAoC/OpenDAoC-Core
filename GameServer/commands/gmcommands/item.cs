@@ -72,6 +72,10 @@ namespace DOL.GS.Commands
 	public class ItemCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		private static readonly Logging.Logger Log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+		private const int MaxFindNameMenuLines = 20;
+		private const int FindNameHeaderLines = 3;
+		private const int FindNameNavigationLines = 1;
+		private const int FindNameItemsPerPage = MaxFindNameMenuLines - FindNameHeaderLines - FindNameNavigationLines;
 
 		public void OnCommand(GameClient client, string[] args)
 		{
@@ -1850,10 +1854,18 @@ namespace DOL.GS.Commands
 							if (name != string.Empty)
 							{
 								var items = DOLDB<DbItemTemplate>.SelectObjects(DB.Column("name").IsLike($"%{name}%"));
-								DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Item.FindName.MatchingNamesForX", name, items.Count), new object[] { });
-								foreach (DbItemTemplate item in items)
+
+								if (client.Player is BTPlayer btPlayer)
 								{
-									DisplayMessage(client, item.Name + "  (" + item.Id_nb + ")", new object[] { });
+									ShowFindNameMenu(btPlayer, items, name, 0);
+								}
+								else
+								{
+									DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Item.FindName.MatchingNamesForX", name, items.Count), new object[] { });
+									foreach (DbItemTemplate item in items)
+									{
+										DisplayMessage(client, item.Name + "  (" + item.Id_nb + ")", new object[] { });
+									}
 								}
 							}
 							break;
@@ -1962,6 +1974,101 @@ namespace DOL.GS.Commands
 			{
 				DisplaySyntax(client);
 			}
+		}
+
+		private void ShowFindNameMenu(BTPlayer player, IList<DbItemTemplate> items, string searchTerm, int page)
+		{
+			if (player == null || items == null)
+			{
+				return;
+			}
+
+			int totalPages = Math.Max(1, (items.Count + FindNameItemsPerPage - 1) / FindNameItemsPerPage);
+			if (page < 0)
+			{
+				page = 0;
+			}
+			else if (page >= totalPages)
+			{
+				page = totalPages - 1;
+			}
+
+			int startIndex = page * FindNameItemsPerPage;
+			int itemCount = Math.Min(FindNameItemsPerPage, items.Count - startIndex);
+
+			Dictionary<string, BTDialogMenu> actions = new();
+			List<string> lines = new()
+			{
+				$"Item search for '{searchTerm}'",
+				$"{items.Count} matches | Page {page + 1}/{totalPages}",
+				" "
+			};
+
+			for (int index = 0; index < itemCount; index++)
+			{
+				DbItemTemplate item = items[startIndex + index];
+				string clickLabel = $"give {index + 1}";
+				DbItemTemplate selectedItem = item;
+				actions[clickLabel] = new BTDialogMenu
+				{
+					Action = (BTPlayer currentPlayer, BTDialogMenu previousMenu) => GiveItemTemplate(currentPlayer, selectedItem)
+				};
+
+				lines.Add($"{item.Name} | {item.Id_nb} | Lv {item.Level} | [{clickLabel}]");
+			}
+
+			if (totalPages > 1)
+			{
+				List<string> navigation = new();
+
+				if (page > 0)
+				{
+					const string previousLabel = "prev";
+					actions[previousLabel] = new BTDialogMenu
+					{
+						Action = (BTPlayer currentPlayer, BTDialogMenu previousMenu) => ShowFindNameMenu(currentPlayer, items, searchTerm, page - 1)
+					};
+					navigation.Add($"[{previousLabel}]");
+				}
+
+				if (page < totalPages - 1)
+				{
+					const string nextLabel = "next";
+					actions[nextLabel] = new BTDialogMenu
+					{
+						Action = (BTPlayer currentPlayer, BTDialogMenu previousMenu) => ShowFindNameMenu(currentPlayer, items, searchTerm, page + 1)
+					};
+					navigation.Add($"[{nextLabel}]");
+				}
+
+				if (navigation.Count > 0)
+				{
+					lines.Add(string.Join(" ", navigation));
+				}
+			}
+
+			player.TargetObject = player;
+         //   Console.WriteLine($"{lines.Count} line s");
+            player.Out.SendMessage(string.Join("\n", lines), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            player.TempProperties.SetProperty("currentmenu", actions);
+		}
+
+		private void GiveItemTemplate(BTPlayer player, DbItemTemplate template)
+		{
+			if (player == null || template == null)
+			{
+				return;
+			}
+
+			DbInventoryItem item = GameInventoryItem.Create(template);
+			if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+			{
+				player.Out.SendMessage($"Gave {item.Name} ({item.Id_nb}) level {item.Level}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				InventoryLogging.LogInventoryAction(player, player, eInventoryActionType.Other, item.Template, item.Count);
+				return;
+			}
+
+			player.Out.SendMessage("Could not add that item to your inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 		
 		private void UpdateAllowed(DbInventoryItem item, GameClient client)

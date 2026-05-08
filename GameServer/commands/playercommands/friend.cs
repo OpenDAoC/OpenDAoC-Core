@@ -1,114 +1,114 @@
 using System;
 using System.Linq;
-using DOL.GS.Friends;
 
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&friend",
         ePrivLevel.Player,
-        "Adds/Removes a player to/from your friendlist!",
-        "/friend <playerName>")]
+        "Set a display name and manage account-level friends.",
+        "/friend <charactername>",
+        "/friend list",
+        "/friend displayname <name>",
+        "/friend accept <charactername>",
+        "/friend decline <charactername>",
+        "/friend remove <charactername>")]
     public class FriendCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
         {
+            GamePlayer player = client.Player;
+
+            if (player?.Client?.Account == null)
+            {
+                DisplayMessage(client, "You must be logged in to use friends.");
+                return;
+            }
+
+            if (args.Length >= 2 && string.Equals(args[1], "displayname", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length < 3)
+                {
+                    DisplayMessage(client, "Usage: /friend displayname <name>");
+                    return;
+                }
+
+                string requestedDisplayName = string.Join(" ", args, 2, args.Length - 2);
+                string error;
+                bool updated = AccountFriendService.TrySetDisplayName(player.Client.Account, requestedDisplayName, out error);
+                DisplayMessage(client, updated ? "Display name updated." : error);
+                if (updated)
+                {
+                    AccountFriendService.SendFriendOverview(player);
+                }
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(player.Client.Account.DisplayName))
+            {
+                DisplayMessage(client, "Set a display name first with /friend displayname <name> before using /friend.");
+                return;
+            }
+
             if (args.Length < 2)
             {
-                client.Player.SendFriendsListSnapshot();
+                AccountFriendService.SendFriendOverview(player);
                 return;
             }
-            else if (args.Length == 2 && args[1] == "window")
+
+            string action = args[1].ToLowerInvariant();
+            if (action == "list")
             {
-                client.Player.SendFriendsListSocial();
+                AccountFriendService.SendFriendOverview(player);
                 return;
             }
-            
-            string name = string.Join(" ", args, 1, args.Length - 1);
 
-            // attempt to remove from friends list now to avoid being unable to do so because of a guessed name from an online player
-            if (RemoveFriend(name, client.Player))
+            if (action == "accept" || action == "decline")
+            {
+                if (args.Length < 3)
+                {
+                    DisplayMessage(client, $"Usage: /friend {action} <charactername>");
+                    return;
+                }
+
+                string requesterName = string.Join(" ", args, 2, args.Length - 2);
+                string responseMessage;
+                bool success = AccountFriendService.TryRespondToFriendRequestByCharacter(player, requesterName, action == "accept", out responseMessage);
+                DisplayMessage(client, responseMessage);
+                if (success)
+                {
+                    AccountFriendService.SendFriendOverview(player);
+                }
                 return;
-
-            GamePlayer otherPlayer = ClientService.Instance.GetPlayerByPartialName(name, out ClientService.PlayerGuessResult result);
-
-            // abort if the returned player is from a hostile realm
-            if (result is ClientService.PlayerGuessResult.FOUND_PARTIAL or ClientService.PlayerGuessResult.FOUND_EXACT)
-            {
-                name = otherPlayer.Name;
-
-                if (!GameServer.ServerRules.IsSameRealm(otherPlayer, client.Player, true))
-                    result = ClientService.PlayerGuessResult.NOT_FOUND;
             }
 
-            switch (result)
+            if (action == "remove")
             {
-                case ClientService.PlayerGuessResult.NOT_FOUND:
+                if (args.Length < 3)
                 {
-                    DisplayMessage(client, "No players with that name, or you cannot add this player.");
+                    DisplayMessage(client, "Usage: /friend remove <charactername>");
                     return;
                 }
-                case ClientService.PlayerGuessResult.FOUND_MULTIPLE:
+
+                string targetName = string.Join(" ", args, 2, args.Length - 2);
+                string responseMessage;
+                bool success = AccountFriendService.TryRemoveFriend(player, targetName, out responseMessage);
+                DisplayMessage(client, responseMessage);
+                if (success)
                 {
-                    DisplayMessage(client, "Character name is not unique.");
-                    return;
+                    AccountFriendService.SendFriendOverview(player);
                 }
-                case ClientService.PlayerGuessResult.FOUND_EXACT:
-                {
-                    if (IsAddingSelf(otherPlayer, client.Player))
-                        return;
-
-                    AddFriend(name, client.Player);
-                    return;
-                }
-                case ClientService.PlayerGuessResult.FOUND_PARTIAL:
-                {
-                    if (IsAddingSelf(otherPlayer, client.Player))
-                        return;
-
-                    if (IsNameInFriendsList(name, client))
-                    {
-                        DisplayMessage(client, $"Type the full name to remove {name} from your list.");
-                        return;
-                    }
-
-                    AddFriend(name, client.Player);
-                    return;
-                }
-            }
-        }
-
-        private bool IsAddingSelf(GamePlayer playerToAdd, GamePlayer user)
-        {
-            if (playerToAdd == user)
-            {
-                DisplayMessage(user.Client, "You can't add yourself!");
-                return true;
+                return;
             }
 
-            return false;
-        }
-
-        private bool IsNameInFriendsList(string name, GameClient client, StringComparer comparer = null)
-        {
-            return client.Player.GetFriends().Contains(name, comparer);
-        }
-
-        private bool RemoveFriend(string name, GamePlayer user)
-        {
-            if (IsNameInFriendsList(name, user.Client, StringComparer.OrdinalIgnoreCase) && user.RemoveFriend(name))
+            string characterName = string.Join(" ", args, 1, args.Length - 1);
+            FriendOperationResult result = AccountFriendService.SendFriendRequest(player, characterName);
+            DisplayMessage(client, result.Message);
+            player.Out.SendMessage($"{result.Message}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
+            if (result.Success)
             {
-                DisplayMessage(user.Client, $"{name} and all characters on their account were removed from your friend list!");
-                return true;
+                AccountFriendService.SendFriendOverview(player);
             }
-
-            return false;
-        }
-
-        private void AddFriend(string name, GamePlayer user)
-        {
-            if (user.AddFriend(name))
-                DisplayMessage(user.Client, $"{name} and all characters on their account were added to your friend list!");
         }
     }
 }

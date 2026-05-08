@@ -16,85 +16,120 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static async Task Handle(HttpContext c)
         {
-            using var reader = new StreamReader(c.Request.Body);
-            var body = await reader.ReadToEndAsync();
-
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
+            try
             {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no auth"
-                });
-                return;
-            }
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
 
-            CreateMacroDto dto = JsonConvert.DeserializeObject<CreateMacroDto>(body);
-
-            log.Info($"API CreateMacroDto {dto.name} - {dto.command}");
-            if (string.IsNullOrEmpty(dto.name))
-            {
-                await c.Response.WriteAsJsonAsync(new
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
                 {
-                    success = false,
-                    error = "missing data"
-                });
-                return;
-            }
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no player found"
-                });
-                return;
-            }
-
-            DBMacro macro = null;
-            if (!string.IsNullOrEmpty(dto.objectId))
-            {
-                macro = GameServer.Database.FindObjectByKey<DBMacro>(dto.objectId);
-                foreach (var mm in player.Macros.ToList())
-                {
-                    if (mm.ObjectId == dto.objectId)
+                    await c.Response.WriteAsJsonAsync(new
                     {
-                        player.Macros.Remove(mm);
-                    }
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
                 }
-                macro.Icon = dto.icon;
-                macro.Command = dto.command;
-                macro.Name = dto.name;
-                macro.Dirty = true;
-                Console.WriteLine($"Macro saved {macro.Name} now has {player.Macros.Count} macros");
-                GameServer.Database.SaveObject(macro);
-            }
-            else
-            {
-                macro = new DBMacro()
+
+                CreateMacroDto dto = JsonConvert.DeserializeObject<CreateMacroDto>(body);
+                if (dto == null)
                 {
-                    ObjectId = System.Guid.NewGuid().ToString(),
-                    Name = dto.name,
-                    PlayerID = player.ObjectId,
-                    Command = dto.command,
-                    Icon = dto.icon,
-                    CreationDate = DateTime.UtcNow
-                };
-                GameServer.Database.AddObject(macro);
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "invalid payload"
+                    });
+                    return;
+                }
+
+                log.Info($"API CreateMacroDto {dto.name} - {dto.command}");
+                if (string.IsNullOrWhiteSpace(dto.name))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "missing data"
+                    });
+                    return;
+                }
+
+                BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+
+                DBMacro macro = null;
+                if (!string.IsNullOrEmpty(dto.objectId))
+                {
+                    macro = GameServer.Database.FindObjectByKey<DBMacro>(dto.objectId);
+                    if (macro == null || macro.PlayerID != player.ObjectId)
+                    {
+                        await c.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "macro not found"
+                        });
+                        return;
+                    }
+
+                    foreach (var existingMacro in player.Macros.ToList())
+                    {
+                        if (existingMacro.ObjectId == dto.objectId)
+                        {
+                            player.Macros.Remove(existingMacro);
+                        }
+                    }
+
+                    macro.Icon = dto.icon;
+                    macro.IconType = 0;
+                    macro.Command = dto.command ?? string.Empty;
+                    macro.Name = dto.name.Trim();
+                    macro.Dirty = true;
+                    GameServer.Database.SaveObject(macro);
+                }
+                else
+                {
+                    macro = new DBMacro()
+                    {
+                        ObjectId = Guid.NewGuid().ToString(),
+                        Name = dto.name.Trim(),
+                        PlayerID = player.ObjectId,
+                        Command = dto.command ?? string.Empty,
+                        Icon = dto.icon,
+                        IconType = 0,
+                        CreationDate = DateTime.UtcNow
+                    };
+                    GameServer.Database.AddObject(macro);
+                }
+
+                macro.Dirty = true;
+                player.Macros.Add(macro);
+
+                player.LoadMacroData();
+                player.Out.SendUpdatePlayerSkills(true);
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    objectId = macro.ObjectId
+                });
             }
-            macro.Dirty = true;
-            player.Macros.Add(macro);
-
-            player.LoadMacroData();
-            player.Out.SendUpdatePlayerSkills(true);
-
-            await c.Response.WriteAsJsonAsync(new
+            catch (Exception ex)
             {
-                success = true,
-                objectId = macro.ObjectId
-            });
+                log.Error("Failed to create or update macro", ex);
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "failed to save macro"
+                });
+            }
         }
     }
     public class CreateMacroDto

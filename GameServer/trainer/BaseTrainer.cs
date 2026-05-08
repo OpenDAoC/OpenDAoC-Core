@@ -29,6 +29,8 @@ namespace DOL.GS.Trainer
 {
 	public class BaseTrainer : GameTrainer
 	{
+		private const string PrimaryRespecMessagePrefix = "Changing your primary crafting skill now will cost ";
+
         public BaseTrainer(eChampionTrainerType champType)
             : base(champType)
         {
@@ -304,31 +306,31 @@ namespace DOL.GS.Trainer
                     break;
                 case "Alchemists":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.Alchemy);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Alchemist_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Alchemy, ACCEPTED_BY_Alchemist_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Spellcrafters":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.SpellCrafting);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Spellcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.SpellCrafting, ACCEPTED_BY_Spellcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Weaponcrafters":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.WeaponCrafting);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Weaponcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.WeaponCrafting, ACCEPTED_BY_Weaponcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Armorcrafters":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.ArmorCrafting);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Armorcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.ArmorCrafting, ACCEPTED_BY_Armorcraft_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Tailors":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.Tailoring);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Tailor_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Tailoring, ACCEPTED_BY_Tailor_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Siegecrafters":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.SiegeCrafting);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Siegecrafter_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.SiegeCrafting, ACCEPTED_BY_Siegecrafter_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 case "Fletchers":
                     player.TempProperties.SetProperty(TEMP_KEY, eCraftingSkill.Fletching);
-                    player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_Fletcher_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+                    player.Out.SendCustomDialog(BuildPrimaryCraftSelectionDialog(player, eCraftingSkill.Fletching, ACCEPTED_BY_Fletcher_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
                     break;
                 default:
                     break;
@@ -338,6 +340,18 @@ namespace DOL.GS.Trainer
 
         const string TEMP_KEY = "SELECTED_CRAFT_SKILL";
 
+		private string BuildPrimaryCraftSelectionDialog(GamePlayer player, eCraftingSkill targetSkill, string orderName)
+		{
+			string dialog = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", orderName);
+            long cost = CraftNPC.GetPrimaryCraftingRespecCost(player, targetSkill);
+			if (cost > 0)
+			{
+				dialog += "\n\n" + PrimaryRespecMessagePrefix + Money.GetString(cost) + ".";
+			}
+
+			return dialog;
+		}
+
         protected virtual void CraftNpcDialogResponse(GamePlayer p, byte response)
         {
             if (response != 0x01)
@@ -345,38 +359,31 @@ namespace DOL.GS.Trainer
 
             BTPlayer player = p as BTPlayer;
             eCraftingSkill craftskill = player.TempProperties.GetProperty<eCraftingSkill>(TEMP_KEY);
-            player.CraftingPrimarySkill = craftskill;
 
-            switch (craftskill) 
+			CraftNPC.TryChangePrimaryCraftingSkill(player, craftskill, GetAcceptedOrderName(craftskill));
+        }
+
+        private string GetAcceptedOrderName(eCraftingSkill craftskill)
+        {
+            switch (craftskill)
             {
                 case eCraftingSkill.Alchemy:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Alchemist_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Alchemist_ORDER_NAME;
                 case eCraftingSkill.SpellCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Spellcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Spellcraft_ORDER_NAME;
                 case eCraftingSkill.ArmorCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Armorcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Armorcraft_ORDER_NAME;
                 case eCraftingSkill.WeaponCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Weaponcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Weaponcraft_ORDER_NAME;
                 case eCraftingSkill.Fletching:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Fletcher_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Fletcher_ORDER_NAME;
                 case eCraftingSkill.SiegeCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Siegecrafter_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Siegecrafter_ORDER_NAME;
                 case eCraftingSkill.Tailoring:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Tailor_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Tailor_ORDER_NAME;
+                default:
+                    return string.Empty;
             }
-
-            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
-
-            player.Out.SendUpdatePlayer();
-            player.Out.SendUpdateCraftingSkills();
-
         }
     }
 }
