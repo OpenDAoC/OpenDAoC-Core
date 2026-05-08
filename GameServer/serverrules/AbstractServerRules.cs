@@ -26,6 +26,9 @@ namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
     {
+        private const int ThidrankiZoneId = 299;
+        private const double ThidrankiPvpRewardMultiplier = 0.4;
+
         List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
         List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
         List<int> HiberniaIDs = new List<int> { 200, 241 }; // Hibernia frontier zone IDs
@@ -2456,6 +2459,8 @@ namespace DOL.GS.ServerRules
                 if (playerToAward is GamePlayer gp)
                     KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
 
+                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
+
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
                 baseXpReward = Math.Min(baseXpReward, CalculateXpCap());
@@ -2537,6 +2542,16 @@ namespace DOL.GS.ServerRules
                 {
                     baseMoneyReward = killedPlayer.MoneyValue / entityCount;
                 }
+            }
+
+            void ApplyThidrankiPvpRewardReduction(ref int baseRpReward, ref long baseXpReward, ref long baseMoneyReward)
+            {
+                if (playerToAward.CurrentZone?.ID != ThidrankiZoneId && killedPlayer.CurrentZone?.ID != ThidrankiZoneId)
+                    return;
+
+                baseRpReward = (int)Math.Round(baseRpReward * ThidrankiPvpRewardMultiplier);
+                baseXpReward = (long)Math.Round(baseXpReward * ThidrankiPvpRewardMultiplier);
+                baseMoneyReward = (long)Math.Round(baseMoneyReward * ThidrankiPvpRewardMultiplier);
             }
 
             int CalculateRpCap()
