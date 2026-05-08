@@ -139,8 +139,12 @@ const ICON_CHOICES = Array.from(
         if (typeof e.spellId !== "number") return false;
         if (typeof e.iconLocation !== "number" || e.iconLocation <= 0)
           return false;
+        // Keep every iconLocation that resolveSheet can actually render:
+        //   spl_0..spl_400   →  page 0–400
+        //   skl_1600         →  page 1600
+        //   spl_1800         →  page 1800
         const page = Math.floor(e.iconLocation / 100) * 100;
-        return page >= 0 && page <= 400;
+        return (page >= 0 && page <= 400) || page === 1600 || page === 1800;
       })
       .map((e) => [
         e.iconLocation,
@@ -1563,18 +1567,6 @@ function Sequences() {
                   ×
                 </button>
               </div>
-
-              {/* Search */}
-              <div className="px-4 py-3 border-b border-neutral-800 shrink-0">
-                <input
-                  autoFocus
-                  value={iconSearch}
-                  onChange={(e) => setIconSearch(e.target.value)}
-                  placeholder="Search icons…"
-                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
-                />
-              </div>
-
               {/* Grid */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-8 gap-2">
