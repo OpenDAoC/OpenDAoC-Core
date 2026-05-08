@@ -1246,5 +1246,16 @@ namespace DOL.GS
         }
 
         #endregion
+
+
+        //[BT] FOR PATTERNS VISUALIZATION
+        public override DbInventoryItem GetVisualItem(eInventorySlot updatedSlot)
+        {
+            if (m_player.TempProperties.GetProperty<DbInventoryItem>($"visual_item_{(int)updatedSlot}") is DbInventoryItem visualItem && visualItem.SlotPosition == (int)updatedSlot)
+            {
+                return visualItem;
+            }
+            return GetItem(updatedSlot);
+        }
     }
 }

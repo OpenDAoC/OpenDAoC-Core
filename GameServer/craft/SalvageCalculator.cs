@@ -175,6 +175,37 @@ namespace DOL.GS.SalvageCalc
 
     public class SalvageCalculator
     {
+        public static int ClampYieldCountToValueCap(int desiredCount, long materialUnitPrice, params long[] caps)
+        {
+            if (desiredCount <= 0 || materialUnitPrice <= 0)
+            {
+                return desiredCount;
+            }
+
+            long maxAllowedCount = desiredCount;
+
+            foreach (long cap in caps)
+            {
+                if (cap <= 0)
+                {
+                    continue;
+                }
+
+                long cappedCount = cap / materialUnitPrice;
+                if (cappedCount < maxAllowedCount)
+                {
+                    maxAllowedCount = cappedCount;
+                }
+            }
+
+            if (maxAllowedCount < 0)
+            {
+                return 0;
+            }
+
+            return (int)Math.Min(maxAllowedCount, int.MaxValue);
+        }
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
@@ -2441,28 +2472,39 @@ namespace DOL.GS.SalvageCalc
 
             //sumCraftIngredsPrice is the sum of the crafted ingredient material Price, before the sellback is applied (50%)
             DbItemTemplate yieldItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(Yield.ID);
-            long yieldPrice = yieldItem.Price * Yield.Count;
-            if (player != null && sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
+            if (yieldItem != null)
             {
-                //Console.WriteLine($"{yieldItem.Name} has a higher price than the sum craft ingredient price");
-                log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from the craft ingredients! ");
-                return new SalvageReturn()
+                int originalYieldCount = Yield.Count;
+                Yield.Count = ClampYieldCountToValueCap(Yield.Count, yieldItem.Price, sumCraftIngredsPrice, Item.Price);
+
+                if (Yield.Count < originalYieldCount)
                 {
-                    Count = 0,
-                    MaterialType = 0,
-                    Material = ""
-                };
-            }
-            if (player != null && yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
-            {
-                //Console.WriteLine($"{yieldItem.Name} has a higher price than the sum craft ingredient price");
-                log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from the item price!");
-                return new SalvageReturn()
+                    player?.GMDebug($"Clamped salvage yield for {Item.Name} from {originalYieldCount} to {Yield.Count} {yieldItem.Name} to avoid profitable salvage.");
+                }
+
+                long yieldPrice = yieldItem.Price * Yield.Count;
+
+                if (player != null && sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
                 {
-                    Count = 0,
-                    MaterialType = 0,
-                    Material = ""
-                };
+                    log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} still exceeds craft ingredient value after clamping.");
+                    return new SalvageReturn()
+                    {
+                        Count = 0,
+                        MaterialType = 0,
+                        Material = ""
+                    };
+                }
+
+                if (player != null && yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
+                {
+                    log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} still exceeds item price after clamping.");
+                    return new SalvageReturn()
+                    {
+                        Count = 0,
+                        MaterialType = 0,
+                        Material = ""
+                    };
+                }
             }
 
             return Yield;
@@ -2476,6 +2518,4 @@ namespace DOL.GS.SalvageCalc
         }
     }
 }
-
-
 
