@@ -30,6 +30,18 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             Handle(client, packet);
             client.Player.OnPositionUpdateFromPacket();
+
+            // Broadcast the BG leader's position as a minimap icon to all battlegroup members.
+            // Use isInBG as a cheap pre-check before touching TempProperties.
+            if (client.Player.isInBG)
+            {
+                BattleGroup bg = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                if (bg != null)
+                {
+                    if (bg.IsBGLeader(client.Player))
+                        bg.BroadcastLeaderIcon();
+                }
+            }
         }
 
         private static void Handle(GameClient client, GSPacketIn packet)
