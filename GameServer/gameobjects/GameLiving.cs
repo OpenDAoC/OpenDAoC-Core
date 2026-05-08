@@ -917,12 +917,9 @@ namespace DOL.GS
 				{
 					if (ignoreLevel == false)
 					{
-						int requiredLevel = weapon.Template.LevelRequirement > 0 ? weapon.Template.LevelRequirement : Math.Min(50, weapon.Level);
-
-						if (requiredLevel > LevelToUse)
+						if (ad.Attacker is GamePlayer attackerPlayer && !GameInventoryItem.CanPlayerUseMagicalProperties(attackerPlayer, weapon))
 						{
-							if (this is GamePlayer player)
-								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+							attackerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(attackerPlayer.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
 							return;
 						}
@@ -952,9 +949,7 @@ namespace DOL.GS
 
 		protected virtual void CheckArmorMagicalEffect(AttackData ad, DbInventoryItem armor)
 		{
-			int requiredLevel = armor.Template.LevelRequirement > 0 ? armor.Template.LevelRequirement : Math.Min(50, armor.Level);
-
-			if (requiredLevel > Level)
+			if (this is GamePlayer armorOwner && !GameInventoryItem.CanPlayerUseMagicalProperties(armorOwner, armor))
 				return;
 
 			if (this is BTPlayer btp && btp.Bolstered  && armor.Level >= LevelToUse + 10 && (armor.ProcSpellID > 0 || armor.ProcSpellID1 > 0))

@@ -7455,9 +7455,7 @@ namespace DOL.GS
                                 {
                                     if (potionEffectLine != null)
                                     {
-                                        int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
-
-                                        if (requiredLevel <= LevelToUse)
+                                        if (GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
                                         {
                                             if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7524,7 +7522,7 @@ namespace DOL.GS
                                             }
                                         }
                                         else
-                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.NotEnouthPower"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     else
                                         Out.SendMessage("Potion effect line not found", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7842,11 +7840,9 @@ namespace DOL.GS
         /// <param name="type">1 == use1, 2 == use2</param>
         protected virtual void UseItemCharge(DbInventoryItem useItem, int type)
         {
-            int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
-
-            if (requiredLevel > LevelToUse)
+            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
             {
-                Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -7985,11 +7981,9 @@ namespace DOL.GS
 
                 if (spell != null)
                 {
-                    int requiredLevel = item.Template.LevelRequirement > 0 ? item.Template.LevelRequirement : Math.Min(MAX_LEVEL, item.Level);
-
-                    if (requiredLevel > LevelToUse)
+                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
                     {
-                        Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -9937,14 +9931,12 @@ namespace DOL.GS
             }
 
             // Check if item is purple con to the player - if so, don't apply bonuses
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
                 if (item.IsMagical)
                     Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            else if (itemConLevel >= ConColor.PURPLE && Level < 36)
+            else if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.IsMagical)
                     Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
@@ -10361,13 +10353,12 @@ namespace DOL.GS
             if (item.SpellID > 0 && StatBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
                 CancelChargeBuff(item.SpellID);
 
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
                 if (item.IsMagical)
                     Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            else if (itemConLevel < ConColor.PURPLE || Level >= 36)
+            else if (GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.Bonus1 != 0)
                 {
