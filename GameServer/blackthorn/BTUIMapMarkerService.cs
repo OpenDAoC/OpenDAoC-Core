@@ -127,6 +127,8 @@ namespace DOL.GS
                         inCombat = keep.InCombat,
                         realm = keep.Realm,
                         guildName = keep.Guild?.Name,
+                        guildId = keep.Guild?.GuildID,
+                        isPlayerGuildKeep = player.Guild != null && keep.Guild?.GuildID == player.Guild.GuildID,
                         capturedTime = keep.CapturedTime,
                         isPortalKeep = keep.IsPortalKeep,
                         isRelic = keep.IsRelic,

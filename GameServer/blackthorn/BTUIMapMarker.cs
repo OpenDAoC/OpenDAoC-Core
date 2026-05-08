@@ -40,6 +40,11 @@ namespace Blackthorn.GS
             get;
             set;
         }
+        public ushort heading
+        {
+            get;
+            set;
+        }
         public ushort? zoneId
         {
             get;
@@ -113,6 +118,9 @@ namespace Blackthorn.GS
 
         [StringValue("PoisonMerchant")]
         PoisonMerchant = 14,
+
+        [StringValue("PotionMerchant")]
+        PotionMerchant = 25,
 
         [StringValue("ArrowMerchant")]
         ArrowMerchant = 15,

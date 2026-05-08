@@ -451,6 +451,8 @@ namespace DOL.GS
                 isValid = true,
                 privLevel = Client?.Account?.PrivLevel ?? 0,
                 isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
+                guildId = Guild?.GuildID,
+                guildName = Guild?.Name,
                 level = Level,
                 classId = CharacterClass.ID,
                 className = CharacterClass.Name,
@@ -466,6 +468,7 @@ namespace DOL.GS
                 craftSkills = CraftingSkills,
                 zoneId = CurrentZone?.ID,
                 inRvr = CurrentZone?.IsRvR,
+                inKeepArea = InKeepArea,
                 regionId = CurrentRegion?.ID,
                 regionName = CurrentRegion.Description,
                 zoneName = CurrentZone?.Description,
@@ -553,6 +556,7 @@ namespace DOL.GS
                         x = X - (CurrentZone.XOffset),
                         y = Y - (CurrentZone.YOffset),
                         z = Z,
+                        heading = Heading,
                         zoneId = CurrentZone?.ID
                     };
                 }
@@ -560,6 +564,7 @@ namespace DOL.GS
                 playerMarker.y = Y - (CurrentZone.YOffset);
                 //Console.WriteLine($"playerMarker {playerMarker.x}, {playerMarker.y}. offsets: {CurrentZone.XOffset}, {CurrentZone.YOffset}");
                 playerMarker.z = Y - Z;
+                playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
                 markers.Add(playerMarker);
 
