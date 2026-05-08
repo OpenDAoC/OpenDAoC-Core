@@ -1917,6 +1917,12 @@ pub fn get_zone_bounds(zone_id: u32, state: State<ZoneBoundsState>) -> Option<cr
     cache.get_bounds(zone_id)
 }
 
+#[tauri::command]
+pub fn get_all_zone_bounds(state: State<ZoneBoundsState>) -> Vec<crate::zone_bounds::ZoneBounds> {
+    let cache = state.0.lock().unwrap();
+    cache.get_all_bounds()
+}
+
 /// Atomically resize and reposition a window in one Win32 call so there is
 /// no visible flicker between the size change and the position correction.
 /// `x`, `y`, `width`, `height` are all in physical (device) pixels.

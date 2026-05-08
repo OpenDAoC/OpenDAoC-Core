@@ -678,6 +678,7 @@ pub fn run() {
             handle_spec_swap_ini,
             delete_delve_file,
             get_zone_bounds,
+            get_all_zone_bounds,
             set_window_geometry,
             set_runtime_hotkeys
         ]);

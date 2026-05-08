@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import { MapMarker, Quest } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
@@ -7,6 +8,14 @@ import {
   defaultMarkerVisibility,
   MarkerVisibilitySettings,
 } from "./markerSettings";
+
+interface ZoneBounds {
+  zoneId: number;
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  height: number;
+}
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -51,6 +60,30 @@ const isVisibleMarkerType = (
 const isAreaQuestValue = (value: unknown) =>
   String(value ?? "").toLowerCase() === "areaquest";
 
+/**
+ * Stamp dungeon bounds onto markers that lack their own mapArea fields,
+ * using the bounds for the zone currently being viewed.
+ * No connection to player position.
+ */
+const applyDungeonBounds = (
+  markers: MapMarker[],
+  viewedZoneBounds: ZoneBounds | null,
+): MapMarker[] => {
+  if (!viewedZoneBounds || viewedZoneBounds.width <= 0) return markers;
+
+  return markers.map((m) => {
+    if (m.zoneId !== viewedZoneBounds.zoneId) return m;
+    if (m.mapAreaWidth != null && m.mapAreaWidth > 0) return m;
+    return {
+      ...m,
+      mapAreaX: viewedZoneBounds.offsetX,
+      mapAreaY: viewedZoneBounds.offsetY,
+      mapAreaWidth: viewedZoneBounds.width,
+      mapAreaHeight: viewedZoneBounds.height,
+    };
+  });
+};
+
 const isAreaTaskQuestStart = (marker: MapMarker, quest: Quest) =>
   marker.type === MapMarkerType.QuestAccept &&
   (quest.isAreaQuest === true ||
@@ -77,6 +110,41 @@ const withQuestContext = (marker: MapMarker, quest: Quest): MapMarker => {
   };
 };
 
+// Module-level cache populated once at startup from `get_all_zone_bounds`.
+// All subsequent lookups are synchronous O(1) — no async gap, no player-position dependency.
+const zoneBoundsModuleCache = new Map<number, ZoneBounds | null>();
+
+// Eagerly load ALL zone bounds as soon as this module is first imported so that
+// by the time any map component renders, the cache is already warm.
+invoke<
+  Array<{
+    zone_id: number;
+    offset_x: number;
+    offset_y: number;
+    width: number;
+    height: number;
+  }>
+>("get_all_zone_bounds")
+  .then((all) => {
+    for (const raw of all) {
+      if (raw.width > 0) {
+        zoneBoundsModuleCache.set(raw.zone_id, {
+          zoneId: raw.zone_id,
+          offsetX: raw.offset_x,
+          offsetY: raw.offset_y,
+          width: raw.width,
+          height: raw.height,
+        });
+      } else {
+        zoneBoundsModuleCache.set(raw.zone_id, null);
+      }
+    }
+  })
+  .catch(() => {
+    // regions.dat not loaded yet (no game path configured) — individual
+    // per-zone fetches in useEffect will still populate entries on demand.
+  });
+
 export const useMapMarkers = ({
   quests,
   visibleQuests,
@@ -91,6 +159,58 @@ export const useMapMarkers = ({
   focusedMarkerId,
   markerVisibility,
 }: UseMapMarkersProps) => {
+  // Fetch dungeon bounds for the currently viewed zone so icons render correctly
+  // even when the player is in a different (non-dungeon) zone.
+  const [viewedZoneBounds, setViewedZoneBounds] = useState<ZoneBounds | null>(
+    () =>
+      currentMap
+        ? (zoneBoundsModuleCache.get(currentMap.ZoneID) ?? null)
+        : null,
+  );
+  useEffect(() => {
+    if (!currentMap) {
+      setViewedZoneBounds(null);
+      return;
+    }
+    // Check module-level cache first — synchronous, no extra render flash.
+    if (zoneBoundsModuleCache.has(currentMap.ZoneID)) {
+      setViewedZoneBounds(zoneBoundsModuleCache.get(currentMap.ZoneID) ?? null);
+      return;
+    }
+    let cancelled = false;
+    invoke<{
+      zone_id: number;
+      offset_x: number;
+      offset_y: number;
+      width: number;
+      height: number;
+    } | null>("get_zone_bounds", { zoneId: currentMap.ZoneID })
+      .then((raw) => {
+        if (cancelled) return;
+        const bounds =
+          raw && raw.width > 0
+            ? {
+                zoneId: currentMap.ZoneID,
+                offsetX: raw.offset_x,
+                offsetY: raw.offset_y,
+                width: raw.width,
+                height: raw.height,
+              }
+            : null;
+        zoneBoundsModuleCache.set(currentMap.ZoneID, bounds);
+        setViewedZoneBounds(bounds);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          zoneBoundsModuleCache.set(currentMap.ZoneID, null);
+          setViewedZoneBounds(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentMap?.ZoneID]);
+
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
     for (const marker of staticMapMarkers) {
@@ -142,7 +262,9 @@ export const useMapMarkers = ({
 
     if (showRealmOverview || showingFrontiers) {
       addWorldMarkers();
-      return getUniqueDrawableMarkers(markers);
+      return getUniqueDrawableMarkers(
+        applyDungeonBounds(markers, viewedZoneBounds),
+      );
     }
 
     if (quests && selectedQuestId > 0) {
@@ -179,7 +301,9 @@ export const useMapMarkers = ({
 
     addWorldMarkers();
 
-    return getUniqueDrawableMarkers(markers);
+    return getUniqueDrawableMarkers(
+      applyDungeonBounds(markers, viewedZoneBounds),
+    );
   }, [
     quests,
     visibleQuests,
@@ -191,6 +315,7 @@ export const useMapMarkers = ({
     showingFrontiers,
     allmapobjects,
     lootRecommendationsMapMarkers,
+    viewedZoneBounds,
   ]);
 
   const mapMarkersToDraw = useMemo(
