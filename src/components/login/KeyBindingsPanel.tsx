@@ -73,13 +73,6 @@ export function KeyBindingsPanel({
             isCapturing={captureKeyFor === "map"}
             onCapture={() => startKeyCapture("map")}
           />
-          <KeyBindingRow
-            label="Journal"
-            description={getKeyBindingDescription("journal")}
-            currentKey={keyBindings.journal ?? ""}
-            isCapturing={captureKeyFor === "journal"}
-            onCapture={() => startKeyCapture("journal")}
-          />
         </div>
 
         <div className="mt-6 p-4 bg-neutral-900 rounded-lg border border-neutral-500">

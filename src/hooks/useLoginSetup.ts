@@ -14,8 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import * as path from "@tauri-apps/api/path";
 import { isTauri } from "../http/http";
 import { Config, LogFilter } from "../models/config";
-import { CONFIG } from "../config";
-import { getDevMode } from "../util";
+import { getApiUrl } from "../config";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
@@ -33,7 +32,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
     uiOptions: { keepBtuiVisibleOnBlur: false },
-    keyBindings: { craft: "C", map: "M", journal: "J" },
+    keyBindings: { craft: "C", map: "M" },
   });
   const [version, setVersion] = useState<string>(
     isTauri ? "Error getting launcher version" : "0.9.2",
@@ -93,11 +92,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       gamePath: await path.join(selectedPath),
     });
     console.log("clientVersion", clientVersion);
-    const response = await fetch(
-      (getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL) +
-        "/minimum-client-version",
-      { method: "GET" },
-    );
+    const response = await fetch(getApiUrl("minimum-client-version"), {
+      method: "GET",
+    });
     const data = await response.json();
     console.debug("[Login] data json", JSON.stringify(data));
     setCVersion(clientVersion.toString());
@@ -189,7 +186,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: { keepBtuiVisibleOnBlur: false },
-        keyBindings: { craft: "C", map: "M", journal: "J" },
+        keyBindings: { craft: "C", map: "M" },
       });
     }
     setExecutablePath(executableDirPath);
@@ -212,7 +209,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      conf.keyBindings = { craft: "C", map: "M" };
       conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }

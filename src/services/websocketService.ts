@@ -29,7 +29,6 @@ export class WebSocketService {
     keyBindings: {
       craft: "C",
       map: "M",
-      journal: "J",
     },
   };
 

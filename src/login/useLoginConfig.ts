@@ -14,8 +14,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/window";
 import { Config, KeyBindings, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
-import { getDevMode } from "../util";
-import { CONFIG } from "../config";
+import { getApiUrl } from "../config";
 import * as path from "@tauri-apps/api/path";
 import {
   DEFAULT_KEY_BINDINGS,
@@ -92,12 +91,9 @@ export function useLoginConfig() {
       });
       console.log("clientVersion", clientVersion);
 
-      const response = await fetch(
-        `${
-          getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
-        }/minimum-client-version`,
-        { method: "GET" },
-      );
+      const response = await fetch(getApiUrl("minimum-client-version"), {
+        method: "GET",
+      });
       const data = await response.json();
       console.debug("[Login] data json", JSON.stringify(data));
       const minVersion = data.version;

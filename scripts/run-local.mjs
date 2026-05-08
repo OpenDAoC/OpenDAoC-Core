@@ -2,7 +2,11 @@ import { spawn } from "node:child_process";
 
 const env = {
   ...process.env,
+  VITE_LAUNCHER_ENVIRONMENT: "local",
   VITE_SERVER_API_URL: "http://localhost:5000",
+  VITE_SERVER_GAME_IP: "localhost",
+  VITE_SERVER_WS_URL: "ws://localhost:5001",
+  VITE_ENABLE_EMAIL_RECOVERY_UI: "false",
 };
 
 const child =

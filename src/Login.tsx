@@ -5,7 +5,7 @@ import "./Login.css";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri, httpGet } from "./http/http";
-import { CONFIG } from "./config";
+import { CONFIG, getApiUrl } from "./config";
 import { useListen } from "./hooks/useListen";
 
 import { useLoginConfig } from "./login/useLoginConfig";
@@ -184,7 +184,7 @@ function Login() {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 4000);
       try {
-        const url = `${CONFIG.SERVER_API_URL}/stats`;
+        const url = getApiUrl("stats");
         const response = await fetch(url, { signal: controller.signal });
         clearTimeout(timeout);
         const data = await response.json();

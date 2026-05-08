@@ -5,10 +5,9 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
-import { CONFIG } from "../config";
+import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../main";
-import { getDevMode } from "../util";
 import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
 
@@ -140,7 +139,7 @@ export class SignalRService {
   }
 
   private createConnection(): HubConnection {
-    const hubUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/launcherhub`;
+    const hubUrl = getLauncherHubUrl();
 
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, {
@@ -151,7 +150,11 @@ export class SignalRService {
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000])
       .withHubProtocol(new MessagePackHubProtocol())
-      .configureLogging(getDevMode() ? LogLevel.Information : LogLevel.Warning)
+      .configureLogging(
+        CONFIG.ENVIRONMENT === "local"
+          ? LogLevel.Information
+          : LogLevel.Warning,
+      )
       .build();
 
     connection.onclose((error) => {

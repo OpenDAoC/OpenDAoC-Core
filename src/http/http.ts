@@ -1,10 +1,9 @@
-import { CONFIG } from "../config";
+import { getApiUrl } from "../config";
 import { getBTToken } from "../main";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
-import { getDevMode } from "../util";
 
 export const httpGet = async (url: string) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
+  const fullUrl = getApiUrl(url);
 
   const token = await getBTToken();
   if (isInExecutable()) {
@@ -31,7 +30,7 @@ export const httpPost = async (
   bodyData: any,
   options?: { signal?: AbortSignal },
 ) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
+  const fullUrl = getApiUrl(url);
   console.log("fullUrl", fullUrl);
 
   const token = await getBTToken();
