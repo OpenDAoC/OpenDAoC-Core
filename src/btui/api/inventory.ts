@@ -65,3 +65,41 @@ export const craftItemQueue = async (
 export const getSpellcraftableArmor = async () => {
   return await httpGet(`spellcraftable-armor`);
 };
+
+export const getPatternPreview = async (
+  patternObjectId: string,
+  targetObjectId?: string,
+) => {
+  return await httpPost(`patterns/preview`, {
+    patternObjectId,
+    targetObjectId,
+  });
+};
+
+export const applyPattern = async (
+  patternObjectId: string,
+  targetObjectId: string,
+  selectedModelId?: number,
+  selectedEffectId?: number,
+) => {
+  return await httpPost(`patterns/apply`, {
+    patternObjectId,
+    targetObjectId,
+    selectedModelId,
+    selectedEffectId,
+  });
+};
+
+export const previewPatternVisual = async (
+  targetObjectId: string,
+  visual: { modelId?: number; effectId?: number },
+) => {
+  return await httpPost(`patterns/preview-visual`, {
+    targetObjectId,
+    ...visual,
+  });
+};
+
+export const clearPatternVisualPreview = async () => {
+  return await httpPost(`patterns/clear-visual-preview`, {});
+};

@@ -3,8 +3,6 @@ import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
-import ItemTooltip from "../components/ItemTooltip";
-import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -17,6 +15,7 @@ import {
   sellItems,
 } from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
+import InventoryItemList from "./InventoryItemList";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
 import "../components/tooltip.css";
@@ -595,84 +594,19 @@ function InventoryWindow() {
             )}
 
             <div className="min-h-0 h-[660px] overflow-y-auto border border-neutral-700/60 rounded p-1">
-              <div className="grid grid-cols-1">
-                {sortedItems.map((item) => {
-                  const selected = selectedIds.includes(item.objectId);
-                  const isBeingSalvaged = salvagingIds.includes(item.objectId);
-                  return (
-                    <button
-                      key={item.objectId}
-                      onClick={() => onToggleItem(item)}
-                      onContextMenu={(event) => onRowContextMenu(event, item)}
-                      disabled={isBeingSalvaged}
-                      className={`text-left rounded px-2 py-1 transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
-                        isBeingSalvaged
-                          ? "border-amber-400/70 bg-amber-950/20 opacity-80"
-                          : "border-transparent"
-                      } ${
-                        selected
-                          ? "text-yellow-400"
-                          : "hover:border-neutral-400"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <Tooltip
-                            overlayClassName="pop-in"
-                            destroyTooltipOnHide={true}
-                            placement="right"
-                            trigger={["hover"]}
-                            overlay={
-                              <ItemTooltip
-                                item={item}
-                                showIcon={true}
-                                playerLevel={playerInfo?.level || 1}
-                              />
-                            }
-                          >
-                            <div
-                              className={`w-[24px] h-[24px] rounded ${
-                                isBeingSalvaged ? "animate-pulse" : ""
-                              }`}
-                              style={{
-                                background: getItemImageUrl2(
-                                  item.model,
-                                  0.75,
-                                  iconVersion,
-                                ),
-                              }}
-                            ></div>
-                          </Tooltip>
-                          <div className="min-w-0">
-                            <div className="text-sm ysabeauBold truncate">
-                              {item.count > 1
-                                ? `${item.name} x${item.count}`
-                                : item.name}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="shrink-0 flex items-center gap-2">
-                          {item.isVaultItem && (
-                            <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
-                              [V]
-                            </div>
-                          )}
-                          {isBeingSalvaged && (
-                            <div className="text-[10px] uppercase tracking-[0.15em] text-amber-300">
-                              Salvaging
-                            </div>
-                          )}
-                          {sortBy === "price" && (
-                            <div className="text-xs text-right text-neutral-200">
-                              <DAoCGold price={item.price || 0} />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <InventoryItemList
+                items={sortedItems}
+                selectedIds={selectedIds}
+                disabledIds={salvagingIds}
+                iconVersion={iconVersion}
+                playerLevel={playerInfo?.level || 1}
+                sortBy={sortBy}
+                onToggleItem={onToggleItem}
+                onRowContextMenu={onRowContextMenu}
+                getItemStatus={(item) =>
+                  salvagingIds.includes(item.objectId) ? "Salvaging" : undefined
+                }
+              />
             </div>
           </div>
         </div>
