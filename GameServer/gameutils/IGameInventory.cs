@@ -160,6 +160,7 @@ namespace DOL.GS
         DbInventoryItem GetFirstItemByID(string uniqueID, eInventorySlot minSlot, eInventorySlot maxSlot);
         DbInventoryItem GetFirstItemByObjectType(int objectType, eInventorySlot minSlot, eInventorySlot maxSlot);
         DbInventoryItem GetFirstItemByName(string name ,eInventorySlot minSlot, eInventorySlot maxSlot);
+        DbInventoryItem GetVisualItem(eInventorySlot updatedSlot);
 
         ICollection<DbInventoryItem> VisibleItems { get; }
         ICollection<DbInventoryItem> EquippedItems { get; }

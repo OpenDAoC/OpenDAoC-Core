@@ -2078,8 +2078,23 @@
           "parameters": []
         },
         {
+          "name": "ranks",
+          "example": "/gc ranks",
+          "parameters": []
+        },
+        {
+          "name": "form",
+          "example": "/gc form <guild_name>",
+          "parameters": [
+            {
+              "name": "guild_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "invite",
-          "example": "/gc invite player_name",
+          "example": "/gc invite [player_name]",
           "parameters": [
             {
               "name": "player_name",
@@ -2099,21 +2114,29 @@
         },
         {
           "name": "promote",
-          "example": "/gc promote player_name",
+          "example": "/gc promote [player_name] <rank>",
           "parameters": [
             {
               "name": "player_name",
               "type": "string"
+            },
+            {
+              "name": "rank",
+              "type": "number"
             }
           ]
         },
         {
           "name": "demote",
-          "example": "/gc demote player_name",
+          "example": "/gc demote [player_name] <rank>",
           "parameters": [
             {
               "name": "player_name",
               "type": "string"
+            },
+            {
+              "name": "rank",
+              "type": "number"
             }
           ]
         },
@@ -2131,6 +2154,457 @@
               "type": "string"
             }
           ]
+        },
+        {
+          "name": "omotd",
+          "example": "/gc omotd <message>",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "amotd",
+          "example": "/gc amotd <message>",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "example": "/gc remove <player_name>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "remaccount",
+          "example": "/gc remaccount <player_name>",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "emblem",
+          "example": "/gc emblem",
+          "parameters": []
+        },
+        {
+          "name": "edit",
+          "example": "/gc edit",
+          "parameters": []
+        },
+        {
+          "name": "edit_title",
+          "example": "/gc edit <ranknum> title <text>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "edit_invite",
+          "example": "/gc edit <ranknum> invite <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_promote",
+          "example": "/gc edit <ranknum> promote <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_remove",
+          "example": "/gc edit <ranknum> remove <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_view",
+          "example": "/gc edit <ranknum> view <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_gchear",
+          "example": "/gc edit <ranknum> gchear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_gcspeak",
+          "example": "/gc edit <ranknum> gcspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_ochear",
+          "example": "/gc edit <ranknum> ochear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_ocspeak",
+          "example": "/gc edit <ranknum> ocspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_achear",
+          "example": "/gc edit <ranknum> achear <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_acspeak",
+          "example": "/gc edit <ranknum> acspeak <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_emblem",
+          "example": "/gc edit <ranknum> emblem <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_alli",
+          "example": "/gc edit <ranknum> alli <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_claim",
+          "example": "/gc edit <ranknum> claim <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_upgrade",
+          "example": "/gc edit <ranknum> upgrade <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_release",
+          "example": "/gc edit <ranknum> release <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_dues",
+          "example": "/gc edit <ranknum> dues <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "edit_withdraw",
+          "example": "/gc edit <ranknum> withdraw <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "leader",
+          "example": "/gc leader [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "accept",
+          "example": "/gc accept",
+          "parameters": []
+        },
+        {
+          "name": "cancel",
+          "example": "/gc cancel",
+          "parameters": []
+        },
+        {
+          "name": "decline",
+          "example": "/gc decline",
+          "parameters": []
+        },
+        {
+          "name": "selfinvite",
+          "example": "/gc selfinvite [source_character]",
+          "parameters": [
+            {
+              "name": "source_character",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "who",
+          "example": "/gc who",
+          "parameters": []
+        },
+        {
+          "name": "list",
+          "example": "/gc list",
+          "parameters": []
+        },
+        {
+          "name": "alliance",
+          "example": "/gc alliance",
+          "parameters": []
+        },
+        {
+          "name": "ainvite",
+          "example": "/gc ainvite",
+          "parameters": []
+        },
+        {
+          "name": "aremove",
+          "example": "/gc aremove",
+          "parameters": []
+        },
+        {
+          "name": "aremove_alliance",
+          "example": "/gc aremove alliance [guild_number]",
+          "parameters": [
+            {
+              "name": "guild_number",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "noteself",
+          "example": "/gc noteself <note>",
+          "parameters": [
+            {
+              "name": "note",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "dues",
+          "example": "/gc dues <amount>",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "deposit",
+          "example": "/gc deposit <copp|silv|gold|plat> <amount>",
+          "parameters": [
+            {
+              "name": "copp|silv|gold|plat",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "withdraw",
+          "example": "/gc withdraw <amount>",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "webpage",
+          "example": "/gc webpage <the.guildpage.com>",
+          "parameters": [
+            {
+              "name": "the.guildpage.com",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "email",
+          "example": "/gc email <contact@guildpage.com>",
+          "parameters": [
+            {
+              "name": "contact@guildpage.com",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "buff",
+          "example": "/gc buff <crafting|rps|xp>",
+          "parameters": [
+            {
+              "name": "crafting|rps|xp",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "summon",
+          "example": "/gc summon",
+          "parameters": []
         }
       ]
     },

@@ -2132,7 +2132,7 @@ namespace DOL.GS
 
             m_prayAction = new(this, new(_ =>
             {
-                long xpValue = gravestone.Consume();
+                long xpValue = gravestone.Consume(); // Consume() handles the btmap notification internally.
 
                 if (xpValue > 0)
                 {
@@ -2141,7 +2141,6 @@ namespace DOL.GS
                 }
 
                 m_prayAction = null;
-                (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                 return 0;
             }), 5000);
 
@@ -12430,6 +12429,20 @@ namespace DOL.GS
             IList list = base.GetExamineMessages(player);
 
             string message = string.Empty;
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                string realmRank = string.Format("RR{0}L{1}", RealmLevel / 10 + 1, RealmLevel % 10);
+                message = string.Format("You examine {0}, {1} is a level {2} {3} {4} {5}",
+                    player.GetName(this),
+                    GetPronoun(Client, 0, false),
+                    Level,
+                    RaceName,
+                    CharacterClass.Name,
+                    realmRank);
+                list.Add(message);
+                return list;
+            }
+
             switch (GameServer.Instance.Configuration.ServerType)
             {//FIXME: Better extract this to a new function in ServerRules !!! (VaNaTiC)
                 case EGameServerType.GST_Normal:
@@ -15656,6 +15669,12 @@ namespace DOL.GS
             m_drowningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DrowningTimerCallback));
             InitializeRandomDecks();
         }
+
+		public override void OnZoneChanged(Zone oldZone, Zone newZone)
+		{
+			base.OnZoneChanged(oldZone, newZone);
+			SpellCrafting.HandleZoneChanged(this, oldZone, newZone);
+		}
 
         /// <summary>
         /// Create this players inventory

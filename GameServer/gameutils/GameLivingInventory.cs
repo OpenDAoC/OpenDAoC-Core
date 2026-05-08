@@ -1252,8 +1252,13 @@ namespace DOL.GS
 				m_changedSlots.Clear();
 		}
 
-		#endregion
+        public virtual DbInventoryItem GetVisualItem(eInventorySlot updatedSlot)
+        {
+			return GetItem(updatedSlot);
+        }
 
-		//Defines all the slots that hold equipment
-	}
+        #endregion
+
+        //Defines all the slots that hold equipment
+    }
 }

@@ -78,6 +78,23 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+
+                case "cloakt":
+                {
+                    var clokids = new List<int>() { 557, 1722, 1725, 1724 };
+                    DbInventoryItem cloak = new DbInventoryItem()
+                    {
+                        Item_Type = (int)eInventorySlot.Cloak,
+                        Object_Type = (int)eObjectType.Magical,
+                        Name = "Preview",
+                        Model = clokids[Util.Random(0, clokids.Count - 1)],
+                        SlotPosition = (int)eInventorySlot.Cloak
+                    };
+                    player.TempProperties.SetProperty($"visual_item_{(int)eInventorySlot.Cloak}", cloak);
+                    player.Out.SendInventoryItemsUpdate(new List<DbInventoryItem>() { cloak });
+                    player.Out.SendMessage($"Sen t", eChatType.CT_Action, eChatLoc.CL_ChatWindow);
+                    break;
+                }
                 case "myquests":
                 {
                     foreach (var quest in player.QuestList.Keys)

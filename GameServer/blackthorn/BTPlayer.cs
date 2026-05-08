@@ -451,6 +451,8 @@ namespace DOL.GS
                 isValid = true,
                 privLevel = Client?.Account?.PrivLevel ?? 0,
                 isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
+                guildId = Guild?.GuildID,
+                guildName = Guild?.Name,
                 level = Level,
                 classId = CharacterClass.ID,
                 className = CharacterClass.Name,
@@ -466,6 +468,7 @@ namespace DOL.GS
                 craftSkills = CraftingSkills,
                 zoneId = CurrentZone?.ID,
                 inRvr = CurrentZone?.IsRvR,
+                inKeepArea = InKeepArea,
                 regionId = CurrentRegion?.ID,
                 regionName = CurrentRegion.Description,
                 zoneName = CurrentZone?.Description,
@@ -553,6 +556,7 @@ namespace DOL.GS
                         x = X - (CurrentZone.XOffset),
                         y = Y - (CurrentZone.YOffset),
                         z = Z,
+                        heading = Heading,
                         zoneId = CurrentZone?.ID
                     };
                 }
@@ -560,6 +564,7 @@ namespace DOL.GS
                 playerMarker.y = Y - (CurrentZone.YOffset);
                 //Console.WriteLine($"playerMarker {playerMarker.x}, {playerMarker.y}. offsets: {CurrentZone.XOffset}, {CurrentZone.YOffset}");
                 playerMarker.z = Y - Z;
+                playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
                 markers.Add(playerMarker);
 
@@ -626,9 +631,10 @@ namespace DOL.GS
             if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel >= thidRRCap)
+                if (Level >= 36 || RealmLevel > thidRRCap)
                 {
-                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) entered Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                 }
@@ -1825,9 +1831,10 @@ namespace DOL.GS
                 if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
                     int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                    if (Level >= 36 || RealmLevel >= thidRRCap)
+                    if (Level >= 36 || RealmLevel > thidRRCap)
                     {
-                        Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                        Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                         log.Info($"Player {Name} (ID: {ObjectId}) logged in to Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                         MoveToBind();
                     }
@@ -2030,9 +2037,10 @@ namespace DOL.GS
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel >= thidRRCap)
+                if (Level >= 36 || RealmLevel > thidRRCap)
                 {
-                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) revived in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                     return;
@@ -2138,19 +2146,21 @@ namespace DOL.GS
             if (CurrentRegion == null) return;
             if (Client.Account.PrivLevel > (uint)ePrivLevel.Player) return;
 
-            var pRRank = maxRealmLevel / 10 + 1;
+            int capRank = maxRealmLevel / 10 + 1;
+            int capSubLevel = maxRealmLevel % 10;
+            string capRankStr = $"R{capRank}L{capSubLevel}";
 
-            if (RealmLevel >= maxRealmLevel)
+            if (RealmLevel > maxRealmLevel)
             {
                 // Check if a timer is already running
                 if (_thidrankiRemovalTimer != null)
                 {
                     // Timer already exists, inform player about existing countdown
-                    Out.SendMessage($"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage($"You have exceeded the maximum realm rank ({capRankStr}) allowed in this battleground!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                string message = $"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground! You will be removed in 30 minutes.";
+                string message = $"You have exceeded the maximum realm rank ({capRankStr}) allowed in this battleground! You will be removed in 30 minutes.";
                 Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
                 // Start the removal timer - first warning at 10 minutes (20 min remaining)
@@ -2237,7 +2247,7 @@ namespace DOL.GS
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel >= thidRRCap)
+                if (Level >= 36 || RealmLevel > thidRRCap)
                 {
                     log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
                     DBCharacter.Xpos = BindXpos;
@@ -2261,9 +2271,10 @@ namespace DOL.GS
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel >= thidRRCap)
+                if (Level >= 36 || RealmLevel > thidRRCap)
                 {
-                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
+                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) released in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                 }

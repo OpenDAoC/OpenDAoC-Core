@@ -31,6 +31,13 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player == null || client.Player.ObjectState is not GameObject.eObjectState.Inactive)
                 return;
 
+            if (!RealmLoyaltyService.IsCharacterAllowed(client, player.DBCharacter, out string loyaltyBlockReason))
+            {
+                client.Out.SendMessage(loyaltyBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendPlayerQuit(true);
+                return;
+            }
+
             client.ClientState = GameClient.eClientState.WorldEnter;
 
             // Check emblems at world load before any updates.

@@ -7,6 +7,7 @@ using DOL.GS.API.Realtime;
 using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
 using DOL.GS.Scripts;
+using DOL.GS.ServerProperties;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -406,6 +407,29 @@ namespace DOL.GS
                 }
             });
 
+        }
+
+        public void OverwriteBTChatTab(string tabName, string jsxSource, string label = null)
+        {
+            if (!Properties.ENABLE_BTCHAT)
+            {
+                return;
+            }
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyBTChatTabOverwrittenAsync(token, tabName, jsxSource, label);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket BTChat tab update failed", ex);
+                }
+            });
         }
     }
 }

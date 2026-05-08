@@ -43,9 +43,16 @@ namespace DOL.GS
         public long Consume()
         {
             long xpValue = _xpValue;
+            string ownerId = OwnerID; // Capture before Delete() clears the object state.
             _xpValue = 0;
             Delete();
             DeleteFromDatabase();
+
+            // Notify the owning player's launcher immediately so the grave marker
+            // disappears from btmap without waiting for a manual refresh.
+            if (ClientService.Instance.GetPlayerByDBID(ownerId) is BTPlayer btPlayer)
+                btPlayer.WebSocket?.SendAllMapObjects();
+
             return xpValue;
         }
 

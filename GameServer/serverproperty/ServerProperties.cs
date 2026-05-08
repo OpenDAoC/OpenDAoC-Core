@@ -3232,6 +3232,15 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
         public static string BTAPI_KEY;
 
+        [ServerProperty("blackthorn", "resend_api_key", "API key for Resend transactional email delivery", "")]
+        public static string RESEND_API_KEY;
+
+        [ServerProperty("blackthorn", "resend_from_email", "Verified From email address for Resend", "")]
+        public static string RESEND_FROM_EMAIL;
+
+        [ServerProperty("blackthorn", "resend_from_name", "Display name used for Resend emails", "Blackthorn")]
+        public static string RESEND_FROM_NAME;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
@@ -3460,6 +3469,14 @@ namespace DOL.GS.ServerProperties
         // Server property for Discord Commands Channel ID - restrict commands to specific channel
         [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
+
+        [ServerProperty("blackthorn", "enable_realm_loyalty", "Enable the realm loyalty system and related restrictions.", false)]
+        public static bool ENABLE_REALM_LOYALTY;
+
+        // BTChat uses launcher/game realtime relay paths that still need targeted load and latency testing.
+        // Keep this disabled by default until performance has been validated under realistic player concurrency.
+        [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
+        public static bool ENABLE_BTCHAT;
 
         // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]

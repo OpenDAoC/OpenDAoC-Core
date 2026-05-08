@@ -115,7 +115,14 @@ namespace DOL.GS
 
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
-            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ && a is not GroupTaskQuest).Select(a => new BTUIQuest(a as DQRewardQ, player.Level)).Where(a => (questIdsToHide.Contains(a.ID) || INTRODUCTION_QUEST_IDs.Contains(a.ID))).ToList();
+            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests()
+                .Where(a => a is DQRewardQ && a is not GroupTaskQuest)
+                .Select(a => new BTUIQuest(a as DQRewardQ, player.Level))
+                .Where(a =>
+                    questIdsToHide.Contains(a.ID) ||
+                    INTRODUCTION_QUEST_IDs.Contains(a.ID) ||
+                    string.Equals(a.Category, "Introduction", StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
             foreach (var qq in btFinishedQuests)
             {

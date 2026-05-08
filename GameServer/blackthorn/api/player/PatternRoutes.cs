@@ -1,0 +1,740 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.Spells;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+
+namespace DOL.GS
+{
+    public class PatternRequestDto
+    {
+        public string patternObjectId { get; set; }
+        public string targetObjectId { get; set; }
+        public int selectedModelId { get; set; }
+        public int selectedEffectId { get; set; }
+    }
+
+    public class PatternPreviewVisualRequestDto
+    {
+        public string targetObjectId { get; set; }
+        public int modelId { get; set; }
+        public int effectId { get; set; }
+    }
+
+    public class PatternGlowOptionDto
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public int effect { get; set; }
+        public bool canApply { get; set; }
+        public string failureReason { get; set; }
+    }
+
+    [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible backpack items")]
+    public class PatternPreviewRoute : InGameRouteHandler
+    {
+        private static string GetEffectDescription(BlackthornPattern pattern)
+        {
+            if (pattern is BlackthornRecharge)
+                return $"Restores charges on a compatible item. This stone has {pattern.Charges} use{(pattern.Charges == 1 ? "" : "s")} remaining.";
+
+            if (pattern is BlackthornPattern_Speed)
+                return "Changes a compatible weapon or shield speed to the value carried by this pattern.";
+
+            if (pattern is BlackthornPattern_Skin)
+                return "Applies this visual skin to a compatible item while preserving the target item's stats.";
+
+            if (pattern is BlackthornPattern_Glow)
+                return "Adds this visual glow effect to a compatible weapon or shield.";
+
+            if (pattern is BlackthornPattern_Masterpiece)
+                return "Raises a compatible item to 100% quality.";
+
+            if (pattern is BlackthornPattern_Level51)
+                return "Upgrades a level 50 item to level 51 and recalculates its DPS or AF.";
+
+            if (pattern is BlackthornPattern_Level50)
+                return "Upgrades a level 49 item to level 50 and recalculates its DPS or AF.";
+
+            if (pattern is BlackthornPattern_Amplification)
+            {
+                Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+                if (patternSpell != null)
+                    return $"Improves a matching {patternSpell.SpellType} proc or charge on a compatible item.";
+
+                return "Improves a matching proc or charge on a compatible item.";
+            }
+
+            return "Applies this pattern's modification to a compatible item.";
+        }
+
+        private static bool IsAllowedSkinRarity(string patternName, int vendorPrice)
+        {
+            string loweredName = patternName.ToLowerInvariant();
+
+            if (loweredName.Contains("common"))
+                return vendorPrice == 1;
+
+            if (loweredName.Contains("rare"))
+                return vendorPrice is 1 or 2;
+
+            if (loweredName.Contains("exceptional"))
+                return vendorPrice is 1 or 2 or 4 or 6;
+
+            if (loweredName.Contains("legendary"))
+                return vendorPrice is 1 or 2 or 4 or 5 or 6;
+
+            return false;
+        }
+
+        private static bool RequiresDamageType(DbInventoryItem item)
+        {
+            return item.Item_Type != Slot.RANGED
+                && item.Item_Type != (int)eInventorySlot.DistanceWeapon
+                && item.Object_Type != (int)eObjectType.Instrument;
+        }
+
+        internal static List<DbSkinVendorItem> GetSkinOptions(GamePlayer player, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
+        {
+            if (player == null || pattern == null || targetItem == null)
+                return new List<DbSkinVendorItem>();
+
+            int playerRealm = (int)player.Realm;
+            int noneRealm = (int)eRealm.None;
+            int characterClassUnknown = (int)eCharacterClass.Unknown;
+            int playerClass = (int)(eCharacterClass)player.CharacterClass.ID;
+            int playerRealmRank = (int)System.Math.Floor((player.RealmLevel + 10.0) / 10.0);
+            int accountRealmRank = player.GetAchievementProgress(AchievementUtils.AchievementNames.Realm_Rank);
+            int playerDragonKills = player.GetAchievementProgress(AchievementUtils.AchievementNames.Dragon_Kills);
+            int playerOrbs = player.GetAchievementProgress(AchievementUtils.AchievementNames.Orbs_Earned);
+            int epicBossPlayerKills = player.GetAchievementProgress(AchievementUtils.AchievementNames.Epic_Boss_Kills);
+            int masteredCrafts = player.GetAchievementProgress(AchievementUtils.AchievementNames.Mastered_Crafts);
+            bool isGm = player.Client?.Account?.PrivLevel != 1;
+
+            return new AchievementReskinVendor.VendorItemService()
+                .createVendorItems()
+                .Where(option => option.Price != 2500 && option.Price != 7)
+                .Where(option => IsAllowedSkinRarity(pattern.Name, option.Price))
+                .Where(option => option.ObjectType == pattern.Object_Type)
+                .Where(option => targetItem.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND
+                    ? option.ItemType == targetItem.Item_Type || option.ItemType == Slot.RIGHTHAND
+                    : option.ItemType == targetItem.Item_Type)
+                .Where(option => option.Realm == playerRealm || option.Realm == noneRealm)
+                .Where(option => option.CharacterClass == playerClass || option.CharacterClass == characterClassUnknown)
+                .Where(option => !RequiresDamageType(targetItem) || option.DamageType == targetItem.Type_Damage)
+                .Where(option => isGm
+                    || option.PlayerRealmRank <= playerRealmRank
+                    && option.AccountRealmRank <= accountRealmRank
+                    && option.Orbs <= playerOrbs
+                    && option.Drake <= playerDragonKills
+                    && option.EpicBossKills <= epicBossPlayerKills
+                    && option.MasteredCrafts <= masteredCrafts)
+                .GroupBy(option => option.ModelID)
+                .Select(group => group.OrderBy(option => option.Price).First())
+                .OrderBy(option => option.Price)
+                .ThenBy(option => option.Name)
+                .ToList();
+        }
+
+        private static readonly Dictionary<int, string> GlowNames = new Dictionary<int, string>
+        {
+            { 1, "longsword - propane-style flame" },
+            { 2, "longsword - regular flame" },
+            { 3, "longsword - orange flame" },
+            { 4, "longsword - rising flame" },
+            { 5, "longsword - flame with smoke" },
+            { 6, "longsword - flame with sparks" },
+            { 7, "longsword - hot glow" },
+            { 8, "longsword - hot aura" },
+            { 9, "longsword - blue aura" },
+            { 10, "longsword - hot blue glow" },
+            { 11, "longsword - hot gold glow" },
+            { 12, "longsword - hot red glow" },
+            { 13, "longsword - red aura" },
+            { 14, "longsword - cold aura with sparkles" },
+            { 15, "longsword - cold aura with vapor" },
+            { 16, "longsword - hilt wavering blue beam" },
+            { 17, "longsword - hilt wavering green beam" },
+            { 18, "longsword - hilt wavering red beam" },
+            { 19, "longsword - hilt red/blue beam" },
+            { 20, "longsword - hilt purple beam" },
+            { 21, "gr sword - yellow flames" },
+            { 22, "gr sword - orange flames" },
+            { 23, "gr sword - fire with smoke" },
+            { 24, "gr sword - fire with sparks" },
+            { 25, "gr - blue glow with sparkles" },
+            { 26, "gr - blue aura with cold vapor" },
+            { 27, "gr - icy blue glow" },
+            { 28, "gr - red aura" },
+            { 29, "gr - strong crimson glow" },
+            { 30, "gr - white core red glow" },
+            { 31, "gr - silvery/white glow" },
+            { 32, "gr - gold/yellow glow" },
+            { 33, "gr - hot green glow" },
+            { 34, "hammer - red aura" },
+            { 35, "hammer - fiery glow" },
+            { 36, "hammer - more intense fiery glow" },
+            { 37, "hammer - flaming" },
+            { 38, "hammer - torchlike flaming" },
+            { 39, "hammer - silvery glow" },
+            { 40, "hammer - purple glow" },
+            { 41, "hammer - blue aura" },
+            { 42, "hammer - blue glow" },
+            { 43, "hammer - arcs from head to handle" },
+            { 44, "crush - arcing halo" },
+            { 45, "crush - center arcing" },
+            { 46, "crush - smaller arcing halo" },
+            { 47, "crush - hot orange core glow" },
+            { 48, "crush - orange aura" },
+            { 49, "crush - subtle aura with sparks" },
+            { 50, "crush - yellow flame" },
+            { 51, "crush - mana flame" },
+            { 52, "crush - hot green glow" },
+            { 53, "crush - hot red glow" },
+            { 54, "crush - hot purple glow" },
+            { 55, "crush - cold vapor" },
+            { 56, "axe - basic flame" },
+            { 57, "axe - orange flame" },
+            { 58, "axe - slow orange flame with sparks" },
+            { 59, "axe - fiery/trailing flame" },
+            { 60, "axe - cold vapor" },
+            { 61, "axe - blue aura with twinkles" },
+            { 62, "axe - hot green glow" },
+            { 63, "axe - hot blue glow" },
+            { 64, "axe - hot cyan glow" },
+            { 65, "axe - hot purple glow" },
+            { 66, "axe - blue->purple->orange glow" },
+            { 67, "shortsword - propane flame" },
+            { 68, "shortsword - orange flame with sparks" },
+            { 69, "shortsword - blue aura with twinkles" },
+            { 70, "shortsword - green cloud with bubbles" },
+            { 71, "shortsword - red aura with blood bubbles" },
+            { 72, "shortsword - evil green glow" },
+            { 73, "shortsword - black glow" },
+            { 74, "battlespear - cold with twinkles" },
+            { 75, "battlespear - evil green aura" },
+            { 76, "battlespear - evil red aura" },
+            { 77, "battlespear - flaming" },
+            { 78, "battlespear - hot gold glow" },
+            { 79, "battlespear - hot fire glow" },
+            { 80, "battlespear - red aura" },
+            { 81, "lugged spear - blue glow" },
+            { 82, "lugged spear - hot blue glow" },
+            { 83, "lugged spear - cold with twinkles" },
+            { 84, "lugged spear - electric arcing" },
+            { 85, "lugged spear - hot yellow flame" },
+            { 86, "lugged spear - orange flame with sparks" },
+            { 87, "lugged spear - orange to purple flame" },
+            { 88, "lugged spear - hot purple flame" },
+            { 89, "lugged spear - silvery glow" },
+            { 90, "staff - blue glow" },
+            { 91, "staff - blue glow with twinkles" },
+            { 92, "staff - gold glow" },
+            { 93, "staff - gold glow with twinkles" },
+            { 94, "staff - faint red glow" }
+        };
+
+        internal static List<PatternGlowOptionDto> GetGlowOptions(BlackthornPattern_Glow pattern, DbInventoryItem targetItem)
+        {
+            if (pattern == null || targetItem == null || !pattern.CanApplyToItem(targetItem, out _))
+                return new List<PatternGlowOptionDto>();
+
+            EffectNPC effectNpc = new EffectNPC();
+            if (!effectNpc.PatternDictionary.TryGetValue(pattern.Name.ToLowerInvariant(), out int[] glowIds))
+                return new List<PatternGlowOptionDto>();
+
+            return glowIds
+                .Where(glowId => glowId > 0)
+                .Distinct()
+                .Select(glowId => new PatternGlowOptionDto
+                {
+                    id = glowId,
+                    name = GlowNames.TryGetValue(glowId, out string glowName) ? glowName : $"Glow {glowId}",
+                    effect = glowId,
+                    canApply = CanApplyGlowToItem(targetItem, glowId, out string failureReason),
+                    failureReason = failureReason
+                })
+                .ToList();
+        }
+
+        internal static bool CanApplyGlowToItem(DbInventoryItem item, int glowId, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (item == null)
+            {
+                failureReason = "No target item selected.";
+                return false;
+            }
+
+            int weaponType = item.Object_Type;
+            int slot = item.Item_Type;
+            int model = item.Model;
+            int damageType = item.Type_Damage;
+            bool isSpecialSpearModel = model is 332 or 657 or 934 or 936 or 937 or 3819;
+
+            bool allowed = (weaponType, slot, damageType) switch
+            {
+                ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Slash) when model != 847 && model != 9 && model != 72 && model != 73 && model != 845 && model != 2110 && model != 645
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.LargeWeapons, _, (int)eDamageType.Slash)
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.Sword, _, _)
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.ThrustWeapon, (int)eInventorySlot.RightHandWeapon, _)
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.Piercing, (int)eInventorySlot.RightHandWeapon, _)
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.Blades, (int)eInventorySlot.RightHandWeapon, _)
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.SlashingWeapon, (int)eInventorySlot.RightHandWeapon, _) when model != 2
+                    => IsLinearGlow(glowId) || IsCompactGlow(glowId) || IsShortGlow(glowId),
+
+                ((int)eObjectType.Blunt, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.CrushingWeapon, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.Hammer, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.CompositeBow, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.RecurveBow, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.Axe, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.LeftAxe, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.HandToHand, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.Longbow, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Thrust) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Slash) when model is 845 or 9 or 72 or 73 or 2110 => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+                (_, _, _) when model == 2 => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId),
+
+                ((int)eObjectType.Scythe, _, _) => IsHammerGlow(glowId) || IsCrushGlow(glowId) || IsAxeGlow(glowId) || IsStaffGlow(glowId),
+                ((int)eObjectType.Flexible, _, _) => IsFlexibleGlow(glowId),
+                (_, _, _) when model == 453 => IsFlexibleGlow(glowId),
+                ((int)eObjectType.Shield, _, _) => IsCrushGlow(glowId),
+                ((int)eObjectType.Staff, _, _) => IsStaffWeaponGlow(glowId),
+
+                ((int)eObjectType.Piercing, (int)eInventorySlot.LeftHandWeapon, _) => IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.ThrustWeapon, (int)eInventorySlot.LeftHandWeapon, _) => IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.Blades, (int)eInventorySlot.LeftHandWeapon, _) => IsCompactGlow(glowId) || IsShortGlow(glowId),
+                ((int)eObjectType.SlashingWeapon, (int)eInventorySlot.LeftHandWeapon, _) => IsCompactGlow(glowId) || IsShortGlow(glowId),
+                (_, _, _) when model is 847 or 645 or 639 => IsCompactGlow(glowId) || IsShortGlow(glowId),
+
+                ((int)eObjectType.Spear, _, _) when model != 3659 && model != 3819 && model != 657 && model != 332
+                    => IsCompactSpearGlow(glowId) || IsShortGlow(glowId) || IsStaffGlow(glowId),
+                ((int)eObjectType.CelticSpear, _, _) when model != 3659 && model != 3819 && model != 934 && model != 936 && model != 937
+                    => IsCompactSpearGlow(glowId) || IsShortGlow(glowId) || IsStaffGlow(glowId),
+                ((int)eObjectType.PolearmWeapon, _, _) when model != 874
+                    => IsCompactSpearGlow(glowId) || IsShortGlow(glowId) || IsStaffGlow(glowId),
+                (_, _, _) when model == 3659
+                    => IsLinearSpearGlow(glowId) || IsCompactSpearGlow(glowId) || IsShortGlow(glowId) || IsStaffGlow(glowId),
+                (_, _, _) when isSpecialSpearModel
+                    => IsLinearGlow(glowId) || IsCompactSpearGlow(glowId) || IsShortGlow(glowId) || IsStaffGlow(glowId),
+                _ => false
+            };
+
+            if (!allowed)
+                failureReason = "This glow shape is for a different weapon type.";
+
+            return allowed;
+        }
+
+        private static bool IsLinearGlow(int glowId) => glowId is >= 1 and <= 33;
+        private static bool IsLinearSpearGlow(int glowId) => glowId is >= 1 and <= 15 or >= 21 and <= 33;
+        private static bool IsCompactGlow(int glowId) => glowId is >= 43 and <= 55;
+        private static bool IsCompactSpearGlow(int glowId) => glowId is >= 43 and <= 55 or 58 or 59;
+        private static bool IsShortGlow(int glowId) => glowId is >= 67 and <= 89;
+        private static bool IsHammerGlow(int glowId) => glowId is >= 34 and <= 43;
+        private static bool IsCrushGlow(int glowId) => glowId is >= 44 and <= 55;
+        private static bool IsAxeGlow(int glowId) => glowId is >= 56 and <= 66;
+        private static bool IsStaffGlow(int glowId) => glowId is >= 90 and <= 94;
+        private static bool IsFlexibleGlow(int glowId) => glowId is 34 or 35 or 38 or 41 or >= 44 and <= 55 or >= 57 and <= 60;
+        private static bool IsStaffWeaponGlow(int glowId) => glowId is 34 or 35 or 38 or 41 or 43 or >= 44 and <= 55 or >= 57 and <= 60 or >= 90 and <= 94;
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+            PatternRequestDto dto = JsonConvert.DeserializeObject<PatternRequestDto>(body);
+
+            if (string.IsNullOrWhiteSpace(dto?.patternObjectId))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "missing pattern" });
+                return;
+            }
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, player, taskCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
+                List<DbInventoryItem> backpackItems = player.Inventory
+                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    .Where(item => item.OwnerID == player.InternalID)
+                    .ToList();
+
+                BlackthornPattern pattern = backpackItems
+                    .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
+
+                if (pattern == null)
+                {
+                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern not found" });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                DbInventoryItem selectedTarget = !string.IsNullOrWhiteSpace(patternRequestTargetObjectId)
+                    ? backpackItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
+                    : null;
+
+                var items = backpackItems
+                    .Where(item => item.ObjectId != pattern.ObjectId)
+                    .Where(item => item.Item_Type >= (int)eInventorySlot.MinEquipable && item.Item_Type <= (int)eInventorySlot.MaxEquipable)
+                    .Select(item =>
+                    {
+                        bool canApply = pattern.CanApplyToItem(item, out string failureReason);
+                        return new
+                        {
+                            item = new AppInventoryItem(item)
+                            {
+                                slot = item.SlotPosition
+                            },
+                            canApply,
+                            failureReason
+                        };
+                    })
+                    .ToList();
+
+                var skinOptions = pattern is BlackthornPattern_Skin skinPattern && selectedTarget != null && skinPattern.CanApplyToItem(selectedTarget, out _)
+                    ? GetSkinOptions(player, skinPattern, selectedTarget)
+                        .Select(option => new
+                        {
+                            id = option.SkinVendorItemID,
+                            name = option.Name,
+                            model = option.ModelID,
+                            rarity = option.Price,
+                            objectType = option.ObjectType,
+                            itemType = option.ItemType,
+                            damageType = option.DamageType
+                        })
+                        .ToList()
+                    : null;
+                var glowOptions = pattern is BlackthornPattern_Glow glowPattern && selectedTarget != null && glowPattern.CanApplyToItem(selectedTarget, out _)
+                    ? GetGlowOptions(glowPattern, selectedTarget)
+                    : null;
+
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    pattern = new AppInventoryItem(pattern)
+                    {
+                        slot = pattern.SlotPosition
+                    },
+                    effectDescription = GetEffectDescription(pattern),
+                    compatibilityDescription = pattern.GetCompatibilityDescription(),
+                    successChance = 100,
+                    skinOptions,
+                    glowOptions,
+                    items
+                });
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));
+
+            await taskCompletionSource.Task;
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/patterns/apply", "Apply a pattern to a backpack item")]
+    public class PatternApplyRoute : InGameRouteHandler
+    {
+        private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId)
+        {
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
+            {
+                Model = modelId,
+                Color = sourceItem.Color,
+                Effect = sourceItem.Effect,
+                Charges = sourceItem.Charges,
+                MaxCharges = sourceItem.MaxCharges,
+                SpellID = sourceItem.SpellID,
+                ProcSpellID = sourceItem.ProcSpellID,
+                ProcChance = sourceItem.ProcChance,
+                Quality = sourceItem.Quality,
+                Level = sourceItem.Level,
+                SPD_ABS = sourceItem.SPD_ABS,
+                Flags = sourceItem.Flags,
+                Extension = sourceItem.Extension,
+                DPS_AF = sourceItem.DPS_AF
+            };
+
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
+            newInventoryItem.IsCrafted = sourceItem.IsCrafted;
+            newInventoryItem.Creator = sourceItem.Creator;
+            newInventoryItem.Color = sourceItem.Color;
+            newInventoryItem.Count = 1;
+            return newInventoryItem;
+        }
+
+        private static DbInventoryItem CreateGlowingItem(DbInventoryItem sourceItem, int effectId)
+        {
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
+            {
+                Effect = effectId,
+                Model = sourceItem.Model,
+                Color = sourceItem.Color,
+                Charges = sourceItem.Charges,
+                MaxCharges = sourceItem.MaxCharges,
+                SpellID = sourceItem.SpellID,
+                ProcSpellID = sourceItem.ProcSpellID,
+                ProcChance = sourceItem.ProcChance,
+                Quality = sourceItem.Quality,
+                Level = sourceItem.Level,
+                SPD_ABS = sourceItem.SPD_ABS,
+                Flags = sourceItem.Flags,
+                Extension = sourceItem.Extension,
+                DPS_AF = sourceItem.DPS_AF
+            };
+
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
+            newInventoryItem.IsCrafted = sourceItem.IsCrafted;
+            newInventoryItem.Creator = sourceItem.Creator;
+            newInventoryItem.Color = sourceItem.Color;
+            newInventoryItem.Count = 1;
+            return newInventoryItem;
+        }
+
+        private static bool ApplySkinPattern(GamePlayer player, BlackthornPattern_Skin pattern, DbInventoryItem targetItem, int modelId, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (modelId <= 0)
+            {
+                failureReason = "Select a skin option first.";
+                return false;
+            }
+
+            if (!pattern.CanApplyToItem(targetItem, out failureReason))
+                return false;
+
+            DbSkinVendorItem selectedOption = PatternPreviewRoute.GetSkinOptions(player, pattern, targetItem)
+                .FirstOrDefault(option => option.ModelID == modelId);
+
+            if (selectedOption == null)
+            {
+                failureReason = "That skin option is not available for this pattern and item.";
+                return false;
+            }
+
+            eInventorySlot emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (emptySlot == eInventorySlot.Invalid)
+            {
+                failureReason = "You need an empty backpack slot to apply this skin.";
+                return false;
+            }
+
+            DbInventoryItem newInventoryItem = CreateSkinnedItem(targetItem, selectedOption.ModelID);
+            player.Inventory.RemoveItem(targetItem);
+            player.Inventory.RemoveItem(pattern);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.SaveIntoDatabase();
+            return true;
+        }
+
+        private static bool ApplyGlowPattern(GamePlayer player, BlackthornPattern_Glow pattern, DbInventoryItem targetItem, int effectId, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (effectId <= 0)
+            {
+                failureReason = "Select a glow option first.";
+                return false;
+            }
+
+            if (!pattern.CanApplyToItem(targetItem, out failureReason))
+                return false;
+
+            bool validGlow = PatternPreviewRoute.GetGlowOptions(pattern, targetItem)
+                .Any(option => option.effect == effectId && option.canApply);
+
+            if (!validGlow)
+            {
+                failureReason = "That glow option is not available for this pattern and item.";
+                return false;
+            }
+
+            DbInventoryItem newInventoryItem = CreateGlowingItem(targetItem, effectId);
+            player.Inventory.RemoveItem(targetItem);
+            player.Inventory.RemoveItem(pattern);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.SaveIntoDatabase();
+            return true;
+        }
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+            PatternRequestDto dto = JsonConvert.DeserializeObject<PatternRequestDto>(body);
+
+            if (string.IsNullOrWhiteSpace(dto?.patternObjectId) || string.IsNullOrWhiteSpace(dto.targetObjectId))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "missing data" });
+                return;
+            }
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, player, taskCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
+                List<DbInventoryItem> backpackItems = player.Inventory
+                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    .Where(item => item.OwnerID == player.InternalID)
+                    .ToList();
+
+                BlackthornPattern pattern = backpackItems
+                    .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
+                DbInventoryItem targetItem = backpackItems.FirstOrDefault(item => item.ObjectId == targetObjectId);
+
+                if (pattern == null || targetItem == null)
+                {
+                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern or target item not found" });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                if (!pattern.CanApplyToItem(targetItem, out string failureReason))
+                {
+                    await context.Response.WriteAsJsonAsync(new { success = false, error = failureReason });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                bool applied;
+                string error = null;
+
+                if (pattern is BlackthornPattern_Skin skinPattern)
+                {
+                    applied = ApplySkinPattern(player, skinPattern, targetItem, selectedModelId, out error);
+                }
+                else if (pattern is BlackthornPattern_Glow glowPattern)
+                {
+                    applied = ApplyGlowPattern(player, glowPattern, targetItem, selectedEffectId, out error);
+                }
+                else
+                {
+                    applied = pattern.Combine(player, targetItem);
+                }
+
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    success = applied,
+                    message = applied ? $"Applied {pattern.Name} to {targetItem.Name}." : null,
+                    error = applied ? null : error ?? "Pattern could not be applied."
+                });
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
+
+            await taskCompletionSource.Task;
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/patterns/preview-visual", "Preview a pattern skin on the equipped character")]
+    public class PatternPreviewVisualRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+            PatternPreviewVisualRequestDto dto = JsonConvert.DeserializeObject<PatternPreviewVisualRequestDto>(body);
+
+            if (string.IsNullOrWhiteSpace(dto?.targetObjectId) || dto.modelId <= 0 && dto.effectId <= 0)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "missing preview data" });
+                return;
+            }
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, player, taskCompletionSource, targetObjectId, modelId, effectId) = state;
+                DbInventoryItem targetItem = player.Inventory
+                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    .FirstOrDefault(item => item.OwnerID == player.InternalID && item.ObjectId == targetObjectId);
+
+                if (targetItem == null)
+                {
+                    await context.Response.WriteAsJsonAsync(new { success = false, error = "target item not found" });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                eInventorySlot visualSlot = (eInventorySlot)targetItem.Item_Type;
+                DbInventoryItem previewItem = (DbInventoryItem)targetItem.Clone();
+                if (modelId > 0)
+                    previewItem.Model = modelId;
+                if (effectId > 0)
+                    previewItem.Effect = effectId;
+                previewItem.SlotPosition = (int)visualSlot;
+                previewItem.Item_Type = (int)visualSlot;
+                previewItem.OwnerID = player.InternalID;
+
+                player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", previewItem);
+                player.Out.SendInventoryItemsUpdate(new[] { previewItem });
+                player.Out.SendInventorySlotsUpdate(new[] { visualSlot });
+                player.Out.SendUpdateWeaponAndArmorStats();
+                player.BroadcastLivingEquipmentUpdate();
+
+                await context.Response.WriteAsJsonAsync(new { success = true });
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
+
+            await taskCompletionSource.Task;
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/patterns/clear-visual-preview", "Clear pattern visual previews")]
+    public class PatternClearVisualPreviewRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, player, taskCompletionSource) = state;
+                List<eInventorySlot> slots = new List<eInventorySlot>();
+
+                for (int slot = (int)eInventorySlot.MinEquipable; slot <= (int)eInventorySlot.MaxEquipable; slot++)
+                {
+                    string key = $"visual_item_{slot}";
+                    if (player.TempProperties.GetProperty<DbInventoryItem>(key) == null)
+                        continue;
+
+                    player.TempProperties.RemoveProperty(key);
+                    slots.Add((eInventorySlot)slot);
+                }
+
+                if (slots.Count > 0)
+                {
+                    player.Out.SendInventorySlotsUpdate(slots);
+                    player.Out.SendUpdateWeaponAndArmorStats();
+                    player.BroadcastLivingEquipmentUpdate();
+                }
+
+                await context.Response.WriteAsJsonAsync(new { success = true });
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource));
+
+            await taskCompletionSource.Task;
+        }
+    }
+}

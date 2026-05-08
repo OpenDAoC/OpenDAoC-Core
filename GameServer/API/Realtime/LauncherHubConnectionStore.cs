@@ -19,6 +19,9 @@ namespace DOL.GS.API.Realtime
         private static readonly ConcurrentDictionary<string, string> TokenByConnection =
             new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
+        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> OpenWindowsByConnection =
+            new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.Ordinal);
+
         public static void AddConnection(string accountName, string token, string connectionId)
         {
             string normalizedAccountName = NormalizeAccountName(accountName);
@@ -67,8 +70,11 @@ namespace DOL.GS.API.Realtime
 
             if (!TokenByConnection.TryRemove(connectionId, out string token))
             {
+                OpenWindowsByConnection.TryRemove(connectionId, out _);
                 return;
             }
+
+            OpenWindowsByConnection.TryRemove(connectionId, out _);
 
             if (!ConnectionsByToken.TryGetValue(token, out ConcurrentDictionary<string, byte> tokenConnections))
             {
@@ -113,6 +119,49 @@ namespace DOL.GS.API.Realtime
             return tokenConnections.Keys.ToArray();
         }
 
+        public static IReadOnlyCollection<string> GetConnectionsForTokenWithOpenWindow(string token, string windowName)
+        {
+            if (string.IsNullOrWhiteSpace(windowName))
+            {
+                return Array.Empty<string>();
+            }
+
+            string normalizedWindowName = NormalizeWindowName(windowName);
+            return GetConnectionsForToken(token)
+                .Where(connectionId => ConnectionHasOpenWindow(connectionId, normalizedWindowName))
+                .ToArray();
+        }
+
+        public static bool HasOpenWindowForToken(string token, string windowName)
+        {
+            return GetConnectionsForTokenWithOpenWindow(token, windowName).Count > 0;
+        }
+
+        public static void SetWindowOpen(string connectionId, string windowName, bool isOpen)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId) || string.IsNullOrWhiteSpace(windowName))
+            {
+                return;
+            }
+
+            string normalizedWindowName = NormalizeWindowName(windowName);
+            ConcurrentDictionary<string, byte> openWindows = OpenWindowsByConnection.GetOrAdd(
+                connectionId,
+                _ => new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase));
+
+            if (isOpen)
+            {
+                openWindows[normalizedWindowName] = 0;
+                return;
+            }
+
+            openWindows.TryRemove(normalizedWindowName, out _);
+            if (openWindows.IsEmpty)
+            {
+                OpenWindowsByConnection.TryRemove(connectionId, out _);
+            }
+        }
+
         public static IReadOnlyCollection<string> GetConnectedTokens()
         {
             return ConnectionsByToken.Keys.ToArray();
@@ -126,6 +175,17 @@ namespace DOL.GS.API.Realtime
         private static string NormalizeAccountName(string accountName)
         {
             return accountName?.Trim() ?? string.Empty;
+        }
+
+        private static string NormalizeWindowName(string windowName)
+        {
+            return windowName?.Trim().ToLowerInvariant() ?? string.Empty;
+        }
+
+        private static bool ConnectionHasOpenWindow(string connectionId, string normalizedWindowName)
+        {
+            return OpenWindowsByConnection.TryGetValue(connectionId, out ConcurrentDictionary<string, byte> openWindows) &&
+                   openWindows.ContainsKey(normalizedWindowName);
         }
     }
 }

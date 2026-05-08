@@ -88,6 +88,12 @@ namespace DOL.GS
 				return null;
 			}
 
+			homeData.Account.SourceAccount = GetAccount(normalizedAccountName);
+			if (homeData.Account.SourceAccount == null)
+			{
+				return null;
+			}
+
 			long shapeStart = MonotonicTime.NowMs;
 			Dictionary<string, BTPlayer> onlinePlayersByAccount = GetOnlinePlayersByAccount();
 			HashSet<string> existingFriends = homeData.Friends.Select(friend => friend.AccountName).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -99,6 +105,8 @@ namespace DOL.GS
 				accountName = homeData.Account.AccountName,
 				displayName = displayName,
 				requiresDisplayName = string.IsNullOrWhiteSpace(displayName),
+				requiresEmailVerification = AccountRecoveryService.RequiresVerifiedEmail(homeData.Account.SourceAccount),
+				maskedEmail = AccountRecoveryService.GetMaskedPendingOrVerifiedEmail(homeData.Account.SourceAccount),
 				privacyMode = homeData.Account.PrivacyMode,
 				characterPage = homeData.Account.CharacterPage,
 				status = new FriendStatusDto
@@ -2000,6 +2008,8 @@ WHERE {activityInClause};";
 		public string accountName { get; set; }
 		public string displayName { get; set; }
 		public bool requiresDisplayName { get; set; }
+		public bool requiresEmailVerification { get; set; }
+		public string maskedEmail { get; set; }
 		public bool privacyMode { get; set; }
 		public int characterPage { get; set; } = 1;
 		public FriendStatusDto status { get; set; }
@@ -2089,6 +2099,7 @@ WHERE {activityInClause};";
 
 	internal sealed class AccountHomeSqlRow : AccountProfileSqlRow
 	{
+		public DbAccount SourceAccount { get; set; }
 		public int CharacterPage { get; set; } = 1;
 	}
 

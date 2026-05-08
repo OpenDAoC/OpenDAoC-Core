@@ -382,6 +382,23 @@ namespace DOL.GS
         {
             return false;
         }
+
+        public static bool CanPlayerUseMagicalProperties(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null)
+                return false;
+
+            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
+            return itemConLevel < ConColor.PURPLE || player.Level >= 36;
+        }
+
+        public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null || CanPlayerUseMagicalProperties(player, item))
+                return null;
+
+            return "Magical effects require this item to be lower than purple con to you.";
+        }
          
         /// <summary>
         /// Delve this item
@@ -671,11 +688,12 @@ namespace DOL.GS
             if (IsIndestructible)
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
-            /*if (BonusLevel > 0)
+            string magicalRequirementMessage = GetMagicalPropertiesRequirementMessage(player, this);
+            if (!string.IsNullOrEmpty(magicalRequirementMessage))
             {
                 delve.Add(" ");
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", BonusLevel));
-            }*/
+                delve.Add(magicalRequirementMessage);
+            }
 
             //Add admin info
             if (player.Client.Account.PrivLevel > 1)
