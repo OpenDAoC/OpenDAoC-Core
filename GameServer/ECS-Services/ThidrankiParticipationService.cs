@@ -112,7 +112,7 @@ namespace DOL.GS
 
             var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * Properties.THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
 
-            var awardRP = (int)Math.Round(150 * (participant.LevelToUse/35.0));
+            var awardRP = (int)Math.Round(250 * (participant.LevelToUse/35.0));
             var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));
 
             switch (part.TotalEffort)
