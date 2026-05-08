@@ -107,6 +107,7 @@ export const useMapWebsocket = (
                 ...prev,
                 x: marker.x,
                 y: marker.y,
+                heading: marker.heading ?? prev.heading,
                 zoneId: marker.zoneId,
                 zoneWidth: marker.zoneWidth,
                 zoneHeight: marker.zoneHeight,

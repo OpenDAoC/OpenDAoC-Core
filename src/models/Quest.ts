@@ -63,6 +63,7 @@ export class MapMarker {
   objectId?: string;
   zoneWidth?: number;
   zoneHeight?: number;
+  heading?: number;
   mapAreaX?: number;
   mapAreaY?: number;
   mapAreaWidth?: number;

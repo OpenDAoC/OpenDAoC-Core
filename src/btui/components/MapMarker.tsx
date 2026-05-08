@@ -115,6 +115,15 @@ export const serviceMarkerTypes = new Set<MapMarkerType>(
 
 export const getServiceMarkerIcon = (type: MapMarkerType) =>
   serviceMarkerConfig[type]?.src;
+
+const getPlayerMarkerRotation = (heading?: number) => {
+  if (!Number.isFinite(heading)) {
+    return 0;
+  }
+
+  return ((((heading ?? 0) % 4096) / 4096) * 360 + 180) % 360;
+};
+
 export default function UIMapMarker({
   currentMap,
   marker,
@@ -224,6 +233,9 @@ export default function UIMapMarker({
     return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(250, 204, 21, 0.8)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
   };
   const getKeepRingColor = (marker: MapMarker) => {
+    if (marker.metadata?.isPlayerGuildKeep) {
+      return "rgba(245, 158, 11, 0.92)";
+    }
     switch (marker.metadata?.realm) {
       case 1:
         return "rgba(127, 29, 29, 0.78)";
@@ -240,23 +252,60 @@ export default function UIMapMarker({
 
   const markerElement = (() => {
     switch (marker.type) {
-      case MapMarkerType.MainPlayer:
+      case MapMarkerType.MainPlayer: {
+        const rotation = getPlayerMarkerRotation(marker.heading);
+
         return (
           <div
             key={marker.id}
-            className="bg-black absolute text-sm border-neutral-200 border-2 "
+            className="absolute text-sm"
             style={{
-              zIndex: 3,
+              zIndex: 30,
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
-              width: `${width * 0.15}px`,
-              height: `${width * 0.15}px`,
+              width: `${width * 0.28}px`,
+              height: `${width * 0.28}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              borderRadius: "500px",
-              transition: "all 0.2s ease",
+              transition: "left 0.2s ease, top 0.2s ease",
+              filter:
+                "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 5px rgba(251,191,36,0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
             }}
-          ></div>
+            title={marker.name || "You"}
+          >
+            <svg
+              viewBox="0 0 32 32"
+              className="h-full w-full"
+              style={{
+                transform: `rotate(${rotation}deg)`,
+                transformOrigin: "50% 50%",
+                transition: "transform 0.18s ease",
+              }}
+              aria-label="Player direction"
+            >
+              <path
+                d="M16 4 L27 27 L16 20 L5 27 Z"
+                fill="rgba(10,8,5,0.96)"
+                stroke="rgba(255,244,194,0.98)"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M16 7.5 L23.5 23.5 L16 18.6 L8.5 23.5 Z"
+                fill="rgba(245,158,11,0.96)"
+                stroke="rgba(120,53,15,0.9)"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M16 7.5 L16 18.6"
+                stroke="rgba(255,247,210,0.85)"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
         );
+      }
 
       case MapMarkerType.QuestAccept:
         return (
@@ -548,6 +597,34 @@ export default function UIMapMarker({
                 pointerEvents: "none",
               }}
             />
+            {marker.metadata?.isPlayerGuildKeep && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: `${drawCoords.x - 0}px`,
+                  top: `${drawCoords.y - width * 0.95}px`,
+                  transform: "translateX(-50%) translateY(-50%)",
+                  minWidth: `${Math.max(width * 1.2, 52)}px`,
+                  padding: "2px 6px",
+                  border: "1px solid rgba(245, 158, 11, 0.85)",
+                  background:
+                    "linear-gradient(180deg, rgba(38, 23, 5, 0.96) 0%, rgba(18, 12, 3, 0.96) 100%)",
+                  color: "rgba(254, 240, 138, 0.98)",
+                  fontSize: "11px",
+                  lineHeight: 1.1,
+                  textAlign: "center",
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                  boxShadow:
+                    "0 0 10px rgba(245, 158, 11, 0.35), 0 2px 4px rgba(0,0,0,0.8)",
+                  zIndex: 4,
+                  pointerEvents: "none",
+                }}
+              >
+                Guild
+              </div>
+            )}
             {marker.metadata?.inCombat && (
               <img
                 src={"/client/maps/objects/fire.png"}
