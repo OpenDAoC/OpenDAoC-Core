@@ -17,6 +17,7 @@ const MENU_ITEMS = [
   { label: "Map", windowName: "Map" },
   { label: "Inventory", windowName: "Inventory" },
   { label: "Chat", windowName: "Chat" },
+  { label: "Commands", windowName: "CommandCenter", tooltip: "Command Center" },
   { label: "LFG", windowName: "LFG" },
   { label: "Guild", windowName: "Guild" },
   { label: "Items", windowName: "Items", tooltip: "Item Database" },

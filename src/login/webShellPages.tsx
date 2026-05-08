@@ -18,6 +18,8 @@ import GuildContainer from "../btui/guild/container";
 import Sequences, { Sequence } from "../btui/macros";
 import GmNpcWindow from "../btui/gmnpc";
 import LoyaltyWindow from "../btui/loyalty";
+import PatternsWindow from "../btui/patterns";
+import CommandCenter from "../btui/commandcenter";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -77,6 +79,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     Component: InventoryWindow,
   },
   {
+    label: "Patterns",
+    path: "/btui/patterns",
+    Component: PatternsWindow,
+  },
+  {
     label: "Merchant",
     path: "/btui/merchant",
     Component: MerchantWindow,
@@ -105,6 +112,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Chat",
     path: "/btui/chat",
     Component: Chat,
+  },
+  {
+    label: "Command Center",
+    path: "/btui/commandcenter",
+    Component: CommandCenter,
   },
   {
     label: "Form",

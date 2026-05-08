@@ -212,10 +212,15 @@ pub fn get_config(state: State<ConfigState>) -> Config {
     config.clone()
 }
 
+pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
+    let config = state.0.lock().unwrap();
+    config.ui_options.keep_btui_visible_on_blur
+}
+
 #[tauri::command]
-pub fn set_config(val: &Config, state: State<ConfigState>) {
+pub fn set_config(val: Config, state: State<ConfigState>) {
     let mut config = state.0.lock().unwrap();
-    *config = val.clone();
+    *config = val;
 }
 
 #[tauri::command]
@@ -238,6 +243,10 @@ pub fn open_window(win: WebviewWindow, open: String) {
         "Inventory" => {
             log::debug!("[Commands] Showing inventory window");
             hide_show(INVENTORY_WINDOW_NAME, &app);
+        }
+        "Patterns" | "Pattern" => {
+            log::debug!("[Commands] Showing patterns window");
+            hide_show("patterns", &app);
         }
         "Journal" => {
             log::debug!("[Commands] Showing crafting window");
@@ -363,6 +372,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 462.0;
             height = 790.0;
         }
+        "Patterns" | "Pattern" => {
+            url = "/btui/patterns".to_string();
+            type_str = "Patterns";
+            width = 461.0;
+            height = 680.0;
+            window_name_label = "Patterns".to_string();
+        }
         "Merchant" => {
             url = "/btui/merchant".to_string();
             type_str = "Merchant";
@@ -421,6 +437,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             height = 420.0;
             type_str = "Chat";
             window_name_label = "Chat".to_string();
+        }
+        "CommandCenter" | "Command Centre" | "Commands" => {
+            url = "/btui/commandcenter".to_string();
+            width = 850.0;
+            height = 580.0;
+            type_str = "CommandCenter";
+            window_name_label = "CommandCenter".to_string();
         }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();

@@ -44,6 +44,10 @@ import BTFormWindow from "./btui/form";
 import GuildContainer from "./btui/guild/container";
 import GmNpcWindow from "./btui/gmnpc";
 import LoyaltyWindow from "./btui/loyalty";
+import PatternsWindow from "./btui/patterns";
+import CommandCenter from "./btui/commandcenter";
+
+const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -210,6 +214,16 @@ const router = createBrowserRouter([
   {
     path: "/btui/inventory",
     element: isTauri ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/patterns",
+    element: isTauri || USE_PATTERN_MOCK_ROUTE ? <PatternsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/commandcenter",
+    element: isTauri ? <CommandCenter /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

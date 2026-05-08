@@ -94,6 +94,8 @@ export enum WindowType {
   Guild,
   GmNpc,
   Loyalty,
+  Patterns,
+  CommandCenter,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

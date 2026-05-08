@@ -19,7 +19,8 @@
     "chat",
     "questlog",
     "sequences",
-    "minimenu"
+    "minimenu",
+    "patterns"
   ],
   "permissions": [
     {

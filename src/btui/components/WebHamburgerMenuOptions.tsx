@@ -31,12 +31,14 @@ const PAGE_ICONS: Record<string, SpriteCoord> = {
   "/btui/charactercustomiser": { col: 8, row: 7 },
   "/btui/sequences": { col: 3, row: 7 },
   "/btui/inventory": { col: 8, row: 3 },
+  "/btui/patterns": { col: 1, row: 0 },
   "/btui/merchant": { col: 9, row: 7 },
   "/btui/lfg": { col: 6, row: 3 },
   "/btui/guildfinder": { col: 0, row: 7 },
   "/btui/guild": { col: 1, row: 4 },
   "/btui/realmwar": { col: 6, row: 8 },
   "/btui/chat": { col: 6, row: 7 },
+  "/btui/commandcenter": { col: 9, row: 4 },
   "/btui/form": { col: 2, row: 7 },
   "/btui/loyalty": { col: 2, row: 4 },
   "/btui/gmnpc": { col: 8, row: 7 },
@@ -64,6 +66,16 @@ export default function WebHamburgerMenuOptions({
     }
 
     handleNavigate("/btui/gmnpc");
+  };
+
+  const handleCommandCenterNavigate = async () => {
+    if (isTauri) {
+      await openWindow({ WindowName: "CommandCenter" });
+      onNavigate?.();
+      return;
+    }
+
+    handleNavigate("/btui/commandcenter");
   };
 
   const visiblePages = WEB_SHELL_PAGES.filter(
@@ -151,7 +163,9 @@ export default function WebHamburgerMenuOptions({
                   onClick={() =>
                     page.path === "/btui/gmnpc"
                       ? void handleGmNpcNavigate()
-                      : handleNavigate(page.path)
+                      : page.path === "/btui/commandcenter"
+                        ? void handleCommandCenterNavigate()
+                        : handleNavigate(page.path)
                   }
                   className={getButtonClassName(isActive, isGmButton)}
                   aria-label={page.label}

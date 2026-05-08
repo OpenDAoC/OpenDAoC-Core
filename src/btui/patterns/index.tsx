@@ -1,0 +1,716 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import "./../shared.css";
+import "./../components/tooltip.css";
+import BTUIWindow from "../components/BTUIWindow";
+import DAoCButton from "../components/DAoCButton";
+import { InventoryItem } from "../auctionhouse";
+import {
+  applyPattern,
+  clearPatternVisualPreview,
+  getPatternPreview,
+  previewPatternVisual,
+} from "../api/inventory";
+import { WindowType, getItemImageUrl2 } from "../../util";
+import { useIconVersion } from "../hooks/useIconVersion";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import InventoryItemList from "../inventory/InventoryItemList";
+
+const SIZE = {
+  Width: 461,
+  Height: 680,
+};
+
+const USE_PATTERN_MOCK_DATA = import.meta.env.DEV && true;
+
+interface PatternPreviewItem {
+  item: InventoryItem;
+  canApply: boolean;
+  failureReason?: string;
+}
+
+interface PatternPreview {
+  success: boolean;
+  error?: string;
+  pattern?: InventoryItem;
+  effectDescription?: string;
+  compatibilityDescription?: string;
+  successChance?: number;
+  skinOptions?: PatternSkinOption[];
+  glowOptions?: PatternGlowOption[];
+  items?: PatternPreviewItem[];
+}
+
+interface PatternSkinOption {
+  id: number;
+  name: string;
+  model: number;
+  rarity: number;
+  objectType: number;
+  itemType: number;
+  damageType: number;
+}
+
+interface PatternGlowOption {
+  id: number;
+  name: string;
+  effect: number;
+  canApply?: boolean;
+  failureReason?: string;
+}
+
+const createMockInventoryItem = (
+  objectId: string,
+  name: string,
+  model: number,
+  itemType: number,
+  objectType: number,
+): InventoryItem =>
+  ({
+    id_nb: objectId,
+    objectId,
+    name,
+    model,
+    price: 0,
+    secondsSinceList: 0,
+    count: 1,
+    level: 50,
+    isTradable: true,
+    object_type: objectType,
+    item_type: itemType,
+    hand: itemType === 12 ? 1 : 0,
+    dps_af: objectType >= 1 && objectType <= 26 ? 165 : 102,
+    spd_abs: objectType >= 1 && objectType <= 26 ? 42 : 0,
+    conditionPercent: 100,
+    quality: 99,
+    slot: itemType,
+  }) as InventoryItem;
+
+const MOCK_PATTERN_PREVIEW: PatternPreview = {
+  success: true,
+  pattern: createMockInventoryItem(
+    "mock-pattern-fiery-glow",
+    "Fiery Glow Pattern",
+    724,
+    10,
+    3,
+  ),
+  effectDescription:
+    "Adds a selectable glow effect to a compatible weapon or shield while preserving the target item's stats.",
+  compatibilityDescription: "Can be applied to weapons and shields.",
+  successChance: 100,
+  glowOptions: [
+    { id: 2, name: "longsword - regular flame", effect: 2, canApply: true },
+    { id: 7, name: "longsword - hot glow", effect: 7, canApply: true },
+    {
+      id: 35,
+      name: "hammer - fiery glow",
+      effect: 35,
+      canApply: false,
+      failureReason: "This glow shape is for a different weapon type.",
+    },
+    {
+      id: 59,
+      name: "axe - fiery/trailing flame",
+      effect: 59,
+      canApply: false,
+      failureReason: "This glow shape is for a different weapon type.",
+    },
+  ],
+  skinOptions: undefined,
+  items: [
+    {
+      item: createMockInventoryItem(
+        "mock-item-sword",
+        "Tempered Arcanium Longsword",
+        3,
+        10,
+        3,
+      ),
+      canApply: true,
+    },
+    {
+      item: createMockInventoryItem(
+        "mock-item-shield",
+        "Runed Protector Shield",
+        59,
+        11,
+        42,
+      ),
+      canApply: true,
+    },
+    {
+      item: createMockInventoryItem(
+        "mock-item-cloak",
+        "Woven Crescent Cloak",
+        1722,
+        26,
+        41,
+      ),
+      canApply: false,
+      failureReason: "Glow effects can only be applied to weapons and shields.",
+    },
+    {
+      item: createMockInventoryItem(
+        "mock-item-helm",
+        "Grimshadow Helm",
+        1290,
+        21,
+        32,
+      ),
+      canApply: false,
+      failureReason: "Glow effects can only be applied to weapons and shields.",
+    },
+  ],
+};
+
+const getMockPatternPreview = (targetObjectId?: string): PatternPreview => {
+  const firstEligible = MOCK_PATTERN_PREVIEW.items?.find(
+    (entry) => entry.canApply,
+  );
+  const selectedEntry =
+    MOCK_PATTERN_PREVIEW.items?.find(
+      (entry) => entry.item.objectId === targetObjectId,
+    ) || firstEligible;
+
+  return {
+    ...MOCK_PATTERN_PREVIEW,
+    items: MOCK_PATTERN_PREVIEW.items,
+    glowOptions: selectedEntry?.canApply
+      ? MOCK_PATTERN_PREVIEW.glowOptions
+      : undefined,
+  };
+};
+
+const readPatternObjectId = () => {
+  try {
+    const raw = localStorage.getItem("WindowExtraData");
+    if (!raw) return "";
+    const parsed = JSON.parse(raw);
+    return (
+      parsed?.patternObjectId ||
+      parsed?.payload?.patternObjectId ||
+      parsed?.pattern?.objectId ||
+      ""
+    );
+  } catch {
+    return "";
+  }
+};
+
+const PANEL_CLASS =
+  "border border-neutral-700/65 bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
+const PANEL_HEADER_CLASS =
+  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-neutral-400";
+const SLOT_CLASS =
+  "flex items-center justify-center border border-neutral-600/85 bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
+const OPTION_BUTTON_CLASS =
+  "rounded border border-neutral-700/85 bg-black/[0.18] text-neutral-300 outline-none ring-0 transition hover:border-cyan-200/45 hover:bg-cyan-950/[0.15] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-cyan-200/60 focus-visible:border-cyan-200/60";
+const OPTION_SELECTED_CLASS =
+  "border-cyan-200/80 bg-cyan-950/[0.32] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.18),0_0_10px_rgba(34,211,238,0.1)]";
+
+const ItemIcon = ({
+  item,
+  size = 44,
+  muted = false,
+}: {
+  item?: InventoryItem;
+  size?: number;
+  muted?: boolean;
+}) => {
+  const { iconVersion } = useIconVersion();
+
+  return (
+    <div
+      className={`${SLOT_CLASS} ${muted ? "opacity-35 grayscale" : ""}`}
+      style={{ width: size, height: size }}
+    >
+      {item ? (
+        <div
+          className="h-[32px] w-[32px] bg-cover bg-center"
+          style={{
+            background: getItemImageUrl2(item.model, 1, iconVersion),
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+function PatternsWindow() {
+  const [patternObjectId, setPatternObjectId] = useState(readPatternObjectId);
+  const [preview, setPreview] = useState<PatternPreview | null>(null);
+  const [selectedObjectId, setSelectedObjectId] = useState("");
+  const [selectedSkinModelId, setSelectedSkinModelId] = useState<number | null>(
+    null,
+  );
+  const [selectedGlowEffectId, setSelectedGlowEffectId] = useState<
+    number | null
+  >(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const [usingMockData, setUsingMockData] = useState(false);
+  const [message, setMessage] = useState("");
+  const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
+
+  const selected = useMemo(
+    () =>
+      preview?.items?.find((entry) => entry.item.objectId === selectedObjectId),
+    [preview?.items, selectedObjectId],
+  );
+
+  const getPreviewEntry = (objectId: string) =>
+    preview?.items?.find((entry) => entry.item.objectId === objectId);
+  const requiresSkinOption = !!preview?.skinOptions?.length;
+  const requiresGlowOption = !!preview?.glowOptions?.length;
+  const hasOptionPicker = requiresSkinOption || requiresGlowOption;
+  const previewingLabel =
+    preview?.skinOptions?.find((option) => option.model === selectedSkinModelId)
+      ?.name ||
+    preview?.glowOptions?.find(
+      (option) => option.effect === selectedGlowEffectId,
+    )?.name ||
+    "";
+  const needsOptionSelection =
+    (requiresSkinOption && !selectedSkinModelId) ||
+    (requiresGlowOption && !selectedGlowEffectId);
+  const selectedGlowOption = preview?.glowOptions?.find(
+    (option) => option.effect === selectedGlowEffectId,
+  );
+
+  const clearVisualPreview = useCallback(async () => {
+    if (!usingMockData) {
+      await clearPatternVisualPreview();
+    }
+    setSelectedSkinModelId(null);
+    setSelectedGlowEffectId(null);
+  }, [usingMockData]);
+
+  const refreshPreview = async (
+    objectId = patternObjectId,
+    targetObjectId = selectedObjectId,
+  ) => {
+    if (!objectId) {
+      if (USE_PATTERN_MOCK_DATA) {
+        const mockPreview = getMockPatternPreview(targetObjectId);
+        setUsingMockData(true);
+        setPreview(mockPreview);
+        setSelectedObjectId(
+          targetObjectId ||
+            mockPreview.items?.find((entry) => entry.canApply)?.item.objectId ||
+            "",
+        );
+      } else {
+        setPreview({ success: false, error: "No pattern selected." });
+      }
+      return;
+    }
+
+    let data: PatternPreview;
+    let nextUsingMockData = false;
+    try {
+      data = await getPatternPreview(objectId, targetObjectId);
+    } catch (error) {
+      if (!USE_PATTERN_MOCK_DATA) {
+        throw error;
+      }
+
+      data = getMockPatternPreview(targetObjectId);
+      nextUsingMockData = true;
+      setMessage("Showing mock pattern data.");
+    }
+
+    if (!data?.success && USE_PATTERN_MOCK_DATA) {
+      data = getMockPatternPreview(targetObjectId);
+      nextUsingMockData = true;
+      setMessage("Showing mock pattern data.");
+    }
+
+    setUsingMockData(nextUsingMockData);
+    setPreview(data);
+    if (data?.items?.length) {
+      const previewItems = data.items;
+      const firstEligible = data.items.find(
+        (entry: PatternPreviewItem) => entry.canApply,
+      );
+      const nextSelectedObjectId =
+        targetObjectId ||
+        (selectedObjectId &&
+        previewItems.some(
+          (entry: PatternPreviewItem) =>
+            entry.item.objectId === selectedObjectId,
+        )
+          ? selectedObjectId
+          : firstEligible?.item.objectId || "");
+      setSelectedObjectId((current) =>
+        current &&
+        previewItems.some(
+          (entry: PatternPreviewItem) => entry.item.objectId === current,
+        )
+          ? current
+          : firstEligible?.item.objectId || "",
+      );
+      if (!targetObjectId && nextSelectedObjectId) {
+        const dataWithOptions = await getPatternPreview(
+          objectId,
+          nextSelectedObjectId,
+        );
+        setPreview(dataWithOptions);
+      }
+    }
+  };
+
+  useEffect(() => {
+    refreshPreview();
+  }, [patternObjectId]);
+
+  useEffect(() => {
+    const syncWindowData = () => {
+      const next = readPatternObjectId();
+      if (next && next !== patternObjectId) {
+        clearVisualPreview();
+        setPatternObjectId(next);
+        setSelectedObjectId("");
+        setSelectedSkinModelId(null);
+        setSelectedGlowEffectId(null);
+        setMessage("");
+      }
+    };
+
+    window.addEventListener("storage", syncWindowData);
+    window.addEventListener("btui-window-extra-data", syncWindowData);
+
+    return () => {
+      window.removeEventListener("storage", syncWindowData);
+      window.removeEventListener("btui-window-extra-data", syncWindowData);
+    };
+  }, [clearVisualPreview, patternObjectId]);
+
+  useEffect(() => {
+    return () => {
+      clearPatternVisualPreview().catch(() => {});
+    };
+  }, []);
+
+  const onSelectTarget = async (item: InventoryItem) => {
+    const entry = getPreviewEntry(item.objectId);
+    if (!entry?.canApply) {
+      return;
+    }
+
+    setSelectedObjectId(item.objectId);
+    setSelectedSkinModelId(null);
+    setSelectedGlowEffectId(null);
+    if (!usingMockData) {
+      await clearPatternVisualPreview();
+    }
+    await refreshPreview(patternObjectId, item.objectId);
+  };
+
+  const onSelectSkinOption = async (option: PatternSkinOption) => {
+    if (!selectedObjectId) {
+      return;
+    }
+
+    setSelectedSkinModelId(option.model);
+    setSelectedGlowEffectId(null);
+    setMessage(option.name);
+    if (!usingMockData) {
+      await previewPatternVisual(selectedObjectId, { modelId: option.model });
+    }
+  };
+
+  const onSelectGlowOption = async (option: PatternGlowOption) => {
+    if (!selectedObjectId || option.canApply === false) {
+      setMessage(
+        option.failureReason || "This glow is not compatible with that item.",
+      );
+      return;
+    }
+
+    setSelectedGlowEffectId(option.effect);
+    setSelectedSkinModelId(null);
+    setMessage(option.name);
+    if (!usingMockData) {
+      await previewPatternVisual(selectedObjectId, { effectId: option.effect });
+    }
+  };
+
+  const onApply = async () => {
+    if (!selected?.canApply || !preview?.pattern) return;
+
+    setIsApplying(true);
+    setMessage("");
+    if (usingMockData) {
+      window.setTimeout(() => {
+        setIsApplying(false);
+        setMessage("Mock pattern applied.");
+      }, 250);
+      return;
+    }
+
+    const response = await applyPattern(
+      preview.pattern.objectId,
+      selected.item.objectId,
+      selectedSkinModelId || undefined,
+      selectedGlowEffectId || undefined,
+    );
+    setIsApplying(false);
+
+    if (response?.success) {
+      setMessage(response.message || "Pattern applied.");
+      await clearVisualPreview();
+      await refreshPreview(preview.pattern.objectId);
+    } else {
+      setMessage(response?.error || "Pattern could not be applied.");
+    }
+  };
+
+  return (
+    <BTUIWindow
+      width={SIZE.Width}
+      height={SIZE.Height}
+      type={WindowType.Patterns}
+      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      onBeforeClose={clearVisualPreview}
+    >
+      <div
+        className="ysabeau relative h-full w-full select-none overflow-hidden text-[#d8d0bb]"
+        style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      >
+        <div className="absolute inset-0 pl-[11px] pr-[34px] bg_61p text-sm">
+          <div className="flex h-full flex-col pt-2 pb-[42px]">
+            <div className="mb-2 flex items-center justify-between border-b border-neutral-700/50 pb-1.5">
+              <div className="flex items-center gap-2">
+                <div className="text-lg ysabeauBold text-neutral-100">
+                  Patterns
+                </div>
+                {usingMockData && (
+                  <div className="rounded-sm border border-cyan-300/35 bg-cyan-950/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-cyan-100/80">
+                    Mock
+                  </div>
+                )}
+              </div>
+              <div className="text-right text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+                {preview?.items?.filter((entry) => entry.canApply).length || 0}{" "}
+                usable
+              </div>
+            </div>
+
+            <div className={`${PANEL_CLASS} mb-2`}>
+              <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">
+                  Preview
+                </div>
+                <div className="max-w-[235px] truncate text-[11px] text-neutral-500">
+                  {selected?.item?.name || "Choose a compatible item"}
+                </div>
+              </div>
+              <div className="flex gap-3 p-2.5">
+                <div className="grid w-[112px] shrink-0 grid-cols-2 gap-2 border-r border-neutral-700/45 pr-3">
+                  <div className="text-center">
+                    <ItemIcon item={selected?.item} size={46} />
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                      Item
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <ItemIcon item={preview?.pattern} size={46} />
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                      Pattern
+                    </div>
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="truncate text-[15px] ysabeauBold text-neutral-100">
+                    {preview?.pattern?.name || "Pattern"}
+                  </div>
+                  <div className="mt-1 text-[12px] leading-4 text-neutral-200">
+                    {preview?.effectDescription ||
+                      preview?.error ||
+                      "Loading pattern details..."}
+                  </div>
+                  <div className="mt-1 truncate text-[11px] text-neutral-400">
+                    {preview?.compatibilityDescription ||
+                      preview?.error ||
+                      "Checking compatible items..."}
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2 text-[11px]">
+                    <span className="rounded-sm border border-neutral-700/75 bg-black/25 px-1.5 py-0.5 text-neutral-300">
+                      Success{" "}
+                      <span className="text-cyan-100">
+                        {preview?.successChance != null
+                          ? `${preview.successChance}%`
+                          : "100%"}
+                      </span>
+                    </span>
+                    {hasOptionPicker && needsOptionSelection && (
+                      <span className="truncate text-cyan-100/70">
+                        Choose an option to preview it.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {hasOptionPicker && (
+              <div className={`${PANEL_CLASS} mb-2`}>
+                <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
+                  <div className="text-[11px] uppercase tracking-[0.1em] text-neutral-300">
+                    {requiresSkinOption ? "Skin Options" : "Glow Options"}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {previewingLabel && (
+                      <div className="max-w-[190px] truncate text-[11px] text-neutral-400">
+                        Previewing {previewingLabel}
+                      </div>
+                    )}
+                    <button
+                      className="text-[11px] uppercase tracking-[0.1em] text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
+                      disabled={!selectedSkinModelId && !selectedGlowEffectId}
+                      onClick={clearVisualPreview}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className={`grid max-h-[126px] gap-1.5 overflow-y-auto p-1.5 ${
+                    requiresSkinOption ? "grid-cols-4" : "grid-cols-2"
+                  }`}
+                >
+                  {requiresSkinOption &&
+                    preview.skinOptions?.map((option) => {
+                      const selectedOption =
+                        selectedSkinModelId === option.model;
+                      return (
+                        <button
+                          key={`${option.id}-${option.model}`}
+                          className={`${OPTION_BUTTON_CLASS} p-1 text-left ${
+                            selectedOption ? OPTION_SELECTED_CLASS : ""
+                          }`}
+                          onClick={() => onSelectSkinOption(option)}
+                        >
+                          <div
+                            className="mx-auto h-[28px] w-[28px] bg-cover bg-center"
+                            style={{
+                              background: getItemImageUrl2(
+                                option.model,
+                                0.85,
+                                iconVersion,
+                              ),
+                            }}
+                          />
+                          <div className="mt-0.5 truncate text-center text-[10px]">
+                            {option.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  {requiresGlowOption &&
+                    preview.glowOptions?.map((option) => {
+                      const selectedOption =
+                        selectedGlowEffectId === option.effect;
+                      return (
+                        <button
+                          key={`${option.id}-${option.effect}`}
+                          disabled={option.canApply === false}
+                          className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
+                            selectedOption ? OPTION_SELECTED_CLASS : ""
+                          } ${
+                            option.canApply === false
+                              ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
+                              : ""
+                          }`}
+                          title={option.failureReason}
+                          onClick={() => onSelectGlowOption(option)}
+                        >
+                          <span
+                            className={`shrink-0 rounded border px-1 text-[10px] ${
+                              selectedOption
+                                ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
+                                : "border-neutral-600 bg-neutral-950 text-neutral-400"
+                            }`}
+                          >
+                            {option.effect}
+                          </span>
+                          <span className="min-w-0 truncate text-[11px]">
+                            {option.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            <div className="mb-1 flex items-center justify-between px-1 text-[11px] uppercase tracking-[0.1em] text-neutral-400">
+              <span>Compatible Items</span>
+              <span>
+                {preview?.items?.filter((entry) => entry.canApply).length || 0}/
+                {preview?.items?.length || 0}
+              </span>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
+              <InventoryItemList
+                items={(preview?.items || []).map((entry) => entry.item)}
+                selectedIds={selectedObjectId ? [selectedObjectId] : []}
+                iconVersion={iconVersion}
+                playerLevel={playerInfo?.level || 1}
+                dimmedIds={(preview?.items || [])
+                  .filter((entry) => !entry.canApply)
+                  .map((entry) => entry.item.objectId)}
+                onToggleItem={onSelectTarget}
+                selectedClassName="border-cyan-200/60 bg-cyan-950/[0.24] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.12)]"
+                hoverClassName="hover:border-cyan-200/35 hover:bg-cyan-950/10"
+                dimmedClassName="opacity-[0.38] grayscale"
+                statusClassName="text-neutral-500"
+                getItemStatus={(item) => {
+                  const entry = getPreviewEntry(item.objectId);
+                  return entry?.canApply ? undefined : "Locked";
+                }}
+                getTooltipExtra={(item) => {
+                  const entry = getPreviewEntry(item.objectId);
+                  if (!entry || entry.canApply || !entry.failureReason) {
+                    return null;
+                  }
+
+                  return (
+                    <div className="mt-1 max-w-[260px] text-xs text-red-300">
+                      {entry.failureReason}
+                    </div>
+                  );
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 flex h-[40px] items-end justify-between pb-1 pl-3 pr-9">
+          <div className="truncate pb-2 text-left text-sm text-neutral-200">
+            {message ||
+              selected?.failureReason ||
+              selectedGlowOption?.failureReason ||
+              (needsOptionSelection
+                ? requiresSkinOption
+                  ? "Choose a skin option to preview."
+                  : "Choose a glow option to preview."
+                : selected?.item?.name || "")}
+          </div>
+          <DAoCButton
+            disabled={!selected?.canApply || isApplying || needsOptionSelection}
+            onClick={onApply}
+            type="ingame"
+            className="ysabeauBold"
+          >
+            {isApplying ? "Applying" : "Apply"}
+          </DAoCButton>
+        </div>
+      </div>
+    </BTUIWindow>
+  );
+}
+
+export default PatternsWindow;

@@ -9,6 +9,7 @@ export type HotkeyActionId =
   | "itemDatabase"
   | "templateBuilder"
   | "sequences"
+  | "commandCenter"
   | "miniMenu";
 
 export interface HotkeyActionDefinition {
@@ -82,6 +83,15 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     description: "Open the macro sequence editor.",
     defaultBinding: "",
     windowName: "Sequences",
+    globalSafe: true,
+  },
+  {
+    id: "commandCenter",
+    category: "Tools",
+    label: "Command Center",
+    description: "Open the command autocomplete center.",
+    defaultBinding: "",
+    windowName: "CommandCenter",
     globalSafe: true,
   },
   {
