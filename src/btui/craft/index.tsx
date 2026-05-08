@@ -153,7 +153,24 @@ function Craft({
 
   const [craftingItem, setCraftingItem] = useState<any>(null);
   const [buyError, setBuyError] = useState<string>("");
+  const [buyErrorFading, setBuyErrorFading] = useState(false);
   const [openedCategories, setOpenedCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!buyError) {
+      setBuyErrorFading(false);
+      return;
+    }
+    const fadeTimer = setTimeout(() => setBuyErrorFading(true), 3300);
+    const clearTimer = setTimeout(() => {
+      setBuyError("");
+      setBuyErrorFading(false);
+    }, 4000);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [buyError]);
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
   const [config] = useState<{
@@ -1218,8 +1235,15 @@ function Craft({
             <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
               {buyError && (
                 <div
-                  onClick={() => setBuyError("")}
-                  className="absolute w-[300px] left-[80px] bottom-[45px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
+                  onClick={() => {
+                    setBuyError("");
+                    setBuyErrorFading(false);
+                  }}
+                  style={{
+                    transition: "opacity 0.7s ease",
+                    opacity: buyErrorFading ? 0 : 1,
+                  }}
+                  className="absolute w-[300px] left-[80px] bottom-[65px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
                 >
                   <div className="text-red-500">{buyError}</div>
                 </div>
