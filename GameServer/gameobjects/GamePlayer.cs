@@ -12429,6 +12429,20 @@ namespace DOL.GS
             IList list = base.GetExamineMessages(player);
 
             string message = string.Empty;
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                string realmRank = string.Format("RR{0}L{1}", RealmLevel / 10 + 1, RealmLevel % 10);
+                message = string.Format("You examine {0}, {1} is a level {2} {3} {4} {5}",
+                    player.GetName(this),
+                    GetPronoun(Client, 0, false),
+                    Level,
+                    RaceName,
+                    CharacterClass.Name,
+                    realmRank);
+                list.Add(message);
+                return list;
+            }
+
             switch (GameServer.Instance.Configuration.ServerType)
             {//FIXME: Better extract this to a new function in ServerRules !!! (VaNaTiC)
                 case EGameServerType.GST_Normal:
