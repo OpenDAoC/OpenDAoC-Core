@@ -140,6 +140,10 @@ namespace DOL.GS.API
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
+                options.EndpointLimits["/forgot-password/request"] = new EndpointRateLimit(5, 60);
+                options.EndpointLimits["/forgot-password/confirm"] = new EndpointRateLimit(8, 60);
+                options.EndpointLimits["/account/email/start-verification"] = new EndpointRateLimit(5, 60);
+                options.EndpointLimits["/account/email/confirm-verification"] = new EndpointRateLimit(8, 60);
             });
 
             var api = builder.Build();

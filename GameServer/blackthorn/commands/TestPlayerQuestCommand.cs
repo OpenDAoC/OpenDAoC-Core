@@ -129,8 +129,16 @@ namespace Blackthorn.Commands
                     // Show quest rewards
                     try
                     {
-                        var rewards = GameServer.Database.SelectObjects<DOL.Database.DBRewardQuestReward>(
-                            DOL.Database.DB.Column("QuestID").IsEqualTo(quest.ID));
+                        var rewards = !string.IsNullOrWhiteSpace(quest.UUID)
+                            ? GameServer.Database.SelectObjects<DOL.Database.DBRewardQuestReward>(
+                                DOL.Database.DB.Column(nameof(DOL.Database.DBRewardQuestReward.DataQuestCode)).IsEqualTo(quest.UUID))
+                            : GameServer.Database.SelectObjects<DOL.Database.DBRewardQuestReward>(
+                                DOL.Database.DB.Column("QuestID").IsEqualTo(quest.ID));
+                        if (rewards.Count == 0)
+                        {
+                            rewards = GameServer.Database.SelectObjects<DOL.Database.DBRewardQuestReward>(
+                                DOL.Database.DB.Column("QuestID").IsEqualTo(quest.ID));
+                        }
                         
                         if (rewards.Count > 0)
                         {

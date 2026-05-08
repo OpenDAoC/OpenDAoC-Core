@@ -3,7 +3,10 @@ using Microsoft.AspNetCore.SignalR;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Linq;
+using Blackthorn.GS;
 using DOL.GS;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.API.Realtime
 {
@@ -55,6 +58,86 @@ namespace DOL.GS.API.Realtime
             return Task.CompletedTask;
         }
 
+        public Task SendChatMessage(LauncherChatSendRequest request)
+        {
+            if (!Properties.ENABLE_BTCHAT)
+            {
+                log.Warn($"SignalR chat message rejected because BTChat is disabled for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                log.Warn($"SignalR chat message rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            if (!LauncherChatBridge.SendFromLauncher(token, request, out string error))
+            {
+                log.Warn($"SignalR chat message rejected for connection '{Context.ConnectionId}': {error}");
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SendMapPing(LauncherMapPingRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null ||
+                request == null ||
+                request.ZoneId <= 0)
+            {
+                log.Warn($"SignalR map ping rejected because request resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            var marker = new BTUIMapMarker
+            {
+                id = $"group-map-ping-{player.Name}-{Guid.NewGuid():N}",
+                name = string.IsNullOrWhiteSpace(player.Name) ? "Group Ping" : $"{player.Name}'s Ping",
+                type = EMapMarkerType.MapPing.GetStringValue(),
+                x = request.X,
+                y = request.Y,
+                z = request.Z,
+                zoneId = (ushort)request.ZoneId,
+                metadata = new
+                {
+                    sender = player.Name,
+                    expiresAt = DateTime.UtcNow.AddSeconds(15).ToString("O")
+                }
+            };
+
+            var recipients = player.Group != null
+                ? player.Group.GetPlayersInTheGroup().OfType<BTPlayer>().ToList()
+                : new[] { player }.ToList();
+
+            foreach (BTPlayer recipient in recipients)
+            {
+                recipient.WebSocket?.SendUpdateMapObjects(new System.Collections.Generic.List<BTUIMapMarker> { marker });
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SetWindowOpen(LauncherWindowStateRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TryGetCurrentTokenClaims(token, out _) ||
+                request == null ||
+                string.IsNullOrWhiteSpace(request.WindowName))
+            {
+                log.Warn($"SignalR window state update rejected because request resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
+            return Task.CompletedTask;
+        }
+
         private string ResolveToken()
         {
             var httpContext = Context.GetHttpContext();
@@ -89,5 +172,19 @@ namespace DOL.GS.API.Realtime
 
             return string.Empty;
         }
+    }
+
+    public sealed class LauncherWindowStateRequest
+    {
+        public string WindowName { get; set; }
+        public bool IsOpen { get; set; }
+    }
+
+    public sealed class LauncherMapPingRequest
+    {
+        public int ZoneId { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Z { get; set; }
     }
 }
