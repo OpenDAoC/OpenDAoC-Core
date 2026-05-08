@@ -1222,8 +1222,9 @@ namespace Blackthorn.GS
             if (npc.Brain is ControlledMobBrain) return; 
             if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
             {
-                foreach (BTPlayer player in npc.GetPlayersInRadius(500))
+                foreach (BTPlayer player in npc.GetPlayersInRadius(300))
                 {
+                    if (player.Level == 50) continue;
                     if (player.Realm != npc.Realm) continue;
                     if (!npc.IsVisibleTo(player)) continue;
                     if (npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) continue;

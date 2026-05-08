@@ -177,6 +177,8 @@ namespace DOL.AI.Brain
             {
                 foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
                 {
+                    if (player.Level == 50) continue;
+
                     var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
                     if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
                     {
