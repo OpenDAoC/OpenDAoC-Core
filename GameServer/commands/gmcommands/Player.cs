@@ -1449,7 +1449,7 @@ namespace DOL.GS.Commands
                                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                 return;
                             }
-                            player.Client.Out.SendPlayerQuit(true);
+                            player.Client.Out.  SendPlayerQuit(true);
                             player.Client.Disconnect();
                             return;
                         }
