@@ -101,6 +101,7 @@ interface Props {
   children: any;
   style?: any;
   onWebsocketMessage?: (message: any) => void;
+  onBeforeClose?: () => void | Promise<void>;
   width?: number;
   height?: number;
   stickyInputFocus?: boolean;
@@ -122,6 +123,7 @@ export default function BTUIWindow({
   containerClassName,
   type,
   children,
+  onBeforeClose,
   stickyInputFocus = false,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -201,6 +203,7 @@ export default function BTUIWindow({
       try {
         getCurrentWebviewWindow().onCloseRequested(async (_event: any) => {
           _event.preventDefault();
+          await onBeforeClose?.();
           const pos = await getCurrentWebviewWindow().outerPosition();
           const scaleFactor = await (
             await getCurrentWebviewWindow()
@@ -753,6 +756,7 @@ export default function BTUIWindow({
         <button
           tabIndex={-1}
           onClick={async () => {
+            await onBeforeClose?.();
             if (!isTauri) {
               navigate("/", { replace: true });
               return;
