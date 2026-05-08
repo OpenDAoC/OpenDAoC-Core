@@ -2924,24 +2924,25 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestsPartOf.Count > 0)
-			{
-				List<string> questLines = new List<string>();
-				var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive).ToArray();
-				if (activeQuests.Length == 1)
-				{
-					list.Add($"Target of the quest: {activeQuests.FirstOrDefault().Name}");
-				}
-				else
-				{
-					list.Add($"Target of the quests:");
-					foreach (var qq in activeQuests)
-					{
-						list.Add(qq.Name);
-					}
-				}
+			if (QuestsPartOf.Count > 0 && player.GetCharacterConLevel(this) > (int)ConColor.GREY)
+            {
+                var finishedQuests = player.GetFinishedQuests();
+                var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive
+                    && !finishedQuests.Any(fq => fq is DQRewardQ dqfq && dqfq.ID == a.ID && dqfq.Count >= a.MaxQuestCount)).ToArray();
+                if (activeQuests.Length == 1)
+                {
+                    list.Add($"Target of the quest: {activeQuests.FirstOrDefault().Name}");
+                }
+                else if (activeQuests.Length > 1)
+                {
+                    list.Add($"Target of the quests:");
+                    foreach (var qq in activeQuests)
+                    {
+                        list.Add(qq.Name);
+                    }
+                }
 
-			}
+            }
 
 
             if (player is BTPlayer btp)
