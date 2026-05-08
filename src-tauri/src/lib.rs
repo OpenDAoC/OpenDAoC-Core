@@ -191,11 +191,28 @@ struct LoginOptions {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
+struct UiOptions {
+    #[serde(default)]
+    keep_btui_visible_on_blur: bool,
+}
+
+impl Default for UiOptions {
+    fn default() -> Self {
+        Self {
+            keep_btui_visible_on_blur: false,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 struct Config {
     game_path: String,
     dev_options: DevOptions,
     key_bindings: KeyBinds,
     login_options: LoginOptions,
+    #[serde(default)]
+    ui_options: UiOptions,
 }
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
@@ -423,6 +440,7 @@ pub fn run() {
             character: None,
             realm: None,
         },
+        ui_options: UiOptions::default(),
     };
 
     let exe = env::current_exe();
@@ -658,6 +676,7 @@ pub fn run() {
             run_command,
             run_command_async,
             resolve_hostname_to_ipv4,
+            set_config,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,

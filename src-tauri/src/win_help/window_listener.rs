@@ -22,10 +22,10 @@ use windows::{
 };
 
 use crate::{
-    commands::{get_daoc_pid, set_btui_active, set_daoc_active},
+    commands::{get_daoc_pid, get_keep_btui_visible_on_blur, set_btui_active, set_daoc_active},
     constants::{HIDE_OVERLAYS_NAME, LAUNCHER_WINDOW_NAME, SHOW_ALL_ACTIVE_NAME},
     tray::hide_show,
-    AppState, DAOCProcessId, APP_HANDLE,
+    AppState, ConfigState, DAOCProcessId, APP_HANDLE,
 };
 use anyhow::{anyhow, Error};
 
@@ -60,6 +60,10 @@ fn ms_since_overlays_shown() -> u64 {
 
 fn app_handle<'a>() -> &'a AppHandle {
     APP_HANDLE.get().unwrap()
+}
+
+fn should_keep_btui_visible_on_blur() -> bool {
+    get_keep_btui_visible_on_blur(app_handle().state::<ConfigState>())
 }
 
 struct EnumData {
@@ -275,7 +279,11 @@ unsafe extern "system" fn event_callback(
         // Hide all BTUI overlay windows when the launcher gets focus.
         // They are always_on_top and would otherwise float on top of the
         // launcher, making it appear as if the launcher is not visible.
-        hide_show(HIDE_OVERLAYS_NAME, app_handle());
+        if should_keep_btui_visible_on_blur() {
+            log::debug!("[Listener] Keeping BTUI overlay windows visible while launcher is focused");
+        } else {
+            hide_show(HIDE_OVERLAYS_NAME, app_handle());
+        }
         let state = app_handle().state::<AppState>();
         set_daoc_active(&false, state.clone());
         set_btui_active(&false, state.clone());
@@ -301,6 +309,10 @@ unsafe extern "system" fn event_callback(
     let elapsed = ms_since_overlays_shown();
     if elapsed < 500 {
         log::debug!("[OtherFocus] Suppressing HIDE_OVERLAYS — only {}ms since last show", elapsed);
+        return;
+    }
+    if should_keep_btui_visible_on_blur() {
+        log::debug!("[OtherFocus] Keeping BTUI overlay windows visible by launcher setting");
         return;
     }
     hide_show(HIDE_OVERLAYS_NAME, app_handle());

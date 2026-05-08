@@ -32,6 +32,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     gamePath: "",
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
+    uiOptions: { keepBtuiVisibleOnBlur: false },
     keyBindings: { craft: "C", map: "M", journal: "J" },
   });
   const [version, setVersion] = useState<string>(
@@ -66,6 +67,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    invoke("set_config", { val: conf }).catch((error) => {
+      console.warn("Failed to update runtime config", error);
+    });
   };
 
   const getExeExists = async (selectedPath: string) => {
@@ -184,6 +188,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
+        uiOptions: { keepBtuiVisibleOnBlur: false },
         keyBindings: { craft: "C", map: "M", journal: "J" },
       });
     }
@@ -193,6 +198,10 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    conf.uiOptions = {
+      ...conf.uiOptions,
+      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+    };
     const dllGood = await getExeExists(await path.join(conf.gamePath));
     await getClientVersion(conf.gamePath);
     console.debug("[Login] checked exe path and dllGood is " + dllGood);
@@ -204,6 +213,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
       conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }
     setConfig(conf);

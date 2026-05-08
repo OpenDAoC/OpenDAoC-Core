@@ -29,11 +29,16 @@ export interface LoginOptions {
   realm?: number;
 }
 
+export interface UiOptions {
+  keepBtuiVisibleOnBlur: boolean;
+}
+
 export interface Config {
   gamePath: string;
   lastPatchVersion?: string;
   devOptions: DevOptions;
   loginOptions: LoginOptions;
+  uiOptions: UiOptions;
   keyBindings: KeyBindings;
   autoLogin?: boolean;
 }

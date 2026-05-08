@@ -23,6 +23,9 @@ export class WebSocketService {
     loginOptions: {
       autoLogin: false,
     },
+    uiOptions: {
+      keepBtuiVisibleOnBlur: false,
+    },
     keyBindings: {
       craft: "C",
       map: "M",

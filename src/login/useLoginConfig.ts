@@ -26,6 +26,7 @@ const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
+  uiOptions: { keepBtuiVisibleOnBlur: false },
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
@@ -65,6 +66,9 @@ export function useLoginConfig() {
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    invoke("set_config", { val: conf }).catch((error) => {
+      console.warn("Failed to update runtime config", error);
+    });
   };
 
   const getExeExists = async (selectedPath: string) => {
@@ -199,6 +203,7 @@ export function useLoginConfig() {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
+        uiOptions: { keepBtuiVisibleOnBlur: false },
         keyBindings: DEFAULT_KEY_BINDINGS,
       });
     }
@@ -210,6 +215,10 @@ export function useLoginConfig() {
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
     conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+    conf.uiOptions = {
+      ...conf.uiOptions,
+      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+    };
     const gamePath = await path.join(conf.gamePath);
 
     // Parallelize: check DLL, get client version, and get HWID in parallel
@@ -228,6 +237,7 @@ export function useLoginConfig() {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
       conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }
 

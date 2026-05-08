@@ -3,6 +3,7 @@ import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
 import { Config } from "../models/config";
+import { CONFIG } from "../config";
 import { isTauri } from "../http/http";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import {
@@ -150,6 +151,7 @@ export function LoginForm({
   onRequestPasswordReset,
   onConfirmPasswordReset,
 }: LoginFormProps) {
+  const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const isChecking = !serverStats.loaded;
   const isOffline = serverStats.status === "Offline";
   const [showReset, setShowReset] = React.useState(false);
@@ -270,9 +272,7 @@ export function LoginForm({
                     Create Account..
                   </span>
                   <div className="login-create-account-tooltip">
-                    Enter your credentials to create an account. You will need
-                    to verify an email before you can play or recover your
-                    password.
+                    Enter your credentials to create an account.
                   </div>
                 </div>
                 {error && <div className="login-error">{error}</div>}
@@ -285,16 +285,18 @@ export function LoginForm({
                 >
                   Sign In
                 </button>
-                <button
-                  className="mt-3 text-xs uppercase tracking-[0.22em] text-neutral-400 transition hover:text-white"
-                  onClick={() => {
-                    setShowReset(true);
-                    setResetStatus("");
-                    onClearError();
-                  }}
-                >
-                  Forgot Password?
-                </button>
+                {isEmailRecoveryUiEnabled && (
+                  <button
+                    className="mt-3 text-xs uppercase tracking-[0.22em] text-neutral-400 transition hover:text-white"
+                    onClick={() => {
+                      setShowReset(true);
+                      setResetStatus("");
+                      onClearError();
+                    }}
+                  >
+                    Forgot Password?
+                  </button>
+                )}
               </>
             ) : (
               <div className="login-recovery-panel">
@@ -957,6 +959,7 @@ export function LoggedInView({
   onMinimize,
   onClose,
 }: LoggedInViewProps) {
+  const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const [requestStatus, setRequestStatus] = React.useState<string>("");
   const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
   const [activeRequest, setActiveRequest] = React.useState<string>("");
@@ -1219,31 +1222,32 @@ export function LoggedInView({
                   <button className="li-action-btn" onClick={onPlayNow}>
                     Enter the Realm
                   </button>
-                  {previewHome.requiresEmailVerification && (
-                    <>
-                      <button
-                        className="li-action-btn"
-                        style={{ marginTop: "0.65rem", fontSize: "0.74rem" }}
-                        onClick={() => setShowEmailSetup((prev) => !prev)}
-                      >
-                        {showEmailSetup
-                          ? "Hide Recovery Email Setup"
-                          : "Set Up Recovery Email"}
-                      </button>
-                      {showEmailSetup && (
-                        <div
-                          className="li-displayname-wrap"
-                          style={{ marginTop: "0.85rem" }}
+                  {isEmailRecoveryUiEnabled &&
+                    previewHome.requiresEmailVerification && (
+                      <>
+                        <button
+                          className="li-action-btn"
+                          style={{ marginTop: "0.65rem", fontSize: "0.74rem" }}
+                          onClick={() => setShowEmailSetup((prev) => !prev)}
                         >
-                          <EmailVerificationEditor
-                            maskedEmail={previewHome.maskedEmail}
-                            onStartVerification={onStartEmailVerification}
-                            onConfirmVerification={onConfirmEmailVerification}
-                          />
-                        </div>
-                      )}
-                    </>
-                  )}
+                          {showEmailSetup
+                            ? "Hide Recovery Email Setup"
+                            : "Set Up Recovery Email"}
+                        </button>
+                        {showEmailSetup && (
+                          <div
+                            className="li-displayname-wrap"
+                            style={{ marginTop: "0.85rem" }}
+                          >
+                            <EmailVerificationEditor
+                              maskedEmail={previewHome.maskedEmail}
+                              onStartVerification={onStartEmailVerification}
+                              onConfirmVerification={onConfirmEmailVerification}
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
                 </>
               ) : (
                 <WebHamburgerMenuOptions />
@@ -1707,6 +1711,8 @@ interface SettingsPanelProps {
   accountHome: LauncherAccountHome | null;
   onOpenSetGamePath: () => void;
   onContinue: () => void;
+  onConfigChange: (config: Config) => void;
+  onSaveConfig: (config: Config) => void;
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -1786,6 +1792,8 @@ export function SettingsPanel({
   accountHome,
   onOpenSetGamePath,
   onContinue,
+  onConfigChange,
+  onSaveConfig,
   onUpdateDisplayName,
   onUpdatePrivacyMode,
   onSetCharacterPage,
@@ -1803,6 +1811,19 @@ export function SettingsPanel({
   const setIconVersion = (v: "old" | "new") => {
     localStorage.setItem(ICON_VERSION_KEY, v);
     setIconVersionState(v);
+  };
+  const keepBtuiVisibleOnBlur =
+    config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
+  const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur: enabled,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
   };
   return (
     <div className="settings-overlay">
@@ -1963,6 +1984,26 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
+
+        <div className="settings-section-label">BTUI Windows</div>
+        <button
+          className="settings-toggle-row"
+          onClick={() => setKeepBtuiVisibleOnBlur(!keepBtuiVisibleOnBlur)}
+        >
+          <span className="settings-toggle-copy">
+            <span className="settings-toggle-title">
+              Keep visible outside the game
+            </span>
+            <span className="settings-toggle-desc">
+              BTUI windows stay open when DAoC loses focus.
+            </span>
+          </span>
+          <span
+            className={`settings-toggle ${keepBtuiVisibleOnBlur ? "settings-toggle-on" : ""}`}
+          >
+            <span className="settings-toggle-knob" />
+          </span>
+        </button>
 
         <button
           className="settings-toggle-row"

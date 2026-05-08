@@ -398,6 +398,8 @@ function Login() {
               accountHome={accountHome}
               onOpenSetGamePath={openSetGamePath}
               onContinue={() => setState("logged in")}
+              onConfigChange={setConfig}
+              onSaveConfig={saveConfig}
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
