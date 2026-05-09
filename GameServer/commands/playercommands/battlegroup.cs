@@ -955,6 +955,11 @@ namespace DOL.GS.Commands
 
                 case "beam":
                     {
+                        if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+                        {
+                            client.Out.SendMessage("The beam command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
                         BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
                         if (mybattlegroup == null)
                         {
