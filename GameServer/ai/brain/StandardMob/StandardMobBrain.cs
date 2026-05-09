@@ -499,6 +499,9 @@ namespace DOL.AI.Brain
             if (npc.Realm == eRealm.None)
                 return false;
 
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
+                return false;
+
             if (npc is NPCArea or GameTaxi or GameTrainingDummy)
                 return false;
 
