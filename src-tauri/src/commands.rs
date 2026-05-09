@@ -445,6 +445,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             type_str = "CommandCenter";
             window_name_label = "CommandCenter".to_string();
         }
+        "KeyBindings" | "Keybindings" | "Keys" => {
+            url = "/btui/keybindings".to_string();
+            width = 900.0;
+            height = 650.0;
+            type_str = "KeyBindings";
+            window_name_label = "KeyBindings".to_string();
+        }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
             type_str = "CharacterCustomiser";
@@ -1067,7 +1074,7 @@ impl Deref for ChatBoxUsed {
     type Target = AtomicBool;
 
     fn deref(&self) -> &Self::Target {
-        &self.0
+        &self.active
     }
 }
 
@@ -1171,7 +1178,7 @@ fn _set_keybind_thread(state: State<KeybindThread>, thread_running: bool) {
 
 #[tauri::command]
 pub fn get_chatbox_used(storage: State<ChatBoxUsed>) -> bool {
-    storage.0.load(Relaxed)
+    storage.active.load(Relaxed)
 }
 
 #[tauri::command]
@@ -1180,17 +1187,17 @@ pub fn set_chatbox_used(storage: State<ChatBoxUsed>, pressed: bool, app: &AppHan
 }
 
 fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) {
-    state.store(enabled, Relaxed);
-    let cloned = state.clone();
+    state.active.store(enabled, Relaxed);
+    let generation = state.generation.fetch_add(1, Relaxed) + 1;
 
     if enabled {
-        let res = thread::scope(|s| {
-            let _ = s
-                .spawn(move || {
-                    thread::sleep(Duration::from_secs(15));
-                    cloned.store(false, Relaxed);
-                })
-                .join();
+        let app = app.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_secs(15));
+            let state = app.state::<ChatBoxUsed>();
+            if state.generation.load(Relaxed) == generation {
+                state.active.store(false, Relaxed);
+            }
         });
     }
 }

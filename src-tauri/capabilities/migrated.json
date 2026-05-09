@@ -20,7 +20,9 @@
     "questlog",
     "sequences",
     "minimenu",
-    "patterns"
+    "commandcenter",
+    "patterns",
+    "keybindings"
   ],
   "permissions": [
     {

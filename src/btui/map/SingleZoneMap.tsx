@@ -186,17 +186,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       onContextMenu={handleMapContextMenu}
       onContextMenuCapture={handleMapContextMenu}
     >
-      <FogOfWarOverlay
-        currentMap={currentMap}
-        playerZoneX={playerMarker?.x}
-        playerZoneY={playerMarker?.y}
-        playerZoneWidth={playerMarker?.zoneWidth}
-        playerZoneHeight={playerMarker?.zoneHeight}
-        playerMapAreaX={playerMarker?.mapAreaX}
-        playerMapAreaY={playerMarker?.mapAreaY}
-        playerMapAreaWidth={playerMarker?.mapAreaWidth}
-        playerMapAreaHeight={playerMarker?.mapAreaHeight}
-      />
       {isAreaRegionsEnabled && showAreaRegions && currentMap && (
         <AreaRegions
           areas={areDataMid.areas}
@@ -225,6 +214,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         currentMap={currentMap}
         selectedQuest={selectedQuest}
         questMapMarkers={questMapMarkers}
+      />
+      <FogOfWarOverlay
+        currentMap={currentMap}
+        playerZoneX={playerMarker?.x}
+        playerZoneY={playerMarker?.y}
+        playerZoneWidth={playerMarker?.zoneWidth}
+        playerZoneHeight={playerMarker?.zoneHeight}
+        playerMapAreaX={playerMarker?.mapAreaX}
+        playerMapAreaY={playerMarker?.mapAreaY}
+        playerMapAreaWidth={playerMarker?.mapAreaWidth}
+        playerMapAreaHeight={playerMarker?.mapAreaHeight}
       />
       <MapCursorLocDisplay loc={cursorLoc} />
 

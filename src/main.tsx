@@ -46,6 +46,7 @@ import GmNpcWindow from "./btui/gmnpc";
 import LoyaltyWindow from "./btui/loyalty";
 import PatternsWindow from "./btui/patterns";
 import CommandCenter from "./btui/commandcenter";
+import KeyBindingsWindow from "./btui/keybindings";
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
 
@@ -224,6 +225,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/commandcenter",
     element: isTauri ? <CommandCenter /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/keybindings",
+    element: isTauri ? <KeyBindingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

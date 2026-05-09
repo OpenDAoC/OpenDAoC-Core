@@ -96,6 +96,7 @@ export enum WindowType {
   Loyalty,
   Patterns,
   CommandCenter,
+  KeyBindings,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

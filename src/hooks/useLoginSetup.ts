@@ -32,7 +32,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
     uiOptions: { keepBtuiVisibleOnBlur: false },
-    keyBindings: { craft: "C", map: "M" },
+    keyBindings: {},
   });
   const [version, setVersion] = useState<string>(
     isTauri ? "Error getting launcher version" : "0.9.2",
@@ -186,7 +186,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: { keepBtuiVisibleOnBlur: false },
-        keyBindings: { craft: "C", map: "M" },
+        keyBindings: {},
       });
     }
     setExecutablePath(executableDirPath);
@@ -209,7 +209,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = { craft: "C", map: "M" };
+      conf.keyBindings = {};
       conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }

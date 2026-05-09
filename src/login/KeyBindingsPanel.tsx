@@ -62,6 +62,27 @@ function Keycap({ value, muted }: { value: string; muted?: boolean }) {
   );
 }
 
+async function startWindowDrag(event: React.MouseEvent<HTMLElement>) {
+  if (event.button !== 0) return;
+  if (
+    event.target instanceof HTMLElement &&
+    event.target.closest("button, input, textarea, select, [contenteditable]")
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+
+  try {
+    const { getCurrentWebviewWindow } = await import(
+      "@tauri-apps/api/webviewWindow"
+    );
+    await getCurrentWebviewWindow().startDragging();
+  } catch {
+    // Browser/login usage does not have a Tauri window to drag.
+  }
+}
+
 export default function KeyBindingsPanel({
   keyBindings: initialKeyBindings,
   config,
@@ -227,7 +248,11 @@ export default function KeyBindingsPanel({
       <div className="absolute inset-0 bg-black/55" />
       <div className="relative flex h-[650px] w-[900px] flex-col border border-[#7a6841] bg-[#12100c]/95 shadow-2xl">
         <div className="h-[3px] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
-        <div className="flex items-center justify-between border-b border-[#3d3524] px-5 py-4">
+        <div
+          className="flex cursor-move items-center justify-between border-b border-[#3d3524] px-5 py-4"
+          data-tauri-drag-region
+          onMouseDown={startWindowDrag}
+        >
           <div>
             <div className="text-[22px] font-semibold text-amber-100">
               Keybindings
@@ -240,6 +265,7 @@ export default function KeyBindingsPanel({
             <span className="text-xs text-emerald-300">{status}</span>
             <button
               className="h-8 w-8 border border-neutral-600 bg-black/30 text-neutral-200 hover:border-amber-400 hover:text-amber-100"
+              onMouseDown={(event) => event.stopPropagation()}
               onClick={onBack}
               aria-label="Close keybindings"
             >

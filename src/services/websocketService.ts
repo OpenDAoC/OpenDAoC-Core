@@ -26,10 +26,7 @@ export class WebSocketService {
     uiOptions: {
       keepBtuiVisibleOnBlur: false,
     },
-    keyBindings: {
-      craft: "C",
-      map: "M",
-    },
+    keyBindings: {},
   };
 
   constructor() {}

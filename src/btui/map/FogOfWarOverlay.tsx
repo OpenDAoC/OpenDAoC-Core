@@ -484,7 +484,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           top: -PAD,
           left: -PAD,
           pointerEvents: "none",
-          zIndex: 10,
+          zIndex: 80,
           filter: "blur(14px)",
         }}
       >
@@ -535,7 +535,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           top: 0,
           left: 0,
           pointerEvents: "none",
-          zIndex: 11,
+          zIndex: 81,
         }}
       >
         <defs>

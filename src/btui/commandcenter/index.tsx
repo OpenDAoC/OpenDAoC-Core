@@ -13,6 +13,11 @@ const SIZE = {
   Height: 580,
 };
 
+interface CommandParameter {
+  label: string;
+  optional: boolean;
+}
+
 interface CommandSuggestion {
   id: string;
   command: CommandInfo;
@@ -20,20 +25,9 @@ interface CommandSuggestion {
   title: string;
   detail: string;
   token: string;
+  parameters: CommandParameter[];
   score: number;
   isUsage: boolean;
-}
-
-interface PlaceholderRange {
-  label: string;
-  start: number;
-  end: number;
-}
-
-interface CompletionState {
-  suggestionId: string;
-  ranges: PlaceholderRange[];
-  index: number;
 }
 
 const stripUsageQuotes = (value: string) =>
@@ -52,34 +46,21 @@ const getUsageCommandText = (usage: string, fallback: string) => {
   return normalizeCommandText(match?.[0] ?? fallback);
 };
 
-const buildCompletionText = (text: string) => {
-  const ranges: PlaceholderRange[] = [];
-  const normalizedText = normalizeCommandText(text);
-  let completionText = "";
-  let lastIndex = 0;
-  const placeholderPattern = /(<[^>]+>|\[[^\]]+\])/g;
-  let match: RegExpExecArray | null;
+const getActionText = (text: string) =>
+  normalizeCommandText(text)
+    .replace(/\s*(?:<[^>]+>|\[[^\]]+\])\s*/g, " ")
+    .trim();
 
-  while ((match = placeholderPattern.exec(normalizedText)) !== null) {
-    const rawPlaceholder = match[0];
-    const label = rawPlaceholder.slice(1, -1).trim() || "value";
+const getParameters = (text: string): CommandParameter[] => {
+  const matches = normalizeCommandText(text).matchAll(/(<[^>]+>|\[[^\]]+\])/g);
 
-    completionText += normalizedText.slice(lastIndex, match.index);
-    const start = completionText.length;
-    completionText += label;
-    ranges.push({
-      label,
-      start,
-      end: completionText.length,
-    });
-    lastIndex = match.index + rawPlaceholder.length;
-  }
-
-  completionText += normalizedText.slice(lastIndex);
-  return {
-    text: completionText,
-    ranges,
-  };
+  return Array.from(matches, (match) => {
+    const marker = match[0];
+    return {
+      label: marker.slice(1, -1).trim() || "value",
+      optional: marker.startsWith("["),
+    };
+  });
 };
 
 const getToken = (text: string, index: number) =>
@@ -88,36 +69,29 @@ const getToken = (text: string, index: number) =>
 const removePlaceholderMarkers = (value: string) =>
   value.replace(/[<>\[\]]/g, "");
 
-const scoreSuggestion = (
-  suggestion: CommandSuggestion,
-  query: string,
-  activeSuggestionId?: string,
-) => {
-  if (activeSuggestionId && suggestion.id === activeSuggestionId) {
-    return 10_000;
-  }
-
+const scoreSuggestion = (suggestion: CommandSuggestion, query: string) => {
   const q = normalizeCommandText(query.toLowerCase());
   const command = suggestion.command.command.toLowerCase();
   const text = removePlaceholderMarkers(suggestion.text.toLowerCase());
-  const haystack = `${suggestion.title} ${suggestion.detail}`.toLowerCase();
+  const action = getActionText(text);
+  const haystack =
+    `${suggestion.title} ${suggestion.detail} ${suggestion.parameters
+      .map((param) => param.label)
+      .join(" ")}`.toLowerCase();
 
   if (!q || q === "/") return suggestion.isUsage ? 20 : 30;
-  if (text.startsWith(q)) return 120;
-  if (command.startsWith(q)) return 110;
+  if (action.startsWith(q)) return 150;
+  if (text.startsWith(q)) return 140;
+  if (command.startsWith(q)) return 120;
   if (suggestion.token.toLowerCase().startsWith(q.split(/\s+/).pop() ?? q)) {
-    return 90;
+    return 95;
   }
-  if (text.includes(q)) return 70;
+  if (action.includes(q) || text.includes(q)) return 75;
   if (haystack.includes(q.replace("/", ""))) return 40;
   return 0;
 };
 
-const buildSuggestions = (
-  commands: CommandInfo[],
-  query: string,
-  activeSuggestionId?: string,
-) =>
+const buildSuggestions = (commands: CommandInfo[], query: string) =>
   commands
     .flatMap((command) => {
       const base: CommandSuggestion = {
@@ -127,6 +101,7 @@ const buildSuggestions = (
         title: command.command,
         detail: command.description,
         token: command.command,
+        parameters: [],
         score: 0,
         isUsage: false,
       };
@@ -137,9 +112,10 @@ const buildSuggestions = (
           id: `${command.command}:${index}`,
           command,
           text,
-          title: text,
+          title: getActionText(text),
           detail: usage,
           token: getToken(text, 1),
+          parameters: getParameters(text),
           score: 0,
           isUsage: true,
         };
@@ -149,22 +125,37 @@ const buildSuggestions = (
     })
     .map((suggestion) => ({
       ...suggestion,
-      score: scoreSuggestion(suggestion, query, activeSuggestionId),
+      score: scoreSuggestion(suggestion, query),
     }))
     .filter((suggestion) => suggestion.score > 0)
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
-      return a.text.localeCompare(b.text);
+      return a.title.localeCompare(b.title);
     })
     .slice(0, 36);
 
+const buildCommand = (action: CommandSuggestion, values: string[]) => {
+  const parts = [getActionText(action.text)];
+
+  for (const [index, parameter] of action.parameters.entries()) {
+    const value = values[index]?.trim() ?? "";
+    if (!value && parameter.optional) continue;
+    parts.push(value || parameter.label);
+  }
+
+  return normalizeCommandText(parts.join(" "));
+};
+
 export default function CommandCenter() {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const parameterRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [query, setQuery] = useState("/");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [activeAction, setActiveAction] = useState<CommandSuggestion | null>(
+    null,
+  );
+  const [parameterValues, setParameterValues] = useState<string[]>([]);
   const [status, setStatus] = useState("");
-  const [completionState, setCompletionState] =
-    useState<CompletionState | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["availableCommands"],
@@ -174,8 +165,8 @@ export default function CommandCenter() {
 
   const commands = data?.commands ?? [];
   const suggestions = useMemo(
-    () => buildSuggestions(commands, query, completionState?.suggestionId),
-    [commands, query, completionState?.suggestionId],
+    () => buildSuggestions(commands, query),
+    [commands, query],
   );
   const selected = suggestions[selectedIndex] ?? suggestions[0];
   const commandCount = commands.length;
@@ -183,93 +174,103 @@ export default function CommandCenter() {
     (total, command) => total + command.usage.length,
     0,
   );
+  const previewCommand = activeAction
+    ? buildCommand(activeAction, parameterValues)
+    : "";
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    searchRef.current?.focus();
   }, []);
 
-  const selectPlaceholder = (range: PlaceholderRange) => {
+  const focusParameter = (index = 0) => {
     requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(range.start, range.end);
+      parameterRefs.current[index]?.focus();
+      parameterRefs.current[index]?.select();
     });
-    setStatus(`Type ${range.label}`);
   };
 
-  const advancePlaceholder = () => {
-    if (!completionState || completionState.ranges.length === 0) {
-      return false;
-    }
-
-    const nextIndex = completionState.index + 1;
-    const nextRange = completionState.ranges[nextIndex];
-
-    if (!nextRange) {
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(query.length, query.length);
-      });
-      setCompletionState(null);
-      setStatus("Ready to send.");
-      return true;
-    }
-
-    setCompletionState({
-      ...completionState,
-      index: nextIndex,
-    });
-    selectPlaceholder(nextRange);
-    return true;
-  };
-
-  const applyCompletion = (suggestion = selected) => {
+  const openAction = (suggestion = selected) => {
     if (!suggestion) return;
-    const completion = buildCompletionText(suggestion.text);
-    const nextText =
-      completion.ranges.length === 0 && !completion.text.endsWith(" ")
-        ? `${completion.text} `
-        : completion.text;
-    setQuery(nextText);
 
-    if (completion.ranges.length > 0) {
-      setCompletionState({
-        suggestionId: suggestion.id,
-        ranges: completion.ranges,
-        index: 0,
-      });
-      selectPlaceholder(completion.ranges[0]);
+    const action = suggestion.isUsage
+      ? suggestion
+      : {
+          ...suggestion,
+          title: getActionText(suggestion.text),
+          parameters: getParameters(suggestion.text),
+        };
+
+    setActiveAction(action);
+    setQuery(getActionText(action.text));
+    setParameterValues([]);
+    setStatus(
+      action.parameters.length > 0
+        ? `Fill ${action.parameters[0].label}`
+        : "Ready to send.",
+    );
+
+    if (action.parameters.length > 0) {
+      focusParameter(0);
       return;
     }
 
-    setCompletionState(null);
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(nextText.length, nextText.length);
-    });
+    requestAnimationFrame(() => searchRef.current?.focus());
   };
 
-  const runCommand = async (suggestion = selected) => {
-    const commandText = normalizeCommandText(query.trim() || suggestion?.text);
-    if (!commandText || commandText === "/") return;
+  const resetAction = () => {
+    setActiveAction(null);
+    setParameterValues([]);
+    requestAnimationFrame(() => searchRef.current?.focus());
+  };
+
+  const sendCommand = async (commandText: string) => {
+    const normalized = normalizeCommandText(commandText.trim());
+    if (!normalized || normalized === "/") return;
 
     if (!isTauri) {
-      setStatus(commandText);
+      setStatus(normalized);
       return;
     }
 
     try {
-      await invoke("send_chat_to_game", { message: commandText });
-      setStatus(`Sent ${commandText}`);
+      await invoke("send_chat_to_game", { message: normalized });
+      setStatus(`Sent ${normalized}`);
+      resetAction();
+      setQuery("/");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
     }
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const runActiveAction = () => {
+    if (!activeAction) {
+      openAction();
+      return;
+    }
+
+    const missing = activeAction.parameters.find(
+      (parameter) =>
+        !parameter.optional &&
+        !parameterValues[activeAction.parameters.indexOf(parameter)]?.trim(),
+    );
+
+    if (missing) {
+      const index = activeAction.parameters.indexOf(missing);
+      setStatus(`Fill ${missing.label}`);
+      focusParameter(index);
+      return;
+    }
+
+    void sendCommand(previewCommand);
+  };
+
+  const handleSearchKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setSelectedIndex((current) =>
@@ -286,16 +287,44 @@ export default function CommandCenter() {
 
     if (event.key === "Tab") {
       event.preventDefault();
-      if (advancePlaceholder()) {
-        return;
-      }
-      applyCompletion();
+      openAction();
       return;
     }
 
     if (event.key === "Enter") {
       event.preventDefault();
-      void runCommand();
+      openAction();
+    }
+  };
+
+  const handleParameterKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    if (!activeAction) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      resetAction();
+      return;
+    }
+
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const nextIndex = event.shiftKey ? index - 1 : index + 1;
+      if (nextIndex >= 0 && nextIndex < activeAction.parameters.length) {
+        focusParameter(nextIndex);
+      }
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (index < activeAction.parameters.length - 1) {
+        focusParameter(index + 1);
+        return;
+      }
+      runActiveAction();
     }
   };
 
@@ -310,7 +339,9 @@ export default function CommandCenter() {
     >
       <div
         className="ysabeau relative h-full w-full select-none overflow-hidden px-[14px] pb-[42px] pl-[11px] pr-[34px] pt-[34px] text-white"
-        onMouseDown={() => inputRef.current?.focus()}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) searchRef.current?.focus();
+        }}
       >
         <div className="flex h-full w-full gap-[10px]">
           <div className="h-full w-[512px] border border-neutral-700 bg-black/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
@@ -320,13 +351,14 @@ export default function CommandCenter() {
                 <span>PL {data?.privLevel ?? "-"}</span>
               </div>
               <input
-                ref={inputRef}
+                ref={searchRef}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.currentTarget.value);
-                  setCompletionState(null);
+                  setActiveAction(null);
+                  setParameterValues([]);
                 }}
-                onKeyDown={handleKeyDown}
+                onKeyDown={handleSearchKeyDown}
                 className="h-[30px] w-full border border-neutral-600 bg-black px-[10px] font-mono text-[16px] text-neutral-100 outline-none focus:border-slate-300"
                 spellCheck={false}
               />
@@ -342,15 +374,22 @@ export default function CommandCenter() {
                   <button
                     key={suggestion.id}
                     onMouseEnter={() => setSelectedIndex(index)}
-                    onClick={() => applyCompletion(suggestion)}
+                    onClick={() => openAction(suggestion)}
                     className={`flex h-[30px] w-full items-center border-b border-neutral-800 px-[10px] text-left ${
                       index === selectedIndex
                         ? "bg-slate-700/55 text-white"
                         : "bg-transparent text-neutral-300 hover:bg-neutral-800/65"
                     }`}
                   >
-                    <span className="w-[230px] truncate font-mono text-[13px]">
+                    <span className="w-[220px] truncate font-mono text-[13px]">
                       {suggestion.title}
+                    </span>
+                    <span className="w-[92px] truncate text-[12px] text-neutral-500">
+                      {suggestion.parameters.length === 0
+                        ? "No inputs"
+                        : `${suggestion.parameters.length} input${
+                            suggestion.parameters.length === 1 ? "" : "s"
+                          }`}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12px] text-neutral-400">
                       {suggestion.detail}
@@ -363,38 +402,103 @@ export default function CommandCenter() {
 
           <div className="h-full w-[283px] border border-neutral-700 bg-neutral-950/70">
             <div className="h-[36px] border-b border-neutral-700 px-[10px] py-[8px] text-[13px] uppercase text-neutral-300">
-              Selected Command
+              {activeAction ? "Action" : "Selected Action"}
             </div>
             <div className="h-[336px] overflow-hidden px-[12px] py-[10px]">
-              {selected ? (
+              {activeAction ? (
                 <>
-                  <div className="mb-[8px] font-mono text-[17px] text-slate-100">
-                    {selected.text}
+                  <div className="mb-[7px] truncate font-mono text-[17px] text-slate-100">
+                    {activeAction.title}
                   </div>
-                  <div className="mb-[12px] text-[13px] leading-[18px] text-neutral-300">
+                  <div className="mb-[9px] h-[36px] overflow-hidden text-[13px] leading-[18px] text-neutral-300">
+                    {activeAction.command.description}
+                  </div>
+                  <div className="mb-[7px] text-[12px] uppercase text-neutral-500">
+                    Inputs
+                  </div>
+                  <div className="h-[178px] overflow-y-auto border border-neutral-800 bg-black/35 px-[8px] py-[8px]">
+                    {activeAction.parameters.length === 0 ? (
+                      <div className="pt-[54px] text-center text-[12px] text-neutral-500">
+                        This action has no inputs.
+                      </div>
+                    ) : (
+                      activeAction.parameters.map((parameter, index) => (
+                        <label
+                          key={`${parameter.label}:${index}`}
+                          className="mb-[8px] block h-[44px]"
+                        >
+                          <span className="mb-[3px] flex h-[14px] items-center justify-between text-[11px] uppercase text-neutral-500">
+                            <span className="truncate">{parameter.label}</span>
+                            <span>
+                              {parameter.optional ? "Optional" : "Required"}
+                            </span>
+                          </span>
+                          <input
+                            ref={(element) => {
+                              parameterRefs.current[index] = element;
+                            }}
+                            value={parameterValues[index] ?? ""}
+                            onChange={(event) =>
+                              setParameterValues((current) => {
+                                const next = [...current];
+                                next[index] = event.currentTarget.value;
+                                return next;
+                              })
+                            }
+                            onKeyDown={(event) =>
+                              handleParameterKeyDown(event, index)
+                            }
+                            className="h-[25px] w-full border border-neutral-700 bg-black px-[8px] font-mono text-[13px] text-neutral-100 outline-none focus:border-slate-300"
+                            spellCheck={false}
+                          />
+                        </label>
+                      ))
+                    )}
+                  </div>
+                  <div className="mt-[8px] text-[12px] uppercase text-neutral-500">
+                    Preview
+                  </div>
+                  <div className="mt-[4px] h-[42px] overflow-hidden border border-neutral-800 bg-black/45 px-[8px] py-[6px] font-mono text-[12px] leading-[15px] text-neutral-300">
+                    {previewCommand}
+                  </div>
+                </>
+              ) : selected ? (
+                <>
+                  <div className="mb-[8px] truncate font-mono text-[17px] text-slate-100">
+                    {selected.title}
+                  </div>
+                  <div className="mb-[12px] h-[54px] overflow-hidden text-[13px] leading-[18px] text-neutral-300">
                     {selected.command.description}
                   </div>
                   <div className="mb-[6px] text-[12px] uppercase text-neutral-500">
                     Usage
                   </div>
                   <div className="h-[204px] overflow-hidden border border-neutral-800 bg-black/35">
-                    {selected.command.usage.slice(0, 8).map((usage) => (
-                      <button
-                        key={usage}
-                        onClick={() =>
-                          applyCompletion({
-                            ...selected,
-                            text: getUsageCommandText(
-                              usage,
-                              selected.command.command,
-                            ),
-                          })
-                        }
-                        className="block h-[25px] w-full truncate border-b border-neutral-900 px-[8px] text-left font-mono text-[11px] text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
-                      >
-                        {usage}
-                      </button>
-                    ))}
+                    {selected.command.usage.slice(0, 8).map((usage) => {
+                      const text = getUsageCommandText(
+                        usage,
+                        selected.command.command,
+                      );
+                      return (
+                        <button
+                          key={usage}
+                          onClick={() =>
+                            openAction({
+                              ...selected,
+                              id: `${selected.command.command}:${usage}`,
+                              text,
+                              title: getActionText(text),
+                              detail: usage,
+                              parameters: getParameters(text),
+                              isUsage: true,
+                            })
+                          }
+                          className="block h-[25px] w-full truncate border-b border-neutral-900 px-[8px] text-left font-mono text-[11px] text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
+                        >
+                          {usage}
+                        </button>
+                      );
+                    })}
                   </div>
                 </>
               ) : (
@@ -410,20 +514,20 @@ export default function CommandCenter() {
               </div>
               <div className="flex gap-[7px]">
                 <DAoCButton
-                  onClick={() => applyCompletion()}
+                  onClick={() => openAction()}
                   className="h-[27px] w-[105px] text-[13px]"
                 >
-                  Complete
+                  Open
                 </DAoCButton>
                 <DAoCButton
-                  onClick={() => void runCommand()}
+                  onClick={runActiveAction}
                   className="h-[27px] w-[105px] text-[13px]"
                 >
                   Send
                 </DAoCButton>
               </div>
               <div className="mt-[7px] h-[18px] truncate text-[12px] text-neutral-500">
-                {status || "Tab completes. Enter sends."}
+                {status || "Tab opens action. Enter sends."}
               </div>
             </div>
           </div>

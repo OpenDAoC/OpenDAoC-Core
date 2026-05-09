@@ -30,7 +30,7 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     category: "Windows",
     label: "BTMap",
     description: "Open or hide the main map window.",
-    defaultBinding: "Q",
+    defaultBinding: "",
     windowName: "Map",
   },
   {
@@ -38,7 +38,7 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     category: "Windows",
     label: "Craft",
     description: "Open or hide the crafting window.",
-    defaultBinding: "C",
+    defaultBinding: "",
     windowName: "Craft",
   },
   {
@@ -46,7 +46,7 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     category: "Windows",
     label: "Inventory",
     description: "Open the character inventory.",
-    defaultBinding: "I",
+    defaultBinding: "",
     windowName: "Inventory",
   },
   {

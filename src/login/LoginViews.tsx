@@ -2013,7 +2013,7 @@ export function SettingsPanel({
           <span className="settings-toggle-copy">
             <span className="settings-toggle-title">Keybindings</span>
             <span className="settings-toggle-desc">
-              Configure global BTUI hotkeys, including Q for BTMap.
+              Configure global BTUI hotkeys for in-game access.
             </span>
           </span>
           <span className="settings-path-icon" aria-hidden="true">

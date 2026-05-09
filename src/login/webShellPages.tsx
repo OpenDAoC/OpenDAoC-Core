@@ -20,6 +20,7 @@ import GmNpcWindow from "../btui/gmnpc";
 import LoyaltyWindow from "../btui/loyalty";
 import PatternsWindow from "../btui/patterns";
 import CommandCenter from "../btui/commandcenter";
+import KeyBindingsWindow from "../btui/keybindings";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -117,6 +118,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Command Center",
     path: "/btui/commandcenter",
     Component: CommandCenter,
+  },
+  {
+    label: "Keybindings",
+    path: "/btui/keybindings",
+    Component: KeyBindingsWindow,
   },
   {
     label: "Form",

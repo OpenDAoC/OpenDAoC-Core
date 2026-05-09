@@ -23,7 +23,7 @@ use std::{
     ptr::null,
     str::FromStr,
     sync::{
-        atomic::{AtomicBool, AtomicI32, AtomicU32},
+        atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64},
         Mutex, OnceLock,
     },
     thread,
@@ -42,7 +42,10 @@ use inputbot::KeybdKey::*;
 pub struct TrayMenu(Mutex<Menu<Wry>>);
 pub struct CurrentWindow(AtomicI32);
 pub struct KeybindThread(AtomicBool);
-pub struct ChatBoxUsed(AtomicBool);
+pub struct ChatBoxUsed {
+    active: AtomicBool,
+    generation: AtomicU64,
+}
 
 pub struct ActiveBTUIWindows(Mutex<Vec<String>>);
 
@@ -164,14 +167,6 @@ struct WinThemeAttribute {
     mask: u32,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-struct KeyBinds {
-    craft: KeybdKey,
-    map: KeybdKey,
-    journal: KeybdKey,
-}
-
 // Config options saved in launcher directory
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -209,7 +204,8 @@ impl Default for UiOptions {
 struct Config {
     game_path: String,
     dev_options: DevOptions,
-    key_bindings: KeyBinds,
+    #[serde(default)]
+    key_bindings: HashMap<String, String>,
     login_options: LoginOptions,
     #[serde(default)]
     ui_options: UiOptions,
@@ -258,7 +254,27 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
             daoc_is_foreground
         );
 
-        if !using_chat && daoc_is_foreground {
+        let chat_open = if daoc_is_foreground {
+            match crate::win_help::game_state::read_chat_open(daoc_pid) {
+                Ok(open) => open,
+                Err(err) => {
+                    log::warn!(
+                        "[Hotkeys] failed to read DAoC chat-open flag; using guard fallback: {}",
+                        err
+                    );
+                    using_chat
+                }
+            }
+        } else {
+            false
+        };
+
+        if chat_open && daoc_is_foreground {
+            set_chatbox_used(state, true, app);
+            return;
+        }
+
+        if daoc_is_foreground {
             let _ = app.emit("bt-runtime-hotkey", action_id);
         }
     }
@@ -429,11 +445,7 @@ pub fn run() {
             log_level: "DEBUG".to_string(),
             local_server: false,
         },
-        key_bindings: KeyBinds {
-            craft: KeybdKey::CKey,
-            journal: KeybdKey::JKey,
-            map: KeybdKey::MKey,
-        },
+        key_bindings: HashMap::new(),
         login_options: LoginOptions {
             auto_login: false,
             token: None,
@@ -513,7 +525,10 @@ pub fn run() {
         .manage(CurrentWindow(AtomicI32::new(0)))
         .manage(MouseEnabled(AtomicBool::new(true)))
         .manage(KeybindThread(AtomicBool::new(false)))
-        .manage(ChatBoxUsed(AtomicBool::new(false)))
+        .manage(ChatBoxUsed {
+            active: AtomicBool::new(false),
+            generation: AtomicU64::new(0),
+        })
         .manage(DAOCProcessId(AtomicU32::new(0)))
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .manage(ConfigState(Mutex::new(config)))
