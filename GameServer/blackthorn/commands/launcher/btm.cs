@@ -39,7 +39,6 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
-            player.Out.SendMessage("mini", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             WebSocketMessageDto_OpenWindow dto = new()
             {
                 WindowName = "MiniMenu",
