@@ -175,6 +175,16 @@ namespace DOL.GS.SalvageCalc
 
     public class SalvageCalculator
     {
+        private enum SalvagePriceFamily
+        {
+            None = 0,
+            Cloth,
+            Leather,
+            Metal,
+            Wood,
+            Jewel
+        }
+
         public static int ClampYieldCountToValueCap(int desiredCount, long materialUnitPrice, params long[] caps)
         {
             if (desiredCount <= 0 || materialUnitPrice <= 0)
@@ -204,6 +214,115 @@ namespace DOL.GS.SalvageCalc
             }
 
             return (int)Math.Min(maxAllowedCount, int.MaxValue);
+        }
+
+        public static int FindHighestAffordableTier(int startingTier, long cap, params int[] tierUnitPrices)
+        {
+            if (cap <= 0 || tierUnitPrices == null || tierUnitPrices.Length == 0)
+            {
+                return startingTier;
+            }
+
+            int normalizedStartingTier = Math.Max(0, Math.Min(startingTier, tierUnitPrices.Length - 1));
+
+            for (int tier = normalizedStartingTier; tier >= 0; tier--)
+            {
+                int unitPrice = tierUnitPrices[tier];
+                if (unitPrice <= 0)
+                {
+                    continue;
+                }
+
+                if (unitPrice <= cap)
+                {
+                    return tier;
+                }
+            }
+
+            return 0;
+        }
+
+        private static int GetFamilyUnitPrice(SalvagePriceFamily family, int tier)
+        {
+            tier = Math.Max(0, tier);
+
+            return family switch
+            {
+                SalvagePriceFamily.Cloth => ClothSquareCost[Math.Min(tier, ClothSquareCost.Length - 1)],
+                SalvagePriceFamily.Leather => LeatherSquareCost[Math.Min(tier, LeatherSquareCost.Length - 1)],
+                SalvagePriceFamily.Metal => MetalBarCost[Math.Min(tier, MetalBarCost.Length - 1)],
+                SalvagePriceFamily.Wood => WoodPlankCost[Math.Min(tier, WoodPlankCost.Length - 1)],
+                SalvagePriceFamily.Jewel => JewelCost[Math.Min(tier, JewelCost.Length - 1)],
+                _ => 0
+            };
+        }
+
+        private static string GetFamilyMaterialId(SalvagePriceFamily family, int materialOffset, int tier)
+        {
+            tier = Math.Max(0, tier);
+
+            return family switch
+            {
+                SalvagePriceFamily.Cloth => ClothSalvageList[Math.Min(materialOffset + tier, ClothSalvageList.Length - 1)],
+                SalvagePriceFamily.Leather => LeatherSalvageList[Math.Min(materialOffset + tier, LeatherSalvageList.Length - 1)],
+                SalvagePriceFamily.Metal => MetalSalvageList[Math.Min(materialOffset + tier, MetalSalvageList.Length - 1)],
+                SalvagePriceFamily.Wood => WoodSalvageList[Math.Min(materialOffset + tier, WoodSalvageList.Length - 1)],
+                SalvagePriceFamily.Jewel => JewelSalvageList[Math.Min(tier, JewelSalvageList.Length - 1)],
+                _ => string.Empty
+            };
+        }
+
+        private static void ApplySalvageTier(SalvageReturn yield, SalvagePriceFamily family, int materialOffset, int tier, int count, bool dropPenalty)
+        {
+            int normalizedTier = Math.Max(0, tier);
+            int priceTier = dropPenalty ? Math.Min(normalizedTier + 1, 9) : normalizedTier;
+            int unitPrice = GetFamilyUnitPrice(family, priceTier);
+
+            yield.Tier = normalizedTier;
+            yield.ID = GetFamilyMaterialId(family, materialOffset, normalizedTier);
+            yield.Count = Math.Max(0, count);
+            yield.MSRP = unitPrice * yield.Count * 2;
+            yield.Skill = (yield.Tier * 100) + 15;
+        }
+
+        private static void DowngradeTierBeforeClampingCount(SalvageReturn yield, SalvagePriceFamily family, int materialOffset, params long[] caps)
+        {
+            if (yield.Count <= 0 || string.IsNullOrEmpty(yield.ID) || family == SalvagePriceFamily.None)
+            {
+                return;
+            }
+
+            long bestCap = caps.Where(cap => cap > 0).DefaultIfEmpty(0).Min();
+            if (bestCap <= 0)
+            {
+                return;
+            }
+
+            int startingTier = yield.Tier;
+            int desiredCount = yield.Count;
+            int[] familyPrices = family switch
+            {
+                SalvagePriceFamily.Cloth => ClothSquareCost,
+                SalvagePriceFamily.Leather => LeatherSquareCost,
+                SalvagePriceFamily.Metal => MetalBarCost,
+                SalvagePriceFamily.Wood => WoodPlankCost,
+                SalvagePriceFamily.Jewel => JewelCost,
+                _ => Array.Empty<int>()
+            };
+
+            int affordableTier = FindHighestAffordableTier(startingTier, bestCap, familyPrices);
+            int affordableUnitPrice = GetFamilyUnitPrice(family, affordableTier);
+            int affordableCount = ClampYieldCountToValueCap(desiredCount, affordableUnitPrice, caps);
+
+            if (affordableUnitPrice > 0 && affordableCount > 0)
+            {
+                ApplySalvageTier(yield, family, materialOffset, affordableTier, affordableCount, false);
+                return;
+            }
+
+            int lowestUnitPrice = GetFamilyUnitPrice(family, 0);
+            int clampedCount = ClampYieldCountToValueCap(desiredCount, lowestUnitPrice, caps);
+            ApplySalvageTier(yield, family, materialOffset, 0, clampedCount, false);
         }
 
         [ScriptLoadedEvent]
@@ -2288,10 +2407,6 @@ namespace DOL.GS.SalvageCalc
             switch (MaterialType)
             {
                 case 0: //Cloth
-                    Yield.ID = ClothSalvageList[Material_Offset + Yield.Tier];
-                    Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (ClothSquareCost[Yield.Tier + 1] * Yield.Count) * 2 : (ClothSquareCost[Yield.Tier] * Yield.Count) * 2;
-
                     #region //Select correct material size to return
                     switch(MaterialSize)
                     {
@@ -2310,12 +2425,9 @@ namespace DOL.GS.SalvageCalc
                     }
     #endregion
                     Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Cloth, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 1: //Leather
-                    Yield.ID = LeatherSalvageList[Material_Offset + Yield.Tier];
-                    Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (LeatherSquareCost[Yield.Tier + 1] * Yield.Count) * 2 : (LeatherSquareCost[Yield.Tier] * Yield.Count) * 2;
-
                     #region //Select correct material size to return
                     switch(MaterialSize)
                     {
@@ -2334,12 +2446,9 @@ namespace DOL.GS.SalvageCalc
                     }
                     #endregion
                     Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Leather, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 2: //Strips or Metal
-                    Yield.ID = MetalSalvageList[Material_Offset + Yield.Tier];
-                    Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (MetalBarCost[Yield.Tier + 1] * Yield.Count) * 2 : (MetalBarCost[Yield.Tier] * Yield.Count) * 2;
-
                     #region //Select correct material size to return
                     switch(MaterialSize)
                     {
@@ -2358,12 +2467,9 @@ namespace DOL.GS.SalvageCalc
                     }
                     #endregion
                     Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Metal, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 3: //Wood
-                    Yield.ID = WoodSalvageList[Material_Offset + Yield.Tier];
-                    Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (WoodPlankCost[Yield.Tier + 1] * Yield.Count) * 2 : (WoodPlankCost[Yield.Tier] * Yield.Count) * 2;
-
                     #region //Select correct material size to return
                     switch (MaterialSize)
                     {
@@ -2382,12 +2488,9 @@ namespace DOL.GS.SalvageCalc
                     }
                     #endregion
                     Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Wood, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 4: //Metal
-                    Yield.ID = MetalSalvageList[Material_Offset + Yield.Tier];
-                    Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (MetalBarCost[Yield.Tier + 1] * Yield.Count) * 2 : (MetalBarCost[Yield.Tier] * Yield.Count) * 2;
-
                     #region //Select correct material size to return
                     switch(MaterialSize)
                     {
@@ -2406,25 +2509,21 @@ namespace DOL.GS.SalvageCalc
                     }
                     #endregion
                     Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Metal, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 5: //Magicals
-                    Yield.ID = JewelSalvageList[Yield.Tier];
                     Yield.Count = 1;
-                    Yield.MSRP = DropPenalty == true ? (JewelCost[Yield.Tier + 1] * Yield.Count) * 2 : (JewelCost[Yield.Tier] * Yield.Count) * 2;
-                    
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Jewel, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 default: //Will not return any salvage but provides some info
                     //Provide a MSRP if possible based on fallthrough results
-                    Yield.ID = MetalSalvageList[Material_Offset + Yield.Tier];
                     Yield.Count = Yield.Count < 1 ? 0 : Yield.Count;
-                    Yield.MSRP = DropPenalty == true ? (MetalBarCost[Yield.Tier + 1] * Yield.Count) * 2 : (MetalBarCost[Yield.Tier] * Yield.Count) * 2;
+                    ApplySalvageTier(Yield, SalvagePriceFamily.Metal, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
 
                     Yield.Count = 0; //Lowest return value
                     Yield.ID = ClothSalvageList[0]; //Lowest return value thats not null
                     break;
             }
-
-            Yield.Skill = (Yield.Tier * 100) + 15;
 
             //Make underscores in to spaces
             Yield.MaterialType = MaterialType;
@@ -2475,16 +2574,31 @@ namespace DOL.GS.SalvageCalc
             if (yieldItem != null)
             {
                 int originalYieldCount = Yield.Count;
-                Yield.Count = ClampYieldCountToValueCap(Yield.Count, yieldItem.Price, sumCraftIngredsPrice, Item.Price);
-
-                if (Yield.Count < originalYieldCount)
+                int originalTier = Yield.Tier;
+                SalvagePriceFamily salvagePriceFamily = MaterialType switch
                 {
-                    player?.GMDebug($"Clamped salvage yield for {Item.Name} from {originalYieldCount} to {Yield.Count} {yieldItem.Name} to avoid profitable salvage.");
+                    0 => SalvagePriceFamily.Cloth,
+                    1 => SalvagePriceFamily.Leather,
+                    2 => SalvagePriceFamily.Metal,
+                    3 => SalvagePriceFamily.Wood,
+                    4 => SalvagePriceFamily.Metal,
+                    5 => SalvagePriceFamily.Jewel,
+                    _ => SalvagePriceFamily.None
+                };
+
+                DowngradeTierBeforeClampingCount(Yield, salvagePriceFamily, Material_Offset, sumCraftIngredsPrice, Item.Price);
+                yieldItem = string.IsNullOrEmpty(Yield.ID) ? null : GameServer.Database.FindObjectByKey<DbItemTemplate>(Yield.ID);
+                Yield.Material = Yield.ID.Replace("_", " ");
+                Yield.Material = Regex.Replace(Yield.Material,@"[\d-]",string.Empty);
+
+                if (yieldItem != null && (Yield.Count < originalYieldCount || Yield.Tier < originalTier))
+                {
+                    player?.GMDebug($"Adjusted salvage yield for {Item.Name} from tier {originalTier} x{originalYieldCount} to tier {Yield.Tier} x{Yield.Count} {yieldItem.Name} to avoid profitable salvage.");
                 }
 
-                long yieldPrice = yieldItem.Price * Yield.Count;
+                long yieldPrice = yieldItem != null ? yieldItem.Price * Yield.Count : 0;
 
-                if (player != null && sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
+                if (yieldItem != null && player != null && sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
                 {
                     log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} still exceeds craft ingredient value after clamping.");
                     return new SalvageReturn()
@@ -2495,7 +2609,7 @@ namespace DOL.GS.SalvageCalc
                     };
                 }
 
-                if (player != null && yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
+                if (yieldItem != null && player != null && yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
                 {
                     log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} still exceeds item price after clamping.");
                     return new SalvageReturn()
@@ -2518,4 +2632,3 @@ namespace DOL.GS.SalvageCalc
         }
     }
 }
-
