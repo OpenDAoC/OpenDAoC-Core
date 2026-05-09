@@ -482,6 +482,10 @@ function TemplateBuilder() {
   // SC Gems popup
   const [showScGemsModal, setShowScGemsModal] = useState(false);
 
+  // Inline slot editor (replaces modal)
+  const [selectedDollSlot, setSelectedDollSlot] =
+    useState<eInventorySlot | null>(null);
+
   let { playerInfo } = usePlayerInfo();
 
   // Check for templateId in URL on mount
@@ -887,6 +891,77 @@ function TemplateBuilder() {
     return "";
   };
 
+  // Auto-apply crafted item to slot whenever name is set and effects change
+  useEffect(() => {
+    if (!selectedDollSlot || !craftSlot || !craftItemName.trim()) return;
+    if (craftTotalImbue > MAX_IMBUE_POINTS) return;
+
+    const craftedItem = new InventoryItem();
+    craftedItem.id_nb = `crafted_${craftSlot}`;
+    craftedItem.objectId = `crafted_${craftSlot}`;
+    craftedItem.name = craftItemName;
+    craftedItem.slot = craftSlot;
+    craftedItem.model = 0;
+    craftedItem.level = 51;
+    craftedItem.quality = 100;
+    craftedItem.price = 0;
+    craftedItem.secondsSinceList = 0;
+    craftedItem.count = 1;
+    craftedItem.isTradable = false;
+    craftedItem.object_type = 0;
+    craftedItem.item_type = 0;
+    craftedItem.hand = 0;
+    craftedItem.dps_af = 0;
+    craftedItem.spd_abs = 0;
+    craftedItem.conditionPercent = 100;
+    craftedItem.craftedBy = "Template Builder";
+    craftEffects.forEach((effect, index) => {
+      if (effect.effect && effect.value) {
+        const bonusNum = index + 1;
+        (craftedItem as any)[`bonus${bonusNum}Type`] = effect.effect;
+        (craftedItem as any)[`bonus${bonusNum}`] = effect.value;
+      }
+    });
+    setItems((prev) => ({ ...prev, [craftSlot]: craftedItem }));
+  }, [craftItemName, craftEffects, craftSlot, selectedDollSlot]);
+
+  // Open craft state for a doll slot inline (no modal)
+  const handleSelectDollSlot = (slot: eInventorySlot) => {
+    if (selectedDollSlot === slot) {
+      setSelectedDollSlot(null);
+      return;
+    }
+    setSelectedDollSlot(slot);
+    setCraftSlot(slot);
+    const existingItem = items[slot];
+    if (existingItem) {
+      setCraftItemName(existingItem.name || "");
+      const existingEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bonusType = existingItem[
+          `bonus${i}Type` as keyof InventoryItem
+        ] as number | undefined;
+        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as
+          | number
+          | undefined;
+        if (bonusType && bonusValue) {
+          existingEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bonusType),
+            effect: bonusType,
+            value: bonusValue,
+          });
+        }
+      }
+      if (existingEffects.length === 0)
+        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(existingEffects);
+    } else {
+      setCraftItemName("");
+      setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+    }
+  };
+
   // Craft modal handlers
   const handleOpenCraft = (slot: eInventorySlot) => {
     setCraftSlot(slot);
@@ -1024,6 +1099,7 @@ function TemplateBuilder() {
     }));
 
     setShowCraftModal(false);
+    setSelectedDollSlot(null);
     toast.success(`Crafted "${craftItemName}"!`);
   };
 
@@ -1418,12 +1494,14 @@ function TemplateBuilder() {
     const btn = (
       <button
         onClick={() => {
-          if (active) handleOpenSearch(slot);
+          if (active) handleSelectDollSlot(slot);
         }}
         className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
-          active
-            ? "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
-            : "border-neutral-800/30 opacity-25 grayscale cursor-default"
+          !active
+            ? "border-neutral-800/30 opacity-25 grayscale cursor-default"
+            : selectedDollSlot === slot
+              ? "border-amber-500/70 bg-neutral-800/70 cursor-pointer"
+              : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
         }`}
         style={{ width: "44px", height: "52px", ...btnStyle }}
         title={inventorySlotToName(slot)}
@@ -1940,7 +2018,7 @@ function TemplateBuilder() {
 
   // view === 'builder'
   return (
-    <div className="w-full h-full text-white font-sans text-sm relative p-4">
+    <div className="w-full h-full text-white font-sans text-sm relative p-4 flex flex-col">
       <button
         onClick={() => setView("landing")}
         className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
@@ -2556,87 +2634,93 @@ function TemplateBuilder() {
         </div>
       </div>
 
-      <div className="w-full h-full flex gap-3 text-white font-sans text-sm relative">
-        {/* Stats/Resists Panel */}
-        <div className="flex-1 flex flex-col gap-4 min-w-0">
+      <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
+        {/* Stats/Resists Panel — scrollable */}
+        <div className="flex-1 flex flex-col gap-2 min-w-0 overflow-y-auto pr-1">
           {/* Stats & Resists Panel */}
           <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
-                const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
-                const leftValue = getBonus(stat.property);
-                const rightValue = rightStat ? getBonus(rightStat.property) : 0;
-
-                const renderStatWithProgress = (
-                  statDef: typeof stat,
-                  value: number,
-                ) => {
-                  const percentage = Math.min((value / statDef.max) * 100, 100);
-                  const breakdown = bonusBreakdown[statDef.property] || [];
-                  const importance = getClassStatImportance(
-                    statDef.property,
-                    builderClassId,
-                  );
-                  const presentation =
-                    getStatImportancePresentation(importance);
-
-                  return (
-                    <Tooltip
-                      key={statDef.name}
-                      overlayClassName="pop-in"
-                      destroyTooltipOnHide={true}
-                      placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
-                      overlay={
-                        <BonusTooltip
-                          title={`${statDef.name} Breakdown`}
-                          value={value}
-                          max={statDef.max}
-                          breakdown={breakdown}
-                        />
-                      }
-                    >
-                      <div
-                        className={`flex flex-col py-0.5 cursor-default ${presentation.rowClass}`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5">
-                            <span className={presentation.labelClass}>
-                              {statDef.name}
-                            </span>
-                            <ClassStatAccent importance={importance} compact />
-                          </div>
-                          <span
-                            className={`text-right ${getValueColor(value, statDef.max)}`}
-                          >
-                            {value} <span className="text-neutral-600">/</span>{" "}
-                            {statDef.max}
-                          </span>
-                        </div>
-                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              value >= statDef.max
-                                ? "bg-emerald-500"
-                                : "bg-amber-500/70"
-                            }`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </Tooltip>
-                  );
-                };
-
+            {(() => {
+              const renderStat = (
+                statDef: (typeof TEMPLATE_STAT_DEFINITIONS.left)[0],
+                value: number,
+              ) => {
+                const breakdown = bonusBreakdown[statDef.property] || [];
+                const importance = getClassStatImportance(
+                  statDef.property,
+                  builderClassId,
+                );
+                const presentation = getStatImportancePresentation(importance);
                 return (
-                  <div key={stat.name} className="contents">
-                    {renderStatWithProgress(stat, leftValue)}
-                    {rightStat && renderStatWithProgress(rightStat, rightValue)}
+                  <Tooltip
+                    key={statDef.name}
+                    overlayClassName="pop-in"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={breakdown.length > 0 ? ["hover"] : []}
+                    overlay={
+                      <BonusTooltip
+                        title={`${statDef.name} Breakdown`}
+                        value={value}
+                        max={statDef.max}
+                        breakdown={breakdown}
+                      />
+                    }
+                  >
+                    <div
+                      className={`flex flex-col py-0.5 cursor-default ${presentation.rowClass}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className={presentation.labelClass}>
+                            {statDef.name}
+                          </span>
+                          <ClassStatAccent importance={importance} compact />
+                        </div>
+                        <span
+                          className={`text-right ${getValueColor(value, statDef.max)}`}
+                        >
+                          {value} <span className="text-neutral-600">/</span>{" "}
+                          {statDef.max}
+                        </span>
+                      </div>
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                        <div
+                          className={`h-full rounded-full transition-all ${value >= statDef.max ? "bg-emerald-500" : "bg-amber-500/70"}`}
+                          style={{
+                            width: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </Tooltip>
+                );
+              };
+              if (selectedDollSlot !== null) {
+                return (
+                  <div className="flex flex-col gap-y-1">
+                    {[
+                      ...TEMPLATE_STAT_DEFINITIONS.left,
+                      ...TEMPLATE_STAT_DEFINITIONS.right,
+                    ].map((stat) => renderStat(stat, getBonus(stat.property)))}
                   </div>
                 );
-              })}
-            </div>
+              }
+              return (
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                  {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
+                    const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
+                    return (
+                      <div key={stat.name} className="contents">
+                        {renderStat(stat, getBonus(stat.property))}
+                        {rightStat &&
+                          renderStat(rightStat, getBonus(rightStat.property))}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Resists Header */}
             <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
@@ -2644,79 +2728,89 @@ function TemplateBuilder() {
             </div>
 
             {/* Resists Grid */}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {RESIST_DEFINITIONS.left.map((resist, i) => {
-                const rightResist = RESIST_DEFINITIONS.right[i];
-                const leftValue = getBonus(resist.property);
-                const rightValue = rightResist
-                  ? getBonus(rightResist.property)
-                  : 0;
-
-                const renderResistWithProgress = (
-                  resistDef: typeof resist,
-                  value: number,
-                ) => {
-                  const percentage = Math.min(
-                    (value / resistDef.max) * 100,
-                    100,
-                  );
-                  const breakdown = bonusBreakdown[resistDef.property] || [];
-
-                  return (
-                    <Tooltip
-                      key={resistDef.name}
-                      overlayClassName="pop-in"
-                      destroyTooltipOnHide={true}
-                      placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
-                      overlay={
-                        <BonusTooltip
-                          title={`${resistDef.name} Resist Breakdown`}
-                          value={value}
-                          max={resistDef.max}
-                          breakdown={breakdown}
-                          suffix="%"
-                        />
-                      }
-                    >
-                      <div className="flex flex-col py-0.5 cursor-default">
-                        <div className="flex items-center justify-between">
-                          <span className="text-neutral-300">
-                            {resistDef.name}
-                          </span>
-                          <span
-                            className={`text-right ${getValueColor(value, resistDef.max)}`}
-                          >
-                            {value}% <span className="text-neutral-600">/</span>{" "}
-                            {resistDef.max}%
-                          </span>
-                        </div>
-                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              value >= resistDef.max
-                                ? "bg-emerald-500"
-                                : value > resistDef.max
-                                  ? "bg-red-500"
-                                  : "bg-cyan-500/70"
-                            }`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </Tooltip>
-                  );
-                };
-
+            {(() => {
+              const renderResist = (
+                resistDef: (typeof RESIST_DEFINITIONS.left)[0],
+                value: number,
+              ) => {
+                const breakdown = bonusBreakdown[resistDef.property] || [];
                 return (
-                  <div key={resist.name} className="contents">
-                    {renderResistWithProgress(resist, leftValue)}
-                    {rightResist &&
-                      renderResistWithProgress(rightResist, rightValue)}
+                  <Tooltip
+                    key={resistDef.name}
+                    overlayClassName="pop-in"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={breakdown.length > 0 ? ["hover"] : []}
+                    overlay={
+                      <BonusTooltip
+                        title={`${resistDef.name} Resist Breakdown`}
+                        value={value}
+                        max={resistDef.max}
+                        breakdown={breakdown}
+                        suffix="%"
+                      />
+                    }
+                  >
+                    <div className="flex flex-col py-0.5 cursor-default">
+                      <div className="flex items-center justify-between">
+                        <span className="text-neutral-300">
+                          {resistDef.name}
+                        </span>
+                        <span
+                          className={`text-right ${getValueColor(value, resistDef.max)}`}
+                        >
+                          {value}% <span className="text-neutral-600">/</span>{" "}
+                          {resistDef.max}%
+                        </span>
+                      </div>
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            value >= resistDef.max
+                              ? "bg-emerald-500"
+                              : value > resistDef.max
+                                ? "bg-red-500"
+                                : "bg-cyan-500/70"
+                          }`}
+                          style={{
+                            width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </Tooltip>
+                );
+              };
+              if (selectedDollSlot !== null) {
+                return (
+                  <div className="flex flex-col gap-y-1">
+                    {[
+                      ...RESIST_DEFINITIONS.left,
+                      ...RESIST_DEFINITIONS.right,
+                    ].map((resist) =>
+                      renderResist(resist, getBonus(resist.property)),
+                    )}
                   </div>
                 );
-              })}
-            </div>
+              }
+              return (
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                  {RESIST_DEFINITIONS.left.map((resist, i) => {
+                    const rightResist = RESIST_DEFINITIONS.right[i];
+                    return (
+                      <div key={resist.name} className="contents">
+                        {renderResist(resist, getBonus(resist.property))}
+                        {rightResist &&
+                          renderResist(
+                            rightResist,
+                            getBonus(rightResist.property),
+                          )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Skills Section */}
             {skillBonuses.length > 0 && (
@@ -2724,7 +2818,13 @@ function TemplateBuilder() {
                 <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
                   <span className="text-neutral-400 font-semibold">Skills</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {skillBonuses.map((skill) => {
                     const breakdown = bonusBreakdown[skill.property] || [];
                     const max = 11;
@@ -2782,7 +2882,13 @@ function TemplateBuilder() {
                 <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
                   <span className="text-neutral-400 font-semibold">Focus</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {focusBonuses.map((focus) => {
                     const breakdown = bonusBreakdown[focus.property] || [];
                     return (
@@ -2836,7 +2942,13 @@ function TemplateBuilder() {
                     Utility Bonuses
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {utilityBonuses.map((util) => {
                     const breakdown = bonusBreakdown[util.property] || [];
                     const isCapped = util.value >= util.max;
@@ -2948,6 +3060,283 @@ function TemplateBuilder() {
             </button>
           )}
         </div>
+
+        {/* Inline Slot Editor — middle column */}
+        {selectedDollSlot !== null && (
+          <div
+            className="flex-shrink-0 flex flex-col bg-neutral-900/90 border border-amber-900/40 rounded-md overflow-hidden"
+            style={{ width: "322px" }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-800/60 bg-neutral-950/40 flex-shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div
+                  style={{
+                    background: items[selectedDollSlot]
+                      ? getItemImageUrl2(items[selectedDollSlot]!.model, 1.0)
+                      : getItemImageUrl2(
+                          getDefaultSlotModel(selectedDollSlot),
+                          1.0,
+                        ),
+                    backgroundRepeat: "no-repeat",
+                  }}
+                  className="w-6 h-6 flex-shrink-0 opacity-80"
+                />
+                <span className="text-xs font-semibold text-neutral-200 truncate">
+                  {inventorySlotToName(selectedDollSlot)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                {/* Search DB */}
+                <button
+                  onClick={() => handleOpenSearch(selectedDollSlot)}
+                  className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
+                  title="Search Item Database"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-3.5 h-3.5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                    />
+                  </svg>
+                </button>
+                {/* Clear slot */}
+                {items[selectedDollSlot] && (
+                  <button
+                    onClick={() => {
+                      setItems((prev) => ({
+                        ...prev,
+                        [selectedDollSlot]: null,
+                      }));
+                      setSelectedDollSlot(null);
+                    }}
+                    className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
+                    title="Clear Slot"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-3.5 h-3.5"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                      />
+                    </svg>
+                  </button>
+                )}
+                {/* Close */}
+                <button
+                  onClick={() => setSelectedDollSlot(null)}
+                  className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                    className="w-3.5 h-3.5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
+              {/* Item name + imbue row */}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={craftItemName}
+                  onChange={(e) => setCraftItemName(e.target.value)}
+                  placeholder="Item name (required)…"
+                  className={`flex-1 min-w-0 px-2 py-1 text-xs bg-neutral-800/60 border rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50 ${
+                    !craftItemName.trim()
+                      ? "border-red-700/50"
+                      : "border-neutral-700/50"
+                  }`}
+                />
+              </div>
+
+              {/* Imbue bar */}
+              <div
+                className={`px-2 py-1 rounded border text-xs font-mono text-center ${
+                  craftTotalImbue > MAX_IMBUE_POINTS
+                    ? "bg-red-950/30 border-red-500/30 text-red-400"
+                    : craftTotalImbue > 0
+                      ? "bg-amber-950/20 border-amber-700/30 text-amber-400"
+                      : "bg-neutral-800/40 border-neutral-700/30 text-neutral-500"
+                }`}
+              >
+                Imbue: {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
+              </div>
+
+              {/* Bonus rows */}
+              <div className="space-y-1">
+                {craftEffects.map((effect, idx) => (
+                  <div key={effect.id} className="group space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
+                        {idx + 1}
+                      </span>
+                      <select
+                        value={effect.type}
+                        onChange={(e) =>
+                          handleEffectChange(effect.id, "type", e.target.value)
+                        }
+                        className="flex-1 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                      >
+                        <option value="" className="bg-neutral-900">
+                          Type
+                        </option>
+                        {EFFECT_TYPES.map((t) => (
+                          <option
+                            key={t.value}
+                            value={t.value}
+                            className="bg-neutral-900"
+                          >
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={() => handleRemoveEffect(effect.id)}
+                        disabled={craftEffects.length <= 1}
+                        className="p-0.5 text-neutral-700 hover:text-red-400 opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all flex-shrink-0"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-3 h-3"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1 pl-4">
+                      <select
+                        value={effect.effect}
+                        onChange={(e) =>
+                          handleEffectChange(
+                            effect.id,
+                            "effect",
+                            parseInt(e.target.value),
+                          )
+                        }
+                        disabled={!effect.type}
+                        className="flex-1 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 disabled:opacity-40 cursor-pointer"
+                      >
+                        <option value={0} className="bg-neutral-900">
+                          Effect
+                        </option>
+                        {getEffectsByType(effect.type).map((e) => (
+                          <option
+                            key={e.value}
+                            value={e.value}
+                            className="bg-neutral-900"
+                          >
+                            {e.label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={effect.value}
+                        onChange={(e) =>
+                          handleEffectChange(
+                            effect.id,
+                            "value",
+                            parseInt(e.target.value),
+                          )
+                        }
+                        disabled={!effect.effect}
+                        className="w-12 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 cursor-pointer"
+                      >
+                        <option value={0} className="bg-neutral-900">
+                          —
+                        </option>
+                        {effect.effect > 0 &&
+                          getValueOptions(effect.effect).map((v) => (
+                            <option
+                              key={v}
+                              value={v}
+                              className="bg-neutral-900"
+                            >
+                              {v}
+                            </option>
+                          ))}
+                      </select>
+                      {effect.effect > 0 && effect.value > 0 && (
+                        <span className="w-7 text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0">
+                          +{getGemImbuePoints(effect.effect, effect.value)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-3 py-2 border-t border-neutral-800/60 flex-shrink-0">
+              <button
+                onClick={handleAddEffect}
+                disabled={craftEffects.length >= 10}
+                className="w-full flex items-center justify-center gap-1 px-2 py-1 text-[11px] text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-3 h-3"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4.5v15m7.5-7.5h-15"
+                  />
+                </svg>
+                Add Bonus
+              </button>
+              {!craftItemName.trim() && (
+                <p className="text-[10px] text-red-400/70 text-center mt-1">
+                  Item name required
+                </p>
+              )}
+              {craftTotalImbue > MAX_IMBUE_POINTS && (
+                <p className="text-[10px] text-red-400/70 text-center mt-1">
+                  Imbue points exceeded
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Paper Doll Column */}
         <div
