@@ -14,6 +14,8 @@ import { WindowType, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import InventoryItemList from "../inventory/InventoryItemList";
+import { useListen } from "../../hooks/useListen";
+import { MessageType } from "../../websockets/MessageType";
 
 const SIZE = {
   Width: 461,
@@ -276,6 +278,17 @@ function PatternsWindow() {
   const selectedGlowOption = preview?.glowOptions?.find(
     (option) => option.effect === selectedGlowEffectId,
   );
+  const sortedPreviewItems = useMemo(
+    () =>
+      [...(preview?.items || [])].sort((a, b) => {
+        if (a.canApply !== b.canApply) {
+          return a.canApply ? -1 : 1;
+        }
+
+        return (a.item.slot || 0) - (b.item.slot || 0);
+      }),
+    [preview?.items],
+  );
 
   const clearVisualPreview = useCallback(async () => {
     if (!usingMockData) {
@@ -390,6 +403,18 @@ function PatternsWindow() {
       clearPatternVisualPreview().catch(() => {});
     };
   }, []);
+
+  useListen("btwebsocketmessage", (wspayload: any) => {
+    const message = wspayload?.payload;
+    if (
+      message?.Type !== MessageType.UpdateInventory &&
+      message?.Type !== MessageType.PartialInventoryUpdate
+    ) {
+      return;
+    }
+
+    refreshPreview(patternObjectId, selectedObjectId);
+  });
 
   const onSelectTarget = async (item: InventoryItem) => {
     const entry = getPreviewEntry(item.objectId);
@@ -655,11 +680,11 @@ function PatternsWindow() {
 
             <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
               <InventoryItemList
-                items={(preview?.items || []).map((entry) => entry.item)}
+                items={sortedPreviewItems.map((entry) => entry.item)}
                 selectedIds={selectedObjectId ? [selectedObjectId] : []}
                 iconVersion={iconVersion}
                 playerLevel={playerInfo?.level || 1}
-                dimmedIds={(preview?.items || [])
+                dimmedIds={sortedPreviewItems
                   .filter((entry) => !entry.canApply)
                   .map((entry) => entry.item.objectId)}
                 onToggleItem={onSelectTarget}

@@ -134,20 +134,6 @@
         "maximized": false,
         "shadow": false,
         "visible": false
-      },
-      {
-        "label": "commandcenter",
-        "fullscreen": false,
-        "decorations": false,
-        "resizable": false,
-        "title": "BT UI Command Center",
-        "url": "/btui/commandcenter",
-        "width": 850,
-        "height": 580,
-        "transparent": true,
-        "maximized": false,
-        "shadow": false,
-        "visible": false
       }
     ],
     "security": {

@@ -12,6 +12,8 @@ import { isTauri } from "../../http/http";
 import { Config, LogFilter } from "../../models/config";
 import {
   DEFAULT_KEY_BINDINGS,
+  HOTKEY_ACTIONS,
+  normalizeHotkeyBinding,
   normalizeKeyBindings,
 } from "../../hotkeys/hotkeyActions";
 import { WindowType } from "../../util";
@@ -69,6 +71,24 @@ function KeyBindingsWindow() {
       });
   }, []);
 
+  const updateRuntimeHotkeys = (bindings: Config["keyBindings"]) => {
+    if (!isTauri) return;
+
+    const runtimeBindings = Object.fromEntries(
+      HOTKEY_ACTIONS.flatMap((action) => {
+        const binding = normalizeHotkeyBinding(bindings[action.id] ?? "");
+        if (!/^[A-Z0-9]$/.test(binding)) return [];
+        return [[binding, action.id]];
+      }),
+    );
+
+    invoke("set_runtime_hotkeys", { bindings: runtimeBindings }).catch(
+      (err) => {
+        console.warn("[KeyBindings] Failed to update runtime hotkeys", err);
+      },
+    );
+  };
+
   const saveConfig = (nextConfig: Config) => {
     if (!isTauri) return;
 
@@ -80,6 +100,7 @@ function KeyBindingsWindow() {
     writeTextFile("config.json", JSON.stringify(normalizedConfig), {
       baseDir: BaseDirectory.Resource,
     });
+    updateRuntimeHotkeys(normalizedConfig.keyBindings);
     invoke("set_config", { val: normalizedConfig }).catch((err) => {
       console.warn("[KeyBindings] Failed to update runtime config", err);
     });

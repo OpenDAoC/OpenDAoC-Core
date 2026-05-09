@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import DAoCButton from "../btui/components/DAoCButton";
+import { isTauri } from "../http/http";
 import { Config, KeyBindings } from "../models/config";
 import {
   DEFAULT_KEY_BINDINGS,
@@ -60,27 +62,6 @@ function Keycap({ value, muted }: { value: string; muted?: boolean }) {
       {value.split("+").join(" + ")}
     </span>
   );
-}
-
-async function startWindowDrag(event: React.MouseEvent<HTMLElement>) {
-  if (event.button !== 0) return;
-  if (
-    event.target instanceof HTMLElement &&
-    event.target.closest("button, input, textarea, select, [contenteditable]")
-  ) {
-    return;
-  }
-
-  event.preventDefault();
-
-  try {
-    const { getCurrentWebviewWindow } = await import(
-      "@tauri-apps/api/webviewWindow"
-    );
-    await getCurrentWebviewWindow().startDragging();
-  } catch {
-    // Browser/login usage does not have a Tauri window to drag.
-  }
 }
 
 export default function KeyBindingsPanel({
@@ -153,6 +134,12 @@ export default function KeyBindingsPanel({
   useEffect(() => {
     if (!captureKeyFor) return;
 
+    if (isTauri) {
+      invoke("set_btui_input_focus", { focused: true }).catch((err) => {
+        console.warn("[KeyBindingsPanel] Failed to enable key capture", err);
+      });
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
@@ -201,7 +188,15 @@ export default function KeyBindingsPanel({
     };
 
     window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+
+      if (isTauri) {
+        invoke("set_btui_input_focus", { focused: false }).catch((err) => {
+          console.warn("[KeyBindingsPanel] Failed to disable key capture", err);
+        });
+      }
+    };
   }, [captureKeyFor, keyBindings, config]);
 
   const resetBinding = (actionId: HotkeyActionId) => {
@@ -251,7 +246,6 @@ export default function KeyBindingsPanel({
         <div
           className="flex cursor-move items-center justify-between border-b border-[#3d3524] px-5 py-4"
           data-tauri-drag-region
-          onMouseDown={startWindowDrag}
         >
           <div>
             <div className="text-[22px] font-semibold text-amber-100">

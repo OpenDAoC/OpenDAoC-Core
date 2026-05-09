@@ -87,6 +87,13 @@ export class SignalRService {
     });
   }
 
+  async sendCommandCenterCommand(command: string): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendCommandCenterCommand", {
+      Command: command,
+    });
+  }
+
   async sendMapPing(message: {
     zoneId: number;
     x: number;
@@ -396,6 +403,30 @@ export class SignalRService {
             tabName: message.TabName,
             label: message.Label ?? message.TabName,
             jsxSource: message.JsxSource ?? message.Jsx ?? "",
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "CommandCenterMessageReceived",
+      (message: {
+        Message?: string;
+        Raw?: string;
+        ChatType?: string;
+        ChatLocation?: string;
+        Severity?: string;
+        Timestamp?: string;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.CommandCenterMessage,
+          Data: {
+            message: message.Message ?? message.Raw ?? "",
+            raw: message.Raw ?? message.Message ?? "",
+            chatType: message.ChatType,
+            chatLocation: message.ChatLocation,
+            severity: message.Severity ?? "info",
+            timestamp: message.Timestamp,
           },
         });
       },
