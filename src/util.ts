@@ -130,7 +130,7 @@ export const getItemImageUrl = (
   if (icon) {
     let page = Math.floor(icon.iconLocation / 100);
     let loc = icon.iconLocation - page * 100;
-    let x = loc * 32;
+    let x = (loc % 10) * 32;
     let y = Math.floor(loc / 10) * 32;
 
     //x *= 1.5;
@@ -574,7 +574,7 @@ export const getItemImageUrl2 = (
   if (icon) {
     let page = Math.floor(icon.iconLocation / 100);
     let loc = icon.iconLocation - page * 100;
-    let x = loc * (32 * scale);
+    let x = (loc % 10) * (32 * scale);
     let y = Math.floor(loc / 10) * (32 * scale);
 
     //x *= 1.5;

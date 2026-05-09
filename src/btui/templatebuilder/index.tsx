@@ -1273,6 +1273,207 @@ function TemplateBuilder() {
     );
   };
 
+  // Per-slot SVG placeholder shown when the slot is empty.
+  const getDollSlotIcon = (s: eInventorySlot): React.ReactNode => {
+    const C = "w-5 h-5 text-neutral-500";
+    const I = (d: string) => (
+      <svg
+        className={C}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={d} />
+      </svg>
+    );
+    switch (s) {
+      case eInventorySlot.HeadArmor:
+        return I("M12 3a7 7 0 0 0-7 7v3l2 1v3h10v-3l2-1v-3a7 7 0 0 0-7-7z");
+      case eInventorySlot.TorsoArmor:
+        return I("M9 3H6L3 7v3h3v11h12V10h3V7l-3-4h-3M9 3h6");
+      case eInventorySlot.ArmsArmor:
+        return I("M8 4h4l2 5v7l-2 5H8l-2-5V9z");
+      case eInventorySlot.HandsArmor:
+        return I(
+          "M9 12V8a1 1 0 0 1 2 0m0 0V7a1 1 0 0 1 2 0v1m0 0V7a1 1 0 0 1 2 0v5c0 3-1.3 5-4 5-2.7 0-4-2-4-5v-2a1 1 0 0 1 2 0v2",
+        );
+      case eInventorySlot.LegsArmor:
+        return I("M8 3h8v9l-2 9h-2l-1-6-1 6H8L6 12V3z");
+      case eInventorySlot.FeetArmor:
+        return I("M5 13h7l1 4H5v-4zm7 0V8l2-5h1v10m0 4h4l1 2H12v-2z");
+      case eInventorySlot.Neck:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 4a8 8 0 0 0-7 4.5M12 4a8 8 0 0 1 7 4.5" />
+            <line x1="12" y1="8.5" x2="12" y2="13" />
+            <circle cx="12" cy="17" r="3" />
+          </svg>
+        );
+      case eInventorySlot.Cloak:
+        return I("M9 3h6l3 4-4 14H10L6 7z");
+      case eInventorySlot.Jewellery:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l3 4-3 13-3-13z" />
+            <path d="M9 7h6" />
+          </svg>
+        );
+      case eInventorySlot.RightRing:
+      case eInventorySlot.LeftRing:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
+            <circle cx="12" cy="12" r="3.5" />
+            <circle cx="12" cy="12" r="7.5" />
+          </svg>
+        );
+      case eInventorySlot.RightBracer:
+      case eInventorySlot.LeftBracer:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="5" y="8" width="14" height="8" rx="4" />
+            <line x1="9" y1="8" x2="9" y2="16" />
+            <line x1="15" y1="8" x2="15" y2="16" />
+          </svg>
+        );
+      case eInventorySlot.Waist:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="2" y="10" width="20" height="4" rx="1" />
+            <rect x="10" y="9" width="4" height="6" rx="0.5" />
+          </svg>
+        );
+      case eInventorySlot.RightHandWeapon:
+        return I("M14.5 4.5 19 9l-9 9-3 1 1-3 9-9zM4 20l2-2M12 7l3 3");
+      case eInventorySlot.TwoHandWeapon:
+        return I("M17 3L5 15M17 3h-4M17 3v4M10 18l-2 3M8 16l-3 3");
+      case eInventorySlot.LeftHandWeapon:
+        return I("M12 3l7 4v5c0 4.5-3 7-7 9-4-2-7-4.5-7-9V7z");
+      case eInventorySlot.DistanceWeapon:
+        return I("M5 19L19 5M5 5v6M5 5h6M15 14l4 4");
+      default:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+        );
+    }
+  };
+
+  // Compact doll slot used in the paper-doll grid.
+  // Width/height defaults to 44×52 px; pass btnStyle overrides for the weapon row.
+  const renderDollSlot = (
+    slot: eInventorySlot,
+    tooltipPlacement: "left" | "right" = "right",
+    inactive = false,
+    btnStyle?: React.CSSProperties,
+  ) => {
+    const item = items[slot];
+    const active = !inactive;
+    const btn = (
+      <button
+        onClick={() => {
+          if (active) handleOpenSearch(slot);
+        }}
+        className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
+          active
+            ? "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
+            : "border-neutral-800/30 opacity-25 grayscale cursor-default"
+        }`}
+        style={{ width: "44px", height: "52px", ...btnStyle }}
+        title={inventorySlotToName(slot)}
+      >
+        <div className="w-9 h-9 flex items-center justify-center flex-shrink-0">
+          {item ? (
+            <div
+              style={{
+                background: getItemImageUrl2(item.model, 1.125),
+                backgroundRepeat: "no-repeat",
+              }}
+              className="w-9 h-9"
+            />
+          ) : (
+            <div
+              style={{
+                background: getItemImageUrl2(getDefaultSlotModel(slot), 1.125),
+                backgroundRepeat: "no-repeat",
+              }}
+              className="w-9 h-9 opacity-25 grayscale group-hover:opacity-40 transition-opacity"
+            />
+          )}
+        </div>
+        <div className="text-[7px] leading-none truncate w-full px-0.5 text-center text-neutral-300 group-hover:text-white transition-colors">
+          {item
+            ? item.name.length > 9
+              ? item.name.slice(0, 8) + "\u2026"
+              : item.name
+            : inventorySlotToName(slot)}
+        </div>
+      </button>
+    );
+    if (item && active) {
+      return (
+        <Tooltip
+          overlayClassName="pop-in"
+          destroyTooltipOnHide={true}
+          placement={tooltipPlacement}
+          trigger={["hover"]}
+          overlay={
+            <ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />
+          }
+        >
+          {btn}
+        </Tooltip>
+      );
+    }
+    return btn;
+  };
+
   const startNewTemplate = async (classId: number) => {
     setBuilderClassId(classId);
     setItems({});
@@ -1311,7 +1512,9 @@ function TemplateBuilder() {
   if (view === "landing") {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
-        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
+        <h1 className="text-3xl font-bold text-white mb-6">
+          Template Builders
+        </h1>
         <div className="flex gap-6">
           {/* Create Template */}
           <button
@@ -2353,16 +2556,9 @@ function TemplateBuilder() {
         </div>
       </div>
 
-      <div className="w-full h-full flex gap-4 text-white font-sans text-sm relative">
-        {/* Left Column: Equipment */}
-        <div className="w-[260px] flex flex-col gap-2">
-          {EQUIPMENT_SLOTS_LEFT.map((slot) =>
-            renderEquipmentSlot(slot, "right"),
-          )}
-        </div>
-
-        {/* Middle Column: Stats/Resists */}
-        <div className="flex-1 flex flex-col gap-4">
+      <div className="w-full h-full flex gap-3 text-white font-sans text-sm relative">
+        {/* Stats/Resists Panel */}
+        <div className="flex-1 flex flex-col gap-4 min-w-0">
           {/* Stats & Resists Panel */}
           <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
@@ -2753,35 +2949,171 @@ function TemplateBuilder() {
           )}
         </div>
 
-        {/* Right Column: Equipment */}
-        <div className="w-[260px] flex flex-col gap-2">
-          {/* Weapon Set Toggle */}
-          <div className="flex gap-1 mb-2 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
+        {/* Paper Doll Column */}
+        <div
+          className="flex-shrink-0 flex flex-col gap-1.5"
+          style={{ width: "232px" }}
+        >
+          {/* ── Equipment grid: 5 cols × 6 rows ── */}
+          {/*   Col 1      = left armor/jewel slots                              */}
+          {/*   Cols 2-4   = character silhouette (shared background cell)       */}
+          {/*   Col 5      = right armor/jewel slots                             */}
+          {/*   Top row    = Torso | Neck | [silhouette] | Cloak | Helm          */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(5, 44px)",
+              gridAutoRows: "52px",
+              gap: "3px",
+              width: "232px",
+            }}
+          >
+            {/* ── Character silhouette: sits behind the centre slots ── */}
+            <div
+              style={{ gridColumn: "2 / span 3", gridRow: "1 / span 6" }}
+              className="bg-neutral-950/55 border border-neutral-700/20 rounded-sm"
+            />
+
+            {/* ── Row 1: top band ── */}
+            {/* Torso – outer left, no overlap */}
+            <div style={{ gridColumn: "1", gridRow: "1" }}>
+              {renderDollSlot(eInventorySlot.TorsoArmor, "right")}
+            </div>
+            {/* Neck – sits above silhouette, needs z-index */}
+            <div
+              style={{
+                gridColumn: "2",
+                gridRow: "1",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              {renderDollSlot(eInventorySlot.Neck, "right")}
+            </div>
+            {/* col 3 is the silhouette centre – left empty */}
+            {/* Cloak – sits above silhouette */}
+            <div
+              style={{
+                gridColumn: "4",
+                gridRow: "1",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              {renderDollSlot(eInventorySlot.Cloak, "left")}
+            </div>
+            {/* Helm – outer right, no overlap */}
+            <div style={{ gridColumn: "5", gridRow: "1" }}>
+              {renderDollSlot(eInventorySlot.HeadArmor, "left")}
+            </div>
+
+            {/* ── Left column (col 1), rows 2-6 ── */}
+            <div style={{ gridColumn: "1", gridRow: "2" }}>
+              {renderDollSlot(eInventorySlot.ArmsArmor, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "3" }}>
+              {renderDollSlot(eInventorySlot.Jewellery, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "4" }}>
+              {renderDollSlot(eInventorySlot.LeftRing, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "5" }}>
+              {renderDollSlot(eInventorySlot.LeftBracer, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "6" }}>
+              {renderDollSlot(eInventorySlot.LegsArmor, "right")}
+            </div>
+
+            {/* ── Right column (col 5), rows 2-6 ── */}
+            <div style={{ gridColumn: "5", gridRow: "2" }}>
+              {renderDollSlot(eInventorySlot.HandsArmor, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "3" }}>
+              {renderDollSlot(eInventorySlot.Waist, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "4" }}>
+              {renderDollSlot(eInventorySlot.RightRing, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "5" }}>
+              {renderDollSlot(eInventorySlot.RightBracer, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "6" }}>
+              {renderDollSlot(eInventorySlot.FeetArmor, "left")}
+            </div>
+          </div>
+
+          {/* ── Weapon row: 4 equal slots spanning full width ── */}
+          <div className="flex gap-[3px]" style={{ width: "232px" }}>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.RightHandWeapon,
+                "right",
+                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.LeftHandWeapon,
+                "right",
+                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.TwoHandWeapon,
+                "left",
+                activeWeaponSet !== "twohand",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.DistanceWeapon,
+                "left",
+                activeWeaponSet !== "ranged",
+                { width: "100%" },
+              )}
+            </div>
+          </div>
+
+          {/* ── Weapon set toggle ── */}
+          <div className="flex gap-1 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "dual" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "dual"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("dual")}
               title="Right Hand + Left Hand"
             >
               1H
             </button>
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "twohand" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "twohand"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("twohand")}
               title="Two Handed Weapon"
             >
               2H
             </button>
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "ranged" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "ranged"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("ranged")}
               title="Ranged Weapon"
             >
               Ranged
             </button>
           </div>
-          {EQUIPMENT_SLOTS_RIGHT.map((slot) =>
-            renderEquipmentSlot(slot, "left"),
-          )}
         </div>
       </div>
     </div>
