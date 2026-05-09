@@ -409,7 +409,7 @@ namespace DOL.GS
         private static bool IsPotion(DbInventoryItem item)
         {
             return item.Object_Type == (int)eObjectType.Magical &&
-                   item.Item_Type == (int)eInventorySlot.FirstBackpack;
+                   (item.Item_Type == (int)eInventorySlot.FirstBackpack || item.Item_Type == 41);
         }
          
         /// <summary>
