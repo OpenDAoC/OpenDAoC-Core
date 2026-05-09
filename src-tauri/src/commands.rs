@@ -543,7 +543,7 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/template".to_string();
             type_str = "Template";
             width = 1000.0;
-            height = 880.0;
+            height = 657.0;
             window_name_label = "template".to_string();
         }
         "None" => {

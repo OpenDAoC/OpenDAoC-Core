@@ -1310,25 +1310,22 @@ function TemplateBuilder() {
 
   if (view === "landing") {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-8 relative">
-        <div
-          className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20"
-          style={{
-            background: "radial-gradient(circle at center, #333 0%, #000 70%)",
-          }}
-        ></div>
-        <h1 className="text-3xl font-bold text-white mb-8 z-10">
-          Template Builder
-        </h1>
-        <div className="flex gap-6 z-10">
+      <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
+        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
+        <div className="flex gap-6">
+          {/* Create Template */}
           <button
             onClick={() => {
               setIsBrowseMode(false);
               setView("select_class");
             }}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1343,18 +1340,24 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               Create Template
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Start from scratch
             </span>
           </button>
+
+          {/* My Templates */}
           <button
             onClick={() => setView("load_template")}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1369,21 +1372,27 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               My Templates
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Edit your builds
             </span>
           </button>
+
+          {/* Browse by Class */}
           <button
             onClick={() => {
               setIsBrowseMode(true);
               setView("select_class");
             }}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-cyan-500 hover:bg-neutral-750 rounded-xl transition-all group browse-templates-btn"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group browse-templates-btn"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-cyan-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-cyan-400 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1398,18 +1407,24 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               Browse by Class
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               View community builds
             </span>
           </button>
+
+          {/* Favourites */}
           <button
             onClick={() => setView("favourites")}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-pink-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-pink-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-pink-400 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
@@ -1423,8 +1438,10 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">Favourites</span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-base font-semibold text-white z-10">
+              Favourites
+            </span>
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Your saved builds
             </span>
           </button>
@@ -1487,7 +1504,7 @@ function TemplateBuilder() {
             templates.map((t) => (
               <div
                 key={t.id}
-                className="bg-neutral-800 p-4 rounded items-center border border-neutral-700 flex justify-between hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+                className="bg-neutral-800/75 p-4 rounded items-center border border-neutral-700/60 flex justify-between hover:bg-neutral-800/90 hover:border-neutral-500/80 transition-all"
               >
                 <div>
                   <div className="font-bold text-lg text-white mb-1">
@@ -1615,7 +1632,7 @@ function TemplateBuilder() {
             templates.map((t) => (
               <div
                 key={t.id}
-                className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+                className="bg-neutral-800/75 p-4 rounded border border-neutral-700/60 hover:bg-neutral-800/90 hover:border-neutral-500/80 transition-all"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
@@ -1720,7 +1737,7 @@ function TemplateBuilder() {
 
   // view === 'builder'
   return (
-    <div className="w-full h-full text-white font-sans text-sm relative pt-8 p-4">
+    <div className="w-full h-full text-white font-sans text-sm relative p-4">
       <button
         onClick={() => setView("landing")}
         className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
@@ -2198,8 +2215,7 @@ function TemplateBuilder() {
           {getCharacterClassName(builderClassId) ||
             playerInfo?.className ||
             "Unknown Class"}
-        </strong>{" "}
-        Template Builder
+        </strong>
         {!isTemplateOwner && (
           <div className="text-sm text-amber-400 mt-1">
             <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
@@ -2348,7 +2364,7 @@ function TemplateBuilder() {
         {/* Middle Column: Stats/Resists */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Stats & Resists Panel */}
-          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-3 font-mono text-xs">
+          <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
             <div className="grid grid-cols-2 gap-x-6 gap-y-1">
               {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
@@ -2740,7 +2756,7 @@ function TemplateBuilder() {
         {/* Right Column: Equipment */}
         <div className="w-[260px] flex flex-col gap-2">
           {/* Weapon Set Toggle */}
-          <div className="flex gap-1 mb-2 bg-neutral-900 p-1 rounded border border-neutral-700">
+          <div className="flex gap-1 mb-2 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
             <button
               className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "dual" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
               onClick={() => setActiveWeaponSet("dual")}
