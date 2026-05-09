@@ -294,8 +294,7 @@ export default function UIMapMarker({
               transform: `translate(${drawCoords.x - markerSize / 2}px, ${drawCoords.y - markerSize / 2}px)`,
               transition: "transform 0.2s linear",
               willChange: "transform",
-              filter:
-                "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 5px rgba(251,191,36,0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+              filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.8))",
             }}
             title={marker.name || "You"}
           >
@@ -311,23 +310,10 @@ export default function UIMapMarker({
             >
               <path
                 d="M16 4 L27 27 L16 20 L5 27 Z"
-                fill="rgba(10,8,5,0.96)"
-                stroke="rgba(255,244,194,0.98)"
-                strokeWidth="3"
+                fill="rgba(126,34,206,0.95)"
+                stroke="rgba(233,213,255,0.85)"
+                strokeWidth="1.5"
                 strokeLinejoin="round"
-              />
-              <path
-                d="M16 7.5 L23.5 23.5 L16 18.6 L8.5 23.5 Z"
-                fill="rgba(245,158,11,0.96)"
-                stroke="rgba(120,53,15,0.9)"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M16 7.5 L16 18.6"
-                stroke="rgba(255,247,210,0.85)"
-                strokeWidth="1.4"
-                strokeLinecap="round"
               />
             </svg>
           </div>
