@@ -1053,7 +1053,11 @@ namespace DOL.GS.Commands
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStop"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.ShowRolls"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/bg broadcast <message> - (Leader) Broadcasts a message to all BG members using center screen notification", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/bg beam <red|yellow|white|remove> <player> - (Leader/Moderator) Applies or removes a beam effect on a BG member", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+            {
+                client.Out.SendMessage("/bg beam <red|yellow|white|remove> <player> - (Leader/Moderator) Applies or removes a beam effect on a BG member", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                return;
+            }
         }
 
         protected const string JOIN_BATTLEGROUP_PROPERTY = "JOIN_BATTLEGROUP_PROPERTY";
