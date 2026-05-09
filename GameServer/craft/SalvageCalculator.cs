@@ -2567,11 +2567,11 @@ namespace DOL.GS.SalvageCalc
             }
 
             #endregion
-
+            bool isMerchantSoldItem = MerchantData.IsSoldOnMerchant(Item);
 
             //sumCraftIngredsPrice is the sum of the crafted ingredient material Price, before the sellback is applied (50%)
             DbItemTemplate yieldItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(Yield.ID);
-            if (yieldItem != null)
+            if (isMerchantSoldItem && yieldItem != null)
             {
                 int originalYieldCount = Yield.Count;
                 int originalTier = Yield.Tier;
