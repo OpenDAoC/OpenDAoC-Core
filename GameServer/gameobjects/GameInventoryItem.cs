@@ -388,6 +388,9 @@ namespace DOL.GS
             if (player == null || item == null)
                 return false;
 
+            if (IsPotion(item))
+                return item.LevelRequirement <= 0 || player.Level >= item.LevelRequirement;
+
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
             return itemConLevel < ConColor.PURPLE || player.Level >= 36;
         }
@@ -397,7 +400,16 @@ namespace DOL.GS
             if (player == null || item == null || CanPlayerUseMagicalProperties(player, item))
                 return null;
 
+            if (IsPotion(item) && item.LevelRequirement > 0)
+                return $"Magical effects require you to be level {item.LevelRequirement} to use this potion.";
+
             return "Magical effects require this item to be lower than purple con to you.";
+        }
+
+        private static bool IsPotion(DbInventoryItem item)
+        {
+            return item.Object_Type == (int)eObjectType.Magical &&
+                   item.Item_Type == (int)eInventorySlot.FirstBackpack;
         }
          
         /// <summary>
