@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { MapMarker } from "../../models/Quest";
 import ItemTooltip from "./ItemTooltip";
 import { getItemImageUrl2 } from "../../util";
@@ -132,6 +132,9 @@ export default function UIMapMarker({
   isFocused = false,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  // Tracks accumulated rotation (unbounded degrees) to ensure the shortest-path
+  // CSS transition is taken across the 0°/360° boundary.
+  const accumulatedRotationRef = useRef<number | null>(null);
   //const [toggled, setToggled] = useState<boolean>(defaultValue ? defaultValue : false);
   const drawCoords = useMemo(() => {
     if (!Number.isFinite(marker.x) || !Number.isFinite(marker.y)) {
@@ -253,7 +256,27 @@ export default function UIMapMarker({
   const markerElement = (() => {
     switch (marker.type) {
       case MapMarkerType.MainPlayer: {
-        const rotation = getPlayerMarkerRotation(marker.heading);
+        const rawRotation = getPlayerMarkerRotation(marker.heading);
+
+        // Shortest-path rotation: prevents wrap-around spinning (e.g. 359° → 1°
+        // animating backwards 358° instead of forwards 2°). We accumulate an
+        // unbounded degree value so the CSS transition always takes the short arc.
+        let rotation: number;
+        if (Number.isFinite(marker.heading)) {
+          if (accumulatedRotationRef.current !== null) {
+            const prev = accumulatedRotationRef.current;
+            let delta = (((rawRotation - prev) % 360) + 360) % 360;
+            if (delta > 180) delta -= 360;
+            rotation = prev + delta;
+          } else {
+            rotation = rawRotation;
+          }
+          accumulatedRotationRef.current = rotation;
+        } else {
+          rotation = accumulatedRotationRef.current ?? 0;
+        }
+
+        const markerSize = width * 0.28;
 
         return (
           <div
@@ -261,12 +284,16 @@ export default function UIMapMarker({
             className="absolute text-sm"
             style={{
               zIndex: 30,
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${width * 0.28}px`,
-              height: `${width * 0.28}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              transition: "left 0.2s ease, top 0.2s ease",
+              left: 0,
+              top: 0,
+              width: `${markerSize}px`,
+              height: `${markerSize}px`,
+              // translate() is compositor-only (GPU-accelerated) — no layout
+              // recalculations, so movement is significantly smoother than
+              // animating left/top which both trigger paint.
+              transform: `translate(${drawCoords.x - markerSize / 2}px, ${drawCoords.y - markerSize / 2}px)`,
+              transition: "transform 0.2s linear",
+              willChange: "transform",
               filter:
                 "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 5px rgba(251,191,36,0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
             }}
@@ -278,7 +305,7 @@ export default function UIMapMarker({
               style={{
                 transform: `rotate(${rotation}deg)`,
                 transformOrigin: "50% 50%",
-                transition: "transform 0.18s ease",
+                transition: "transform 0.18s linear",
               }}
               aria-label="Player direction"
             >
