@@ -531,6 +531,18 @@ namespace DOL.GS.ServerProperties
 		public static int BATTLEGROUP_MAX_MEMBER;
 
 		/// <summary>
+		/// Enable the BG leader icon shown on the minimap for all BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the minimap.", false)]
+		public static bool BATTLEGROUP_LEADER_ICON_ENABLED;
+
+		/// <summary>
+		/// Enable the /bg beam command that puts a coloured beam on BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_beam_enabled", "Enable /bg beam command.", false)]
+		public static bool BATTLEGROUP_BEAM_ENABLED;
+
+		/// <summary>
 		///  This specifies the max amount of people in one group.
 		/// </summary>
 		[ServerProperty("server", "group_max_member", "Max number of members allowed in a group.", 8)]

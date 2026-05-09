@@ -112,12 +112,13 @@ namespace DOL.GS
                 player.isInBG = true; //Xarik: Player is in BG
 
                 // Show the current leader icon on the minimap for the newly joined member.
-                if (m_battlegroupLeader != null)
+                if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED && m_battlegroupLeader != null)
                     SendLeaderIconToPlayer(player);
 
                 // Show all active beams to the newly joined member.
-                foreach (var (beamed, effectID) in m_beams)
-                    player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
+                if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+                    foreach (var (beamed, effectID) in m_beams)
+                        player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
 			}
 			return true;
 		}
@@ -237,6 +238,8 @@ namespace DOL.GS
 
         public void ApplyBeam(GamePlayer target, int effectID)
         {
+            if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED) return;
+
             // If the target already has a different beam, clear it on all clients first.
             if (m_beams.TryGetValue(target, out int existing) && existing != effectID)
             {
@@ -277,7 +280,7 @@ namespace DOL.GS
         // and if they carry a beam their new OID is broadcast to all other members.
         public void OnMemberEnteredRegion(GamePlayer player)
         {
-            if (m_beams.Count == 0) return;
+            if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED || m_beams.Count == 0) return;
 
             // Step 1: player's client is fresh — send every active beam to them.
             foreach (var (beamed, effectID) in m_beams)
@@ -327,6 +330,7 @@ namespace DOL.GS
 
         public void BroadcastLeaderIcon()
         {
+            if (!ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED) return;
             long now = GameLoop.GameLoopTime;
             if (now - _leaderIconLastUpdateTick < 1000) return;
             _leaderIconLastUpdateTick = now;
@@ -338,9 +342,11 @@ namespace DOL.GS
             if (player == null) return false;
             if (m_battlegroupLeader == player) return true; // already leader, nothing to do
 
-            RemoveLeaderIconFromAllMembers();
+            if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED)
+                RemoveLeaderIconFromAllMembers();
             m_battlegroupLeader = player;
-            SendLeaderIconToAllMembers();
+            if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED)
+                SendLeaderIconToAllMembers();
             return true;
         }
         public bool IsBGTreasurer(GameLiving living)
