@@ -57,16 +57,26 @@ namespace DOL.GS
 		public override void Aim()
 		{
 			if (!CanUse()) return;
-			if(SiegeWeaponTimer.IsAlive || this.IsMoving)
+			if (this.IsMoving)
 			{
-				Owner.Out.SendMessage(GetName(0, true) +" isn't ready to be aimed yet!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage(GetName(0, true) + " can't be aimed while moving!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
 			
 			Point3D newGroundTarget = null;
+			GameLiving livingTarget = null;
 
 			if (Owner.TargetObject != null)
-				newGroundTarget = TargetObject;
+			{
+				// Validate we're allowed to attack the selected target
+				if (Owner.TargetObject is GameLiving ownerLiving && !GameServer.ServerRules.IsAllowedToAttack(Owner, ownerLiving, true))
+				{
+					Owner.Out.SendMessage("You cannot attack that!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				newGroundTarget = Owner.TargetObject;
+				livingTarget = Owner.TargetObject as GameLiving;
+			}
 			else if (Owner.GroundTarget.IsValid)
 				newGroundTarget = Owner.GroundTarget;
 
@@ -90,6 +100,7 @@ namespace DOL.GS
 
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
+			TargetObject = livingTarget;
 
 			// Cache the fire target location when aiming to prevent ground target manipulation exploit
 			m_cachedFireTarget = new Point3D(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
@@ -162,10 +173,6 @@ namespace DOL.GS
 				}
 			}
 
-			if (!list.Contains(this.TargetObject))
-			{
-				list.Add(this.TargetObject);
-			}
 			return list;
 		}
 
