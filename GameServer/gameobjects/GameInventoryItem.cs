@@ -389,10 +389,10 @@ namespace DOL.GS
                 return false;
 
             if (IsPotion(item))
-                return item.LevelRequirement <= 0 || player.Level >= item.LevelRequirement;
+                return item.LevelRequirement <= 0 || player.LevelToUse >= item.LevelRequirement;
 
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-            return itemConLevel < ConColor.PURPLE || player.Level >= 36;
+            return itemConLevel < ConColor.PURPLE || player.LevelToUse >= 36;
         }
 
         public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
