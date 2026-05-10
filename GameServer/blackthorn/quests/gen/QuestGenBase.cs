@@ -592,7 +592,9 @@ namespace Blackthorn.GS
             prompt.AppendLine("- The story must mention the giver location and emotional stakes.");
             prompt.AppendLine("- Keep names in single quotes unchanged.");
             prompt.AppendLine("- Keep the title evocative but concise.");
-            prompt.AppendLine("- Avoid overused fantasy cliches: Shadows, Darkness, Whispers.");
+            prompt.AppendLine("- Do not start the title with Echo, Echoes, Shadow, Shadows, Darkness, Whisper, or Whispers.");
+            prompt.AppendLine("- Avoid title formulas like '[word] of The ...' or '[word] of the ...'.");
+            prompt.AppendLine("- Prefer concrete titles using a place, threat, duty, person, object, or action.");
             prompt.AppendLine("- Do not include markdown, explanations, or extra keys.");
             Debug($"prompt.ToString() {prompt.ToString()}");
             return prompt.ToString();
