@@ -298,13 +298,32 @@ namespace DOL.GS.Services
             sb.AppendLine("**Description:**");
             sb.AppendLine(ticket.Description);
 
-            if (!string.IsNullOrEmpty(ticket.Metadata))
+            DBTicketMetadata metadata = DBTicketMetadata.FromJson(ticket.Metadata);
+            if (metadata != null)
             {
                 sb.AppendLine();
                 sb.AppendLine("**Metadata:**");
                 sb.AppendLine("```json");
-                sb.AppendLine(ticket.Metadata);
+                sb.AppendLine(JsonConvert.SerializeObject(new
+                {
+                    metadata.ClassID,
+                    metadata.RealmID,
+                    metadata.Level,
+                    ScreenshotCount = metadata.Screenshots?.Count ?? 0
+                }));
                 sb.AppendLine("```");
+
+                if (metadata.Screenshots?.Count > 0)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine("**Screenshots:**");
+                    foreach (string screenshot in metadata.Screenshots.Where(s => !string.IsNullOrWhiteSpace(s)))
+                    {
+                        sb.AppendLine(screenshot.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                            ? screenshot
+                            : "[stored on ticket]");
+                    }
+                }
             }
 
             return sb.ToString();

@@ -81,6 +81,7 @@ namespace DOL.GS
                     var comments = await GetCommentsFromTypesense(bug.ID);
 
                     DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
+                    DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
                     formattedBugs.Add(new
                     {
                         id = bug.ID,
@@ -91,7 +92,8 @@ namespace DOL.GS
                         createdAt = dto.ToUnixTimeSeconds(),
                         hasVoted = hasVoted,
                         voteCount = voteCount,
-                        comments = comments
+                        comments = comments,
+                        screenshots = metadata?.Screenshots ?? new List<string>()
                     });
                 }
 
