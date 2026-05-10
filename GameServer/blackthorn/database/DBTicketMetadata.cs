@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 using BlackthornLauncher;
 using DOL.GS;
@@ -48,6 +49,12 @@ namespace DOL.Database
         /// </summary>
         [JsonProperty("ClassID")]
         public int ClassID { get; set; }
+
+        /// <summary>
+        /// The reporting character's trained class specializations.
+        /// </summary>
+        [JsonProperty("ClassSpecs")]
+        public Dictionary<string, int> ClassSpecs { get; set; } = new();
 
         /// <summary>
         /// The realm ID
@@ -84,6 +91,10 @@ namespace DOL.Database
             {
                 Name = player.Name;
                 ClassID = player.CharacterClass?.ID ?? 0;
+                ClassSpecs = player.GetSpecList()
+                    .Where(spec => spec.Trainable)
+                    .GroupBy(spec => string.IsNullOrWhiteSpace(spec.Name) ? spec.KeyName : spec.Name)
+                    .ToDictionary(group => group.Key, group => group.Max(spec => spec.Level));
                 RealmID = (int)player.Realm;
                 Level = player.Level;
 

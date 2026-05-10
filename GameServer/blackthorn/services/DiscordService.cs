@@ -307,6 +307,7 @@ namespace DOL.GS.Services
                 sb.AppendLine(JsonConvert.SerializeObject(new
                 {
                     metadata.ClassID,
+                    metadata.ClassSpecs,
                     metadata.RealmID,
                     metadata.Level,
                     ScreenshotCount = metadata.Screenshots?.Count ?? 0
