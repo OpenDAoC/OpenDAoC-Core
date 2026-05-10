@@ -221,7 +221,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                         : "text-neutral-300"
                     } ${quest.isLocked || !quest.playerHas ? "opacity-40" : ""}`}
                   >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                    <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                       {isQuestReadyToFinish(quest) ? (
                         <span className="handInAnim text-base leading-none text-yellow-200">
                           !
