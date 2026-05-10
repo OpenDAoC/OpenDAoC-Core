@@ -155,11 +155,12 @@ function calculateBonuses(
     ignoredSlots.push(eInventorySlot.TwoHandWeapon);
   }
 
-  Object.values(items).forEach((item) => {
+  Object.entries(items).forEach(([slotKey, item]) => {
     if (!item) return;
 
-    // Skip if item is in an inactive slot
-    if (item.slot && ignoredSlots.includes(item.slot)) return;
+    // Skip if item is in an inactive weapon slot
+    const slot = Number(slotKey) as eInventorySlot;
+    if (ignoredSlots.includes(slot)) return;
 
     // Iterate through bonus1-10
     for (let i = 1; i <= 10; i++) {
