@@ -485,6 +485,9 @@ function TemplateBuilder() {
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
     useState<eInventorySlot | null>(null);
+  const [hoveredDollSlot, setHoveredDollSlot] = useState<eInventorySlot | null>(
+    null,
+  );
 
   let { playerInfo } = usePlayerInfo();
 
@@ -956,6 +959,8 @@ function TemplateBuilder() {
         }
       }
       if (existingEffects.length === 0)
+        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (existingEffects.length < 10)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftEffects(existingEffects);
     } else {
@@ -1514,6 +1519,10 @@ function TemplateBuilder() {
         onClick={() => {
           if (active) handleSelectDollSlot(slot);
         }}
+        onMouseEnter={() => {
+          if (active) setHoveredDollSlot(slot);
+        }}
+        onMouseLeave={() => setHoveredDollSlot(null)}
         className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
           !active
             ? "border-neutral-800/30 opacity-25 grayscale cursor-default"
@@ -2672,6 +2681,11 @@ function TemplateBuilder() {
                 value: number,
               ) => {
                 const breakdown = bonusBreakdown[statDef.property] || [];
+                const hoveredContrib =
+                  hoveredDollSlot !== null
+                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                        ?.value ?? 0)
+                    : 0;
                 const importance = getClassStatImportance(
                   statDef.property,
                   builderClassId,
@@ -2710,13 +2724,21 @@ function TemplateBuilder() {
                           {statDef.max}
                         </span>
                       </div>
-                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                         <div
                           className={`h-full rounded-full transition-all ${value >= statDef.max ? "bg-emerald-500" : "bg-amber-500/70"}`}
                           style={{
                             width: `${Math.min((value / statDef.max) * 100, 100)}%`,
                           }}
                         />
+                        {hoveredContrib > 0 && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                            style={{
+                              width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
                   </Tooltip>
@@ -2760,6 +2782,11 @@ function TemplateBuilder() {
                 value: number,
               ) => {
                 const breakdown = bonusBreakdown[resistDef.property] || [];
+                const hoveredContrib =
+                  hoveredDollSlot !== null
+                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                        ?.value ?? 0)
+                    : 0;
                 return (
                   <Tooltip
                     key={resistDef.name}
@@ -2789,7 +2816,7 @@ function TemplateBuilder() {
                           {resistDef.max}%
                         </span>
                       </div>
-                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                         <div
                           className={`h-full rounded-full transition-all ${
                             value >= resistDef.max
@@ -2802,6 +2829,14 @@ function TemplateBuilder() {
                             width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
                           }}
                         />
+                        {hoveredContrib > 0 && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                            style={{
+                              width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
                   </Tooltip>
@@ -2855,6 +2890,11 @@ function TemplateBuilder() {
                     const breakdown = bonusBreakdown[skill.property] || [];
                     const max = 11;
                     const percentage = Math.min((skill.value / max) * 100, 100);
+                    const hoveredContrib =
+                      hoveredDollSlot !== null
+                        ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                            ?.value ?? 0)
+                        : 0;
 
                     return (
                       <Tooltip
@@ -2884,7 +2924,7 @@ function TemplateBuilder() {
                               <span className="text-neutral-600">/</span> {max}
                             </span>
                           </div>
-                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                             <div
                               className={`h-full rounded-full transition-all ${
                                 skill.value >= max
@@ -2893,6 +2933,14 @@ function TemplateBuilder() {
                               }`}
                               style={{ width: `${percentage}%` }}
                             />
+                            {hoveredContrib > 0 && (
+                              <div
+                                className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                                style={{
+                                  width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
+                                }}
+                              />
+                            )}
                           </div>
                         </div>
                       </Tooltip>
