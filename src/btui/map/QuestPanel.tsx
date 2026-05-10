@@ -5,6 +5,7 @@ import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
 import type { ActivePosting } from "../lfg";
+import { isQuestReadyToFinish } from "../questState";
 
 interface QuestPanelProps {
   questCategories: QuestCategory[];
@@ -221,11 +222,11 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                     } ${quest.isLocked || !quest.playerHas ? "opacity-40" : ""}`}
                   >
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                      {quest.isComplete && !quest.isFinished ? (
+                      {isQuestReadyToFinish(quest) ? (
                         <span className="handInAnim text-base leading-none text-yellow-200">
                           !
                         </span>
-                      ) : (!quest.isLocked && !quest.isComplete) ||
+                      ) : (!quest.isLocked && !isQuestReadyToFinish(quest)) ||
                         quest.isFinished ? (
                         <BoringCheckbox
                           defaultValue={quest.isFinished}

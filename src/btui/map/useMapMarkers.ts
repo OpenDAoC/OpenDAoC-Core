@@ -8,6 +8,7 @@ import {
   defaultMarkerVisibility,
   MarkerVisibilitySettings,
 } from "./markerSettings";
+import { isQuestReadyToFinish } from "../questState";
 
 interface ZoneBounds {
   zoneId: number;
@@ -109,6 +110,27 @@ const withQuestContext = (marker: MapMarker, quest: Quest): MapMarker => {
     metadata: {
       ...marker.metadata,
       isAreaTask: true,
+    },
+  };
+};
+
+const buildFinishAtPlayerMarker = (
+  quest: Quest,
+  playerMarker: MapMarker | undefined,
+): MapMarker | null => {
+  if (!playerMarker || !isQuestReadyToFinish(quest)) {
+    return null;
+  }
+
+  return {
+    ...playerMarker,
+    id: `quest_${quest.id}_finish_command`,
+    name: `${quest.name} - use /finish`,
+    type: MapMarkerType.QuestFinish,
+    questId: quest.id,
+    metadata: {
+      ...playerMarker.metadata,
+      isFinishCommand: true,
     },
   };
 };
@@ -233,6 +255,9 @@ export const useMapMarkers = ({
 
   const markerBrowserMarkers = useMemo(() => {
     let markers: MapMarker[] = [];
+    const playerMarker = stateMarkers.find(
+      (marker) => marker.type === MapMarkerType.MainPlayer,
+    );
 
     const addWorldMarkers = () => {
       for (const marker of stateMarkers) {
@@ -280,7 +305,7 @@ export const useMapMarkers = ({
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
-            if (!selectedQuest.isComplete || !selectedQuest.playerHas) continue;
+            if (!isQuestReadyToFinish(selectedQuest)) continue;
           }
           markers.push(withQuestContext(marker, selectedQuest));
         }
@@ -289,17 +314,50 @@ export const useMapMarkers = ({
             continue;
           markers.push(withQuestContext(marker, selectedQuest));
         }
+        const hasVisibleFinishMarker = markers.some(
+          (marker) =>
+            marker.type === MapMarkerType.QuestFinish &&
+            marker.questId === selectedQuest.id,
+        );
+        if (!hasVisibleFinishMarker) {
+          const finishAtPlayerMarker = buildFinishAtPlayerMarker(
+            selectedQuest,
+            playerMarker,
+          );
+          if (
+            finishAtPlayerMarker &&
+            (finishAtPlayerMarker.zoneId === currentMap?.ZoneID ||
+              showRealmOverview)
+          ) {
+            markers.push(finishAtPlayerMarker);
+          }
+        }
       }
     } else if (quests) {
       for (let quest of visibleQuests) {
+        let hasVisibleFinishMarker = false;
         for (let marker of quest.markers) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
-            if (!quest.isComplete || !quest.playerHas) continue;
+            if (!isQuestReadyToFinish(quest)) continue;
+            hasVisibleFinishMarker = true;
           }
           markers.push(withQuestContext(marker, quest));
+        }
+        if (!hasVisibleFinishMarker) {
+          const finishAtPlayerMarker = buildFinishAtPlayerMarker(
+            quest,
+            playerMarker,
+          );
+          if (
+            finishAtPlayerMarker &&
+            (finishAtPlayerMarker.zoneId === currentMap?.ZoneID ||
+              showRealmOverview)
+          ) {
+            markers.push(finishAtPlayerMarker);
+          }
         }
       }
     }
