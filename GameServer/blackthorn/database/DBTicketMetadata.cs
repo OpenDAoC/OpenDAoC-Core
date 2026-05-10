@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using BlackthornLauncher;
 using DOL.GS;
+using DOL.GS.Housing;
 
 namespace DOL.Database
 {
@@ -30,6 +31,18 @@ namespace DOL.Database
     /// </summary>
     public class DBTicketMetadata
     {
+        /// <summary>
+        /// The reporting character name
+        /// </summary>
+        [JsonProperty("Name")]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// The reporting character's personal house number, when they own one
+        /// </summary>
+        [JsonProperty("HouseNumber", NullValueHandling = NullValueHandling.Ignore)]
+        public int? HouseNumber { get; set; }
+
         /// <summary>
         /// The character class ID
         /// </summary>
@@ -69,9 +82,16 @@ namespace DOL.Database
         {
             if (player != null)
             {
+                Name = player.Name;
                 ClassID = player.CharacterClass?.ID ?? 0;
                 RealmID = (int)player.Realm;
                 Level = player.Level;
+
+                int houseNumber = HouseMgr.GetHouseNumberByPlayer(player);
+                if (houseNumber > 0)
+                {
+                    HouseNumber = houseNumber;
+                }
             }
         }
 
