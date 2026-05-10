@@ -276,6 +276,25 @@ const BugDetails: React.FC<BugDetailsProps> = ({
             <div className="text-left text-amber-50 whitespace-pre-wrap mt-2 h-[150px] overflow-auto">
               {bug.description}{" "}
             </div>
+            {bug.screenshots && bug.screenshots.length > 0 && (
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                {bug.screenshots.map((screenshot, index) => (
+                  <a
+                    key={`${screenshot}-${index}`}
+                    href={screenshot}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block aspect-video overflow-hidden rounded border border-amber-700/60 bg-neutral-950"
+                  >
+                    <img
+                      src={screenshot}
+                      alt={`Bug screenshot ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
