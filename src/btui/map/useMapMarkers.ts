@@ -57,6 +57,9 @@ const isVisibleMarkerType = (
 ) =>
   markerVisibility[marker.type] ?? defaultMarkerVisibility[marker.type] ?? true;
 
+const isBTMapVisibleMarker = (marker: MapMarker) =>
+  marker.type !== MapMarkerType.BindStone;
+
 const isAreaQuestValue = (value: unknown) =>
   String(value ?? "").toLowerCase() === "areaquest";
 
@@ -263,7 +266,9 @@ export const useMapMarkers = ({
     if (showRealmOverview || showingFrontiers) {
       addWorldMarkers();
       return getUniqueDrawableMarkers(
-        applyDungeonBounds(markers, viewedZoneBounds),
+        applyDungeonBounds(markers, viewedZoneBounds).filter(
+          isBTMapVisibleMarker,
+        ),
       );
     }
 
@@ -302,7 +307,9 @@ export const useMapMarkers = ({
     addWorldMarkers();
 
     return getUniqueDrawableMarkers(
-      applyDungeonBounds(markers, viewedZoneBounds),
+      applyDungeonBounds(markers, viewedZoneBounds).filter(
+        isBTMapVisibleMarker,
+      ),
     );
   }, [
     quests,
