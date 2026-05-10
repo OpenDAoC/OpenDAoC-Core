@@ -327,7 +327,7 @@ export default function UIMapMarker({
             onClick={() => setSelectedMarker(marker)}
             className="btmap-pop-marker cursor-pointer"
             style={{
-              zIndex: 2,
+              zIndex: 24,
               width: `${width}px`,
               height: `${width}px`,
               position: "absolute",
@@ -358,7 +358,7 @@ export default function UIMapMarker({
             onClick={() => setSelectedMarker(marker)}
             className="btmap-pop-marker cursor-pointer"
             style={{
-              zIndex: 2,
+              zIndex: 25,
               width: `${width}px`,
               height: `${width}px`,
               position: "absolute",
