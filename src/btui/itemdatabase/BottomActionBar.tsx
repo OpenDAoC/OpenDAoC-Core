@@ -74,6 +74,7 @@ interface BottomActionBarProps {
   setShowLoadFilterMenu: (show: boolean) => void;
   selectedItemExists: boolean;
   onSelect?: () => void;
+  showSelectButton?: boolean;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
   selectedItem?: InventoryItem | null;
@@ -130,6 +131,7 @@ export default function BottomActionBar({
   showLoadFilterMenu,
   setShowLoadFilterMenu,
   onSelect,
+  showSelectButton,
   onBuyItem,
   itemTypeToFind,
   objectTypeToFind,
@@ -147,8 +149,9 @@ export default function BottomActionBar({
 
   const selectItemButtonDisabled =
     selectedItem?.unlockMessage !== null ||
-    itemTypeToFind !== selectedItem?.item_type ||
-    objectTypeToFind !== selectedItem?.object_type;
+    (itemTypeToFind != null && itemTypeToFind !== selectedItem?.item_type) ||
+    (objectTypeToFind != null &&
+      objectTypeToFind !== selectedItem?.object_type);
 
   console.log("selectedInfo", {
     message: selectedItem?.unlockMessage,
@@ -391,13 +394,15 @@ export default function BottomActionBar({
         }
       >
         <div className="w-[150px]">
-          <DAoCButton
-            onClick={onSelect || onBuyItem}
-            disabled={selectItemButtonDisabled}
-            className="w-[150px]"
-          >
-            SELECT ITEM
-          </DAoCButton>
+          {showSelectButton && (
+            <DAoCButton
+              onClick={onSelect || onBuyItem}
+              disabled={selectItemButtonDisabled}
+              className="w-[150px]"
+            >
+              SELECT ITEM
+            </DAoCButton>
+          )}
         </div>
       </Tooltip>
     </div>

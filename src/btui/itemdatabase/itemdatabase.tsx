@@ -14,10 +14,11 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
-import { httpPost } from "../../http/http";
+import { httpPost, isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
@@ -33,12 +34,14 @@ interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
+  defaultMenuName?: string;
 }
 
 function ItemDatabase({
   onItemSelect,
   itemTypeToFind,
   objectTypeToFind,
+  defaultMenuName,
 }: Props) {
   const [menus, setMenus] = useState<Menu[]>([]);
 
@@ -122,9 +125,132 @@ function ItemDatabase({
         setSelectedMenu(newMenu);
         setToggledType(newMenu.key);
         search(1, undefined, newMenu);
+      } else if (defaultMenuName) {
+        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
+        const fallback = menus.find((m) => m.name === defaultMenuName);
+        if (fallback) {
+          const overrideSearchData = itemTypeToFind
+            ? { ...fallback.searchData, itemType: itemTypeToFind }
+            : fallback.searchData;
+          const overrideMenu = { ...fallback, searchData: overrideSearchData };
+          setSelectedMenu(fallback);
+          setToggledType(fallback.key);
+          search(1, undefined, overrideMenu);
+        }
       }
     }
-  }, [itemTypeToFind, menus]);
+  }, [itemTypeToFind, objectTypeToFind, menus]);
+
+  // When opened as a standalone window from Template Builder, listen for filter
+  // instructions and emit selected items back.
+  const isStandalone = !onItemSelect;
+  const [openedByTemplateBuilder, setOpenedByTemplateBuilder] = useState(false);
+
+  // Always-current ref so the warm-start handler always has fresh menus.
+  const menusRef = useRef<Menu[]>([]);
+  menusRef.current = menus;
+  // Always-current ref to search so applyFilterFromStorage can call it even
+  // though it is defined before search in the component body.
+  const searchRef = useRef<any>(null);
+
+  // Read the filter written by Rust into localStorage ('WindowExtraData') and apply it.
+  // Called both on cold start (menus just loaded) and warm start (event fired).
+  const applyFilterFromStorage = (currentMenus: Menu[]) => {
+    try {
+      const stored = localStorage.getItem("WindowExtraData");
+      if (!stored) {
+        setOpenedByTemplateBuilder(false);
+        return;
+      }
+      const filter = JSON.parse(stored) as {
+        itemTypeToFind: eInventorySlot | null;
+        objectTypeToFind: eObjectType | null;
+        defaultMenuName: string | undefined;
+      };
+      if (!filter?.itemTypeToFind) {
+        setOpenedByTemplateBuilder(false);
+        return;
+      }
+      setOpenedByTemplateBuilder(true);
+      const {
+        itemTypeToFind: itf,
+        objectTypeToFind: otf,
+        defaultMenuName: dmn,
+      } = filter;
+      let found: Menu | null = null;
+      for (const menu of currentMenus) {
+        if (
+          menu.searchData?.objectType == otf &&
+          menu.searchData?.itemType == itf
+        ) {
+          found = menu;
+          break;
+        }
+        for (const sub of menu.children ?? []) {
+          if (
+            sub.searchData?.objectType == otf &&
+            sub.searchData?.itemType == itf
+          ) {
+            found = sub;
+            break;
+          }
+          for (const subsub of sub.children ?? []) {
+            if (
+              subsub.searchData?.objectType == otf &&
+              subsub.searchData?.itemType == itf
+            ) {
+              found = subsub;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+      if (found) {
+        setSelectedMenu(found);
+        setToggledType(found.key);
+        searchRef.current?.(1, undefined, found);
+      } else if (dmn) {
+        const fallback = currentMenus.find((m) => m.name === dmn);
+        if (fallback) {
+          const overrideMenu = {
+            ...fallback,
+            searchData: { ...fallback.searchData, itemType: itf },
+          };
+          setSelectedMenu(fallback);
+          setToggledType(fallback.key);
+          searchRef.current?.(1, undefined, overrideMenu);
+        }
+      }
+    } catch {}
+  };
+
+  // Cold start: init script wrote filter to localStorage before React mounted.
+  // Apply it as soon as menus are available.
+  useEffect(() => {
+    if (!isStandalone || !menus.length) return;
+    applyFilterFromStorage(menus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStandalone, menus]);
+
+  // Warm start: Rust calls win.eval() which writes to localStorage AND fires
+  // btui-window-extra-data synchronously in this window — before force_show.
+  // Menus are already loaded for a warm window so we can apply immediately.
+  useEffect(() => {
+    if (!isStandalone) return;
+    const handler = () => applyFilterFromStorage(menusRef.current);
+    window.addEventListener("btui-window-extra-data", handler);
+    return () => window.removeEventListener("btui-window-extra-data", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStandalone]);
+
+  const handleStandaloneItemSelect = async (item: InventoryItem) => {
+    if (isTauri) {
+      await tauriEmit("tb-item-selected", item);
+      getCurrentWebviewWindow().hide();
+    }
+  };
 
   let { playerInfo } = usePlayerInfo();
 
@@ -302,6 +428,7 @@ function ItemDatabase({
     // If we get less than 100 results, we're on the last page
     setIsLastPage(response.items.length < RESULTS_PER_PAGE);
   };
+  searchRef.current = search;
 
   const reset = () => {
     setResults(null);
@@ -741,12 +868,17 @@ function ItemDatabase({
             onBuyItem={buyItem}
             savedFilters={savedFilters}
             showLoadFilterMenu={showLoadFilterMenu}
+            showSelectButton={!isStandalone || openedByTemplateBuilder}
             setShowLoadFilterMenu={setShowLoadFilterMenu}
             selectedItemExists={selectedItem !== null}
             selectedItem={selectedItem}
             onSelect={
-              onItemSelect && selectedItem
-                ? () => onItemSelect(selectedItem)
+              selectedItem
+                ? onItemSelect
+                  ? () => onItemSelect(selectedItem)
+                  : isStandalone && openedByTemplateBuilder
+                    ? () => handleStandaloneItemSelect(selectedItem)
+                    : undefined
                 : undefined
             }
             itemTypeToFind={itemTypeToFind}
