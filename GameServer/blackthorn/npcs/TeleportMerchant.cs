@@ -124,7 +124,13 @@ namespace DOL.GS
                 if (spell != null)
                 {
                     UniPortal portalHandler = new UniPortal(this, spell, spellLine, tempDestination);
-                    portalHandler.StartSpell(player);
+                    if (!portalHandler.CheckBeginCast(player) || !portalHandler.StartSpell(player))
+                        return;
+                }
+                else
+                {
+                    player.Out.SendMessage($"Internal server error finding teleport spell", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    return;
                 }
 
 

@@ -28,7 +28,17 @@ namespace DOL.GS.Spells
 		{
 			if (!base.CheckBeginCast(selectedTarget))
 				return false;
-			return (selectedTarget is GamePlayer);
+
+			if (selectedTarget is not GamePlayer player)
+				return false;
+
+			if (player.InCombat || GameRelic.IsPlayerCarryingRelic(player))
+			{
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.UseSlot.CantUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			return true;
 		}
 
 		public override void ApplyEffectOnTarget(GameLiving target)
