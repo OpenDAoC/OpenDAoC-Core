@@ -20,6 +20,7 @@ interface ItemDBSearchResultsPanelProps {
   sortDirection: "asc" | "desc";
   onSort: (column: string) => void;
   onZoneClick: (zoneId: number, zoneName: string) => void;
+  onItemHover?: (item: InventoryItem | null) => void;
 }
 
 export default function ItemDBSearchResultsPanel({
@@ -34,6 +35,7 @@ export default function ItemDBSearchResultsPanel({
   sortDirection,
   onSort,
   onZoneClick,
+  onItemHover,
 }: ItemDBSearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
   return (
@@ -118,6 +120,8 @@ export default function ItemDBSearchResultsPanel({
                 } flex justify-start items-center px-2 text-left w-full bg-transparent`}
                 onContextMenu={(e) => onContextMenu(e, item)}
                 onClick={() => setSelectedItem(item)}
+                onMouseEnter={() => onItemHover?.(item)}
+                onMouseLeave={() => onItemHover?.(null)}
               >
                 <Tooltip
                   key={key}

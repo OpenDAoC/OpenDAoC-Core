@@ -598,6 +598,10 @@ function TemplateBuilder() {
     null,
   );
 
+  // Item hovered in the standalone Item DB window — used for stat preview
+  const [hoveredPreviewItem, setHoveredPreviewItem] =
+    useState<InventoryItem | null>(null);
+
   let { playerInfo } = usePlayerInfo();
 
   // Check for templateId in URL on mount
@@ -834,6 +838,22 @@ function TemplateBuilder() {
     [items, activeWeaponSet],
   );
 
+  // Bonuses contributed by the item currently being hovered in the Item DB window
+  const previewBonuses = useMemo<Record<number, number>>(() => {
+    if (!hoveredPreviewItem) return {};
+    const result: Record<number, number> = {};
+    for (let i = 1; i <= 10; i++) {
+      const bType = (hoveredPreviewItem as any)[`bonus${i}Type`] as
+        | number
+        | undefined;
+      const bVal = (hoveredPreviewItem as any)[`bonus${i}`] as
+        | number
+        | undefined;
+      if (bType && bVal) result[bType] = (result[bType] ?? 0) + bVal;
+    }
+    return result;
+  }, [hoveredPreviewItem]);
+
   // Calculate bonus breakdown - which items contribute to each property
   const bonusBreakdown = useMemo(() => {
     const breakdown: Record<
@@ -1008,6 +1028,7 @@ function TemplateBuilder() {
     const item: InventoryItem = event.payload;
     const slot = selectedSlotRef.current;
     if (!slot) return;
+    if (!isItemValidForSlot(item, slot)) return;
     setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
     if (slot === selectedDollSlot) {
       setIsEditingDropItem(true);
@@ -1033,10 +1054,20 @@ function TemplateBuilder() {
     }
     setSelectedSlot(null);
     selectedSlotRef.current = null;
+    setHoveredPreviewItem(null);
+  });
+
+  // Preview: item hovered in the Item DB window
+  useListen("tb-item-hovered", (event: any) => {
+    setHoveredPreviewItem(event.payload as InventoryItem);
+  });
+  useListen("tb-item-hover-end", () => {
+    setHoveredPreviewItem(null);
   });
 
   const handleItemSelect = (item: InventoryItem) => {
     if (selectedSlot) {
+      if (!isItemValidForSlot(item, selectedSlot)) return;
       setItemsWithHistory((prev) => ({
         ...prev,
         [selectedSlot]: item,
@@ -1402,6 +1433,45 @@ function TemplateBuilder() {
       default:
         return undefined;
     }
+  };
+
+  // Returns true only if the given item is allowed in the given slot.
+  // Uses the same item_type / object_type rules as the Item DB filter.
+  const isItemValidForSlot = (
+    item: InventoryItem,
+    slot: eInventorySlot,
+  ): boolean => {
+    const expectedItemType = getItemTypeToFind(slot);
+    const expectedObjectType = getObjectTypeToFind(slot);
+
+    // item_type on the item must match the slot's expected item_type
+    if (expectedItemType !== null && item.item_type !== expectedItemType)
+      return false;
+
+    // If we have a specific object_type requirement (e.g. Magical for jewelry),
+    // the item must match it
+    if (expectedObjectType !== null && item.object_type !== expectedObjectType)
+      return false;
+
+    // For armor slots with no class selected (objectType check was skipped),
+    // still ensure the item is actually an armor piece
+    const isArmorSlot = [
+      eInventorySlot.HeadArmor,
+      eInventorySlot.TorsoArmor,
+      eInventorySlot.ArmsArmor,
+      eInventorySlot.HandsArmor,
+      eInventorySlot.LegsArmor,
+      eInventorySlot.FeetArmor,
+    ].includes(slot);
+    if (isArmorSlot && expectedObjectType === null) {
+      if (
+        item.object_type < eObjectType.GenericArmor ||
+        item.object_type > eObjectType.Scale
+      )
+        return false;
+    }
+
+    return true;
   };
 
   const getScGems = (bonusType: number) => {
@@ -2999,6 +3069,7 @@ function TemplateBuilder() {
                     ? (breakdown.find((b) => b.slot === hoveredDollSlot)
                         ?.value ?? 0)
                     : 0;
+                const previewVal = previewBonuses[statDef.property] ?? 0;
                 const importance = getClassStatImportance(
                   statDef.property,
                   builderClassId,
@@ -3033,7 +3104,14 @@ function TemplateBuilder() {
                         <span
                           className={`text-right ${getValueColor(value, statDef.max)}`}
                         >
-                          {value} <span className="text-neutral-600">/</span>{" "}
+                          {value}
+                          {previewVal > 0 && (
+                            <span className="text-purple-400">
+                              {" "}
+                              +{previewVal}
+                            </span>
+                          )}{" "}
+                          <span className="text-neutral-600">/</span>{" "}
                           {statDef.max}
                         </span>
                       </div>
@@ -3049,6 +3127,15 @@ function TemplateBuilder() {
                             className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
                             style={{
                               width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                            }}
+                          />
+                        )}
+                        {previewVal > 0 && (
+                          <div
+                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                              width: `${Math.min((previewVal / statDef.max) * 100, 100 - Math.min((value / statDef.max) * 100, 100))}%`,
                             }}
                           />
                         )}
@@ -3100,6 +3187,7 @@ function TemplateBuilder() {
                     ? (breakdown.find((b) => b.slot === hoveredDollSlot)
                         ?.value ?? 0)
                     : 0;
+                const previewVal = previewBonuses[resistDef.property] ?? 0;
                 return (
                   <Tooltip
                     key={resistDef.name}
@@ -3125,7 +3213,14 @@ function TemplateBuilder() {
                         <span
                           className={`text-right ${getValueColor(value, resistDef.max)}`}
                         >
-                          {value}% <span className="text-neutral-600">/</span>{" "}
+                          {value}%
+                          {previewVal > 0 && (
+                            <span className="text-purple-400">
+                              {" "}
+                              +{previewVal}%
+                            </span>
+                          )}{" "}
+                          <span className="text-neutral-600">/</span>{" "}
                           {resistDef.max}%
                         </span>
                       </div>
@@ -3147,6 +3242,15 @@ function TemplateBuilder() {
                             className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
                             style={{
                               width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                            }}
+                          />
+                        )}
+                        {previewVal > 0 && (
+                          <div
+                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                              width: `${Math.min((previewVal / resistDef.max) * 100, 100 - Math.min((value / resistDef.max) * 100, 100))}%`,
                             }}
                           />
                         )}

@@ -145,6 +145,15 @@ function ItemDatabase({
   // instructions and emit selected items back.
   const isStandalone = !onItemSelect;
   const [openedByTemplateBuilder, setOpenedByTemplateBuilder] = useState(false);
+  // Slot filter stored when window is opened from Template Builder (standalone mode)
+  const [storedItemTypeToFind, setStoredItemTypeToFind] =
+    useState<eInventorySlot | null>(null);
+  const [storedObjectTypeToFind, setStoredObjectTypeToFind] =
+    useState<eObjectType | null>(null);
+
+  // Effective filter values — props win for embedded use, stored state for standalone
+  const effectiveItemTypeToFind = itemTypeToFind ?? storedItemTypeToFind;
+  const effectiveObjectTypeToFind = objectTypeToFind ?? storedObjectTypeToFind;
 
   // Always-current ref so the warm-start handler always has fresh menus.
   const menusRef = useRef<Menu[]>([]);
@@ -177,6 +186,8 @@ function ItemDatabase({
         objectTypeToFind: otf,
         defaultMenuName: dmn,
       } = filter;
+      setStoredItemTypeToFind(itf);
+      setStoredObjectTypeToFind(otf);
       let found: Menu | null = null;
       for (const menu of currentMenus) {
         if (
@@ -249,6 +260,26 @@ function ItemDatabase({
     if (isTauri) {
       await tauriEmit("tb-item-selected", item);
       getCurrentWebviewWindow().hide();
+    }
+  };
+
+  const handleItemHover = (item: InventoryItem | null) => {
+    if (!openedByTemplateBuilder || !isTauri) return;
+    if (item) {
+      // Only preview items that actually fit the opened slot
+      if (
+        effectiveItemTypeToFind != null &&
+        item.item_type !== effectiveItemTypeToFind
+      )
+        return;
+      if (
+        effectiveObjectTypeToFind != null &&
+        item.object_type !== effectiveObjectTypeToFind
+      )
+        return;
+      tauriEmit("tb-item-hovered", item);
+    } else {
+      tauriEmit("tb-item-hover-end", {});
     }
   };
 
@@ -857,6 +888,7 @@ function ItemDatabase({
               sortDirection={searchFilter.sortByDirection}
               onSort={handleSort}
               onZoneClick={handleZoneClick}
+              onItemHover={handleItemHover}
             />
           </div>
 
@@ -881,8 +913,8 @@ function ItemDatabase({
                     : undefined
                 : undefined
             }
-            itemTypeToFind={itemTypeToFind}
-            objectTypeToFind={objectTypeToFind}
+            itemTypeToFind={effectiveItemTypeToFind}
+            objectTypeToFind={effectiveObjectTypeToFind}
             currentPage={currentPage}
             isLastPage={isLastPage}
             onPageChange={(page) => search(page)}
