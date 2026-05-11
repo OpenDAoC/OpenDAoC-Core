@@ -63,7 +63,7 @@ regex = "1.12.2"
     
 
 
-[target.'cfg(unix)'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 nix = { version = "0.30.1", features = ["signal"] }
 x11rb = {version = "*"}
 

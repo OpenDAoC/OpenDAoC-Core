@@ -9,7 +9,7 @@ mod zone_bounds;
 #[cfg(windows)]
 mod win_help;
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 mod nix_help;
 
 use clap::{self, Parser};
@@ -189,14 +189,21 @@ struct LoginOptions {
 struct UiOptions {
     #[serde(default)]
     keep_btui_visible_on_blur: bool,
+    #[serde(default = "default_btui_window_mode")]
+    btui_window_mode: String,
 }
 
 impl Default for UiOptions {
     fn default() -> Self {
         Self {
             keep_btui_visible_on_blur: false,
+            btui_window_mode: default_btui_window_mode(),
         }
     }
+}
+
+fn default_btui_window_mode() -> String {
+    "companion".to_string()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -227,6 +234,7 @@ fn set_runtime_hotkeys(bindings: HashMap<String, String>, state: State<RuntimeHo
     *hotkeys = bindings;
 }
 
+#[cfg(windows)]
 fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
     let hotkeys = app.state::<RuntimeHotkeys>();
     let action_id = {
@@ -280,6 +288,7 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
     }
 }
 
+#[cfg(windows)]
 fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
     keybd_key.bind(move || {
         emit_runtime_hotkey(&app, key);
@@ -287,6 +296,7 @@ fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
     });
 }
 
+#[cfg(windows)]
 fn bind_chatbox_tracking(app: AppHandle) {
     let slash_app = app.clone();
     SlashKey.bind(move || {
@@ -642,36 +652,46 @@ pub fn run() {
             }
             drop(cache);
 
-            bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
-            bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
-            bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
-            bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
-            bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
-            bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
-            bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
-            bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
-            bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
-            bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
-            bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
-            bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
-            bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
-            bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
-            bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
-            bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
-            bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
-            bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
-            bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
-            bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
-            bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
-            bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
-            bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
-            bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
-            bind_chatbox_tracking(app_clone1.clone());
+            #[cfg(windows)]
+            {
+                bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
+                bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
+                bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
+                bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
+                bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
+                bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
+                bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
+                bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
+                bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
+                bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
+                bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
+                bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
+                bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
+                bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
+                bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
+                bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
+                bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
+                bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
+                bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
+                bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
+                bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
+                bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
+                bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
+                bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
+                bind_chatbox_tracking(app_clone1.clone());
 
-            thread::spawn(move || {
-                log::info!("[Setup] Started inputbot handler");
-                inputbot::handle_input_events(false);
-            });
+                thread::spawn(move || {
+                    log::info!("[Setup] Started inputbot handler");
+                    inputbot::handle_input_events(false);
+                });
+            }
+
+            #[cfg(not(windows))]
+            {
+                log::info!(
+                    "[Setup] Runtime inputbot hotkeys are disabled on this platform"
+                );
+            }
 
             // match get_hwid_id() {
             //     Ok(hwid) => log::debug!("{}", hwid),
@@ -708,6 +728,7 @@ pub fn run() {
             get_client_version,
             get_hwid,
             run_updater,
+            get_linux_runtime_status,
             disable_window_animations,
             handle_spec_swap_ini,
             delete_delve_file,

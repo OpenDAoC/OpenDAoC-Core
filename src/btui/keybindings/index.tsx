@@ -27,7 +27,7 @@ const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
-  uiOptions: { keepBtuiVisibleOnBlur: false },
+  uiOptions: { keepBtuiVisibleOnBlur: false, btuiWindowMode: "companion" },
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
 

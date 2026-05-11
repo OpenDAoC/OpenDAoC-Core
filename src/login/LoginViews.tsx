@@ -17,6 +17,11 @@ import {
 import FriendProfileModal, {
   CLASS_IMAGE_OVERRIDES,
 } from "./components/FriendProfileModal.tsx";
+import {
+  getLinuxRuntimeStatus,
+  isLinuxLauncher,
+  LinuxRuntimeStatus,
+} from "../platform";
 
 const FEATURED_PANELS = [
   {
@@ -1814,12 +1819,36 @@ export function SettingsPanel({
   };
   const keepBtuiVisibleOnBlur =
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
+  const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
+  const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
+    React.useState<LinuxRuntimeStatus | null>(null);
+
+  React.useEffect(() => {
+    if (!isLinuxLauncher()) {
+      return;
+    }
+
+    getLinuxRuntimeStatus().then(setLinuxRuntimeStatus);
+  }, []);
+
   const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
     const nextConfig = {
       ...config,
       uiOptions: {
         ...config.uiOptions,
         keepBtuiVisibleOnBlur: enabled,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setBtuiWindowMode = (mode: "companion" | "x11Overlay") => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode: mode,
       },
     };
     onConfigChange(nextConfig);
@@ -1986,8 +2015,49 @@ export function SettingsPanel({
         </div>
 
         <div className="settings-section-label">BTUI Windows</div>
+        {linuxRuntimeStatus?.isLinux && (
+          <>
+            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+              {(
+                [
+                  ["companion", "Companion"],
+                  ["x11Overlay", "X11 Overlay"],
+                ] as const
+              ).map(([mode, label]) => {
+                const disabled =
+                  mode === "x11Overlay" && !linuxRuntimeStatus.x11Available;
+                return (
+                  <button
+                    key={mode}
+                    className="li-request-accept-btn"
+                    disabled={disabled}
+                    style={{
+                      flex: 1,
+                      fontSize: "11px",
+                      padding: "0.3rem 0",
+                      opacity: btuiWindowMode === mode ? 1 : 0.4,
+                    }}
+                    onClick={() => setBtuiWindowMode(mode)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="settings-feedback" style={{ marginTop: "0.4rem" }}>
+              Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
+              umu-run:{" "}
+              {linuxRuntimeStatus.umuRunAvailable ? "found" : "missing"} · wine:{" "}
+              {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
+              {linuxRuntimeStatus.selectedGameRunner
+                ? ` · runner: ${linuxRuntimeStatus.selectedGameRunner}`
+                : ""}
+            </div>
+          </>
+        )}
         <button
           className="settings-toggle-row"
+          style={{ marginTop: linuxRuntimeStatus?.isLinux ? "0.65rem" : 0 }}
           onClick={() => setKeepBtuiVisibleOnBlur(!keepBtuiVisibleOnBlur)}
         >
           <span className="settings-toggle-copy">

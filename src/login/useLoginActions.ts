@@ -452,8 +452,14 @@ export function useLoginActions({
           setState("logged in");
         } catch (e: any) {
           console.error("Can't run command", e);
+          const message =
+            typeof e === "string"
+              ? e
+              : e?.message || "Failed to start the game.";
           setError(
-            "Failed to start the game. Run the launcher as administrator.",
+            message.includes("No Linux game runner found")
+              ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+              : message,
           );
         }
       } else {
