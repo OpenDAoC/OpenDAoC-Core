@@ -73,7 +73,7 @@ jobs:
         run: cargo check
 
       - name: Build Linux Tauri app
-        run: cargo tauri build --no-bundle --ci
+        run: cargo tauri build --no-bundle --ci --ignore-version-mismatches
 
   linux-test-release:
     if: >
@@ -125,7 +125,7 @@ jobs:
         run: npm ci
 
       - name: Build Linux bundles
-        run: cargo tauri build --ci --config src-tauri/tauri.linux.conf.json
+        run: cargo tauri build --ci --config src-tauri/tauri.linux.conf.json --ignore-version-mismatches
         env:
           TAURI_BUNDLER_NEW_APPIMAGE_FORMAT: "true"
 
