@@ -4,6 +4,7 @@ import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
 import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
+import { getConLevel } from "../../util";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
@@ -102,16 +103,13 @@ export const useQuestLogic = ({
       }
 
       if (!showAllQuests) {
-        // Hide grey quests (player is 9+ levels above quest)
-        if (playerLevel - (cleanedQuest.recommendedLevel ?? 0) >= 9) {
+        // Hide grey quests based on proper con color calculation
+        if (
+          getConLevel(cleanedQuest.recommendedLevel, playerLevel) ===
+          "daoc-gray"
+        ) {
           continue;
         }
-
-        // Probably shouldnt hide those
-        // Hide purple quests (quest is 5+ levels above player)
-        //if ((cleanedQuest.recommendedLevel ?? 0) - playerLevel >= 5) {
-        //  continue;
-        //}
       }
 
       if (isQuestInZone(cleanedQuest, playerZoneId)) {

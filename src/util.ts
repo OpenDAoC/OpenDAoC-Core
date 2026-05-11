@@ -164,16 +164,79 @@ export const getItemImageUrl = (
     return `url(./icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
   }
 };
-export const getConLevel = (mobLevel: number, playerLevel: number) => {
-  const diff = mobLevel - playerLevel;
+// Per-level con thresholds extracted from game.dll data.
+// Index = player level (1–50). Each entry is [grayMax, greenMax, blueMax, yellowMax, orangeMax, redMax].
+// mobLevel <= grayMax → gray, <= greenMax → green, <= blueMax → blue,
+// <= yellowMax → yellow, <= orangeMax → orange, <= redMax → red, else → purple.
+const CON_THRESHOLDS: [number, number, number, number, number, number][] = [
+  [0, 0, 0, 0, 0, 0], // 0 (unused)
+  [0, 0, 0, 1, 2, 3], // 1
+  [0, 0, 1, 2, 3, 4], // 2
+  [0, 1, 2, 3, 4, 5], // 3
+  [1, 2, 3, 4, 5, 6], // 4
+  [2, 3, 4, 5, 6, 7], // 5
+  [3, 4, 5, 6, 7, 8], // 6
+  [4, 5, 6, 7, 8, 9], // 7
+  [5, 6, 7, 8, 9, 10], // 8
+  [6, 7, 8, 9, 10, 11], // 9
+  [6, 7, 9, 10, 11, 13], // 10
+  [6, 7, 9, 11, 13, 15], // 11
+  [6, 8, 10, 12, 14, 16], // 12
+  [7, 9, 11, 13, 15, 17], // 13
+  [8, 10, 12, 14, 16, 18], // 14
+  [9, 11, 13, 15, 17, 19], // 15
+  [10, 12, 14, 16, 18, 20], // 16
+  [11, 13, 15, 17, 19, 21], // 17
+  [12, 14, 16, 18, 20, 22], // 18
+  [13, 15, 17, 19, 21, 23], // 19
+  [13, 15, 18, 20, 22, 25], // 20
+  [13, 15, 18, 21, 24, 27], // 21
+  [13, 16, 19, 22, 25, 28], // 22
+  [14, 17, 20, 23, 26, 29], // 23
+  [15, 18, 21, 24, 27, 30], // 24
+  [16, 19, 22, 25, 28, 31], // 25
+  [17, 20, 23, 26, 29, 32], // 26
+  [18, 21, 24, 27, 30, 33], // 27
+  [19, 22, 25, 28, 31, 34], // 28
+  [20, 23, 26, 29, 32, 35], // 29
+  [21, 24, 27, 30, 33, 36], // 30
+  [22, 25, 28, 31, 34, 37], // 31
+  [23, 26, 29, 32, 35, 38], // 32
+  [24, 27, 30, 33, 36, 39], // 33
+  [25, 28, 31, 34, 37, 40], // 34
+  [25, 28, 31, 35, 39, 42], // 35
+  [25, 28, 31, 36, 41, 45], // 36
+  [25, 29, 32, 37, 42, 47], // 37
+  [25, 29, 33, 38, 43, 48], // 38
+  [25, 29, 34, 39, 44, 49], // 39
+  [25, 30, 35, 40, 45, 50], // 40
+  [26, 31, 36, 41, 46, 51], // 41
+  [27, 32, 37, 42, 47, 52], // 42
+  [28, 33, 38, 43, 48, 53], // 43
+  [29, 34, 39, 44, 49, 54], // 44
+  [30, 35, 40, 45, 50, 55], // 45
+  [31, 36, 41, 46, 51, 56], // 46
+  [32, 37, 42, 47, 52, 57], // 47
+  [33, 38, 43, 48, 53, 58], // 48
+  [34, 39, 44, 49, 54, 59], // 49
+  [35, 40, 45, 50, 55, 60], // 50
+];
 
-  if (diff >= 5) return "daoc-purple"; // player ≤ mob-5
-  if (diff >= 3) return "daoc-red"; // player mob-4 or mob-3
-  if (diff >= 1) return "daoc-orange"; // player mob-2 or mob-1
-  if (diff >= -2) return "daoc-yellow"; // player mob, mob+1 or mob+2
-  if (diff >= -5) return "daoc-blue"; // player mob+3 to mob+5
-  if (diff >= -8) return "daoc-green"; // player mob+6 to mob+8
-  return "daoc-gray"; // player mob+9 or higher
+export const getConLevel = (
+  mobLevel: number | undefined,
+  playerLevel: number | undefined,
+): string => {
+  if (!mobLevel || !playerLevel) return "daoc-gray";
+  const p = Math.min(Math.max(Math.floor(playerLevel), 1), 50);
+  const [grayMax, greenMax, blueMax, yellowMax, orangeMax, redMax] =
+    CON_THRESHOLDS[p];
+  if (mobLevel <= grayMax) return "daoc-gray";
+  if (mobLevel <= greenMax) return "daoc-green";
+  if (mobLevel <= blueMax) return "daoc-blue";
+  if (mobLevel <= yellowMax) return "daoc-yellow";
+  if (mobLevel <= orangeMax) return "daoc-orange";
+  if (mobLevel <= redMax) return "daoc-red";
+  return "daoc-purple";
 };
 
 // ── Canonical icon rendering system ──────────────────────────────────────────
