@@ -479,6 +479,7 @@ function Map() {
     lootRecommendationsMapMarkers,
     focusedMarkerId,
     markerVisibility,
+    playerLevel: playerInfo?.level,
   });
 
   const visibleMapMarkers = useMemo(

@@ -31,6 +31,7 @@ interface UseMapMarkersProps {
   lootRecommendationsMapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   markerVisibility: MarkerVisibilitySettings;
+  playerLevel?: number;
 }
 
 const isDrawableMarker = (marker: MapMarker) =>
@@ -99,6 +100,18 @@ const isAreaTaskQuestStart = (marker: MapMarker, quest: Quest) =>
     marker.metadata?.isAreaQuest === true ||
     isAreaQuestValue(marker.metadata?.type) ||
     isAreaQuestValue(marker.metadata?.questType));
+
+const isGreyQuestForPlayer = (quest: Quest, playerLevel?: number) => {
+  if (quest.nameColor === "daoc-gray") {
+    return true;
+  }
+
+  if (!playerLevel || !quest.recommendedLevel) {
+    return false;
+  }
+
+  return playerLevel - quest.recommendedLevel >= 9;
+};
 
 const withQuestContext = (marker: MapMarker, quest: Quest): MapMarker => {
   if (!isAreaTaskQuestStart(marker, quest)) {
@@ -183,6 +196,7 @@ export const useMapMarkers = ({
   lootRecommendationsMapMarkers,
   focusedMarkerId,
   markerVisibility,
+  playerLevel,
 }: UseMapMarkersProps) => {
   // Fetch dungeon bounds for the currently viewed zone so icons render correctly
   // even when the player is in a different (non-dungeon) zone.
@@ -304,6 +318,11 @@ export const useMapMarkers = ({
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
+          if (
+            isAreaTaskQuestStart(marker, selectedQuest) &&
+            isGreyQuestForPlayer(selectedQuest, playerLevel)
+          )
+            continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!isQuestReadyToFinish(selectedQuest)) continue;
           }
@@ -311,6 +330,11 @@ export const useMapMarkers = ({
         }
         for (let marker of questMapMarkers) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
+            continue;
+          if (
+            isAreaTaskQuestStart(marker, selectedQuest) &&
+            isGreyQuestForPlayer(selectedQuest, playerLevel)
+          )
             continue;
           markers.push(withQuestContext(marker, selectedQuest));
         }
@@ -340,6 +364,11 @@ export const useMapMarkers = ({
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
+          if (
+            isAreaTaskQuestStart(marker, quest) &&
+            isGreyQuestForPlayer(quest, playerLevel)
+          )
+            continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!isQuestReadyToFinish(quest)) continue;
             hasVisibleFinishMarker = true;
@@ -381,6 +410,7 @@ export const useMapMarkers = ({
     allmapobjects,
     lootRecommendationsMapMarkers,
     viewedZoneBounds,
+    playerLevel,
   ]);
 
   const mapMarkersToDraw = useMemo(
