@@ -567,6 +567,33 @@ namespace DOL.GS
                 playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
                 markers.Add(playerMarker);
+                if (Group != null && Group.MemberCount > 1)
+                {
+                    foreach (GamePlayer groupPlayer in Group.GetPlayersInTheGroup())
+                    {
+                        if (groupPlayer == null || groupPlayer == this || groupPlayer.CurrentZone == null)
+                        {
+                            continue;
+                        }
+
+                        markers.Add(new BTUIMapMarker()
+                        {
+                            id = $"group_member_{groupPlayer.InternalID}",
+                            name = groupPlayer.Name,
+                            type = EMapMarkerType.GroupMember.GetStringValue(),
+                            x = groupPlayer.X - groupPlayer.CurrentZone.XOffset,
+                            y = groupPlayer.Y - groupPlayer.CurrentZone.YOffset,
+                            z = groupPlayer.Z,
+                            heading = groupPlayer.Heading,
+                            zoneId = groupPlayer.CurrentZone.ID,
+                            metadata = new
+                            {
+                                level = groupPlayer.Level,
+                                classId = groupPlayer.CharacterClass?.ID
+                            }
+                        });
+                    }
+                }
 
                 WebSocket.SendUpdateMapObjects(markers);
                 //Console.WriteLine($"Sending {markers.Count} dynamic markers");
