@@ -8,7 +8,6 @@ import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 
 import * as fs from "@tauri-apps/plugin-fs";
-import { BaseDirectory } from "@tauri-apps/api/path";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -18,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { supportsWindowsOverlayFocus } from "../../platform";
+import { launcherDataBaseDir } from "../../storage";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
@@ -189,7 +189,7 @@ export default function BTUIWindow({
     if (isInExecutable()) {
       /*
             try {
-                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource }).then((data) => {
+                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: launcherDataBaseDir() }).then((data) => {
                     const pos = JSON.parse(data);
                     console.log(`[BTUIWindow] Read file :)`, pos);
                     getCurrentWebviewWindow().setPosition(new LogicalPosition(pos.x, pos.y));
@@ -219,7 +219,7 @@ export default function BTUIWindow({
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
               JSON.stringify(windowSettings),
-              { baseDir: BaseDirectory.Resource },
+              { baseDir: launcherDataBaseDir() },
             );
           } catch (ex) {}
         });
@@ -500,7 +500,7 @@ export default function BTUIWindow({
       `data/window_${WindowType[type]}`,
       JSON.stringify(windowSettings),
       {
-        baseDir: BaseDirectory.Resource,
+        baseDir: launcherDataBaseDir(),
       },
     );
   };

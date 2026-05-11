@@ -864,8 +864,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     // Window creation logic
     let mut pos = WindowPosConfig { x: 100.0, y: 100.0, windowScale: 1.0 };
     
-    if let Ok(resource_dir) = app.path().resource_dir() {
-        let file_path = resource_dir.join("data").join(format!("window_{}", type_str));
+    #[cfg(target_os = "linux")]
+    let window_state_data_dir = app.path().app_local_data_dir();
+    #[cfg(not(target_os = "linux"))]
+    let window_state_data_dir = app.path().resource_dir();
+
+    if let Ok(data_dir) = window_state_data_dir {
+        let file_path = data_dir.join("data").join(format!("window_{}", type_str));
         if file_path.exists() {
              if let Ok(content) = std::fs::read_to_string(file_path) {
                  if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {

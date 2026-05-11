@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  BaseDirectory,
-  readTextFile,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
@@ -17,6 +13,7 @@ import {
   normalizeKeyBindings,
 } from "../../hotkeys/hotkeyActions";
 import { WindowType } from "../../util";
+import { launcherConfigBaseDir } from "../../storage";
 
 const SIZE = {
   Width: 900,
@@ -39,7 +36,7 @@ async function readConfig(): Promise<Config> {
   if (!isTauri) return DEFAULT_CONFIG;
 
   const contents = await readTextFile("config.json", {
-    baseDir: BaseDirectory.Resource,
+    baseDir: launcherConfigBaseDir(),
   });
   const config = JSON.parse(contents) as Config;
 
@@ -102,7 +99,7 @@ function KeyBindingsWindow() {
     };
 
     writeTextFile("config.json", JSON.stringify(normalizedConfig), {
-      baseDir: BaseDirectory.Resource,
+      baseDir: launcherConfigBaseDir(),
     });
     updateRuntimeHotkeys(normalizedConfig.keyBindings);
     invoke("set_config", { val: normalizedConfig }).catch((err) => {

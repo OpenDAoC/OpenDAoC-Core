@@ -94,6 +94,80 @@ pub(crate) fn launcher_working_directory() -> io::Result<PathBuf> {
     })
 }
 
+#[cfg(target_os = "linux")]
+fn linux_launcher_config_directory() -> io::Result<PathBuf> {
+    if let Some(config_home) = env::var_os("XDG_CONFIG_HOME") {
+        return Ok(PathBuf::from(config_home).join("com.blackthorn"));
+    }
+
+    if let Some(home) = env::var_os("HOME") {
+        return Ok(PathBuf::from(home).join(".config").join("com.blackthorn"));
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "HOME is not set; cannot resolve Linux launcher config directory",
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn linux_launcher_state_directory() -> io::Result<PathBuf> {
+    if let Some(state_home) = env::var_os("XDG_STATE_HOME") {
+        return Ok(PathBuf::from(state_home).join("com.blackthorn"));
+    }
+
+    if let Some(home) = env::var_os("HOME") {
+        return Ok(PathBuf::from(home)
+            .join(".local")
+            .join("state")
+            .join("com.blackthorn"));
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "HOME is not set; cannot resolve Linux launcher state directory",
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+    let user_config_path = linux_launcher_config_directory()
+        .map(|dir| dir.join("config.json"))
+        .ok();
+
+    if let Some(path) = user_config_path {
+        if path.exists() {
+            return path;
+        }
+    }
+
+    let portable_path = exe_dir.join("config.json");
+    if portable_path.exists() {
+        return portable_path;
+    }
+
+    linux_launcher_config_directory()
+        .map(|dir| dir.join("config.json"))
+        .unwrap_or(portable_path)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+    exe_dir.join("config.json")
+}
+
+#[cfg(target_os = "linux")]
+fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
+    linux_launcher_state_directory()
+        .map(|dir| dir.join("logs"))
+        .unwrap_or_else(|_| exe_dir.join("logs"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
+    exe_dir.join("logs")
+}
+
 #[cfg(windows)]
 fn ensure_launcher_updater_exists() {
     let launcher_dir = match launcher_working_directory() {
@@ -479,17 +553,35 @@ pub fn run() {
             let parent = e_path.parent();
             match parent {
                 Some(par_path) => {
-                    let config_string = fs::read_to_string(Path::join(&par_path, "config.json"));
-
-                    log_builder = log_builder.target(tauri_plugin_log::Target::new(
-                        tauri_plugin_log::TargetKind::Folder {
-                            path: Path::join(&par_path, "logs"),
-                            file_name: Some("btui".to_string()),
-                        },
-                    ));
+                    let config_path = launcher_config_path(par_path);
+                    let log_path = launcher_log_directory(par_path);
+                    if let Some(parent) = config_path.parent() {
+                        if let Err(err) = fs::create_dir_all(parent) {
+                            eprintln!(
+                                "[Setup] Failed to create config directory {}: {}",
+                                parent.display(),
+                                err
+                            );
+                        }
+                    }
+                    if let Err(err) = fs::create_dir_all(&log_path) {
+                        eprintln!(
+                            "[Setup] Failed to create log directory {}: {}",
+                            log_path.display(),
+                            err
+                        );
+                    } else {
+                        log_builder = log_builder.target(tauri_plugin_log::Target::new(
+                            tauri_plugin_log::TargetKind::Folder {
+                                path: log_path,
+                                file_name: Some("btui".to_string()),
+                            },
+                        ));
+                    }
+                    let config_string = fs::read_to_string(&config_path);
                     match config_string {
                         Ok(conf) => {
-                            println!("config file read: {}", conf);
+                            println!("config file read from {}: {}", config_path.display(), conf);
 
                             let parsed = serde_json::from_str(&conf);
                             match parsed {
