@@ -73,7 +73,14 @@ jobs:
         run: npx tauri build --no-bundle --ci
 
   linux-test-release:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/linux-launcher-compat'
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/linux-launcher-compat' ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.ref == 'linux-launcher-compat' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     needs:
       - build-and-format
       - linux-tauri-check
@@ -130,7 +137,9 @@ jobs:
       - name: Prepare release metadata
         id: release-meta
         run: |
-          short_sha="${GITHUB_SHA::7}"
+          release_sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          short_sha="${release_sha::7}"
+          echo "target_sha=${release_sha}" >> "$GITHUB_OUTPUT"
           echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
           echo "tag=linux-test-${GITHUB_RUN_NUMBER}-${short_sha}" >> "$GITHUB_OUTPUT"
 
@@ -138,7 +147,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release-meta.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ steps.release-meta.outputs.target_sha }}
           name: Linux test build ${{ steps.release-meta.outputs.short_sha }}
           body: |
             Experimental Linux test build from `${{ github.sha }}`.
