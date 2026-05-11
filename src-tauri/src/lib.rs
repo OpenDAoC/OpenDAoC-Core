@@ -168,6 +168,25 @@ fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
     exe_dir.join("logs")
 }
 
+#[cfg(target_os = "linux")]
+fn set_linux_env_default(key: &str, value: &str) {
+    if env::var_os(key).is_none() {
+        env::set_var(key, value);
+        println!("[Setup] Setting {key}={value}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn configure_linux_webkit_environment() {
+    // Some Linux desktops/drivers crash WebKitGTK during EGL initialization
+    // before the frontend can render. Prefer conservative software paths for
+    // the test launcher so players can at least reach the manual-launch UI.
+    set_linux_env_default("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    set_linux_env_default("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    set_linux_env_default("LIBGL_ALWAYS_SOFTWARE", "1");
+    set_linux_env_default("GDK_BACKEND", "x11,wayland");
+}
+
 #[cfg(windows)]
 fn ensure_launcher_updater_exists() {
     let launcher_dir = match launcher_working_directory() {
@@ -507,6 +526,9 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    configure_linux_webkit_environment();
+
     #[cfg(windows)]
     ensure_launcher_updater_exists();
 
