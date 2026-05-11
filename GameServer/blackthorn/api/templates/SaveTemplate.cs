@@ -44,7 +44,6 @@ namespace DOL.GS
                 if (string.IsNullOrEmpty(request.Name))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "Name is required" });
-                    taskCompletionSource.SetResult();
                     return;
                 }
 
@@ -116,6 +115,12 @@ namespace DOL.GS
                     template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
                     if (template != null)
                     {
+                        if (!string.Equals(template.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
+                            return;
+                        }
+
                         template.TemplateData = templateData;
                         template.Dirty = true;
                         GameServer.Database.SaveObject(template);
