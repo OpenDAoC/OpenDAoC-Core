@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { ALBION_CLASSES, MIDGARD_CLASSES, HIBERNIA_CLASSES } from "./ClassData";
 
 interface SelectClassViewProps {
   isBrowseMode: boolean;
-  onClassSelect: (classId: number) => void;
+  onClassSelect: (classId: number, templateName?: string) => void;
   onBack: () => void;
 }
 
@@ -12,6 +12,14 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
   onClassSelect,
   onBack,
 }) => {
+  const [templateName, setTemplateName] = useState("");
+  const canSelect = isBrowseMode || templateName.trim().length > 0;
+
+  const handleClassClick = (classId: number) => {
+    if (!canSelect) return;
+    onClassSelect(classId, isBrowseMode ? undefined : templateName.trim());
+  };
+
   return (
     <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
       <button
@@ -34,9 +42,31 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
         </svg>
         Back
       </button>
-      <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
-        {isBrowseMode ? "Browse Templates by Class" : "Select Class"}
+      <h1 className="text-2xl font-bold text-white mb-6 text-center mt-4">
+        {isBrowseMode ? "Browse Templates by Class" : "Create New Template"}
       </h1>
+
+      {!isBrowseMode && (
+        <div className="max-w-md mx-auto w-full mb-8">
+          <label className="block text-neutral-400 text-sm font-medium mb-1.5">
+            Template Name
+          </label>
+          <input
+            type="text"
+            value={templateName}
+            onChange={(e) => setTemplateName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            placeholder="e.g. My Cabalist Build..."
+            autoFocus
+            className="w-full px-3 py-2.5 bg-neutral-900/70 border border-neutral-700 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors text-sm"
+          />
+          <p className="text-xs text-neutral-600 mt-1.5">
+            {templateName.trim()
+              ? "Now select a class below"
+              : "Enter a name first, then select your class"}
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-8 max-w-5xl mx-auto w-full">
         {/* Albion */}
@@ -48,8 +78,15 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
             {ALBION_CLASSES.map((c) => (
               <button
                 key={c.id}
-                onClick={() => onClassSelect(c.id)}
-                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? "hover:border-cyan-500/50" : "hover:border-red-500/50"}`}
+                onClick={() => handleClassClick(c.id)}
+                disabled={!canSelect}
+                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                  canSelect
+                    ? isBrowseMode
+                      ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"
+                      : "hover:bg-neutral-700 hover:text-white hover:border-red-500/50 cursor-pointer"
+                    : "opacity-40 cursor-not-allowed"
+                }`}
               >
                 {c.name}
               </button>
@@ -66,8 +103,15 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
             {MIDGARD_CLASSES.map((c) => (
               <button
                 key={c.id}
-                onClick={() => onClassSelect(c.id)}
-                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? "hover:border-cyan-500/50" : "hover:border-blue-500/50"}`}
+                onClick={() => handleClassClick(c.id)}
+                disabled={!canSelect}
+                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                  canSelect
+                    ? isBrowseMode
+                      ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"
+                      : "hover:bg-neutral-700 hover:text-white hover:border-blue-500/50 cursor-pointer"
+                    : "opacity-40 cursor-not-allowed"
+                }`}
               >
                 {c.name}
               </button>
@@ -84,8 +128,15 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
             {HIBERNIA_CLASSES.map((c) => (
               <button
                 key={c.id}
-                onClick={() => onClassSelect(c.id)}
-                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? "hover:border-cyan-500/50" : "hover:border-green-500/50"}`}
+                onClick={() => handleClassClick(c.id)}
+                disabled={!canSelect}
+                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                  canSelect
+                    ? isBrowseMode
+                      ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"
+                      : "hover:bg-neutral-700 hover:text-white hover:border-green-500/50 cursor-pointer"
+                    : "opacity-40 cursor-not-allowed"
+                }`}
               >
                 {c.name}
               </button>

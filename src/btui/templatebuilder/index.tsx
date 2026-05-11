@@ -21,6 +21,7 @@ import {
   toggleTemplateFavourite,
   getFavouriteTemplates,
   getTemplateById,
+  deleteTemplate,
 } from "../api/template";
 import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
@@ -565,6 +566,8 @@ function TemplateBuilder() {
 
   const [showMenu, setShowMenu] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [deleteConfirmTemplate, setDeleteConfirmTemplate] =
+    useState<Template | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [browseClassId, setBrowseClassId] = useState<number>(0);
@@ -588,6 +591,11 @@ function TemplateBuilder() {
 
   // SC Gems popup
   const [showScGemsModal, setShowScGemsModal] = useState(false);
+
+  // AutoSave
+  const [autoSave, setAutoSave] = useState(false);
+  const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
+  const [isAutoSaving, setIsAutoSaving] = useState(false);
 
   // Inline Item DB (browser mode — no separate Tauri window)
   const [showInlineItemDB, setShowInlineItemDB] = useState(false);
@@ -656,6 +664,64 @@ function TemplateBuilder() {
     }
   }, [view]);
 
+  // AutoSave — always-current callback ref so the interval captures latest state
+  const autoSaveCallbackRef = useRef<(() => Promise<void>) | undefined>(
+    undefined,
+  );
+  // Snapshot of items at the time of the last successful save — used for dirty detection
+  const lastSavedItemsRef = useRef<string>("");
+
+  // Ensure the ISO string is always interpreted as UTC regardless of whether
+  // the server includes the trailing 'Z' (some backends omit it).
+  const parseUtcDate = (iso: string): Date =>
+    new Date(
+      iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
+    );
+
+  autoSaveCallbackRef.current = async () => {
+    if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
+    // Skip if nothing has changed since the last save
+    const current = JSON.stringify(items);
+    if (current === lastSavedItemsRef.current) return;
+    setIsAutoSaving(true);
+    try {
+      const result = await saveTemplate(
+        templateName,
+        items,
+        builderClassId || playerInfo?.classId || 0,
+        loadedTemplateId,
+      );
+      if (result.success) {
+        lastSavedItemsRef.current = current;
+        if (result.lastTimeRowUpdated) {
+          try {
+            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+            setTemplates((prev) =>
+              prev.map((t) =>
+                t.id === loadedTemplateId
+                  ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
+                  : t,
+              ),
+            );
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } catch (e) {
+      console.error("[AutoSave] failed", e);
+    }
+    setIsAutoSaving(false);
+  };
+
+  useEffect(() => {
+    if (!autoSave) return;
+    const interval = setInterval(() => {
+      void autoSaveCallbackRef.current?.();
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [autoSave]);
+
   const handleUseCurrentGear = async () => {
     try {
       const response = await getInventoryItems();
@@ -696,6 +762,24 @@ function TemplateBuilder() {
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
+        lastSavedItemsRef.current = JSON.stringify(items);
+        const savedId = result.templateId || loadedTemplateId;
+        if (result.lastTimeRowUpdated) {
+          try {
+            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+            if (savedId) {
+              setTemplates((prev) =>
+                prev.map((t) =>
+                  t.id === savedId
+                    ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
+                    : t,
+                ),
+              );
+            }
+          } catch {
+            /* ignore */
+          }
+        }
         if (result.templateId) {
           setLoadedTemplateId(result.templateId);
         }
@@ -775,6 +859,28 @@ function TemplateBuilder() {
     }
   };
 
+  const handleDeleteTemplate = async (template: Template) => {
+    try {
+      const result = await deleteTemplate(template.id);
+      if (result.success) {
+        setTemplates((prev) => prev.filter((t) => t.id !== template.id));
+        toast.success(`"${template.name}" deleted`);
+        // If the deleted template is currently open in the builder, reset
+        if (loadedTemplateId === template.id) {
+          setLoadedTemplateId(null);
+          setItems({});
+          setTemplateName("");
+        }
+      } else {
+        toast.error(result.error || "Failed to delete template");
+      }
+    } catch (err) {
+      toast.error("Failed to delete template");
+    } finally {
+      setDeleteConfirmTemplate(null);
+    }
+  };
+
   const applyTemplate = (template: Template) => {
     setItems(template.items);
     setBuilderClassId(template.classId);
@@ -785,6 +891,20 @@ function TemplateBuilder() {
     itemsFutureRef.current = [];
     setCanUndo(false);
     setCanRedo(false);
+
+    // Show last-saved time from the database field
+    const savedAt = template.lastTimeRowUpdated
+      ? (() => {
+          try {
+            return parseUtcDate(template.lastTimeRowUpdated!);
+          } catch {
+            return null;
+          }
+        })()
+      : null;
+    setLastAutoSave(savedAt);
+    // Mark current items as the last-saved snapshot (no dirty state on load)
+    lastSavedItemsRef.current = JSON.stringify(template.items);
 
     if (template.id) {
       const url = new URL(window.location.href);
@@ -1974,16 +2094,18 @@ function TemplateBuilder() {
     return btn;
   };
 
-  const startNewTemplate = async (classId: number) => {
+  const startNewTemplate = async (classId: number, name: string) => {
     setBuilderClassId(classId);
     setItems({});
     setLoadedTemplateId(null);
     setIsTemplateOwner(true);
-    setTemplateName("Unnamed");
+    setTemplateName(name);
+    setAutoSave(false);
+    setLastAutoSave(null);
 
     // Auto-save the new template
     try {
-      const result = await saveTemplate("Unnamed", {}, classId);
+      const result = await saveTemplate(name, {}, classId);
       if (result.success && result.templateId) {
         setLoadedTemplateId(result.templateId);
         // Update URL with template ID
@@ -2012,9 +2134,7 @@ function TemplateBuilder() {
   if (view === "landing") {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
-        <h1 className="text-3xl font-bold text-white mb-6">
-          Template Builders
-        </h1>
+        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
         <div className="flex gap-6">
           {/* Create Template */}
           <button
@@ -2154,11 +2274,11 @@ function TemplateBuilder() {
   }
 
   if (view === "select_class") {
-    const handleClassSelect = (classId: number) => {
+    const handleClassSelect = (classId: number, templateName?: string) => {
       if (isBrowseMode) {
         startBrowseByClass(classId);
       } else {
-        startNewTemplate(classId);
+        startNewTemplate(classId, templateName || "New Template");
       }
     };
 
@@ -2173,100 +2293,210 @@ function TemplateBuilder() {
 
   if (view === "load_template") {
     return (
-      <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-        <button
-          onClick={() => setView("landing")}
-          className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-5 h-5"
+      <>
+        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+          <button
+            onClick={() => setView("landing")}
+            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-            />
-          </svg>
-          Back
-        </button>
-        <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
-          My Templates
-        </h1>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-5 h-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+              />
+            </svg>
+            Back
+          </button>
+          <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">
+            My Templates
+          </h1>
+          <p className="text-neutral-500 text-center text-sm mb-6">
+            Your saved builds
+          </p>
 
-        <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
-          {templates.length === 0 ? (
-            <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
-              No saved templates found.
-            </div>
-          ) : (
-            templates.map((t) => (
-              <div
-                key={t.id}
-                className="bg-neutral-800/75 p-4 rounded items-center border border-neutral-700/60 flex justify-between hover:bg-neutral-800/90 hover:border-neutral-500/80 transition-all"
-              >
-                <div>
-                  <div className="font-bold text-lg text-white mb-1">
-                    {t.name}
-                  </div>
-                  <div className="text-sm text-neutral-400">
-                    {getCharacterClassName(t.classId) ||
-                      `Class ID: ${t.classId}`}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <DAoCButton onClick={() => loadTemplate(t)} className="px-6">
-                    Load
-                  </DAoCButton>
-                  <button
-                    onClick={(e) => handleToggleFavourite(t, e)}
-                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? "text-yellow-400" : "text-neutral-500 hover:text-yellow-400"}`}
-                    title={
-                      t.isFavourite
-                        ? "Remove from favourites"
-                        : "Add to favourites"
-                    }
-                  >
-                    {t.isFavourite ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-6 h-6"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-6 h-6"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
-                        />
-                      </svg>
-                    )}
-                  </button>
-                </div>
+          <div className="max-w-2xl mx-auto w-full flex flex-col gap-1.5">
+            {templates.length === 0 ? (
+              <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded border border-neutral-800">
+                No saved templates found.
               </div>
-            ))
-          )}
+            ) : (
+              templates.map((t) => (
+                <div
+                  key={t.id}
+                  className="group border border-neutral-700/50 bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
+                  onClick={() => loadTemplate(t)}
+                >
+                  <div className="flex items-center p-3 gap-3">
+                    {/* Realm icon */}
+                    <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
+                      <img
+                        src={`/client/realm/${
+                          [
+                            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 33,
+                          ].includes(t.classId)
+                            ? "albion"
+                            : [
+                                  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+                                  32, 34, 59,
+                                ].includes(t.classId)
+                              ? "midgard"
+                              : "hibernia"
+                        }.png`}
+                        alt=""
+                        className="w-12 h-12 object-contain"
+                      />
+                    </div>
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-white text-sm leading-tight truncate">
+                        {t.name}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-xs text-neutral-500">
+                          {getCharacterClassName(t.classId) ||
+                            `Class ${t.classId}`}
+                        </span>
+                        <span className="text-neutral-700">·</span>
+                        <span className="text-xs text-neutral-400">
+                          {(() => {
+                            if (!t.lastTimeRowUpdated) return "Not yet saved";
+                            try {
+                              const d = parseUtcDate(t.lastTimeRowUpdated);
+                              const diffMs = Date.now() - d.getTime();
+                              const diffDays = Math.floor(diffMs / 86400000);
+                              if (diffDays === 0)
+                                return `Saved today at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays === 1)
+                                return `Saved yesterday at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays < 7) return `Saved ${diffDays}d ago`;
+                              if (diffDays < 30)
+                                return `Saved ${Math.floor(diffDays / 7)}w ago`;
+                              return `Saved ${d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+                            } catch {
+                              return `Saved ${t.lastTimeRowUpdated}`;
+                            }
+                          })()}
+                        </span>
+                      </div>
+                    </div>
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={(e) => handleToggleFavourite(t, e)}
+                        className={`p-1.5 rounded hover:bg-neutral-700 transition-colors ${
+                          t.isFavourite
+                            ? "text-yellow-400"
+                            : "text-neutral-600 hover:text-yellow-400"
+                        }`}
+                        title={
+                          t.isFavourite
+                            ? "Remove from favourites"
+                            : "Add to favourites"
+                        }
+                      >
+                        {t.isFavourite ? (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        ) : (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                            />
+                          </svg>
+                        )}
+                      </button>
+                      {t.isOwner && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteConfirmTemplate(t);
+                          }}
+                          className="p-1.5 rounded text-neutral-600 hover:text-red-400 hover:bg-neutral-700 transition-colors"
+                          title="Delete template"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
-      </div>
+
+        {/* Delete confirm dialog */}
+        {deleteConfirmTemplate !== null && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-6 w-[420px] shadow-2xl">
+              <h3 className="text-base font-bold text-white mb-2">
+                Delete Template
+              </h3>
+              <p className="text-sm text-neutral-400 mb-6">
+                Are you sure you want to delete{" "}
+                <span className="text-white font-semibold">
+                  "{deleteConfirmTemplate.name}"
+                </span>
+                ? This cannot be undone.
+              </p>
+              <div className="flex justify-end gap-3">
+                <DAoCButton
+                  onClick={() => setDeleteConfirmTemplate(null)}
+                  className="px-6 py-3 text-sm"
+                >
+                  Cancel
+                </DAoCButton>
+                <DAoCButton
+                  onClick={() => handleDeleteTemplate(deleteConfirmTemplate)}
+                  className="px-6 py-3 text-sm"
+                >
+                  Delete
+                </DAoCButton>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -2976,6 +3206,29 @@ function TemplateBuilder() {
           </button>
         )}
         <div className="absolute right-4 top-8 flex items-center gap-1">
+          {/* AutoSave toggle */}
+          {isTemplateOwner && loadedTemplateId && (
+            <div className="flex flex-col items-end mr-2 select-none">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <span className="text-[11px] text-neutral-400">AutoSave</span>
+                <div
+                  onClick={() => setAutoSave((v) => !v)}
+                  className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${autoSave ? "bg-green-600" : "bg-neutral-700"}`}
+                >
+                  <div
+                    className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${autoSave ? "translate-x-3.5" : "translate-x-0.5"}`}
+                  />
+                </div>
+              </label>
+              <span className="text-[10px] text-neutral-400 leading-tight mt-0.5 whitespace-nowrap">
+                {isAutoSaving
+                  ? "Saving..."
+                  : lastAutoSave
+                    ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                    : "Never saved"}
+              </span>
+            </div>
+          )}
           {/* Save */}
           <button
             className="p-2 text-neutral-400 hover:text-green-400 rounded hover:bg-neutral-800 transition-colors"
@@ -3080,17 +3333,7 @@ function TemplateBuilder() {
                     Use Current Gear
                   </button>
                 )}
-                {isTemplateOwner ? (
-                  <button
-                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                    onClick={() => {
-                      setShowSaveModal(true);
-                      setShowMenu(false);
-                    }}
-                  >
-                    Save Template
-                  </button>
-                ) : (
+                {!isTemplateOwner && (
                   <button
                     className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
                     onClick={() => {
