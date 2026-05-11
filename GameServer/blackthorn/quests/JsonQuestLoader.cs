@@ -380,6 +380,7 @@ namespace Blackthorn.GS
 				RecommendedLevel = ToByte(recommendedLevel, rawQuest.MinLevel),
 				RewardMoney = rawQuest.MoneyReward,
 				RewardXP = rawQuest.ExpReward,
+				Realm = ToByte(rawQuest.Realm, 0),
 				QuestDependency = NormalizeOptionalText(rawQuest.QuestDependency),
 				StartQuestOnFinish = rawQuest.StartQuestOnFinish,
 				StartObject = JsonConvert.SerializeObject(startObject),

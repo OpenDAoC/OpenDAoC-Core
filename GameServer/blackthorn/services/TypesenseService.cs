@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using Typesense;
 using Typesense.Setup;
 using DOL.Database;
+using DOL.GS.Housing;
 
 namespace DOL.GS.Services
 {
@@ -305,9 +306,14 @@ namespace DOL.GS.Services
             // Add player-specific data if available
             if (player != null)
             {
+                document["player_name"] = player.Name;
                 document["class_id"] = player.CharacterClass?.ID ?? 0;
                 document["realm_id"] = (int)player.Realm;
                 document["level"] = player.Level;
+
+                int houseNumber = HouseMgr.GetHouseNumberByPlayer(player);
+                if (houseNumber > 0)
+                    document["house_number"] = houseNumber;
             }
 
             // Add metadata fields if available
@@ -319,6 +325,12 @@ namespace DOL.GS.Services
                     if (metadata != null)
                     {
                         // Add relevant metadata fields to the document if not already set by player
+                        if (!document.ContainsKey("player_name") && !string.IsNullOrWhiteSpace(metadata.Name))
+                            document["player_name"] = metadata.Name;
+
+                        if (metadata.HouseNumber.HasValue)
+                            document["house_number"] = metadata.HouseNumber.Value;
+
                         if (!document.ContainsKey("class_id"))
                             document["class_id"] = metadata.ClassID;
 

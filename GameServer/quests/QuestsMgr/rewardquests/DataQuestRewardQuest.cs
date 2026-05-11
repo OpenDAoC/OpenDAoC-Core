@@ -1218,6 +1218,16 @@ namespace DOL.GS.Quests
             return m_realm == 0 || realm == (eRealm)m_realm;
         }
 
+        private static bool IsAllowedForQuestGiverRealm(GameObject giver, GamePlayer player)
+        {
+            if (giver is not GameNPC npc || player == null)
+            {
+                return true;
+            }
+
+            return npc.Realm == eRealm.None || npc.Realm == player.Realm;
+        }
+
 
         /// <summary>
         /// The CharacterXDQRewardQ entry for the player doing this quest
@@ -1529,6 +1539,11 @@ namespace DOL.GS.Quests
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!IsAllowedForRealm(player.Realm))
+            {
+                return false;
+            }
+
+            if (!IsAllowedForQuestGiverRealm(giver, player))
             {
                 return false;
             }

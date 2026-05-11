@@ -766,7 +766,7 @@ namespace Blackthorn.GS
             return new ZoneQuestNarrative(resultName, resultStory);
         }
 
-        private static string CleanupGeneratedQuestName(string value)
+        public static string CleanupGeneratedQuestName(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -775,6 +775,13 @@ namespace Blackthorn.GS
 
             string cleaned = Regex.Replace(value, "\\becho(?:es)?\\b", "", RegexOptions.IgnoreCase);
             cleaned = Regex.Replace(cleaned, "\\s+", " ").Trim();
+            cleaned = cleaned.Trim('-', ':', '.', ' ');
+            cleaned = Regex.Replace(cleaned, "^(?:of|for|from|against|with|to|in|at|by)\\s+(?=(?:the|a|an)\\b)", "", RegexOptions.IgnoreCase).Trim();
+            cleaned = Regex.Replace(cleaned, "^(?:of|for|from|against|with|to|in|at|by)\\s+", "", RegexOptions.IgnoreCase).Trim();
+            cleaned = Regex.Replace(cleaned, "^(?:the|a|an)\\s+", "").Trim();
+            cleaned = Regex.Replace(cleaned, "\\bOf The\\b", "of the");
+            cleaned = Regex.Replace(cleaned, "\\bOf A\\b", "of a");
+            cleaned = Regex.Replace(cleaned, "\\bOf An\\b", "of an");
             cleaned = cleaned.Trim('-', ':', '.', ' ');
             return cleaned;
         }

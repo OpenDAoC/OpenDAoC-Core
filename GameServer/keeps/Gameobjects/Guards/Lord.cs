@@ -407,7 +407,6 @@ namespace DOL.GS.Keeps
 
         /// <summary>
         /// From a great distance, damage does not harm lord
-        /// Event handler for when the Keep Lord receives an item from a player
         /// </summary>
         /// <param name="source">The source of the damage</param>
         /// <param name="damageType">The type of the damage</param>
@@ -446,6 +445,28 @@ namespace DOL.GS.Keeps
             }
           
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+        }
+
+        public override void OnAttackedByEnemy(AttackData ad)
+        {
+            if (ad?.Attacker is GameLiving attacker &&
+                ad.AttackType == AttackData.eAttackType.Ranged &&
+                Inventory?.GetItem(eInventorySlot.DistanceWeapon) != null &&
+                !IsWithinRadius(attacker, MeleeAttackRange) &&
+                (ActiveWeaponSlot != eActiveWeaponSlot.Distance || TargetObject != attacker || !attackComponent.AttackState))
+            {
+                StartAttackWithRangedWeapon(attacker);
+            }
+
+            base.OnAttackedByEnemy(ad);
+        }
+
+        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
+        {
+            if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+                return false;
+
+            return base.CheckRangedAttackInterrupt(attacker, attackType);
         }
 
         /// <summary>

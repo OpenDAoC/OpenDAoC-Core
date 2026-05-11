@@ -143,6 +143,7 @@ namespace DOL.GS
 
                 // Return success response
                 DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
+                DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
                 await c.Response.WriteAsJsonAsync(
                     new
                     {
@@ -154,7 +155,8 @@ namespace DOL.GS
                             description = bug.Description,
                             ownerId = bug.OwnerID,
                             ownerName = bug.OwnerName,
-                            createdAt = dto.ToUnixTimeSeconds()
+                            createdAt = dto.ToUnixTimeSeconds(),
+                            screenshots = metadata?.Screenshots ?? new List<string>()
                         }
                     }
                 );

@@ -19,9 +19,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 using BlackthornLauncher;
 using DOL.GS;
+using DOL.GS.Housing;
 
 namespace DOL.Database
 {
@@ -31,10 +33,28 @@ namespace DOL.Database
     public class DBTicketMetadata
     {
         /// <summary>
+        /// The reporting character name
+        /// </summary>
+        [JsonProperty("Name")]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// The reporting character's personal house number, when they own one
+        /// </summary>
+        [JsonProperty("HouseNumber", NullValueHandling = NullValueHandling.Ignore)]
+        public int? HouseNumber { get; set; }
+
+        /// <summary>
         /// The character class ID
         /// </summary>
         [JsonProperty("ClassID")]
         public int ClassID { get; set; }
+
+        /// <summary>
+        /// The reporting character's trained class specializations.
+        /// </summary>
+        [JsonProperty("ClassSpecs")]
+        public Dictionary<string, int> ClassSpecs { get; set; } = new();
 
         /// <summary>
         /// The realm ID
@@ -69,9 +89,20 @@ namespace DOL.Database
         {
             if (player != null)
             {
+                Name = player.Name;
                 ClassID = player.CharacterClass?.ID ?? 0;
+                ClassSpecs = player.GetSpecList()
+                    .Where(spec => spec.Trainable)
+                    .GroupBy(spec => string.IsNullOrWhiteSpace(spec.Name) ? spec.KeyName : spec.Name)
+                    .ToDictionary(group => group.Key, group => group.Max(spec => spec.Level));
                 RealmID = (int)player.Realm;
                 Level = player.Level;
+
+                int houseNumber = HouseMgr.GetHouseNumberByPlayer(player);
+                if (houseNumber > 0)
+                {
+                    HouseNumber = houseNumber;
+                }
             }
         }
 
