@@ -703,7 +703,7 @@ namespace Blackthorn.GS
             switch (questType.ToLower())
             {
                 case "kill":
-                    questInfo.name = $"Threat Elimination {System.Guid.NewGuid().ToString().Substring(0, 8)}";
+                    questInfo.name = $"Threat Elimination";
                     questInfo.story = $"Greetings, adventurer. The local area has become overrun with hostile creatures. I need your help to eliminate {count} of these threats. Your assistance would be greatly appreciated.";
                     break;
                 case "collect":
