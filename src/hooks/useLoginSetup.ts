@@ -31,7 +31,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     gamePath: "",
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
-    uiOptions: { keepBtuiVisibleOnBlur: false, btuiWindowMode: "companion" },
+    uiOptions: {
+      keepBtuiVisibleOnBlur: false,
+      btuiWindowMode: "companion",
+      linuxGameLaunchMode: "manual",
+    },
     keyBindings: {},
   });
   const [version, setVersion] = useState<string>(
@@ -188,6 +192,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         uiOptions: {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
+          linuxGameLaunchMode: "manual",
         },
         keyBindings: {},
       });
@@ -202,6 +207,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
+      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
     };
     const dllGood = await getExeExists(await path.join(conf.gamePath));
     await getClientVersion(conf.gamePath);
@@ -217,6 +223,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       conf.uiOptions = {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
+        linuxGameLaunchMode: "manual",
       };
       await saveConfig(conf);
     }

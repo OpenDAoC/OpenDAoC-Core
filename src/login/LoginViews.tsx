@@ -1820,6 +1820,7 @@ export function SettingsPanel({
   const keepBtuiVisibleOnBlur =
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
+  const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
 
@@ -1849,6 +1850,19 @@ export function SettingsPanel({
         ...config.uiOptions,
         keepBtuiVisibleOnBlur,
         btuiWindowMode: mode,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setLinuxGameLaunchMode = (mode: "manual" | "auto") => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode: mode,
       },
     };
     onConfigChange(nextConfig);
@@ -2017,6 +2031,34 @@ export function SettingsPanel({
         <div className="settings-section-label">BTUI Windows</div>
         {linuxRuntimeStatus?.isLinux && (
           <>
+            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+              {(
+                [
+                  ["manual", "Manual Launch"],
+                  ["auto", "Auto Launch"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  className="li-request-accept-btn"
+                  style={{
+                    flex: 1,
+                    fontSize: "11px",
+                    padding: "0.3rem 0",
+                    opacity: linuxGameLaunchMode === mode ? 1 : 0.4,
+                  }}
+                  onClick={() => setLinuxGameLaunchMode(mode)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div
+              className="settings-section-label"
+              style={{ marginTop: "0.65rem" }}
+            >
+              BTUI Mode
+            </div>
             <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
               {(
                 [

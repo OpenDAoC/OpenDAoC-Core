@@ -20,7 +20,7 @@ use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, Webvie
 
 use inputbot::KeybdKey::*;
 use tokio;
-use sysinfo::System; 
+use sysinfo::{Process, System};
 
 
 #[cfg(target_os = "windows")]
@@ -83,6 +83,75 @@ fn command_exists(command: &str) -> bool {
     }
 
     false
+}
+
+fn process_mentions_daoc(process: &Process) -> bool {
+    const DAOC_PROCESS_NAME: &str = "game1127.dll";
+    if process
+        .name()
+        .to_string_lossy()
+        .eq_ignore_ascii_case(DAOC_PROCESS_NAME)
+    {
+        return true;
+    }
+
+    process.cmd().iter().any(|arg| {
+        arg.to_string_lossy()
+            .to_ascii_lowercase()
+            .contains(DAOC_PROCESS_NAME)
+    })
+}
+
+fn find_daoc_process_id(sys: &System) -> Option<u32> {
+    for (pid, process) in sys.processes() {
+        if process_mentions_daoc(process) {
+            return Some(pid.as_u32());
+        }
+    }
+
+    None
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+#[cfg(target_os = "linux")]
+fn build_linux_manual_launch_command(args: &[String]) -> String {
+    let runner = env::var("BT_LAUNCHER_GAME_RUNNER")
+        .ok()
+        .filter(|runner| !runner.trim().is_empty())
+        .or_else(|| command_exists("umu-run").then(|| "umu-run".to_string()))
+        .or_else(|| command_exists("wine").then(|| "wine".to_string()))
+        .unwrap_or_else(|| "<umu-run-or-wine>".to_string());
+
+    let mut parts = vec![runner];
+    parts.extend(args.iter().map(|arg| shell_quote(arg)));
+    parts.join(" ")
+}
+
+#[cfg(target_os = "linux")]
+fn wait_for_manual_game_pid(
+    daoc_state: State<DAOCProcessId>,
+    timeout: Duration,
+) -> Result<u32, String> {
+    let started_at = std::time::Instant::now();
+    let mut sys = System::new_all();
+
+    while started_at.elapsed() < timeout {
+        sys.refresh_all();
+        if let Some(pid) = find_daoc_process_id(&sys) {
+            set_daoc_pid(daoc_state.clone(), pid);
+            return Ok(pid);
+        }
+
+        thread::sleep(Duration::from_millis(500));
+    }
+
+    Err(format!(
+        "Timed out after {}s waiting for game1127.dll to start.",
+        timeout.as_secs()
+    ))
 }
 
 #[derive(serde::Serialize)]
@@ -954,13 +1023,38 @@ pub async fn run_command(
     // Check if game1127.dll is already open (DAOC is running)
     let mut sys = System::new_all();
     sys.refresh_all();
-    for (pid, process) in sys.processes() {
-        if process.name() == "game1127.dll" {
-            let p: u32 = pid.as_u32();
-            set_daoc_pid(app.state::<DAOCProcessId>(), p);
-            log::info!("[Commands] Game is already running with PID {}, ignoring launch request", p);
-            spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
-            return Ok("Game already running".to_string());
+    if let Some(p) = find_daoc_process_id(&sys) {
+        set_daoc_pid(app.state::<DAOCProcessId>(), p);
+        log::info!("[Commands] Game is already running with PID {}, ignoring launch request", p);
+        spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
+        return Ok("Game already running".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        if config.ui_options.linux_game_launch_mode == "manual" {
+            let manual_command = build_linux_manual_launch_command(&args);
+            log::info!(
+                "[Commands] Linux manual launch mode is enabled. Waiting for user-started game. Suggested command: {}",
+                manual_command
+            );
+
+            let daoc_state = app.state::<DAOCProcessId>();
+            match wait_for_manual_game_pid(daoc_state, Duration::from_secs(300)) {
+                Ok(pid) => {
+                    log::info!("[Commands] Detected manually started DAoC PID {}", pid);
+                    let _ = window.clone().minimize();
+                    spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
+                    return Ok("Game detected".to_string());
+                }
+                Err(err) => {
+                    return Err(format!(
+                        "{} Start DAoC manually with: {}",
+                        err, manual_command
+                    ));
+                }
+            }
         }
     }
 

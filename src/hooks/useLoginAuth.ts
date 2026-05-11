@@ -12,6 +12,12 @@ import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { useNavigate } from "react-router-dom";
 import { LoginState } from "../types/login";
 import { API_ERROR } from "../const/error";
+import { isLinuxLauncher } from "../platform";
+
+const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
+
+const buildManualLinuxCommand = (args: string[]) =>
+  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
 
 interface UseLoginAuthParams {
   config: Config;
@@ -200,18 +206,27 @@ export function useLoginAuth({
           args.push(pendingLaunch.createdCharacter);
           args.push((pendingLaunch.createdCharacterRealm ?? 0).toString());
         }
+        if (
+          isLinuxLauncher() &&
+          (cfg.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+        ) {
+          setError(
+            `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+          );
+        }
         await invoke("run_command", {
           command: "connect.exe",
           args,
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,
         });
+        setError("");
         setState("ready to login");
       } catch (e: any) {
         console.error("Can't run command", e);
-        setError(
-          "Failed to start the game. Run the launcher as administrator.",
-        );
+        const message =
+          typeof e === "string" ? e : e?.message || "Failed to start the game.";
+        setError(message);
       }
     } else {
       const params = new URLSearchParams(window.location.search);

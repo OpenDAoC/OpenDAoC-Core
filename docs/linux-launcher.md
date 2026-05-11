@@ -5,19 +5,21 @@ This branch makes Linux support an explicit launcher mode instead of trying to r
 ## Runtime Model
 
 - Windows keeps the current WebView2 overlay behavior, no-activate focus handoff, runtime hotkeys, chat sending, and inputbot path.
-- Linux defaults BTUI windows to companion windows: opaque, decorated, resizable, and shown as normal desktop windows.
+- Linux defaults to manual game launch and BTUI companion windows: opaque, decorated, resizable, and shown as normal desktop windows.
 - Linux has an experimental X11 overlay mode for transparent, borderless, always-on-top BTUI windows. It is only offered when an X11 display is detected.
 - Wayland stays on companion mode. Wayland does not provide a reliable global focus and click-through overlay model for this launcher without a compositor-specific protocol or portal-based redesign.
 
 ## Game Launching
 
-Linux launch uses the native `nix_help` path and resolves a runner in this order:
+Linux manual mode is the default. In manual mode the launcher resolves login details, waits for `game1127.dll`, and attaches BTUI after the user starts the game through their own Wine, umu, Steam, or Proton setup.
+
+Automatic Linux launch remains experimental. It uses the native `nix_help` path and resolves a runner in this order:
 
 1. `BT_LAUNCHER_GAME_RUNNER`
 2. `umu-run`
 3. `wine`
 
-If no runner is found, the launcher returns a clear UI error instead of a generic administrator prompt.
+If no runner is found in automatic mode, the launcher returns a clear UI error instead of a generic administrator prompt.
 
 ## Webview Notes
 
@@ -36,7 +38,7 @@ The safe release target is companion mode on both X11 and Wayland. X11 overlay m
 2. Smoke test on Ubuntu 24.04 X11:
    - launcher opens
    - patch/version checks work
-   - login and launch call a detected runner
+   - login enters manual launch wait mode by default
    - BTUI companion windows open, close, resize, and survive focus changes
 3. Smoke test on Ubuntu 24.04 Wayland:
    - companion mode remains the only supported mode
@@ -46,7 +48,7 @@ The safe release target is companion mode on both X11 and Wayland. X11 overlay m
    - always-on-top behavior is usable
    - focus handoff does not trap keyboard input away from the game
 5. Game-memory pass:
-   - process detection finds `game1127.dll`
+   - manual process detection finds `game1127.dll`
    - encryption and char-select patches apply under the selected runner
    - failures surface as actionable launcher errors
 6. Package a Linux prerelease build and label it beta until X11 overlay and Wine/umu patching have been validated by at least two machines.
@@ -119,7 +121,8 @@ npm run local
 
 Check:
 
-- missing runner produces a clear launcher error
+- manual mode waits for a user-started `game1127.dll`
+- automatic mode missing runner produces a clear launcher error
 - selected runner starts `game1127.dll`
 - launcher detects the game process
 - launcher minimizes while game runs and restores when the runner exits

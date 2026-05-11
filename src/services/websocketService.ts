@@ -26,6 +26,7 @@ export class WebSocketService {
     uiOptions: {
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
+      linuxGameLaunchMode: "manual",
     },
     keyBindings: {},
   };

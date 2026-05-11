@@ -25,7 +25,11 @@ const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
-  uiOptions: { keepBtuiVisibleOnBlur: false, btuiWindowMode: "companion" },
+  uiOptions: {
+    keepBtuiVisibleOnBlur: false,
+    btuiWindowMode: "companion",
+    linuxGameLaunchMode: "manual",
+  },
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
@@ -202,6 +206,7 @@ export function useLoginConfig() {
         uiOptions: {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
+          linuxGameLaunchMode: "manual",
         },
         keyBindings: DEFAULT_KEY_BINDINGS,
       });
@@ -218,6 +223,7 @@ export function useLoginConfig() {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
+      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
     };
     const gamePath = await path.join(conf.gamePath);
 
@@ -240,6 +246,7 @@ export function useLoginConfig() {
       conf.uiOptions = {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
+        linuxGameLaunchMode: "manual",
       };
       await saveConfig(conf);
     }

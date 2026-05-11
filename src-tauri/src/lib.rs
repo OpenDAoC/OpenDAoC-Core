@@ -191,6 +191,8 @@ struct UiOptions {
     keep_btui_visible_on_blur: bool,
     #[serde(default = "default_btui_window_mode")]
     btui_window_mode: String,
+    #[serde(default = "default_linux_game_launch_mode")]
+    linux_game_launch_mode: String,
 }
 
 impl Default for UiOptions {
@@ -198,12 +200,17 @@ impl Default for UiOptions {
         Self {
             keep_btui_visible_on_blur: false,
             btui_window_mode: default_btui_window_mode(),
+            linux_game_launch_mode: default_linux_game_launch_mode(),
         }
     }
 }
 
 fn default_btui_window_mode() -> String {
     "companion".to_string()
+}
+
+fn default_linux_game_launch_mode() -> String {
+    "manual".to_string()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
