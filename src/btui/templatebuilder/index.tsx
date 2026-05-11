@@ -26,17 +26,14 @@ import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
 import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
-import ClassStatAccent from "../components/ClassStatAccent";
 import { getCharacterClassName } from "../../data/CharacterClasses";
 import { scgems } from "../../data/scgems";
 import { ALL_CLASSES } from "./ClassData";
 import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
-import {
-  TEMPLATE_STAT_DEFINITIONS,
-  getClassStatImportance,
-  getStatImportancePresentation,
-} from "./shared";
+import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
+import ItemDatabase from "../itemdatabase/itemdatabase";
+import { isTauri } from "../../http/http";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -592,6 +589,14 @@ function TemplateBuilder() {
   // SC Gems popup
   const [showScGemsModal, setShowScGemsModal] = useState(false);
 
+  // Inline Item DB (browser mode — no separate Tauri window)
+  const [showInlineItemDB, setShowInlineItemDB] = useState(false);
+  const [inlineItemDBFilter, setInlineItemDBFilter] = useState<{
+    itemTypeToFind: eInventorySlot | null;
+    objectTypeToFind: eObjectType | null;
+    defaultMenuName: string | undefined;
+  } | null>(null);
+
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
     useState<eInventorySlot | null>(null);
@@ -1017,11 +1022,54 @@ function TemplateBuilder() {
     selectedSlotRef.current = slot;
     // Pass filter as extraData — Rust writes it to localStorage via init script (cold)
     // or win.eval + btui-window-extra-data event (warm), before the window is shown.
+    if (!isTauri) {
+      // Browser mode: show Item DB inline instead of in a separate window
+      setInlineItemDBFilter({
+        itemTypeToFind: getItemTypeToFind(slot),
+        objectTypeToFind: getObjectTypeToFind(slot),
+        defaultMenuName: getDefaultMenuName(slot),
+      });
+      setShowInlineItemDB(true);
+      return;
+    }
     openWindow({ WindowName: "Items" } as any, {
       itemTypeToFind: getItemTypeToFind(slot),
       objectTypeToFind: getObjectTypeToFind(slot),
       defaultMenuName: getDefaultMenuName(slot),
     });
+  };
+
+  const handleInlineItemSelect = (item: InventoryItem) => {
+    setShowInlineItemDB(false);
+    const slot = selectedSlotRef.current;
+    if (!slot) return;
+    if (!isItemValidForSlot(item, slot)) return;
+    setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
+    if (slot === selectedDollSlot) {
+      setIsEditingDropItem(true);
+      setCraftItemName(item.name || "");
+      const newEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+        const bVal = (item as any)[`bonus${i}`] as number | undefined;
+        if (bType && bVal) {
+          newEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bType),
+            effect: bType,
+            value: bVal,
+          });
+        }
+      }
+      if (newEffects.length === 0)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (newEffects.length < 10)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(newEffects);
+    }
+    setSelectedSlot(null);
+    selectedSlotRef.current = null;
+    setHoveredPreviewItem(null);
   };
 
   // Listen for item selected in the standalone Item Database window
@@ -2440,6 +2488,50 @@ function TemplateBuilder() {
         </div>
       )}
 
+      {/* Inline Item Database (browser mode) */}
+      {showInlineItemDB && inlineItemDBFilter && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="relative bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl w-[900px] max-h-[700px] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 flex-shrink-0">
+              <span className="text-sm font-semibold text-neutral-200">
+                Item Database
+              </span>
+              <button
+                onClick={() => {
+                  setShowInlineItemDB(false);
+                  setSelectedSlot(null);
+                  selectedSlotRef.current = null;
+                }}
+                className="text-neutral-400 hover:text-white transition-colors"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto">
+              <ItemDatabase
+                onItemSelect={handleInlineItemSelect}
+                itemTypeToFind={inlineItemDBFilter.itemTypeToFind}
+                objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
+                defaultMenuName={inlineItemDBFilter.defaultMenuName}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Description Editor Modal */}
       {showDescriptionEditor && (
         <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
@@ -3071,11 +3163,6 @@ function TemplateBuilder() {
                         ?.value ?? 0)
                     : 0;
                 const previewVal = previewBonuses[statDef.property] ?? 0;
-                const importance = getClassStatImportance(
-                  statDef.property,
-                  builderClassId,
-                );
-                const presentation = getStatImportancePresentation(importance);
                 return (
                   <Tooltip
                     key={statDef.name}
@@ -3092,19 +3179,14 @@ function TemplateBuilder() {
                       />
                     }
                   >
-                    <div
-                      className={`flex flex-col py-0.5 cursor-default ${presentation.rowClass}`}
-                    >
+                    <div className="flex flex-col py-0.5 cursor-default">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <span className={presentation.labelClass}>
+                          <span className="text-neutral-300">
                             {statDef.name}
                           </span>
-                          <ClassStatAccent importance={importance} compact />
                         </div>
-                        <span
-                          className={`text-right ${getValueColor(value, statDef.max)}`}
-                        >
+                        <span className="text-right text-neutral-300">
                           {value}
                           {previewVal > 0 && (
                             <span className="text-purple-400">
@@ -3118,16 +3200,19 @@ function TemplateBuilder() {
                       </div>
                       <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                         <div
-                          className={`h-full rounded-full transition-all ${value >= statDef.max ? "bg-emerald-500" : "bg-amber-500/70"}`}
+                          className="h-full rounded-full transition-all"
                           style={{
                             width: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                            backgroundColor: "#705837",
                           }}
                         />
                         {hoveredContrib > 0 && (
                           <div
-                            className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                            className="absolute inset-y-0 rounded-full pointer-events-none"
                             style={{
+                              left: `${Math.min(((value - hoveredContrib) / statDef.max) * 100, 100)}%`,
                               width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                              backgroundColor: "#ff7700",
                             }}
                           />
                         )}
@@ -3211,9 +3296,7 @@ function TemplateBuilder() {
                         <span className="text-neutral-300">
                           {resistDef.name}
                         </span>
-                        <span
-                          className={`text-right ${getValueColor(value, resistDef.max)}`}
-                        >
+                        <span className="text-right text-neutral-300">
                           {value}%
                           {previewVal > 0 && (
                             <span className="text-purple-400">
@@ -3227,22 +3310,20 @@ function TemplateBuilder() {
                       </div>
                       <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            value >= resistDef.max
-                              ? "bg-emerald-500"
-                              : value > resistDef.max
-                                ? "bg-red-500"
-                                : "bg-cyan-500/70"
-                          }`}
+                          className={`h-full rounded-full transition-all${value > resistDef.max ? " bg-red-500" : ""}`}
                           style={{
                             width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                            backgroundColor:
+                              value > resistDef.max ? undefined : "#503C20",
                           }}
                         />
                         {hoveredContrib > 0 && (
                           <div
-                            className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                            className="absolute inset-y-0 rounded-full pointer-events-none"
                             style={{
+                              left: `${Math.min(((value - hoveredContrib) / resistDef.max) * 100, 100)}%`,
                               width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                              backgroundColor: "#ff7700",
                             }}
                           />
                         )}
@@ -3335,27 +3416,26 @@ function TemplateBuilder() {
                             <span className="text-neutral-300">
                               {skill.name}
                             </span>
-                            <span
-                              className={`text-right ${getValueColor(skill.value, max)}`}
-                            >
+                            <span className="text-right text-neutral-300">
                               +{skill.value}{" "}
                               <span className="text-neutral-600">/</span> {max}
                             </span>
                           </div>
                           <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                             <div
-                              className={`h-full rounded-full transition-all ${
-                                skill.value >= max
-                                  ? "bg-emerald-500"
-                                  : "bg-cyan-500/70"
-                              }`}
-                              style={{ width: `${percentage}%` }}
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${percentage}%`,
+                                backgroundColor: "#503C20",
+                              }}
                             />
                             {hoveredContrib > 0 && (
                               <div
-                                className="absolute inset-y-0 left-0 bg-white/70 rounded-full pointer-events-none"
+                                className="absolute inset-y-0 rounded-full pointer-events-none"
                                 style={{
+                                  left: `${Math.min(((skill.value - hoveredContrib) / max) * 100, 100)}%`,
                                   width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
+                                  backgroundColor: "#ff7700",
                                 }}
                               />
                             )}
@@ -3403,7 +3483,7 @@ function TemplateBuilder() {
                                 <span className="truncate mr-2">
                                   {item.itemName}
                                 </span>
-                                <span className="text-blue-400 flex-shrink-0">
+                                <span className="text-neutral-400 flex-shrink-0">
                                   +{item.value}
                                 </span>
                               </div>
@@ -3415,7 +3495,7 @@ function TemplateBuilder() {
                           <span className="text-neutral-300 truncate mr-2">
                             {focus.name}
                           </span>
-                          <span className="text-blue-400 flex-shrink-0">
+                          <span className="text-neutral-300 flex-shrink-0">
                             +{focus.value}
                           </span>
                         </div>
@@ -3465,7 +3545,7 @@ function TemplateBuilder() {
                                 <span className="truncate mr-2">
                                   {item.itemName}
                                 </span>
-                                <span className="text-teal-400 flex-shrink-0">
+                                <span className="text-neutral-400 flex-shrink-0">
                                   +{item.value}
                                   {util.suffix}
                                 </span>
@@ -3475,11 +3555,9 @@ function TemplateBuilder() {
                               <span>Total</span>
                               <span
                                 className={
-                                  isCapped
-                                    ? isOvercapped
-                                      ? "text-red-400"
-                                      : "text-emerald-400"
-                                    : "text-amber-400"
+                                  isOvercapped
+                                    ? "text-red-400"
+                                    : "text-neutral-300"
                                 }
                               >
                                 {util.value}
@@ -3506,12 +3584,12 @@ function TemplateBuilder() {
                             {util.name}
                           </span>
                           <span
-                            className={`flex-shrink-0 ${isCapped ? (isOvercapped ? "text-red-400" : "text-emerald-400") : "text-teal-400"}`}
+                            className={`flex-shrink-0 ${isOvercapped ? "text-red-400" : "text-neutral-300"}`}
                           >
                             +{util.value}
                             {util.suffix}
                             {isCapped && !isOvercapped && (
-                              <span className="text-emerald-400/50 text-[10px] ml-1">
+                              <span className="text-neutral-500 text-[10px] ml-1">
                                 ✓
                               </span>
                             )}
@@ -3525,7 +3603,7 @@ function TemplateBuilder() {
             )}
           </div>
 
-          {/* SC Gems Button */}
+          {/* SC Gems Button 
           {usedScGems.length > 0 && (
             <button
               onClick={() => setShowScGemsModal(true)}
@@ -3550,7 +3628,7 @@ function TemplateBuilder() {
                 {usedScGems.reduce((sum, g) => sum + g.count, 0)}
               </span>
             </button>
-          )}
+          )}*/}
         </div>
 
         {/* Inline Slot Editor — middle column */}

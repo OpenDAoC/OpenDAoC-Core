@@ -89,69 +89,87 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
   if (!item) {
     return <></>;
   }
+
+  const bonusLines: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const line = getPropertyLineText(i, item);
+    if (line) bonusLines.push(line);
+  }
+
   return (
-    <div className="flex justify-start items-start easyFont pointer-events-none">
+    <div
+      className="pointer-events-none flex items-start gap-2 text-[11px] text-neutral-100"
+      style={{
+        background: "rgba(10,10,10,0.97)",
+        border: "1px solid rgba(76,72,68,0.72)",
+        boxShadow: "0 8px 18px rgba(0,0,0,0.75)",
+        minWidth: 160,
+      }}
+    >
       {showIcon && (
-        <div className="mr-1">
-          {iconUrl && (
-            <div
-              className={`- w-[64px] h-[64px] rounded-md mb-1`}
-              style={{ background: iconUrl }}
-            ></div>
-          )}
+        <div
+          className="mt-[1px] ml-[1px] shrink-0 w-[48px] h-[48px]"
+          style={{ background: iconUrl || undefined }}
+        >
           {!iconUrl && (
-            <img className="-m-2 w-12 h-12 rounded-md mb-2" src="/logo.png" />
+            <img className="w-full h-full object-cover" src="/logo.png" />
           )}
         </div>
       )}
-      <div className="bg-black border border-yellow-800 border-opacity-20 rounded-md text-white p-1 text-xss">
-        <div className={`${itemInfo?.nameColor} text-xss leading-none mb-px`}>
+      <div className="flex-1 min-w-0">
+        {/* Item name header */}
+        <div
+          className={`flex items-center px-2 py-[5px] border-b border-[#4a4540]/50 text-[12px] font-semibold leading-tight ${itemInfo?.nameColor}`}
+        >
           {item?.name}
         </div>
 
-        <div className="px-0">
-          <div className="flex flex-col justify-between w-full items-start leading-none">
-            <div className="">{itemInfo?.typeName}</div>
-            {!itemInfo?.isArmor && !itemInfo?.isWeapon && item.count > 1 && (
-              <div className="">{item.count} count</div>
-            )}
-            {itemInfo?.isArmor && (
-              <div className="">Factor: {item?.dps_af}</div>
-            )}
-            {itemInfo?.isArmor && (
-              <div className="">Absorb: {item?.spd_abs}%</div>
-            )}
-            {itemInfo?.damageType && (
-              <div className="">{itemInfo?.damageType} Damage</div>
-            )}
-            {itemInfo?.isWeapon && item?.dps_af > 0 && (
-              <div className="flex justify-start items-center gap-2">
-                <div>Dps: {item?.dps_af / 10}</div>
-                <div>Spd: {item?.spd_abs / 10}</div>
-              </div>
-            )}
-            <div className="">Level {item?.level}</div>
-            {(itemInfo?.isArmor || itemInfo?.isWeapon) && (
-              <div className="">Quality: {item?.quality}%</div>
+        {/* Type / base stats */}
+        <div className="px-2 py-1.5 border-b border-neutral-800/70 flex flex-col gap-[2px]">
+          {itemInfo?.typeName && (
+            <div className="text-neutral-400">{itemInfo.typeName}</div>
+          )}
+          <div className="flex items-center gap-3 text-neutral-400">
+            <span>
+              Level <span className="text-btgold">{item.level}</span>
+            </span>
+            {(itemInfo?.isArmor || itemInfo?.isWeapon) && item.quality > 0 && (
+              <span>
+                Quality <span className="text-btgold">{item.quality}%</span>
+              </span>
             )}
           </div>
-          {Array(10)
-            .fill(1)
-            .map((_: number, i: number) => {
-              /* if (!item[`bonus${[el - 1]}`]) {
-                             return null;
-                         }*/
-              /*if (!item[`Bonus${i}Type`] || !item[`Bonus${i}Type`] || item[`Bonus${i}Type`] === 0) {
-                            return null;
-                        }*/
-              return (
-                <div key={i} className="text-xss     leading-none">
-                  {getPropertyLineText(i, item)}
-                </div>
-              );
-            })}
+          {itemInfo?.isArmor && (
+            <div className="flex items-center gap-3 text-neutral-400">
+              <span>
+                AF <span className="text-btgold">{item.dps_af}</span>
+              </span>
+              <span>
+                Abs <span className="text-btgold">{item.spd_abs}%</span>
+              </span>
+            </div>
+          )}
+          {itemInfo?.isWeapon && item.dps_af > 0 && (
+            <div className="flex items-center gap-3 text-neutral-400">
+              <span>
+                DPS{" "}
+                <span className="text-btgold">
+                  {(item.dps_af / 10).toFixed(1)}
+                </span>
+              </span>
+              <span>
+                Spd{" "}
+                <span className="text-btgold">
+                  {(item.spd_abs / 10).toFixed(1)}
+                </span>
+              </span>
+              {itemInfo.damageType && (
+                <span className="text-neutral-400">{itemInfo.damageType}</span>
+              )}
+            </div>
+          )}
           {item.object_type === eObjectType.Shield && (
-            <div className="">
+            <div className="text-neutral-400">
               {getShieldName(
                 (item as any).Type_Damage ||
                   item?.type_damage ||
@@ -160,8 +178,31 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
               )}
             </div>
           )}
-          {item.utility && <div className="">Utility: {item.utility}</div>}
+          {!itemInfo?.isArmor && !itemInfo?.isWeapon && item.count > 1 && (
+            <div className="text-neutral-400">
+              Count <span className="text-btgold">{item.count}</span>
+            </div>
+          )}
         </div>
+
+        {/* Bonus lines */}
+        {bonusLines.length > 0 && (
+          <div className="px-2 py-1.5 flex flex-col gap-[2px]">
+            {bonusLines.map((line, i) => (
+              <div key={i} className="text-neutral-200 leading-snug">
+                {line}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Utility */}
+        {item.utility != null && item.utility > 0 && (
+          <div className="border-t border-neutral-800/70 px-2 py-1 flex justify-between text-neutral-400">
+            <span>Utility</span>
+            <span className="text-btgold">{item.utility}</span>
+          </div>
+        )}
       </div>
     </div>
   );
