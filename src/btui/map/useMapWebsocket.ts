@@ -32,6 +32,7 @@ const writeCachedMapObjects = (markers: MapMarker[]) => {
     const worldMarkers = markers.filter(
       (marker) =>
         marker.type !== MapMarkerType.MainPlayer &&
+        marker.type !== MapMarkerType.GroupMember &&
         marker.type !== MapMarkerType.EmptyLot &&
         marker.type !== MapMarkerType.MapPing,
     );
@@ -87,8 +88,14 @@ export const useMapWebsocket = (
           ),
         });
         setStateMarkers((prevMarkers) => {
+          const isPlayerPositionUpdate = markers.some(
+            (marker) => marker.type === MapMarkerType.MainPlayer,
+          );
           const next = prevMarkers.filter(
-            (marker) => !isExpiredMapPing(marker),
+            (marker) =>
+              !isExpiredMapPing(marker) &&
+              (!isPlayerPositionUpdate ||
+                marker.type !== MapMarkerType.GroupMember),
           );
           for (const marker of markers) {
             const idx = next.findIndex((m) => m.id === marker.id);
@@ -171,7 +178,9 @@ export const useMapWebsocket = (
 
         setStateMarkers((prevMarkers) => {
           const playerMarkers = prevMarkers.filter(
-            (marker) => marker.type === MapMarkerType.MainPlayer,
+            (marker) =>
+              marker.type === MapMarkerType.MainPlayer ||
+              marker.type === MapMarkerType.GroupMember,
           );
           const next = [...playerMarkers, ...markersWithCachedBounds];
           writeCachedMapObjects(next);
@@ -254,7 +263,9 @@ export const useMapWebsocket = (
 
   // Derive only the two primitives the zone-bounds effect needs.
   // This prevents the effect from running on every position update.
-  const playerMarker = stateMarkers.find((m) => m.type === "MainPlayer");
+  const playerMarker = stateMarkers.find(
+    (m) => m.type === MapMarkerType.MainPlayer,
+  );
   const playerZoneId = playerMarker?.zoneId;
   const playerHasBounds = playerMarker?.mapAreaWidth != null;
 
@@ -268,7 +279,7 @@ export const useMapWebsocket = (
       if (cached) {
         setStateMarkers((prev) =>
           prev.map((m) =>
-            m.type === "MainPlayer"
+            m.type === MapMarkerType.MainPlayer
               ? {
                   ...m,
                   mapAreaX: cached.offsetX,
@@ -305,7 +316,7 @@ export const useMapWebsocket = (
         if (bounds) {
           setStateMarkers((prev) =>
             prev.map((m) =>
-              m.type === "MainPlayer"
+              m.type === MapMarkerType.MainPlayer
                 ? {
                     ...m,
                     mapAreaX: bounds.offsetX,

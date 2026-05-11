@@ -340,14 +340,16 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             const width =
               marker.type === MapMarkerType.MainPlayer
                 ? 120
-                : marker.type === MapMarkerType.Keep
-                  ? 52
-                  : marker.type === MapMarkerType.SupplyCamp ||
-                      marker.type === MapMarkerType.ScoutCamp
-                    ? 48
-                    : serviceMarkerTypes.has(marker.type)
-                      ? 28
-                      : 40;
+                : marker.type === MapMarkerType.GroupMember
+                  ? 32
+                  : marker.type === MapMarkerType.Keep
+                    ? 52
+                    : marker.type === MapMarkerType.SupplyCamp ||
+                        marker.type === MapMarkerType.ScoutCamp
+                      ? 48
+                      : serviceMarkerTypes.has(marker.type)
+                        ? 28
+                        : 40;
             const adjustedMarker = {
               ...marker,
               x: (adjustedX * zoneW) / 588,

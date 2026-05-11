@@ -242,8 +242,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   const visibleMarkerCount = useMemo(
     () =>
-      mapMarkers.filter((marker) => marker.type !== MapMarkerType.MainPlayer)
-        .length,
+      mapMarkers.filter(
+        (marker) =>
+          marker.type !== MapMarkerType.MainPlayer &&
+          marker.type !== MapMarkerType.GroupMember,
+      ).length,
     [mapMarkers],
   );
 
@@ -252,7 +255,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     return Object.entries(
       mapMarkers
-        .filter((marker) => marker.type !== MapMarkerType.MainPlayer)
+        .filter(
+          (marker) =>
+            marker.type !== MapMarkerType.MainPlayer &&
+            marker.type !== MapMarkerType.GroupMember,
+        )
         .filter((marker) => {
           if (!query) return true;
           const typeLabel = markerTypeLabels[marker.type] || marker.type;

@@ -18,6 +18,7 @@ export enum MapMarkerType {
   QuestAccept = "QuestAccept",
   QuestFinish = "QuestFinish",
   MainPlayer = "MainPlayer",
+  GroupMember = "GroupMember",
   QuestStepGoal = "QuestStepGoal",
   Town = "Town",
   Keep = "Keep",
@@ -319,6 +320,34 @@ export default function UIMapMarker({
           </div>
         );
       }
+
+      case MapMarkerType.GroupMember:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="group absolute z-30 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 8px rgba(52,211,153,0.9)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name || "Group member"}
+          >
+            <img
+              src="/client/maps/objects/group_member_marker.png"
+              alt="Group member"
+              className="h-full w-full object-contain"
+              draggable={false}
+            />
+            {marker.name && (
+              <span className="pointer-events-none absolute left-1/2 top-[-20px] hidden max-w-[120px] -translate-x-1/2 whitespace-nowrap border border-yellow-700/80 bg-black/90 px-1.5 py-0.5 text-[11px] leading-[13px] text-yellow-100 shadow-[0_2px_5px_rgba(0,0,0,0.85)] group-hover:block">
+                {marker.name}
+              </span>
+            )}
+          </button>
+        );
 
       case MapMarkerType.QuestAccept:
         return (

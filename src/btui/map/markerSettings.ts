@@ -8,6 +8,7 @@ export const markerTypeLabels: Record<MapMarkerType, string> = {
   [MapMarkerType.QuestAccept]: "Quest Starts",
   [MapMarkerType.QuestFinish]: "Quest Turn-ins",
   [MapMarkerType.MainPlayer]: "You",
+  [MapMarkerType.GroupMember]: "Group Members",
   [MapMarkerType.QuestStepGoal]: "Quest Goals",
   [MapMarkerType.Town]: "Towns",
   [MapMarkerType.Keep]: "Keeps",
@@ -37,6 +38,7 @@ export const markerTypeLabels: Record<MapMarkerType, string> = {
 export const configurableMarkerTypes: MapMarkerType[] = [
   MapMarkerType.QuestAccept,
   MapMarkerType.QuestFinish,
+  MapMarkerType.GroupMember,
   MapMarkerType.QuestStepGoal,
   MapMarkerType.Town,
   MapMarkerType.Keep,

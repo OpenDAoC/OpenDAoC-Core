@@ -23,6 +23,7 @@ const getFrontierMarkerTypes = new Set<MapMarkerType>([
   MapMarkerType.SupplyCamp,
   MapMarkerType.ScoutCamp,
   MapMarkerType.MainPlayer,
+  MapMarkerType.GroupMember,
   MapMarkerType.Gravestone,
 ]);
 
@@ -74,7 +75,10 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
           return false;
         }
 
-        if (marker.type === MapMarkerType.MainPlayer) {
+        if (
+          marker.type === MapMarkerType.MainPlayer ||
+          marker.type === MapMarkerType.GroupMember
+        ) {
           return true;
         }
 
