@@ -202,8 +202,8 @@ namespace DOL.GS
                         classId = t.ClassID,
                         accountName = t.AccountName,
                         isOwner = string.Equals(t.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase),
-
                         isFavourite = favouriteIds.Contains(t.ObjectId),
+                        lastTimeRowUpdated = t.LastTimeRowUpdated.ToString("o"),
                         items = loadedItems
                     });
                 }

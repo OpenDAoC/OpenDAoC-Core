@@ -108,6 +108,7 @@ namespace DOL.GS
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
+                var now = DateTime.UtcNow;
 
                 DBTemplate template = null;
                 if (!string.IsNullOrEmpty(request.id))
@@ -127,7 +128,8 @@ namespace DOL.GS
                         Name = request.Name,
                         AccountName = AccountName,
                         ClassID = request.ClassId,
-                        TemplateData = templateData
+                        TemplateData = templateData,
+                        LastTimeRowUpdated = now
                     };
 
                     GameServer.Database.AddObject(template);
@@ -136,7 +138,8 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    templateId = template.ObjectId
+                    templateId = template.ObjectId,
+                    lastTimeRowUpdated = now.ToString("o")
                 });
             }
             catch (Exception ex)
