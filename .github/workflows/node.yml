@@ -59,6 +59,9 @@ jobs:
             libxdo-dev \
             wget
 
+      - name: Install portable AppImage Tauri CLI
+        run: cargo install --git https://github.com/tauri-apps/tauri --branch feat/truly-portable-appimage tauri-cli --locked --force
+
       - name: Install dependencies
         run: npm ci
 
@@ -70,7 +73,7 @@ jobs:
         run: cargo check
 
       - name: Build Linux Tauri app
-        run: npx tauri build --no-bundle --ci
+        run: cargo tauri build --no-bundle --ci
 
   linux-test-release:
     if: >
@@ -115,11 +118,16 @@ jobs:
             rpm \
             wget
 
+      - name: Install portable AppImage Tauri CLI
+        run: cargo install --git https://github.com/tauri-apps/tauri --branch feat/truly-portable-appimage tauri-cli --locked --force
+
       - name: Install dependencies
         run: npm ci
 
       - name: Build Linux bundles
-        run: npx tauri build --ci --config src-tauri/tauri.linux.conf.json
+        run: cargo tauri build --ci --config src-tauri/tauri.linux.conf.json
+        env:
+          TAURI_BUNDLER_NEW_APPIMAGE_FORMAT: "true"
 
       - name: Collect Linux release assets
         run: |

@@ -92,5 +92,15 @@
         "visible": false
       }
     ]
+  },
+  "bundle": {
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": false,
+        "useNewFormat": true,
+        "squashfs": true,
+        "files": {}
+      }
+    }
   }
 }
