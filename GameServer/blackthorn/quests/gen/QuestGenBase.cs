@@ -706,11 +706,11 @@ namespace Blackthorn.GS
             {
                 if (line.ToLower().Contains("name:") || line.ToLower().Contains("title:"))
                 {
-                    name = line.Split(':')[1].Trim().Trim('"').Trim();
+                    name = line.Split(':', 2)[1].Trim().Trim('"').Trim();
                 }
                 else if (line.ToLower().Contains("story:") || line.ToLower().Contains("description:"))
                 {
-                    story = line.Split(':')[1].Trim().Trim('"').Trim();
+                    story = line.Split(':', 2)[1].Trim().Trim('"').Trim();
                 }
             }
 
