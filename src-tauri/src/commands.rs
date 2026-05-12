@@ -452,6 +452,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             type_str = "KeyBindings";
             window_name_label = "KeyBindings".to_string();
         }
+        "KeepReforge" | "Reforge" => {
+            url = "/btui/keepreforge".to_string();
+            width = 890.0;
+            height = 620.0;
+            type_str = "KeepReforge";
+            window_name_label = "KeepReforge".to_string();
+        }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
             type_str = "CharacterCustomiser";

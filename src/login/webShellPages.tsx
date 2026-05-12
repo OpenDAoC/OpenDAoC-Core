@@ -21,6 +21,7 @@ import LoyaltyWindow from "../btui/loyalty";
 import PatternsWindow from "../btui/patterns";
 import CommandCenter from "../btui/commandcenter";
 import KeyBindingsWindow from "../btui/keybindings";
+import KeepReforgeWindow from "../btui/keepreforge";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -123,6 +124,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Keybindings",
     path: "/btui/keybindings",
     Component: KeyBindingsWindow,
+  },
+  {
+    label: "Keep Reforge",
+    path: "/btui/keepreforge",
+    Component: KeepReforgeWindow,
   },
   {
     label: "Form",
