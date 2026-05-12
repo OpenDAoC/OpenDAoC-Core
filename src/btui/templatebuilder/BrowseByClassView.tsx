@@ -95,7 +95,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-white text-sm leading-tight truncate">
+                    <div className="font-semibold text-white text-sm leading-tight truncate text-left">
                       {t.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">

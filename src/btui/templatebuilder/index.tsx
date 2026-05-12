@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef, Fragment } from "react";
+import { createPortal } from "react-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
@@ -9,6 +10,7 @@ import {
   eProperty,
   getItemImageUrl2,
 } from "../../util";
+import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
 import { useListen } from "../../hooks/useListen";
@@ -469,6 +471,115 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   }
 };
 
+// ─── Custom dropdown for the inline craft slot editor ───────────────────────
+function CraftSelect({
+  value,
+  options,
+  onChange,
+  placeholder = "—",
+  disabled = false,
+  className = "",
+}: {
+  value: string | number;
+  options: { value: string | number; label: string }[];
+  onChange: (v: string | number) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const selectedLabel =
+    options.find((o) => String(o.value) === String(value))?.label ??
+    (value !== "" && value !== 0 ? String(value) : placeholder);
+
+  const toggle = () => {
+    if (disabled) return;
+    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
+    setOpen((v) => !v);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (
+        !listRef.current?.contains(e.target as Node) &&
+        !triggerRef.current?.contains(e.target as Node)
+      )
+        setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        onClick={toggle}
+        className={`flex items-center justify-between gap-1 pl-2 pr-1.5 py-1 text-[11px] rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+          open
+            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
+            : "bg-neutral-800 border border-neutral-700/60 text-neutral-300 hover:bg-neutral-700/60 hover:border-neutral-600"
+        } ${className}`}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <svg
+          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${
+            open ? "rotate-180" : ""
+          }`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      {open &&
+        rect &&
+        createPortal(
+          <div
+            ref={listRef}
+            style={{
+              position: "fixed",
+              top: rect.bottom + 2,
+              left: rect.left,
+              width: rect.width,
+              zIndex: 99999,
+            }}
+            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-hidden py-0.5"
+          >
+            {options.map((opt) => (
+              <div
+                key={opt.value}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className="px-2.5 py-1.5 text-[13px] cursor-pointer whitespace-nowrap truncate text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
+              >
+                {opt.label}
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Quality multipliers for DAoC crafted items — ordered lowest→highest so
 // getMinCraftQuality returns the MINIMUM quality tier that can hold the imbue.
 const CRAFT_QUALITY_MULTIPLIERS: [number, number][] = [
@@ -513,6 +624,7 @@ const getMinCraftLevel = (totalImbue: number, quality: number): number => {
 };
 
 function TemplateBuilder() {
+  const { iconVersion } = useIconVersion();
   const [view, setView] = useState<ViewState>("landing");
   const [builderClassId, setBuilderClassId] = useState<number>(0);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
@@ -1839,13 +1951,19 @@ function TemplateBuilder() {
         <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
           {item ? (
             <div
-              style={{ background: getItemImageUrl2(item?.model, 0.75) }}
+              style={{
+                background: getItemImageUrl2(item?.model, 0.75, iconVersion),
+              }}
               className="cursor-pointer w-[24px] h-[24px]"
             />
           ) : (
             <div
               style={{
-                background: getItemImageUrl2(getDefaultSlotModel(slot), 0.75),
+                background: getItemImageUrl2(
+                  getDefaultSlotModel(slot),
+                  0.75,
+                  iconVersion,
+                ),
                 filter: "grayscale(100%)",
                 opacity: 0.3,
               }}
@@ -2139,7 +2257,7 @@ function TemplateBuilder() {
           {item && !isCrafted ? (
             <div
               style={{
-                background: getItemImageUrl2(item.model, 1.125),
+                background: getItemImageUrl2(item.model, 1.125, iconVersion),
                 backgroundRepeat: "no-repeat",
               }}
               className="w-9 h-9"
@@ -2147,7 +2265,11 @@ function TemplateBuilder() {
           ) : (
             <div
               style={{
-                background: getItemImageUrl2(getDefaultSlotModel(slot), 1.125),
+                background: getItemImageUrl2(
+                  getDefaultSlotModel(slot),
+                  1.125,
+                  iconVersion,
+                ),
                 backgroundRepeat: "no-repeat",
               }}
               className={`w-9 h-9 grayscale opacity-25 ${!isCrafted ? "group-hover:opacity-40 transition-opacity" : ""}`}
@@ -2439,7 +2561,7 @@ function TemplateBuilder() {
                     </div>
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-white text-sm leading-tight truncate">
+                      <div className="font-semibold text-white text-sm leading-tight truncate text-left">
                         {t.name}
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
@@ -2692,7 +2814,7 @@ function TemplateBuilder() {
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-white text-sm leading-tight truncate">
+                      <div className="font-semibold text-white text-sm leading-tight truncate text-left">
                         {t.name}
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
@@ -4051,6 +4173,7 @@ function TemplateBuilder() {
                         background: getItemImageUrl2(
                           getDefaultSlotModel(selectedDollSlot),
                           0.75,
+                          iconVersion,
                         ),
                         backgroundRepeat: "no-repeat",
                       }}
@@ -4181,207 +4304,113 @@ function TemplateBuilder() {
                               {idx + 1}
                             </span>
                             {/* Type */}
-                            <div className="relative flex-shrink-0">
-                              <select
-                                value={effect.type}
-                                onChange={(e) => {
-                                  const newType = e.target.value;
-                                  // If clearing type, remove the row (unless it's the only row)
-                                  if (!newType) {
-                                    setCraftEffects((prev) =>
-                                      prev.length > 1
-                                        ? prev.filter(
-                                            (eff) => eff.id !== effect.id,
-                                          )
-                                        : [
-                                            {
-                                              ...prev[0],
-                                              type: "",
-                                              effect: 0,
-                                              value: 0,
-                                            },
-                                          ],
-                                    );
-                                    return;
+                            <CraftSelect
+                              value={effect.type}
+                              options={[
+                                { value: "", label: "Undefined" },
+                                ...EFFECT_TYPES,
+                              ]}
+                              className="w-[82px] flex-shrink-0"
+                              onChange={(newType) => {
+                                const t = newType as string;
+                                if (!t) {
+                                  setCraftEffects((prev) =>
+                                    prev.length > 1
+                                      ? prev.filter(
+                                          (eff) => eff.id !== effect.id,
+                                        )
+                                      : [
+                                          {
+                                            ...prev[0],
+                                            type: "",
+                                            effect: 0,
+                                            value: 0,
+                                          },
+                                        ],
+                                  );
+                                  return;
+                                }
+                                const firstEffect = getEffectsByType(t)[0];
+                                const firstValue = firstEffect
+                                  ? (getValueOptions(firstEffect.value)[0] ?? 0)
+                                  : 0;
+                                setCraftEffects((prev) => {
+                                  const updated = prev.map((eff) =>
+                                    eff.id === effect.id
+                                      ? {
+                                          ...eff,
+                                          type: t,
+                                          effect: firstEffect?.value ?? 0,
+                                          value: firstValue,
+                                        }
+                                      : eff,
+                                  );
+                                  const maxRows = isCurrentItemCrafted ? 4 : 10;
+                                  if (isLast && t && prev.length < maxRows) {
+                                    return [
+                                      ...updated,
+                                      {
+                                        id: Date.now(),
+                                        type: "",
+                                        effect: 0,
+                                        value: 0,
+                                      },
+                                    ];
                                   }
-                                  const firstEffect =
-                                    getEffectsByType(newType)[0];
-                                  const firstValue = firstEffect
-                                    ? (getValueOptions(firstEffect.value)[0] ??
-                                      0)
-                                    : 0;
-                                  setCraftEffects((prev) => {
-                                    const updated = prev.map((eff) =>
-                                      eff.id === effect.id
-                                        ? {
-                                            ...eff,
-                                            type: newType,
-                                            effect: firstEffect?.value ?? 0,
-                                            value: firstValue,
-                                          }
-                                        : eff,
-                                    );
-                                    // Auto-add empty row only when filling in the last row
-                                    const maxRows = isCurrentItemCrafted
-                                      ? 4
-                                      : 10;
-                                    if (
-                                      isLast &&
-                                      newType &&
-                                      prev.length < maxRows
-                                    ) {
-                                      return [
-                                        ...updated,
-                                        {
-                                          id: Date.now(),
-                                          type: "",
-                                          effect: 0,
-                                          value: 0,
-                                        },
-                                      ];
-                                    }
-                                    return updated;
-                                  });
-                                }}
-                                className="appearance-none w-[82px] pl-2 pr-5 py-1 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 focus:outline-none focus:border-amber-500/60 cursor-pointer transition-colors hover:border-neutral-600"
-                              >
-                                <option value="" className="bg-neutral-900">
-                                  Undefined
-                                </option>
-                                {EFFECT_TYPES.map((t) => (
-                                  <option
-                                    key={t.value}
-                                    value={t.value}
-                                    className="bg-neutral-900"
-                                  >
-                                    {t.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
-                                <svg
-                                  className="w-3 h-3 text-neutral-500"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M19 9l-7 7-7-7"
-                                  />
-                                </svg>
-                              </div>
-                            </div>
+                                  return updated;
+                                });
+                              }}
+                            />
                             {/* Effect */}
                             {effect.type ? (
-                              <div className="relative flex-1 min-w-[90px]">
-                                <select
-                                  value={effect.effect}
-                                  onChange={(e) =>
-                                    handleEffectChange(
-                                      effect.id,
-                                      "effect",
-                                      parseInt(e.target.value),
-                                    )
-                                  }
-                                  className="appearance-none w-full pl-2 pr-5 py-1 text-[11px] border rounded-md focus:outline-none cursor-pointer transition-colors bg-neutral-800 border-neutral-700/60 text-neutral-300 focus:border-amber-500/60 hover:border-neutral-600"
-                                >
-                                  <option
-                                    value={0}
-                                    className="bg-neutral-900"
-                                    disabled
-                                    hidden
-                                  />
-                                  {getEffectsByType(effect.type).map((e) => (
-                                    <option
-                                      key={e.value}
-                                      value={e.value}
-                                      className="bg-neutral-900"
-                                    >
-                                      {e.label}
-                                    </option>
-                                  ))}
-                                </select>
-                                <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
-                                  <svg
-                                    className="w-3 h-3 text-neutral-500"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={2}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M19 9l-7 7-7-7"
-                                    />
-                                  </svg>
-                                </div>
-                              </div>
+                              <CraftSelect
+                                value={effect.effect}
+                                options={getEffectsByType(effect.type)}
+                                className="flex-1 min-w-[90px] w-full"
+                                onChange={(val) =>
+                                  handleEffectChange(
+                                    effect.id,
+                                    "effect",
+                                    val as number,
+                                  )
+                                }
+                              />
                             ) : (
                               <div className="flex-1 min-w-0" />
                             )}
                             {/* Value */}
                             {effect.type ? (
                               isCurrentItemCrafted ? (
-                                <div className="relative flex-shrink-0">
-                                  <select
-                                    value={effect.value}
-                                    onChange={(e) =>
-                                      handleEffectChange(
-                                        effect.id,
-                                        "value",
-                                        parseInt(e.target.value),
-                                      )
-                                    }
-                                    disabled={!effect.effect}
-                                    className="appearance-none w-14 pl-2 pr-5 py-1 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 text-center focus:outline-none focus:border-amber-500/60 disabled:opacity-40 cursor-pointer transition-colors hover:border-neutral-600"
-                                  >
-                                    <option
-                                      value={0}
-                                      className="bg-neutral-900"
-                                      disabled
-                                      hidden
-                                    ></option>
-                                    {effect.effect > 0 &&
-                                      (() => {
-                                        const opts = getValueOptions(
-                                          effect.effect,
-                                        );
-                                        const allOpts =
-                                          effect.value > 0 &&
-                                          !opts.includes(effect.value)
-                                            ? [effect.value, ...opts]
-                                            : opts;
-                                        return allOpts.map((v) => (
-                                          <option
-                                            key={v}
-                                            value={v}
-                                            className="bg-neutral-900"
-                                          >
-                                            {v}
-                                          </option>
-                                        ));
-                                      })()}
-                                  </select>
-                                  <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
-                                    <svg
-                                      className="w-3 h-3 text-neutral-500"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                      strokeWidth={2}
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M19 9l-7 7-7-7"
-                                      />
-                                    </svg>
-                                  </div>
-                                </div>
+                                <CraftSelect
+                                  value={effect.value}
+                                  disabled={!effect.effect}
+                                  className="w-14 flex-shrink-0"
+                                  options={
+                                    effect.effect > 0
+                                      ? (() => {
+                                          const opts = getValueOptions(
+                                            effect.effect,
+                                          );
+                                          return (
+                                            effect.value > 0 &&
+                                            !opts.includes(effect.value)
+                                              ? [effect.value, ...opts]
+                                              : opts
+                                          ).map((v) => ({
+                                            value: v,
+                                            label: String(v),
+                                          }));
+                                        })()
+                                      : []
+                                  }
+                                  onChange={(val) =>
+                                    handleEffectChange(
+                                      effect.id,
+                                      "value",
+                                      val as number,
+                                    )
+                                  }
+                                />
                               ) : (
                                 <input
                                   type="number"

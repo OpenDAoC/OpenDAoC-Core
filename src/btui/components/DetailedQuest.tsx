@@ -222,7 +222,7 @@ export default function DetailedQuest({
             Abandon
           </div>
         )}
-        {quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
+        {/*{quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
           <DAoCButton
             className="ml-auto shrink-0"
             onClick={handleCompleteQuest}
@@ -230,7 +230,7 @@ export default function DetailedQuest({
           >
             Finish Quest
           </DAoCButton>
-        ) : null}
+        ) : null} */}
         {quest.isFinished ? (
           <div className="ml-auto shrink-0 text-[11px] text-btgold">
             Completed
