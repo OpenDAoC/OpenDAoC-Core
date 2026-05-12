@@ -1,0 +1,137 @@
+using DOL.Database.Attributes;
+using System;
+
+namespace DOL.Database
+{
+    [DataTable(TableName = "KeepReforgeOrder")]
+    public class DbKeepReforgeOrder : DataObject
+    {
+        public DbKeepReforgeOrder()
+        {
+            AllowAdd = true;
+            AllowDelete = true;
+        }
+
+        private string m_orderId;
+        private int m_keepId;
+        private string m_keepName;
+        private int m_realm;
+        private string m_ownerPlayerId;
+        private string m_ownerName;
+        private string m_ownerAccountName;
+        private string m_itemObjectId;
+        private string m_itemName;
+        private int m_itemLevel;
+        private int m_itemModel;
+        private int m_itemObjectType;
+        private int m_itemType;
+        private double m_originalUtility;
+        private double m_finalUtility;
+        private int m_requiredCraftSkill;
+        private string m_requiredMaterialId;
+        private string m_requiredMaterialName;
+        private int m_materialsRequired;
+        private int m_materialsDeposited;
+        private int m_status;
+        private string m_requestedStatsJson;
+        private string m_crafterPlayerId;
+        private string m_crafterName;
+        private DateTime m_createdAt;
+        private DateTime m_startedAt;
+        private DateTime m_completesAt;
+        private DateTime m_capturedAt;
+        private int m_capturedByRealm;
+        private string m_failureReason;
+
+        [PrimaryKey]
+        [DataElement(AllowDbNull = false, Index = true)]
+        public string OrderId { get => m_orderId; set { Dirty = true; m_orderId = value; } }
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        public int KeepId { get => m_keepId; set { Dirty = true; m_keepId = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public string KeepName { get => m_keepName; set { Dirty = true; m_keepName = value; } }
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        public int Realm { get => m_realm; set { Dirty = true; m_realm = value; } }
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        public string OwnerPlayerId { get => m_ownerPlayerId; set { Dirty = true; m_ownerPlayerId = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public string OwnerName { get => m_ownerName; set { Dirty = true; m_ownerName = value; } }
+
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string OwnerAccountName { get => m_ownerAccountName; set { Dirty = true; m_ownerAccountName = value; } }
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        public string ItemObjectId { get => m_itemObjectId; set { Dirty = true; m_itemObjectId = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public string ItemName { get => m_itemName; set { Dirty = true; m_itemName = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int ItemLevel { get => m_itemLevel; set { Dirty = true; m_itemLevel = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int ItemModel { get => m_itemModel; set { Dirty = true; m_itemModel = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int ItemObjectType { get => m_itemObjectType; set { Dirty = true; m_itemObjectType = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int ItemType { get => m_itemType; set { Dirty = true; m_itemType = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public double OriginalUtility { get => m_originalUtility; set { Dirty = true; m_originalUtility = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public double FinalUtility { get => m_finalUtility; set { Dirty = true; m_finalUtility = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int RequiredCraftSkill { get => m_requiredCraftSkill; set { Dirty = true; m_requiredCraftSkill = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string RequiredMaterialId { get => m_requiredMaterialId; set { Dirty = true; m_requiredMaterialId = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string RequiredMaterialName { get => m_requiredMaterialName; set { Dirty = true; m_requiredMaterialName = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int MaterialsRequired { get => m_materialsRequired; set { Dirty = true; m_materialsRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int MaterialsDeposited { get => m_materialsDeposited; set { Dirty = true; m_materialsDeposited = value; } }
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        public int Status { get => m_status; set { Dirty = true; m_status = value; } }
+
+        [DataElement(AllowDbNull = true, Varchar = 0)]
+        public string RequestedStatsJson { get => m_requestedStatsJson; set { Dirty = true; m_requestedStatsJson = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string CrafterPlayerId { get => m_crafterPlayerId; set { Dirty = true; m_crafterPlayerId = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string CrafterName { get => m_crafterName; set { Dirty = true; m_crafterName = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime CreatedAt { get => m_createdAt; set { Dirty = true; m_createdAt = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime StartedAt { get => m_startedAt; set { Dirty = true; m_startedAt = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime CompletesAt { get => m_completesAt; set { Dirty = true; m_completesAt = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime CapturedAt { get => m_capturedAt; set { Dirty = true; m_capturedAt = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int CapturedByRealm { get => m_capturedByRealm; set { Dirty = true; m_capturedByRealm = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string FailureReason { get => m_failureReason; set { Dirty = true; m_failureReason = value; } }
+    }
+}
