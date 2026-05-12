@@ -31,7 +31,13 @@ import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
 import { getCharacterClassName } from "../../data/CharacterClasses";
 import { scgems } from "../../data/scgems";
-import { ALL_CLASSES } from "./ClassData";
+import {
+  ALL_CLASSES,
+  ALBION_CLASSES,
+  MIDGARD_CLASSES,
+  HIBERNIA_CLASSES,
+  getRealmForClass,
+} from "./ClassData";
 import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
 import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
@@ -371,6 +377,7 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       ];
     case "Focus":
       return [
+        { value: eProperty.AllFocusLevels, label: "All Focus Spells" },
         { value: 120, label: "Darkness" },
         { value: 121, label: "Suppression" },
         { value: 122, label: "Runecarving" },
@@ -387,6 +394,14 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
         { value: 134, label: "Mana" },
         { value: 135, label: "Enchantments" },
         { value: 136, label: "Mentalism" },
+        { value: eProperty.Focus_Summoning, label: "Summoning" },
+        { value: eProperty.Focus_BoneArmy, label: "Bone Army" },
+        { value: eProperty.Focus_PainWorking, label: "Pain Working" },
+        { value: eProperty.Focus_DeathSight, label: "Death Sight" },
+        { value: eProperty.Focus_DeathServant, label: "Death Servant" },
+        { value: eProperty.Focus_Verdant, label: "Verdant" },
+        { value: eProperty.Focus_CreepingPath, label: "Creeping Path" },
+        { value: eProperty.Focus_Arboreal, label: "Arboreal" },
       ];
     default:
       return [];
@@ -471,6 +486,117 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   }
 };
 
+// ─── Class dropdown for the paper doll silhouette ───────────────────────────
+function ClassDropdown({
+  selectedLabel,
+  options,
+  onSelect,
+}: {
+  selectedLabel: string;
+  options: {
+    type: "realm" | "class";
+    label: string;
+    id?: number;
+    realmColor?: string;
+  }[];
+  onSelect: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const toggle = () => {
+    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
+    setOpen((v) => !v);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (
+        !listRef.current?.contains(e.target as Node) &&
+        !triggerRef.current?.contains(e.target as Node)
+      )
+        setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={toggle}
+        className={`flex items-center justify-between gap-1 pl-2 pr-1.5 py-1.5 text-[11px] rounded-md transition-colors ${
+          open
+            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
+            : "bg-neutral-800 border border-neutral-700/60 text-neutral-300 hover:bg-neutral-700/60 hover:border-neutral-600"
+        }`}
+        style={{ minWidth: "7rem" }}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <svg
+          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      {open &&
+        rect &&
+        createPortal(
+          <div
+            ref={listRef}
+            style={{
+              position: "fixed",
+              top: rect.bottom + 2,
+              left: rect.left,
+              width: Math.max(rect.width, 130),
+              zIndex: 99999,
+              maxHeight: 250,
+            }}
+            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
+          >
+            {options.map((opt, i) =>
+              opt.type === "realm" ? (
+                <div
+                  key={`realm-${i}`}
+                  className={`px-2.5 pt-2 pb-0.5 text-[11px] font-semibold uppercase tracking-wider select-none ${opt.realmColor}`}
+                >
+                  {opt.label}
+                </div>
+              ) : (
+                <div
+                  key={opt.id}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onSelect(opt.id!);
+                    setOpen(false);
+                  }}
+                  className="px-2.5 py-1.5 pl-4 text-[13px] cursor-pointer whitespace-nowrap text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
+                >
+                  {opt.label}
+                </div>
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // ─── Custom dropdown for the inline craft slot editor ───────────────────────
 function CraftSelect({
   value,
@@ -479,6 +605,7 @@ function CraftSelect({
   placeholder = "—",
   disabled = false,
   className = "",
+  upward = false,
 }: {
   value: string | number;
   options: { value: string | number; label: string }[];
@@ -486,6 +613,7 @@ function CraftSelect({
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  upward?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -531,7 +659,7 @@ function CraftSelect({
         <span className="truncate">{selectedLabel}</span>
         <svg
           className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${
-            open ? "rotate-180" : ""
+            open ? (upward ? "" : "rotate-180") : upward ? "rotate-180" : ""
           }`}
           fill="none"
           viewBox="0 0 24 24"
@@ -552,12 +680,15 @@ function CraftSelect({
             ref={listRef}
             style={{
               position: "fixed",
-              top: rect.bottom + 2,
+              ...(upward
+                ? { bottom: window.innerHeight - rect.top + 2 }
+                : { top: rect.bottom + 2 }),
               left: rect.left,
               width: rect.width,
               zIndex: 99999,
+              maxHeight: 250,
             }}
-            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-hidden py-0.5"
+            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
           >
             {options.map((opt) => (
               <div
@@ -622,6 +753,41 @@ const getMinCraftLevel = (totalImbue: number, quality: number): number => {
   }
   return 51;
 };
+
+// ── localStorage helpers for classId/level (server ignores these on updates) ──
+const TML_META_KEY = (id: string) => `btui_tpl_meta_${id}`;
+function saveLocalMeta(id: string, classId: number, level: number) {
+  try {
+    localStorage.setItem(TML_META_KEY(id), JSON.stringify({ classId, level }));
+  } catch {
+    /* ignore */
+  }
+}
+function loadLocalMeta(id: string): { classId?: number; level?: number } {
+  try {
+    const raw = localStorage.getItem(TML_META_KEY(id));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+function clearLocalMeta(id: string) {
+  try {
+    localStorage.removeItem(TML_META_KEY(id));
+  } catch {
+    /* ignore */
+  }
+}
+
+// Precompute which bonus types have SC gems per realm so skill/focus pickers can be realm-filtered
+const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
+  1: new Set(),
+  2: new Set(),
+  3: new Set(),
+};
+for (const _gem of scgems) {
+  SCGEM_TYPES_BY_REALM[_gem.Realm]?.add(_gem.Bonus1Type);
+}
 
 function TemplateBuilder() {
   const { iconVersion } = useIconVersion();
@@ -719,6 +885,8 @@ function TemplateBuilder() {
   const [activeWeaponSet, setActiveWeaponSet] = useState<
     "dual" | "twohand" | "ranged"
   >("dual");
+  const [templateLevel, setTemplateLevel] = useState<number>(50);
+  const [levelInputStr, setLevelInputStr] = useState<string>("50");
 
   const [showMenu, setShowMenu] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -768,6 +936,11 @@ function TemplateBuilder() {
   const [hoveredDollSlot, setHoveredDollSlot] = useState<eInventorySlot | null>(
     null,
   );
+  const [hoveredDollTooltip, setHoveredDollTooltip] = useState<{
+    slot: eInventorySlot;
+    rect: DOMRect;
+    placement: "left" | "right";
+  } | null>(null);
 
   // Item hovered in the standalone Item DB window — used for stat preview
   const [hoveredPreviewItem, setHoveredPreviewItem] =
@@ -838,7 +1011,11 @@ function TemplateBuilder() {
   autoSaveCallbackRef.current = async () => {
     if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
     // Skip if nothing has changed since the last save
-    const current = JSON.stringify(items);
+    const current = JSON.stringify({
+      items,
+      classId: builderClassId,
+      level: templateLevel,
+    });
     if (current === lastSavedItemsRef.current) return;
     setIsAutoSaving(true);
     // Strip null slots so the server treats missing keys as cleared
@@ -851,9 +1028,16 @@ function TemplateBuilder() {
         itemsToSave,
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId,
+        templateLevel,
       );
       if (result.success) {
-        lastSavedItemsRef.current = current;
+        lastSavedItemsRef.current = JSON.stringify({
+          items,
+          classId: builderClassId,
+          level: templateLevel,
+        });
+        if (loadedTemplateId)
+          saveLocalMeta(loadedTemplateId, builderClassId, templateLevel);
         if (result.lastTimeRowUpdated) {
           try {
             setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
@@ -923,12 +1107,18 @@ function TemplateBuilder() {
         itemsToSave,
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId || undefined,
+        templateLevel,
       );
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
-        lastSavedItemsRef.current = JSON.stringify(items);
+        lastSavedItemsRef.current = JSON.stringify({
+          items,
+          classId: builderClassId,
+          level: templateLevel,
+        });
         const savedId = result.templateId || loadedTemplateId;
+        if (savedId) saveLocalMeta(savedId, builderClassId, templateLevel);
         if (result.lastTimeRowUpdated) {
           try {
             setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
@@ -1028,6 +1218,7 @@ function TemplateBuilder() {
     try {
       const result = await deleteTemplate(template.id);
       if (result.success) {
+        clearLocalMeta(template.id);
         setTemplates((prev) => prev.filter((t) => t.id !== template.id));
         toast.success(`"${template.name}" deleted`);
         // If the deleted template is currently open in the builder, reset
@@ -1048,7 +1239,12 @@ function TemplateBuilder() {
 
   const applyTemplate = (template: Template) => {
     setItems(template.items);
-    setBuilderClassId(template.classId);
+    // Prefer localStorage override — server doesn't update classId/level on existing rows
+    const localMeta = template.id ? loadLocalMeta(template.id) : {};
+    setBuilderClassId(localMeta.classId ?? template.classId);
+    const lvl = localMeta.level ?? template.level ?? 50;
+    setTemplateLevel(lvl);
+    setLevelInputStr(String(lvl));
     setLoadedTemplateId(template.id);
     setIsTemplateOwner(template.isOwner);
     setTemplateName(template.name);
@@ -1069,7 +1265,18 @@ function TemplateBuilder() {
       : null;
     setLastAutoSave(savedAt);
     // Mark current items as the last-saved snapshot (no dirty state on load)
-    lastSavedItemsRef.current = JSON.stringify(template.items);
+    const loadedClassId =
+      (template.id ? loadLocalMeta(template.id).classId : undefined) ??
+      template.classId;
+    const loadedLevel =
+      (template.id ? loadLocalMeta(template.id).level : undefined) ??
+      template.level ??
+      50;
+    lastSavedItemsRef.current = JSON.stringify({
+      items: template.items,
+      classId: loadedClassId,
+      level: loadedLevel,
+    });
 
     if (template.id) {
       const url = new URL(window.location.href);
@@ -1109,6 +1316,8 @@ function TemplateBuilder() {
         templateName + " (Clone)",
         items,
         builderClassId || playerInfo?.classId || 0,
+        undefined,
+        templateLevel,
       );
       if (result.success) {
         toast.success("Template cloned successfully!");
@@ -1239,6 +1448,34 @@ function TemplateBuilder() {
     })).filter((util) => util.value > 0);
   }, [bonuses]);
 
+  // Sum the .utility field across all active-slot items
+  const totalUtility = useMemo(() => {
+    const ignoredSlots: eInventorySlot[] = [];
+    if (activeWeaponSet === "dual") {
+      ignoredSlots.push(
+        eInventorySlot.TwoHandWeapon,
+        eInventorySlot.DistanceWeapon,
+      );
+    } else if (activeWeaponSet === "twohand") {
+      ignoredSlots.push(
+        eInventorySlot.RightHandWeapon,
+        eInventorySlot.LeftHandWeapon,
+        eInventorySlot.DistanceWeapon,
+      );
+    } else if (activeWeaponSet === "ranged") {
+      ignoredSlots.push(
+        eInventorySlot.RightHandWeapon,
+        eInventorySlot.LeftHandWeapon,
+        eInventorySlot.TwoHandWeapon,
+      );
+    }
+    return Object.entries(items).reduce((sum, [slotKey, item]) => {
+      if (!item) return sum;
+      if (ignoredSlots.includes(Number(slotKey) as eInventorySlot)) return sum;
+      return sum + (item.utility ?? 0);
+    }, 0);
+  }, [items, activeWeaponSet]);
+
   // Calculate SC gems used in crafted items
   const usedScGems = useMemo(() => {
     const gemCounts: Record<
@@ -1264,16 +1501,18 @@ function TemplateBuilder() {
 
         if (!bonusType || !bonusValue) continue;
 
-        // Find matching SC gem
+        // Find matching SC gem — prefer the builder class's realm
+        const realm = getRealmForClass(builderClassId);
         const matchingGems = scgems.filter(
           (gem) => gem.Bonus1Type === bonusType && gem.Bonus1 === bonusValue,
         );
+        const gem =
+          realm > 0
+            ? (matchingGems.find((g) => g.Realm === realm) ?? matchingGems[0])
+            : matchingGems[0];
 
-        if (matchingGems.length > 0) {
-          // Use the first matching gem (they're usually the same just different realm versions)
-          const gem = matchingGems[0];
+        if (gem) {
           const key = `${gem.Bonus1Type}_${gem.Bonus1}`;
-
           if (gemCounts[key]) {
             gemCounts[key].count++;
           } else {
@@ -1288,7 +1527,7 @@ function TemplateBuilder() {
     });
 
     return Object.values(gemCounts);
-  }, [items]);
+  }, [items, builderClassId]);
 
   // Get bonus value for a specific property
   const getBonus = (property: eProperty) => {
@@ -1835,14 +2074,32 @@ function TemplateBuilder() {
   };
 
   const getScGems = (bonusType: number) => {
+    const realm = getRealmForClass(builderClassId);
     return scgems
-      .filter((gem) => gem.Bonus1Type === bonusType)
+      .filter(
+        (gem) =>
+          gem.Bonus1Type === bonusType && (realm === 0 || gem.Realm === realm),
+      )
       .map((gem) => ({
         id: gem.Id_nb,
         name: gem.NAME,
         bonus: gem.Bonus1,
         realm: gem.Realm,
       }));
+  };
+
+  // For Skills category, filter the effects list to only those
+  // that have SC gems available in the selected class's realm.
+  // Focus is NOT filtered by realm — all focus schools are always selectable.
+  const getEffectsForCurrentRealm = (
+    type: string,
+  ): { value: number; label: string }[] => {
+    const effects = getEffectsByType(type);
+    if (type !== "Skills") return effects;
+    const realm = getRealmForClass(builderClassId);
+    if (realm === 0) return effects;
+    const realmTypes = SCGEM_TYPES_BY_REALM[realm] ?? new Set<number>();
+    return effects.filter((e) => realmTypes.has(e.value));
   };
 
   const getDefaultSlotModel = (slot: eInventorySlot) => {
@@ -2225,10 +2482,22 @@ function TemplateBuilder() {
         onClick={() => {
           if (active) handleSelectDollSlot(slot);
         }}
-        onMouseEnter={() => {
-          if (active) setHoveredDollSlot(slot);
+        onMouseEnter={(e) => {
+          if (active) {
+            setHoveredDollSlot(slot);
+            if (item) {
+              setHoveredDollTooltip({
+                slot,
+                rect: (e.currentTarget as HTMLElement).getBoundingClientRect(),
+                placement: tooltipPlacement,
+              });
+            }
+          }
         }}
-        onMouseLeave={() => setHoveredDollSlot(null)}
+        onMouseLeave={() => {
+          setHoveredDollSlot(null);
+          setHoveredDollTooltip(null);
+        }}
         className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
           !active
             ? "border-neutral-800/30 opacity-25 grayscale cursor-default"
@@ -2237,7 +2506,6 @@ function TemplateBuilder() {
               : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
         }`}
         style={{ width: "44px", height: "52px", ...btnStyle }}
-        title={inventorySlotToName(slot)}
       >
         <div className="relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden">
           {/* Imbue fill overlay — icon area only */}
@@ -2281,21 +2549,6 @@ function TemplateBuilder() {
         </div>
       </button>
     );
-    if (item && !isCrafted && active) {
-      return (
-        <Tooltip
-          overlayClassName="pop-in"
-          destroyTooltipOnHide={true}
-          placement={tooltipPlacement}
-          trigger={["hover"]}
-          overlay={
-            <ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />
-          }
-        >
-          {btn}
-        </Tooltip>
-      );
-    }
     return btn;
   };
 
@@ -2313,6 +2566,7 @@ function TemplateBuilder() {
       const result = await saveTemplate(name, {}, classId);
       if (result.success && result.templateId) {
         setLoadedTemplateId(result.templateId);
+        saveLocalMeta(result.templateId, classId, 50);
         // Update URL with template ID
         const url = new URL(window.location.href);
         url.searchParams.set("templateId", result.templateId);
@@ -2915,326 +3169,266 @@ function TemplateBuilder() {
 
   // view === 'builder'
   return (
-    <div className="w-full h-full text-white font-sans text-sm relative p-4 flex flex-col">
-      <button
-        onClick={() => setView("landing")}
-        className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-4 h-4"
+    <>
+      <div className="w-full h-full text-white font-sans text-sm relative p-4 flex flex-col">
+        <button
+          onClick={() => setView("landing")}
+          className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-          />
-        </svg>
-        Back
-      </button>
-
-      {/* Save Template Modal */}
-      {showSaveModal && (
-        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
-          <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[400px] shadow-xl">
-            <h3 className="text-lg font-bold text-white mb-4">Save Template</h3>
-            <div className="mb-4">
-              <label className="block text-neutral-400 text-sm mb-2">
-                Template Name
-              </label>
-              <BTInput
-                value={templateName}
-                onChange={(e) => setTemplateName(e.target.value)}
-                placeholder="My Awesome Build"
-                className="w-full"
-              />
-            </div>
-            <div className="flex justify-end gap-3">
-              <DAoCButton onClick={() => setShowSaveModal(false)}>
-                Cancel
-              </DAoCButton>
-              <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Inline Item Database (browser mode) */}
-      {showInlineItemDB && inlineItemDBFilter && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="relative bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl w-[900px] max-h-[700px] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 flex-shrink-0">
-              <span className="text-sm font-semibold text-neutral-200">
-                Item Database
-              </span>
-              <button
-                onClick={() => {
-                  setShowInlineItemDB(false);
-                  setSelectedSlot(null);
-                  selectedSlotRef.current = null;
-                }}
-                className="text-neutral-400 hover:text-white transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto">
-              <ItemDatabase
-                onItemSelect={handleInlineItemSelect}
-                itemTypeToFind={inlineItemDBFilter.itemTypeToFind}
-                objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
-                defaultMenuName={inlineItemDBFilter.defaultMenuName}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Description Editor Modal */}
-      {showDescriptionEditor && (
-        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
-          <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[500px] shadow-xl">
-            <div className="flex items-center gap-2 mb-4">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-5 h-5 text-neutral-400"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
-                />
-              </svg>
-              <h3 className="text-lg font-bold text-white">
-                Template Description
-              </h3>
-            </div>
-            <textarea
-              value={templateDescription}
-              onChange={(e) => setTemplateDescription(e.target.value)}
-              placeholder="Describe this template... (playstyle, RA recommendations, etc.)"
-              className="w-full h-32 bg-neutral-900 border border-neutral-700 rounded p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
-            />
-            <div className="flex justify-end gap-3 mt-4">
-              <DAoCButton onClick={() => setShowDescriptionEditor(false)}>
-                Done
-              </DAoCButton>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SC Gems Modal */}
-      {showScGemsModal && (
-        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
-          <div className="bg-neutral-800 border border-purple-600/30 rounded-lg p-6 w-[400px] max-h-[500px] shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5 text-purple-400"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"
-                  />
-                </svg>
-                <h3 className="text-lg font-bold text-white">
-                  SC Gems Required
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowScGemsModal(false)}
-                className="text-neutral-400 hover:text-white"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-            <div className="text-sm text-neutral-400 mb-3">
-              Total gems needed:{" "}
-              <span className="text-purple-400 font-bold">
-                {usedScGems.reduce((sum, g) => sum + g.count, 0)}
-              </span>
-            </div>
-            <div className="max-h-[350px] overflow-y-auto">
-              {usedScGems.length === 0 ? (
-                <div className="text-neutral-500 text-center py-8">
-                  No crafted items with SC gems
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {usedScGems.map((gem, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between py-2 px-3 bg-neutral-900/50 rounded"
-                    >
-                      <span className="text-purple-300 text-sm">
-                        {gem.name}
-                      </span>
-                      <span className="text-neutral-400 text-sm font-mono">
-                        x{gem.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Craft Item Modal */}
-      {showCraftModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{
-            background:
-              "radial-gradient(ellipse at center, rgba(30,30,35,0.95) 0%, rgba(10,10,12,0.98) 100%)",
-          }}
-        >
-          <div
-            className="relative w-[620px] max-h-[85vh] overflow-hidden rounded-lg border border-amber-900/30"
-            style={{
-              background: "linear-gradient(180deg, #1a1a1f 0%, #141417 100%)",
-            }}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-4 h-4"
           >
-            {/* Decorative top accent */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+            />
+          </svg>
+          Back
+        </button>
 
-            {/* Header with icon */}
-            <div className="relative px-6 pt-5 pb-4 border-b border-neutral-800/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+        {/* Save Template Modal */}
+        {showSaveModal && (
+          <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+            <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[400px] shadow-xl">
+              <h3 className="text-lg font-bold text-white mb-4">
+                Save Template
+              </h3>
+              <div className="mb-4">
+                <label className="block text-neutral-400 text-sm mb-2">
+                  Template Name
+                </label>
+                <BTInput
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  placeholder="My Awesome Build"
+                  className="w-full"
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <DAoCButton onClick={() => setShowSaveModal(false)}>
+                  Cancel
+                </DAoCButton>
+                <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Inline Item Database (browser mode) */}
+        {showInlineItemDB && inlineItemDBFilter && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="relative bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl w-[900px] max-h-[700px] flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 flex-shrink-0">
+                <span className="text-sm font-semibold text-neutral-200">
+                  Item Database
+                </span>
+                <button
+                  onClick={() => {
+                    setShowInlineItemDB(false);
+                    setSelectedSlot(null);
+                    selectedSlotRef.current = null;
+                  }}
+                  className="text-neutral-400 hover:text-white transition-colors"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth={1.5}
                     stroke="currentColor"
-                    className="w-5 h-5 text-amber-500"
+                    className="w-5 h-5"
                   >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+                      d="M6 18 18 6M6 6l12 12"
                     />
                   </svg>
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-neutral-100">
-                    Custom Item
-                  </h2>
-                  <p className="text-xs text-neutral-500">
-                    Slot:{" "}
-                    {craftSlot ? inventorySlotToName(craftSlot) : "Unknown"}
-                  </p>
-                </div>
+                </button>
               </div>
-              <button
-                onClick={() => setShowCraftModal(false)}
-                className="absolute top-4 right-4 p-1.5 rounded-md text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 transition-all"
-              >
+              <div className="flex-1 overflow-auto">
+                <ItemDatabase
+                  onItemSelect={handleInlineItemSelect}
+                  itemTypeToFind={inlineItemDBFilter.itemTypeToFind}
+                  objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
+                  defaultMenuName={inlineItemDBFilter.defaultMenuName}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Description Editor Modal */}
+        {showDescriptionEditor && (
+          <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+            <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[500px] shadow-xl">
+              <div className="flex items-center gap-2 mb-4">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
-                  strokeWidth={2}
+                  strokeWidth={1.5}
                   stroke="currentColor"
-                  className="w-5 h-5"
+                  className="w-5 h-5 text-neutral-400"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
+                    d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
                   />
                 </svg>
-              </button>
+                <h3 className="text-lg font-bold text-white">
+                  Template Description
+                </h3>
+              </div>
+              <textarea
+                value={templateDescription}
+                onChange={(e) => setTemplateDescription(e.target.value)}
+                placeholder="Describe this template... (playstyle, RA recommendations, etc.)"
+                className="w-full h-32 bg-neutral-900 border border-neutral-700 rounded p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
+              />
+              <div className="flex justify-end gap-3 mt-4">
+                <DAoCButton onClick={() => setShowDescriptionEditor(false)}>
+                  Done
+                </DAoCButton>
+              </div>
             </div>
+          </div>
+        )}
 
-            {/* Content */}
-            <div className="px-6 py-5 overflow-y-auto max-h-[calc(85vh-180px)]">
-              {/* Item Name & Imbue Row */}
-              <div className="flex gap-4 mb-5">
-                <div className="flex-1">
-                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
-                    Item Name
-                  </label>
-                  <input
-                    type="text"
-                    value={craftItemName}
-                    onChange={(e) => setCraftItemName(e.target.value)}
-                    placeholder="Enter item name..."
-                    className="w-full px-3 py-2.5 bg-neutral-900/50 border border-neutral-700/50 rounded-md text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
-                  />
-                </div>
-                <div className="w-32">
-                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
-                    Imbue
-                  </label>
-                  <div
-                    className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
-                      craftTotalImbue > MAX_IMBUE_POINTS
-                        ? "bg-red-950/30 border-red-500/30 text-red-400"
-                        : craftTotalImbue > 35
-                          ? "bg-orange-950/20 border-orange-500/30 text-orange-400"
-                          : craftTotalImbue > 0
-                            ? "bg-green-950/20 border-green-500/30 text-green-400"
-                            : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
-                    }`}
+        {/* SC Gems Modal */}
+        {showScGemsModal && (
+          <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+            <div className="bg-neutral-800 border border-purple-600/30 rounded-lg p-6 w-[400px] max-h-[500px] shadow-xl">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-5 h-5 text-purple-400"
                   >
-                    {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"
+                    />
+                  </svg>
+                  <h3 className="text-lg font-bold text-white">
+                    SC Gems Required
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setShowScGemsModal(false)}
+                  className="text-neutral-400 hover:text-white"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-5 h-5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div className="text-sm text-neutral-400 mb-3">
+                Total gems needed:{" "}
+                <span className="text-purple-400 font-bold">
+                  {usedScGems.reduce((sum, g) => sum + g.count, 0)}
+                </span>
+              </div>
+              <div className="max-h-[350px] overflow-y-auto">
+                {usedScGems.length === 0 ? (
+                  <div className="text-neutral-500 text-center py-8">
+                    No crafted items with SC gems
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {usedScGems.map((gem, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between py-2 px-3 bg-neutral-900/50 rounded"
+                      >
+                        <span className="text-purple-300 text-sm">
+                          {gem.name}
+                        </span>
+                        <span className="text-neutral-400 text-sm font-mono">
+                          x{gem.count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Craft Item Modal */}
+        {showCraftModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{
+              background:
+                "radial-gradient(ellipse at center, rgba(30,30,35,0.95) 0%, rgba(10,10,12,0.98) 100%)",
+            }}
+          >
+            <div
+              className="relative w-[620px] max-h-[85vh] overflow-hidden rounded-lg border border-amber-900/30"
+              style={{
+                background: "linear-gradient(180deg, #1a1a1f 0%, #141417 100%)",
+              }}
+            >
+              {/* Decorative top accent */}
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+
+              {/* Header with icon */}
+              <div className="relative px-6 pt-5 pb-4 border-b border-neutral-800/50">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-5 h-5 text-amber-500"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-neutral-100">
+                      Custom Item
+                    </h2>
+                    <p className="text-xs text-neutral-500">
+                      Slot:{" "}
+                      {craftSlot ? inventorySlotToName(craftSlot) : "Unknown"}
+                    </p>
                   </div>
                 </div>
-              </div>
-
-              {/* Effects Header */}
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-                  Bonuses ({craftEffects.length}/10)
-                </span>
                 <button
-                  onClick={handleAddEffect}
-                  disabled={craftEffects.length >= 10}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  onClick={() => setShowCraftModal(false)}
+                  className="absolute top-4 right-4 p-1.5 rounded-md text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 transition-all"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -3242,893 +3436,983 @@ function TemplateBuilder() {
                     viewBox="0 0 24 24"
                     strokeWidth={2}
                     stroke="currentColor"
-                    className="w-3.5 h-3.5"
+                    className="w-5 h-5"
                   >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      d="M12 4.5v15m7.5-7.5h-15"
+                      d="M6 18 18 6M6 6l12 12"
                     />
                   </svg>
-                  Add Bonus
                 </button>
               </div>
 
-              {/* Effect Rows */}
-              <div className="space-y-2">
-                {craftEffects.map((effect, idx) => {
-                  const isDuplicate =
-                    effect.effect > 0 &&
-                    craftEffects.filter((e) => e.effect === effect.effect)
-                      .length > 1;
-                  return (
+              {/* Content */}
+              <div className="px-6 py-5 overflow-y-auto max-h-[calc(85vh-180px)]">
+                {/* Item Name & Imbue Row */}
+                <div className="flex gap-4 mb-5">
+                  <div className="flex-1">
+                    <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                      Item Name
+                    </label>
+                    <input
+                      type="text"
+                      value={craftItemName}
+                      onChange={(e) => setCraftItemName(e.target.value)}
+                      placeholder="Enter item name..."
+                      className="w-full px-3 py-2.5 bg-neutral-900/50 border border-neutral-700/50 rounded-md text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
+                    />
+                  </div>
+                  <div className="w-32">
+                    <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                      Imbue
+                    </label>
                     <div
-                      key={effect.id}
-                      className={`group flex gap-2 items-center p-2 rounded-md border transition-all ${
-                        isDuplicate
-                          ? "bg-red-950/30 border-red-500/50 hover:border-red-500/70"
-                          : "bg-neutral-800/30 border-neutral-700/30 hover:border-neutral-600/50"
+                      className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
+                        craftTotalImbue > MAX_IMBUE_POINTS
+                          ? "bg-red-950/30 border-red-500/30 text-red-400"
+                          : craftTotalImbue > 35
+                            ? "bg-orange-950/20 border-orange-500/30 text-orange-400"
+                            : craftTotalImbue > 0
+                              ? "bg-green-950/20 border-green-500/30 text-green-400"
+                              : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
                       }`}
                     >
-                      <span className="w-5 text-xs text-neutral-600 text-center">
-                        {idx + 1}
-                      </span>
+                      {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
+                    </div>
+                  </div>
+                </div>
 
-                      {/* Type */}
-                      <select
-                        value={effect.type}
-                        onChange={(e) =>
-                          handleEffectChange(effect.id, "type", e.target.value)
-                        }
-                        className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
-                      >
-                        <option value="" className="bg-neutral-900">
-                          Category
-                        </option>
-                        {EFFECT_TYPES.map((t) => (
-                          <option
-                            key={t.value}
-                            value={t.value}
-                            className="bg-neutral-900"
-                          >
-                            {t.label}
-                          </option>
-                        ))}
-                      </select>
+                {/* Effects Header */}
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
+                    Bonuses ({craftEffects.length}/10)
+                  </span>
+                  <button
+                    onClick={handleAddEffect}
+                    disabled={craftEffects.length >= 10}
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                      className="w-3.5 h-3.5"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 4.5v15m7.5-7.5h-15"
+                      />
+                    </svg>
+                    Add Bonus
+                  </button>
+                </div>
 
-                      {/* Effect */}
-                      <select
-                        value={effect.effect}
-                        onChange={(e) =>
-                          handleEffectChange(
-                            effect.id,
-                            "effect",
-                            parseInt(e.target.value),
-                          )
-                        }
-                        disabled={!effect.type}
-                        className={`flex-1 px-2 py-1.5 text-sm border rounded focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                {/* Effect Rows */}
+                <div className="space-y-2">
+                  {craftEffects.map((effect, idx) => {
+                    const isDuplicate =
+                      effect.effect > 0 &&
+                      craftEffects.filter((e) => e.effect === effect.effect)
+                        .length > 1;
+                    return (
+                      <div
+                        key={effect.id}
+                        className={`group flex gap-2 items-center p-2 rounded-md border transition-all ${
                           isDuplicate
-                            ? "bg-red-900/40 border-red-500/60 text-red-300 focus:border-red-400"
-                            : "bg-neutral-900/60 border-neutral-700/50 text-neutral-300 focus:border-amber-500/50"
+                            ? "bg-red-950/30 border-red-500/50 hover:border-red-500/70"
+                            : "bg-neutral-800/30 border-neutral-700/30 hover:border-neutral-600/50"
                         }`}
                       >
-                        <option value={0} className="bg-neutral-900">
-                          Select Effect
-                        </option>
-                        {getEffectsByType(effect.type).map((e) => (
-                          <option
-                            key={e.value}
-                            value={e.value}
-                            className="bg-neutral-900"
-                          >
-                            {e.label}
-                          </option>
-                        ))}
-                      </select>
+                        <span className="w-5 text-xs text-neutral-600 text-center">
+                          {idx + 1}
+                        </span>
 
-                      {/* Duplicate warning */}
-                      {isDuplicate && (
-                        <span
-                          className="flex-shrink-0 text-red-400"
-                          title="Duplicate stat"
+                        {/* Type */}
+                        <select
+                          value={effect.type}
+                          onChange={(e) =>
+                            handleEffectChange(
+                              effect.id,
+                              "type",
+                              e.target.value,
+                            )
+                          }
+                          className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                        >
+                          <option value="" className="bg-neutral-900">
+                            Category
+                          </option>
+                          {EFFECT_TYPES.map((t) => (
+                            <option
+                              key={t.value}
+                              value={t.value}
+                              className="bg-neutral-900"
+                            >
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        {/* Effect */}
+                        <select
+                          value={effect.effect}
+                          onChange={(e) =>
+                            handleEffectChange(
+                              effect.id,
+                              "effect",
+                              parseInt(e.target.value),
+                            )
+                          }
+                          disabled={!effect.type}
+                          className={`flex-1 px-2 py-1.5 text-sm border rounded focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                            isDuplicate
+                              ? "bg-red-900/40 border-red-500/60 text-red-300 focus:border-red-400"
+                              : "bg-neutral-900/60 border-neutral-700/50 text-neutral-300 focus:border-amber-500/50"
+                          }`}
+                        >
+                          <option value={0} className="bg-neutral-900">
+                            Select Effect
+                          </option>
+                          {getEffectsForCurrentRealm(effect.type).map((e) => (
+                            <option
+                              key={e.value}
+                              value={e.value}
+                              className="bg-neutral-900"
+                            >
+                              {e.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        {/* Duplicate warning */}
+                        {isDuplicate && (
+                          <span
+                            className="flex-shrink-0 text-red-400"
+                            title="Duplicate stat"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </span>
+                        )}
+
+                        {/* Value */}
+                        <select
+                          value={effect.value}
+                          onChange={(e) =>
+                            handleEffectChange(
+                              effect.id,
+                              "value",
+                              parseInt(e.target.value),
+                            )
+                          }
+                          disabled={!effect.effect}
+                          className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <option value={0} className="bg-neutral-900">
+                            —
+                          </option>
+                          {effect.effect > 0 &&
+                            (() => {
+                              const gems = getScGems(effect.effect);
+                              const baseOpts =
+                                gems.length > 0
+                                  ? gems
+                                      .map((g) => g.bonus)
+                                      .sort((a, b) => a - b)
+                                  : getValueOptions(effect.effect);
+                              const allOpts =
+                                effect.value > 0 &&
+                                !baseOpts.includes(effect.value)
+                                  ? [effect.value, ...baseOpts]
+                                  : baseOpts;
+                              return allOpts.map((v) => (
+                                <option
+                                  key={v}
+                                  value={v}
+                                  className="bg-neutral-900"
+                                >
+                                  {v}
+                                </option>
+                              ));
+                            })()}
+                        </select>
+
+                        {/* Imbue cost badge */}
+                        {effect.effect > 0 && effect.value > 0 && (
+                          <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
+                            +{getGemImbuePoints(effect.effect, effect.value)}
+                          </span>
+                        )}
+
+                        {/* Delete */}
+                        <button
+                          onClick={() => handleRemoveEffect(effect.id)}
+                          disabled={craftEffects.length <= 1}
+                          className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
                             className="w-4 h-4"
                           >
                             <path
-                              fillRule="evenodd"
-                              d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
-                              clipRule="evenodd"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6 18 18 6M6 6l12 12"
                             />
                           </svg>
-                        </span>
-                      )}
-
-                      {/* Value */}
-                      <select
-                        value={effect.value}
-                        onChange={(e) =>
-                          handleEffectChange(
-                            effect.id,
-                            "value",
-                            parseInt(e.target.value),
-                          )
-                        }
-                        disabled={!effect.effect}
-                        className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <option value={0} className="bg-neutral-900">
-                          —
-                        </option>
-                        {effect.effect > 0 &&
-                          (() => {
-                            const opts = getValueOptions(effect.effect);
-                            const allOpts =
-                              effect.value > 0 && !opts.includes(effect.value)
-                                ? [effect.value, ...opts]
-                                : opts;
-                            return allOpts.map((v) => (
-                              <option
-                                key={v}
-                                value={v}
-                                className="bg-neutral-900"
-                              >
-                                {v}
-                              </option>
-                            ));
-                          })()}
-                      </select>
-
-                      {/* Imbue cost badge */}
-                      {effect.effect > 0 && effect.value > 0 && (
-                        <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
-                          +{getGemImbuePoints(effect.effect, effect.value)}
-                        </span>
-                      )}
-
-                      {/* Delete */}
-                      <button
-                        onClick={() => handleRemoveEffect(effect.id)}
-                        disabled={craftEffects.length <= 1}
-                        className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="w-4 h-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M6 18 18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-neutral-800/50 bg-neutral-900/30">
-              {!isCraftValid && (
-                <p className="text-xs text-neutral-500 mb-3 text-center">
-                  Complete all fields to forge your item
-                </p>
-              )}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowCraftModal(false)}
-                  className="flex-1 py-2.5 rounded-md font-medium text-neutral-400 bg-neutral-800/50 border border-neutral-700/50 hover:bg-neutral-700/50 hover:text-neutral-300 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCraftItem}
-                  disabled={!isCraftValid}
-                  className={`flex-1 py-2.5 rounded-md font-medium transition-all ${
-                    isCraftValid
-                      ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/20"
-                      : "bg-neutral-800 text-neutral-500 cursor-not-allowed"
-                  }`}
-                >
-                  {isCraftValid ? "Forge Item" : "Incomplete"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="text-left text-bold w-full text-xl mb-4 text-center">
-        <strong>
-          {getCharacterClassName(builderClassId) ||
-            playerInfo?.className ||
-            "Unknown Class"}
-        </strong>
-        {!isTemplateOwner && (
-          <div className="text-sm text-amber-400 mt-1">
-            <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
-              Viewing - Clone to edit
-            </span>
-          </div>
-        )}
-        {templateName && isTemplateOwner && loadedTemplateId && (
-          <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
-        )}
-        {templateDescription && (
-          <button
-            onClick={() => setShowDescriptionEditor(true)}
-            className="text-xs text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
-            title={templateDescription}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-3 h-3"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
-              />
-            </svg>
-            View description
-          </button>
-        )}
-        <div className="absolute right-4 top-8 flex items-center gap-1">
-          {/* AutoSave toggle */}
-          {isTemplateOwner && loadedTemplateId && (
-            <div className="flex flex-col items-end mr-2 select-none">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <span className="text-[11px] text-neutral-400">AutoSave</span>
-                <div
-                  onClick={() => setAutoSave((v) => !v)}
-                  className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${autoSave ? "bg-green-600" : "bg-neutral-700"}`}
-                >
-                  <div
-                    className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${autoSave ? "translate-x-3.5" : "translate-x-0.5"}`}
-                  />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              </label>
-              <span className="text-[10px] text-neutral-400 leading-tight mt-0.5 whitespace-nowrap">
-                {isAutoSaving
-                  ? "Saving..."
-                  : lastAutoSave
-                    ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
-                    : "Never saved"}
+              </div>
+
+              {/* Footer */}
+              <div className="px-6 py-4 border-t border-neutral-800/50 bg-neutral-900/30">
+                {!isCraftValid && (
+                  <p className="text-xs text-neutral-500 mb-3 text-center">
+                    Complete all fields to forge your item
+                  </p>
+                )}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowCraftModal(false)}
+                    className="flex-1 py-2.5 rounded-md font-medium text-neutral-400 bg-neutral-800/50 border border-neutral-700/50 hover:bg-neutral-700/50 hover:text-neutral-300 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleCraftItem}
+                    disabled={!isCraftValid}
+                    className={`flex-1 py-2.5 rounded-md font-medium transition-all ${
+                      isCraftValid
+                        ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/20"
+                        : "bg-neutral-800 text-neutral-500 cursor-not-allowed"
+                    }`}
+                  >
+                    {isCraftValid ? "Forge Item" : "Incomplete"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="text-left text-bold w-full text-xl mb-4 text-center">
+          <strong>
+            {getCharacterClassName(builderClassId) ||
+              playerInfo?.className ||
+              "Unknown Class"}
+          </strong>
+          {!isTemplateOwner && (
+            <div className="text-sm text-amber-400 mt-1">
+              <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
+                Viewing - Clone to edit
               </span>
             </div>
           )}
-          {/* Save */}
-          <button
-            className="p-2 text-neutral-400 hover:text-green-400 rounded hover:bg-neutral-800 transition-colors"
-            onClick={handleSaveTemplate}
-            title="Save template"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-5 h-5"
+          {templateName && isTemplateOwner && loadedTemplateId && (
+            <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
+          )}
+          {templateDescription && (
+            <button
+              onClick={() => setShowDescriptionEditor(true)}
+              className="text-xs text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
+              title={templateDescription}
             >
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-              <polyline points="17 21 17 13 7 13 7 21" />
-              <polyline points="7 3 7 8 15 8" />
-            </svg>
-          </button>
-          {/* Undo */}
-          <button
-            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            onClick={handleUndo}
-            disabled={!canUndo}
-            title="Undo"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
-              />
-            </svg>
-          </button>
-          {/* Redo */}
-          <button
-            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            onClick={handleRedo}
-            disabled={!canRedo}
-            title="Redo"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
-              />
-            </svg>
-          </button>
-          {/* Hamburger */}
-          <button
-            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
-            onClick={() => setShowMenu(!showMenu)}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-6 h-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-              />
-            </svg>
-          </button>
-
-          {showMenu && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setShowMenu(false)}
-              />
-              <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
-                {isTemplateOwner && (
-                  <button
-                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                    onClick={() => {
-                      handleUseCurrentGear();
-                      setShowMenu(false);
-                    }}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-3 h-3"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
+              </svg>
+              View description
+            </button>
+          )}
+          <div className="absolute right-4 top-8 flex items-center gap-1">
+            {/* AutoSave toggle */}
+            {isTemplateOwner && loadedTemplateId && (
+              <div className="flex flex-col items-end mr-2 select-none">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <span className="text-[11px] text-neutral-400">AutoSave</span>
+                  <div
+                    onClick={() => setAutoSave((v) => !v)}
+                    className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${autoSave ? "bg-green-600" : "bg-neutral-700"}`}
                   >
-                    Use Current Gear
-                  </button>
-                )}
-                {!isTemplateOwner && (
-                  <button
-                    className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
-                    onClick={() => {
-                      handleCloneTemplate();
-                      setShowMenu(false);
-                    }}
-                  >
-                    Clone Template
-                  </button>
-                )}
-                <div className="border-t border-neutral-800 my-1"></div>
-                <button
-                  className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
-                  onClick={() => {
-                    setShowDescriptionEditor(true);
-                    setShowMenu(false);
-                  }}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-4 h-4"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                    <div
+                      className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${autoSave ? "translate-x-3.5" : "translate-x-0.5"}`}
                     />
-                  </svg>
-                  {templateDescription ? "Edit Description" : "Add Description"}
-                </button>
-                {isTemplateOwner && (
-                  <>
-                    <div className="border-t border-neutral-800 my-1"></div>
+                  </div>
+                </label>
+                <span className="text-[10px] text-neutral-400 leading-tight mt-0.5 whitespace-nowrap">
+                  {isAutoSaving
+                    ? "Saving..."
+                    : lastAutoSave
+                      ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                      : "Never saved"}
+                </span>
+              </div>
+            )}
+            {/* Save */}
+            <button
+              className="p-2 text-neutral-400 hover:text-green-400 rounded hover:bg-neutral-800 transition-colors"
+              onClick={handleSaveTemplate}
+              title="Save template"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-5 h-5"
+              >
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+            </button>
+            {/* Undo */}
+            <button
+              className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              title="Undo"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
+                />
+              </svg>
+            </button>
+            {/* Redo */}
+            <button
+              className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              title="Redo"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
+                />
+              </svg>
+            </button>
+            {/* Hamburger */}
+            <button
+              className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
+              onClick={() => setShowMenu(!showMenu)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-6 h-6"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                />
+              </svg>
+            </button>
+
+            {showMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowMenu(false)}
+                />
+                <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
+                  {isTemplateOwner && (
                     <button
-                      className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                      className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
                       onClick={() => {
-                        setItems({});
+                        handleUseCurrentGear();
                         setShowMenu(false);
                       }}
                     >
-                      Clear All
+                      Use Current Gear
                     </button>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
-        {/* Stats/Resists Panel — scrollable */}
-        <div className="flex-1 flex flex-col gap-2 min-w-0 overflow-y-auto pr-1">
-          {/* Stats & Resists Panel */}
-          <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
-            {/* Stats Section */}
-            {(() => {
-              const renderStat = (
-                statDef: (typeof TEMPLATE_STAT_DEFINITIONS.left)[0],
-                value: number,
-              ) => {
-                const breakdown = bonusBreakdown[statDef.property] || [];
-                const hoveredContrib =
-                  hoveredDollSlot !== null
-                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                        ?.value ?? 0)
-                    : 0;
-                const previewVal = previewBonuses[statDef.property] ?? 0;
-                return (
-                  <Tooltip
-                    key={statDef.name}
-                    overlayClassName="pop-in"
-                    destroyTooltipOnHide={true}
-                    placement="top"
-                    trigger={breakdown.length > 0 ? ["hover"] : []}
-                    overlay={
-                      <BonusTooltip
-                        title={`${statDef.name} Breakdown`}
-                        value={value}
-                        max={statDef.max}
-                        breakdown={breakdown}
-                      />
-                    }
+                  )}
+                  {!isTemplateOwner && (
+                    <button
+                      className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
+                      onClick={() => {
+                        handleCloneTemplate();
+                        setShowMenu(false);
+                      }}
+                    >
+                      Clone Template
+                    </button>
+                  )}
+                  <div className="border-t border-neutral-800 my-1"></div>
+                  <button
+                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
+                    onClick={() => {
+                      setShowDescriptionEditor(true);
+                      setShowMenu(false);
+                    }}
                   >
-                    <div className="flex flex-col py-0.5 cursor-default">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-neutral-300">
-                            {statDef.name}
-                          </span>
-                        </div>
-                        <span className="text-right text-neutral-300">
-                          {value}
-                          {previewVal > 0 && (
-                            <span className="text-purple-400">
-                              {" "}
-                              +{previewVal}
-                            </span>
-                          )}{" "}
-                          <span className="text-neutral-600">/</span>{" "}
-                          {statDef.max}
-                        </span>
-                      </div>
-                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${Math.min((value / statDef.max) * 100, 100)}%`,
-                            backgroundColor: "#705837",
-                          }}
-                        />
-                        {hoveredContrib > 0 && (
-                          <div
-                            className="absolute inset-y-0 rounded-full pointer-events-none"
-                            style={{
-                              left: `${Math.min(((value - hoveredContrib) / statDef.max) * 100, 100)}%`,
-                              width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
-                              backgroundColor: "#ff7700",
-                            }}
-                          />
-                        )}
-                        {previewVal > 0 && (
-                          <div
-                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
-                            style={{
-                              left: `${Math.min((value / statDef.max) * 100, 100)}%`,
-                              width: `${Math.min((previewVal / statDef.max) * 100, 100 - Math.min((value / statDef.max) * 100, 100))}%`,
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </Tooltip>
-                );
-              };
-              if (selectedDollSlot !== null) {
-                return (
-                  <div className="flex flex-col gap-y-1">
-                    {[
-                      ...TEMPLATE_STAT_DEFINITIONS.left,
-                      ...TEMPLATE_STAT_DEFINITIONS.right,
-                    ].map((stat) => renderStat(stat, getBonus(stat.property)))}
-                  </div>
-                );
-              }
-              return (
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-                  {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
-                    const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
-                    return (
-                      <div key={stat.name} className="contents">
-                        {renderStat(stat, getBonus(stat.property))}
-                        {rightStat &&
-                          renderStat(rightStat, getBonus(rightStat.property))}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()}
-
-            {/* Resists Header */}
-            <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
-              <span className="text-neutral-400 font-semibold">Resists</span>
-            </div>
-
-            {/* Resists Grid */}
-            {(() => {
-              const renderResist = (
-                resistDef: (typeof RESIST_DEFINITIONS.left)[0],
-                value: number,
-              ) => {
-                const breakdown = bonusBreakdown[resistDef.property] || [];
-                const hoveredContrib =
-                  hoveredDollSlot !== null
-                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                        ?.value ?? 0)
-                    : 0;
-                const previewVal = previewBonuses[resistDef.property] ?? 0;
-                return (
-                  <Tooltip
-                    key={resistDef.name}
-                    overlayClassName="pop-in"
-                    destroyTooltipOnHide={true}
-                    placement="top"
-                    trigger={breakdown.length > 0 ? ["hover"] : []}
-                    overlay={
-                      <BonusTooltip
-                        title={`${resistDef.name} Resist Breakdown`}
-                        value={value}
-                        max={resistDef.max}
-                        breakdown={breakdown}
-                        suffix="%"
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-4 h-4"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
                       />
-                    }
-                  >
-                    <div className="flex flex-col py-0.5 cursor-default">
-                      <div className="flex items-center justify-between">
-                        <span className="text-neutral-300">
-                          {resistDef.name}
-                        </span>
-                        <span className="text-right text-neutral-300">
-                          {value}%
-                          {previewVal > 0 && (
-                            <span className="text-purple-400">
-                              {" "}
-                              +{previewVal}%
-                            </span>
-                          )}{" "}
-                          <span className="text-neutral-600">/</span>{" "}
-                          {resistDef.max}%
-                        </span>
-                      </div>
-                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
-                        <div
-                          className={`h-full rounded-full transition-all${value > resistDef.max ? " bg-red-500" : ""}`}
-                          style={{
-                            width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
-                            backgroundColor:
-                              value > resistDef.max ? undefined : "#503C20",
-                          }}
-                        />
-                        {hoveredContrib > 0 && (
-                          <div
-                            className="absolute inset-y-0 rounded-full pointer-events-none"
-                            style={{
-                              left: `${Math.min(((value - hoveredContrib) / resistDef.max) * 100, 100)}%`,
-                              width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
-                              backgroundColor: "#ff7700",
-                            }}
-                          />
-                        )}
-                        {previewVal > 0 && (
-                          <div
-                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
-                            style={{
-                              left: `${Math.min((value / resistDef.max) * 100, 100)}%`,
-                              width: `${Math.min((previewVal / resistDef.max) * 100, 100 - Math.min((value / resistDef.max) * 100, 100))}%`,
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </Tooltip>
-                );
-              };
-              if (selectedDollSlot !== null) {
-                return (
-                  <div className="flex flex-col gap-y-1">
-                    {[
-                      ...RESIST_DEFINITIONS.left,
-                      ...RESIST_DEFINITIONS.right,
-                    ].map((resist) =>
-                      renderResist(resist, getBonus(resist.property)),
-                    )}
-                  </div>
-                );
-              }
-              return (
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-                  {RESIST_DEFINITIONS.left.map((resist, i) => {
-                    const rightResist = RESIST_DEFINITIONS.right[i];
-                    return (
-                      <div key={resist.name} className="contents">
-                        {renderResist(resist, getBonus(resist.property))}
-                        {rightResist &&
-                          renderResist(
-                            rightResist,
-                            getBonus(rightResist.property),
-                          )}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()}
-
-            {/* Skills Section */}
-            {skillBonuses.length > 0 && (
-              <>
-                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
-                  <span className="text-neutral-400 font-semibold">Skills</span>
-                </div>
-                <div
-                  className={
-                    selectedDollSlot !== null
-                      ? "flex flex-col gap-y-0.5"
-                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
-                  }
-                >
-                  {skillBonuses.map((skill) => {
-                    const breakdown = bonusBreakdown[skill.property] || [];
-                    const max = 11;
-                    const percentage = Math.min((skill.value / max) * 100, 100);
-                    const hoveredContrib =
-                      hoveredDollSlot !== null
-                        ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                            ?.value ?? 0)
-                        : 0;
-
-                    return (
-                      <Tooltip
-                        key={skill.property}
-                        overlayClassName="pop-in"
-                        destroyTooltipOnHide={true}
-                        placement="left"
-                        trigger={["hover"]}
-                        overlay={
-                          <BonusTooltip
-                            title={`${skill.name} Breakdown`}
-                            value={skill.value}
-                            max={max}
-                            breakdown={breakdown}
-                          />
-                        }
+                    </svg>
+                    {templateDescription
+                      ? "Edit Description"
+                      : "Add Description"}
+                  </button>
+                  {isTemplateOwner && (
+                    <>
+                      <div className="border-t border-neutral-800 my-1"></div>
+                      <button
+                        className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                        onClick={() => {
+                          setItems({});
+                          setShowMenu(false);
+                        }}
                       >
-                        <div className="flex flex-col py-0.5 cursor-default">
-                          <div className="flex items-center justify-between">
-                            <span className="text-neutral-300">
-                              {skill.name}
-                            </span>
-                            <span className="text-right text-neutral-300">
-                              +{skill.value}{" "}
-                              <span className="text-neutral-600">/</span> {max}
-                            </span>
-                          </div>
-                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{
-                                width: `${percentage}%`,
-                                backgroundColor: "#503C20",
-                              }}
-                            />
-                            {hoveredContrib > 0 && (
-                              <div
-                                className="absolute inset-y-0 rounded-full pointer-events-none"
-                                style={{
-                                  left: `${Math.min(((skill.value - hoveredContrib) / max) * 100, 100)}%`,
-                                  width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
-                                  backgroundColor: "#ff7700",
-                                }}
-                              />
-                            )}
-                          </div>
-                        </div>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {/* Focus Section */}
-            {focusBonuses.length > 0 && (
-              <>
-                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
-                  <span className="text-neutral-400 font-semibold">Focus</span>
-                </div>
-                <div
-                  className={
-                    selectedDollSlot !== null
-                      ? "flex flex-col gap-y-0.5"
-                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
-                  }
-                >
-                  {focusBonuses.map((focus) => {
-                    const breakdown = bonusBreakdown[focus.property] || [];
-                    return (
-                      <Tooltip
-                        key={focus.property}
-                        overlayClassName="pop-in"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={breakdown.length > 0 ? ["hover"] : []}
-                        overlay={
-                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
-                              {focus.name} Focus Breakdown
-                            </div>
-                            {breakdown.map((item, idx) => (
-                              <div
-                                key={idx}
-                                className="flex justify-between text-neutral-300 py-0.5"
-                              >
-                                <span className="truncate mr-2">
-                                  {item.itemName}
-                                </span>
-                                <span className="text-neutral-400 flex-shrink-0">
-                                  +{item.value}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        }
-                      >
-                        <div className="flex items-center justify-between py-0.5 cursor-default">
-                          <span className="text-neutral-300 truncate mr-2">
-                            {focus.name}
-                          </span>
-                          <span className="text-neutral-300 flex-shrink-0">
-                            +{focus.value}
-                          </span>
-                        </div>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {/* Utility Bonuses Section */}
-            {utilityBonuses.length > 0 && (
-              <>
-                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
-                  <span className="text-neutral-400 font-semibold">
-                    Utility Bonuses
-                  </span>
-                </div>
-                <div
-                  className={
-                    selectedDollSlot !== null
-                      ? "flex flex-col gap-y-0.5"
-                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
-                  }
-                >
-                  {utilityBonuses.map((util) => {
-                    const breakdown = bonusBreakdown[util.property] || [];
-                    const isCapped = util.value >= util.max;
-                    const isOvercapped = util.value > util.max;
-                    return (
-                      <Tooltip
-                        key={util.property}
-                        overlayClassName="pop-in"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={breakdown.length > 0 ? ["hover"] : []}
-                        overlay={
-                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
-                              {util.name} Breakdown
-                            </div>
-                            {breakdown.map((item, idx) => (
-                              <div
-                                key={idx}
-                                className="flex justify-between text-neutral-300 py-0.5"
-                              >
-                                <span className="truncate mr-2">
-                                  {item.itemName}
-                                </span>
-                                <span className="text-neutral-400 flex-shrink-0">
-                                  +{item.value}
-                                  {util.suffix}
-                                </span>
-                              </div>
-                            ))}
-                            <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
-                              <span>Total</span>
-                              <span
-                                className={
-                                  isOvercapped
-                                    ? "text-red-400"
-                                    : "text-neutral-300"
-                                }
-                              >
-                                {util.value}
-                                {util.suffix}
-                              </span>
-                            </div>
-                            {isOvercapped && (
-                              <div className="text-red-400 text-[10px] mt-1">
-                                Overcapped by {util.value - util.max}
-                                {util.suffix}
-                              </div>
-                            )}
-                            {!isCapped && (
-                              <div className="text-neutral-500 text-[10px] mt-1">
-                                Cap: {util.max}
-                                {util.suffix}
-                              </div>
-                            )}
-                          </div>
-                        }
-                      >
-                        <div className="flex items-center justify-between py-0.5 cursor-default">
-                          <span className="text-neutral-300 truncate mr-2">
-                            {util.name}
-                          </span>
-                          <span
-                            className={`flex-shrink-0 ${isOvercapped ? "text-red-400" : "text-neutral-300"}`}
-                          >
-                            +{util.value}
-                            {util.suffix}
-                            {isCapped && !isOvercapped && (
-                              <span className="text-neutral-500 text-[10px] ml-1">
-                                ✓
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      </Tooltip>
-                    );
-                  })}
+                        Clear All
+                      </button>
+                    </>
+                  )}
                 </div>
               </>
             )}
           </div>
+        </div>
 
-          {/* SC Gems Button 
+        <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
+          {/* Stats/Resists Panel — scrollable */}
+          <div className="flex-1 flex flex-col gap-2 min-w-0 overflow-y-auto pr-1">
+            {/* Stats & Resists Panel */}
+            <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
+              {/* Stats Header */}
+              <div className="border-neutral-700 pt-2 mb-1">
+                <span className="text-neutral-400 font-semibold">Stats</span>
+              </div>
+              {/* Stats Section */}
+              {(() => {
+                const renderStat = (
+                  statDef: (typeof TEMPLATE_STAT_DEFINITIONS.left)[0],
+                  value: number,
+                ) => {
+                  const breakdown = bonusBreakdown[statDef.property] || [];
+                  const hoveredContrib =
+                    hoveredDollSlot !== null
+                      ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                          ?.value ?? 0)
+                      : 0;
+                  const previewVal = previewBonuses[statDef.property] ?? 0;
+                  return (
+                    <Tooltip
+                      key={statDef.name}
+                      overlayClassName="pop-in"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      overlay={
+                        <BonusTooltip
+                          title={`${statDef.name} Breakdown`}
+                          value={value}
+                          max={statDef.max}
+                          breakdown={breakdown}
+                        />
+                      }
+                    >
+                      <div className="flex flex-col py-0.5 cursor-default">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-neutral-300">
+                              {statDef.name}
+                            </span>
+                          </div>
+                          <span className="text-right text-neutral-300">
+                            {value}
+                            {previewVal > 0 && (
+                              <span className="text-purple-400">
+                                {" "}
+                                +{previewVal}
+                              </span>
+                            )}{" "}
+                            <span className="text-neutral-600">/</span>{" "}
+                            {statDef.max}
+                          </span>
+                        </div>
+                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                              backgroundColor: "#705837",
+                            }}
+                          />
+                          {hoveredContrib > 0 && (
+                            <div
+                              className="absolute inset-y-0 rounded-full pointer-events-none"
+                              style={{
+                                left: `${Math.min(((value - hoveredContrib) / statDef.max) * 100, 100)}%`,
+                                width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                                backgroundColor: "#ff7700",
+                              }}
+                            />
+                          )}
+                          {previewVal > 0 && (
+                            <div
+                              className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                              style={{
+                                left: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                                width: `${Math.min((previewVal / statDef.max) * 100, 100 - Math.min((value / statDef.max) * 100, 100))}%`,
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </Tooltip>
+                  );
+                };
+                if (selectedDollSlot !== null) {
+                  return (
+                    <div className="flex flex-col gap-y-1">
+                      {[
+                        ...TEMPLATE_STAT_DEFINITIONS.left,
+                        ...TEMPLATE_STAT_DEFINITIONS.right,
+                      ].map((stat) =>
+                        renderStat(stat, getBonus(stat.property)),
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                    {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
+                      const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
+                      return (
+                        <div key={stat.name} className="contents">
+                          {renderStat(stat, getBonus(stat.property))}
+                          {rightStat &&
+                            renderStat(rightStat, getBonus(rightStat.property))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
+              {/* Resists Header */}
+              <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                <span className="text-neutral-400 font-semibold">Resists</span>
+              </div>
+
+              {/* Resists Grid */}
+              {(() => {
+                const renderResist = (
+                  resistDef: (typeof RESIST_DEFINITIONS.left)[0],
+                  value: number,
+                ) => {
+                  const breakdown = bonusBreakdown[resistDef.property] || [];
+                  const hoveredContrib =
+                    hoveredDollSlot !== null
+                      ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                          ?.value ?? 0)
+                      : 0;
+                  const previewVal = previewBonuses[resistDef.property] ?? 0;
+                  return (
+                    <Tooltip
+                      key={resistDef.name}
+                      overlayClassName="pop-in"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      overlay={
+                        <BonusTooltip
+                          title={`${resistDef.name} Resist Breakdown`}
+                          value={value}
+                          max={resistDef.max}
+                          breakdown={breakdown}
+                          suffix="%"
+                        />
+                      }
+                    >
+                      <div className="flex flex-col py-0.5 cursor-default">
+                        <div className="flex items-center justify-between">
+                          <span className="text-neutral-300">
+                            {resistDef.name}
+                          </span>
+                          <span className="text-right text-neutral-300">
+                            {value}%
+                            {previewVal > 0 && (
+                              <span className="text-purple-400">
+                                {" "}
+                                +{previewVal}%
+                              </span>
+                            )}{" "}
+                            <span className="text-neutral-600">/</span>{" "}
+                            {resistDef.max}%
+                          </span>
+                        </div>
+                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
+                          <div
+                            className={`h-full rounded-full transition-all${value > resistDef.max ? " bg-red-500" : ""}`}
+                            style={{
+                              width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                              backgroundColor:
+                                value > resistDef.max ? undefined : "#503C20",
+                            }}
+                          />
+                          {hoveredContrib > 0 && (
+                            <div
+                              className="absolute inset-y-0 rounded-full pointer-events-none"
+                              style={{
+                                left: `${Math.min(((value - hoveredContrib) / resistDef.max) * 100, 100)}%`,
+                                width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                                backgroundColor: "#ff7700",
+                              }}
+                            />
+                          )}
+                          {previewVal > 0 && (
+                            <div
+                              className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                              style={{
+                                left: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                                width: `${Math.min((previewVal / resistDef.max) * 100, 100 - Math.min((value / resistDef.max) * 100, 100))}%`,
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </Tooltip>
+                  );
+                };
+                if (selectedDollSlot !== null) {
+                  return (
+                    <div className="flex flex-col gap-y-1">
+                      {[
+                        ...RESIST_DEFINITIONS.left,
+                        ...RESIST_DEFINITIONS.right,
+                      ].map((resist) =>
+                        renderResist(resist, getBonus(resist.property)),
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                    {RESIST_DEFINITIONS.left.map((resist, i) => {
+                      const rightResist = RESIST_DEFINITIONS.right[i];
+                      return (
+                        <div key={resist.name} className="contents">
+                          {renderResist(resist, getBonus(resist.property))}
+                          {rightResist &&
+                            renderResist(
+                              rightResist,
+                              getBonus(rightResist.property),
+                            )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
+              {/* Skills Section */}
+              {skillBonuses.length > 0 && (
+                <>
+                  <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                    <span className="text-neutral-400 font-semibold">
+                      Skills
+                    </span>
+                  </div>
+                  <div
+                    className={
+                      selectedDollSlot !== null
+                        ? "flex flex-col gap-y-0.5"
+                        : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                    }
+                  >
+                    {skillBonuses.map((skill) => {
+                      const breakdown = bonusBreakdown[skill.property] || [];
+                      const max = 11;
+                      const percentage = Math.min(
+                        (skill.value / max) * 100,
+                        100,
+                      );
+                      const hoveredContrib =
+                        hoveredDollSlot !== null
+                          ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                              ?.value ?? 0)
+                          : 0;
+
+                      return (
+                        <Tooltip
+                          key={skill.property}
+                          overlayClassName="pop-in"
+                          destroyTooltipOnHide={true}
+                          placement="left"
+                          trigger={["hover"]}
+                          overlay={
+                            <BonusTooltip
+                              title={`${skill.name} Breakdown`}
+                              value={skill.value}
+                              max={max}
+                              breakdown={breakdown}
+                            />
+                          }
+                        >
+                          <div className="flex flex-col py-0.5 cursor-default">
+                            <div className="flex items-center justify-between">
+                              <span className="text-neutral-300">
+                                {skill.name}
+                              </span>
+                              <span className="text-right text-neutral-300">
+                                +{skill.value}{" "}
+                                <span className="text-neutral-600">/</span>{" "}
+                                {max}
+                              </span>
+                            </div>
+                            <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${percentage}%`,
+                                  backgroundColor: "#503C20",
+                                }}
+                              />
+                              {hoveredContrib > 0 && (
+                                <div
+                                  className="absolute inset-y-0 rounded-full pointer-events-none"
+                                  style={{
+                                    left: `${Math.min(((skill.value - hoveredContrib) / max) * 100, 100)}%`,
+                                    width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
+                                    backgroundColor: "#ff7700",
+                                  }}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Focus Section */}
+              {focusBonuses.length > 0 && (
+                <>
+                  <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                    <span className="text-neutral-400 font-semibold">
+                      Focus
+                    </span>
+                  </div>
+                  <div
+                    className={
+                      selectedDollSlot !== null
+                        ? "flex flex-col gap-y-0.5"
+                        : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                    }
+                  >
+                    {focusBonuses.map((focus) => {
+                      const breakdown = bonusBreakdown[focus.property] || [];
+                      return (
+                        <Tooltip
+                          key={focus.property}
+                          overlayClassName="pop-in"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={breakdown.length > 0 ? ["hover"] : []}
+                          overlay={
+                            <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                              <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
+                                {focus.name} Focus Breakdown
+                              </div>
+                              {breakdown.map((item, idx) => (
+                                <div
+                                  key={idx}
+                                  className="flex justify-between text-neutral-300 py-0.5"
+                                >
+                                  <span className="truncate mr-2">
+                                    {item.itemName}
+                                  </span>
+                                  <span className="text-neutral-400 flex-shrink-0">
+                                    +{item.value}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          }
+                        >
+                          <div className="flex items-center justify-between py-0.5 cursor-default">
+                            <span className="text-neutral-300 truncate mr-2">
+                              {focus.name}
+                            </span>
+                            <span className="text-neutral-300 flex-shrink-0">
+                              +{focus.value}
+                            </span>
+                          </div>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Utility Bonuses Section */}
+              {utilityBonuses.length > 0 && (
+                <>
+                  <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                    <span className="text-neutral-400 font-semibold">
+                      Utility Bonuses
+                    </span>
+                  </div>
+                  <div
+                    className={
+                      selectedDollSlot !== null
+                        ? "flex flex-col gap-y-0.5"
+                        : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                    }
+                  >
+                    {utilityBonuses.map((util) => {
+                      const breakdown = bonusBreakdown[util.property] || [];
+                      const isCapped = util.value >= util.max;
+                      const isOvercapped = util.value > util.max;
+                      return (
+                        <Tooltip
+                          key={util.property}
+                          overlayClassName="pop-in"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={breakdown.length > 0 ? ["hover"] : []}
+                          overlay={
+                            <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                              <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
+                                {util.name} Breakdown
+                              </div>
+                              {breakdown.map((item, idx) => (
+                                <div
+                                  key={idx}
+                                  className="flex justify-between text-neutral-300 py-0.5"
+                                >
+                                  <span className="truncate mr-2">
+                                    {item.itemName}
+                                  </span>
+                                  <span className="text-neutral-400 flex-shrink-0">
+                                    +{item.value}
+                                    {util.suffix}
+                                  </span>
+                                </div>
+                              ))}
+                              <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
+                                <span>Total</span>
+                                <span
+                                  className={
+                                    isOvercapped
+                                      ? "text-red-400"
+                                      : "text-neutral-300"
+                                  }
+                                >
+                                  {util.value}
+                                  {util.suffix}
+                                </span>
+                              </div>
+                              {isOvercapped && (
+                                <div className="text-red-400 text-[10px] mt-1">
+                                  Overcapped by {util.value - util.max}
+                                  {util.suffix}
+                                </div>
+                              )}
+                              {!isCapped && (
+                                <div className="text-neutral-500 text-[10px] mt-1">
+                                  Cap: {util.max}
+                                  {util.suffix}
+                                </div>
+                              )}
+                            </div>
+                          }
+                        >
+                          <div className="flex items-center justify-between py-0.5 cursor-default">
+                            <span className="text-neutral-300 truncate mr-2">
+                              {util.name}
+                            </span>
+                            <span
+                              className={`flex-shrink-0 ${isOvercapped ? "text-red-400" : "text-neutral-300"}`}
+                            >
+                              +{util.value}
+                              {util.suffix}
+                              {isCapped && !isOvercapped && (
+                                <span className="text-neutral-500 text-[10px] ml-1">
+                                  ✓
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* SC Gems Button 
           {usedScGems.length > 0 && (
             <button
               onClick={() => setShowScGemsModal(true)}
@@ -4154,86 +4438,58 @@ function TemplateBuilder() {
               </span>
             </button>
           )}*/}
-        </div>
+          </div>
 
-        {/* Inline Slot Editor — middle column */}
-        {selectedDollSlot !== null &&
-          (() => {
-            const isCurrentItemCrafted = !isEditingDropItem;
-            return (
-              <div
-                className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 rounded-md overflow-hidden"
-                style={{ width: "322px" }}
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-700/60 bg-neutral-950/40 flex-shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div
-                      style={{
-                        background: getItemImageUrl2(
-                          getDefaultSlotModel(selectedDollSlot),
-                          0.75,
-                          iconVersion,
-                        ),
-                        backgroundRepeat: "no-repeat",
-                      }}
-                      className="w-6 h-6 flex-shrink-0 opacity-25 grayscale"
-                    />
-                    <span className="text-xs font-semibold text-neutral-200 truncate">
-                      {inventorySlotToName(selectedDollSlot)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {/* Imbue points — only for crafted items */}
-                    {isCurrentItemCrafted && (
-                      <span
-                        className={`text-[11px] font-mono ${
-                          craftTotalImbue > MAX_IMBUE_POINTS
-                            ? "text-red-400"
-                            : craftTotalImbue > 35
-                              ? "text-orange-400"
-                              : craftTotalImbue > 0
-                                ? "text-green-400"
-                                : "text-neutral-500"
-                        }`}
-                      >
-                        {craftTotalImbue.toFixed(1)}&nbsp;/&nbsp;
-                        {MAX_IMBUE_POINTS}
-                      </span>
-                    )}
-                    {/* Search DB */}
-                    <button
-                      onClick={() => handleOpenSearch(selectedDollSlot)}
-                      className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
-                      title="Search Item Database"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-3.5 h-3.5"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                        />
-                      </svg>
-                    </button>
-                    {/* Clear slot */}
-                    {items[selectedDollSlot] && (
-                      <button
-                        onClick={() => {
-                          setItemsWithHistory((prev) => ({
-                            ...prev,
-                            [selectedDollSlot]: null,
-                          }));
-                          setSelectedDollSlot(null);
+          {/* Inline Slot Editor — middle column */}
+          {selectedDollSlot !== null &&
+            (() => {
+              const isCurrentItemCrafted = !isEditingDropItem;
+              return (
+                <div
+                  className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 rounded-md overflow-hidden"
+                  style={{ width: "322px" }}
+                >
+                  {/* Header */}
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-700/60 bg-neutral-950/40 flex-shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        style={{
+                          background: getItemImageUrl2(
+                            getDefaultSlotModel(selectedDollSlot),
+                            0.75,
+                            iconVersion,
+                          ),
+                          backgroundRepeat: "no-repeat",
                         }}
-                        className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
-                        title="Clear Slot"
+                        className="w-6 h-6 flex-shrink-0 opacity-25 grayscale"
+                      />
+                      <span className="text-xs font-semibold text-neutral-200 truncate">
+                        {inventorySlotToName(selectedDollSlot)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {/* Imbue points — only for crafted items */}
+                      {isCurrentItemCrafted && (
+                        <span
+                          className={`text-[11px] font-mono ${
+                            craftTotalImbue > MAX_IMBUE_POINTS
+                              ? "text-red-400"
+                              : craftTotalImbue > 35
+                                ? "text-orange-400"
+                                : craftTotalImbue > 0
+                                  ? "text-green-400"
+                                  : "text-neutral-500"
+                          }`}
+                        >
+                          {craftTotalImbue.toFixed(1)}&nbsp;/&nbsp;
+                          {MAX_IMBUE_POINTS}
+                        </span>
+                      )}
+                      {/* Search DB */}
+                      <button
+                        onClick={() => handleOpenSearch(selectedDollSlot)}
+                        className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
+                        title="Search Item Database"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -4246,586 +4502,846 @@ function TemplateBuilder() {
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                           />
                         </svg>
                       </button>
-                    )}
-                    {/* Close */}
-                    <button
-                      onClick={() => setSelectedDollSlot(null)}
-                      className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={2}
-                        stroke="currentColor"
-                        className="w-3.5 h-3.5"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18 18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
-                  {/* Item name */}
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={craftItemName}
-                      onChange={(e) => setCraftItemName(e.target.value)}
-                      placeholder="Item name…"
-                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
-                    />
-                  </div>
-
-                  {/* Bonus rows */}
-                  <div className="space-y-1">
-                    {craftEffects.map((effect, idx) => {
-                      const isLast = idx === craftEffects.length - 1;
-                      const isDuplicate =
-                        effect.effect > 0 &&
-                        craftEffects.filter((e) => e.effect === effect.effect)
-                          .length > 1;
-                      return (
-                        <Fragment key={effect.id}>
-                          <div
-                            className={`group flex items-center gap-1 rounded ${isDuplicate ? "bg-red-950/30" : ""}`}
+                      {/* Clear slot */}
+                      {items[selectedDollSlot] && (
+                        <button
+                          onClick={() => {
+                            setItemsWithHistory((prev) => ({
+                              ...prev,
+                              [selectedDollSlot]: null,
+                            }));
+                            setSelectedDollSlot(null);
+                          }}
+                          className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
+                          title="Clear Slot"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-3.5 h-3.5"
                           >
-                            {/* Row number */}
-                            <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
-                              {idx + 1}
-                            </span>
-                            {/* Type */}
-                            <CraftSelect
-                              value={effect.type}
-                              options={[
-                                { value: "", label: "Undefined" },
-                                ...EFFECT_TYPES,
-                              ]}
-                              className="w-[82px] flex-shrink-0"
-                              onChange={(newType) => {
-                                const t = newType as string;
-                                if (!t) {
-                                  setCraftEffects((prev) =>
-                                    prev.length > 1
-                                      ? prev.filter(
-                                          (eff) => eff.id !== effect.id,
-                                        )
-                                      : [
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                      {/* Close */}
+                      <button
+                        onClick={() => setSelectedDollSlot(null)}
+                        className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={2}
+                          stroke="currentColor"
+                          className="w-3.5 h-3.5"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
+                    {/* Item name */}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={craftItemName}
+                        onChange={(e) => setCraftItemName(e.target.value)}
+                        placeholder="Item name…"
+                        className="flex-1 min-w-0 px-2 py-1 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                      />
+                    </div>
+
+                    {/* Bonus rows */}
+                    <div className="space-y-1">
+                      {craftEffects.map((effect, idx) => {
+                        const isLast = idx === craftEffects.length - 1;
+                        const isDuplicate =
+                          effect.effect > 0 &&
+                          craftEffects.filter((e) => e.effect === effect.effect)
+                            .length > 1;
+                        return (
+                          <Fragment key={effect.id}>
+                            <div
+                              className={`group flex items-center gap-1 rounded ${isDuplicate ? "bg-red-950/30" : ""}`}
+                            >
+                              {/* Row number */}
+                              <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
+                                {idx + 1}
+                              </span>
+                              {/* Type */}
+                              <CraftSelect
+                                value={effect.type}
+                                options={[
+                                  { value: "", label: "Undefined" },
+                                  ...EFFECT_TYPES,
+                                ]}
+                                className="w-[82px] flex-shrink-0"
+                                onChange={(newType) => {
+                                  const t = newType as string;
+                                  if (!t) {
+                                    setCraftEffects((prev) => {
+                                      if (prev.length <= 1) {
+                                        return [
                                           {
                                             ...prev[0],
                                             type: "",
                                             effect: 0,
                                             value: 0,
                                           },
-                                        ],
-                                  );
-                                  return;
-                                }
-                                const firstEffect = getEffectsByType(t)[0];
-                                const firstValue = firstEffect
-                                  ? (getValueOptions(firstEffect.value)[0] ?? 0)
-                                  : 0;
-                                setCraftEffects((prev) => {
-                                  const updated = prev.map((eff) =>
-                                    eff.id === effect.id
-                                      ? {
-                                          ...eff,
-                                          type: t,
-                                          effect: firstEffect?.value ?? 0,
-                                          value: firstValue,
-                                        }
-                                      : eff,
-                                  );
-                                  const maxRows = isCurrentItemCrafted ? 4 : 10;
-                                  if (isLast && t && prev.length < maxRows) {
-                                    return [
-                                      ...updated,
-                                      {
-                                        id: Date.now(),
-                                        type: "",
-                                        effect: 0,
-                                        value: 0,
-                                      },
-                                    ];
+                                        ];
+                                      }
+                                      const filtered = prev.filter(
+                                        (eff) => eff.id !== effect.id,
+                                      );
+                                      const maxRows = isCurrentItemCrafted
+                                        ? 4
+                                        : 10;
+                                      const newLast =
+                                        filtered[filtered.length - 1];
+                                      if (
+                                        filtered.length < maxRows &&
+                                        newLast?.type
+                                      ) {
+                                        return [
+                                          ...filtered,
+                                          {
+                                            id: Date.now(),
+                                            type: "",
+                                            effect: 0,
+                                            value: 0,
+                                          },
+                                        ];
+                                      }
+                                      return filtered;
+                                    });
+                                    return;
                                   }
-                                  return updated;
-                                });
-                              }}
-                            />
-                            {/* Effect */}
-                            {effect.type ? (
-                              <CraftSelect
-                                value={effect.effect}
-                                options={getEffectsByType(effect.type)}
-                                className="flex-1 min-w-[90px] w-full"
-                                onChange={(val) =>
-                                  handleEffectChange(
-                                    effect.id,
-                                    "effect",
-                                    val as number,
-                                  )
-                                }
+                                  const firstEffect =
+                                    getEffectsForCurrentRealm(t)[0];
+                                  const firstValueOpts = firstEffect
+                                    ? (() => {
+                                        const gems = getScGems(
+                                          firstEffect.value,
+                                        );
+                                        return gems.length > 0
+                                          ? gems
+                                              .map((g) => g.bonus)
+                                              .sort((a, b) => a - b)
+                                          : getValueOptions(firstEffect.value);
+                                      })()
+                                    : [];
+                                  const firstValue = firstValueOpts[0] ?? 0;
+                                  setCraftEffects((prev) => {
+                                    const updated = prev.map((eff) =>
+                                      eff.id === effect.id
+                                        ? {
+                                            ...eff,
+                                            type: t,
+                                            effect: firstEffect?.value ?? 0,
+                                            value: firstValue,
+                                          }
+                                        : eff,
+                                    );
+                                    const maxRows = isCurrentItemCrafted
+                                      ? 4
+                                      : 10;
+                                    if (isLast && t && prev.length < maxRows) {
+                                      return [
+                                        ...updated,
+                                        {
+                                          id: Date.now(),
+                                          type: "",
+                                          effect: 0,
+                                          value: 0,
+                                        },
+                                      ];
+                                    }
+                                    return updated;
+                                  });
+                                }}
                               />
-                            ) : (
-                              <div className="flex-1 min-w-0" />
-                            )}
-                            {/* Value */}
-                            {effect.type ? (
-                              isCurrentItemCrafted ? (
+                              {/* Effect */}
+                              {effect.type ? (
                                 <CraftSelect
-                                  value={effect.value}
-                                  disabled={!effect.effect}
-                                  className="w-14 flex-shrink-0"
-                                  options={
-                                    effect.effect > 0
-                                      ? (() => {
-                                          const opts = getValueOptions(
-                                            effect.effect,
-                                          );
-                                          return (
-                                            effect.value > 0 &&
-                                            !opts.includes(effect.value)
-                                              ? [effect.value, ...opts]
-                                              : opts
-                                          ).map((v) => ({
-                                            value: v,
-                                            label: String(v),
-                                          }));
-                                        })()
-                                      : []
-                                  }
+                                  value={effect.effect}
+                                  options={getEffectsForCurrentRealm(
+                                    effect.type,
+                                  )}
+                                  className="flex-1 min-w-[100px] w-full"
                                   onChange={(val) =>
                                     handleEffectChange(
                                       effect.id,
-                                      "value",
+                                      "effect",
                                       val as number,
                                     )
                                   }
                                 />
                               ) : (
-                                <input
-                                  type="number"
-                                  value={effect.value || ""}
-                                  onChange={(e) =>
-                                    handleEffectChange(
-                                      effect.id,
-                                      "value",
-                                      parseInt(e.target.value) || 0,
-                                    )
-                                  }
-                                  disabled={!effect.effect}
-                                  className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-sky-500/50 disabled:opacity-40"
-                                />
-                              )
-                            ) : (
-                              <div className="w-12 flex-shrink-0" />
-                            )}
-                            {/* Imbue pts — crafted only */}
-                            {isCurrentItemCrafted &&
-                            effect.effect > 0 &&
-                            effect.value > 0 ? (
-                              <span className="ml-auto text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0 w-8">
-                                +
-                                {getGemImbuePoints(effect.effect, effect.value)}
-                              </span>
-                            ) : (
-                              <div className="ml-auto w-8 flex-shrink-0" />
-                            )}
-                            {/* Remove button */}
-                            <button
-                              onClick={() => handleRemoveEffect(effect.id)}
-                              disabled={craftEffects.length <= 1}
-                              className="p-0.5 text-neutral-700 hover:text-red-400 opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all flex-shrink-0"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="currentColor"
-                                className="w-3 h-3"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M6 18 18 6M6 6l12 12"
-                                />
-                              </svg>
-                            </button>
-                          </div>
-                          {/* SC Gem row — crafted items only */}
-                          {isCurrentItemCrafted &&
-                            effect.effect > 0 &&
-                            effect.value > 0 &&
-                            (() => {
-                              const gem = getScGems(effect.effect).find(
-                                (g) => g.bonus === effect.value,
-                              );
-                              if (!gem) return null;
-                              return (
-                                <div className="flex items-center gap-1 pl-4 pt-0.5">
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth={1.5}
-                                    stroke="currentColor"
-                                    className="w-3 h-3 text-purple-400 flex-shrink-0"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                                    />
-                                  </svg>
-                                  <span className="text-[10px] text-purple-300/80 truncate">
-                                    {gem.name}
-                                  </span>
-                                </div>
-                              );
-                            })()}
-                        </Fragment>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Footer — quality / level / armor type fields for crafted items */}
-                {isCurrentItemCrafted && (
-                  <>
-                    <div className="border-t border-neutral-700/50 mx-3 mt-1" />
-                    <div className="px-3 py-2 flex flex-wrap gap-x-3 gap-y-1.5">
-                      {/* Quality — auto-derived from imbue points */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                          Quality
-                        </span>
-                        {(() => {
-                          const minQ =
-                            craftTotalImbue > 0
-                              ? getMinCraftQuality(craftTotalImbue, 51)
-                              : null;
-                          const label =
-                            minQ !== null
-                              ? `${minQ}%`
-                              : craftTotalImbue > 0
-                                ? "N/A"
-                                : "—";
-                          const cls =
-                            minQ === null && craftTotalImbue > 0
-                              ? "bg-red-950/40 text-red-400"
-                              : minQ === 100
-                                ? "bg-amber-950/30 text-amber-400"
-                                : "bg-neutral-800 text-neutral-400";
-                          return (
-                            <span
-                              className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
-                            >
-                              {label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      {/* Level — minimum level needed at computed quality */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                          Level
-                        </span>
-                        {(() => {
-                          const minQ =
-                            craftTotalImbue > 0
-                              ? getMinCraftQuality(craftTotalImbue, 51)
-                              : null;
-                          const label =
-                            minQ !== null
-                              ? String(getMinCraftLevel(craftTotalImbue, minQ))
-                              : craftTotalImbue > 0
-                                ? "N/A"
-                                : "—";
-                          const cls =
-                            minQ === null && craftTotalImbue > 0
-                              ? "bg-red-950/40 text-red-400"
-                              : "bg-neutral-800 text-neutral-400";
-                          return (
-                            <span
-                              className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
-                            >
-                              {label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      {/* Armor Type — only for armor slots */}
-                      {craftSlot !== null &&
-                        [
-                          eInventorySlot.HeadArmor,
-                          eInventorySlot.TorsoArmor,
-                          eInventorySlot.ArmsArmor,
-                          eInventorySlot.HandsArmor,
-                          eInventorySlot.LegsArmor,
-                          eInventorySlot.FeetArmor,
-                        ].includes(craftSlot) && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                              Armor
-                            </span>
-                            <div className="relative flex-shrink-0">
-                              <select
-                                value={craftArmorType}
-                                onChange={(e) =>
-                                  setCraftArmorType(Number(e.target.value))
-                                }
-                                className="appearance-none w-[84px] pl-2 pr-5 py-0.5 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 focus:outline-none focus:border-amber-500/60 cursor-pointer transition-colors hover:border-neutral-600"
-                              >
-                                <option value={0} className="bg-neutral-900">
-                                  —
-                                </option>
-                                <option
-                                  value={eObjectType.Cloth}
-                                  className="bg-neutral-900"
-                                >
-                                  Cloth
-                                </option>
-                                <option
-                                  value={eObjectType.Leather}
-                                  className="bg-neutral-900"
-                                >
-                                  Leather
-                                </option>
-                                <option
-                                  value={eObjectType.Studded}
-                                  className="bg-neutral-900"
-                                >
-                                  Studded
-                                </option>
-                                <option
-                                  value={eObjectType.Reinforced}
-                                  className="bg-neutral-900"
-                                >
-                                  Reinforced
-                                </option>
-                                <option
-                                  value={eObjectType.Chain}
-                                  className="bg-neutral-900"
-                                >
-                                  Chain
-                                </option>
-                                <option
-                                  value={eObjectType.Scale}
-                                  className="bg-neutral-900"
-                                >
-                                  Scale
-                                </option>
-                                <option
-                                  value={eObjectType.Plate}
-                                  className="bg-neutral-900"
-                                >
-                                  Plate
-                                </option>
-                              </select>
-                              <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={2}
-                                  stroke="currentColor"
-                                  className="w-2.5 h-2.5 text-neutral-500"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M19 9l-7 7-7-7"
+                                <div className="flex-1 min-w-0" />
+                              )}
+                              {/* Value */}
+                              {effect.type ? (
+                                isCurrentItemCrafted ? (
+                                  <CraftSelect
+                                    value={effect.value}
+                                    disabled={!effect.effect}
+                                    className="w-14 flex-shrink-0"
+                                    options={
+                                      effect.effect > 0
+                                        ? (() => {
+                                            const gems = getScGems(
+                                              effect.effect,
+                                            );
+                                            const baseOpts =
+                                              gems.length > 0
+                                                ? gems
+                                                    .map((g) => g.bonus)
+                                                    .sort((a, b) => a - b)
+                                                : getValueOptions(
+                                                    effect.effect,
+                                                  );
+                                            return (
+                                              effect.value > 0 &&
+                                              !baseOpts.includes(effect.value)
+                                                ? [effect.value, ...baseOpts]
+                                                : baseOpts
+                                            ).map((v) => ({
+                                              value: v,
+                                              label: String(v),
+                                            }));
+                                          })()
+                                        : []
+                                    }
+                                    onChange={(val) =>
+                                      handleEffectChange(
+                                        effect.id,
+                                        "value",
+                                        val as number,
+                                      )
+                                    }
                                   />
-                                </svg>
-                              </div>
+                                ) : (
+                                  <input
+                                    type="number"
+                                    value={effect.value || ""}
+                                    onChange={(e) =>
+                                      handleEffectChange(
+                                        effect.id,
+                                        "value",
+                                        parseInt(e.target.value) || 0,
+                                      )
+                                    }
+                                    disabled={!effect.effect}
+                                    className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-sky-500/50 disabled:opacity-40"
+                                  />
+                                )
+                              ) : (
+                                <div className="w-12 flex-shrink-0" />
+                              )}
+                              {/* Imbue pts — crafted only */}
+                              {isCurrentItemCrafted &&
+                              effect.effect > 0 &&
+                              effect.value > 0 ? (
+                                <span className="ml-1 text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0 w-8">
+                                  +
+                                  {getGemImbuePoints(
+                                    effect.effect,
+                                    effect.value,
+                                  )}
+                                </span>
+                              ) : (
+                                <div className="ml-1 w-8 flex-shrink-0" />
+                              )}
                             </div>
-                          </div>
-                        )}
+                            {/* SC Gem row — crafted items only */}
+                            {isCurrentItemCrafted &&
+                              effect.effect > 0 &&
+                              effect.value > 0 &&
+                              (() => {
+                                const gem = getScGems(effect.effect).find(
+                                  (g) => g.bonus === effect.value,
+                                );
+                                if (!gem) return null;
+                                return (
+                                  <div className="flex items-center gap-1 pl-4 pt-0.5">
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      fill="none"
+                                      viewBox="0 0 24 24"
+                                      strokeWidth={1.5}
+                                      stroke="currentColor"
+                                      className="w-3 h-3 text-purple-400 flex-shrink-0"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                      />
+                                    </svg>
+                                    <span className="text-[10px] text-purple-300/80 truncate">
+                                      {gem.name}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
+                          </Fragment>
+                        );
+                      })}
                     </div>
-                  </>
+                  </div>
+
+                  {/* Footer — quality / level / armor type fields for crafted items */}
+                  {isCurrentItemCrafted && (
+                    <>
+                      <div className="border-t border-neutral-700/50 mx-3 mt-1" />
+                      <div className="px-3 py-2 flex flex-wrap gap-x-3 gap-y-1.5">
+                        {/* Quality — auto-derived from imbue points */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                            Quality
+                          </span>
+                          {(() => {
+                            const minQ =
+                              craftTotalImbue > 0
+                                ? getMinCraftQuality(craftTotalImbue, 51)
+                                : null;
+                            const label =
+                              minQ !== null
+                                ? `${minQ}%`
+                                : craftTotalImbue > 0
+                                  ? "N/A"
+                                  : "—";
+                            const cls =
+                              minQ === null && craftTotalImbue > 0
+                                ? "bg-red-950/40 text-red-400"
+                                : minQ === 100
+                                  ? "bg-amber-950/30 text-amber-400"
+                                  : "bg-neutral-800 text-neutral-400";
+                            return (
+                              <span
+                                className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
+                              >
+                                {label}
+                              </span>
+                            );
+                          })()}
+                        </div>
+                        {/* Level — minimum level needed at computed quality */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                            Level
+                          </span>
+                          {(() => {
+                            const minQ =
+                              craftTotalImbue > 0
+                                ? getMinCraftQuality(craftTotalImbue, 51)
+                                : null;
+                            const label =
+                              minQ !== null
+                                ? String(
+                                    getMinCraftLevel(craftTotalImbue, minQ),
+                                  )
+                                : craftTotalImbue > 0
+                                  ? "N/A"
+                                  : "—";
+                            const cls =
+                              minQ === null && craftTotalImbue > 0
+                                ? "bg-red-950/40 text-red-400"
+                                : "bg-neutral-800 text-neutral-400";
+                            return (
+                              <span
+                                className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
+                              >
+                                {label}
+                              </span>
+                            );
+                          })()}
+                        </div>
+                        {/* Armor Type — only for armor slots */}
+                        {craftSlot !== null &&
+                          [
+                            eInventorySlot.HeadArmor,
+                            eInventorySlot.TorsoArmor,
+                            eInventorySlot.ArmsArmor,
+                            eInventorySlot.HandsArmor,
+                            eInventorySlot.LegsArmor,
+                            eInventorySlot.FeetArmor,
+                          ].includes(craftSlot) && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                                Armor
+                              </span>
+                              <CraftSelect
+                                value={craftArmorType}
+                                className="w-[84px] flex-shrink-0"
+                                upward
+                                onChange={(v) => setCraftArmorType(v as number)}
+                                options={(() => {
+                                  const realm =
+                                    getRealmForClass(builderClassId);
+                                  const maxArmor =
+                                    builderClass?.armorType ??
+                                    eObjectType.Plate;
+                                  const albionTiers = [
+                                    {
+                                      value: eObjectType.Cloth,
+                                      label: "Cloth",
+                                    },
+                                    {
+                                      value: eObjectType.Leather,
+                                      label: "Leather",
+                                    },
+                                    {
+                                      value: eObjectType.Studded,
+                                      label: "Studded",
+                                    },
+                                    {
+                                      value: eObjectType.Chain,
+                                      label: "Chain",
+                                    },
+                                    {
+                                      value: eObjectType.Plate,
+                                      label: "Plate",
+                                    },
+                                  ];
+                                  const midgardTiers = [
+                                    {
+                                      value: eObjectType.Cloth,
+                                      label: "Cloth",
+                                    },
+                                    {
+                                      value: eObjectType.Leather,
+                                      label: "Leather",
+                                    },
+                                    {
+                                      value: eObjectType.Studded,
+                                      label: "Studded",
+                                    },
+                                    {
+                                      value: eObjectType.Chain,
+                                      label: "Chain",
+                                    },
+                                  ];
+                                  const hiberniaTiers = [
+                                    {
+                                      value: eObjectType.Cloth,
+                                      label: "Cloth",
+                                    },
+                                    {
+                                      value: eObjectType.Leather,
+                                      label: "Leather",
+                                    },
+                                    {
+                                      value: eObjectType.Reinforced,
+                                      label: "Reinforced",
+                                    },
+                                    {
+                                      value: eObjectType.Scale,
+                                      label: "Scale",
+                                    },
+                                  ];
+                                  const allTiers = [
+                                    {
+                                      value: eObjectType.Cloth,
+                                      label: "Cloth",
+                                    },
+                                    {
+                                      value: eObjectType.Leather,
+                                      label: "Leather",
+                                    },
+                                    {
+                                      value: eObjectType.Studded,
+                                      label: "Studded",
+                                    },
+                                    {
+                                      value: eObjectType.Reinforced,
+                                      label: "Reinforced",
+                                    },
+                                    {
+                                      value: eObjectType.Chain,
+                                      label: "Chain",
+                                    },
+                                    {
+                                      value: eObjectType.Scale,
+                                      label: "Scale",
+                                    },
+                                    {
+                                      value: eObjectType.Plate,
+                                      label: "Plate",
+                                    },
+                                  ];
+                                  const realmTierRank: Record<
+                                    number,
+                                    number[]
+                                  > = {
+                                    1: [
+                                      eObjectType.Cloth,
+                                      eObjectType.Leather,
+                                      eObjectType.Studded,
+                                      eObjectType.Chain,
+                                      eObjectType.Plate,
+                                    ],
+                                    2: [
+                                      eObjectType.Cloth,
+                                      eObjectType.Leather,
+                                      eObjectType.Studded,
+                                      eObjectType.Chain,
+                                    ],
+                                    3: [
+                                      eObjectType.Cloth,
+                                      eObjectType.Leather,
+                                      eObjectType.Reinforced,
+                                      eObjectType.Scale,
+                                    ],
+                                  };
+                                  let tiers = allTiers;
+                                  if (realm === 1) tiers = albionTiers;
+                                  else if (realm === 2) tiers = midgardTiers;
+                                  else if (realm === 3) tiers = hiberniaTiers;
+                                  const order =
+                                    realmTierRank[realm] ??
+                                    allTiers.map((t) => t.value);
+                                  const maxRank = order.indexOf(maxArmor);
+                                  const filtered = tiers.filter((t) => {
+                                    const rank = order.indexOf(t.value);
+                                    return (
+                                      rank === -1 ||
+                                      maxRank === -1 ||
+                                      rank <= maxRank
+                                    );
+                                  });
+                                  return [
+                                    { value: 0, label: "—" },
+                                    ...filtered,
+                                  ];
+                                })()}
+                              />
+                            </div>
+                          )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+
+          {/* Paper Doll Column */}
+          <div
+            className="flex-shrink-0 flex flex-col gap-1.5"
+            style={{ width: "232px" }}
+          >
+            {/* ── Equipment grid: 5 cols × 6 rows ── */}
+            {/*   Col 1      = left armor/jewel slots                              */}
+            {/*   Cols 2-4   = character silhouette (shared background cell)       */}
+            {/*   Col 5      = right armor/jewel slots                             */}
+            {/*   Top row    = Torso | Neck | [silhouette] | Cloak | Helm          */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(5, 44px)",
+                gridAutoRows: "52px",
+                gap: "3px",
+                width: "232px",
+              }}
+            >
+              {/* ── Character silhouette: sits behind the centre slots ── */}
+              <div
+                style={{ gridColumn: "2 / span 3", gridRow: "1 / span 6" }}
+                className="relative bg-neutral-950/55 border border-neutral-700/20 rounded-sm flex items-center justify-center"
+              >
+                {/* Total Utility + Class + Level overlay, centered in silhouette */}
+                <div className="flex flex-col items-center gap-1.5">
+                  {/* Total Utility */}
+                  <div className="flex flex-col items-center leading-none">
+                    <span className="text-[9px] text-neutral-500 uppercase tracking-wide">
+                      Total Utility
+                    </span>
+                    <span className="text-[13px] font-mono text-amber-400/90 leading-tight">
+                      {totalUtility.toFixed(1)}
+                    </span>
+                  </div>
+                  {/* Class */}
+                  {(() => {
+                    const classOptions: {
+                      type: "realm" | "class";
+                      label: string;
+                      id?: number;
+                      realmColor?: string;
+                    }[] = [
+                      {
+                        type: "realm",
+                        label: "Albion",
+                        realmColor: "text-red-400",
+                      },
+                      ...ALBION_CLASSES.sort((a, b) =>
+                        a.name.localeCompare(b.name),
+                      ).map((c) => ({
+                        type: "class" as const,
+                        label: c.name,
+                        id: c.id,
+                      })),
+                      {
+                        type: "realm",
+                        label: "Midgard",
+                        realmColor: "text-blue-400",
+                      },
+                      ...MIDGARD_CLASSES.sort((a, b) =>
+                        a.name.localeCompare(b.name),
+                      ).map((c) => ({
+                        type: "class" as const,
+                        label: c.name,
+                        id: c.id,
+                      })),
+                      {
+                        type: "realm",
+                        label: "Hibernia",
+                        realmColor: "text-emerald-400",
+                      },
+                      ...HIBERNIA_CLASSES.sort((a, b) =>
+                        a.name.localeCompare(b.name),
+                      ).map((c) => ({
+                        type: "class" as const,
+                        label: c.name,
+                        id: c.id,
+                      })),
+                    ];
+                    const selectedClass = ALL_CLASSES.find(
+                      (c) => c.id === builderClassId,
+                    );
+                    return (
+                      <ClassDropdown
+                        selectedLabel={selectedClass?.name ?? "— Class —"}
+                        options={classOptions}
+                        onSelect={(id) => setBuilderClassId(id)}
+                      />
+                    );
+                  })()}
+                  {/* Level */}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={levelInputStr}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                        .replace(/[^0-9]/g, "")
+                        .slice(0, 2);
+                      setLevelInputStr(raw);
+                      const n = parseInt(raw, 10);
+                      if (!isNaN(n) && n >= 1 && n <= 50) setTemplateLevel(n);
+                    }}
+                    onBlur={() => {
+                      const n = parseInt(levelInputStr, 10);
+                      const clamped = isNaN(n)
+                        ? 50
+                        : Math.min(50, Math.max(1, n));
+                      setTemplateLevel(clamped);
+                      setLevelInputStr(String(clamped));
+                    }}
+                    className="px-2 py-1 text-[12px] bg-neutral-900/90 border border-neutral-700/60 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 text-center"
+                    style={{ width: "4.5rem" }}
+                    placeholder="Level"
+                  />
+                </div>
+              </div>
+
+              {/* ── Row 1: top band ── */}
+              {/* Torso – outer left, no overlap */}
+              <div style={{ gridColumn: "1", gridRow: "1" }}>
+                {renderDollSlot(eInventorySlot.TorsoArmor, "right")}
+              </div>
+              {/* Neck – sits above silhouette, needs z-index */}
+              <div
+                style={{
+                  gridColumn: "2",
+                  gridRow: "1",
+                  position: "relative",
+                  zIndex: 1,
+                }}
+              >
+                {renderDollSlot(eInventorySlot.Neck, "right")}
+              </div>
+              {/* col 3 is the silhouette centre – left empty */}
+              {/* Cloak – sits above silhouette */}
+              <div
+                style={{
+                  gridColumn: "4",
+                  gridRow: "1",
+                  position: "relative",
+                  zIndex: 1,
+                }}
+              >
+                {renderDollSlot(eInventorySlot.Cloak, "left")}
+              </div>
+              {/* Helm – outer right, no overlap */}
+              <div style={{ gridColumn: "5", gridRow: "1" }}>
+                {renderDollSlot(eInventorySlot.HeadArmor, "left")}
+              </div>
+
+              {/* ── Left column (col 1), rows 2-6 ── */}
+              <div style={{ gridColumn: "1", gridRow: "2" }}>
+                {renderDollSlot(eInventorySlot.ArmsArmor, "right")}
+              </div>
+              <div style={{ gridColumn: "1", gridRow: "3" }}>
+                {renderDollSlot(eInventorySlot.Jewellery, "right")}
+              </div>
+              <div style={{ gridColumn: "1", gridRow: "4" }}>
+                {renderDollSlot(eInventorySlot.LeftRing, "right")}
+              </div>
+              <div style={{ gridColumn: "1", gridRow: "5" }}>
+                {renderDollSlot(eInventorySlot.LeftBracer, "right")}
+              </div>
+              <div style={{ gridColumn: "1", gridRow: "6" }}>
+                {renderDollSlot(eInventorySlot.LegsArmor, "right")}
+              </div>
+
+              {/* ── Right column (col 5), rows 2-6 ── */}
+              <div style={{ gridColumn: "5", gridRow: "2" }}>
+                {renderDollSlot(eInventorySlot.HandsArmor, "left")}
+              </div>
+              <div style={{ gridColumn: "5", gridRow: "3" }}>
+                {renderDollSlot(eInventorySlot.Waist, "left")}
+              </div>
+              <div style={{ gridColumn: "5", gridRow: "4" }}>
+                {renderDollSlot(eInventorySlot.RightRing, "left")}
+              </div>
+              <div style={{ gridColumn: "5", gridRow: "5" }}>
+                {renderDollSlot(eInventorySlot.RightBracer, "left")}
+              </div>
+              <div style={{ gridColumn: "5", gridRow: "6" }}>
+                {renderDollSlot(eInventorySlot.FeetArmor, "left")}
+              </div>
+            </div>
+
+            {/* ── Weapon row: 4 equal slots spanning full width ── */}
+            <div className="flex gap-[3px]" style={{ width: "232px" }}>
+              <div className="flex-1" style={{ height: "52px" }}>
+                {renderDollSlot(
+                  eInventorySlot.RightHandWeapon,
+                  "right",
+                  activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                  { width: "100%" },
                 )}
               </div>
-            );
-          })()}
-
-        {/* Paper Doll Column */}
-        <div
-          className="flex-shrink-0 flex flex-col gap-1.5"
-          style={{ width: "232px" }}
-        >
-          {/* ── Equipment grid: 5 cols × 6 rows ── */}
-          {/*   Col 1      = left armor/jewel slots                              */}
-          {/*   Cols 2-4   = character silhouette (shared background cell)       */}
-          {/*   Col 5      = right armor/jewel slots                             */}
-          {/*   Top row    = Torso | Neck | [silhouette] | Cloak | Helm          */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(5, 44px)",
-              gridAutoRows: "52px",
-              gap: "3px",
-              width: "232px",
-            }}
-          >
-            {/* ── Character silhouette: sits behind the centre slots ── */}
-            <div
-              style={{ gridColumn: "2 / span 3", gridRow: "1 / span 6" }}
-              className="bg-neutral-950/55 border border-neutral-700/20 rounded-sm"
-            />
-
-            {/* ── Row 1: top band ── */}
-            {/* Torso – outer left, no overlap */}
-            <div style={{ gridColumn: "1", gridRow: "1" }}>
-              {renderDollSlot(eInventorySlot.TorsoArmor, "right")}
-            </div>
-            {/* Neck – sits above silhouette, needs z-index */}
-            <div
-              style={{
-                gridColumn: "2",
-                gridRow: "1",
-                position: "relative",
-                zIndex: 1,
-              }}
-            >
-              {renderDollSlot(eInventorySlot.Neck, "right")}
-            </div>
-            {/* col 3 is the silhouette centre – left empty */}
-            {/* Cloak – sits above silhouette */}
-            <div
-              style={{
-                gridColumn: "4",
-                gridRow: "1",
-                position: "relative",
-                zIndex: 1,
-              }}
-            >
-              {renderDollSlot(eInventorySlot.Cloak, "left")}
-            </div>
-            {/* Helm – outer right, no overlap */}
-            <div style={{ gridColumn: "5", gridRow: "1" }}>
-              {renderDollSlot(eInventorySlot.HeadArmor, "left")}
+              <div className="flex-1" style={{ height: "52px" }}>
+                {renderDollSlot(
+                  eInventorySlot.LeftHandWeapon,
+                  "right",
+                  activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                  { width: "100%" },
+                )}
+              </div>
+              <div className="flex-1" style={{ height: "52px" }}>
+                {renderDollSlot(
+                  eInventorySlot.TwoHandWeapon,
+                  "left",
+                  activeWeaponSet !== "twohand",
+                  { width: "100%" },
+                )}
+              </div>
+              <div className="flex-1" style={{ height: "52px" }}>
+                {renderDollSlot(
+                  eInventorySlot.DistanceWeapon,
+                  "left",
+                  activeWeaponSet !== "ranged",
+                  { width: "100%" },
+                )}
+              </div>
             </div>
 
-            {/* ── Left column (col 1), rows 2-6 ── */}
-            <div style={{ gridColumn: "1", gridRow: "2" }}>
-              {renderDollSlot(eInventorySlot.ArmsArmor, "right")}
+            {/* ── Weapon set toggle ── */}
+            <div className="flex gap-1 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
+              <button
+                className={`flex-1 text-[10px] py-1 rounded ${
+                  activeWeaponSet === "dual"
+                    ? "bg-neutral-600 text-white"
+                    : "text-neutral-500 hover:bg-neutral-800"
+                }`}
+                onClick={() => setActiveWeaponSet("dual")}
+                title="Right Hand + Left Hand"
+              >
+                1H
+              </button>
+              <button
+                className={`flex-1 text-[10px] py-1 rounded ${
+                  activeWeaponSet === "twohand"
+                    ? "bg-neutral-600 text-white"
+                    : "text-neutral-500 hover:bg-neutral-800"
+                }`}
+                onClick={() => setActiveWeaponSet("twohand")}
+                title="Two Handed Weapon"
+              >
+                2H
+              </button>
+              <button
+                className={`flex-1 text-[10px] py-1 rounded ${
+                  activeWeaponSet === "ranged"
+                    ? "bg-neutral-600 text-white"
+                    : "text-neutral-500 hover:bg-neutral-800"
+                }`}
+                onClick={() => setActiveWeaponSet("ranged")}
+                title="Ranged Weapon"
+              >
+                Ranged
+              </button>
             </div>
-            <div style={{ gridColumn: "1", gridRow: "3" }}>
-              {renderDollSlot(eInventorySlot.Jewellery, "right")}
-            </div>
-            <div style={{ gridColumn: "1", gridRow: "4" }}>
-              {renderDollSlot(eInventorySlot.LeftRing, "right")}
-            </div>
-            <div style={{ gridColumn: "1", gridRow: "5" }}>
-              {renderDollSlot(eInventorySlot.LeftBracer, "right")}
-            </div>
-            <div style={{ gridColumn: "1", gridRow: "6" }}>
-              {renderDollSlot(eInventorySlot.LegsArmor, "right")}
-            </div>
-
-            {/* ── Right column (col 5), rows 2-6 ── */}
-            <div style={{ gridColumn: "5", gridRow: "2" }}>
-              {renderDollSlot(eInventorySlot.HandsArmor, "left")}
-            </div>
-            <div style={{ gridColumn: "5", gridRow: "3" }}>
-              {renderDollSlot(eInventorySlot.Waist, "left")}
-            </div>
-            <div style={{ gridColumn: "5", gridRow: "4" }}>
-              {renderDollSlot(eInventorySlot.RightRing, "left")}
-            </div>
-            <div style={{ gridColumn: "5", gridRow: "5" }}>
-              {renderDollSlot(eInventorySlot.RightBracer, "left")}
-            </div>
-            <div style={{ gridColumn: "5", gridRow: "6" }}>
-              {renderDollSlot(eInventorySlot.FeetArmor, "left")}
-            </div>
-          </div>
-
-          {/* ── Weapon row: 4 equal slots spanning full width ── */}
-          <div className="flex gap-[3px]" style={{ width: "232px" }}>
-            <div className="flex-1" style={{ height: "52px" }}>
-              {renderDollSlot(
-                eInventorySlot.RightHandWeapon,
-                "right",
-                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
-                { width: "100%" },
-              )}
-            </div>
-            <div className="flex-1" style={{ height: "52px" }}>
-              {renderDollSlot(
-                eInventorySlot.LeftHandWeapon,
-                "right",
-                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
-                { width: "100%" },
-              )}
-            </div>
-            <div className="flex-1" style={{ height: "52px" }}>
-              {renderDollSlot(
-                eInventorySlot.TwoHandWeapon,
-                "left",
-                activeWeaponSet !== "twohand",
-                { width: "100%" },
-              )}
-            </div>
-            <div className="flex-1" style={{ height: "52px" }}>
-              {renderDollSlot(
-                eInventorySlot.DistanceWeapon,
-                "left",
-                activeWeaponSet !== "ranged",
-                { width: "100%" },
-              )}
-            </div>
-          </div>
-
-          {/* ── Weapon set toggle ── */}
-          <div className="flex gap-1 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
-            <button
-              className={`flex-1 text-[10px] py-1 rounded ${
-                activeWeaponSet === "dual"
-                  ? "bg-neutral-600 text-white"
-                  : "text-neutral-500 hover:bg-neutral-800"
-              }`}
-              onClick={() => setActiveWeaponSet("dual")}
-              title="Right Hand + Left Hand"
-            >
-              1H
-            </button>
-            <button
-              className={`flex-1 text-[10px] py-1 rounded ${
-                activeWeaponSet === "twohand"
-                  ? "bg-neutral-600 text-white"
-                  : "text-neutral-500 hover:bg-neutral-800"
-              }`}
-              onClick={() => setActiveWeaponSet("twohand")}
-              title="Two Handed Weapon"
-            >
-              2H
-            </button>
-            <button
-              className={`flex-1 text-[10px] py-1 rounded ${
-                activeWeaponSet === "ranged"
-                  ? "bg-neutral-600 text-white"
-                  : "text-neutral-500 hover:bg-neutral-800"
-              }`}
-              onClick={() => setActiveWeaponSet("ranged")}
-              title="Ranged Weapon"
-            >
-              Ranged
-            </button>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* ── Doll slot portal tooltip ── */}
+      {hoveredDollTooltip &&
+        (() => {
+          const { slot, rect, placement } = hoveredDollTooltip;
+          const item = items[slot];
+          if (!item) return null;
+          const GAP = 6;
+          const style: React.CSSProperties =
+            placement === "right"
+              ? {
+                  position: "fixed",
+                  top: rect.top + rect.height / 2,
+                  transform: "translateY(-50%)",
+                  left: rect.right + GAP,
+                  zIndex: 99999,
+                }
+              : {
+                  position: "fixed",
+                  top: rect.top + rect.height / 2,
+                  transform: "translateY(-50%)",
+                  right: window.innerWidth - rect.left + GAP,
+                  zIndex: 99999,
+                };
+          return createPortal(
+            <div style={style} className="pop-in pointer-events-none">
+              <ItemTooltip
+                item={item ?? undefined}
+                playerLevel={playerInfo?.level || 50}
+                fallbackName={inventorySlotToName(slot)}
+              />
+            </div>,
+            document.body,
+          );
+        })()}
+    </>
   );
 }
 

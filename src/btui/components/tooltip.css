@@ -61,14 +61,14 @@
   font-size: 12px;
   line-height: 1.5;
 
-  animation: pop-in-to 0.4s ease-out;
+  animation: pop-in-to 0.12s ease-out;
 }
 @keyframes pop-in-to {
   from {
-    opacity: 0;
+    transform: scale(0.97);
   }
   to {
-    opacity: 1;
+    transform: scale(1);
   }
 }
 .rc-tooltip-hidden {

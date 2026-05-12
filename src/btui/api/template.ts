@@ -5,6 +5,7 @@ export interface Template {
   id: string;
   name: string;
   classId: number;
+  level?: number;
   accountName: string;
   isOwner: boolean;
   isFavourite: boolean;
@@ -17,6 +18,7 @@ export const saveTemplate = async (
   items: Record<string, InventoryItem | null>,
   classId: number,
   id?: string,
+  level?: number,
 ): Promise<{
   success: boolean;
   templateId?: string;
@@ -28,6 +30,7 @@ export const saveTemplate = async (
     items,
     classId,
     id,
+    level,
   });
 };
 

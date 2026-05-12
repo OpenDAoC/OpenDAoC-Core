@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   eDamageType,
   eObjectType,
@@ -8,72 +7,57 @@ import {
 } from "../../util";
 import { InventoryItem } from "../auctionhouse";
 
-class ItemInfo {
-  typeName?: string;
-  isArmor?: boolean;
-  isWeapon?: boolean;
-  damageType?: string;
-  nameColor?: string;
-}
-
 interface Props {
   item?: InventoryItem;
   showIcon?: boolean;
   hideActions?: boolean;
   playerLevel: number;
+  fallbackName?: string;
 }
-export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
-  const [iconUrl, setIconUrl] = useState<string>("");
+export default function ItemTooltip({
+  item,
+  showIcon,
+  playerLevel,
+  fallbackName,
+}: Props) {
+  const iconUrl = item ? getItemImageUrl2(item.model, 2) : "";
 
-  const [itemInfo, setItemInfo] = useState<ItemInfo>({
-    typeName: "default",
-    nameColor: "daoc-gray",
-  });
+  const itemInfo = (() => {
+    if (!item)
+      return {
+        typeName: "",
+        nameColor: "daoc-gray",
+        isArmor: false,
+        isWeapon: false,
+        damageType: undefined as string | undefined,
+      };
+    const nameColor = getItemConLevel(item.level, playerLevel);
+    let typeName = "";
+    let isArmor = false;
+    let isWeapon = false;
+    let damageType: string | undefined;
 
-  useEffect(() => {
-    if (!item) return;
-    let uu = getItemImageUrl2(item?.model, 2);
-    setIconUrl(uu);
-
-    let newItemInfo: ItemInfo = {
-      typeName: "default",
-      isArmor: false,
-    };
-    newItemInfo.nameColor = getItemConLevel(item.level, playerLevel);
-
-    if (item) {
-      if (
-        item.object_type >= eObjectType.GenericArmor &&
-        item.object_type <= eObjectType.Scale
-      ) {
-        newItemInfo.typeName = eObjectType[item.object_type] + " Armor";
-        newItemInfo.isArmor = true;
-      } else if (
-        item.object_type >= eObjectType.GenericWeapon &&
-        item.object_type <= eObjectType.MaulerStaff
-      ) {
-        let type = eObjectType[item.object_type];
-        type = type.replace("Weapon", " Weapon");
-        type = type.replace("HandToHand", " Hand-to-Hand");
-        if (!type.includes("Weapon")) {
-          type += " Weapon";
-        }
-        newItemInfo.typeName = type;
-        newItemInfo.isArmor = false;
-        newItemInfo.isWeapon = true;
-        if (item.damage_type) {
-          newItemInfo.damageType = eDamageType[item.damage_type];
-        }
-      } else {
-        newItemInfo.typeName = ``; //Level ${item.level}`;
-      }
-      if (item.isTrash) {
-        newItemInfo.typeName = "Salvage Loot";
-      }
+    if (
+      item.object_type >= eObjectType.GenericArmor &&
+      item.object_type <= eObjectType.Scale
+    ) {
+      typeName = eObjectType[item.object_type] + " Armor";
+      isArmor = true;
+    } else if (
+      item.object_type >= eObjectType.GenericWeapon &&
+      item.object_type <= eObjectType.MaulerStaff
+    ) {
+      let type = eObjectType[item.object_type];
+      type = type.replace("Weapon", " Weapon");
+      type = type.replace("HandToHand", " Hand-to-Hand");
+      if (!type.includes("Weapon")) type += " Weapon";
+      typeName = type;
+      isWeapon = true;
+      if (item.damage_type) damageType = eDamageType[item.damage_type];
     }
-
-    setItemInfo(newItemInfo);
-  }, [item]);
+    if (item.isTrash) typeName = "Salvage Loot";
+    return { typeName, nameColor, isArmor, isWeapon, damageType };
+  })();
 
   const getShieldName = (typeDamage: number) => {
     switch (typeDamage) {
@@ -119,28 +103,33 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
       <div className="flex-1 min-w-0">
         {/* Item name header */}
         <div
-          className={`flex items-center px-2 py-[5px] border-b border-[#4a4540]/50 text-[12px] font-semibold leading-tight ${itemInfo?.nameColor}`}
+          className={`flex items-center px-2 py-[5px] border-b border-[#4a4540]/50 text-[12px] font-semibold leading-tight ${item?.name ? itemInfo.nameColor : "text-white"}`}
         >
-          {item?.name}
+          {item?.name || fallbackName}
         </div>
 
         {/* Type / base stats */}
-        <div className="px-2 py-1.5 border-b border-neutral-800/70 flex flex-col gap-[2px]">
-          {itemInfo?.typeName && (
-            <div className="text-neutral-400">{itemInfo.typeName}</div>
+        <div
+          className="px-2 pt-1 pb-1 border-b border-neutral-800/70 flex flex-col"
+          style={{ gap: "1px" }}
+        >
+          {itemInfo.typeName && (
+            <div className="text-neutral-400 leading-tight">
+              {itemInfo.typeName}
+            </div>
           )}
-          <div className="flex items-center gap-3 text-neutral-400">
+          <div className="flex items-center gap-3 text-neutral-400 leading-tight">
             <span>
               Level <span className="text-btgold">{item.level}</span>
             </span>
-            {(itemInfo?.isArmor || itemInfo?.isWeapon) && item.quality > 0 && (
+            {(itemInfo.isArmor || itemInfo.isWeapon) && item.quality > 0 && (
               <span>
                 Quality <span className="text-btgold">{item.quality}%</span>
               </span>
             )}
           </div>
-          {itemInfo?.isArmor && (
-            <div className="flex items-center gap-3 text-neutral-400">
+          {itemInfo.isArmor && (
+            <div className="flex items-center gap-3 text-neutral-400 leading-tight">
               <span>
                 AF <span className="text-btgold">{item.dps_af}</span>
               </span>
@@ -149,8 +138,8 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
               </span>
             </div>
           )}
-          {itemInfo?.isWeapon && item.dps_af > 0 && (
-            <div className="flex items-center gap-3 text-neutral-400">
+          {itemInfo.isWeapon && item.dps_af > 0 && (
+            <div className="flex items-center gap-3 text-neutral-400 leading-tight">
               <span>
                 DPS{" "}
                 <span className="text-btgold">
@@ -169,7 +158,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
             </div>
           )}
           {item.object_type === eObjectType.Shield && (
-            <div className="text-neutral-400">
+            <div className="text-neutral-400 leading-tight">
               {getShieldName(
                 (item as any).Type_Damage ||
                   item?.type_damage ||
@@ -178,8 +167,8 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
               )}
             </div>
           )}
-          {!itemInfo?.isArmor && !itemInfo?.isWeapon && item.count > 1 && (
-            <div className="text-neutral-400">
+          {!itemInfo.isArmor && !itemInfo.isWeapon && item.count > 1 && (
+            <div className="text-neutral-400 leading-tight">
               Count <span className="text-btgold">{item.count}</span>
             </div>
           )}
@@ -187,7 +176,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
 
         {/* Bonus lines */}
         {bonusLines.length > 0 && (
-          <div className="px-2 py-1.5 flex flex-col gap-[2px]">
+          <div className="px-2 py-1 flex flex-col gap-0">
             {bonusLines.map((line, i) => (
               <div key={i} className="text-neutral-200 leading-snug">
                 {line}

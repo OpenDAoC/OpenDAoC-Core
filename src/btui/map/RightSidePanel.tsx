@@ -18,6 +18,8 @@ interface RightSidePanelProps {
   onFocusMarker: (marker: MapMarker) => void;
   setCustomRightSide: (value: string) => void;
   setSelectedMarker: (marker: MapMarker | undefined) => void;
+  markerSearch: string;
+  onMarkerSearchChange: (value: string) => void;
 }
 
 const RightSidePanel: React.FC<RightSidePanelProps> = ({
@@ -32,8 +34,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
   onFocusMarker,
   setCustomRightSide,
   setSelectedMarker,
+  markerSearch,
+  onMarkerSearchChange,
 }) => {
-  const [markerSearch, setMarkerSearch] = useState("");
   const markerTypeOrder: MapMarkerType[] = [
     MapMarkerType.QuestAccept,
     MapMarkerType.QuestFinish,
@@ -453,7 +456,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
             <span className="mr-2 text-sm text-neutral-500">Search</span>
             <input
               value={markerSearch}
-              onChange={(event) => setMarkerSearch(event.target.value)}
+              onChange={(event) => onMarkerSearchChange(event.target.value)}
               placeholder="name, type, or zone"
               className="h-full min-w-0 flex-1 bg-transparent text-sm text-neutral-100 placeholder:text-neutral-600 focus:outline-none"
             />
