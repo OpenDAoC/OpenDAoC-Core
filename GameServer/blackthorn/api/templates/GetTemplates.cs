@@ -158,9 +158,17 @@ namespace DOL.GS
                                             objectId = craftedItem["id_nb"]?.ToString() ?? fallbackId,
                                             name = craftedItem["name"]?.ToString() ?? "Crafted Item",
                                             slot = slot,
-                                            model = 0,
+                                            model = craftedItem["model"]?.Value<int>() ?? 0,
                                             level = craftedItem["level"]?.Value<int>() ?? 51,
                                             quality = craftedItem["quality"]?.Value<int>() ?? 100,
+                                            object_type = craftedItem["object_type"]?.Value<int>() ?? 0,
+                                            item_type = craftedItem["item_type"]?.Value<int>() ?? 0,
+                                            dps_af = craftedItem["dps_af"]?.Value<int>() ?? 0,
+                                            spd_abs = craftedItem["spd_abs"]?.Value<int>() ?? 0,
+                                            hand = craftedItem["hand"]?.Value<int>() ?? 0,
+                                            conditionPercent = craftedItem["conditionPercent"]?.Value<int>() ?? 100,
+                                            isTradable = craftedItem["isTradable"]?.Value<bool>() ?? true,
+                                            craftedBy = craftedItem["craftedBy"]?.ToString() ?? "",
                                             bonus1 = craftedItem["bonus1"]?.Value<int>() ?? 0,
                                             bonus1Type = craftedItem["bonus1Type"]?.Value<int>() ?? 0,
                                             bonus2 = craftedItem["bonus2"]?.Value<int>() ?? 0,
@@ -181,8 +189,11 @@ namespace DOL.GS
                                             bonus9Type = craftedItem["bonus9Type"]?.Value<int>() ?? 0,
                                             bonus10 = craftedItem["bonus10"]?.Value<int>() ?? 0,
                                             bonus10Type = craftedItem["bonus10Type"]?.Value<int>() ?? 0,
-                                            isCrafted = true,
-                                            craftedBy = "Template Builder"
+                                            procType = craftedItem["procType"]?.ToString() ?? "",
+                                            procValue = craftedItem["procValue"]?.Value<int>() ?? 0,
+                                            chargeType = craftedItem["chargeType"]?.ToString() ?? "",
+                                            chargeValue = craftedItem["chargeValue"]?.Value<int>() ?? 0,
+                                            isCrafted = true
                                         };
                                     }
                                 }
@@ -200,6 +211,7 @@ namespace DOL.GS
                         id = t.ObjectId,
                         name = t.Name,
                         classId = t.ClassID,
+                        level = t.Level,
                         accountName = t.AccountName,
                         isOwner = string.Equals(t.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase),
                         isFavourite = favouriteIds.Contains(t.ObjectId),

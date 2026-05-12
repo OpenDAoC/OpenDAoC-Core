@@ -25,6 +25,7 @@ namespace DOL.GS
             }
             public string Name { get; set; }
             public int ClassId { get; set; }
+            public int Level { get; set; }
             public object Items { get; set; }
         }
 
@@ -71,6 +72,17 @@ namespace DOL.GS
                                             isCrafted = true,
                                             id_nb = id,
                                             name = kvp.Value["name"]?.ToString() ?? "",
+                                            model = kvp.Value["model"]?.Value<int>() ?? 0,
+                                            level = kvp.Value["level"]?.Value<int>() ?? 51,
+                                            quality = kvp.Value["quality"]?.Value<int>() ?? 100,
+                                            object_type = kvp.Value["object_type"]?.Value<int>() ?? 0,
+                                            item_type = kvp.Value["item_type"]?.Value<int>() ?? 0,
+                                            dps_af = kvp.Value["dps_af"]?.Value<int>() ?? 0,
+                                            spd_abs = kvp.Value["spd_abs"]?.Value<int>() ?? 0,
+                                            hand = kvp.Value["hand"]?.Value<int>() ?? 0,
+                                            conditionPercent = kvp.Value["conditionPercent"]?.Value<int>() ?? 100,
+                                            isTradable = kvp.Value["isTradable"]?.Value<bool>() ?? true,
+                                            craftedBy = kvp.Value["craftedBy"]?.ToString() ?? "",
                                             bonus1 = kvp.Value["bonus1"]?.Value<int>() ?? 0,
                                             bonus1Type = kvp.Value["bonus1Type"]?.Value<int>() ?? 0,
                                             bonus2 = kvp.Value["bonus2"]?.Value<int>() ?? 0,
@@ -91,8 +103,10 @@ namespace DOL.GS
                                             bonus9Type = kvp.Value["bonus9Type"]?.Value<int>() ?? 0,
                                             bonus10 = kvp.Value["bonus10"]?.Value<int>() ?? 0,
                                             bonus10Type = kvp.Value["bonus10Type"]?.Value<int>() ?? 0,
-                                            level = kvp.Value["level"]?.Value<int>() ?? 51,
-                                            quality = kvp.Value["quality"]?.Value<int>() ?? 100
+                                            procType = kvp.Value["procType"]?.ToString() ?? "",
+                                            procValue = kvp.Value["procValue"]?.Value<int>() ?? 0,
+                                            chargeType = kvp.Value["chargeType"]?.ToString() ?? "",
+                                            chargeValue = kvp.Value["chargeValue"]?.Value<int>() ?? 0
                                         };
                                     }
                                     else
@@ -121,6 +135,9 @@ namespace DOL.GS
                             return;
                         }
 
+                        template.Name = request.Name;
+                        template.ClassID = request.ClassId;
+                        template.Level = request.Level;
                         template.TemplateData = templateData;
                         template.Dirty = true;
                         GameServer.Database.SaveObject(template);
@@ -133,6 +150,7 @@ namespace DOL.GS
                         Name = request.Name,
                         AccountName = AccountName,
                         ClassID = request.ClassId,
+                        Level = request.Level,
                         TemplateData = templateData,
                         LastTimeRowUpdated = now
                     };
