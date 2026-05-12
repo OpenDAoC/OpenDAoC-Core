@@ -1,0 +1,379 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DOL.Database;
+using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.GS.Scripts;
+
+namespace DOL.GS
+{
+    public enum ResourceGatheringKind
+    {
+        Ore = 0,
+        Wood = 1,
+        Leather = 2,
+        Herb = 3
+    }
+
+    public class ResourceGatheringNode : GameStaticItem
+    {
+        private const int DefaultGatherSeconds = 5;
+        private const int DefaultRespawnMinSeconds = 300;
+        private const int DefaultRespawnMaxSeconds = 1800;
+        private const int GatherMoveTolerance = 120;
+        private const string GatherTimerProperty = "BLACKTHORN_RESOURCE_GATHER_TIMER";
+        private readonly object _gatherLock = new();
+        private bool _isBeingGathered;
+
+        public ResourceGatheringKind ResourceKind { get; set; } = ResourceGatheringKind.Ore;
+        public int ResourceTier { get; set; }
+        public int YieldCountMin { get; set; } = 1;
+        public int YieldCountMax { get; set; } = 3;
+        public int GatherSeconds { get; set; } = DefaultGatherSeconds;
+        public int RespawnMinSeconds { get; set; } = DefaultRespawnMinSeconds;
+        public int RespawnMaxSeconds { get; set; } = DefaultRespawnMaxSeconds;
+        public int BoundKeepId { get; set; }
+        public string BoundKeepName { get; set; }
+
+        public ResourceGatheringNode()
+        {
+            Realm = eRealm.None;
+            LoadedFromScript = false;
+            SetAppearance();
+        }
+
+        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 1, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
+        {
+            ResourceKind = kind;
+            ResourceTier = Math.Clamp(tier, 0, 9);
+            YieldCountMin = Math.Max(1, yieldMin);
+            YieldCountMax = Math.Max(YieldCountMin, yieldMax);
+            RespawnMinSeconds = Math.Max(1, respawnMinSeconds);
+            RespawnMaxSeconds = Math.Max(RespawnMinSeconds, respawnMaxSeconds);
+            SetAppearance();
+        }
+
+        public void BindToKeep(int keepId, string keepName)
+        {
+            BoundKeepId = Math.Max(0, keepId);
+            BoundKeepName = keepName;
+            SetAppearance();
+        }
+
+        public override bool AddToWorld()
+        {
+            lock (_gatherLock)
+                _isBeingGathered = false;
+
+            SetAppearance();
+            return base.AddToWorld();
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            if (ObjectState != eObjectState.Active)
+                return true;
+
+            if (!Properties.ENABLE_KEEP_REFORGE)
+            {
+                player.Out.SendMessage("Resource gathering is not enabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            if (player.InCombat)
+            {
+                player.Out.SendMessage("You cannot gather while in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            lock (_gatherLock)
+            {
+                if (_isBeingGathered)
+                {
+                    player.Out.SendMessage($"{GetName(0, true)} is already being gathered.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                _isBeingGathered = true;
+            }
+
+            CancelActiveGather(player);
+
+            player.Out.SendMessage($"You begin gathering from {GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendTimerWindow($"Gathering {Name}", GatherSeconds);
+            player.Emote(eEmote.PlayerPickup);
+
+            ECSGameTimer timer = new(player, GatherTimerCallback, GatherSeconds * 1000);
+            timer.Properties.SetProperty("node", this);
+            timer.Properties.SetProperty("startX", player.X);
+            timer.Properties.SetProperty("startY", player.Y);
+            timer.Properties.SetProperty("startZ", player.Z);
+            player.TempProperties.SetProperty(GatherTimerProperty, timer);
+            return true;
+        }
+
+        private int GatherTimerCallback(ECSGameTimer timer)
+        {
+            GamePlayer player = timer.Owner as GamePlayer;
+            ResourceGatheringNode node = timer.Properties.GetProperty<ResourceGatheringNode>("node");
+
+            if (player == null || node == null)
+                return 0;
+
+            player.TempProperties.RemoveProperty(GatherTimerProperty);
+            player.Out.SendCloseTimerWindow();
+
+            try
+            {
+                if (node.ObjectState != eObjectState.Active)
+                    return 0;
+
+                if (player.InCombat)
+                {
+                    player.Out.SendMessage("Combat interrupts your gathering.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
+
+                int startX = timer.Properties.GetProperty<int>("startX");
+                int startY = timer.Properties.GetProperty<int>("startY");
+                int startZ = timer.Properties.GetProperty<int>("startZ");
+                if (new Point3D(startX, startY, startZ).GetDistanceTo(player) > GatherMoveTolerance)
+                {
+                    player.Out.SendMessage("Moving interrupts your gathering.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
+
+                if (!node.IsWithinRadius(player, node.InteractDistance))
+                {
+                    player.Out.SendMessage("You moved too far away to finish gathering.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
+
+                if (!node.TryGiveResource(player))
+                    return 0;
+
+                int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
+               // node.RemoveFromWorld(respawnSeconds);
+            }
+            finally
+            {
+                lock (node._gatherLock)
+                    node._isBeingGathered = false;
+            }
+
+            return 0;
+        }
+
+        private static void CancelActiveGather(GamePlayer player)
+        {
+            ECSGameTimer oldTimer = player.TempProperties.GetProperty<ECSGameTimer>(GatherTimerProperty);
+            if (oldTimer == null)
+                return;
+
+            ResourceGatheringNode oldNode = oldTimer.Properties.GetProperty<ResourceGatheringNode>("node");
+            oldTimer.Stop();
+            player.TempProperties.RemoveProperty(GatherTimerProperty);
+            player.Out.SendCloseTimerWindow();
+
+            if (oldNode != null)
+            {
+                lock (oldNode._gatherLock)
+                    oldNode._isBeingGathered = false;
+            }
+        }
+
+        private bool TryGiveResource(GamePlayer player)
+        {
+            DbItemTemplate template = GetRewardTemplate(player.Realm);
+            if (template == null)
+            {
+                player.Out.SendMessage("This resource has no usable material template yet.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            GameInventoryItem item = GameInventoryItem.Create(template);
+            item.Count = Math.Max(1, Util.Random(YieldCountMin, YieldCountMax));
+            if (BoundKeepId > 0)
+                item.Creator = KeepReforgeService.GetLocalResourceMarker(BoundKeepId);
+
+            if (!player.ReceiveItem(null, item))
+            {
+                player.Out.SendMessage("Your backpack is full.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            string localText = BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
+                ? $" from the lands around {BoundKeepName}"
+                : string.Empty;
+            player.Out.SendMessage($"You gather {item.Count} {template.Name}{localText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+            AwardGatheringSkill(player);
+            return true;
+        }
+
+        private DbItemTemplate GetRewardTemplate(eRealm playerRealm)
+        {
+            if (ResourceKind == ResourceGatheringKind.Herb && BoundKeepId <= 0)
+            {
+                DbItemTemplate herbs = StartDbCache.GetItemTemplate("dbe_926292");
+                if (herbs != null)
+                    return herbs;
+            }
+
+            eRealm realm = playerRealm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia ? playerRealm : eRealm.Albion;
+            SalvageMaterialType materialType = ResourceKind switch
+            {
+                ResourceGatheringKind.Wood => SalvageMaterialType.Wood,
+                ResourceGatheringKind.Leather => SalvageMaterialType.Leather,
+                ResourceGatheringKind.Herb => SalvageMaterialType.Cloth,
+                _ => SalvageMaterialType.Metal
+            };
+
+            string id = EnhancementManager.SALVAGE_MATERIALS
+                .Where(material => material.Realm == realm && material.Type == materialType && material.Tier == ResourceTier)
+                .Select(material => material.Id_nb)
+                .FirstOrDefault();
+
+            return StartDbCache.GetItemTemplate(id);
+        }
+
+        private void AwardGatheringSkill(GamePlayer player)
+        {
+            eCraftingSkill skill = ResourceKind switch
+            {
+                ResourceGatheringKind.Wood => eCraftingSkill.WoodWorking,
+                ResourceGatheringKind.Leather => eCraftingSkill.LeatherCrafting,
+                ResourceGatheringKind.Herb => eCraftingSkill.HerbalCrafting,
+                _ => eCraftingSkill.MetalWorking
+            };
+
+            int skillCap = Math.Min(1000, (ResourceTier + 1) * 100);
+            if (player.GetCraftingSkillValue(skill) < skillCap && Util.Chance(25))
+            {
+                player.GainCraftingSkill(skill, 1);
+                player.Out.SendUpdateCraftingSkills();
+            }
+        }
+
+        public void SetAppearance()
+        {
+            switch (ResourceKind)
+            {
+                case ResourceGatheringKind.Wood:
+                    Model = 573;
+                    Name = $"{GetLocalNamePrefix()}{GetTierPrefix()} Timber";
+                    break;
+                case ResourceGatheringKind.Leather:
+                    Model = 645;
+                    Name = $"{GetLocalNamePrefix()}{GetTierPrefix()} Hide";
+                    break;
+                case ResourceGatheringKind.Herb:
+                    Model = 1311;
+                    Name = $"{GetLocalNamePrefix()}{GetTierPrefix()} Herbs";
+                    break;
+                default:
+                    Model = 1305;
+                    Name = $"{GetLocalNamePrefix()}{GetTierPrefix()} Ore Deposit";
+                    break;
+            }
+        }
+
+        private string GetLocalNamePrefix()
+        {
+            return BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
+                ? $"{BoundKeepName} "
+                : string.Empty;
+        }
+
+        private string GetTierPrefix()
+        {
+            string[] prefixes =
+            [
+                "Rough",
+                "Common",
+                "Worked",
+                "Rich",
+                "Fine",
+                "Dense",
+                "Pristine",
+                "Rare",
+                "Ancient",
+                "Legendary"
+            ];
+
+            return prefixes[Math.Clamp(ResourceTier, 0, prefixes.Length - 1)];
+        }
+
+        public override void SaveIntoDatabase()
+        {
+            base.SaveIntoDatabase();
+
+            if (InternalID == null)
+                return;
+
+            DbWorldObject dbObj = GameServer.Database.FindObjectByKey<DbWorldObject>(InternalID);
+            if (dbObj == null)
+                return;
+
+            dbObj.LootTableName = SerializeResourceData();
+            dbObj.ClassType = GetType().FullName;
+            dbObj.RespawnInterval = 0;
+            GameServer.Database.SaveObject(dbObj);
+        }
+
+        public override void LoadFromDatabase(DataObject obj)
+        {
+            base.LoadFromDatabase(obj);
+
+            if (obj is DbWorldObject dbObj)
+                LoadResourceData(dbObj.LootTableName);
+
+            SetAppearance();
+        }
+
+        private string SerializeResourceData()
+        {
+            return string.Join("|", "resource", (int)ResourceKind, ResourceTier, YieldCountMin, YieldCountMax, GatherSeconds, RespawnMinSeconds, RespawnMaxSeconds, BoundKeepId, BoundKeepName ?? string.Empty);
+        }
+
+        private void LoadResourceData(string data)
+        {
+            if (string.IsNullOrWhiteSpace(data))
+                return;
+
+            string[] parts = data.Split('|');
+            if (parts.Length < 8 || !string.Equals(parts[0], "resource", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (int.TryParse(parts[1], out int kind))
+                ResourceKind = Enum.IsDefined(typeof(ResourceGatheringKind), kind) ? (ResourceGatheringKind)kind : ResourceGatheringKind.Ore;
+
+            if (int.TryParse(parts[2], out int tier))
+                ResourceTier = Math.Clamp(tier, 0, 9);
+
+            if (int.TryParse(parts[3], out int yieldMin))
+                YieldCountMin = Math.Max(1, yieldMin);
+
+            if (int.TryParse(parts[4], out int yieldMax))
+                YieldCountMax = Math.Max(YieldCountMin, yieldMax);
+
+            if (int.TryParse(parts[5], out int gatherSeconds))
+                GatherSeconds = Math.Max(1, gatherSeconds);
+
+            if (int.TryParse(parts[6], out int respawnMin))
+                RespawnMinSeconds = Math.Max(1, respawnMin);
+
+            if (int.TryParse(parts[7], out int respawnMax))
+                RespawnMaxSeconds = Math.Max(RespawnMinSeconds, respawnMax);
+
+            if (parts.Length > 8 && int.TryParse(parts[8], out int keepId))
+                BoundKeepId = Math.Max(0, keepId);
+
+            if (parts.Length > 9)
+                BoundKeepName = parts[9];
+        }
+    }
+}

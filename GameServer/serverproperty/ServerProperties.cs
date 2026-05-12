@@ -3490,6 +3490,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
         public static bool ENABLE_BTCHAT;
 
+        [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
+        public static bool ENABLE_KEEP_REFORGE;
+
         // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;

@@ -291,6 +291,8 @@ namespace DOL.GS
             if (keep == null)
                 return;
 
+            KeepReforgeService.HandleKeepCaptured(keep, killer.Realm);
+
             KeepSiegePool pool;
             lock (_poolLock)
             {

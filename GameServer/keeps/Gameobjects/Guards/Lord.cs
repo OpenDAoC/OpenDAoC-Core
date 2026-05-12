@@ -115,6 +115,27 @@ namespace DOL.GS.Keeps
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
+            if (KeepReforgeService.IsEnabled
+                && source is BTPlayer reforgePlayer
+                && item is GameInventoryItem reforgeItem
+                && item.Template != null
+                && item.Template.DropsInGame
+                && KeepReforgeService.IsEligibleItem(item, out _))
+            {
+                DbKeepReforgeOrder order = KeepReforgeService.CreateDraftFromTurnIn(reforgePlayer, this, reforgeItem, out string reforgeError);
+                if (order != null)
+                {
+                    SayTo(reforgePlayer, $"I have taken {order.ItemName} into the keep forge. Open the Keep Reforge window to choose a new pattern, gather {order.RequiredMaterialName}, and find a {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} to begin the work.");
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(reforgeError))
+                {
+                    SayTo(reforgePlayer, reforgeError);
+                    return true;
+                }
+            }
+
             if (item.Template != null && !item.Template.DropsInGame)
             {
                 BTPlayer player = source as BTPlayer;
