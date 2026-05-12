@@ -269,8 +269,10 @@ interface CraftEffect {
 const EFFECT_TYPES = [
   { value: "Stats", label: "Stats" },
   { value: "Resists", label: "Resists" },
-  { value: "Skills", label: "Skills" },
+  { value: "Hits", label: "H.P." },
+  { value: "Power", label: "Power" },
   { value: "Focus", label: "Focus" },
+  { value: "Skills", label: "Skills" },
 ];
 
 // Get effects based on type
@@ -286,9 +288,11 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
         { value: eProperty.Piety, label: "Piety" },
         { value: eProperty.Empathy, label: "Empathy" },
         { value: eProperty.Charisma, label: "Charisma" },
-        { value: eProperty.MaxHealth, label: "Hits" },
-        { value: eProperty.MaxMana, label: "Power" },
       ];
+    case "Hits":
+      return [{ value: eProperty.MaxHealth, label: "Hits" }];
+    case "Power":
+      return [{ value: eProperty.MaxMana, label: "Power" }];
     case "Resists":
       return [
         { value: eProperty.Resist_Body, label: "Body" },
@@ -698,7 +702,7 @@ function CraftSelect({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className="px-2.5 py-1.5 text-[13px] cursor-pointer whitespace-nowrap truncate text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
+                className="px-2.5 py-0.5 text-[13px] cursor-pointer whitespace-nowrap truncate text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
               >
                 {opt.label}
               </div>
@@ -3968,7 +3972,7 @@ function TemplateBuilder() {
                       overlayClassName="pop-in"
                       destroyTooltipOnHide={true}
                       placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      trigger={[]}
                       overlay={
                         <BonusTooltip
                           title={`${statDef.name} Breakdown`}
@@ -4581,7 +4585,7 @@ function TemplateBuilder() {
                         return (
                           <Fragment key={effect.id}>
                             <div
-                              className={`group flex items-center gap-1 rounded ${isDuplicate ? "bg-red-950/30" : ""}`}
+                              className={`group flex items-center gap-0.5 rounded ${isDuplicate ? "bg-red-950/30" : ""}`}
                             >
                               {/* Row number */}
                               <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
@@ -4681,96 +4685,102 @@ function TemplateBuilder() {
                               />
                               {/* Effect */}
                               {effect.type ? (
-                                <CraftSelect
-                                  value={effect.effect}
-                                  options={getEffectsForCurrentRealm(
-                                    effect.type,
-                                  )}
-                                  className="flex-1 min-w-[100px] w-full"
-                                  onChange={(val) =>
-                                    handleEffectChange(
-                                      effect.id,
-                                      "effect",
-                                      val as number,
-                                    )
-                                  }
-                                />
-                              ) : (
-                                <div className="flex-1 min-w-0" />
-                              )}
-                              {/* Value */}
-                              {effect.type ? (
-                                isCurrentItemCrafted ? (
+                                effect.type === "Hits" ||
+                                effect.type === "Power" ? (
+                                  <div className="flex-1 min-w-[100px] flex items-center pl-2 py-1 text-[11px] text-neutral-500 italic">
+                                    {effect.type === "Hits" ? "H.P." : "Power"}
+                                  </div>
+                                ) : (
                                   <CraftSelect
-                                    value={effect.value}
-                                    disabled={!effect.effect}
-                                    className="w-14 flex-shrink-0"
-                                    options={
-                                      effect.effect > 0
-                                        ? (() => {
-                                            const gems = getScGems(
-                                              effect.effect,
-                                            );
-                                            const baseOpts =
-                                              gems.length > 0
-                                                ? gems
-                                                    .map((g) => g.bonus)
-                                                    .sort((a, b) => a - b)
-                                                : getValueOptions(
-                                                    effect.effect,
-                                                  );
-                                            return (
-                                              effect.value > 0 &&
-                                              !baseOpts.includes(effect.value)
-                                                ? [effect.value, ...baseOpts]
-                                                : baseOpts
-                                            ).map((v) => ({
-                                              value: v,
-                                              label: String(v),
-                                            }));
-                                          })()
-                                        : []
-                                    }
+                                    value={effect.effect}
+                                    options={getEffectsForCurrentRealm(
+                                      effect.type,
+                                    )}
+                                    className="flex-1 min-w-[100px] w-full"
                                     onChange={(val) =>
                                       handleEffectChange(
                                         effect.id,
-                                        "value",
+                                        "effect",
                                         val as number,
                                       )
                                     }
                                   />
-                                ) : (
-                                  <input
-                                    type="number"
-                                    value={effect.value || ""}
-                                    onChange={(e) =>
-                                      handleEffectChange(
-                                        effect.id,
-                                        "value",
-                                        parseInt(e.target.value) || 0,
-                                      )
-                                    }
-                                    disabled={!effect.effect}
-                                    className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-sky-500/50 disabled:opacity-40"
-                                  />
                                 )
                               ) : (
-                                <div className="w-12 flex-shrink-0" />
+                                <div className="flex-1 min-w-0" />
                               )}
-                              {/* Imbue pts — crafted only */}
-                              {isCurrentItemCrafted &&
-                              effect.effect > 0 &&
-                              effect.value > 0 ? (
-                                <span className="ml-1 text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0 w-8">
-                                  +
-                                  {getGemImbuePoints(
-                                    effect.effect,
-                                    effect.value,
-                                  )}
-                                </span>
-                              ) : (
-                                <div className="ml-1 w-8 flex-shrink-0" />
-                              )}
+                              {/* Value + Imbue pts — fixed width so effect dropdown never shifts */}
+                              <div className="flex items-center flex-shrink-0 w-[88px]">
+                                {effect.type ? (
+                                  isCurrentItemCrafted ? (
+                                    <CraftSelect
+                                      value={effect.value}
+                                      disabled={!effect.effect}
+                                      className="w-14"
+                                      options={
+                                        effect.effect > 0
+                                          ? (() => {
+                                              const gems = getScGems(
+                                                effect.effect,
+                                              );
+                                              const baseOpts =
+                                                gems.length > 0
+                                                  ? gems
+                                                      .map((g) => g.bonus)
+                                                      .sort((a, b) => a - b)
+                                                  : getValueOptions(
+                                                      effect.effect,
+                                                    );
+                                              return (
+                                                effect.value > 0 &&
+                                                !baseOpts.includes(effect.value)
+                                                  ? [effect.value, ...baseOpts]
+                                                  : baseOpts
+                                              ).map((v) => ({
+                                                value: v,
+                                                label: String(v),
+                                              }));
+                                            })()
+                                          : []
+                                      }
+                                      onChange={(val) =>
+                                        handleEffectChange(
+                                          effect.id,
+                                          "value",
+                                          val as number,
+                                        )
+                                      }
+                                    />
+                                  ) : (
+                                    <input
+                                      type="number"
+                                      value={effect.value || ""}
+                                      onChange={(e) =>
+                                        handleEffectChange(
+                                          effect.id,
+                                          "value",
+                                          parseInt(e.target.value) || 0,
+                                        )
+                                      }
+                                      disabled={!effect.effect}
+                                      className="w-14 pl-2 pr-1.5 py-1 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 text-center focus:outline-none focus:border-amber-500/60 disabled:opacity-40"
+                                    />
+                                  )
+                                ) : (
+                                  <div className="w-14" />
+                                )}
+                                {isCurrentItemCrafted &&
+                                effect.effect > 0 &&
+                                effect.value > 0 ? (
+                                  <span className="pl-1 text-[10px] text-amber-500/70 font-mono">
+                                    +
+                                    {getGemImbuePoints(
+                                      effect.effect,
+                                      effect.value,
+                                    )}
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
                             {/* SC Gem row — crafted items only */}
                             {isCurrentItemCrafted &&
