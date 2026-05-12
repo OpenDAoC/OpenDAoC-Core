@@ -17,6 +17,7 @@ interface InventoryItemListProps {
   onRowContextMenu?: (event: MouseEvent, item: InventoryItem) => void;
   getItemStatus?: (item: InventoryItem) => string | undefined;
   getTooltipExtra?: (item: InventoryItem) => ReactNode;
+  renderSubtitle?: (item: InventoryItem) => ReactNode;
   renderRightMeta?: (item: InventoryItem) => ReactNode;
   selectedClassName?: string;
   hoverClassName?: string;
@@ -36,6 +37,7 @@ export default function InventoryItemList({
   onRowContextMenu,
   getItemStatus,
   getTooltipExtra,
+  renderSubtitle,
   renderRightMeta,
   selectedClassName = "text-yellow-400",
   hoverClassName = "hover:border-neutral-400",
@@ -102,6 +104,11 @@ export default function InventoryItemList({
                   <div className="text-sm ysabeauBold truncate">
                     {item.count > 1 ? `${item.name} x${item.count}` : item.name}
                   </div>
+                  {renderSubtitle && (
+                    <div className="truncate text-[10px] leading-[11px] text-neutral-400">
+                      {renderSubtitle(item)}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="shrink-0 flex items-center gap-2">
