@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 
@@ -7,399 +7,1609 @@ import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 import icon_data from "../../data/icon_data.json";
-import DAoCButton from "../components/DAoCButton";
 import { useListen } from "../../hooks/useListen";
-import { createMacro, getMacros } from "../api/macros";
-import { useInterval } from "../../hooks/useInterval";
 import { MessageType } from "../../websockets/MessageType";
-import { renderSpellIcon, WindowType } from "../../util";
+import {
+  renderItemIcon,
+  renderStyleIcon,
+  renderSpellIcon,
+  iconBgCss,
+  BORDER_COLOR,
+  getItemImageUrl2,
+  WindowType,
+  type IconVersion,
+} from "../../util";
+import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
+import ConfirmDialog from "../components/ConfirmDialog";
+import IconVersionPicker from "../components/IconVersionPicker";
+import { useIconVersion } from "../hooks/useIconVersion";
+import {
+  getSequenceEditorData,
+  SequenceEditorCharge,
+  SequenceEditorItem,
+  SequenceEditorSequence,
+  SequenceEditorSkill,
+} from "../api/macroEditor";
+import { createSequence, deleteSequence } from "../api/macros";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
-export class Macro {
+export class Sequence {
   objectId?: string;
   name!: string;
   icon!: number;
   command!: string;
   dirty?: boolean;
 }
-class Icon {
-  xIndex!: number;
-  yIndex!: number;
-}
-const icons: Icon[] = [];
-let xIndex = 0;
-let yIndex = 75;
-for (let i = 0; i < 64; i++) {
-  //10x10
-  icons.push({
-    xIndex,
-    yIndex,
-  });
-  xIndex += 75;
-  if (xIndex >= 750) {
-    xIndex = 0;
-    yIndex += 75;
-  }
-}
-console.log("[Macros] icons", icons);
-let spells: Array<any> = [];
-for (let i = 0; i <= 500; i += 7) {
-  spells.push(icon_data[i]);
-}
-console.log("[Macros] spells", spells);
 
-function Macros() {
-  const handleWebsocketMsg = (message: any) => {
-    if (message.payload.Type == MessageType.ClientState) {
-      //close the window when client state changes
+type PageTab = "sequences" | "popular";
+type ActionBuilderTab =
+  | "spells"
+  | "styles"
+  | "abilities"
+  | "weapons"
+  | "charges"
+  | "command";
+
+interface PopularSequenceTemplate {
+  id: string;
+  name: string;
+  description: string;
+  icon: number;
+  command: string;
+  tags: string[];
+}
+
+interface BuilderSkillOption extends SequenceEditorSkill {
+  builderType: ActionBuilderTab;
+  iconLocation?: number; // set for styles (Style.ID = iconLocation directly)
+  weaponSlot?: string; // set for weapons: "righthand" | "lefthand" | "twohand"
+  chargeIndex?: 1 | 2; // set for charges
+}
+
+// ── Spell overlay badge (bottom-right corner of spell icons) ─────────────────
+function SpellBadgeOverlay({
+  spellId,
+  size,
+}: {
+  spellId: number;
+  size: number;
+}) {
+  const overlay =
+    (icon_data.find((e) => e.spellId === spellId) as any)?.spellOverlay ?? -1;
+  if (overlay < 100) return null;
+  const COLS = 7;
+  const SCALE = size / 36;
+  const CELL_W = 20 * SCALE;
+  const CELL_H = 12 * SCALE;
+  const localIdx = overlay - 100;
+  const oCol = localIdx % COLS;
+  const oRow = Math.floor(localIdx / COLS);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 2,
+        right: 2,
+        width: CELL_W,
+        height: CELL_H,
+        backgroundImage: "url(/icons/wglg_100.bmp)",
+        backgroundPosition: `-${oCol * CELL_W}px -${oRow * CELL_H}px`,
+        backgroundSize: `${140 * SCALE}px ${156 * SCALE}px`,
+        backgroundRepeat: "no-repeat",
+        imageRendering: "pixelated",
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+
+// Returns the borderId for a skill from icon_data (used for box-shadow color).
+const getSkillBorderId = (skill: BuilderSkillOption): number => {
+  if (skill.builderType === "spells" || skill.builderType === "charges") {
+    return icon_data.find((e) => e.spellId === skill.id)?.borderId ?? -1;
+  }
+  if (skill.builderType === "styles") {
+    return (
+      (icon_data as any[]).find(
+        (e) => e.type === "style" && e.styleId === skill.id,
+      )?.borderId ?? -1
+    );
+  }
+  // abilities: look up by skill.icon as spellId
+  return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
+};
+
+// ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
+
+const DEFAULT_ICON = 14347;
+const SEQUENCE_SLOT_COUNT = 13;
+const ICON_CHOICES = Array.from(
+  new Map(
+    (
+      icon_data as Array<{
+        type?: string;
+        spellId?: number;
+        iconLocation?: number;
+        borderId: number;
+      }>
+    )
+      .filter((e) => {
+        if (e.type !== undefined) return false; // exclude style/other entries
+        if (typeof e.spellId !== "number") return false;
+        if (typeof e.iconLocation !== "number" || e.iconLocation <= 0)
+          return false;
+        // Keep every iconLocation that resolveSheet can actually render:
+        //   spl_0..spl_400   →  page 0–400
+        //   skl_1600         →  page 1600
+        //   spl_1800         →  page 1800
+        const page = Math.floor(e.iconLocation / 100) * 100;
+        return (page >= 0 && page <= 400) || page === 1600 || page === 1800;
+      })
+      .map((e) => [
+        e.iconLocation,
+        e as { spellId: number; iconLocation: number; borderId: number },
+      ]),
+  ).values(),
+);
+const POPULAR_SEQUENCES: PopularSequenceTemplate[] = [
+  {
+    id: "burst-sequence",
+    name: "Burst Sequence",
+    description: "A burst sequence that chains two named spells.",
+    icon: 3764,
+    command: "/cast Greater Fireball\n/cast Heat Lance",
+    tags: ["caster", "burst"],
+  },
+  {
+    id: "melee-open",
+    name: "Melee Opener",
+    description: "A mocked style chain starter for melee characters.",
+    icon: 3834,
+    command: "/style Stunning Blow\n/style Follow Through",
+    tags: ["melee", "styles"],
+  },
+  {
+    id: "panic-button",
+    name: "Panic Button",
+    description: "A panic sequence that chains an ability with a spell.",
+    icon: 3904,
+    command: "/ability Ignore Pain\n/cast Greater Heal",
+    tags: ["survival", "ability"],
+  },
+  {
+    id: "triple-threat",
+    name: "Triple Threat",
+    description: "A three-step sequence with a spell, style, and ability.",
+    icon: 4024,
+    command: "/cast Heat Lance\n/style Follow Through\n/ability Determination",
+    tags: ["hybrid", "three-slot"],
+  },
+];
+
+const BUILDER_LABELS: Record<Exclude<ActionBuilderTab, "command">, string> = {
+  spells: "Spell",
+  abilities: "Ability",
+  styles: "Style",
+  weapons: "Weapon",
+  charges: "Charge",
+};
+
+const WEAPON_SLOTS: Array<{
+  slot: string;
+  label: string;
+  sub: string;
+  symbol: string;
+}> = [
+  {
+    slot: "righthand",
+    label: "Right Hand Weapon",
+    sub: "Main hand weapon",
+    symbol: "R",
+  },
+  {
+    slot: "lefthand",
+    label: "Left Hand Weapon",
+    sub: "Off hand weapon",
+    symbol: "L",
+  },
+  {
+    slot: "twohand",
+    label: "Two-Hand Weapon",
+    sub: "Two-handed weapon",
+    symbol: "2H",
+  },
+  {
+    slot: "distance",
+    label: "Ranged Weapon",
+    sub: "Ranged / distance",
+    symbol: "D",
+  },
+];
+
+const getSequenceLines = (command: string) =>
+  command
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+const buildSequenceCommand = (lines: string[]) => lines.join("\n");
+
+const getEditableSequenceSlots = (command: string) => {
+  const lines = getSequenceLines(command);
+  return Array.from(
+    { length: SEQUENCE_SLOT_COUNT },
+    (_, index) => lines[index] ?? "",
+  );
+};
+
+const getIconBackground = (
+  spellId?: number,
+  sizeInPx: number = 32,
+  version: IconVersion = "old",
+) => {
+  const location = icon_data.find(
+    (icon) => icon.spellId === spellId,
+  )?.iconLocation;
+  if (location === undefined) return undefined;
+  return iconBgCss(location, sizeInPx, version) ?? undefined;
+};
+
+// Returns iconLocation from icon_data.json for any skill type.
+// Spells: keyed by spellId. Styles: keyed by styleId (icon_data styleId === skill.id).
+const getSkillIconLocation = (
+  skill: BuilderSkillOption,
+): number | undefined => {
+  if (skill.builderType === "spells" || skill.builderType === "charges") {
+    return icon_data.find((e) => e.spellId === skill.id)?.iconLocation;
+  }
+  if (skill.builderType === "styles") {
+    // icon_data style entries have iconLocation already in 500–899 range
+    return (
+      (icon_data as any[]).find(
+        (e) => e.type === "style" && e.styleId === skill.id,
+      )?.iconLocation ??
+      (skill.iconLocation !== undefined ? skill.iconLocation + 500 : undefined)
+    );
+  }
+  // abilities: skill.icon from the server is a spellId — look it up in the
+  // regular spell entries first. Fall back to iconId lookup in "other" entries
+  // for abilities that use a raw ability-icon ID instead.
+  return (
+    icon_data.find((e) => e.spellId === skill.icon)?.iconLocation ??
+    (icon_data as any[]).find(
+      (e) => e.iconId === skill.icon && e.type === "other",
+    )?.iconLocation
+  );
+};
+
+const getSkillIconBackground = (
+  skill: BuilderSkillOption,
+  sizeInPx: number,
+  version: IconVersion = "old",
+) => {
+  const location = getSkillIconLocation(skill);
+  if (location !== undefined)
+    return iconBgCss(location, sizeInPx, version) ?? undefined;
+  return undefined;
+};
+
+// Resolves an icon for any sequence line (skill, useitem, itemcharge)
+const getSlotIconBackground = (
+  slot: string,
+  skill: BuilderSkillOption | undefined,
+  items: SequenceEditorItem[],
+  charges: SequenceEditorCharge[],
+  sizeInPx: number,
+  version: IconVersion = "old",
+): string | undefined => {
+  if (skill) return getSkillIconBackground(skill, sizeInPx, version);
+  const trimmed = slot.trim();
+  const itemScale = sizeInPx / 32;
+  // useitem|itemId — item.icon is a model ID, look up via icon_data.json
+  if (trimmed.startsWith("useitem|")) {
+    const itemId = trimmed.slice("useitem|".length);
+    const item = items.find((i) => i.id === itemId);
+    if (item) return getItemImageUrl2(item.icon, itemScale);
+  }
+  // itemcharge|itemId|chargeIndex — show the charge's spell icon
+  if (trimmed.startsWith("itemcharge|")) {
+    const parts = trimmed.split("|");
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    const charge = charges.find(
+      (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
+    );
+    if (charge) return getIconBackground(charge.icon, sizeInPx);
+    // fallback to item icon if charge not found
+    const item = items.find((i) => i.id === itemId);
+    if (item) return getItemImageUrl2(item.icon, itemScale);
+  }
+  return undefined;
+};
+
+const getLineTone = (line: string) => {
+  if (line.startsWith("spell|")) return "Spell";
+  if (line.startsWith("ability|")) return "Ability";
+  if (line.startsWith("style|")) return "Style";
+  if (line.startsWith("itemcharge|")) return "Charge";
+  if (line.startsWith("useitem|")) return "Item";
+  if (line.startsWith("cmd|")) return "Command";
+  return "Action";
+};
+
+const getItemChargeName = (
+  line: string,
+  charges?: SequenceEditorCharge[],
+): string | undefined => {
+  // Format: itemcharge|ITEM_ID|CHARGE_INDEX
+  if (!line.startsWith("itemcharge|")) return undefined;
+  const parts = line.split("|");
+  if (parts.length < 2) return undefined;
+  if (charges && charges.length > 0) {
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    const charge = charges.find(
+      (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
+    );
+    if (charge) return charge.spellName;
+  }
+  // Fallback: parse name from ID
+  const rawId = parts[1].replace(/^\d+_/, "");
+  return rawId.replace(/_/g, " ");
+};
+
+const getDisplayTextForSequenceLine = (
+  line: string,
+  actions?: BuilderSkillOption[],
+  charges?: SequenceEditorCharge[],
+  items?: SequenceEditorItem[],
+) => {
+  const trimmedLine = line.trim();
+  if (!trimmedLine) return "";
+
+  // spell|lineKey|spellId
+  if (trimmedLine.startsWith("spell|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const spellId = parseInt(parts[2], 10);
+      const lineKey = parts[1];
+      const match = actions.find(
+        (a) =>
+          a.builderType === "spells" &&
+          a.id === spellId &&
+          a.lineKey === lineKey,
+      );
+      if (match) return match.name;
+    }
+    return parts[2] ? `${parts[1]} #${parts[2]}` : (parts[1] ?? trimmedLine);
+  }
+
+  // style|styleId
+  if (trimmedLine.startsWith("style|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const styleId = parseInt(parts[1], 10);
+      const match = actions.find(
+        (a) => a.builderType === "styles" && a.id === styleId,
+      );
+      if (match) return match.name;
+    }
+    return parts[1] ?? trimmedLine;
+  }
+
+  // ability|keyName
+  if (trimmedLine.startsWith("ability|")) {
+    const parts = trimmedLine.split("|");
+    if (actions) {
+      const keyName = parts[1];
+      const match = actions.find(
+        (a) => a.builderType === "abilities" && a.lineKey === keyName,
+      );
+      if (match) return match.name;
+    }
+    return parts[1] ?? trimmedLine;
+  }
+
+  // itemcharge|itemId|chargeIndex
+  const chargeName = getItemChargeName(trimmedLine, charges);
+  if (chargeName) return chargeName;
+
+  // useitem|itemId
+  if (trimmedLine.startsWith("useitem|")) {
+    const itemId = trimmedLine.slice("useitem|".length);
+    // Named weapon slots
+    if (itemId === "righthand") return "Right Hand Weapon";
+    if (itemId === "lefthand") return "Left Hand Weapon";
+    if (itemId === "twohand") return "Two-Hand Weapon";
+    if (itemId === "distance") return "Ranged Weapon";
+    const item = items?.find((i) => i.id === itemId);
+    return item ? item.name : itemId;
+  }
+
+  // cmd|/verbatim command
+  if (trimmedLine.startsWith("cmd|")) {
+    return trimmedLine.slice("cmd|".length);
+  }
+
+  return trimmedLine;
+};
+
+const getSkillForSequenceLine = (
+  line: string,
+  actions: BuilderSkillOption[],
+) => {
+  const trimmed = line.trim();
+
+  if (trimmed.startsWith("spell|")) {
+    const parts = trimmed.split("|");
+    const spellId = parseInt(parts[2], 10);
+    const lineKey = parts[1];
+    return actions.find(
+      (a) =>
+        a.builderType === "spells" && a.id === spellId && a.lineKey === lineKey,
+    );
+  }
+
+  if (trimmed.startsWith("style|")) {
+    const styleId = parseInt(trimmed.split("|")[1], 10);
+    return actions.find((a) => a.builderType === "styles" && a.id === styleId);
+  }
+
+  if (trimmed.startsWith("ability|")) {
+    const keyName = trimmed.split("|")[1];
+    return actions.find(
+      (a) => a.builderType === "abilities" && a.lineKey === keyName,
+    );
+  }
+
+  if (trimmed.startsWith("itemcharge|")) {
+    const parts = trimmed.split("|");
+    const itemId = parts[1];
+    const chargeIndex =
+      parts.length >= 3 ? (parseInt(parts[2], 10) as 1 | 2) : 1;
+    return actions.find(
+      (a) =>
+        a.builderType === "charges" &&
+        a.lineKey === itemId &&
+        a.chargeIndex === chargeIndex,
+    );
+  }
+
+  if (trimmed.startsWith("useitem|")) {
+    const weaponSlot = trimmed.slice("useitem|".length);
+    return actions.find(
+      (a) => a.builderType === "weapons" && a.weaponSlot === weaponSlot,
+    );
+  }
+
+  return undefined;
+};
+
+function Sequences() {
+  const { setPlayerInfo, authStatus } = usePlayerInfo();
+
+  const handleWebsocketMsg = (wspayload: any) => {
+    const message = wspayload.payload;
+    if (message.Type == MessageType.ClientState) {
       getCurrentWebviewWindow().destroy();
+    } else if (message.Type === MessageType.PlayerInfo) {
+      setPlayerInfo(message.Data);
     }
   };
-  useListen("websocketmessage", handleWebsocketMsg);
 
-  const slots = [
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2, 5, 8, 3, 4, 5,
-    6, 7, 12, 13, 14, 15, 16,
+  useListen("btwebsocketmessage", handleWebsocketMsg);
+
+  const [existingSequences, setExistingSequences] = useState<Sequence[]>([]);
+  const [selectedSequenceId, setSelectedSequenceId] = useState<
+    string | undefined
+  >();
+  const [pageTab, setPageTab] = useState<PageTab>("sequences");
+  const [isChangingIcon, setIsChangingIcon] = useState(false);
+  const [iconSearch, setIconSearch] = useState("");
+  const [sequenceSearch, setSequenceSearch] = useState("");
+  const [builderSearch, setBuilderSearch] = useState("");
+  const [popularSearch, setPopularSearch] = useState("");
+  const [activeSlotIndex, setActiveSlotIndex] = useState(0);
+  const [builderTab, setBuilderTab] = useState<ActionBuilderTab>("spells");
+  const [commandInput, setCommandInput] = useState("");
+  const [visibleSlotCount, setVisibleSlotCount] = useState(3);
+  const [isLoading, setIsLoading] = useState(true);
+  const [abilities, setAbilities] = useState<SequenceEditorSkill[]>([]);
+  const [spells, setSpells] = useState<SequenceEditorSkill[]>([]);
+  const [styles, setStyles] = useState<SequenceEditorSkill[]>([]);
+  const [charges, setCharges] = useState<SequenceEditorCharge[]>([]);
+  const [items, setItems] = useState<SequenceEditorItem[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [dragSlotIndex, setDragSlotIndex] = useState<number | null>(null);
+  const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(
+    null,
+  );
+  const { iconVersion, setIconVersion, showPicker } = useIconVersion();
+  const dragTypeRef = useRef<"slot" | "skill" | null>(null);
+  const dragSkillRef = useRef<BuilderSkillOption | null>(null);
+
+  const deferredSequenceSearch = useDeferredValue(sequenceSearch);
+  const deferredBuilderSearch = useDeferredValue(builderSearch);
+  const deferredPopularSearch = useDeferredValue(popularSearch);
+
+  const currentSequence = existingSequences.find(
+    (seq) => seq.objectId === selectedSequenceId,
+  );
+  const currentSequenceSlots = currentSequence
+    ? getEditableSequenceSlots(currentSequence.command)
+    : Array.from({ length: SEQUENCE_SLOT_COUNT }, () => "");
+  const searchableActionItems: BuilderSkillOption[] = [
+    ...spells.map((item) => ({ ...item, builderType: "spells" as const })),
+    ...abilities.map((item) => ({
+      ...item,
+      builderType: "abilities" as const,
+    })),
+    ...styles.map((item) => ({
+      ...item,
+      builderType: "styles" as const,
+      iconLocation: item.icon,
+    })),
+    ...WEAPON_SLOTS.map((w) => ({
+      id: 0,
+      name: w.label,
+      icon: 0,
+      level: 0,
+      lineKey: w.slot,
+      lineName: w.sub,
+      builderType: "weapons" as const,
+      weaponSlot: w.slot,
+    })),
+    ...charges.map((charge) => {
+      const item = items.find((i) => i.id === charge.itemId);
+      return {
+        id: charge.icon,
+        name: charge.spellName,
+        icon: charge.icon,
+        level: 0,
+        lineKey: charge.itemId,
+        lineName: `${item?.name ?? charge.itemId} · Charge ${charge.chargeIndex}`,
+        builderType: "charges" as const,
+        chargeIndex: charge.chargeIndex,
+      };
+    }),
   ];
-
-  const [existingMacros, setExistingMacros] = useState<Macro[]>([]);
-
-  const [currentMacro, setCurrentMacro] = useState<Macro | undefined>(
-    undefined,
+  const currentSequenceSlotSkills = currentSequenceSlots.map((slot) =>
+    getSkillForSequenceLine(slot, searchableActionItems),
   );
 
-  const [commandHelper, setCommandHelper] = useState<
-    "" | "cast" | "style" | "target"
-  >("");
+  const filteredSequences = existingSequences.filter((seq) => {
+    const query = deferredSequenceSearch.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      seq.name.toLowerCase().includes(query) ||
+      seq.command.toLowerCase().includes(query)
+    );
+  });
+
+  const filteredActionItems = searchableActionItems.filter((item) => {
+    if (builderTab === "command") return false;
+    if (item.builderType !== builderTab) return false;
+    const query = deferredBuilderSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    return (
+      item.name.toLowerCase().includes(query) ||
+      BUILDER_LABELS[item.builderType as Exclude<ActionBuilderTab, "command">]
+        .toLowerCase()
+        .includes(query) ||
+      item.category?.toLowerCase().includes(query) ||
+      item.lineName?.toLowerCase().includes(query)
+    );
+  });
+
+  const filteredPopularSequences = POPULAR_SEQUENCES.filter((template) => {
+    const query = deferredPopularSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    return (
+      template.name.toLowerCase().includes(query) ||
+      template.description.toLowerCase().includes(query) ||
+      template.tags.some((tag) => tag.includes(query))
+    );
+  });
 
   useEffect(() => {
-    if (currentMacro) {
-      const newArr = [...existingMacros];
-      for (let macro of newArr) {
-        if (macro.objectId === currentMacro.objectId) {
-          macro.command = currentMacro.command;
-          macro.name = currentMacro.name;
-          macro.icon = currentMacro.icon;
-          macro.dirty = currentMacro.dirty;
-          console.log("[Macros] updated");
-        }
-      }
-      setExistingMacros(newArr);
-    }
-  }, [currentMacro]);
-  const [isChangingIcon, setIsChangingIcon] = useState(false);
-
-  useEffect(() => {
-    getExistingMacros();
+    void loadData();
   }, []);
 
-  const getExistingMacros = async () => {
-    let respBody = await getMacros();
-    console.log("[Macros] results", respBody);
-    if (!respBody.macros) {
-      alert("Error getting macros items");
+  useEffect(() => {
+    setActiveSlotIndex(0);
+    const filledCount = currentSequence
+      ? getSequenceLines(currentSequence.command).length
+      : 0;
+    setVisibleSlotCount(Math.max(3, filledCount));
+  }, [selectedSequenceId]);
+
+  // Trim trailing empty slots that aren't the currently active slot
+  useEffect(() => {
+    if (!currentSequence) return;
+    const slots = getEditableSequenceSlots(currentSequence.command);
+    setVisibleSlotCount((count) => {
+      let newCount = count;
+      while (
+        newCount > 3 &&
+        newCount - 1 !== activeSlotIndex &&
+        !slots[newCount - 1]
+      ) {
+        newCount--;
+      }
+      return newCount;
+    });
+  }, [activeSlotIndex, currentSequence]);
+
+  const loadData = async () => {
+    setIsLoading(true);
+
+    try {
+      const editorData = await getSequenceEditorData();
+      if (!editorData.success) {
+        alert(editorData.error || "Error loading sequence editor data");
+        setExistingSequences([]);
+        setAbilities([]);
+        setSpells([]);
+        setStyles([]);
+        setCharges([]);
+        setItems([]);
+        return;
+      }
+
+      const sequences = (editorData.macros || []).map((m) => ({
+        ...m,
+        dirty: false,
+      })) as SequenceEditorSequence[];
+      setExistingSequences(sequences);
+      setSelectedSequenceId(
+        (selectedId) => selectedId || sequences[0]?.objectId,
+      );
+      setAbilities(editorData.abilities || []);
+      setSpells(editorData.spells || []);
+      setStyles(editorData.styles || []);
+      setCharges(editorData.charges || []);
+      setItems(editorData.items || []);
+    } catch (error) {
+      console.error("[Sequences] Failed to load sequence editor data", error);
+      alert("Failed to load sequence editor data.");
+      setExistingSequences([]);
+      setAbilities([]);
+      setSpells([]);
+      setStyles([]);
+      setCharges([]);
+      setItems([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateSequence = (
+    sequenceId: string | undefined,
+    updater: (seq: Sequence) => Sequence,
+  ) => {
+    if (!sequenceId) return;
+
+    setExistingSequences((current) =>
+      current.map((seq) => (seq.objectId === sequenceId ? updater(seq) : seq)),
+    );
+  };
+
+  const updateSequenceSlots = (
+    sequenceId: string | undefined,
+    updater: (slots: string[]) => string[],
+  ) => {
+    if (!sequenceId) return;
+
+    updateSequence(sequenceId, (seq) => {
+      const currentSlots = getEditableSequenceSlots(seq.command);
+      const nextSlots = updater([...currentSlots])
+        .slice(0, SEQUENCE_SLOT_COUNT)
+        .map((slot) => slot.trim());
+
+      return {
+        ...seq,
+        command: buildSequenceCommand(
+          nextSlots.filter((slot) => slot.length > 0),
+        ),
+        dirty: true,
+      };
+    });
+  };
+
+  const assignActionToSlot = (
+    skill: BuilderSkillOption,
+    targetIndex?: number,
+  ) => {
+    if (!currentSequence?.objectId) return;
+    const slotIndex = targetIndex ?? activeSlotIndex;
+
+    let line: string;
+    if (skill.builderType === "spells") {
+      line = `spell|${skill.lineKey}|${skill.id}`;
+    } else if (skill.builderType === "styles") {
+      line = `style|${skill.id}`;
+    } else if (skill.builderType === "weapons" && skill.weaponSlot) {
+      line = `useitem|${skill.weaponSlot}`;
+    } else if (
+      skill.builderType === "charges" &&
+      skill.chargeIndex !== undefined
+    ) {
+      line = `itemcharge|${skill.lineKey}|${skill.chargeIndex}`;
     } else {
-      setExistingMacros(respBody.macros);
+      // ability: lineKey holds Ability.KeyName
+      line = `ability|${skill.lineKey}`;
     }
+
+    const nextSlots = [...currentSequenceSlots];
+    nextSlots[slotIndex] = line;
+
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      command: buildSequenceCommand(
+        nextSlots.filter((slot) => slot.length > 0),
+      ),
+      icon:
+        seq.icon === DEFAULT_ICON && skill.builderType === "spells"
+          ? skill.icon
+          : seq.icon,
+      dirty: true,
+    }));
+
+    const nextEmptyIndex = nextSlots.findIndex(
+      (slot, index) => index > slotIndex && slot.length === 0,
+    );
+
+    if (nextEmptyIndex !== -1) {
+      setVisibleSlotCount((c) => Math.max(c, nextEmptyIndex + 1));
+      setActiveSlotIndex(nextEmptyIndex);
+      return;
+    }
+
+    const nextIndex = Math.min(slotIndex + 1, SEQUENCE_SLOT_COUNT - 1);
+    setVisibleSlotCount((c) => Math.max(c, nextIndex + 1));
+    setActiveSlotIndex(nextIndex);
   };
 
-  const saveMacro = async () => {
-    if (!currentMacro) return;
+  const reorderSlots = (fromIndex: number, toIndex: number) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
+      const next = [...slots];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+    setActiveSlotIndex(toIndex);
+  };
 
-    const response = await createMacro(currentMacro);
+  const clearSlot = (slotIndex: number) => {
+    if (!currentSequence?.objectId) return;
+    updateSequenceSlots(currentSequence.objectId, (slots) => {
+      slots[slotIndex] = "";
+      return slots;
+    });
+    setActiveSlotIndex(slotIndex);
+  };
+
+  const saveCurrentSequence = async () => {
+    if (!currentSequence) return;
+
+    const response = await createSequence(currentSequence);
     if (response.error) {
-      alert("Failed to list item: " + response.error);
+      alert("Failed to save sequence: " + response.error);
+      return;
     }
-    getExistingMacros();
+
+    updateSequence(currentSequence.objectId, (seq) => ({
+      ...seq,
+      dirty: false,
+    }));
   };
 
-  useInterval(async () => {
-    let updated = 0;
-    for (let macro of existingMacros) {
-      if (!macro.objectId) continue;
-      if (!macro.dirty) continue;
-      console.log("[Macros] Saving macro", macro.objectId);
-      await createMacro(macro);
-      macro.dirty = false;
-      updated += 1;
-    }
-    if (updated > 0) {
-      setExistingMacros([...existingMacros]);
-    }
-  }, 1000);
-
-  const onCreateMacro = async () => {
-    const macro: Macro = {
+  const onCreateSequence = async (seed?: Partial<Sequence>) => {
+    const sequence: Sequence = {
       objectId: "",
-      name: "New Macro",
-      icon: 3624,
-      command: "",
+      name: seed?.name ?? "New Sequence",
+      icon: seed?.icon ?? DEFAULT_ICON,
+      command: seed?.command ?? "",
       dirty: false,
     };
-    const response = await createMacro(macro);
-    macro.objectId = response.objectId;
-    setExistingMacros((a) => [...a, macro]);
-    setCurrentMacro(macro);
-  };
-  const getBrightnessAmountForItem = (item: any) => {
-    if (!currentMacro) return 100;
-    if (currentMacro?.objectId === item.objectId) return 130;
 
-    return 40;
-  };
-  const [, setCursorPosition] = useState(0);
+    const response = await createSequence(sequence);
+    if (response.error) {
+      alert("Failed to create sequence: " + response.error);
+      return;
+    }
 
-  const handleCursorPosition = (event: any) => {
-    // Getting the current cursor position
-    const position = event.target.selectionStart;
-    console.log("[Macros] handleCursorPositionhandleCursorPosition", position);
-    setCursorPosition(position);
+    sequence.objectId = response.objectId;
+    setExistingSequences((current) => [...current, sequence]);
+    setSelectedSequenceId(sequence.objectId);
+    setPageTab("sequences");
   };
-  const addToMacro = (text: string) => {
-    const macro: Macro = Object.assign(new Macro(), currentMacro!);
 
-    macro.command = macro.command + text + "\n";
-    macro.dirty = true;
-    setCurrentMacro(macro);
+  const onDeleteSequence = async (sequenceId: string) => {
+    setPendingDeleteId(sequenceId);
   };
+
+  const confirmDeleteSequence = async () => {
+    if (!pendingDeleteId) return;
+    const sequenceId = pendingDeleteId;
+    setPendingDeleteId(null);
+    const response = await deleteSequence(sequenceId);
+    if (response.error) {
+      alert("Failed to delete sequence: " + response.error);
+      return;
+    }
+    setExistingSequences((current) =>
+      current.filter((m) => m.objectId !== sequenceId),
+    );
+    if (selectedSequenceId === sequenceId) setSelectedSequenceId(undefined);
+  };
+
+  const onAddPopularSequence = async (template: PopularSequenceTemplate) => {
+    await onCreateSequence({
+      name: template.name,
+      icon: template.icon,
+      command: buildSequenceCommand(
+        getSequenceLines(template.command).slice(0, SEQUENCE_SLOT_COUNT),
+      ),
+    });
+  };
+
   return (
     <BTUIWindow
-      containerClassName="bg w-[461px] h-[756px]"
-      type={WindowType.Macros}
+      containerClassName="bg_152p w-[1092px] h-[756px]"
+      type={WindowType.Sequences}
+      width={1092}
+      height={756}
+      authStatus={authStatus}
     >
       <div id="mainBTUI">
-        <main className="relative pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
+        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
+        {/* Right border overlay — bg_152p cover-scales to 1151×756 on this container,
+            clipping the right 59px. This div pins the right edge of the frame image. */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: "20px",
+            backgroundImage: "url(/client/bg_152pn.jpg)",
+            backgroundPosition: "right top",
+            backgroundSize: "1151px 756px",
+            backgroundRepeat: "no-repeat",
+            pointerEvents: "none",
+            zIndex: 50,
+          }}
+        />
+        <main className="relative pl-[11px] pr-[20px] select-none text-base text-white">
+          {pendingDeleteId && (
+            <ConfirmDialog
+              title="Delete Sequence"
+              text="Are you sure you want to delete this sequence? This cannot be undone."
+              onConfirm={() => void confirmDeleteSequence()}
+              onCancel={() => setPendingDeleteId(null)}
+            />
+          )}
           <div
             data-tauri-drag-region
-            className=" h-[42px] leading-[40px] absolute top-[0px] font-bold text-lg left-0 w-full text-center"
+            className="h-[42px] leading-[40px] absolute top-0 font-bold text-lg left-0 w-full text-center"
           >
-            Macros
+            Sequences
           </div>
           <button
             onClick={() => getCurrentWebviewWindow().hide()}
-            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
+            className="absolute right-0 top-0 w-[30px] h-[30px]"
           ></button>
-          <div className="w-full p-4 pt-14 h-full">
-            <div className="h-[655px] w-full flex flex-col">
-              <div className="overflow-y-scroll flex justify-start items-start flex-wrap gap-4">
-                <div className="w-full flex justify-start items-start flex-wrap gap-[30px]">
-                  {existingMacros?.map((macro) => {
-                    return (
-                      <button
-                        onClick={() => setCurrentMacro(macro)}
-                        className=" rounded-md w-[64px] h-[64px]"
-                        style={{
-                          filter: `brightness(${getBrightnessAmountForItem(
-                            macro,
-                          )}%)`,
-                          background: renderSpellIcon(
-                            icon_data.find((a) => a.spellId === macro!.icon)
-                              ?.iconLocation,
-                          ),
+
+          <div className="w-full pl-4 pr-1 pt-10 pb-6 h-[756px] flex flex-col">
+            <div className="flex items-center gap-2 mb-3">
+              <DAoCButton
+                onClick={() => setPageTab("sequences")}
+                className={`w-[160px] ${pageTab === "sequences" ? "current" : ""}`}
+              >
+                My Sequences
+              </DAoCButton>
+              <DAoCButton
+                onClick={() => setPageTab("popular")}
+                className={`w-[160px] ${pageTab === "popular" ? "current" : ""}`}
+              >
+                Popular Sequences
+              </DAoCButton>
+            </div>
+
+            {isLoading && (
+              <div className="flex-1 flex items-center justify-center text-lg text-neutral-200">
+                Loading sequence editor...
+              </div>
+            )}
+
+            {!isLoading && pageTab === "sequences" && (
+              <div className="flex-1 flex gap-4 min-h-0">
+                <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                  <div className="flex items-center justify-between mb-3 shrink-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                      My Sequences
+                    </span>
+                    <DAoCButton
+                      className="py-2.5 px-3 text-sm"
+                      onClick={() => void onCreateSequence()}
+                    >
+                      + New
+                    </DAoCButton>
+                  </div>
+                  <input
+                    value={sequenceSearch}
+                    onChange={(event) => setSequenceSearch(event.target.value)}
+                    placeholder="Search…"
+                    className="mb-3 shrink-0 bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                  />
+                  <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                    {filteredSequences.map((seq) => {
+                      const lines = getSequenceLines(seq.command);
+                      const isSelected =
+                        currentSequence?.objectId === seq.objectId;
+                      return (
+                        <div
+                          key={seq.objectId}
+                          className={`group relative rounded-lg border transition-all ${
+                            isSelected
+                              ? "border-amber-400/60 bg-amber-950/25 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
+                              : "border-neutral-800/60 bg-neutral-900/40 hover:border-neutral-600/60"
+                          }`}
+                        >
+                          <button
+                            onClick={() => setSelectedSequenceId(seq.objectId)}
+                            className="text-left w-full px-2.5 py-2"
+                          >
+                            <div className="flex items-center gap-2 pr-5">
+                              <div
+                                className="w-[28px] h-[28px] rounded-md shrink-0 border border-neutral-700/50 bg-neutral-800"
+                                style={{
+                                  background: getIconBackground(
+                                    seq.icon,
+                                    28,
+                                    iconVersion,
+                                  ),
+                                }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className={`text-sm font-semibold truncate ${
+                                    isSelected
+                                      ? "text-amber-200"
+                                      : "text-neutral-200"
+                                  }`}
+                                >
+                                  {seq.name}
+                                </div>
+                                <div className="text-xs text-neutral-400 truncate">
+                                  {lines.length} action
+                                  {lines.length !== 1 ? "s" : ""}
+                                  {seq.dirty ? " · unsaved" : ""}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void onDeleteSequence(seq.objectId!);
+                            }}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
+                            title="Delete sequence"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {filteredSequences.length === 0 && (
+                      <div className="rounded-lg border border-dashed border-neutral-700/40 p-4 text-xs text-neutral-400 text-center">
+                        No sequences found.
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <section className="w-[280px] shrink-0 flex flex-col gap-2.5 min-h-0">
+                  {!currentSequence ? (
+                    <div className="flex-1 rounded-xl border border-dashed border-neutral-700/40 flex items-center justify-center">
+                      <div className="text-center text-neutral-400 text-sm px-8">
+                        Select or create a sequence to begin building your
+                        sequence.
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Sequence header */}
+                      <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
+                        <button
+                          onClick={() => {
+                            setIconSearch("");
+                            setIsChangingIcon(true);
+                          }}
+                          title="Change icon"
+                          className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
+                          style={{
+                            background: getIconBackground(
+                              currentSequence.icon,
+                              46,
+                              iconVersion,
+                            ),
+                            imageRendering: "pixelated",
+                          }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <input
+                            value={currentSequence.name}
+                            onChange={(event) =>
+                              updateSequence(
+                                currentSequence.objectId,
+                                (seq) => ({
+                                  ...seq,
+                                  name: event.target.value,
+                                  dirty: true,
+                                }),
+                              )
+                            }
+                            className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
+                          />
+                          <div className="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">
+                            {getSequenceLines(currentSequence.command).length}{" "}
+                            actions
+                            {currentSequence.dirty ? " · unsaved" : ""}
+                          </div>
+                        </div>
+                        <DAoCButton
+                          className="py-2.5 px-3 text-sm"
+                          onClick={() => void saveCurrentSequence()}
+                        >
+                          Save
+                        </DAoCButton>
+                      </div>
+
+                      {/* Sequence slots */}
+                      <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                        <div className="text-[10px] uppercase tracking-widest text-neutral-300 mb-2 shrink-0">
+                          Execution Sequence
+                        </div>
+                        <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
+                          {currentSequenceSlots
+                            .slice(0, visibleSlotCount)
+                            .map((slot, index) => {
+                              const skill = currentSequenceSlotSkills[index];
+                              const isActive = activeSlotIndex === index;
+                              const isFilled = !!slot;
+                              const tone = isFilled ? getLineTone(slot) : null;
+                              const toneColor =
+                                tone === "Spell"
+                                  ? "text-sky-400"
+                                  : tone === "Ability"
+                                    ? "text-emerald-400"
+                                    : tone === "Style"
+                                      ? "text-orange-400"
+                                      : tone === "Charge"
+                                        ? "text-purple-400"
+                                        : tone === "Item"
+                                          ? "text-amber-400"
+                                          : tone === "Command"
+                                            ? "text-neutral-300"
+                                            : "text-neutral-400";
+
+                              return (
+                                <div
+                                  key={index}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    dragTypeRef.current = "slot";
+                                    dragSkillRef.current = null;
+                                    setDragSlotIndex(index);
+                                    e.dataTransfer.effectAllowed = "move";
+                                    document.documentElement.style.cursor =
+                                      "grabbing";
+                                  }}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.dataTransfer.dropEffect =
+                                      dragTypeRef.current === "skill"
+                                        ? "copy"
+                                        : "move";
+                                    setDragOverSlotIndex(index);
+                                  }}
+                                  onDragLeave={() => setDragOverSlotIndex(null)}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    if (
+                                      dragTypeRef.current === "skill" &&
+                                      dragSkillRef.current
+                                    ) {
+                                      assignActionToSlot(
+                                        dragSkillRef.current,
+                                        index,
+                                      );
+                                    } else if (
+                                      dragTypeRef.current === "slot" &&
+                                      dragSlotIndex !== null &&
+                                      dragSlotIndex !== index
+                                    ) {
+                                      reorderSlots(dragSlotIndex, index);
+                                    }
+                                    setDragSlotIndex(null);
+                                    setDragOverSlotIndex(null);
+                                    dragTypeRef.current = null;
+                                    dragSkillRef.current = null;
+                                  }}
+                                  onDragEnd={() => {
+                                    setDragSlotIndex(null);
+                                    setDragOverSlotIndex(null);
+                                    dragTypeRef.current = null;
+                                    dragSkillRef.current = null;
+                                    document.documentElement.style.cursor = "";
+                                  }}
+                                  onClick={() => setActiveSlotIndex(index)}
+                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 border transition-all group text-left cursor-grab active:cursor-grabbing select-none ${
+                                    dragOverSlotIndex === index &&
+                                    dragSlotIndex !== index
+                                      ? "border-amber-400/60 bg-amber-950/20"
+                                      : isActive
+                                        ? "border-amber-400/70 bg-amber-950/25 shadow-[0_0_10px_rgba(251,191,36,0.1)]"
+                                        : isFilled
+                                          ? "border-neutral-700/60 bg-neutral-800/40 hover:border-neutral-600"
+                                          : "border-dashed border-neutral-700/40 bg-transparent hover:border-neutral-600/50"
+                                  } ${dragSlotIndex === index ? "opacity-40" : ""}`}
+                                >
+                                  <div
+                                    className={`w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                      isActive
+                                        ? "bg-amber-400 text-neutral-900"
+                                        : "bg-neutral-800 text-neutral-300"
+                                    }`}
+                                  >
+                                    {index + 1}
+                                  </div>
+                                  {skill?.builderType === "weapons" ? (
+                                    <div className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[13px] font-bold text-yellow-400">
+                                      {WEAPON_SLOTS.find(
+                                        (w) => w.slot === skill.weaponSlot,
+                                      )?.symbol ?? "W"}
+                                    </div>
+                                  ) : (
+                                    <div
+                                      className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800/60"
+                                      style={{
+                                        background: getSlotIconBackground(
+                                          slot,
+                                          skill,
+                                          items,
+                                          charges,
+                                          40,
+                                          iconVersion,
+                                        ),
+                                        boxShadow: skill
+                                          ? `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`
+                                          : "inset 0 0 0 1px rgba(255,255,255,0.1)",
+                                        imageRendering: "pixelated",
+                                      }}
+                                    />
+                                  )}
+                                  {isFilled ? (
+                                    <div className="flex-1 min-w-0">
+                                      <div className="text-xs font-medium truncate text-neutral-100">
+                                        {skill?.name ||
+                                          getDisplayTextForSequenceLine(
+                                            slot,
+                                            searchableActionItems,
+                                            charges,
+                                            items,
+                                          )}
+                                      </div>
+                                      <div
+                                        className={`text-[9px] uppercase tracking-wide ${toneColor}`}
+                                      >
+                                        {tone}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="flex-1 text-xs text-neutral-400 italic">
+                                      Empty — click an action to assign
+                                    </div>
+                                  )}
+                                  {isFilled && (
+                                    <button
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        clearSlot(index);
+                                      }}
+                                      title="Remove from sequence"
+                                      className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+
+                          {visibleSlotCount < SEQUENCE_SLOT_COUNT && (
+                            <button
+                              onClick={() => {
+                                const next = visibleSlotCount;
+                                setVisibleSlotCount(visibleSlotCount + 1);
+                                setActiveSlotIndex(next);
+                              }}
+                              className="flex items-center gap-3 rounded-lg px-3 py-2 border border-dashed border-neutral-700/30 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500/60 transition-all text-xs mt-0.5"
+                            >
+                              <div className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-sm font-light shrink-0 bg-neutral-800/60 text-neutral-400">
+                                +
+                              </div>
+                              <span>Add slot</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </section>
+
+                {/* ── RIGHT: Action Library ── */}
+                <section className="flex-1 flex flex-col gap-2.5 min-w-0 min-h-0">
+                  {/* Filters + search */}
+                  <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 shrink-0">
+                    <div className="flex items-center mb-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                        Action Library
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5 mb-2.5">
+                      {(
+                        [
+                          "spells",
+                          "styles",
+                          "abilities",
+                          "weapons",
+                          "charges",
+                          "command",
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => setBuilderTab(tab)}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide border transition-all ${
+                            builderTab === tab
+                              ? tab === "spells"
+                                ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
+                                : tab === "abilities"
+                                  ? "border-emerald-500/60 bg-emerald-950/40 text-emerald-300"
+                                  : tab === "styles"
+                                    ? "border-orange-500/60 bg-orange-950/40 text-orange-300"
+                                    : tab === "weapons"
+                                      ? "border-yellow-500/60 bg-yellow-950/40 text-yellow-300"
+                                      : tab === "charges"
+                                        ? "border-purple-500/60 bg-purple-950/40 text-purple-300"
+                                        : "border-rose-500/60 bg-rose-950/40 text-rose-300"
+                              : "border-neutral-700/50 bg-neutral-900/40 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600"
+                          }`}
+                        >
+                          {tab === "command"
+                            ? "Command"
+                            : tab === "charges"
+                              ? "Charges"
+                              : BUILDER_LABELS[
+                                  tab as Exclude<ActionBuilderTab, "command">
+                                ] + "s"}
+                        </button>
+                      ))}
+                    </div>
+                    {builderTab !== "command" && (
+                      <input
+                        value={builderSearch}
+                        onChange={(event) =>
+                          setBuilderSearch(event.target.value)
+                        }
+                        placeholder="Search actions…"
+                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                      />
+                    )}
+                  </div>
+
+                  {/* Skill list or Command input */}
+                  {builderTab === "command" ? (
+                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-4 flex flex-col gap-3">
+                      <div className="text-[10px] uppercase tracking-widest text-neutral-300">
+                        Custom Command
+                      </div>
+                      <div className="text-xs text-neutral-400">
+                        Enter a raw command to assign to slot{" "}
+                        {activeSlotIndex + 1}.
+                      </div>
+                      <textarea
+                        value={commandInput}
+                        onChange={(e) => setCommandInput(e.target.value)}
+                        placeholder="e.g. /face\n/stick"
+                        rows={4}
+                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-rose-400/60 placeholder-neutral-500 resize-none font-mono"
+                      />
+                      <DAoCButton
+                        className="py-3 px-4 text-sm self-end"
+                        onClick={() => {
+                          const text = commandInput.trim();
+                          if (!text || !currentSequence?.objectId) return;
+                          const nextSlots = [...currentSequenceSlots];
+                          nextSlots[activeSlotIndex] = `cmd|${text}`;
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
+                            command: buildSequenceCommand(
+                              nextSlots.filter((s) => s.length > 0),
+                            ),
+                            dirty: true,
+                          }));
+                          setCommandInput("");
                         }}
                       >
-                        <div className="text-xs opacity-50">{macro.name}</div>
-                      </button>
-                    );
-                  })}
-                  {slots.map((_, index) => {
-                    if (existingMacros.length + index >= 30) return null;
-                    return (
-                      <button
-                        onClick={() => onCreateMacro()}
-                        className="relative rounded-md w-[64px] h-[64px] bg-neutral-800 border border-neutral-600"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="alignMiddle2 w-6 h-6"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M12 4.5v15m7.5-7.5h-15"
-                          />
-                        </svg>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="w-full flex justify-start items-center mt-2 gap-2">
-                <button
-                  onClick={() => setIsChangingIcon(!isChangingIcon)}
-                  className="relative shrink-0 rounded-md w-[64px] h-[64px] "
-                  style={{
-                    background: renderSpellIcon(
-                      icon_data.find((a) => a.spellId === currentMacro?.icon)
-                        ?.iconLocation,
-                    ),
-                  }}
-                >
-                  {isChangingIcon && currentMacro && (
-                    <div className="bg_61p absolute left-[0px] top-[-16px] w-[420px] z-10 bg-neutral-700 rounded-md p-6 py-16 pb-4 pr-12">
-                      <div className="absolute left-0 top-[5px] w-full font-bold text-xl">
-                        Select an Icon
-                      </div>
-                      <div className=" flex  h-[300px]  justify-start items-start flex-wrap gap-[7px] overflow-y-scroll">
-                        {spells.map((spell) => {
+                        Assign
+                      </DAoCButton>
+                    </div>
+                  ) : (
+                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
+                      <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                        {filteredActionItems.map((skill, skillIndex) => {
                           return (
-                            <button
-                              onClick={() =>
-                                setCurrentMacro({
-                                  ...currentMacro,
-                                  dirty: true,
-                                  command: currentMacro?.command,
-                                  objectId: currentMacro!.objectId,
-                                  icon: spell.spellId,
-                                  name: currentMacro!.name,
-                                })
-                              }
-                              className="relative rounded-md w-[64px] h-[64px]"
-                              style={{
-                                background: renderSpellIcon(spell.iconLocation),
+                            <div
+                              key={`${skill.builderType}-${skillIndex}-${skill.id}-${skill.lineKey || skill.name}`}
+                              role="button"
+                              tabIndex={0}
+                              draggable
+                              onDragStart={(e) => {
+                                dragTypeRef.current = "skill";
+                                dragSkillRef.current = skill;
+                                setDragSlotIndex(null);
+                                e.dataTransfer.effectAllowed = "copy";
+                                e.dataTransfer.setData(
+                                  "text/plain",
+                                  `skill:${skill.id}`,
+                                );
+                                document.documentElement.style.cursor =
+                                  "grabbing";
                               }}
-                            ></button>
+                              onDragEnd={() => {
+                                dragTypeRef.current = null;
+                                dragSkillRef.current = null;
+                                setDragOverSlotIndex(null);
+                                document.documentElement.style.cursor = "";
+                              }}
+                              onClick={() => assignActionToSlot(skill)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ")
+                                  assignActionToSlot(skill);
+                              }}
+                              className="flex items-center gap-3 rounded-lg border border-neutral-800/60 bg-neutral-900/40 px-3 py-2 hover:border-amber-400/30 hover:bg-amber-950/10 transition-all text-left cursor-grab active:cursor-grabbing select-none"
+                            >
+                              <div className="relative w-[38px] h-[38px] shrink-0">
+                                {skill.builderType === "weapons" ? (
+                                  <div className="w-full h-full rounded-md bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[11px] font-bold text-yellow-400">
+                                    {WEAPON_SLOTS.find(
+                                      (w) => w.slot === skill.weaponSlot,
+                                    )?.symbol ?? "W"}
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div
+                                      className="w-full h-full rounded-md bg-neutral-800"
+                                      style={{
+                                        background:
+                                          getSkillIconBackground(
+                                            skill,
+                                            38,
+                                            iconVersion,
+                                          ) ?? "#1a1a1a",
+                                        boxShadow: `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`,
+                                        imageRendering: "pixelated",
+                                      }}
+                                    />
+                                    {skill.builderType === "spells" && (
+                                      <SpellBadgeOverlay
+                                        spellId={skill.id}
+                                        size={38}
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-medium truncate text-neutral-100">
+                                  {skill.name}
+                                </div>
+                                <div className="text-[11px] text-neutral-400 truncate">
+                                  {skill.lineName || skill.category || ""}
+                                </div>
+                              </div>
+                            </div>
                           );
                         })}
+                        {filteredActionItems.length === 0 && (
+                          <div className="rounded-lg border border-dashed border-neutral-700/40 px-4 py-12 text-center text-sm text-neutral-400">
+                            No actions match your search.
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
-                </button>
-                {currentMacro && (
-                  <>
-                    <input
-                      value={currentMacro?.name}
-                      onChange={(e) =>
-                        setCurrentMacro({
-                          ...currentMacro,
-                          name: e.target.value,
-                          dirty: true,
-                        })
-                      }
-                      className=" bg-transparent focus:outline-none focus:border-none  text-2xl"
-                    />
-                  </>
-                )}
+                </section>
               </div>
-              {currentMacro && (
-                <div className="mt-2 w-full">
-                  <div className="text-base text-left">
-                    Enter Macro Commands:
+            )}
+
+            {!isLoading && pageTab === "popular" && (
+              <div className="flex-1 rounded-lg border border-neutral-700 bg-neutral-950/65 p-4 flex flex-col min-h-0">
+                <div className="flex items-center justify-between gap-4 mb-4">
+                  <div>
+                    <div className="text-xl font-semibold">
+                      Popular Sequences
+                    </div>
+                    <div className="text-sm text-neutral-400 mt-1">
+                      Mocked starter sequences for now. Click one to copy it to
+                      your character instantly.
+                    </div>
                   </div>
-                  <div className="flex justify-start items-center gap-2 mb-2 flex-wrap">
-                    <DAoCButton
-                      className="py-3 text-sm"
-                      onClick={() => {
-                        setCommandHelper("cast");
-                      }}
+
+                  <input
+                    value={popularSearch}
+                    onChange={(event) => setPopularSearch(event.target.value)}
+                    placeholder="Search templates"
+                    className="w-[240px] bg-neutral-950 border border-neutral-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-amber-300"
+                  />
+                </div>
+
+                <div className="overflow-y-auto pr-1 grid grid-cols-2 gap-3">
+                  {filteredPopularSequences.map((template) => (
+                    <div
+                      key={template.id}
+                      className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col"
                     >
-                      Cast
-                    </DAoCButton>
-                    <DAoCButton
-                      className="py-3 text-sm"
-                      onClick={() => {
-                        setCommandHelper("style");
-                      }}
-                    >
-                      Style
-                    </DAoCButton>
-                    <DAoCButton
-                      className="py-3 text-sm"
-                      onClick={() => {
-                        setCommandHelper("target");
-                      }}
-                    >
-                      Target
-                    </DAoCButton>
-                  </div>
-                  <div className="relative w-full">
-                    <textarea
-                      placeholder="/target self                                                                        /cast spellname                                                                        /bind                                                                              /dance                                                                        /style style name"
-                      style={{ resize: "none" }}
-                      value={currentMacro?.command}
-                      onKeyUp={handleCursorPosition}
-                      onChange={(e) => {
-                        console.log("[Macros] changed", e);
-                        setCurrentMacro({
-                          ...currentMacro,
-                          command: e.target.value,
-                          dirty: true,
-                        });
-                      }}
-                      className="bg-neutral-800 w-full border-2 border-neutral-700 rounded-lg focus:border-neutral-500 focus:outline-none p-1 text-base"
-                      rows={8}
-                    />
-                    {commandHelper === "cast" && (
-                      <div className="absolute left-0 top-0 w-full bg-neutral-900">
-                        <div>Enter a spell to cast</div>
-                        <input className="text-black px-2" />
-                      </div>
-                    )}
-                    {commandHelper === "target" && (
-                      <div className="absolute left-0 top-0 w-full bg-neutral-900">
-                        <div>Select the type of target</div>
-                        <div className="w-full flex justify-between items-center gap-2 mb-2 flex-wrap">
-                          <button
-                            className="py-1 text-sm border border-neutral-600 rounded-md px-8"
-                            onClick={() => {
-                              addToMacro("/target self");
-                              setCommandHelper("");
-                            }}
-                          >
-                            Self
-                          </button>
-                          <button
-                            className="py-1 text-sm border border-neutral-600 rounded-md px-8"
-                            onClick={() => {
-                              addToMacro("/target leader");
-                              setCommandHelper("");
-                            }}
-                          >
-                            Group Leader
-                          </button>
-                          <button
-                            className="py-1 text-sm border border-neutral-600 rounded-md px-8"
-                            onClick={() => {
-                              addToMacro("/target pet");
-                              setCommandHelper("");
-                            }}
-                          >
-                            Pet
-                          </button>
+                      <div className="flex items-start gap-3 mb-3">
+                        <div
+                          className="w-[64px] h-[64px] rounded-md border border-neutral-700 bg-neutral-800 shrink-0"
+                          style={{
+                            background: getIconBackground(template.icon, 64),
+                          }}
+                        ></div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-lg font-semibold">
+                            {template.name}
+                          </div>
+                          <div className="text-sm text-neutral-400">
+                            {template.description}
+                          </div>
                         </div>
                       </div>
-                    )}
-                  </div>
+
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {template.tags.map((tag) => (
+                          <div
+                            key={tag}
+                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase tracking-wide text-neutral-300"
+                          >
+                            {tag}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="rounded-md border border-neutral-800 bg-neutral-950/70 p-3 text-sm text-neutral-300 whitespace-pre-line mb-4 flex-1">
+                        {buildSequenceCommand(
+                          getSequenceLines(template.command)
+                            .slice(0, SEQUENCE_SLOT_COUNT)
+                            .map((line) => getDisplayTextForSequenceLine(line)),
+                        )}
+                      </div>
+
+                      <DAoCButton
+                        className="py-3 text-sm"
+                        onClick={() => void onAddPopularSequence(template)}
+                      >
+                        Add To Character
+                      </DAoCButton>
+                    </div>
+                  ))}
+
+                  {filteredPopularSequences.length === 0 && (
+                    <div className="col-span-2 rounded-lg border border-dashed border-neutral-700 px-4 py-16 text-center text-sm text-neutral-400">
+                      No popular sequences matched your search.
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            <div className="mt-auto w-full flex justify-between items-center py-2">
-              <DAoCButton
-                onClick={() => {
-                  onCreateMacro();
-                }}
-                className="py-4"
-              >
-                Create Macro
-              </DAoCButton>
-              <DAoCButton
-                onClick={() => {
-                  saveMacro();
-                }}
-                className="py-4"
-              >
-                Save Macro
-              </DAoCButton>
-            </div>
+              </div>
+            )}
           </div>
         </main>
+
+        {/* ── Icon Picker Overlay ── */}
+        {isChangingIcon && currentSequence && (
+          <div
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/70"
+            onClick={() => setIsChangingIcon(false)}
+          >
+            <div
+              className="w-[560px] max-h-[520px] rounded-2xl border border-neutral-700 bg-neutral-950 shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-800 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-[36px] h-[36px] rounded-md border border-neutral-700 shrink-0"
+                    style={{
+                      background: getIconBackground(
+                        currentSequence.icon,
+                        36,
+                        iconVersion,
+                      ),
+                      imageRendering: "pixelated",
+                    }}
+                  />
+                  <div>
+                    <div className="text-sm font-semibold text-white">
+                      Choose Icon
+                    </div>
+                    <div className="text-[11px] text-neutral-400">
+                      {currentSequence.name}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsChangingIcon(false)}
+                  className="w-[28px] h-[28px] rounded-md flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors text-lg leading-none"
+                >
+                  ×
+                </button>
+              </div>
+              {/* Grid */}
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-8 gap-2">
+                  {ICON_CHOICES.filter((spell) => {
+                    if (!iconSearch.trim()) return true;
+                    return String(spell.spellId).includes(iconSearch.trim());
+                  }).map((spell) => {
+                    const isSelected = currentSequence.icon === spell.spellId;
+                    return (
+                      <button
+                        key={spell.spellId}
+                        onClick={() => {
+                          updateSequence(currentSequence.objectId, (seq) => ({
+                            ...seq,
+                            icon: spell.spellId,
+                            dirty: true,
+                          }));
+                          setIsChangingIcon(false);
+                        }}
+                        className={`w-[52px] h-[52px] rounded-md border transition-all ${
+                          isSelected
+                            ? "border-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
+                            : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
+                        }`}
+                        style={{
+                          background: renderSpellIcon(
+                            spell.iconLocation,
+                            52,
+                            iconVersion,
+                          ),
+                          imageRendering: "pixelated",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </BTUIWindow>
   );
 }
-export default Macros;
+
+export default Sequences;

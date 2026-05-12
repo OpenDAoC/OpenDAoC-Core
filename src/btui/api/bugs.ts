@@ -13,6 +13,7 @@ export class NewBugTicket {
   title!: string;
   description!: string;
   category?: TicketCategory;
+  screenshots?: string[];
 }
 
 export class DBBug {
@@ -20,6 +21,7 @@ export class DBBug {
   title!: string;
   description!: string;
   category?: TicketCategory;
+  screenshots?: string[];
   similarity?: number;
   votes?: number;
   hasVoted?: boolean;
@@ -27,6 +29,7 @@ export class DBBug {
   comments?: BugComment[];
   ownerId?: string;
   isOwner?: boolean;
+  limit?: number;
 }
 
 export class BugComment {
@@ -44,6 +47,15 @@ export class FindRelatedBugResult {
   id!: string;
   title!: string;
   description!: string;
+  timestamp?: number;
+  similarity?: number;
+}
+
+export class BugReportValidationResponse {
+  hasEnoughInfo!: boolean;
+  feedback?: string;
+  missingInfo?: string[];
+  suggestions?: string[];
 }
 
 /**
@@ -65,6 +77,7 @@ export const reportBug = async (
     title: bug.title,
     description: bug.description,
     category: bug.category,
+    screenshots: bug.screenshots ?? [],
   });
   return data;
 };
@@ -79,8 +92,35 @@ export const findRelatedBugs = async (
     title: bug.title,
     description: bug.description,
     category: bug.category,
+    limit: bug.limit,
   });
   return data;
+};
+
+/**
+ * Ask the server-side LLM reviewer whether a bug report is actionable enough.
+ */
+export const validateBugReport = async (
+  bug: NewBugTicket,
+): Promise<BugReportValidationResponse> => {
+  const data = await httpPost(`bugs/validate-report`, {
+    title: bug.title,
+    description: bug.description,
+    category: bug.category,
+    screenshotCount: bug.screenshots?.length ?? 0,
+  });
+
+  return {
+    hasEnoughInfo:
+      data?.hasEnoughInfo ??
+      data?.hasEnoughInformation ??
+      data?.isActionable ??
+      data?.approved ??
+      false,
+    feedback: data?.feedback ?? data?.message ?? data?.reason,
+    missingInfo: data?.missingInfo ?? data?.missingInformation ?? [],
+    suggestions: data?.suggestions ?? data?.improvements ?? [],
+  };
 };
 
 /**

@@ -14,8 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import * as path from "@tauri-apps/api/path";
 import { isTauri } from "../http/http";
 import { Config, LogFilter } from "../models/config";
-import { CONFIG } from "../config";
-import { getDevMode } from "../util";
+import { getApiUrl } from "../config";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
@@ -32,7 +31,8 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     gamePath: "",
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
-    keyBindings: { craft: "C", map: "M", journal: "J" },
+    uiOptions: { keepBtuiVisibleOnBlur: false },
+    keyBindings: {},
   });
   const [version, setVersion] = useState<string>(
     isTauri ? "Error getting launcher version" : "0.9.2",
@@ -66,6 +66,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    invoke("set_config", { val: conf }).catch((error) => {
+      console.warn("Failed to update runtime config", error);
+    });
   };
 
   const getExeExists = async (selectedPath: string) => {
@@ -89,11 +92,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       gamePath: await path.join(selectedPath),
     });
     console.log("clientVersion", clientVersion);
-    const response = await fetch(
-      (getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL) +
-        "/minimum-client-version",
-      { method: "GET" },
-    );
+    const response = await fetch(getApiUrl("minimum-client-version"), {
+      method: "GET",
+    });
     const data = await response.json();
     console.debug("[Login] data json", JSON.stringify(data));
     setCVersion(clientVersion.toString());
@@ -184,7 +185,8 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
-        keyBindings: { craft: "C", map: "M", journal: "J" },
+        uiOptions: { keepBtuiVisibleOnBlur: false },
+        keyBindings: {},
       });
     }
     setExecutablePath(executableDirPath);
@@ -193,6 +195,10 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    conf.uiOptions = {
+      ...conf.uiOptions,
+      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+    };
     const dllGood = await getExeExists(await path.join(conf.gamePath));
     await getClientVersion(conf.gamePath);
     console.debug("[Login] checked exe path and dllGood is " + dllGood);
@@ -203,7 +209,8 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      conf.keyBindings = {};
+      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }
     setConfig(conf);

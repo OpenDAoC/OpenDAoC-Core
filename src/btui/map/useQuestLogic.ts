@@ -1,8 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Quest, MapMarker } from "../../models/Quest";
 import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
 import { getQuestMapMarkers } from "../api/player";
+import { MapMarkerType } from "../components/MapMarker";
+import { getConLevel } from "../../util";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
@@ -24,36 +26,166 @@ export const useQuestLogic = ({
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
   );
+  const [showAllQuests, setShowAllQuests] = useState(false);
 
-  const questCategories = useMemo(() => {
-    if (quests) {
-      for (let quest of quests) {
-        quest.name = quest.name.replace("Introduction to ", "");
-        for (let step of quest.steps) {
-          step.description = step.description.replace("Quest Goal: ", "");
-        }
-      }
-      let newCategories: QuestCategory[] = [];
-      for (let quest of quests) {
-        if (onlyShowMyQuests && !quest.playerHas) continue;
-        if (quest.category === "Mob Tasks") continue;
+  const isQuestInZone = (quest: Quest, zoneId?: number) => {
+    if (!zoneId) {
+      return false;
+    }
 
-        let category = newCategories.find((c) => c.name === quest.category);
-        if (!category) {
-          category = {
-            name: quest.category,
-            quests: [],
-          };
-          newCategories.push(category);
-        }
-        category.quests.push({ ...quest });
-      }
+    if (quest.zoneId === zoneId) {
+      return true;
+    }
 
-      return newCategories;
-    } else {
+    return quest.markers.some(
+      (marker) =>
+        marker.type === MapMarkerType.QuestAccept && marker.zoneId === zoneId,
+    );
+  };
+
+  const getQuestZoneName = (quest: Quest) => {
+    const resolvedZoneId =
+      quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
+      quest.zoneId;
+
+    if (resolvedZoneId != null) {
+      return (
+        realmXZones.find((zone) => zone.ZoneID === resolvedZoneId)?.ZoneName ??
+        quest.zone
+      );
+    }
+
+    return quest.zone;
+  };
+
+  const visibleQuests = useMemo(() => {
+    if (!quests) {
       return [];
     }
-  }, [quests, onlyShowMyQuests]);
+
+    const playerLevel = playerInfo?.level ?? 0;
+    const playerZoneId = playerInfo?.zoneId;
+    const currentQuests: Quest[] = [];
+    const currentZoneQuests: Quest[] = [];
+    const otherQuests: Quest[] = [];
+    const addedQuestIds = new Set<number>();
+
+    const addQuest = (target: Quest[], quest: Quest) => {
+      if (addedQuestIds.has(quest.id)) {
+        return;
+      }
+
+      addedQuestIds.add(quest.id);
+      target.push({ ...quest });
+    };
+
+    for (const quest of quests) {
+      const cleanedQuest = { ...quest };
+      cleanedQuest.name = cleanedQuest.name.replace("Introduction to ", "");
+      cleanedQuest.steps = cleanedQuest.steps.map((step) => ({
+        ...step,
+        description: step.description.replace("Quest Goal: ", ""),
+      }));
+
+      const isCurrentQuest =
+        !!cleanedQuest.playerHas && !cleanedQuest.isFinished;
+      if (isCurrentQuest) {
+        addQuest(currentQuests, cleanedQuest);
+        continue;
+      }
+
+      if (onlyShowMyQuests) {
+        continue;
+      }
+
+      if (cleanedQuest.category === "Mob Tasks") {
+        continue;
+      }
+
+      if (!showAllQuests) {
+        // Hide grey quests based on proper con color calculation
+        if (
+          getConLevel(cleanedQuest.recommendedLevel, playerLevel) ===
+          "daoc-gray"
+        ) {
+          continue;
+        }
+      }
+
+      if (isQuestInZone(cleanedQuest, playerZoneId)) {
+        addQuest(currentZoneQuests, cleanedQuest);
+      } else {
+        addQuest(otherQuests, cleanedQuest);
+      }
+    }
+
+    return [...currentQuests, ...currentZoneQuests, ...otherQuests];
+  }, [
+    onlyShowMyQuests,
+    showAllQuests,
+    playerInfo?.level,
+    playerInfo?.zoneId,
+    quests,
+  ]);
+
+  const questCategories = useMemo(() => {
+    const activeQuests = visibleQuests.filter(
+      (quest) => !!quest.playerHas && !quest.isFinished,
+    );
+    const currentZoneQuests = visibleQuests.filter(
+      (quest) =>
+        !(quest.playerHas && !quest.isFinished) &&
+        isQuestInZone(quest, playerInfo?.zoneId),
+    );
+    const otherQuests = visibleQuests.filter(
+      (quest) =>
+        !(quest.playerHas && !quest.isFinished) &&
+        !isQuestInZone(quest, playerInfo?.zoneId),
+    );
+
+    const newCategories: QuestCategory[] = [];
+
+    if (activeQuests.length > 0) {
+      newCategories.push({
+        name: "Current Quests",
+        quests: activeQuests,
+      });
+    }
+
+    if (currentZoneQuests.length > 0) {
+      newCategories.push({
+        name: playerInfo?.zoneName
+          ? `${playerInfo.zoneName} | Current Zone`
+          : "Current Zone",
+        quests: currentZoneQuests,
+      });
+    }
+
+    if (otherQuests.length > 0) {
+      const otherQuestCategories = new Map<string, Quest[]>();
+
+      for (const quest of otherQuests) {
+        const zoneName = getQuestZoneName(quest) || "Other Quests";
+        const existing = otherQuestCategories.get(zoneName);
+
+        if (existing) {
+          existing.push(quest);
+          continue;
+        }
+
+        otherQuestCategories.set(zoneName, [quest]);
+      }
+
+      for (const [name, categoryQuests] of otherQuestCategories) {
+        newCategories.push({
+          name,
+          quests: categoryQuests,
+        });
+      }
+    }
+
+    return newCategories;
+  }, [playerInfo?.zoneId, playerInfo?.zoneName, realmXZones, visibleQuests]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
@@ -68,6 +200,9 @@ export const useQuestLogic = ({
             setQuestMapMarkers(data.markers);
 
             const marker = data.markers[0];
+            if (!marker) {
+              return;
+            }
             const zone = realmXZones.find((a) => a.ZoneID === marker.zoneId);
             setOverrideMapZone(zone);
             console.log("Set marker!", { marker, zone, realmXZones });
@@ -80,7 +215,7 @@ export const useQuestLogic = ({
     } else {
       setQuestMapMarkers([]);
     }
-  }, [selectedQuestId]);
+  }, [realmXZones, selectedQuestId, setOverrideMapZone]);
 
   const onSelectQuest = (quest: Quest) => {
     setSelectedMarker(undefined);
@@ -114,9 +249,12 @@ export const useQuestLogic = ({
     questMapMarkers,
     selectedMarker,
     setSelectedMarker,
+    visibleQuests,
     questCategories,
     selectedQuest,
     onSelectQuest,
     handleQuestBack,
+    showAllQuests,
+    setShowAllQuests,
   };
 };

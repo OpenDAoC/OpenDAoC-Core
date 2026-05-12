@@ -7,20 +7,10 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.9.4",
-  "plugins": {
-    "updater": {
-      "active": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
-      "endpoints": ["https://blackthorn-daoc.com/api/patcher"],
-      "windows": {
-        "installMode": "passive"
-      }
-    }
-  },
+  "version": "0.14.1",
+  "plugins": {},
   "identifier": "com.blackthorn",
   "bundle": {
-    "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
     "resources": {
@@ -57,17 +47,35 @@
   "app": {
     "windows": [
       {
+        "label": "splashscreen",
+        "fullscreen": false,
+        "decorations": false,
+        "resizable": false,
+        "title": "BTUI - Splashscreen",
+        "url": "/splashscreen.html",
+        "width": 480,
+        "height": 200,
+        "transparent": true,
+        "shadow": false,
+        "maximized": false,
+        "center": true,
+        "skipTaskbar": true
+      },
+      {
         "label": "launcher",
         "fullscreen": false,
         "decorations": false,
         "resizable": false,
         "title": "Blackthorn Launcher",
-        "width": 800,
-        "height": 600,
-        "minWidth": 400,
-        "minHeight": 300,
+        "width": 1280,
+        "height": 760,
+        "minWidth": 790,
+        "minHeight": 510,
         "transparent": true,
-        "maximized": false
+        "shadow": false,
+        "maximized": false,
+        "center": true,
+        "visible": false
       },
       {
         "label": "map",
@@ -80,7 +88,8 @@
         "height": 658,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "craft",
@@ -93,7 +102,8 @@
         "height": 790,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "bug",
@@ -102,11 +112,12 @@
         "resizable": false,
         "title": "BT UI Bugs",
         "url": "/btui/bugs",
-        "width": 462,
+        "width": 720,
         "height": 790,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "marketexplorer",
@@ -121,7 +132,8 @@
         "minHeight": 300,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       }
     ],
     "security": {

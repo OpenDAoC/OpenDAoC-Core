@@ -5,6 +5,7 @@ mod constants;
 mod hash;
 mod tray;
 mod updater;
+mod zone_bounds;
 
 #[cfg(windows)]
 mod win_help;
@@ -16,18 +17,19 @@ use clap::{self, Parser};
 use log::LevelFilter;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     env, fs,
-    io::Read,
+    io::{self, Read},
     path::{Path, PathBuf},
     ptr::null,
     str::FromStr,
     sync::{
-        atomic::{AtomicBool, AtomicI32, AtomicU32},
+        atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64},
         Mutex, OnceLock,
     },
     thread,
 };
-use tauri::{menu::Menu, AppHandle, Manager, Wry};
+use tauri::{menu::Menu, AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
 
@@ -41,7 +43,10 @@ use inputbot::KeybdKey::*;
 pub struct TrayMenu(Mutex<Menu<Wry>>);
 pub struct CurrentWindow(AtomicI32);
 pub struct KeybindThread(AtomicBool);
-pub struct ChatBoxUsed(AtomicBool);
+pub struct ChatBoxUsed {
+    active: AtomicBool,
+    generation: AtomicU64,
+}
 
 pub struct ActiveBTUIWindows(Mutex<Vec<String>>);
 
@@ -51,9 +56,14 @@ pub struct MouseEnabled(AtomicBool);
 
 pub struct ConfigState(Mutex<Config>);
 
+pub struct ZoneBoundsState(Mutex<zone_bounds::ZoneBoundsCache>);
+
+pub struct RuntimeHotkeys(Mutex<HashMap<String, String>>);
+
 use crate::constants::{
-    BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-    LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+    BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME,
+    INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME,
+    MARKET_WINDOW_NAME,
 };
 use crate::{commands::*, tray::hide_show};
 
@@ -68,6 +78,79 @@ error_chain! {
 
 type WebSocketStream =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+#[cfg(windows)]
+const LAUNCHER_UPDATER_URL: &str = "http://patch.blackthorn-daoc.com/BTLauncherUpdater.exe";
+
+pub(crate) fn launcher_working_directory() -> io::Result<PathBuf> {
+    if let Ok(path) = env::current_dir() {
+        return Ok(path);
+    }
+
+    let exe_path = env::current_exe()?;
+    exe_path.parent().map(Path::to_path_buf).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "failed to resolve launcher working directory",
+        )
+    })
+}
+
+#[cfg(windows)]
+fn ensure_launcher_updater_exists() {
+    let launcher_dir = match launcher_working_directory() {
+        Ok(path) => path,
+        Err(err) => {
+            eprintln!("[Setup] Failed to resolve launcher directory: {err}");
+            return;
+        }
+    };
+
+    let updater_path = launcher_dir.join("BTLauncherUpdater.exe");
+    if updater_path.exists() {
+        return;
+    }
+
+    println!(
+        "[Setup] BTLauncherUpdater.exe is missing, downloading from {}",
+        LAUNCHER_UPDATER_URL
+    );
+
+    let response = match reqwest::blocking::get(LAUNCHER_UPDATER_URL)
+        .and_then(|response| response.error_for_status())
+    {
+        Ok(response) => response,
+        Err(err) => {
+            eprintln!("[Setup] Failed to download BTLauncherUpdater.exe: {err}");
+            return;
+        }
+    };
+
+    let bytes = match response.bytes() {
+        Ok(bytes) => bytes,
+        Err(err) => {
+            eprintln!("[Setup] Failed to read BTLauncherUpdater.exe download: {err}");
+            return;
+        }
+    };
+
+    let temp_path = launcher_dir.join("BTLauncherUpdater.exe.download");
+    if let Err(err) = fs::write(&temp_path, bytes.as_ref()) {
+        eprintln!("[Setup] Failed to write BTLauncherUpdater.exe: {err}");
+        return;
+    }
+
+    if let Err(err) = fs::rename(&temp_path, &updater_path) {
+        let _ = fs::remove_file(&temp_path);
+        eprintln!("[Setup] Failed to finalize BTLauncherUpdater.exe: {err}");
+        return;
+    }
+
+    println!(
+        "[Setup] Downloaded BTLauncherUpdater.exe to {}",
+        updater_path.display()
+    );
+}
 
 struct AppState {
     count: Mutex<i32>,
@@ -84,14 +167,6 @@ struct DownloadProgress {
 struct WinThemeAttribute {
     flag: u32,
     mask: u32,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-struct KeyBinds {
-    craft: KeybdKey,
-    map: KeybdKey,
-    journal: KeybdKey,
 }
 
 // Config options saved in launcher directory
@@ -113,11 +188,29 @@ struct LoginOptions {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
-pub struct Config {
+struct UiOptions {
+    #[serde(default)]
+    keep_btui_visible_on_blur: bool,
+}
+
+impl Default for UiOptions {
+    fn default() -> Self {
+        Self {
+            keep_btui_visible_on_blur: false,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct Config {
     game_path: String,
     dev_options: DevOptions,
-    key_bindings: KeyBinds,
+    #[serde(default)]
+    key_bindings: HashMap<String, String>,
     login_options: LoginOptions,
+    #[serde(default)]
+    ui_options: UiOptions,
 }
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
@@ -127,6 +220,134 @@ struct Output {
     stdout: String,
     stderr: String,
     status: i32,
+}
+
+#[tauri::command]
+fn set_runtime_hotkeys(bindings: HashMap<String, String>, state: State<RuntimeHotkeys>) {
+    log::info!(
+        "[Hotkeys] Updating runtime inputbot hotkeys: {:?}",
+        bindings
+    );
+    let mut hotkeys = state.0.lock().unwrap();
+    *hotkeys = bindings;
+}
+
+fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
+    let hotkeys = app.state::<RuntimeHotkeys>();
+    let action_id = {
+        let hotkeys = hotkeys.0.lock().unwrap();
+        hotkeys.get(key).cloned()
+    };
+
+    if let Some(action_id) = action_id {
+        let state = app.state::<ChatBoxUsed>();
+        let app_state = app.state::<AppState>();
+        let using_chat = get_chatbox_used(state.clone());
+        let daoc_active = get_daoc_active(app_state.clone());
+        let btui_active = get_btui_active(app_state.clone());
+        let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        log::info!(
+            "[Hotkeys] inputbot key={} action={} using_chat={} daoc_active={} btui_active={} daoc_pid={} daoc_is_foreground={}",
+            key,
+            action_id,
+            using_chat,
+            daoc_active,
+            btui_active,
+            daoc_pid,
+            daoc_is_foreground
+        );
+
+        let chat_open = if daoc_is_foreground {
+            match crate::win_help::game_state::read_chat_open(daoc_pid) {
+                Ok(open) => open,
+                Err(err) => {
+                    log::warn!(
+                        "[Hotkeys] failed to read DAoC chat-open flag; using guard fallback: {}",
+                        err
+                    );
+                    using_chat
+                }
+            }
+        } else {
+            false
+        };
+
+        if chat_open && daoc_is_foreground {
+            set_chatbox_used(state, true, app);
+            return;
+        }
+
+        if daoc_is_foreground {
+            let _ = app.emit("bt-runtime-hotkey", action_id);
+        }
+    }
+}
+
+fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
+    keybd_key.bind(move || {
+        emit_runtime_hotkey(&app, key);
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+}
+
+fn bind_chatbox_tracking(app: AppHandle) {
+    let slash_app = app.clone();
+    SlashKey.bind(move || {
+        let daoc_pid = get_daoc_pid(slash_app.state::<DAOCProcessId>());
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            log::info!("[Hotkeys] Slash detected while DAoC focused; enabling chatbox guard");
+            set_chatbox_used(slash_app.state::<ChatBoxUsed>(), true, &slash_app);
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let right_bracket_app = app.clone();
+    RBracketKey.bind(move || {
+        let daoc_pid = get_daoc_pid(right_bracket_app.state::<DAOCProcessId>());
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            log::info!("[Hotkeys] ] detected while DAoC focused; enabling chatbox guard");
+            set_chatbox_used(
+                right_bracket_app.state::<ChatBoxUsed>(),
+                true,
+                &right_bracket_app,
+            );
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let enter_app = app.clone();
+    EnterKey.bind(move || {
+        let daoc_pid = get_daoc_pid(enter_app.state::<DAOCProcessId>());
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            let state = enter_app.state::<ChatBoxUsed>();
+            let using_chat = get_chatbox_used(state.clone());
+            log::info!(
+                "[Hotkeys] Enter detected while DAoC focused; toggling chatbox guard from {}",
+                using_chat
+            );
+            set_chatbox_used(state, !using_chat, &enter_app);
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
+
+    let escape_app = app.clone();
+    EscapeKey.bind(move || {
+        let daoc_pid = get_daoc_pid(escape_app.state::<DAOCProcessId>());
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        if daoc_is_foreground {
+            let state = escape_app.state::<ChatBoxUsed>();
+            let using_chat = get_chatbox_used(state.clone());
+            if using_chat {
+                log::info!("[Hotkeys] Escape detected while DAoC focused; clearing chatbox guard",);
+                set_chatbox_used(state, false, &escape_app);
+            }
+        }
+        thread::sleep(std::time::Duration::from_millis(80));
+    });
 }
 
 #[derive(Parser, Debug)]
@@ -189,8 +410,13 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let flags = StateFlags::POSITION | StateFlags::SIZE;
-    let window_state_plugin = tauri_plugin_window_state::Builder::default().with_state_flags(flags);
+    #[cfg(windows)]
+    ensure_launcher_updater_exists();
+
+    let flags = StateFlags::POSITION;
+    let window_state_plugin = tauri_plugin_window_state::Builder::default()
+        .skip_initial_state("launcher")
+        .with_state_flags(flags);
 
     let mut log_builder = tauri_plugin_log::Builder::new()
         .level_for("tokio", log::LevelFilter::Off)
@@ -213,17 +439,14 @@ pub fn run() {
             log_level: "DEBUG".to_string(),
             local_server: false,
         },
-        key_bindings: KeyBinds {
-            craft: KeybdKey::CKey,
-            journal: KeybdKey::JKey,
-            map: KeybdKey::MKey,
-        },
+        key_bindings: HashMap::new(),
         login_options: LoginOptions {
             auto_login: false,
             token: None,
             character: None,
             realm: None,
         },
+        ui_options: UiOptions::default(),
     };
 
     let exe = env::current_exe();
@@ -279,12 +502,11 @@ pub fn run() {
         .plugin(tauri_plugin_upload::init())
         .plugin(tauri_plugin_os::init())
         //.plugin(tauri_plugin_log::Builder::new().build())
-        .plugin(tauri_plugin_window_state::Builder::new().build())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(log_builder.build())
         .manage(AppState {
             count: Mutex::new(0),
@@ -297,10 +519,17 @@ pub fn run() {
         .manage(CurrentWindow(AtomicI32::new(0)))
         .manage(MouseEnabled(AtomicBool::new(true)))
         .manage(KeybindThread(AtomicBool::new(false)))
-        .manage(ChatBoxUsed(AtomicBool::new(false)))
+        .manage(ChatBoxUsed {
+            active: AtomicBool::new(false),
+            generation: AtomicU64::new(0),
+        })
         .manage(DAOCProcessId(AtomicU32::new(0)))
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .manage(ConfigState(Mutex::new(config)))
+        .manage(ZoneBoundsState(Mutex::new(
+            zone_bounds::ZoneBoundsCache::new(),
+        )))
+        .manage(RuntimeHotkeys(Mutex::new(HashMap::new())))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -322,6 +551,11 @@ pub fn run() {
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+            let _ = launcher.set_size(tauri::Size::Logical(tauri::LogicalSize {
+                width: 1280.0,
+                height: 760.0,
+            }));
+            let _ = launcher.center();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();
@@ -340,85 +574,109 @@ pub fn run() {
 
             APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
 
-            let config = get_config(app_clone2.state::<ConfigState>());
-            // Temp disable keybinds
-            config.key_bindings.journal.bind(move || {
-                let state = app_clone1.state::<ChatBoxUsed>();
-                let app_state = app_clone1.state::<AppState>();
-
-                let using_chat = get_chatbox_used(state.clone());
-                let daoc_active = get_daoc_active(app_state.clone());
-                let btui_active = get_btui_active(app_state.clone());
-                log::debug!(
-                    "[Setup] J pressed using chat: {}, daoc focused: {}",
-                    using_chat,
-                    daoc_active
-                );
-                if !using_chat && daoc_active || btui_active {
-                    hide_show(MAP_WINDOW_NAME, &app_clone1);
+            // If the game is already running when the launcher starts (e.g. after a
+            // launcher restart), install the foreground event hook immediately. Without
+            // this the hook is only registered via run_command(), which is never called
+            // when the user doesn't need to launch the game again.
+            #[cfg(windows)]
+            {
+                use sysinfo::System;
+                let mut sys = System::new_all();
+                sys.refresh_all();
+                for (pid, process) in sys.processes() {
+                    if process.name() == "game1127.dll" {
+                        let p: u32 = pid.as_u32();
+                        set_daoc_pid(app.state::<DAOCProcessId>(), p);
+                        log::info!(
+                            "[Setup] Game already running with PID {}, installing foreground hook",
+                            p
+                        );
+                        thread::spawn(|| {
+                            crate::win_help::window_listener::set_foreground_hook();
+                        });
+                        break;
+                    }
                 }
+            }
+
+            // Load zone bounds from region.dat
+            let zone_bounds_state = app.state::<ZoneBoundsState>();
+            let mut cache = zone_bounds_state.0.lock().unwrap();
+
+            // Build region.dat search paths.
+            // Primary: {game_path}/ui/maps/regions.dat (user-configured game directory).
+            // Fallbacks for dev: working-dir/src-tauri/regions.dat.
+            let config_for_bounds = get_config(app.state::<ConfigState>());
+            let search_paths: Vec<std::path::PathBuf> = {
+                let mut paths = vec![];
+                // Primary: game path configured by the user
+                if !config_for_bounds.game_path.is_empty() {
+                    paths.push(
+                        std::path::PathBuf::from(&config_for_bounds.game_path)
+                            .join("ui")
+                            .join("maps")
+                            .join("regions.dat"),
+                    );
+                }
+                // Dev fallbacks
+                if let Ok(wd) = launcher_working_directory() {
+                    paths.push(wd.join("src-tauri").join("regions.dat"));
+                    paths.push(wd.join("regions.dat"));
+                }
+                paths
+            };
+            let mut loaded = false;
+            for path in &search_paths {
+                if path.exists() {
+                    match cache.load_from_file(path) {
+                        Ok(_) => {
+                            log::info!("[Setup] Loaded zone bounds from {:?}", path);
+                        }
+                        Err(e) => log::warn!("[Setup] Failed to parse {:?}: {}", path, e),
+                    }
+                    // File was found — stop searching regardless of parse outcome.
+                    loaded = true;
+                    break;
+                }
+            }
+            if !loaded {
+                log::warn!(
+                    "[Setup] regions.dat not found in any search path: {:?}",
+                    search_paths
+                );
+            }
+            drop(cache);
+
+            bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
+            bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
+            bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
+            bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
+            bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
+            bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
+            bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
+            bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
+            bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
+            bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
+            bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
+            bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
+            bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
+            bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
+            bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
+            bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
+            bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
+            bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
+            bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
+            bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
+            bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
+            bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
+            bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
+            bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
+            bind_chatbox_tracking(app_clone1.clone());
+
+            thread::spawn(move || {
+                log::info!("[Setup] Started inputbot handler");
+                inputbot::handle_input_events(false);
             });
-
-            // CKey.bind(move || {
-            //     let state = app_clone2.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
-            //         hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // EnterKey.bind(move || {
-            //     log::debug!("[Setup] enter pressed");
-            //     let state = app_clone3.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if get_game_window_active() {
-            //         log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
-            //         set_chatbox_used(state, !using_chat, &app_clone3);
-            //     }
-            // });
-
-            // SlashKey.bind(move || {
-            //     log::debug!("[Setup] / pressed");
-            //     let state = app_clone4.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() {
-            //         log::debug!("[Setup] / pressed not using chat");
-            //         set_chatbox_used(state, true, &app_clone4);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // RBracketKey.bind(move || {
-            //     log::debug!("[Setup] ] pressed");
-            //     let state = app_clone5.state::<ChatBoxUsed>();
-            //     let using_chat = get_chatbox_used(state.clone());
-
-            //     if !using_chat && get_game_window_active() {
-            //         log::debug!("[Setup] ] pressed not using chat");
-            //         set_chatbox_used(state, true, &app_clone5);
-            //     }
-
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // TabKey.bind(move || {
-            //     let app_state = app_clone6.state::<AppState>();
-
-            //     if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
-            //         hide_show(HIDE_ALL_NAME, &app_clone6)
-            //     }
-            // });
-
-            // thread::spawn(move || {
-            //     log::debug!("[Setup] Started input handler");
-            //     inputbot::handle_input_events(false);
-            // });
 
             // match get_hwid_id() {
             //     Ok(hwid) => log::debug!("{}", hwid),
@@ -437,20 +695,32 @@ pub fn run() {
             get_exe_path,
             run_command,
             run_command_async,
+            resolve_hostname_to_ipv4,
+            set_config,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
             open_webview_window,
+            close_splashscreen,
             hide_btui_window,
+            set_btui_input_focus,
+            apply_btui_noactivate,
+            set_current_window_clickthrough_title_region,
             show_open_window,
             set_game_focused,
+            send_chat_to_game,
             get_client_version,
             get_hwid,
             run_updater,
             disable_window_animations,
-            start_client_file_update,
-            copy_ini_5_to_6,
+            handle_spec_swap_ini,
+            delete_delve_file,
+            get_zone_bounds,
+            get_all_zone_bounds,
+            set_window_geometry,
+            set_runtime_hotkeys,
+            client_update
         ]);
     builder
         .build(tauri::generate_context!())
@@ -481,6 +751,12 @@ pub fn run() {
                     win.set_always_on_top(false).unwrap();
                     win.hide().unwrap();
                 }
+                if label == INVENTORY_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
                 if label == BUG_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
@@ -495,10 +771,21 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
-                    log::debug!("Got Launcher window to close time to save and exit");
-                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
-
-                    //std::process::exit(0);
+                    // TODO: Disabled for testing - allow launcher to close even if game is running
+                    /*
+                    let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                    if daoc_pid != 0 {
+                        // Game is running — hide to tray instead of closing.
+                        api.prevent_close();
+                        if let Some(win) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
+                            let _ = win.hide();
+                        }
+                    } else {
+                        log::debug!("Launcher close requested with no game running — exiting");
+                        app.exit(0);
+                    }
+                    */
+                    log::debug!("Launcher close requested — exiting");
                     app.exit(0);
                 } else {
                     api.prevent_close();

@@ -1,10 +1,9 @@
-import { CONFIG } from "../config";
+import { getApiUrl } from "../config";
 import { getBTToken } from "../main";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
-import { getDevMode } from "../util";
 
 export const httpGet = async (url: string) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
+  const fullUrl = getApiUrl(url);
 
   const token = await getBTToken();
   if (isInExecutable()) {
@@ -26,8 +25,12 @@ export const httpGet = async (url: string) => {
     return data;
   }
 };
-export const httpPost = async (url: string, bodyData: any) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
+export const httpPost = async (
+  url: string,
+  bodyData: any,
+  options?: { signal?: AbortSignal },
+) => {
+  const fullUrl = getApiUrl(url);
   console.log("fullUrl", fullUrl);
 
   const token = await getBTToken();
@@ -39,17 +42,19 @@ export const httpPost = async (url: string, bodyData: any) => {
         "Content-type": "application/json; charset=UTF-8",
         BT: token ?? "",
       },
+      signal: options?.signal,
     });
     const data = await response.json();
     return data;
   } else {
-    let response = await fetch(fullUrl, {
+    const response = await fetch(fullUrl, {
       method: "POST",
       body: JSON.stringify(bodyData),
       headers: {
         "Content-type": "application/json; charset=UTF-8",
         BT: token ?? "",
       },
+      signal: options?.signal,
     });
     const data = await response.json();
     return data;

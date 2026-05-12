@@ -9,6 +9,7 @@ export interface Template {
   isOwner: boolean;
   isFavourite: boolean;
   items: Record<string, InventoryItem | null>;
+  lastTimeRowUpdated?: string;
 }
 
 export const saveTemplate = async (
@@ -16,7 +17,12 @@ export const saveTemplate = async (
   items: Record<string, InventoryItem | null>,
   classId: number,
   id?: string,
-): Promise<{ success: boolean; templateId?: string; error?: string }> => {
+): Promise<{
+  success: boolean;
+  templateId?: string;
+  lastTimeRowUpdated?: string;
+  error?: string;
+}> => {
   return await httpPost(`templates/save`, {
     name,
     items,
@@ -59,4 +65,10 @@ export const getTemplateById = async (
     return { success: true, template: result.templates[0] };
   }
   return { success: false };
+};
+
+export const deleteTemplate = async (
+  templateId: string,
+): Promise<{ success: boolean; error?: string }> => {
+  return await httpPost(`templates/delete`, { templateId });
 };

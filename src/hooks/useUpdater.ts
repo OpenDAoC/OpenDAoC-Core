@@ -7,6 +7,7 @@ import { ask, message } from "@tauri-apps/plugin-dialog";
 import { platform } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "../http/http";
+import { shouldSkipLauncherAutoUpdate } from "../config";
 import { useListen } from "./useListen";
 
 interface UseUpdaterParams {
@@ -24,8 +25,15 @@ export function useUpdater({ executableDirectory }: UseUpdaterParams) {
 
   const checkForUpdates = async () => {
     if (!isTauri) return;
+    if (shouldSkipLauncherAutoUpdate()) {
+      console.log("[Updater] skipped launcher auto-update for local API");
+      return;
+    }
+
     try {
-      const response = await fetch("https://blackthorn-daoc.com/api/patcher");
+      const response = await fetch(
+        "https://patch.blackthorn-daoc.com/launcher.json",
+      );
       const data = await response.json();
       console.debug("[Updater] got data: " + JSON.stringify(data));
       const appVersion = await getVersion();
@@ -58,7 +66,7 @@ export function useUpdater({ executableDirectory }: UseUpdaterParams) {
             " is available!\n\nRelease notes: " +
             data.patchNotes,
           {
-            title: "Update Available",
+            title: "BT Update Available",
             kind: "info",
             okLabel: "Update",
             cancelLabel: "Cancel",

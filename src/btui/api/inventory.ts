@@ -3,10 +3,11 @@ import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 import { CraftQueueEntry } from "../utils/craftUtils";
 
-export const getInventoryItems = async () => {
+export const getInventoryItems = async (includeVault: boolean = false) => {
   console.log("[API Inv] GetInventoryItems called", await getBTToken());
 
-  const data = await httpGet(`backpackItems`);
+  const url = includeVault ? `inventory?includeVault=true` : `inventory`;
+  const data = await httpGet(url);
   console.log("[API Inv] getInventoryItems", data);
   return data;
 };
@@ -33,6 +34,18 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+export const sellItems = async (objectIds: string[]) => {
+  return await httpPost(`sell-items`, {
+    objectIds,
+  });
+};
+
+export const moveVaultItemsToBackpack = async (objectIds: string[]) => {
+  return await httpPost(`inventory/vault/move-to-backpack`, {
+    objectIds,
+  });
+};
+
 export const craftItemQueue = async (
   queue: CraftQueueEntry[],
   chosenCraftSkill: eCraftingSkill,
@@ -51,4 +64,42 @@ export const craftItemQueue = async (
 
 export const getSpellcraftableArmor = async () => {
   return await httpGet(`spellcraftable-armor`);
+};
+
+export const getPatternPreview = async (
+  patternObjectId: string,
+  targetObjectId?: string,
+) => {
+  return await httpPost(`patterns/preview`, {
+    patternObjectId,
+    targetObjectId,
+  });
+};
+
+export const applyPattern = async (
+  patternObjectId: string,
+  targetObjectId: string,
+  selectedModelId?: number,
+  selectedEffectId?: number,
+) => {
+  return await httpPost(`patterns/apply`, {
+    patternObjectId,
+    targetObjectId,
+    selectedModelId,
+    selectedEffectId,
+  });
+};
+
+export const previewPatternVisual = async (
+  targetObjectId: string,
+  visual: { modelId?: number; effectId?: number },
+) => {
+  return await httpPost(`patterns/preview-visual`, {
+    targetObjectId,
+    ...visual,
+  });
+};
+
+export const clearPatternVisualPreview = async () => {
+  return await httpPost(`patterns/clear-visual-preview`, {});
 };

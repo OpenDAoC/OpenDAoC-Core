@@ -12,5 +12,11 @@ export enum MessageType {
   UpdateMapObjects = 12,
   PlayerInfo = 13,
   EntityInfluences = 14,
+  CurrentCraftQueue = 16,
+  SpecSwap = 17,
+  AccountHomeUpdate = 18,
+  ChatMessage = 19,
+  BTChatTab = 20,
+  CommandCenterMessage = 21,
   Ping = 99,
 }

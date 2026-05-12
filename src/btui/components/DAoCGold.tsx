@@ -31,7 +31,6 @@ function convertPriceToMetals(price: number) {
 
 export default function DAoCGold({ price, includeText }: Props) {
   const metals = useMemo(() => convertPriceToMetals(price), [price]);
-  console.log(`price ${price}`, metals);
 
   return (
     <div className="flex justify-start items-center gap-px">

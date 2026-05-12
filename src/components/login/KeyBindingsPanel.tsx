@@ -62,23 +62,16 @@ export function KeyBindingsPanel({
           <KeyBindingRow
             label="Craft"
             description={getKeyBindingDescription("craft")}
-            currentKey={keyBindings.craft}
+            currentKey={keyBindings.craft ?? ""}
             isCapturing={captureKeyFor === "craft"}
             onCapture={() => startKeyCapture("craft")}
           />
           <KeyBindingRow
             label="Map"
             description={getKeyBindingDescription("map")}
-            currentKey={keyBindings.map}
+            currentKey={keyBindings.map ?? ""}
             isCapturing={captureKeyFor === "map"}
             onCapture={() => startKeyCapture("map")}
-          />
-          <KeyBindingRow
-            label="Journal"
-            description={getKeyBindingDescription("journal")}
-            currentKey={keyBindings.journal}
-            isCapturing={captureKeyFor === "journal"}
-            onCapture={() => startKeyCapture("journal")}
           />
         </div>
 

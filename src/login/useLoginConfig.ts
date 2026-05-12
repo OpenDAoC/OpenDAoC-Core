@@ -14,21 +14,19 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/window";
 import { Config, KeyBindings, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
-import { getDevMode } from "../util";
-import { CONFIG } from "../config";
+import { getApiUrl } from "../config";
 import * as path from "@tauri-apps/api/path";
+import {
+  DEFAULT_KEY_BINDINGS,
+  normalizeKeyBindings,
+} from "../hotkeys/hotkeyActions";
 
 const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
-  keyBindings: { craft: "C", map: "M", journal: "J" },
-};
-
-const DEFAULT_KEY_BINDINGS: KeyBindings = {
-  craft: "C",
-  map: "M",
-  journal: "J",
+  uiOptions: { keepBtuiVisibleOnBlur: false },
+  keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
 export interface InitResult {
@@ -36,7 +34,6 @@ export interface InitResult {
   config: Config;
   hwid: string;
   lastUsername: string;
-  clientGood: boolean;
 }
 
 export function useLoginConfig() {
@@ -44,9 +41,14 @@ export function useLoginConfig() {
   const [keyBindings, setKeyBindings] = useState<KeyBindings>({
     ...DEFAULT_KEY_BINDINGS,
   });
-  const [version, setVersion] = useState<string>(
-    isTauri ? "Error getting launcher version" : "0.9.2",
-  );
+  const [version, setVersionState] = useState<string>(isTauri ? "" : "0.9.2");
+  // Ref keeps the version current for closures (e.g. httpPost calls) without
+  // waiting for a React re-render cycle.
+  const versionRef = useRef<string>(isTauri ? "" : "0.9.2");
+  const setVersion = (v: string) => {
+    versionRef.current = v;
+    setVersionState(v);
+  };
   const [cVersion, setCVersion] = useState<string>(
     isTauri ? "Error getting client version" : "0.9.2",
   );
@@ -63,6 +65,9 @@ export function useLoginConfig() {
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    invoke("set_config", { val: conf }).catch((error) => {
+      console.warn("Failed to update runtime config", error);
+    });
   };
 
   const getExeExists = async (selectedPath: string) => {
@@ -86,12 +91,9 @@ export function useLoginConfig() {
       });
       console.log("clientVersion", clientVersion);
 
-      const response = await fetch(
-        `${
-          getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
-        }/minimum-client-version`,
-        { method: "GET" },
-      );
+      const response = await fetch(getApiUrl("minimum-client-version"), {
+        method: "GET",
+      });
       const data = await response.json();
       console.debug("[Login] data json", JSON.stringify(data));
       const minVersion = data.version;
@@ -126,26 +128,34 @@ export function useLoginConfig() {
       defaultPath: config.gamePath || (await path.join(".")),
     });
 
-    if (selectedPath && (await !getExeExists(selectedPath))) {
-      setPathError("Please select a valid Blackthorn directory");
-      return;
-    }
+    if (selectedPath) {
+      // Run both checks in parallel
+      const [exeExists, versionValid] = await Promise.all([
+        getExeExists(selectedPath),
+        getClientVersion(selectedPath),
+      ]);
 
-    if (selectedPath && (await !getClientVersion(selectedPath))) {
-      setPathError(
-        "Please select a valid Blackthorn directory with the latest client version",
-      );
-      return;
-    }
+      if (!exeExists) {
+        setPathError("Please select a valid Blackthorn directory");
+        return;
+      }
 
-    const conf = {
-      ...config,
-      gamePath: selectedPath ? await path.join(selectedPath) : "",
-    };
-    setConfig(conf);
-    saveConfig(conf);
-    console.log("Done", selectedPath?.toString());
-    setPathError("");
+      if (!versionValid) {
+        setPathError(
+          "Please select a valid Blackthorn directory with the latest client version",
+        );
+        return;
+      }
+
+      const conf = {
+        ...config,
+        gamePath: await path.join(selectedPath),
+      };
+      setConfig(conf);
+      saveConfig(conf);
+      console.log("Done", selectedPath?.toString());
+      setPathError("");
+    }
   };
 
   const initialize = async (): Promise<InitResult> => {
@@ -155,25 +165,31 @@ export function useLoginConfig() {
         config: DEFAULT_CONFIG,
         hwid: "",
         lastUsername: "",
-        clientGood: false,
       };
     }
 
     const lastUsername = localStorage.getItem("last_username") || "";
-    const appVersion = await getVersion();
+
+    // Parallelize: get app version and exe path in parallel
+    const [appVersion, executableDirPath] = await Promise.all([
+      getVersion(),
+      invoke<string>("get_exe_path"),
+    ]);
+
     setVersion(appVersion);
-
-    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
-      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
-    }
-
-    const executableDirPath: string = await invoke("get_exe_path");
     console.debug("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
       "BlackthornLauncher.exe",
       "",
     );
+    setExecutablePath(executableDirPath);
 
+    // Ensure data directory exists
+    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
+      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+    }
+
+    // Check if config exists
     const doesExist = await exists("config.json", {
       baseDir: BaseDirectory.Resource,
     });
@@ -183,67 +199,52 @@ export function useLoginConfig() {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
-        keyBindings: { craft: "C", map: "M", journal: "J" },
+        uiOptions: { keepBtuiVisibleOnBlur: false },
+        keyBindings: DEFAULT_KEY_BINDINGS,
       });
     }
 
-    setExecutablePath(executableDirPath);
+    // Read and parse config
     const contents = await readTextFile("config.json", {
       baseDir: BaseDirectory.Resource,
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
-    const dllGood = await getExeExists(await path.join(conf.gamePath));
-    const clientGood = await getClientVersion(conf.gamePath);
-    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
+    conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+    conf.uiOptions = {
+      ...conf.uiOptions,
+      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+    };
+    const gamePath = await path.join(conf.gamePath);
 
-    const hwid: string = await invoke("get_hwid", {
-      key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
-    });
+    // Parallelize: check DLL, get client version, and get HWID in parallel
+    const [dllGood, , hwid] = await Promise.all([
+      getExeExists(gamePath),
+      getClientVersion(conf.gamePath),
+      invoke<string>("get_hwid", {
+        key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+      }),
+    ]);
+
+    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
     console.debug("[Login] HWID: ", hwid);
 
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
       await saveConfig(conf);
     }
 
     setConfig(conf);
-    if (conf.keyBindings) {
-      setKeyBindings(conf.keyBindings);
-    }
+    setKeyBindings(normalizeKeyBindings(conf.keyBindings));
 
-    return { dllGood, config: conf, hwid, lastUsername, clientGood };
+    return { dllGood, config: conf, hwid, lastUsername };
   };
 
-  // Window resize on mount
-  useEffect(() => {
-    const resizeWindow = async () => {
-      try {
-        const container = document.getElementById("mainBTUI");
-        if (!container) {
-          console.error("autosize: Container not loaded yet?");
-          return;
-        }
-        let textScale = window.devicePixelRatio;
-        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
-        textScale = textScale / scaleFactor;
-        const width = 800;
-
-        var offsetWidth = 0 + width * textScale;
-        var offsetHeight = 0 + container.clientHeight * textScale;
-        console.log("rect", { offsetWidth, offsetHeight });
-        getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-      } catch (err) {}
-    };
-
-    async function dstuff() {
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      resizeWindow();
-    }
-    dstuff();
-  }, []);
+  // Window resize on mount — disabled: window size is controlled by tauri.conf.json
+  // useEffect(() => { ... }, []);
 
   // Window resize listener + shortcut registration
   useEffect(() => {
@@ -279,6 +280,7 @@ export function useLoginConfig() {
     keyBindings,
     setKeyBindings,
     version,
+    versionRef,
     cVersion,
     executablePath,
     executableDirectory,
@@ -287,5 +289,6 @@ export function useLoginConfig() {
     saveConfig,
     openSetGamePath,
     initialize,
+    getExeExists,
   };
 }

@@ -21,7 +21,11 @@ export class Quest {
   position?: number;
   minLevel?: number;
   maxLevel?: number;
+  recommendedLevel?: number;
   customDesign?: string;
+  type?: string;
+  questType?: string;
+  isAreaQuest?: boolean;
 
   nameColor?: string;
 
@@ -56,6 +60,14 @@ export class MapMarker {
   y!: number;
   z?: number;
   zoneId?: number;
+  objectId?: string;
+  zoneWidth?: number;
+  zoneHeight?: number;
+  heading?: number;
+  mapAreaX?: number;
+  mapAreaY?: number;
+  mapAreaWidth?: number;
+  mapAreaHeight?: number;
   metadata?: any;
   questId?: number;
   imagePath?: string | null;

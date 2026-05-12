@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { GetShortString, WindowType, setWindowHasFocus } from "../../util";
+import { GetShortString, WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
+import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -32,6 +34,7 @@ export { InventoryItem } from "./types";
 
 function AuctionHouse() {
   const [menus, setMenus] = useState<Menu[]>([]);
+  const { showPicker, setIconVersion } = useIconVersion();
 
   const [toggledType, setToggledType] = useState<string>("");
   const [results, setResults] = useState<null | Array<InventoryItem>>(null);
@@ -354,12 +357,9 @@ function AuctionHouse() {
       type={WindowType.AuctionHouse}
       containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
     >
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div id="mainBTUI">
         <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
-          <button
-            data-tauri-drag-region
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
-          ></button>
           <button
             onClick={() => getCurrentWebviewWindow().hide()}
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
@@ -405,32 +405,32 @@ function AuctionHouse() {
                 <div>
                   <div className="mb-px text-neutral-200">Level Range</div>
                   <div className="flex justify-start items-start gap-2">
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
+                    <BTInput
                       className={`px-2 ${daocSmallInputClasses}`}
                       type="number"
                       value={searchFilter.minLevel}
                       onChange={(e) =>
                         setSearchFilter({
                           ...searchFilter,
-                          minLevel: e.target.valueAsNumber,
+                          minLevel: isNaN(e.target.valueAsNumber)
+                            ? 1
+                            : e.target.valueAsNumber,
                         })
                       }
                       min={1}
                       max={51}
                     />
                     <div>-</div>
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
+                    <BTInput
                       className={`px-2 ${daocSmallInputClasses}`}
                       type="number"
                       value={searchFilter.maxLevel}
                       onChange={(e) =>
                         setSearchFilter({
                           ...searchFilter,
-                          maxLevel: e.target.valueAsNumber,
+                          maxLevel: isNaN(e.target.valueAsNumber)
+                            ? 51
+                            : e.target.valueAsNumber,
                         })
                       }
                       min={1}
@@ -442,19 +442,17 @@ function AuctionHouse() {
                 <div>
                   <div className="mb-px text-neutral-200">Max Price</div>
                   <div className="flex justify-start items-center gap-px">
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
+                    <BTInput
                       type="number"
                       min={0}
                       value={maxPrice.platinum}
                       max={999}
                       onChange={(e) => {
-                        if (e.target.valueAsNumber > 99) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          platinum: e.target.valueAsNumber,
-                        });
+                        const v = isNaN(e.target.valueAsNumber)
+                          ? 0
+                          : e.target.valueAsNumber;
+                        if (v > 99) return;
+                        setMaxPrice({ ...maxPrice, platinum: v });
                       }}
                       className={`daocInputSmaller`}
                     />
@@ -462,19 +460,17 @@ function AuctionHouse() {
                       src="/client/platinum.png"
                       className="w-[12px] h-[8px] mr-2"
                     />
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
+                    <BTInput
                       type="number"
                       min={0}
                       value={maxPrice.gold}
                       max={999}
                       onChange={(e) => {
-                        if (e.target.valueAsNumber > 999) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          gold: e.target.valueAsNumber,
-                        });
+                        const v = isNaN(e.target.valueAsNumber)
+                          ? 0
+                          : e.target.valueAsNumber;
+                        if (v > 999) return;
+                        setMaxPrice({ ...maxPrice, gold: v });
                       }}
                       className={`daocInputSmaller`}
                     />
@@ -482,19 +478,17 @@ function AuctionHouse() {
                       src="/client/gold.png"
                       className="w-[12px] h-[8px] mr-2"
                     />
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
+                    <BTInput
                       type="number"
                       min={0}
                       value={maxPrice.silver}
                       max={99}
                       onChange={(e) => {
-                        if (e.target.valueAsNumber > 99) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          silver: e.target.valueAsNumber,
-                        });
+                        const v = isNaN(e.target.valueAsNumber)
+                          ? 0
+                          : e.target.valueAsNumber;
+                        if (v > 99) return;
+                        setMaxPrice({ ...maxPrice, silver: v });
                       }}
                       className="daocInputSmaller"
                     />

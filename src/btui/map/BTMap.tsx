@@ -1,0 +1,193 @@
+import { useEffect, useMemo, useState } from "react";
+import zoneData from "../../data/zone_data.json";
+import { MapZone } from "../../models/MapZone";
+import { MapMarker } from "../../models/Quest";
+import { useInterval } from "../../hooks/useInterval";
+import { requestDynamicMapUpdate } from "../api/player";
+import { MapMarkerType } from "../components/MapMarker";
+import { PlayerInfo } from "../api/player";
+import RealmOverviewMap from "./RealmOverviewMap";
+import { useMapPanZoom } from "./useMapPanZoom";
+import { useMapWebsocket } from "./useMapWebsocket";
+import { signalRService } from "../../services/signalRService";
+
+interface BTMapProps {
+  playerInfo?: PlayerInfo;
+  onPlayerInfo?: (playerInfo: PlayerInfo) => void;
+}
+
+const noopRefetchQuests = async () => undefined;
+
+const getFrontierMarkerTypes = new Set<MapMarkerType>([
+  MapMarkerType.Keep,
+  MapMarkerType.SupplyCamp,
+  MapMarkerType.ScoutCamp,
+  MapMarkerType.MainPlayer,
+  MapMarkerType.GroupMember,
+  MapMarkerType.Gravestone,
+]);
+
+function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
+  const [mapPingContextMenu, setMapPingContextMenu] = useState<{
+    left: number;
+    top: number;
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+  } | null>(null);
+  const allZones = zoneData as MapZone[];
+  const frontiersOverview = useMemo<MapZone>(
+    () => ({
+      ZoneID: 0,
+      RegionID: 0,
+      ZoneName: "Overview",
+      Realm: playerInfo?.realm || 1,
+      OffsetX: 0,
+      OffsetY: 0,
+      IsFrontiers: true,
+      ZoneType: "frontiers",
+    }),
+    [playerInfo?.realm],
+  );
+
+  const mapPlayerInfo = useMemo(
+    () => ({
+      ...playerInfo,
+      realm: playerInfo?.realm || 1,
+      zoneId: playerInfo?.zoneId || frontiersOverview.ZoneID,
+    }),
+    [frontiersOverview.ZoneID, playerInfo],
+  );
+
+  const { stateMarkers } = useMapWebsocket(
+    () => {},
+    noopRefetchQuests,
+    (nextPlayerInfo) => {
+      onPlayerInfo?.(nextPlayerInfo);
+    },
+  );
+
+  const mapMarkersToDraw = useMemo(
+    () =>
+      stateMarkers.filter((marker) => {
+        if (!getFrontierMarkerTypes.has(marker.type)) {
+          return false;
+        }
+
+        if (
+          marker.type === MapMarkerType.MainPlayer ||
+          marker.type === MapMarkerType.GroupMember
+        ) {
+          return true;
+        }
+
+        const zone = allZones.find((item) => item.ZoneID === marker.zoneId);
+        return zone?.IsFrontiers === true;
+      }),
+    [allZones, stateMarkers],
+  );
+
+  const {
+    mapTransform,
+    setMapTransform,
+    isDragging,
+    dragDistance,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleMouseLeave,
+    handleWheel,
+  } = useMapPanZoom({
+    showRealmOverview: false,
+    showingFrontiers: true,
+    playerInfo: mapPlayerInfo,
+    stateMarkers,
+    allZones,
+  });
+
+  useEffect(() => {
+    requestDynamicMapUpdate(true);
+  }, []);
+
+  useInterval(() => {
+    requestDynamicMapUpdate();
+  }, 5000);
+
+  const showMapPingContextMenu = (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => {
+    setMapPingContextMenu({
+      left: Math.max(8, Math.min(ping.menuX ?? 120, 404)),
+      top: Math.max(8, Math.min(ping.menuY ?? 120, 538)),
+      zoneId: ping.zoneId,
+      x: ping.x,
+      y: ping.y,
+      z: ping.z,
+    });
+  };
+
+  const sendMapPingToGroup = async () => {
+    if (!mapPingContextMenu) return;
+    const ping = mapPingContextMenu;
+    setMapPingContextMenu(null);
+    await signalRService.sendMapPing(ping);
+  };
+
+  return (
+    <div
+      className="relative h-[588px] w-[588px] overflow-hidden border border-black/60 bg-black/45"
+      onClick={() => setMapPingContextMenu(null)}
+    >
+      <RealmOverviewMap
+        showingFrontiers
+        playerInfo={mapPlayerInfo}
+        allZones={allZones}
+        mapMarkersToDraw={mapMarkersToDraw}
+        currentMap={frontiersOverview}
+        mapTransform={mapTransform}
+        isDragging={isDragging}
+        onSelectMap={() => {}}
+        onSelectMarker={() => {}}
+        dragDistance={dragDistance}
+        handleMouseDown={handleMouseDown}
+        handleMouseMove={handleMouseMove}
+        handleMouseUp={handleMouseUp}
+        handleMouseLeave={handleMouseLeave}
+        handleWheel={handleWheel}
+        setMapTransform={setMapTransform}
+        onPingToGroup={showMapPingContextMenu}
+      />
+      {mapPingContextMenu && (
+        <div
+          className="absolute z-[99999] min-w-[176px] border border-neutral-700 bg-black/95 p-1 text-btgold shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
+          style={{ left: mapPingContextMenu.left, top: mapPingContextMenu.top }}
+          onClick={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <button
+            className="flex h-[30px] w-full items-center justify-start gap-2 px-2 text-left text-[14px] leading-[18px] hover:bg-white/10"
+            onClick={() => void sendMapPingToGroup()}
+          >
+            <img
+              src="/client/maps/objects/map_ping_marker_96.png"
+              alt=""
+              className="h-[20px] w-[20px] object-contain"
+              draggable={false}
+            />
+            Ping to Group
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default BTMap;

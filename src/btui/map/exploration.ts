@@ -1,0 +1,109 @@
+import { ExplorationPolygon } from "../api/player";
+
+const DISC_STORAGE_PREFIX = "fog_disc_zone_";
+export const EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT =
+  "bt:exploration-polygons-cache-cleared";
+
+function normalizePlayerName(playerName?: string): string | undefined {
+  const normalized = playerName?.trim().toLowerCase();
+  return normalized ? encodeURIComponent(normalized) : undefined;
+}
+
+function getDiscoveredIdsStorageKey(
+  zoneId: number,
+  playerName?: string,
+): string | null {
+  const normalizedPlayerName = normalizePlayerName(playerName);
+  if (!normalizedPlayerName) {
+    return null;
+  }
+
+  return `${DISC_STORAGE_PREFIX}${normalizedPlayerName}_${zoneId}`;
+}
+
+export function clearExplorationPolygonsCache(playerName?: string): void {
+  const normalizedPlayerName = normalizePlayerName(playerName);
+  const keyPrefix = normalizedPlayerName
+    ? `${DISC_STORAGE_PREFIX}${normalizedPlayerName}_`
+    : DISC_STORAGE_PREFIX;
+
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(keyPrefix)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Storage access failures are non-fatal.
+  }
+
+  window.dispatchEvent(
+    new CustomEvent(EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT),
+  );
+}
+
+export function pointInPolygon(
+  px: number,
+  py: number,
+  poly: { x: number; y: number }[],
+): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x;
+    const yi = poly[i].y;
+    const xj = poly[j].x;
+    const yj = poly[j].y;
+
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function loadDiscoveredIds(
+  zoneId: number,
+  playerName?: string,
+): Set<string> {
+  const storageKey = getDiscoveredIdsStorageKey(zoneId, playerName);
+  if (!storageKey) {
+    return new Set();
+  }
+
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return new Set();
+    return new Set(JSON.parse(raw) as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveDiscoveredIds(
+  zoneId: number,
+  ids: Set<string>,
+  playerName?: string,
+): void {
+  const storageKey = getDiscoveredIdsStorageKey(zoneId, playerName);
+  if (!storageKey) {
+    return;
+  }
+
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Storage quota errors are non-fatal.
+  }
+}
+
+export function getDiscoveredPolygons(
+  zoneId: number,
+  polygons: ExplorationPolygon[],
+  playerName?: string,
+): ExplorationPolygon[] {
+  const localIds = loadDiscoveredIds(zoneId, playerName);
+  return polygons.filter(
+    (polygon) => polygon.discovered || localIds.has(polygon.npcId),
+  );
+}

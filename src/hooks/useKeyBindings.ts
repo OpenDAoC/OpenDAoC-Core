@@ -13,9 +13,8 @@ export function useKeyBindings({
   saveConfig,
 }: UseKeyBindingsParams) {
   const [keyBindings, setKeyBindings] = useState<KeyBindings>({
-    craft: "C",
-    map: "M",
-    journal: "J",
+    craft: "",
+    map: "",
   });
   const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string>("");
@@ -82,7 +81,7 @@ export function useKeyBindings({
   };
 
   const resetKeyBindings = () => {
-    const defaultBindings: KeyBindings = { craft: "C", map: "M", journal: "J" };
+    const defaultBindings: KeyBindings = { craft: "", map: "" };
     setKeyBindings(defaultBindings);
     const newConfig = { ...config, keyBindings: defaultBindings };
     setConfig(newConfig);

@@ -3,6 +3,7 @@ import ItemTooltip from "../components/ItemTooltip";
 import { getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import ItemDetailsPanel from "./ItemDetailsPanel";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface ItemDBSearchResultsPanelProps {
   visible: boolean;
@@ -19,6 +20,7 @@ interface ItemDBSearchResultsPanelProps {
   sortDirection: "asc" | "desc";
   onSort: (column: string) => void;
   onZoneClick: (zoneId: number, zoneName: string) => void;
+  onItemHover?: (item: InventoryItem | null) => void;
 }
 
 export default function ItemDBSearchResultsPanel({
@@ -33,7 +35,9 @@ export default function ItemDBSearchResultsPanel({
   sortDirection,
   onSort,
   onZoneClick,
+  onItemHover,
 }: ItemDBSearchResultsPanelProps) {
+  const { iconVersion } = useIconVersion();
   return (
     <div
       className={`flex-grow overflow-hidden h-[418px] rounded-md flex ${visible ? "block" : "hidden"}`}
@@ -74,18 +78,33 @@ export default function ItemDBSearchResultsPanel({
         </div>
         <div className="overflow-y-auto flex-grow">
           {isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              Searching...
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                Searching...
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Checking the item records.
+              </div>
             </div>
           )}
           {results === null && !isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              No Results
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                Choose filters and search
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Select an item type or enter a name to begin.
+              </div>
             </div>
           )}
           {results?.length === 0 && !isSearching && (
-            <div className="pt-32 text-lg font-bold outlineText">
-              No Results
+            <div className="pt-28 text-center outlineText">
+              <div className="text-lg font-bold text-[#94EF7B]">
+                No matching items
+              </div>
+              <div className="mt-2 text-sm text-neutral-400">
+                Try widening the level, quality, zone, or stat filters.
+              </div>
             </div>
           )}
           {!isSearching &&
@@ -97,10 +116,12 @@ export default function ItemDBSearchResultsPanel({
                     ? "text-yellow-500"
                     : item.unlockMessage
                       ? "text-purple-500"
-                      : ""
+                      : "text-gray-200"
                 } flex justify-start items-center px-2 text-left w-full bg-transparent`}
                 onContextMenu={(e) => onContextMenu(e, item)}
                 onClick={() => setSelectedItem(item)}
+                onMouseEnter={() => onItemHover?.(item)}
+                onMouseLeave={() => onItemHover?.(null)}
               >
                 <Tooltip
                   key={key}
@@ -118,7 +139,7 @@ export default function ItemDBSearchResultsPanel({
                 >
                   <div
                     style={{
-                      background: getItemImageUrl2(item?.model, 1),
+                      background: getItemImageUrl2(item?.model, 1, iconVersion),
                     }}
                     className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
                   ></div>

@@ -16,12 +16,82 @@ import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
-
+import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
+const MIN_OPACITY = 0.1;
+const MAX_OPACITY = 1;
+const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
+const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
+
+const clampWindowScale = (scale: number) =>
+  Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+
+const getWindowScaleStorageKey = (type: WindowType) =>
+  `${WINDOW_SCALE_STORAGE_PREFIX}:${WindowType[type]}`;
+
+const clampWindowOpacity = (opacity: number) =>
+  Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
+
+const getWindowOpacityStorageKey = (type: WindowType) =>
+  `${WINDOW_OPACITY_STORAGE_PREFIX}:${WindowType[type]}`;
+
+const readStoredWindowScale = (type: WindowType) => {
+  try {
+    const storedValue = localStorage.getItem(getWindowScaleStorageKey(type));
+    if (!storedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(storedValue);
+    if (!Number.isFinite(parsedValue)) {
+      return null;
+    }
+
+    return clampWindowScale(parsedValue);
+  } catch (_error) {
+    return null;
+  }
+};
+
+const readStoredWindowOpacity = (type: WindowType) => {
+  try {
+    const storedValue = localStorage.getItem(getWindowOpacityStorageKey(type));
+    if (!storedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(storedValue);
+    if (!Number.isFinite(parsedValue)) {
+      return null;
+    }
+
+    return clampWindowOpacity(parsedValue);
+  } catch (_error) {
+    return null;
+  }
+};
+
+const persistWindowScale = (type: WindowType, scale: number) => {
+  try {
+    localStorage.setItem(
+      getWindowScaleStorageKey(type),
+      String(clampWindowScale(scale)),
+    );
+  } catch (_error) {}
+};
+
+const persistWindowOpacity = (type: WindowType, opacity: number) => {
+  try {
+    localStorage.setItem(
+      getWindowOpacityStorageKey(type),
+      String(clampWindowOpacity(opacity)),
+    );
+  } catch (_error) {}
+};
 
 interface Props {
   parentSizes?: number;
@@ -31,8 +101,10 @@ interface Props {
   children: any;
   style?: any;
   onWebsocketMessage?: (message: any) => void;
+  onBeforeClose?: () => void | Promise<void>;
   width?: number;
   height?: number;
+  stickyInputFocus?: boolean;
 }
 
 interface ActiveWindowState {
@@ -51,6 +123,8 @@ export default function BTUIWindow({
   containerClassName,
   type,
   children,
+  onBeforeClose,
+  stickyInputFocus = false,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -70,23 +144,36 @@ export default function BTUIWindow({
   );
   const lastWindowScale = useRef<number>(1);
   const [windowScale, setWindowScale] = useState<number>(1);
+  const [windowOpacity, setWindowOpacity] = useState<number>(1);
   const containerRef = useRef<HTMLDivElement>(null);
   const windowScaleRef = useRef(windowScale);
+  // RAF throttle refs for smooth resize
+  const rafRef = useRef<number | null>(null);
+  const pendingScaleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    console.log("[BTUIWindow] Location changed", window.location);
     const queryString = window.location.search;
     const urlParams = new URLSearchParams(queryString);
-    console.log("[BTUIWindow] urlParams", urlParams);
-    const wss = Number(urlParams.get("windowScale")) || 1;
-    console.log("[BTUIWindow] windowScale", wss);
+    const queryScale = Number(urlParams.get("windowScale"));
+    const storedScale = readStoredWindowScale(type);
+    /*const wss = Number.isFinite(queryScale)
+      ? clampWindowScale(queryScale)
+      : storedScale || 1;*/
+
+    const wss = storedScale || 1;
     setWindowScale(wss);
     ws = wss;
-  }, [window.location]);
+    persistWindowScale(type, wss);
+  }, [type, window.location]);
+
+  useEffect(() => {
+    const storedOpacity = readStoredWindowOpacity(type) || 1;
+    setWindowOpacity(storedOpacity);
+    persistWindowOpacity(type, storedOpacity);
+  }, [type]);
 
   useEffect(() => {
     if (authStatus === AuthStatus.InValid) {
-      console.log("[AUTH] Redirect from " + window.location.pathname);
       navigate(
         "/?redirect=" + window.location.pathname + window.location.search,
       );
@@ -116,6 +203,7 @@ export default function BTUIWindow({
       try {
         getCurrentWebviewWindow().onCloseRequested(async (_event: any) => {
           _event.preventDefault();
+          await onBeforeClose?.();
           const pos = await getCurrentWebviewWindow().outerPosition();
           const scaleFactor = await (
             await getCurrentWebviewWindow()
@@ -126,9 +214,6 @@ export default function BTUIWindow({
             ...pos,
             windowScale: ws,
           };
-          console.log("[BTUIWindow] SAING");
-          console.log("[BTUIWindow] SAING");
-          console.log("[BTUIWindow] SAING");
           try {
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
@@ -180,7 +265,6 @@ export default function BTUIWindow({
   };
 
   const handleIsGameActive = (state: ActiveWindowState) => {
-    console.log("[BTUIWindow] ActiveWindowState: ", JSON.stringify(state));
     setIsGameWindowActive(state.payload.daoc);
     setIsBTUIWindowActive(state.payload.btui);
   };
@@ -193,8 +277,22 @@ export default function BTUIWindow({
     if (isTauri) {
       const unlisten = listen(
         "update-scale",
-        (event: { payload?: { scale?: number } }) => {
+        async (event: { payload?: { scale?: number } }) => {
           if (event.payload && typeof event.payload.scale === "number") {
+            const nextScale = clampWindowScale(event.payload.scale);
+            // Resize the OS window BEFORE updating React scale state so that
+            // the CSS transform and the OS window frame change atomically.
+            // Without this, the CSS transform fires first (next render) while
+            // setSize is still an async IPC call, producing a frame where the
+            // content is larger/smaller than the window frame.
+            if (isInExecutable() && width && height) {
+              await getCurrentWebviewWindow().setSize(
+                new LogicalSize(
+                  Math.floor(width * nextScale),
+                  Math.floor(height * nextScale),
+                ),
+              );
+            }
             changeScale(event.payload.scale);
           }
         },
@@ -211,24 +309,36 @@ export default function BTUIWindow({
     console.debug("[BTUIWindow] path", window.location.pathname);
 
     if (payload.payload.url === window.location.pathname) {
+      // Only update React state here. Rust already called unminimize() to
+      // show the window and will call set_foreground(game) after — the
+      // WinEvent hook also returns focus to the game the moment it sees the
+      // BTUI window activated without input-mode being set.
+      // Do NOT call show()/setAlwaysOnTop()/set_game_focused here: those
+      // Win32 calls from the frontend happen AFTER Rust has already given
+      // keyboard focus back to the game, which would re-steal it.
       setIsClosed(false);
       setIsBTUIWindowActive(true);
-      getCurrentWebviewWindow().show();
-      getCurrentWebviewWindow().setAlwaysOnTop(true);
+      // Reset isIngame to true: if the game is requesting this window to be
+      // shown, we are obviously in-game. This fixes the case where the launcher
+      // was left open for a long time (receiving non-4 clientstateupdate events
+      // that set isIngame=false) and then the game started — without this reset
+      // the window content would remain hidden even though the OS window is
+      // visible, because the visibility condition requires isIngame to be true.
+      setIsIngame(true);
     }
   });
 
   const [initialised, setInitialised] = useState(false);
+  // Guard so we only call apply_btui_noactivate once per window lifetime.
+  // WS_EX_NOACTIVATE is applied after the first successful show() so that
+  // WebView2's compositor has already initialised before we suppress future
+  // OS activations.  Subsequent show/hide cycles keep the style as-is.
+  const noactivateAppliedRef = useRef(false);
 
-  useEffect(() => {
-    // this hook will get called every time myArr has changed
-    // perform some action every time myArr is updated
-    console.debug("Updated State", config);
-  }, [config]);
+  useEffect(() => {}, [config]);
 
   useEffect(() => {
     async function dstuff() {
-      console.log(`[${new Date().toISOString()}] openWindow_test doStuff`);
       try {
         const container = document.getElementById("mainBTUI");
         if (!container) {
@@ -239,10 +349,6 @@ export default function BTUIWindow({
         const scaleFactor = await (
           await getCurrentWebviewWindow()
         ).scaleFactor();
-
-        console.log(`[BTUIWindow] textScale: ${textScale}`);
-        console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
-        console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
 
         textScale = textScale / scaleFactor;
         //  textScale = windowScale / textScale;
@@ -292,29 +398,29 @@ export default function BTUIWindow({
         if (width && height) {
           const scaledWidth = Math.floor(width * newScale);
           const scaledHeight = Math.floor(height * newScale);
-          console.log(
-            `[BTUIWindow] Changing window size to ${scaledWidth}x${scaledHeight} (scale: ${newScale})`,
+          // Await the resize so the window is the correct size before we show
+          // it. On first open the OS window is created at the default 1000×657
+          // size; we must resize it THEN show it to avoid a visible size flash.
+          await getCurrentWebviewWindow().setSize(
+            new LogicalSize(scaledWidth, scaledHeight),
           );
-          console.log(
-            `[${new Date().toISOString()}] openWindow_test window resizing`,
-          );
-          getCurrentWebviewWindow()
-            .setSize(new LogicalSize(scaledWidth, scaledHeight))
-            .then((_a) => {
-              console.log(
-                `[${new Date().toISOString()}] openWindow_test window resized`,
-              );
-            });
+          // Only show() on first open — skipping it during resize avoids an
+          // extra round-trip IPC call on every drag frame.
+          if (!initialised) {
+            await getCurrentWebviewWindow().show();
+          }
+          // Mark content as visible (removes opacity-0 placeholder class).
+          setInitialised(true);
+          // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
+          // After this, every click on the overlay reaches the webview normally
+          // but never steals keyboard focus or audio priority from the game.
+          if (!noactivateAppliedRef.current) {
+            noactivateAppliedRef.current = true;
+            invoke("apply_btui_noactivate").catch(() => {});
+          }
         }
-        /*
-           await Promise.allSettled([
-               getCurrentWebview().setZoom(newScale),
-               getCurrentWebviewWindow().
-               //getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
-           ]);*/
-        setInitialised(true);
       } catch (e) {
-        console.error(`autosize: Error changing window size `, e);
+        console.error(`[BTUIWindow] Could not resize window`, e);
       }
       //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       lastWindowScale.current = windowScale;
@@ -330,23 +436,28 @@ export default function BTUIWindow({
   useEffect(() => {
     try {
       if (isInExecutable()) {
-        if (!isGameWindowActive || isClosed) {
+        if (
+          (!isGameWindowActive && !isBTUIWindowActive) ||
+          isClosed ||
+          !isIngame
+        ) {
           //getCurrentWebviewWindow().minimize()
-          console.log("[BTUIWindow] ignore cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(true);
         } else {
-          console.log("[BTUIWindow] need cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(false);
         }
       }
     } catch (e) {}
-  }, [isGameWindowActive, isClosed]);
+  }, [isGameWindowActive, isBTUIWindowActive, isClosed, isIngame]);
 
-  const onContextMenu = async (e: any) => {
-    let d = 5;
-    if (d === 6) {
-      e.preventDefault();
-    }
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
   // Keep ref in sync with state
@@ -354,16 +465,30 @@ export default function BTUIWindow({
     windowScaleRef.current = windowScale;
   }, [windowScale]);
 
+  useEffect(() => {
+    persistWindowScale(type, windowScale);
+  }, [type, windowScale]);
+
+  useEffect(() => {
+    persistWindowOpacity(type, windowOpacity);
+  }, [type, windowOpacity]);
+
   const changeScale = async (scale: number) => {
     //   getCurrentWebView().setZoom(scale);
-    setWindowScale(scale);
+    const nextScale = clampWindowScale(scale);
+    setWindowScale(nextScale);
+    persistWindowScale(type, nextScale);
+    ws = nextScale;
+
+    if (!isInExecutable()) {
+      return;
+    }
+
     const pos = await getCurrentWebviewWindow().outerPosition();
-    ws = scale;
     const windowSettings = {
       ...pos,
       windowScale: ws,
     };
-    console.log("[BTUIWindow] SAING");
     await fs.writeTextFile(
       `data/window_${WindowType[type]}`,
       JSON.stringify(windowSettings),
@@ -371,6 +496,12 @@ export default function BTUIWindow({
         baseDir: BaseDirectory.Resource,
       },
     );
+  };
+
+  const changeOpacity = (opacity: number) => {
+    const nextOpacity = clampWindowOpacity(opacity);
+    setWindowOpacity(nextOpacity);
+    persistWindowOpacity(type, nextOpacity);
   };
 
   // Resize handlers using refs for stable references
@@ -391,12 +522,32 @@ export default function BTUIWindow({
         Math.min(MAX_SCALE, resizeStartRef.current.scale + scaleDelta),
       );
 
-      setWindowScale(newScale);
+      // Throttle state updates (and Tauri setSize IPC calls) to one per
+      // animation frame instead of every mousemove (~100-200/sec).
+      pendingScaleRef.current = newScale;
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = null;
+          if (pendingScaleRef.current !== null) {
+            setWindowScale(pendingScaleRef.current);
+            pendingScaleRef.current = null;
+          }
+        });
+      }
     },
     [width],
   );
 
   const handleResizeEnd = useCallback(() => {
+    // Cancel any pending RAF and flush the last scale value immediately
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (pendingScaleRef.current !== null) {
+      setWindowScale(pendingScaleRef.current);
+      pendingScaleRef.current = null;
+    }
     setIsResizing(false);
     if (resizeStartRef.current) {
       // Save the scale when resize ends using the ref for current value
@@ -424,13 +575,21 @@ export default function BTUIWindow({
     [handleResizeMove, handleResizeEnd],
   );
 
-  // Cleanup resize listeners on unmount
+  // Cleanup resize listeners and pending RAF on unmount
   useEffect(() => {
     return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       document.removeEventListener("mousemove", handleResizeMove);
       document.removeEventListener("mouseup", handleResizeEnd);
     };
   }, [handleResizeMove, handleResizeEnd]);
+
+  // Keyboard-focus isolation: keep game focus at all times unless the user
+  // is actively typing in a BTUI text field.
+  useBTUIInputFocus({ stickyWithinWindow: stickyInputFocus });
 
   const renderContent = () => {
     if (showSettings) {
@@ -540,6 +699,10 @@ export default function BTUIWindow({
   // Calculate scaled dimensions - use Math.floor to avoid sub-pixel scrollbar issues
   const scaledWidth = width ? Math.floor(width * windowScale) : undefined;
   const scaledHeight = height ? Math.floor(height * windowScale) : undefined;
+  const effectiveOpacity =
+    typeof style?.opacity === "number"
+      ? Math.max(0, Math.min(1, style.opacity)) * windowOpacity
+      : windowOpacity;
 
   return (
     <div
@@ -550,6 +713,7 @@ export default function BTUIWindow({
         position: "relative",
         overflow: "hidden", // Prevent scrollbars from appearing due to transform
       }}
+      onClick={() => contextMenu && setContextMenu(null)}
     >
       {debugWindowState && (
         <div className="absolute top-0 left-0 bg-red-500 text-white p-4 z-50">
@@ -566,6 +730,7 @@ export default function BTUIWindow({
           ...style,
           transform: `scale(${windowScale})`,
           transformOrigin: "top left",
+          opacity: effectiveOpacity,
         }}
         onFocus={(_e) => {
           /*e.target.blur()*/
@@ -574,7 +739,7 @@ export default function BTUIWindow({
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
         className={`${containerClassName} relative ${
-          alwaysShow || (isGameWindowActive && isIngame)
+          alwaysShow || ((isGameWindowActive || isBTUIWindowActive) && isIngame)
             ? "block"
             : "pointer-events-none  hidden"
         } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
@@ -591,22 +756,114 @@ export default function BTUIWindow({
         <button
           tabIndex={-1}
           onClick={async () => {
+            await onBeforeClose?.();
+            if (!isTauri) {
+              navigate("/", { replace: true });
+              return;
+            }
+
             try {
               /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
               const currentWindow = getCurrentWebviewWindow();
               // currentWindow.close();
               //currentWindow.setIgnoreCursorEvents(true);
               const label = currentWindow.label;
-              console.log("[BTUIWindow] label", label);
               invoke("hide_btui_window", { label });
               //setIsClosed(true);
-              console.log("[BTUIWindow] clicked");
             } catch (err) {}
           }}
           className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
         ></button>
         <div className="h-full">{renderContent()}</div>
       </main>
+
+      {/* Custom context menu */}
+      {contextMenu &&
+        (() => {
+          const menuW = 154;
+          const menuH = 164;
+          const x =
+            contextMenu.x + menuW > window.innerWidth
+              ? contextMenu.x - menuW
+              : contextMenu.x;
+          const y =
+            contextMenu.y + menuH > window.innerHeight
+              ? contextMenu.y - menuH
+              : contextMenu.y;
+          return (
+            <div
+              className="overflow-hidden text-left text-sm text-neutral-100 shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+              onMouseDown={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
+              style={{
+                position: "fixed",
+                top: y,
+                left: x,
+                zIndex: 99999,
+                background: "rgba(10,10,10,0.96)",
+                border: "1px solid rgba(76,72,68,0.72)",
+                minWidth: `${menuW}px`,
+                boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
+              }}
+            >
+              <div className="flex h-[27px] items-center justify-between border-b border-[#4a4540]/45 px-3 text-[12px] text-neutral-400">
+                <span>Window</span>
+                <span className="text-btgold">
+                  {Math.round(windowScale * 100)}%
+                </span>
+              </div>
+              <div className="border-b border-neutral-800/80 px-3 py-2">
+                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
+                  <span>Opacity</span>
+                  <span className="text-btgold">
+                    {Math.round(windowOpacity * 100)}%
+                  </span>
+                </div>
+                <input
+                  aria-label="Window opacity"
+                  className="btui-roleplay-slider"
+                  type="range"
+                  min={MIN_OPACITY}
+                  max={MAX_OPACITY}
+                  step={0.05}
+                  value={windowOpacity}
+                  onChange={(event) =>
+                    changeOpacity(Number(event.currentTarget.value))
+                  }
+                />
+              </div>
+              <button
+                className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
+                onClick={() => {
+                  setContextMenu(null);
+                  window.location.reload();
+                }}
+              >
+                Reload
+              </button>
+              <button
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
+                onClick={() => {
+                  setContextMenu(null);
+                  changeScale(1.0);
+                }}
+                disabled={windowScale === 1}
+              >
+                Reset Size
+              </button>
+              <button
+                className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
+                onClick={() => {
+                  changeOpacity(1);
+                }}
+                disabled={windowOpacity === 1}
+              >
+                Reset Opacity
+              </button>
+            </div>
+          );
+        })()}
 
       {/* Resize handle in bottom-right corner */}
       <div
@@ -630,7 +887,7 @@ export default function BTUIWindow({
           width="16"
           height="16"
           viewBox="0 0 16 16"
-          className="text-gray-500 group-hover:text-yellow-500 transition-colors"
+          className="text-gray-500 group-hover-text-btgold transition-colors"
           style={{
             position: "absolute",
             right: 4,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { GetShortString, setWindowHasFocus } from "../../util";
+import { GetShortString } from "../../util";
+import BTInput from "./BTInput";
 import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
@@ -164,16 +165,16 @@ export default function SellItemsTab({ error }: Props) {
             }`}
           >
             <div className="flex justify-start items-center gap-px">
-              <input
-                onFocus={() => setWindowHasFocus(true)}
-                onBlur={() => setWindowHasFocus(false)}
+              <BTInput
                 type="number"
                 min={0}
                 value={listingPrice.platinum}
                 onChange={(e) =>
                   setListingPrice({
                     ...listingPrice,
-                    platinum: e.target.valueAsNumber,
+                    platinum: isNaN(e.target.valueAsNumber)
+                      ? 0
+                      : e.target.valueAsNumber,
                   })
                 }
                 className="w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent"
@@ -182,31 +183,31 @@ export default function SellItemsTab({ error }: Props) {
                 src="/client/platinum.png"
                 className="w-[12px] h-[8px] mr-2"
               />
-              <input
-                onFocus={() => setWindowHasFocus(true)}
-                onBlur={() => setWindowHasFocus(false)}
+              <BTInput
                 type="number"
                 min={0}
                 value={listingPrice.gold}
                 onChange={(e) =>
                   setListingPrice({
                     ...listingPrice,
-                    gold: e.target.valueAsNumber,
+                    gold: isNaN(e.target.valueAsNumber)
+                      ? 0
+                      : e.target.valueAsNumber,
                   })
                 }
                 className="w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent"
               />
               <img src="/client/gold.png" className="w-[12px] h-[8px] mr-2" />
-              <input
-                onFocus={() => setWindowHasFocus(true)}
-                onBlur={() => setWindowHasFocus(false)}
+              <BTInput
                 type="number"
                 min={0}
                 value={listingPrice.silver}
                 onChange={(e) =>
                   setListingPrice({
                     ...listingPrice,
-                    silver: e.target.valueAsNumber,
+                    silver: isNaN(e.target.valueAsNumber)
+                      ? 0
+                      : e.target.valueAsNumber,
                   })
                 }
                 className="w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent"

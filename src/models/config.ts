@@ -1,8 +1,6 @@
-export interface KeyBindings {
-  craft: string;
-  map: string;
-  journal: string;
-}
+import type { KeyBindings } from "../hotkeys/hotkeyActions";
+
+export type { KeyBindings };
 
 export enum LogFilter {
   /// A level lower than all log levels.
@@ -31,15 +29,16 @@ export interface LoginOptions {
   realm?: number;
 }
 
+export interface UiOptions {
+  keepBtuiVisibleOnBlur: boolean;
+}
+
 export interface Config {
   gamePath: string;
   lastPatchVersion?: string;
   devOptions: DevOptions;
   loginOptions: LoginOptions;
-  keyBindings: {
-    craft: string;
-    map: string;
-    journal: string;
-  };
+  uiOptions: UiOptions;
+  keyBindings: KeyBindings;
   autoLogin?: boolean;
 }

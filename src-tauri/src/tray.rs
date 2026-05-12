@@ -1,5 +1,11 @@
 use std::{ptr::null_mut, sync::Mutex, time::Duration};
 
+// Labels of BTUI overlay windows that were hidden by HIDE_OVERLAYS so that
+// SHOW_ALL_ACTIVE can restore exactly those windows.  This is preferred over
+// relying on is_minimized(), which returns false for skip_taskbar windows that
+// were minimized via minimize() (they become hidden, not iconified).
+static OVERLAY_RESTORE_LIST: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
     tray::TrayIconBuilder,
@@ -7,13 +13,12 @@ use tauri::{
 };
 
 use anyhow::Result;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 //use crate::commands;
 use crate::{
-    commands::{get_active_windows, get_daoc_pid, set_active_windows, set_current_window},
+    commands::{get_daoc_pid, set_current_window},
     constants::*,
-    ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
+    CurrentWindow, DAOCProcessId,
 };
 
 #[cfg(windows)]
@@ -32,53 +37,121 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::info!("[Tray] Hiding all windows");
 
-            let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
-                if !w.is_visible().unwrap() {
-                    log::info!("active window {} minimized", l);
-                    active.push(l.clone());
-                }
-                if (w.label() == "launcher" || l == "launcher") {
-                    w.minimize().unwrap();
+                if w.label() == "launcher" || l == "launcher" {
+                    let _ = w.minimize();
                     continue;
                 }
                 log::info!("[Tray] w.hide() {}", l);
-                w.hide().unwrap();
+                let _ = w.hide();
             }
-            //we don't need this anymore - set_active_windows(active, app.state::<ActiveBTUIWindows>());
+            set_current_window(app.state::<CurrentWindow>(), 0);
+        }
+        HIDE_OVERLAYS_NAME => {
+            // Hide BTUI overlay windows but leave the launcher untouched.
+            // We use hide() (not minimize()) because BTUI windows have
+            // skip_taskbar=true, which means minimize() does not make
+            // is_minimized() return true — the window just becomes invisible.
+            // We track which labels we hide so SHOW_ALL_ACTIVE can restore them.
+            let mut restore_list = OVERLAY_RESTORE_LIST.lock().unwrap();
+            let open_windows = app.webview_windows();
+            log::info!("[Tray] Hiding overlay windows (leaving launcher)");
+
+            for (l, w) in open_windows {
+                if w.label() == "launcher" || l == "launcher" {
+                    continue;
+                }
+                let is_visible = w.is_visible().unwrap_or(false);
+                if is_visible && !restore_list.contains(&l) {
+                    log::info!("[Tray] w.hide() overlay {}", l);
+                    let _ = w.hide();
+                    restore_list.push(l);
+                }
+            }
+            drop(restore_list);
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         SHOW_ALL_ACTIVE_NAME => {
-            let open_windows = app.webview_windows();
-            log::info!("[Tray] Showing active windows");
+            // Drain the list of windows we hid in HIDE_OVERLAYS.
+            let to_restore: Vec<String> = {
+                let mut list = OVERLAY_RESTORE_LIST.lock().unwrap();
+                list.drain(..).collect()
+            };
+            log::info!("[Tray] Showing active windows, restore list: {:?}", to_restore);
 
-            let active = get_active_windows(app.state::<ActiveBTUIWindows>());
+            // Arm the debounce BEFORE the show loop. Each w.show() call is
+            // synchronous (blocks on a cross-thread SendMessage). While blocked,
+            // Windows delivers WinEvent callbacks re-entrantly to the hook
+            // thread. Those callbacks can hit the "Other" branch and call
+            // HIDE_OVERLAYS, immediately re-hiding the window that was just
+            // shown. Arming the debounce here suppresses those re-entrant hides.
+            #[cfg(windows)]
+            if !to_restore.is_empty() {
+                crate::win_help::window_listener::note_overlays_shown();
+            }
+
+            let mut any_restored = false;
+
+            // Restore windows tracked by our own hide-list.
+            for label in &to_restore {
+                if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.show();
+                    log::info!("[Tray] w.show() from restore list {}", label);
+                    // Re-apply WS_EX_NOACTIVATE after every show(). Tauri's
+                    // show() uses SW_SHOW which can activate the window
+                    // (bypassing WS_EX_NOACTIVATE), leaving it without the
+                    // style. Without re-applying it, clicks on the overlay
+                    // after the restore would steal keyboard focus from the
+                    // game instead of passing through.
+                    #[cfg(windows)]
+                    if let Ok(hwnd) = w.hwnd() {
+                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                    }
+                    any_restored = true;
+                }
+            }
+
+            // Also handle windows genuinely minimised by the OS (e.g. the game
+            // entered exclusive fullscreen) which were not tracked by our list.
+            let open_windows = app.webview_windows();
             for (l, w) in open_windows {
-                if (w.label() == "launcher" || l == "launcher") {
+                if w.label() == "launcher" || l == "launcher" {
                     continue;
                 }
-                /*
-                for label in &active {
-                    if label == &l {
-                        log::debug!("active window {} unminimized", l);
-                        w.show().unwrap();
-                        log::debug!("[Tray] w.show() {}", l);
-                        break;
-                    }
-                }*/
-                if (w.is_minimized().unwrap()) {
-                  //  w.unminimize().unwrap();
-                    log::info!("[Tray] window {} is unminimized, don't show", l);
-                } else {
-                    
-                 w.show().unwrap();
+                if to_restore.contains(&l) {
+                    continue; // already handled above
                 }
-                log::info!("[Tray] w.show() {}", l);
+                let minimized = w.is_minimized().unwrap_or(false);
+                if minimized {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    log::info!("[Tray] w.unminimize()+show() {}", l);
+                    #[cfg(windows)]
+                    if let Ok(hwnd) = w.hwnd() {
+                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                    }
+                    any_restored = true;
+                }
             }
+
             set_current_window(app.state::<CurrentWindow>(), 0);
+            // show()/unminimize() transiently steal the foreground. Hand it
+            // straight back so the overlays stay visible (always_on_top) but
+            // keyboard input stays with the game.
+            if any_restored {
+                // Record the show time BEFORE calling set_foreground so the
+                // debounce in event_callback covers events queued by set_foreground.
+                #[cfg(windows)]
+                crate::win_help::window_listener::note_overlays_shown();
+                let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                unsafe { set_foreground(pid) };
+            }
         }
         CRAFTING_WINDOW_NAME => {
             process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
+        }
+        CHARACTER_PAGE_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), CHARACTER_PAGE_WINDOW_NAME);
         }
         TEMPLATE_WINDOW_NAME => {
             process_window_hide_show(app.clone(), TEMPLATE_WINDOW_NAME);
@@ -98,6 +171,12 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         MARKET_WINDOW_NAME => {
             process_window_hide_show(app.clone(), MARKET_WINDOW_NAME);
         }
+        INVENTORY_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), INVENTORY_WINDOW_NAME);
+        }
+        SEQUENCES_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), SEQUENCES_WINDOW_NAME);
+        }
         LAUNCHER_WINDOW_NAME => {
             process_window_hide_show(app.clone(), LAUNCHER_WINDOW_NAME);
         }
@@ -116,6 +195,7 @@ impl Tray {
             .text(TRAY_REALM_WAR_MAP, "Show BT UI Realm War Map")
             .text(TRAY_ENHANCE, "Show BT UI Enhance")
             .text(TRAY_CRAFTING, "Show BT UI Crafting")
+            .text(TRAY_SEQUENCES, "Show BT UI Sequences")
             .text(TRAY_HIDE_ALL, "Hide all windows");
         #[cfg(debug_assertions)]
         {
@@ -129,6 +209,7 @@ impl Tray {
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
                 //.text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
                 .text(TRAY_OPEN_DEVTOOLS_BUG_REPORT, "Open Devtools (Bugs window)")
+                .text(TRAY_OPEN_DEVTOOLS_SEQUENCES, "Open Devtools (Sequence window)")
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
                     "Open Devtools (Launcher window)",
@@ -178,6 +259,9 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(CRAFTING_WINDOW_NAME, app);
             }
+            TRAY_SEQUENCES => {
+                hide_show(SEQUENCES_WINDOW_NAME, app);
+            }
             TRAY_HIDE_ALL => {
                 // find the settings window and show it
                 hide_show(HIDE_ALL_NAME, app);
@@ -226,11 +310,33 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
+            TRAY_OPEN_DEVTOOLS_SEQUENCES => {
+                let window = app.get_webview_window(SEQUENCES_WINDOW_NAME).unwrap();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
+                window.show().unwrap();
+            }
             TRAY_QUIT => {
-                // NOTE: we only save position and size so that StateFlags::FULLSCREEN is not saved, as
-                // nspanels do not support it
-                let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
-                std::process::exit(0)
+                // Disabled
+                /*
+                // Kill DAoC if it is still running, then exit the launcher.
+                let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                if daoc_pid != 0 {
+                    #[cfg(target_os = "windows")]
+                    unsafe {
+                        use windows::Win32::Foundation::CloseHandle;
+                        use windows::Win32::System::Threading::{
+                            OpenProcess, TerminateProcess, PROCESS_TERMINATE,
+                        };
+                        if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, daoc_pid) {
+                            let _ = TerminateProcess(h, 0);
+                            let _ = CloseHandle(h);
+                        }
+                    }
+                }*/
+                app.exit(0);
             }
             _ => {}
         }
@@ -240,8 +346,16 @@ impl Tray {
 fn process_window_hide_show(app: AppHandle, window_needed: &str) {
     match window_needed {
         LAUNCHER_WINDOW_NAME => {
-            //Launcher is always open
+            if let Some(win) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
+                let _ = win.unminimize();
+                let _ = win.show();
+                let _ = win.set_focus();
+            }
             set_current_window(app.state::<CurrentWindow>(), 0);
+            // Return early — do NOT fall through to set_foreground(pid) at the
+            // bottom of this function. Handing focus back to the game right
+            // after showing the launcher would push it behind the game window.
+            return;
         }
         CRAFTING_WINDOW_NAME => {
             let _ = app.emit(
@@ -295,6 +409,22 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             let _ = app.emit(
                 "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 4);
+        }
+        INVENTORY_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Inventory\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 4);
+        }
+        SEQUENCES_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Sequences\"}}",
             );
 
             set_current_window(app.state::<CurrentWindow>(), 4);

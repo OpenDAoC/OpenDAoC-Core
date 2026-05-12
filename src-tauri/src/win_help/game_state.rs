@@ -9,6 +9,9 @@ use windows::Win32::{Foundation::CloseHandle, System::Diagnostics::Debug::ReadPr
 use libc::c_char;
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_ALL_ACCESS, PROCESS_VM_READ};
 
+const CHAT_OPEN_MODULE: &str = "game1127.dll";
+const CHAT_OPEN_OFFSET: usize = 0x121CE68;
+
 // This attribute ensures the Rust struct has the same memory layout as a C struct.
 #[repr(C)]
 #[derive(Debug)]
@@ -200,4 +203,30 @@ pub fn read_struct<T>(process_id: u32, address: usize) -> Result<T, windows::cor
         CloseHandle(handle)?;
     }
     Ok(buffer)
+}
+
+pub fn read_chat_open(process_id: u32) -> Result<bool, String> {
+    let module_base =
+        crate::win_help::patcher::get_module_base_address(process_id, CHAT_OPEN_MODULE)
+            .ok_or_else(|| format!("{} module base not found", CHAT_OPEN_MODULE))?;
+    let address = module_base + CHAT_OPEN_OFFSET;
+    let handle = unsafe { OpenProcess(PROCESS_VM_READ, false, process_id) }
+        .map_err(|e| format!("OpenProcess failed: {}", e))?;
+
+    let mut value = 0u8;
+    let read_result = unsafe {
+        ReadProcessMemory(
+            handle,
+            address as *const _,
+            &mut value as *mut u8 as *mut _,
+            std::mem::size_of::<u8>(),
+            None,
+        )
+    };
+    let close_result = unsafe { CloseHandle(handle) };
+
+    read_result.map_err(|e| format!("ReadProcessMemory failed: {}", e))?;
+    close_result.map_err(|e| format!("CloseHandle failed: {}", e))?;
+
+    Ok(value != 0)
 }

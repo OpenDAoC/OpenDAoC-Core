@@ -7,7 +7,7 @@ export const FULL_SIZE = {
 };
 
 export const ONLY_MAP_SIZE = {
-  Width: 610,
+  Width: 624,
   Height: 657,
 };
 

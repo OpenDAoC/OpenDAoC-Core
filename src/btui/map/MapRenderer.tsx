@@ -28,12 +28,23 @@ interface MapRendererProps {
   quests: any;
   selectedQuest: any;
   questMapMarkers: MapMarker[];
+  focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
     south: MapZone[];
     west: MapZone[];
     east: MapZone[];
   };
+  onPingToGroup?: (ping: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+    clientX?: number;
+    clientY?: number;
+    menuX?: number;
+    menuY?: number;
+  }) => void;
 }
 
 const MapRenderer: React.FC<MapRendererProps> = ({
@@ -59,7 +70,9 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   quests,
   selectedQuest,
   questMapMarkers,
+  focusedMarkerId,
   connectedZones,
+  onPingToGroup,
 }) => {
   if (showRealmOverview || showingFrontiers) {
     return (
@@ -80,6 +93,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         handleMouseLeave={handleMouseLeave}
         handleWheel={handleWheel}
         setMapTransform={setMapTransform}
+        focusedMarkerId={focusedMarkerId}
+        onPingToGroup={onPingToGroup}
       />
     );
   }
@@ -94,10 +109,13 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       quests={quests}
       selectedQuest={selectedQuest}
       questMapMarkers={questMapMarkers}
+      focusedMarkerId={focusedMarkerId}
       connectedZones={connectedZones}
       onSelectMap={onSelectMap}
       showRealmOverview={showRealmOverview}
       showingFrontiers={showingFrontiers}
+      playerInfo={playerInfo}
+      onPingToGroup={onPingToGroup}
     />
   );
 };

@@ -9,13 +9,13 @@ import { useListen } from "../../hooks/useListen";
 import TemplateBuilder from ".";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
-function TemplateBuilderContainer() {
-  const SIZE = {
-    Width: 1000,
-    Height: 534,
-  };
+const SIZE = {
+  Width: 1000,
+  Height: 657,
+};
 
-  const { playerInfo, setPlayerInfo, authStatus } = usePlayerInfo();
+function TemplateBuilderContainer() {
+  const { setPlayerInfo, authStatus } = usePlayerInfo();
 
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
@@ -33,13 +33,35 @@ function TemplateBuilderContainer() {
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName="bg_152p"
+      style={{
+        width: `${SIZE.Width}px`,
+        height: `${SIZE.Height}px`,
+      }}
       type={WindowType.TemplateBuilder}
       onWebsocketMessage={onWebsocketMessage}
     >
-      <div className="w-full h-full bg-neutral-900 overflow-hidden flex flex-col">
-        <TemplateBuilder />
-      </div>
+      <main className="relative select-none text-white">
+        {/* Drag region / title */}
+        <div
+          data-tauri-drag-region
+          className="h-[35px] leading-[35px] absolute top-0 left-0 w-full text-center text-sm font-bold ysabeau"
+        >
+          Template Builder
+        </div>
+        {/* Close button */}
+        <button
+          onClick={() => getCurrentWebviewWindow().hide()}
+          className="absolute right-[0px] top-0 w-[30px] h-[30px]"
+        />
+        {/* Content — explicit height so h-full resolves correctly inside */}
+        <div
+          className="w-full pl-[10px] pr-[20px] pt-[35px] pb-[14px] overflow-hidden flex flex-col"
+          style={{ height: `${SIZE.Height}px` }}
+        >
+          <TemplateBuilder />
+        </div>
+      </main>
     </BTUIWindow>
   );
 }

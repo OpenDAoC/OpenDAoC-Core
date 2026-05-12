@@ -1,8 +1,7 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef, Fragment } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import ItemDatabase from "../itemdatabase/itemdatabase";
 import { InventoryItem } from "../auctionhouse";
 import {
   eInventorySlot,
@@ -12,6 +11,8 @@ import {
 } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
+import { useListen } from "../../hooks/useListen";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
   saveTemplate,
   getTemplates,
@@ -20,6 +21,7 @@ import {
   toggleTemplateFavourite,
   getFavouriteTemplates,
   getTemplateById,
+  deleteTemplate,
 } from "../api/template";
 import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
@@ -30,7 +32,9 @@ import { scgems } from "../../data/scgems";
 import { ALL_CLASSES } from "./ClassData";
 import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
-import classDataJson from "../../data/class_data.json";
+import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
+import ItemDatabase from "../itemdatabase/itemdatabase";
+import { isTauri } from "../../http/http";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -97,37 +101,6 @@ export function inventorySlotToName(slot: eInventorySlot): string {
   return eInventorySlot[slot];
 }
 
-// Stat ID mapping (from class_data.json)
-// 1=Strength, 2=Dexterity, 3=Constitution, 4=Quickness, 5=Intelligence, 6=Piety, 7=Empathy, 8=Charisma
-const STAT_PROPERTY_TO_ID: Record<number, number> = {
-  [eProperty.Strength]: 1,
-  [eProperty.Dexterity]: 2,
-  [eProperty.Constitution]: 3,
-  [eProperty.Quickness]: 4,
-  [eProperty.Intelligence]: 5,
-  [eProperty.Piety]: 6,
-  [eProperty.Empathy]: 7,
-  [eProperty.Charisma]: 8,
-};
-
-// Stat definitions with their eProperty mappings
-const STAT_DEFINITIONS = {
-  left: [
-    { name: "Strength", property: eProperty.Strength, max: 75 },
-    { name: "Constitution", property: eProperty.Constitution, max: 75 },
-    { name: "Dexterity", property: eProperty.Dexterity, max: 75 },
-    { name: "Quickness", property: eProperty.Quickness, max: 75 },
-    { name: "Hits", property: eProperty.MaxHealth, max: 200 },
-  ],
-  right: [
-    { name: "Intelligence", property: eProperty.Intelligence, max: 75 },
-    { name: "Empathy", property: eProperty.Empathy, max: 75 },
-    { name: "Piety", property: eProperty.Piety, max: 75 },
-    { name: "Charisma", property: eProperty.Charisma, max: 75 },
-    { name: "Power", property: eProperty.MaxMana, max: 26 },
-  ],
-};
-
 // Resist definitions with their eProperty mappings
 const RESIST_DEFINITIONS = {
   left: [
@@ -180,11 +153,12 @@ function calculateBonuses(
     ignoredSlots.push(eInventorySlot.TwoHandWeapon);
   }
 
-  Object.values(items).forEach((item) => {
+  Object.entries(items).forEach(([slotKey, item]) => {
     if (!item) return;
 
-    // Skip if item is in an inactive slot
-    if (item.slot && ignoredSlots.includes(item.slot)) return;
+    // Skip if item is in an inactive weapon slot
+    const slot = Number(slotKey) as eInventorySlot;
+    if (ignoredSlots.includes(slot)) return;
 
     // Iterate through bonus1-10
     for (let i = 1; i <= 10; i++) {
@@ -382,6 +356,17 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
         { value: eProperty.Skill_Valor, label: "Valor" },
         { value: eProperty.Skill_Scythe, label: "Scythe" },
         { value: eProperty.Skill_Archery, label: "Archery" },
+        { value: eProperty.AllMagicSkills, label: "All Magic Skills" },
+        {
+          value: eProperty.AllMeleeWeaponSkills,
+          label: "All Melee Weapon Skills",
+        },
+        {
+          value: eProperty.AllDualWieldingSkills,
+          label: "All Dual Wielding Skills",
+        },
+        { value: eProperty.AllArcherySkills, label: "All Archery Skills" },
+        { value: eProperty.AllSkills, label: "All Skills" },
       ];
     case "Focus":
       return [
@@ -425,13 +410,22 @@ const getValueOptions = (effectType: number): number[] => {
     effectType >= eProperty.Resist_First &&
     effectType <= eProperty.Resist_Last
   ) {
-    // Resists: 1-11
-    return [1, 2, 3, 5, 7, 9, 11];
+    // Resists: 1-17
+    return [1, 2, 3, 5, 7, 9, 11, 13, 15, 17];
   } else if (
     effectType >= eProperty.Skill_First &&
     effectType <= eProperty.Skill_Last
   ) {
     // Skills: 1-11
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  } else if (
+    effectType === eProperty.AllMagicSkills ||
+    effectType === eProperty.AllMeleeWeaponSkills ||
+    effectType === eProperty.AllDualWieldingSkills ||
+    effectType === eProperty.AllArcherySkills ||
+    effectType === eProperty.AllSkills
+  ) {
+    // All X Skills bonuses: same range as individual skills
     return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   } else if (effectType >= 120) {
     // Focus: 5-50
@@ -443,69 +437,137 @@ const getValueOptions = (effectType: number): number[] => {
 // Max imbue points based on item level (default to level 51)
 const MAX_IMBUE_POINTS = 37.5;
 
-// Calculate gem imbue points based on bonus type and value
+// Calculate gem imbue points based on bonus type and value.
+// Formulas derived from in-game SC tables:
+//   Stats:   floor((v+2)(v+14)/45)  → 1,2,4,6,9,12,15,19,23,28 for tiers +1…+28
+//   Resists: max(1, 2*(v-1))        → 1,2,4,6,8,10,12,14,16,18,20 for +1…+11
+//   Skills:  v*1.5 + 0.5            → 2,3.5,5,…,17 for +1…+11
 const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
-  let gemBonus: number;
-
-  if (bonusType <= eProperty.Stat_Last) {
-    // stat
-    gemBonus = Math.floor(((bonusValue - 1) * 2) / 3 + 1);
-  } else if (bonusType === eProperty.MaxMana) {
-    // mana
-    gemBonus = Math.floor(bonusValue * 2 - 2);
+  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) {
+    // Stats: +1→1, +13→9, +25→17, +28→19 — formula: (2v+1)/3
+    return Math.floor((2 * bonusValue + 1) / 3);
   } else if (bonusType === eProperty.MaxHealth) {
-    // HP
-    gemBonus = Math.floor(bonusValue / 4);
-  } else if (bonusType <= eProperty.Resist_Last) {
-    // resist
-    gemBonus = Math.floor(bonusValue * 2 - 2);
-  } else if (bonusType <= eProperty.Skill_Last) {
-    // skill
-    gemBonus = Math.floor((bonusValue - 1) * 5);
+    // Hits gems: 4,12,20…76 HP per tier — each tier costs roughly 0.5 IP
+    return (bonusValue + 4) / 16;
+  } else if (bonusType === eProperty.MaxMana) {
+    // Power pool: approximately 0.5 IP per point
+    return bonusValue / 2;
+  } else if (
+    bonusType >= eProperty.Resist_First &&
+    bonusType <= eProperty.Resist_Last
+  ) {
+    // Resists: confirmed +1→1, +9→16, +17→32
+    return Math.max(1, 2 * (bonusValue - 1));
+  } else if (
+    bonusType >= eProperty.Skill_First &&
+    bonusType <= eProperty.Skill_Last
+  ) {
+    // Skills: 1.5v + 0.5 → 2, 3.5, 5, … 17 for +1…+11
+    return bonusValue * 1.5 + 0.5;
   } else {
-    // focus
-    gemBonus = 1;
+    // Focus, All Skills bonuses, etc.
+    return 1;
   }
-
-  if (gemBonus < 1) {
-    gemBonus = 1;
-  }
-
-  return gemBonus;
-};
-
-// Helper to get stat importance for a class
-const getStatImportance = (
-  property: eProperty,
-  classId: number,
-): "primary" | "secondary" | "tertiary" | null => {
-  const statId = STAT_PROPERTY_TO_ID[property];
-  if (!statId || classId === 0) return null;
-
-  const classInfo = classDataJson.find((c: any) => c.id === classId);
-  if (!classInfo) return null;
-
-  if (classInfo.primaryStat === statId) return "primary";
-  if (classInfo.secondaryStat === statId) return "secondary";
-  if (classInfo.tertiaryStat === statId) return "tertiary";
-
-  return null;
 };
 
 function TemplateBuilder() {
   const [view, setView] = useState<ViewState>("landing");
   const [builderClassId, setBuilderClassId] = useState<number>(0);
-
-  const [hoveredStat, setHoveredStat] = useState<string | null>(null);
-  const [showItemSearch, setShowItemSearch] = useState<boolean>(false);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
+  const itemsHistoryRef = useRef<Record<string, InventoryItem | null>[]>([]);
+  const itemsFutureRef = useRef<Record<string, InventoryItem | null>[]>([]);
+  const suppressAutoApplyRef = useRef(false);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const setItemsWithHistory = (
+    updater:
+      | Record<string, InventoryItem | null>
+      | ((
+          prev: Record<string, InventoryItem | null>,
+        ) => Record<string, InventoryItem | null>),
+  ) => {
+    setItems((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      itemsHistoryRef.current = [...itemsHistoryRef.current.slice(-49), prev];
+      itemsFutureRef.current = [];
+      return next;
+    });
+    setCanUndo(true);
+    setCanRedo(false);
+  };
+
+  const syncEditorFromSlot = (
+    slot: eInventorySlot,
+    newItems: Record<string, InventoryItem | null>,
+  ) => {
+    suppressAutoApplyRef.current = true;
+    const item = newItems[slot];
+    if (item) {
+      const isDropItem = !item.id_nb?.startsWith("crafted_");
+      setIsEditingDropItem(isDropItem);
+      setCraftItemName(item.name || "");
+      const effects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bType = item[`bonus${i}Type` as keyof InventoryItem] as
+          | number
+          | undefined;
+        const bVal = item[`bonus${i}` as keyof InventoryItem] as
+          | number
+          | undefined;
+        if (bType && bVal) {
+          effects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bType),
+            effect: bType,
+            value: bVal,
+          });
+        }
+      }
+      if (effects.length === 0)
+        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (effects.length < 10)
+        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(effects);
+    } else {
+      setIsEditingDropItem(false);
+      setCraftItemName("");
+      setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+    }
+  };
+
+  const handleUndo = () => {
+    const history = itemsHistoryRef.current;
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    itemsHistoryRef.current = history.slice(0, -1);
+    itemsFutureRef.current = [items, ...itemsFutureRef.current];
+    setItems(prev);
+    setCanUndo(itemsHistoryRef.current.length > 0);
+    setCanRedo(true);
+    if (selectedDollSlot !== null) syncEditorFromSlot(selectedDollSlot, prev);
+  };
+
+  const handleRedo = () => {
+    const future = itemsFutureRef.current;
+    if (future.length === 0) return;
+    const next = future[0];
+    itemsFutureRef.current = future.slice(1);
+    itemsHistoryRef.current = [...itemsHistoryRef.current, items];
+    setItems(next);
+    setCanUndo(true);
+    setCanRedo(itemsFutureRef.current.length > 0);
+    if (selectedDollSlot !== null) syncEditorFromSlot(selectedDollSlot, next);
+  };
   const [activeWeaponSet, setActiveWeaponSet] = useState<
     "dual" | "twohand" | "ranged"
   >("dual");
 
   const [showMenu, setShowMenu] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [deleteConfirmTemplate, setDeleteConfirmTemplate] =
+    useState<Template | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [browseClassId, setBrowseClassId] = useState<number>(0);
@@ -520,6 +582,8 @@ function TemplateBuilder() {
   const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([
     { id: Date.now(), type: "", effect: 0, value: 0 },
   ]);
+  // True when the editor is showing a DB drop item (not a crafted item)
+  const [isEditingDropItem, setIsEditingDropItem] = useState(false);
 
   // Template description
   const [templateDescription, setTemplateDescription] = useState("");
@@ -527,6 +591,30 @@ function TemplateBuilder() {
 
   // SC Gems popup
   const [showScGemsModal, setShowScGemsModal] = useState(false);
+
+  // AutoSave
+  const [autoSave, setAutoSave] = useState(false);
+  const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
+  const [isAutoSaving, setIsAutoSaving] = useState(false);
+
+  // Inline Item DB (browser mode — no separate Tauri window)
+  const [showInlineItemDB, setShowInlineItemDB] = useState(false);
+  const [inlineItemDBFilter, setInlineItemDBFilter] = useState<{
+    itemTypeToFind: eInventorySlot | null;
+    objectTypeToFind: eObjectType | null;
+    defaultMenuName: string | undefined;
+  } | null>(null);
+
+  // Inline slot editor (replaces modal)
+  const [selectedDollSlot, setSelectedDollSlot] =
+    useState<eInventorySlot | null>(null);
+  const [hoveredDollSlot, setHoveredDollSlot] = useState<eInventorySlot | null>(
+    null,
+  );
+
+  // Item hovered in the standalone Item DB window — used for stat preview
+  const [hoveredPreviewItem, setHoveredPreviewItem] =
+    useState<InventoryItem | null>(null);
 
   let { playerInfo } = usePlayerInfo();
 
@@ -576,6 +664,64 @@ function TemplateBuilder() {
     }
   }, [view]);
 
+  // AutoSave — always-current callback ref so the interval captures latest state
+  const autoSaveCallbackRef = useRef<(() => Promise<void>) | undefined>(
+    undefined,
+  );
+  // Snapshot of items at the time of the last successful save — used for dirty detection
+  const lastSavedItemsRef = useRef<string>("");
+
+  // Ensure the ISO string is always interpreted as UTC regardless of whether
+  // the server includes the trailing 'Z' (some backends omit it).
+  const parseUtcDate = (iso: string): Date =>
+    new Date(
+      iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
+    );
+
+  autoSaveCallbackRef.current = async () => {
+    if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
+    // Skip if nothing has changed since the last save
+    const current = JSON.stringify(items);
+    if (current === lastSavedItemsRef.current) return;
+    setIsAutoSaving(true);
+    try {
+      const result = await saveTemplate(
+        templateName,
+        items,
+        builderClassId || playerInfo?.classId || 0,
+        loadedTemplateId,
+      );
+      if (result.success) {
+        lastSavedItemsRef.current = current;
+        if (result.lastTimeRowUpdated) {
+          try {
+            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+            setTemplates((prev) =>
+              prev.map((t) =>
+                t.id === loadedTemplateId
+                  ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
+                  : t,
+              ),
+            );
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } catch (e) {
+      console.error("[AutoSave] failed", e);
+    }
+    setIsAutoSaving(false);
+  };
+
+  useEffect(() => {
+    if (!autoSave) return;
+    const interval = setInterval(() => {
+      void autoSaveCallbackRef.current?.();
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [autoSave]);
+
   const handleUseCurrentGear = async () => {
     try {
       const response = await getInventoryItems();
@@ -616,6 +762,24 @@ function TemplateBuilder() {
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
+        lastSavedItemsRef.current = JSON.stringify(items);
+        const savedId = result.templateId || loadedTemplateId;
+        if (result.lastTimeRowUpdated) {
+          try {
+            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+            if (savedId) {
+              setTemplates((prev) =>
+                prev.map((t) =>
+                  t.id === savedId
+                    ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
+                    : t,
+                ),
+              );
+            }
+          } catch {
+            /* ignore */
+          }
+        }
         if (result.templateId) {
           setLoadedTemplateId(result.templateId);
         }
@@ -695,24 +859,78 @@ function TemplateBuilder() {
     }
   };
 
-  const loadTemplate = (template: Template) => {
-    if (template.items) {
-      setItems(template.items);
-      setBuilderClassId(template.classId);
-      setLoadedTemplateId(template.id);
-      setIsTemplateOwner(template.isOwner);
-      setTemplateName(template.name);
-
-      // Update URL if loading a template
-      if (template.id) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("templateId", template.id);
-        window.history.replaceState({}, "", url.toString());
+  const handleDeleteTemplate = async (template: Template) => {
+    try {
+      const result = await deleteTemplate(template.id);
+      if (result.success) {
+        setTemplates((prev) => prev.filter((t) => t.id !== template.id));
+        toast.success(`"${template.name}" deleted`);
+        // If the deleted template is currently open in the builder, reset
+        if (loadedTemplateId === template.id) {
+          setLoadedTemplateId(null);
+          setItems({});
+          setTemplateName("");
+        }
+      } else {
+        toast.error(result.error || "Failed to delete template");
       }
-
-      toast.success(`Loaded template: ${template.name}`);
-      setView("builder");
+    } catch (err) {
+      toast.error("Failed to delete template");
+    } finally {
+      setDeleteConfirmTemplate(null);
     }
+  };
+
+  const applyTemplate = (template: Template) => {
+    setItems(template.items);
+    setBuilderClassId(template.classId);
+    setLoadedTemplateId(template.id);
+    setIsTemplateOwner(template.isOwner);
+    setTemplateName(template.name);
+    itemsHistoryRef.current = [];
+    itemsFutureRef.current = [];
+    setCanUndo(false);
+    setCanRedo(false);
+
+    // Show last-saved time from the database field
+    const savedAt = template.lastTimeRowUpdated
+      ? (() => {
+          try {
+            return parseUtcDate(template.lastTimeRowUpdated!);
+          } catch {
+            return null;
+          }
+        })()
+      : null;
+    setLastAutoSave(savedAt);
+    // Mark current items as the last-saved snapshot (no dirty state on load)
+    lastSavedItemsRef.current = JSON.stringify(template.items);
+
+    if (template.id) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("templateId", template.id);
+      window.history.replaceState({}, "", url.toString());
+    }
+
+    toast.success(`Loaded template: ${template.name}`);
+    setView("builder");
+  };
+
+  const loadTemplate = async (template: Template) => {
+    // Always fetch fresh data from server so we get the last saved state
+    if (template.id) {
+      try {
+        const result = await getTemplateById(template.id);
+        if (result.success && result.template) {
+          applyTemplate(result.template);
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    // Fallback: use in-memory data
+    applyTemplate(template);
   };
 
   const handleCloneTemplate = async () => {
@@ -745,6 +963,22 @@ function TemplateBuilder() {
     () => calculateBonuses(items, activeWeaponSet),
     [items, activeWeaponSet],
   );
+
+  // Bonuses contributed by the item currently being hovered in the Item DB window
+  const previewBonuses = useMemo<Record<number, number>>(() => {
+    if (!hoveredPreviewItem) return {};
+    const result: Record<number, number> = {};
+    for (let i = 1; i <= 10; i++) {
+      const bType = (hoveredPreviewItem as any)[`bonus${i}Type`] as
+        | number
+        | undefined;
+      const bVal = (hoveredPreviewItem as any)[`bonus${i}`] as
+        | number
+        | undefined;
+      if (bType && bVal) result[bType] = (result[bType] ?? 0) + bVal;
+    }
+    return result;
+  }, [hoveredPreviewItem]);
 
   // Calculate bonus breakdown - which items contribute to each property
   const bonusBreakdown = useMemo(() => {
@@ -900,19 +1134,138 @@ function TemplateBuilder() {
     return val;
   };
 
+  // Keep a ref to selectedSlot so the useListen callback always sees the latest value
+  const selectedSlotRef = useRef<eInventorySlot | null>(null);
+
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
-    setShowItemSearch(true);
+    selectedSlotRef.current = slot;
+    // Pass filter as extraData — Rust writes it to localStorage via init script (cold)
+    // or win.eval + btui-window-extra-data event (warm), before the window is shown.
+    if (!isTauri) {
+      // Browser mode: show Item DB inline instead of in a separate window
+      setInlineItemDBFilter({
+        itemTypeToFind: getItemTypeToFind(slot),
+        objectTypeToFind: getObjectTypeToFind(slot),
+        defaultMenuName: getDefaultMenuName(slot),
+      });
+      setShowInlineItemDB(true);
+      return;
+    }
+    openWindow({ WindowName: "Items" } as any, {
+      itemTypeToFind: getItemTypeToFind(slot),
+      objectTypeToFind: getObjectTypeToFind(slot),
+      defaultMenuName: getDefaultMenuName(slot),
+    });
   };
+
+  const handleInlineItemSelect = (item: InventoryItem) => {
+    setShowInlineItemDB(false);
+    const slot = selectedSlotRef.current;
+    if (!slot) return;
+    if (!isItemValidForSlot(item, slot)) return;
+    setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
+    if (slot === selectedDollSlot) {
+      setIsEditingDropItem(true);
+      setCraftItemName(item.name || "");
+      const newEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+        const bVal = (item as any)[`bonus${i}`] as number | undefined;
+        if (bType && bVal) {
+          newEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bType),
+            effect: bType,
+            value: bVal,
+          });
+        }
+      }
+      if (newEffects.length === 0)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (newEffects.length < 10)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(newEffects);
+    }
+    setSelectedSlot(null);
+    selectedSlotRef.current = null;
+    setHoveredPreviewItem(null);
+  };
+
+  // Listen for item selected in the standalone Item Database window
+  useListen("tb-item-selected", (event: any) => {
+    const item: InventoryItem = event.payload;
+    const slot = selectedSlotRef.current;
+    if (!slot) return;
+    if (!isItemValidForSlot(item, slot)) return;
+    setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
+    if (slot === selectedDollSlot) {
+      setIsEditingDropItem(true);
+      setCraftItemName(item.name || "");
+      const newEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+        const bVal = (item as any)[`bonus${i}`] as number | undefined;
+        if (bType && bVal) {
+          newEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bType),
+            effect: bType,
+            value: bVal,
+          });
+        }
+      }
+      if (newEffects.length === 0)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (newEffects.length < 10)
+        newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(newEffects);
+    }
+    setSelectedSlot(null);
+    selectedSlotRef.current = null;
+    setHoveredPreviewItem(null);
+  });
+
+  // Preview: item hovered in the Item DB window
+  useListen("tb-item-hovered", (event: any) => {
+    setHoveredPreviewItem(event.payload as InventoryItem);
+  });
+  useListen("tb-item-hover-end", () => {
+    setHoveredPreviewItem(null);
+  });
 
   const handleItemSelect = (item: InventoryItem) => {
     if (selectedSlot) {
-      setItems((prev) => ({
+      if (!isItemValidForSlot(item, selectedSlot)) return;
+      setItemsWithHistory((prev) => ({
         ...prev,
         [selectedSlot]: item,
       }));
+
+      // If the editor is open for this slot, sync craftEffects and mark as drop item
+      if (selectedSlot === selectedDollSlot) {
+        setIsEditingDropItem(true);
+        setCraftItemName(item.name || "");
+        const newEffects: CraftEffect[] = [];
+        for (let i = 1; i <= 10; i++) {
+          const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+          const bVal = (item as any)[`bonus${i}`] as number | undefined;
+          if (bType && bVal) {
+            newEffects.push({
+              id: Date.now() + i,
+              type: getEffectTypeFromBonusType(bType),
+              effect: bType,
+              value: bVal,
+            });
+          }
+        }
+        if (newEffects.length === 0)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        else if (newEffects.length < 10)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        setCraftEffects(newEffects);
+      }
     }
-    setShowItemSearch(false);
     setSelectedSlot(null);
   };
 
@@ -929,8 +1282,106 @@ function TemplateBuilder() {
       return "Resists";
     if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last)
       return "Skills";
+    if (
+      bonusType === eProperty.AllMagicSkills ||
+      bonusType === eProperty.AllMeleeWeaponSkills ||
+      bonusType === eProperty.AllDualWieldingSkills ||
+      bonusType === eProperty.AllArcherySkills ||
+      bonusType === eProperty.AllSkills
+    )
+      return "Skills";
     if (bonusType >= 120) return "Focus";
     return "";
+  };
+
+  // Auto-apply crafted item to slot whenever effects change
+  useEffect(() => {
+    if (suppressAutoApplyRef.current) {
+      suppressAutoApplyRef.current = false;
+      return;
+    }
+    if (!selectedDollSlot || !craftSlot) return;
+    // Don't overwrite a DB drop item with a crafted one
+    if (isEditingDropItem) return;
+    // Require at least one effect to be set before saving
+    const hasAnyEffect = craftEffects.some((e) => e.effect && e.value);
+    if (!hasAnyEffect) return;
+
+    const craftedItem = new InventoryItem();
+    craftedItem.id_nb = `crafted_${craftSlot}`;
+    craftedItem.objectId = `crafted_${craftSlot}`;
+    craftedItem.name = craftItemName;
+    craftedItem.slot = craftSlot;
+    craftedItem.model = getDefaultSlotModel(craftSlot);
+    craftedItem.level = 51;
+    craftedItem.quality = 100;
+    craftedItem.price = 0;
+    craftedItem.secondsSinceList = 0;
+    craftedItem.count = 1;
+    craftedItem.isTradable = false;
+    craftedItem.object_type = 0;
+    craftedItem.item_type = 0;
+    craftedItem.hand = 0;
+    craftedItem.dps_af = 0;
+    craftedItem.spd_abs = 0;
+    craftedItem.conditionPercent = 100;
+    craftedItem.craftedBy = "Template Builder";
+    craftEffects.forEach((effect, index) => {
+      if (effect.effect && effect.value) {
+        const bonusNum = index + 1;
+        (craftedItem as any)[`bonus${bonusNum}Type`] = effect.effect;
+        (craftedItem as any)[`bonus${bonusNum}`] = effect.value;
+      }
+    });
+    setItemsWithHistory((prev) => ({ ...prev, [craftSlot]: craftedItem }));
+  }, [
+    craftItemName,
+    craftEffects,
+    craftSlot,
+    selectedDollSlot,
+    isEditingDropItem,
+  ]);
+
+  // Open craft state for a doll slot inline (no modal)
+  const handleSelectDollSlot = (slot: eInventorySlot) => {
+    if (selectedDollSlot === slot) {
+      setSelectedDollSlot(null);
+      return;
+    }
+    setSelectedDollSlot(slot);
+    setCraftSlot(slot);
+    const existingItem = items[slot];
+    if (existingItem) {
+      const isDropItem = !existingItem.id_nb?.startsWith("crafted_");
+      setIsEditingDropItem(isDropItem);
+      setCraftItemName(existingItem.name || "");
+      const existingEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bonusType = existingItem[
+          `bonus${i}Type` as keyof InventoryItem
+        ] as number | undefined;
+        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as
+          | number
+          | undefined;
+        if (bonusType && bonusValue) {
+          existingEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bonusType),
+            effect: bonusType,
+            value: bonusValue,
+          });
+        }
+      }
+      if (existingEffects.length === 0)
+        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      else if (existingEffects.length < 10)
+        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftEffects(existingEffects);
+    } else {
+      setIsEditingDropItem(false);
+      setCraftItemName("");
+      setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+    }
   };
 
   // Craft modal handlers
@@ -1064,39 +1515,132 @@ function TemplateBuilder() {
     });
 
     // Add item to slot
-    setItems((prev) => ({
+    setItemsWithHistory((prev) => ({
       ...prev,
       [craftSlot]: craftedItem,
     }));
 
     setShowCraftModal(false);
+    setSelectedDollSlot(null);
     toast.success(`Crafted "${craftItemName}"!`);
   };
 
   const builderClass = ALL_CLASSES.find((c) => c.id === builderClassId);
-  const getObjectTypeToFind = () => {
-    if (builderClassId) {
-      switch (selectedSlot) {
-        case eInventorySlot.HeadArmor:
-        case eInventorySlot.TorsoArmor:
-        case eInventorySlot.ArmsArmor:
-        case eInventorySlot.HandsArmor:
-        case eInventorySlot.LegsArmor:
-        case eInventorySlot.FeetArmor:
-          return builderClass?.armorType || eObjectType.GenericArmor;
-        case eInventorySlot.Neck:
-        case eInventorySlot.Cloak:
-        case eInventorySlot.Jewellery:
-        case eInventorySlot.RightBracer:
-        case eInventorySlot.LeftBracer:
-        case eInventorySlot.RightRing:
-        case eInventorySlot.LeftRing:
-        case eInventorySlot.Waist:
-          return eObjectType.Magical;
-      }
-      return 0;
+  const getObjectTypeToFind = (
+    slotOverride?: eInventorySlot | null,
+  ): eObjectType | null => {
+    const slot = slotOverride ?? selectedSlot;
+    switch (slot) {
+      case eInventorySlot.HeadArmor:
+      case eInventorySlot.TorsoArmor:
+      case eInventorySlot.ArmsArmor:
+      case eInventorySlot.HandsArmor:
+      case eInventorySlot.LegsArmor:
+      case eInventorySlot.FeetArmor:
+        return builderClassId
+          ? (builderClass?.armorType ?? eObjectType.GenericArmor)
+          : null;
+      case eInventorySlot.Neck:
+      case eInventorySlot.Cloak:
+      case eInventorySlot.Jewellery:
+      case eInventorySlot.RightBracer:
+      case eInventorySlot.LeftBracer:
+      case eInventorySlot.RightRing:
+      case eInventorySlot.LeftRing:
+      case eInventorySlot.Waist:
+        return eObjectType.Magical;
+      case eInventorySlot.RightHandWeapon:
+      case eInventorySlot.LeftHandWeapon:
+      case eInventorySlot.TwoHandWeapon:
+      case eInventorySlot.DistanceWeapon:
+        return null; // any weapon objectType is valid
+      default:
+        return null;
     }
-    return 0;
+  };
+
+  // Normalize slot for item database search — RightRing/RightBracer use the Left counterpart
+  // (menus only define one entry per jewelry pair). Weapon slots pass slot directly as itemType.
+  const getItemTypeToFind = (
+    slotOverride?: eInventorySlot | null,
+  ): eInventorySlot | null => {
+    const slot = slotOverride ?? selectedSlot;
+    switch (slot) {
+      case eInventorySlot.RightRing:
+        return eInventorySlot.LeftRing;
+      case eInventorySlot.RightBracer:
+        return eInventorySlot.LeftBracer;
+      // Weapon slots: item_type in DB matches inventory slot number
+      case eInventorySlot.RightHandWeapon:
+      case eInventorySlot.LeftHandWeapon:
+      case eInventorySlot.TwoHandWeapon:
+      case eInventorySlot.DistanceWeapon:
+        return slot;
+      default:
+        return slot;
+    }
+  };
+
+  const getDefaultMenuName = (
+    slotOverride?: eInventorySlot | null,
+  ): string | undefined => {
+    const slot = slotOverride ?? selectedSlot;
+    switch (slot) {
+      case eInventorySlot.RightHandWeapon:
+      case eInventorySlot.LeftHandWeapon:
+      case eInventorySlot.TwoHandWeapon:
+      case eInventorySlot.DistanceWeapon:
+        return "Weapons";
+      case eInventorySlot.HeadArmor:
+      case eInventorySlot.TorsoArmor:
+      case eInventorySlot.ArmsArmor:
+      case eInventorySlot.HandsArmor:
+      case eInventorySlot.LegsArmor:
+      case eInventorySlot.FeetArmor:
+        // When no class selected, fall back to showing all armor for this slot type
+        return builderClassId ? undefined : "Armor";
+      default:
+        return undefined;
+    }
+  };
+
+  // Returns true only if the given item is allowed in the given slot.
+  // Uses the same item_type / object_type rules as the Item DB filter.
+  const isItemValidForSlot = (
+    item: InventoryItem,
+    slot: eInventorySlot,
+  ): boolean => {
+    const expectedItemType = getItemTypeToFind(slot);
+    const expectedObjectType = getObjectTypeToFind(slot);
+
+    // item_type on the item must match the slot's expected item_type
+    if (expectedItemType !== null && item.item_type !== expectedItemType)
+      return false;
+
+    // If we have a specific object_type requirement (e.g. Magical for jewelry),
+    // the item must match it
+    if (expectedObjectType !== null && item.object_type !== expectedObjectType)
+      return false;
+
+    // For armor slots with no class selected (objectType check was skipped),
+    // still ensure the item is actually an armor piece
+    const isArmorSlot = [
+      eInventorySlot.HeadArmor,
+      eInventorySlot.TorsoArmor,
+      eInventorySlot.ArmsArmor,
+      eInventorySlot.HandsArmor,
+      eInventorySlot.LegsArmor,
+      eInventorySlot.FeetArmor,
+    ].includes(slot);
+    if (isArmorSlot && expectedObjectType === null) {
+      if (
+        item.object_type < eObjectType.GenericArmor ||
+        item.object_type > eObjectType.Scale
+      )
+        return false;
+    }
+
+    return true;
   };
 
   const getScGems = (bonusType: number) => {
@@ -1167,7 +1711,7 @@ function TemplateBuilder() {
     const pairedSlot = getPairedSlot(slot);
     if (pairedSlot && items[slot]) {
       const copiedItem = { ...items[slot]!, slot: pairedSlot };
-      setItems((prev) => ({
+      setItemsWithHistory((prev) => ({
         ...prev,
         [pairedSlot]: copiedItem,
       }));
@@ -1319,16 +1863,249 @@ function TemplateBuilder() {
     );
   };
 
-  const startNewTemplate = async (classId: number) => {
+  // Per-slot SVG placeholder shown when the slot is empty.
+  const getDollSlotIcon = (s: eInventorySlot): React.ReactNode => {
+    const C = "w-5 h-5 text-neutral-500";
+    const I = (d: string) => (
+      <svg
+        className={C}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={d} />
+      </svg>
+    );
+    switch (s) {
+      case eInventorySlot.HeadArmor:
+        return I("M12 3a7 7 0 0 0-7 7v3l2 1v3h10v-3l2-1v-3a7 7 0 0 0-7-7z");
+      case eInventorySlot.TorsoArmor:
+        return I("M9 3H6L3 7v3h3v11h12V10h3V7l-3-4h-3M9 3h6");
+      case eInventorySlot.ArmsArmor:
+        return I("M8 4h4l2 5v7l-2 5H8l-2-5V9z");
+      case eInventorySlot.HandsArmor:
+        return I(
+          "M9 12V8a1 1 0 0 1 2 0m0 0V7a1 1 0 0 1 2 0v1m0 0V7a1 1 0 0 1 2 0v5c0 3-1.3 5-4 5-2.7 0-4-2-4-5v-2a1 1 0 0 1 2 0v2",
+        );
+      case eInventorySlot.LegsArmor:
+        return I("M8 3h8v9l-2 9h-2l-1-6-1 6H8L6 12V3z");
+      case eInventorySlot.FeetArmor:
+        return I("M5 13h7l1 4H5v-4zm7 0V8l2-5h1v10m0 4h4l1 2H12v-2z");
+      case eInventorySlot.Neck:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 4a8 8 0 0 0-7 4.5M12 4a8 8 0 0 1 7 4.5" />
+            <line x1="12" y1="8.5" x2="12" y2="13" />
+            <circle cx="12" cy="17" r="3" />
+          </svg>
+        );
+      case eInventorySlot.Cloak:
+        return I("M9 3h6l3 4-4 14H10L6 7z");
+      case eInventorySlot.Jewellery:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l3 4-3 13-3-13z" />
+            <path d="M9 7h6" />
+          </svg>
+        );
+      case eInventorySlot.RightRing:
+      case eInventorySlot.LeftRing:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
+            <circle cx="12" cy="12" r="3.5" />
+            <circle cx="12" cy="12" r="7.5" />
+          </svg>
+        );
+      case eInventorySlot.RightBracer:
+      case eInventorySlot.LeftBracer:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="5" y="8" width="14" height="8" rx="4" />
+            <line x1="9" y1="8" x2="9" y2="16" />
+            <line x1="15" y1="8" x2="15" y2="16" />
+          </svg>
+        );
+      case eInventorySlot.Waist:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="2" y="10" width="20" height="4" rx="1" />
+            <rect x="10" y="9" width="4" height="6" rx="0.5" />
+          </svg>
+        );
+      case eInventorySlot.RightHandWeapon:
+        return I("M14.5 4.5 19 9l-9 9-3 1 1-3 9-9zM4 20l2-2M12 7l3 3");
+      case eInventorySlot.TwoHandWeapon:
+        return I("M17 3L5 15M17 3h-4M17 3v4M10 18l-2 3M8 16l-3 3");
+      case eInventorySlot.LeftHandWeapon:
+        return I("M12 3l7 4v5c0 4.5-3 7-7 9-4-2-7-4.5-7-9V7z");
+      case eInventorySlot.DistanceWeapon:
+        return I("M5 19L19 5M5 5v6M5 5h6M15 14l4 4");
+      default:
+        return (
+          <svg
+            className={C}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+        );
+    }
+  };
+
+  // Compact doll slot used in the paper-doll grid.
+  // Width/height defaults to 44×52 px; pass btnStyle overrides for the weapon row.
+  const renderDollSlot = (
+    slot: eInventorySlot,
+    tooltipPlacement: "left" | "right" = "right",
+    inactive = false,
+    btnStyle?: React.CSSProperties,
+  ) => {
+    const item = items[slot];
+    const isCrafted = item?.id_nb?.startsWith("crafted_");
+    const active = !inactive;
+
+    // Compute imbue fill for crafted slots
+    let imbuePct = 0;
+    let imbueAtMax = false;
+    if (isCrafted && item) {
+      let total = 0;
+      for (let i = 1; i <= 10; i++) {
+        const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+        const bVal = (item as any)[`bonus${i}`] as number | undefined;
+        if (bType && bVal) total += getGemImbuePoints(bType, bVal);
+      }
+      imbuePct = Math.min((total / MAX_IMBUE_POINTS) * 100, 100);
+      imbueAtMax = total >= MAX_IMBUE_POINTS;
+    }
+
+    const btn = (
+      <button
+        onClick={() => {
+          if (active) handleSelectDollSlot(slot);
+        }}
+        onMouseEnter={() => {
+          if (active) setHoveredDollSlot(slot);
+        }}
+        onMouseLeave={() => setHoveredDollSlot(null)}
+        className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
+          !active
+            ? "border-neutral-800/30 opacity-25 grayscale cursor-default"
+            : selectedDollSlot === slot
+              ? "border-amber-500/70 bg-neutral-800/70 cursor-pointer"
+              : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
+        }`}
+        style={{ width: "44px", height: "52px", ...btnStyle }}
+        title={inventorySlotToName(slot)}
+      >
+        <div className="relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden">
+          {/* Imbue fill overlay — icon area only */}
+          {isCrafted && imbuePct > 0 && (
+            <div
+              className="absolute top-0 left-0 right-0 pointer-events-none"
+              style={{
+                height: `${imbuePct}%`,
+                background: imbueAtMax
+                  ? "linear-gradient(to bottom, rgba(251,146,60,0.35), rgba(251,146,60,0.10))"
+                  : "linear-gradient(to bottom, rgba(74,222,128,0.35), rgba(74,222,128,0.10))",
+              }}
+            />
+          )}
+          {item && !isCrafted ? (
+            <div
+              style={{
+                background: getItemImageUrl2(item.model, 1.125),
+                backgroundRepeat: "no-repeat",
+              }}
+              className="w-9 h-9"
+            />
+          ) : (
+            <div
+              style={{
+                background: getItemImageUrl2(getDefaultSlotModel(slot), 1.125),
+                backgroundRepeat: "no-repeat",
+              }}
+              className={`w-9 h-9 grayscale opacity-25 ${!isCrafted ? "group-hover:opacity-40 transition-opacity" : ""}`}
+            />
+          )}
+        </div>
+        <div className="text-[7px] leading-none truncate w-full px-0.5 text-center text-neutral-300 group-hover:text-white transition-colors">
+          {inventorySlotToName(slot)}
+        </div>
+      </button>
+    );
+    if (item && !isCrafted && active) {
+      return (
+        <Tooltip
+          overlayClassName="pop-in"
+          destroyTooltipOnHide={true}
+          placement={tooltipPlacement}
+          trigger={["hover"]}
+          overlay={
+            <ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />
+          }
+        >
+          {btn}
+        </Tooltip>
+      );
+    }
+    return btn;
+  };
+
+  const startNewTemplate = async (classId: number, name: string) => {
     setBuilderClassId(classId);
     setItems({});
     setLoadedTemplateId(null);
     setIsTemplateOwner(true);
-    setTemplateName("Unnamed");
+    setTemplateName(name);
+    setAutoSave(false);
+    setLastAutoSave(null);
 
     // Auto-save the new template
     try {
-      const result = await saveTemplate("Unnamed", {}, classId);
+      const result = await saveTemplate(name, {}, classId);
       if (result.success && result.templateId) {
         setLoadedTemplateId(result.templateId);
         // Update URL with template ID
@@ -1356,25 +2133,22 @@ function TemplateBuilder() {
 
   if (view === "landing") {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-8 relative">
-        <div
-          className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20"
-          style={{
-            background: "radial-gradient(circle at center, #333 0%, #000 70%)",
-          }}
-        ></div>
-        <h1 className="text-3xl font-bold text-white mb-8 z-10">
-          Template Builder
-        </h1>
-        <div className="flex gap-6 z-10">
+      <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
+        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
+        <div className="flex gap-6">
+          {/* Create Template */}
           <button
             onClick={() => {
               setIsBrowseMode(false);
               setView("select_class");
             }}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1389,18 +2163,24 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               Create Template
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Start from scratch
             </span>
           </button>
+
+          {/* My Templates */}
           <button
             onClick={() => setView("load_template")}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1415,21 +2195,27 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               My Templates
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Edit your builds
             </span>
           </button>
+
+          {/* Browse by Class */}
           <button
             onClick={() => {
               setIsBrowseMode(true);
               setView("select_class");
             }}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-cyan-500 hover:bg-neutral-750 rounded-xl transition-all group browse-templates-btn"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group browse-templates-btn"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-cyan-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-cyan-400 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -1444,18 +2230,24 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">
+            <span className="text-base font-semibold text-white z-10">
               Browse by Class
             </span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               View community builds
             </span>
           </button>
+
+          {/* Favourites */}
           <button
             onClick={() => setView("favourites")}
-            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-pink-500 hover:bg-neutral-750 rounded-xl transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
-            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-pink-500 transition-colors">
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-pink-400 transition-colors z-10">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
@@ -1469,8 +2261,10 @@ function TemplateBuilder() {
                 />
               </svg>
             </div>
-            <span className="text-lg font-semibold text-white">Favourites</span>
-            <span className="text-sm text-neutral-400 mt-2">
+            <span className="text-base font-semibold text-white z-10">
+              Favourites
+            </span>
+            <span className="text-xs text-neutral-400 mt-1 z-10">
               Your saved builds
             </span>
           </button>
@@ -1480,11 +2274,11 @@ function TemplateBuilder() {
   }
 
   if (view === "select_class") {
-    const handleClassSelect = (classId: number) => {
+    const handleClassSelect = (classId: number, templateName?: string) => {
       if (isBrowseMode) {
         startBrowseByClass(classId);
       } else {
-        startNewTemplate(classId);
+        startNewTemplate(classId, templateName || "New Template");
       }
     };
 
@@ -1499,100 +2293,210 @@ function TemplateBuilder() {
 
   if (view === "load_template") {
     return (
-      <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-        <button
-          onClick={() => setView("landing")}
-          className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-5 h-5"
+      <>
+        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+          <button
+            onClick={() => setView("landing")}
+            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-            />
-          </svg>
-          Back
-        </button>
-        <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
-          My Templates
-        </h1>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-5 h-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+              />
+            </svg>
+            Back
+          </button>
+          <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">
+            My Templates
+          </h1>
+          <p className="text-neutral-500 text-center text-sm mb-6">
+            Your saved builds
+          </p>
 
-        <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
-          {templates.length === 0 ? (
-            <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
-              No saved templates found.
-            </div>
-          ) : (
-            templates.map((t) => (
-              <div
-                key={t.id}
-                className="bg-neutral-800 p-4 rounded items-center border border-neutral-700 flex justify-between hover:bg-neutral-750 hover:border-neutral-500 transition-all"
-              >
-                <div>
-                  <div className="font-bold text-lg text-white mb-1">
-                    {t.name}
-                  </div>
-                  <div className="text-sm text-neutral-400">
-                    {getCharacterClassName(t.classId) ||
-                      `Class ID: ${t.classId}`}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <DAoCButton onClick={() => loadTemplate(t)} className="px-6">
-                    Load
-                  </DAoCButton>
-                  <button
-                    onClick={(e) => handleToggleFavourite(t, e)}
-                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? "text-yellow-400" : "text-neutral-500 hover:text-yellow-400"}`}
-                    title={
-                      t.isFavourite
-                        ? "Remove from favourites"
-                        : "Add to favourites"
-                    }
-                  >
-                    {t.isFavourite ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-6 h-6"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-6 h-6"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
-                        />
-                      </svg>
-                    )}
-                  </button>
-                </div>
+          <div className="max-w-2xl mx-auto w-full flex flex-col gap-1.5">
+            {templates.length === 0 ? (
+              <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded border border-neutral-800">
+                No saved templates found.
               </div>
-            ))
-          )}
+            ) : (
+              templates.map((t) => (
+                <div
+                  key={t.id}
+                  className="group border border-neutral-700/50 bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
+                  onClick={() => loadTemplate(t)}
+                >
+                  <div className="flex items-center p-3 gap-3">
+                    {/* Realm icon */}
+                    <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
+                      <img
+                        src={`/client/realm/${
+                          [
+                            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 33,
+                          ].includes(t.classId)
+                            ? "albion"
+                            : [
+                                  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+                                  32, 34, 59,
+                                ].includes(t.classId)
+                              ? "midgard"
+                              : "hibernia"
+                        }.png`}
+                        alt=""
+                        className="w-12 h-12 object-contain"
+                      />
+                    </div>
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-white text-sm leading-tight truncate">
+                        {t.name}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-xs text-neutral-500">
+                          {getCharacterClassName(t.classId) ||
+                            `Class ${t.classId}`}
+                        </span>
+                        <span className="text-neutral-700">·</span>
+                        <span className="text-xs text-neutral-400">
+                          {(() => {
+                            if (!t.lastTimeRowUpdated) return "Not yet saved";
+                            try {
+                              const d = parseUtcDate(t.lastTimeRowUpdated);
+                              const diffMs = Date.now() - d.getTime();
+                              const diffDays = Math.floor(diffMs / 86400000);
+                              if (diffDays === 0)
+                                return `Saved today at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays === 1)
+                                return `Saved yesterday at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays < 7) return `Saved ${diffDays}d ago`;
+                              if (diffDays < 30)
+                                return `Saved ${Math.floor(diffDays / 7)}w ago`;
+                              return `Saved ${d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+                            } catch {
+                              return `Saved ${t.lastTimeRowUpdated}`;
+                            }
+                          })()}
+                        </span>
+                      </div>
+                    </div>
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={(e) => handleToggleFavourite(t, e)}
+                        className={`p-1.5 rounded hover:bg-neutral-700 transition-colors ${
+                          t.isFavourite
+                            ? "text-yellow-400"
+                            : "text-neutral-600 hover:text-yellow-400"
+                        }`}
+                        title={
+                          t.isFavourite
+                            ? "Remove from favourites"
+                            : "Add to favourites"
+                        }
+                      >
+                        {t.isFavourite ? (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        ) : (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                            />
+                          </svg>
+                        )}
+                      </button>
+                      {t.isOwner && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteConfirmTemplate(t);
+                          }}
+                          className="p-1.5 rounded text-neutral-600 hover:text-red-400 hover:bg-neutral-700 transition-colors"
+                          title="Delete template"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
-      </div>
+
+        {/* Delete confirm dialog */}
+        {deleteConfirmTemplate !== null && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-6 w-[420px] shadow-2xl">
+              <h3 className="text-base font-bold text-white mb-2">
+                Delete Template
+              </h3>
+              <p className="text-sm text-neutral-400 mb-6">
+                Are you sure you want to delete{" "}
+                <span className="text-white font-semibold">
+                  "{deleteConfirmTemplate.name}"
+                </span>
+                ? This cannot be undone.
+              </p>
+              <div className="flex justify-end gap-3">
+                <DAoCButton
+                  onClick={() => setDeleteConfirmTemplate(null)}
+                  className="px-6 py-3 text-sm"
+                >
+                  Cancel
+                </DAoCButton>
+                <DAoCButton
+                  onClick={() => handleDeleteTemplate(deleteConfirmTemplate)}
+                  className="px-6 py-3 text-sm"
+                >
+                  Delete
+                </DAoCButton>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -1661,7 +2565,7 @@ function TemplateBuilder() {
             templates.map((t) => (
               <div
                 key={t.id}
-                className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+                className="bg-neutral-800/75 p-4 rounded border border-neutral-700/60 hover:bg-neutral-800/90 hover:border-neutral-500/80 transition-all"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
@@ -1766,7 +2670,7 @@ function TemplateBuilder() {
 
   // view === 'builder'
   return (
-    <div className="w-full h-full text-white font-sans text-sm relative pt-8 p-4">
+    <div className="w-full h-full text-white font-sans text-sm relative p-4 flex flex-col">
       <button
         onClick={() => setView("landing")}
         className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
@@ -1787,38 +2691,6 @@ function TemplateBuilder() {
         </svg>
         Back
       </button>
-
-      {/* Item Database Modal */}
-      {showItemSearch && (
-        <div className="fixed items-start inset-0 z-50 bg-neutral-900 rounded-md bg-opacity-10 flex justify-center p-4 m-4 mt-8">
-          <div className="h-[670px] border border-neutral-700 rounded-lg shadow-xl w-full ah-full overflow-hidden flex flex-col relative">
-            <button
-              onClick={() => setShowItemSearch(false)}
-              className="absolute top-2 right-2 text-neutral-400 hover:text-white z-10"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-6 h-6"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18 18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-            <ItemDatabase
-              onItemSelect={handleItemSelect}
-              itemTypeToFind={selectedSlot}
-              objectTypeToFind={getObjectTypeToFind()}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Save Template Modal */}
       {showSaveModal && (
@@ -1841,6 +2713,50 @@ function TemplateBuilder() {
                 Cancel
               </DAoCButton>
               <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Inline Item Database (browser mode) */}
+      {showInlineItemDB && inlineItemDBFilter && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="relative bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl w-[900px] max-h-[700px] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 flex-shrink-0">
+              <span className="text-sm font-semibold text-neutral-200">
+                Item Database
+              </span>
+              <button
+                onClick={() => {
+                  setShowInlineItemDB(false);
+                  setSelectedSlot(null);
+                  selectedSlotRef.current = null;
+                }}
+                className="text-neutral-400 hover:text-white transition-colors"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto">
+              <ItemDatabase
+                onItemSelect={handleInlineItemSelect}
+                itemTypeToFind={inlineItemDBFilter.itemTypeToFind}
+                objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
+                defaultMenuName={inlineItemDBFilter.defaultMenuName}
+              />
             </div>
           </div>
         </div>
@@ -2168,11 +3084,22 @@ function TemplateBuilder() {
                         —
                       </option>
                       {effect.effect > 0 &&
-                        getValueOptions(effect.effect).map((v) => (
-                          <option key={v} value={v} className="bg-neutral-900">
-                            {v}
-                          </option>
-                        ))}
+                        (() => {
+                          const opts = getValueOptions(effect.effect);
+                          const allOpts =
+                            effect.value > 0 && !opts.includes(effect.value)
+                              ? [effect.value, ...opts]
+                              : opts;
+                          return allOpts.map((v) => (
+                            <option
+                              key={v}
+                              value={v}
+                              className="bg-neutral-900"
+                            >
+                              {v}
+                            </option>
+                          ));
+                        })()}
                     </select>
 
                     {/* Imbue cost badge */}
@@ -2244,8 +3171,7 @@ function TemplateBuilder() {
           {getCharacterClassName(builderClassId) ||
             playerInfo?.className ||
             "Unknown Class"}
-        </strong>{" "}
-        Template Builder
+        </strong>
         {!isTemplateOwner && (
           <div className="text-sm text-amber-400 mt-1">
             <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
@@ -2279,7 +3205,96 @@ function TemplateBuilder() {
             View description
           </button>
         )}
-        <div className="absolute right-4 top-8">
+        <div className="absolute right-4 top-8 flex items-center gap-1">
+          {/* AutoSave toggle */}
+          {isTemplateOwner && loadedTemplateId && (
+            <div className="flex flex-col items-end mr-2 select-none">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <span className="text-[11px] text-neutral-400">AutoSave</span>
+                <div
+                  onClick={() => setAutoSave((v) => !v)}
+                  className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${autoSave ? "bg-green-600" : "bg-neutral-700"}`}
+                >
+                  <div
+                    className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${autoSave ? "translate-x-3.5" : "translate-x-0.5"}`}
+                  />
+                </div>
+              </label>
+              <span className="text-[10px] text-neutral-400 leading-tight mt-0.5 whitespace-nowrap">
+                {isAutoSaving
+                  ? "Saving..."
+                  : lastAutoSave
+                    ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                    : "Never saved"}
+              </span>
+            </div>
+          )}
+          {/* Save */}
+          <button
+            className="p-2 text-neutral-400 hover:text-green-400 rounded hover:bg-neutral-800 transition-colors"
+            onClick={handleSaveTemplate}
+            title="Save template"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-5 h-5"
+            >
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <polyline points="17 21 17 13 7 13 7 21" />
+              <polyline points="7 3 7 8 15 8" />
+            </svg>
+          </button>
+          {/* Undo */}
+          <button
+            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            onClick={handleUndo}
+            disabled={!canUndo}
+            title="Undo"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-5 h-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
+              />
+            </svg>
+          </button>
+          {/* Redo */}
+          <button
+            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            onClick={handleRedo}
+            disabled={!canRedo}
+            title="Redo"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-5 h-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
+              />
+            </svg>
+          </button>
+          {/* Hamburger */}
           <button
             className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
             onClick={() => setShowMenu(!showMenu)}
@@ -2318,17 +3333,7 @@ function TemplateBuilder() {
                     Use Current Gear
                   </button>
                 )}
-                {isTemplateOwner ? (
-                  <button
-                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                    onClick={() => {
-                      setShowSaveModal(true);
-                      setShowMenu(false);
-                    }}
-                  >
-                    Save Template
-                  </button>
-                ) : (
+                {!isTemplateOwner && (
                   <button
                     className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
                     onClick={() => {
@@ -2383,105 +3388,116 @@ function TemplateBuilder() {
         </div>
       </div>
 
-      <div className="w-full h-full flex gap-4 text-white font-sans text-sm relative">
-        {/* Left Column: Equipment */}
-        <div className="w-[260px] flex flex-col gap-2">
-          {EQUIPMENT_SLOTS_LEFT.map((slot) =>
-            renderEquipmentSlot(slot, "right"),
-          )}
-        </div>
-
-        {/* Middle Column: Stats/Resists */}
-        <div className="flex-1 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
+        {/* Stats/Resists Panel — scrollable */}
+        <div className="flex-1 flex flex-col gap-2 min-w-0 overflow-y-auto pr-1">
           {/* Stats & Resists Panel */}
-          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-3 font-mono text-xs">
+          <div className="bg-neutral-900/85 border border-neutral-700/60 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {STAT_DEFINITIONS.left.map((stat, i) => {
-                const rightStat = STAT_DEFINITIONS.right[i];
-                const leftValue = getBonus(stat.property);
-                const rightValue = rightStat ? getBonus(rightStat.property) : 0;
-
-                const renderStatWithProgress = (
-                  statDef: typeof stat,
-                  value: number,
-                ) => {
-                  const percentage = Math.min((value / statDef.max) * 100, 100);
-                  const breakdown = bonusBreakdown[statDef.property] || [];
-                  const importance = getStatImportance(
-                    statDef.property,
-                    builderClassId,
-                  );
-
-                  // Determine row styling based on importance
-                  let rowClass = "";
-                  let statLabelClass = "text-neutral-300";
-
-                  if (importance === "primary") {
-                    rowClass =
-                      "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-yellow-300 font-semibold";
-                  } else if (importance === "secondary") {
-                    rowClass =
-                      "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-cyan-300 font-medium";
-                  } else if (importance === "tertiary") {
-                    rowClass =
-                      "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-purple-300";
-                  }
-
-                  return (
-                    <Tooltip
-                      key={statDef.name}
-                      overlayClassName="pop-in"
-                      destroyTooltipOnHide={true}
-                      placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
-                      overlay={
-                        <BonusTooltip
-                          title={`${statDef.name} Breakdown`}
-                          value={value}
-                          max={statDef.max}
-                          breakdown={breakdown}
-                        />
-                      }
-                    >
-                      <div
-                        className={`flex flex-col py-0.5 cursor-default ${rowClass}`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className={statLabelClass}>{statDef.name}</span>
-                          <span
-                            className={`text-right ${getValueColor(value, statDef.max)}`}
-                          >
-                            {value} <span className="text-neutral-600">/</span>{" "}
-                            {statDef.max}
+            {(() => {
+              const renderStat = (
+                statDef: (typeof TEMPLATE_STAT_DEFINITIONS.left)[0],
+                value: number,
+              ) => {
+                const breakdown = bonusBreakdown[statDef.property] || [];
+                const hoveredContrib =
+                  hoveredDollSlot !== null
+                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                        ?.value ?? 0)
+                    : 0;
+                const previewVal = previewBonuses[statDef.property] ?? 0;
+                return (
+                  <Tooltip
+                    key={statDef.name}
+                    overlayClassName="pop-in"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={breakdown.length > 0 ? ["hover"] : []}
+                    overlay={
+                      <BonusTooltip
+                        title={`${statDef.name} Breakdown`}
+                        value={value}
+                        max={statDef.max}
+                        breakdown={breakdown}
+                      />
+                    }
+                  >
+                    <div className="flex flex-col py-0.5 cursor-default">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-neutral-300">
+                            {statDef.name}
                           </span>
                         </div>
-                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              value >= statDef.max
-                                ? "bg-emerald-500"
-                                : "bg-amber-500/70"
-                            }`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
+                        <span className="text-right text-neutral-300">
+                          {value}
+                          {previewVal > 0 && (
+                            <span className="text-purple-400">
+                              {" "}
+                              +{previewVal}
+                            </span>
+                          )}{" "}
+                          <span className="text-neutral-600">/</span>{" "}
+                          {statDef.max}
+                        </span>
                       </div>
-                    </Tooltip>
-                  );
-                };
-
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                            backgroundColor: "#705837",
+                          }}
+                        />
+                        {hoveredContrib > 0 && (
+                          <div
+                            className="absolute inset-y-0 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min(((value - hoveredContrib) / statDef.max) * 100, 100)}%`,
+                              width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                              backgroundColor: "#ff7700",
+                            }}
+                          />
+                        )}
+                        {previewVal > 0 && (
+                          <div
+                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                              width: `${Math.min((previewVal / statDef.max) * 100, 100 - Math.min((value / statDef.max) * 100, 100))}%`,
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Tooltip>
+                );
+              };
+              if (selectedDollSlot !== null) {
                 return (
-                  <div key={stat.name} className="contents">
-                    {renderStatWithProgress(stat, leftValue)}
-                    {rightStat && renderStatWithProgress(rightStat, rightValue)}
+                  <div className="flex flex-col gap-y-1">
+                    {[
+                      ...TEMPLATE_STAT_DEFINITIONS.left,
+                      ...TEMPLATE_STAT_DEFINITIONS.right,
+                    ].map((stat) => renderStat(stat, getBonus(stat.property)))}
                   </div>
                 );
-              })}
-            </div>
+              }
+              return (
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                  {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
+                    const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
+                    return (
+                      <div key={stat.name} className="contents">
+                        {renderStat(stat, getBonus(stat.property))}
+                        {rightStat &&
+                          renderStat(rightStat, getBonus(rightStat.property))}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Resists Header */}
             <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
@@ -2489,79 +3505,115 @@ function TemplateBuilder() {
             </div>
 
             {/* Resists Grid */}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {RESIST_DEFINITIONS.left.map((resist, i) => {
-                const rightResist = RESIST_DEFINITIONS.right[i];
-                const leftValue = getBonus(resist.property);
-                const rightValue = rightResist
-                  ? getBonus(rightResist.property)
-                  : 0;
-
-                const renderResistWithProgress = (
-                  resistDef: typeof resist,
-                  value: number,
-                ) => {
-                  const percentage = Math.min(
-                    (value / resistDef.max) * 100,
-                    100,
-                  );
-                  const breakdown = bonusBreakdown[resistDef.property] || [];
-
-                  return (
-                    <Tooltip
-                      key={resistDef.name}
-                      overlayClassName="pop-in"
-                      destroyTooltipOnHide={true}
-                      placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
-                      overlay={
-                        <BonusTooltip
-                          title={`${resistDef.name} Resist Breakdown`}
-                          value={value}
-                          max={resistDef.max}
-                          breakdown={breakdown}
-                          suffix="%"
-                        />
-                      }
-                    >
-                      <div className="flex flex-col py-0.5 cursor-default">
-                        <div className="flex items-center justify-between">
-                          <span className="text-neutral-300">
-                            {resistDef.name}
-                          </span>
-                          <span
-                            className={`text-right ${getValueColor(value, resistDef.max)}`}
-                          >
-                            {value}% <span className="text-neutral-600">/</span>{" "}
-                            {resistDef.max}%
-                          </span>
-                        </div>
-                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              value >= resistDef.max
-                                ? "bg-emerald-500"
-                                : value > resistDef.max
-                                  ? "bg-red-500"
-                                  : "bg-cyan-500/70"
-                            }`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </Tooltip>
-                  );
-                };
-
+            {(() => {
+              const renderResist = (
+                resistDef: (typeof RESIST_DEFINITIONS.left)[0],
+                value: number,
+              ) => {
+                const breakdown = bonusBreakdown[resistDef.property] || [];
+                const hoveredContrib =
+                  hoveredDollSlot !== null
+                    ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                        ?.value ?? 0)
+                    : 0;
+                const previewVal = previewBonuses[resistDef.property] ?? 0;
                 return (
-                  <div key={resist.name} className="contents">
-                    {renderResistWithProgress(resist, leftValue)}
-                    {rightResist &&
-                      renderResistWithProgress(rightResist, rightValue)}
+                  <Tooltip
+                    key={resistDef.name}
+                    overlayClassName="pop-in"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={breakdown.length > 0 ? ["hover"] : []}
+                    overlay={
+                      <BonusTooltip
+                        title={`${resistDef.name} Resist Breakdown`}
+                        value={value}
+                        max={resistDef.max}
+                        breakdown={breakdown}
+                        suffix="%"
+                      />
+                    }
+                  >
+                    <div className="flex flex-col py-0.5 cursor-default">
+                      <div className="flex items-center justify-between">
+                        <span className="text-neutral-300">
+                          {resistDef.name}
+                        </span>
+                        <span className="text-right text-neutral-300">
+                          {value}%
+                          {previewVal > 0 && (
+                            <span className="text-purple-400">
+                              {" "}
+                              +{previewVal}%
+                            </span>
+                          )}{" "}
+                          <span className="text-neutral-600">/</span>{" "}
+                          {resistDef.max}%
+                        </span>
+                      </div>
+                      <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
+                        <div
+                          className={`h-full rounded-full transition-all${value > resistDef.max ? " bg-red-500" : ""}`}
+                          style={{
+                            width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                            backgroundColor:
+                              value > resistDef.max ? undefined : "#503C20",
+                          }}
+                        />
+                        {hoveredContrib > 0 && (
+                          <div
+                            className="absolute inset-y-0 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min(((value - hoveredContrib) / resistDef.max) * 100, 100)}%`,
+                              width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                              backgroundColor: "#ff7700",
+                            }}
+                          />
+                        )}
+                        {previewVal > 0 && (
+                          <div
+                            className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
+                            style={{
+                              left: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                              width: `${Math.min((previewVal / resistDef.max) * 100, 100 - Math.min((value / resistDef.max) * 100, 100))}%`,
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Tooltip>
+                );
+              };
+              if (selectedDollSlot !== null) {
+                return (
+                  <div className="flex flex-col gap-y-1">
+                    {[
+                      ...RESIST_DEFINITIONS.left,
+                      ...RESIST_DEFINITIONS.right,
+                    ].map((resist) =>
+                      renderResist(resist, getBonus(resist.property)),
+                    )}
                   </div>
                 );
-              })}
-            </div>
+              }
+              return (
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                  {RESIST_DEFINITIONS.left.map((resist, i) => {
+                    const rightResist = RESIST_DEFINITIONS.right[i];
+                    return (
+                      <div key={resist.name} className="contents">
+                        {renderResist(resist, getBonus(resist.property))}
+                        {rightResist &&
+                          renderResist(
+                            rightResist,
+                            getBonus(rightResist.property),
+                          )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Skills Section */}
             {skillBonuses.length > 0 && (
@@ -2569,11 +3621,22 @@ function TemplateBuilder() {
                 <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
                   <span className="text-neutral-400 font-semibold">Skills</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {skillBonuses.map((skill) => {
                     const breakdown = bonusBreakdown[skill.property] || [];
                     const max = 11;
                     const percentage = Math.min((skill.value / max) * 100, 100);
+                    const hoveredContrib =
+                      hoveredDollSlot !== null
+                        ? (breakdown.find((b) => b.slot === hoveredDollSlot)
+                            ?.value ?? 0)
+                        : 0;
 
                     return (
                       <Tooltip
@@ -2596,22 +3659,29 @@ function TemplateBuilder() {
                             <span className="text-neutral-300">
                               {skill.name}
                             </span>
-                            <span
-                              className={`text-right ${getValueColor(skill.value, max)}`}
-                            >
+                            <span className="text-right text-neutral-300">
                               +{skill.value}{" "}
                               <span className="text-neutral-600">/</span> {max}
                             </span>
                           </div>
-                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                             <div
-                              className={`h-full rounded-full transition-all ${
-                                skill.value >= max
-                                  ? "bg-emerald-500"
-                                  : "bg-cyan-500/70"
-                              }`}
-                              style={{ width: `${percentage}%` }}
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${percentage}%`,
+                                backgroundColor: "#503C20",
+                              }}
                             />
+                            {hoveredContrib > 0 && (
+                              <div
+                                className="absolute inset-y-0 rounded-full pointer-events-none"
+                                style={{
+                                  left: `${Math.min(((skill.value - hoveredContrib) / max) * 100, 100)}%`,
+                                  width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
+                                  backgroundColor: "#ff7700",
+                                }}
+                              />
+                            )}
                           </div>
                         </div>
                       </Tooltip>
@@ -2627,7 +3697,13 @@ function TemplateBuilder() {
                 <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
                   <span className="text-neutral-400 font-semibold">Focus</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {focusBonuses.map((focus) => {
                     const breakdown = bonusBreakdown[focus.property] || [];
                     return (
@@ -2650,7 +3726,7 @@ function TemplateBuilder() {
                                 <span className="truncate mr-2">
                                   {item.itemName}
                                 </span>
-                                <span className="text-blue-400 flex-shrink-0">
+                                <span className="text-neutral-400 flex-shrink-0">
                                   +{item.value}
                                 </span>
                               </div>
@@ -2662,7 +3738,7 @@ function TemplateBuilder() {
                           <span className="text-neutral-300 truncate mr-2">
                             {focus.name}
                           </span>
-                          <span className="text-blue-400 flex-shrink-0">
+                          <span className="text-neutral-300 flex-shrink-0">
                             +{focus.value}
                           </span>
                         </div>
@@ -2681,7 +3757,13 @@ function TemplateBuilder() {
                     Utility Bonuses
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                <div
+                  className={
+                    selectedDollSlot !== null
+                      ? "flex flex-col gap-y-0.5"
+                      : "grid grid-cols-2 gap-x-6 gap-y-0.5"
+                  }
+                >
                   {utilityBonuses.map((util) => {
                     const breakdown = bonusBreakdown[util.property] || [];
                     const isCapped = util.value >= util.max;
@@ -2706,7 +3788,7 @@ function TemplateBuilder() {
                                 <span className="truncate mr-2">
                                   {item.itemName}
                                 </span>
-                                <span className="text-teal-400 flex-shrink-0">
+                                <span className="text-neutral-400 flex-shrink-0">
                                   +{item.value}
                                   {util.suffix}
                                 </span>
@@ -2716,11 +3798,9 @@ function TemplateBuilder() {
                               <span>Total</span>
                               <span
                                 className={
-                                  isCapped
-                                    ? isOvercapped
-                                      ? "text-red-400"
-                                      : "text-emerald-400"
-                                    : "text-amber-400"
+                                  isOvercapped
+                                    ? "text-red-400"
+                                    : "text-neutral-300"
                                 }
                               >
                                 {util.value}
@@ -2747,12 +3827,12 @@ function TemplateBuilder() {
                             {util.name}
                           </span>
                           <span
-                            className={`flex-shrink-0 ${isCapped ? (isOvercapped ? "text-red-400" : "text-emerald-400") : "text-teal-400"}`}
+                            className={`flex-shrink-0 ${isOvercapped ? "text-red-400" : "text-neutral-300"}`}
                           >
                             +{util.value}
                             {util.suffix}
                             {isCapped && !isOvercapped && (
-                              <span className="text-emerald-400/50 text-[10px] ml-1">
+                              <span className="text-neutral-500 text-[10px] ml-1">
                                 ✓
                               </span>
                             )}
@@ -2766,7 +3846,7 @@ function TemplateBuilder() {
             )}
           </div>
 
-          {/* SC Gems Button */}
+          {/* SC Gems Button 
           {usedScGems.length > 0 && (
             <button
               onClick={() => setShowScGemsModal(true)}
@@ -2791,38 +3871,524 @@ function TemplateBuilder() {
                 {usedScGems.reduce((sum, g) => sum + g.count, 0)}
               </span>
             </button>
-          )}
+          )}*/}
         </div>
 
-        {/* Right Column: Equipment */}
-        <div className="w-[260px] flex flex-col gap-2">
-          {/* Weapon Set Toggle */}
-          <div className="flex gap-1 mb-2 bg-neutral-900 p-1 rounded border border-neutral-700">
+        {/* Inline Slot Editor — middle column */}
+        {selectedDollSlot !== null &&
+          (() => {
+            const isCurrentItemCrafted = !isEditingDropItem;
+            return (
+              <div
+                className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 rounded-md overflow-hidden"
+                style={{ width: "322px" }}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-700/60 bg-neutral-950/40 flex-shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div
+                      style={{
+                        background: getItemImageUrl2(
+                          getDefaultSlotModel(selectedDollSlot),
+                          0.75,
+                        ),
+                        backgroundRepeat: "no-repeat",
+                      }}
+                      className="w-6 h-6 flex-shrink-0 opacity-25 grayscale"
+                    />
+                    <span className="text-xs font-semibold text-neutral-200 truncate">
+                      {inventorySlotToName(selectedDollSlot)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {/* Imbue points — only for crafted items */}
+                    {isCurrentItemCrafted && (
+                      <span
+                        className={`text-[11px] font-mono ${
+                          craftTotalImbue > MAX_IMBUE_POINTS
+                            ? "text-red-400"
+                            : craftTotalImbue > 0
+                              ? "text-amber-400"
+                              : "text-neutral-500"
+                        }`}
+                      >
+                        {craftTotalImbue.toFixed(1)}&nbsp;/&nbsp;
+                        {MAX_IMBUE_POINTS}
+                      </span>
+                    )}
+                    {/* Search DB */}
+                    <button
+                      onClick={() => handleOpenSearch(selectedDollSlot)}
+                      className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
+                      title="Search Item Database"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-3.5 h-3.5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                        />
+                      </svg>
+                    </button>
+                    {/* Clear slot */}
+                    {items[selectedDollSlot] && (
+                      <button
+                        onClick={() => {
+                          setItemsWithHistory((prev) => ({
+                            ...prev,
+                            [selectedDollSlot]: null,
+                          }));
+                          setSelectedDollSlot(null);
+                        }}
+                        className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
+                        title="Clear Slot"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-3.5 h-3.5"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                          />
+                        </svg>
+                      </button>
+                    )}
+                    {/* Close */}
+                    <button
+                      onClick={() => setSelectedDollSlot(null)}
+                      className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={2}
+                        stroke="currentColor"
+                        className="w-3.5 h-3.5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
+                  {/* Item name */}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={craftItemName}
+                      onChange={(e) => setCraftItemName(e.target.value)}
+                      placeholder="Item name…"
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                    />
+                  </div>
+
+                  {/* Bonus rows */}
+                  <div className="space-y-1">
+                    {craftEffects.map((effect, idx) => {
+                      const isLast = idx === craftEffects.length - 1;
+                      return (
+                        <Fragment key={effect.id}>
+                          <div className="group flex items-center gap-1">
+                            {/* Row number */}
+                            <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
+                              {idx + 1}
+                            </span>
+                            {/* Type */}
+                            <select
+                              value={effect.type}
+                              onChange={(e) => {
+                                const newType = e.target.value;
+                                const firstEffect = newType
+                                  ? getEffectsByType(newType)[0]
+                                  : null;
+                                const firstValue = firstEffect
+                                  ? (getValueOptions(firstEffect.value)[0] ?? 0)
+                                  : 0;
+                                setCraftEffects((prev) => {
+                                  const updated = prev.map((eff) =>
+                                    eff.id === effect.id
+                                      ? {
+                                          ...eff,
+                                          type: newType,
+                                          effect: firstEffect?.value ?? 0,
+                                          value: firstValue,
+                                        }
+                                      : eff,
+                                  );
+                                  if (isLast && newType && prev.length < 10) {
+                                    return [
+                                      ...updated,
+                                      {
+                                        id: Date.now(),
+                                        type: "",
+                                        effect: 0,
+                                        value: 0,
+                                      },
+                                    ];
+                                  }
+                                  return updated;
+                                });
+                              }}
+                              className="w-16 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                            >
+                              <option value="" className="bg-neutral-900">
+                                Type
+                              </option>
+                              {EFFECT_TYPES.map((t) => (
+                                <option
+                                  key={t.value}
+                                  value={t.value}
+                                  className="bg-neutral-900"
+                                >
+                                  {t.label}
+                                </option>
+                              ))}
+                            </select>
+                            {/* Effect */}
+                            {effect.type ? (
+                              <select
+                                value={effect.effect}
+                                onChange={(e) =>
+                                  handleEffectChange(
+                                    effect.id,
+                                    "effect",
+                                    parseInt(e.target.value),
+                                  )
+                                }
+                                className="flex-1 min-w-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                              >
+                                <option value={0} className="bg-neutral-900">
+                                  Effect
+                                </option>
+                                {getEffectsByType(effect.type).map((e) => (
+                                  <option
+                                    key={e.value}
+                                    value={e.value}
+                                    className="bg-neutral-900"
+                                  >
+                                    {e.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div className="flex-1 min-w-0" />
+                            )}
+                            {/* Value */}
+                            {effect.type ? (
+                              isCurrentItemCrafted ? (
+                                <select
+                                  value={effect.value}
+                                  onChange={(e) =>
+                                    handleEffectChange(
+                                      effect.id,
+                                      "value",
+                                      parseInt(e.target.value),
+                                    )
+                                  }
+                                  disabled={!effect.effect}
+                                  className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 cursor-pointer"
+                                >
+                                  <option value={0} className="bg-neutral-900">
+                                    —
+                                  </option>
+                                  {effect.effect > 0 &&
+                                    (() => {
+                                      const opts = getValueOptions(
+                                        effect.effect,
+                                      );
+                                      const allOpts =
+                                        effect.value > 0 &&
+                                        !opts.includes(effect.value)
+                                          ? [effect.value, ...opts]
+                                          : opts;
+                                      return allOpts.map((v) => (
+                                        <option
+                                          key={v}
+                                          value={v}
+                                          className="bg-neutral-900"
+                                        >
+                                          {v}
+                                        </option>
+                                      ));
+                                    })()}
+                                </select>
+                              ) : (
+                                <input
+                                  type="number"
+                                  value={effect.value || ""}
+                                  onChange={(e) =>
+                                    handleEffectChange(
+                                      effect.id,
+                                      "value",
+                                      parseInt(e.target.value) || 0,
+                                    )
+                                  }
+                                  disabled={!effect.effect}
+                                  className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-sky-500/50 disabled:opacity-40"
+                                />
+                              )
+                            ) : (
+                              <div className="w-12 flex-shrink-0" />
+                            )}
+                            {/* Imbue pts — crafted only */}
+                            {isCurrentItemCrafted &&
+                            effect.effect > 0 &&
+                            effect.value > 0 ? (
+                              <span className="w-7 text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0">
+                                +
+                                {getGemImbuePoints(effect.effect, effect.value)}
+                              </span>
+                            ) : (
+                              <div className="w-7 flex-shrink-0" />
+                            )}
+                            {/* Remove button */}
+                            <button
+                              onClick={() => handleRemoveEffect(effect.id)}
+                              disabled={craftEffects.length <= 1}
+                              className="p-0.5 text-neutral-700 hover:text-red-400 opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all flex-shrink-0"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="w-3 h-3"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M6 18 18 6M6 6l12 12"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                          {/* SC Gem row — crafted items only */}
+                          {isCurrentItemCrafted &&
+                            effect.effect > 0 &&
+                            effect.value > 0 &&
+                            (() => {
+                              const gem = getScGems(effect.effect).find(
+                                (g) => g.bonus === effect.value,
+                              );
+                              if (!gem) return null;
+                              return (
+                                <div className="flex items-center gap-1 pl-4 pt-0.5">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="currentColor"
+                                    className="w-3 h-3 text-purple-400 flex-shrink-0"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                    />
+                                  </svg>
+                                  <span className="text-[10px] text-purple-300/80 truncate">
+                                    {gem.name}
+                                  </span>
+                                </div>
+                              );
+                            })()}
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Footer — only show imbue exceeded warning */}
+              </div>
+            );
+          })()}
+
+        {/* Paper Doll Column */}
+        <div
+          className="flex-shrink-0 flex flex-col gap-1.5"
+          style={{ width: "232px" }}
+        >
+          {/* ── Equipment grid: 5 cols × 6 rows ── */}
+          {/*   Col 1      = left armor/jewel slots                              */}
+          {/*   Cols 2-4   = character silhouette (shared background cell)       */}
+          {/*   Col 5      = right armor/jewel slots                             */}
+          {/*   Top row    = Torso | Neck | [silhouette] | Cloak | Helm          */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(5, 44px)",
+              gridAutoRows: "52px",
+              gap: "3px",
+              width: "232px",
+            }}
+          >
+            {/* ── Character silhouette: sits behind the centre slots ── */}
+            <div
+              style={{ gridColumn: "2 / span 3", gridRow: "1 / span 6" }}
+              className="bg-neutral-950/55 border border-neutral-700/20 rounded-sm"
+            />
+
+            {/* ── Row 1: top band ── */}
+            {/* Torso – outer left, no overlap */}
+            <div style={{ gridColumn: "1", gridRow: "1" }}>
+              {renderDollSlot(eInventorySlot.TorsoArmor, "right")}
+            </div>
+            {/* Neck – sits above silhouette, needs z-index */}
+            <div
+              style={{
+                gridColumn: "2",
+                gridRow: "1",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              {renderDollSlot(eInventorySlot.Neck, "right")}
+            </div>
+            {/* col 3 is the silhouette centre – left empty */}
+            {/* Cloak – sits above silhouette */}
+            <div
+              style={{
+                gridColumn: "4",
+                gridRow: "1",
+                position: "relative",
+                zIndex: 1,
+              }}
+            >
+              {renderDollSlot(eInventorySlot.Cloak, "left")}
+            </div>
+            {/* Helm – outer right, no overlap */}
+            <div style={{ gridColumn: "5", gridRow: "1" }}>
+              {renderDollSlot(eInventorySlot.HeadArmor, "left")}
+            </div>
+
+            {/* ── Left column (col 1), rows 2-6 ── */}
+            <div style={{ gridColumn: "1", gridRow: "2" }}>
+              {renderDollSlot(eInventorySlot.ArmsArmor, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "3" }}>
+              {renderDollSlot(eInventorySlot.Jewellery, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "4" }}>
+              {renderDollSlot(eInventorySlot.LeftRing, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "5" }}>
+              {renderDollSlot(eInventorySlot.LeftBracer, "right")}
+            </div>
+            <div style={{ gridColumn: "1", gridRow: "6" }}>
+              {renderDollSlot(eInventorySlot.LegsArmor, "right")}
+            </div>
+
+            {/* ── Right column (col 5), rows 2-6 ── */}
+            <div style={{ gridColumn: "5", gridRow: "2" }}>
+              {renderDollSlot(eInventorySlot.HandsArmor, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "3" }}>
+              {renderDollSlot(eInventorySlot.Waist, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "4" }}>
+              {renderDollSlot(eInventorySlot.RightRing, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "5" }}>
+              {renderDollSlot(eInventorySlot.RightBracer, "left")}
+            </div>
+            <div style={{ gridColumn: "5", gridRow: "6" }}>
+              {renderDollSlot(eInventorySlot.FeetArmor, "left")}
+            </div>
+          </div>
+
+          {/* ── Weapon row: 4 equal slots spanning full width ── */}
+          <div className="flex gap-[3px]" style={{ width: "232px" }}>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.RightHandWeapon,
+                "right",
+                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.LeftHandWeapon,
+                "right",
+                activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.TwoHandWeapon,
+                "left",
+                activeWeaponSet !== "twohand",
+                { width: "100%" },
+              )}
+            </div>
+            <div className="flex-1" style={{ height: "52px" }}>
+              {renderDollSlot(
+                eInventorySlot.DistanceWeapon,
+                "left",
+                activeWeaponSet !== "ranged",
+                { width: "100%" },
+              )}
+            </div>
+          </div>
+
+          {/* ── Weapon set toggle ── */}
+          <div className="flex gap-1 bg-neutral-900/80 p-1 rounded border border-neutral-700/60">
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "dual" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "dual"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("dual")}
               title="Right Hand + Left Hand"
             >
               1H
             </button>
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "twohand" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "twohand"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("twohand")}
               title="Two Handed Weapon"
             >
               2H
             </button>
             <button
-              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "ranged" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              className={`flex-1 text-[10px] py-1 rounded ${
+                activeWeaponSet === "ranged"
+                  ? "bg-neutral-600 text-white"
+                  : "text-neutral-500 hover:bg-neutral-800"
+              }`}
               onClick={() => setActiveWeaponSet("ranged")}
               title="Ranged Weapon"
             >
               Ranged
             </button>
           </div>
-          {EQUIPMENT_SLOTS_RIGHT.map((slot) =>
-            renderEquipmentSlot(slot, "left"),
-          )}
         </div>
       </div>
     </div>

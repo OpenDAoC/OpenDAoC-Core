@@ -6,17 +6,23 @@ import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
 import { isTauri } from "../http/http";
 import { useListen } from "./useListen";
-//import { Update } from "@tauri-apps/plugin-updater";
 
 let cachedInventory: InventoryItem[] = [];
-export function usePlayerInventory() {
+export function usePlayerInventory(includeVault: boolean = false) {
   const [items, setItems] = useState<InventoryItem[]>(cachedInventory);
   const [error, setError] = useState<string>("");
 
+  const isSlotInActiveView = (slot: number) => {
+    const isBackpackSlot = slot >= 40 && slot <= 79;
+    const isVaultSlot = slot >= 110 && slot <= 149;
+    return includeVault ? isVaultSlot : isBackpackSlot;
+  };
+
   useEffect(() => {
     console.log("[Hooks: Inv] getInventoryItems useEffect");
+    setItems([]);
     refetch();
-  }, []);
+  }, [includeVault]);
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
     console.log(`[Craft Cont] Workaround received new message`);
@@ -32,6 +38,10 @@ export function usePlayerInventory() {
             try {
               const slotIndex = slotData.slot;
               const newItem = slotData.item;
+
+              if (!isSlotInActiveView(slotIndex)) {
+                return;
+              }
 
               const existingItemIndex = updatedItems.findIndex(
                 (a) => a.slot === slotIndex,
@@ -161,7 +171,7 @@ export function usePlayerInventory() {
   */
 
   const refetch = async () => {
-    const { items, error } = await getInventoryItems();
+    const { items, error } = await getInventoryItems(includeVault);
     console.log("[Hooks: Inv] refetch", JSON.stringify(items));
     console.log("[Hooks: Inv] getInventoryItems refetch", items);
     setItems(items);

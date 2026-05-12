@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./Login.css";
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { isTauri, httpGet } from "./http/http";
+import { CONFIG, getApiUrl } from "./config";
 import { useListen } from "./hooks/useListen";
 
 import { useLoginConfig } from "./login/useLoginConfig";
 import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
+import { signalRService } from "./services/signalRService";
+import { websocketService } from "./services/websocketService";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
+import { useLauncherHotkeys } from "./hotkeys/useLauncherHotkeys";
 import {
   ServerStatusBadge,
   UpdateProgressView,
+  LauncherWelcomeLayout,
   LoginForm,
   LoggedInView,
   PlayNowBar,
@@ -20,13 +27,26 @@ import {
   SettingsPanel,
 } from "./login/LoginViews";
 import { PatchData } from "./types/login";
+import { renderWebShellPage } from "./login/webShellPages";
+import { clearExplorationPolygonsCache } from "./btui/map/exploration";
+import { useCheckForClientUpdates } from "./login/useCheckForClientUpdates";
 
 const isdev = true;
 
+const BG_IMAGES = [
+  "/test/newbackground/cotswoldvillage.webp",
+  "/test/newbackground/alb_prydwen.webp",
+  "/test/newbackground/mularn.webp",
+  "/test/newbackground/mid_galplen.webp",
+  "/test/newbackground/magmell.webp",
+  "/test/newbackground/keep_hib.webp",
+];
+const BG_HOLD_MS = 6000;
+const BG_FADE_MS = 1200;
+
 function Login() {
-  const [state, setState] = useState<LoginState>(
-    isTauri ? "settings" : "ready to login",
-  );
+  const location = useLocation();
+  const [state, setState] = useState<LoginState>("ready to login");
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
   const [patchData, setPatchData] = useState<PatchData>({
@@ -35,12 +55,32 @@ function Login() {
     current: 0,
   });
 
+  // Background crossfade — only 2 images in DOM at once to minimise GPU layers
+  const [bgCurrent, setBgCurrent] = useState(0);
+  const [bgNext, setBgNext] = useState(1);
+  const [bgFading, setBgFading] = useState(false);
+
+  useEffect(() => {
+    const hold = setTimeout(() => {
+      setBgFading(true);
+      const fade = setTimeout(() => {
+        setBgCurrent(bgNext);
+        setBgNext((bgNext + 1) % BG_IMAGES.length);
+        setBgFading(false);
+      }, BG_FADE_MS);
+      return () => clearTimeout(fade);
+    }, BG_HOLD_MS);
+    return () => clearTimeout(hold);
+  }, [bgCurrent, bgNext]);
+
   // --- Config hook ---
   const {
     config,
     setConfig,
     keyBindings,
+    setKeyBindings,
     version,
+    versionRef,
     cVersion,
     executablePath,
     executableDirectory,
@@ -49,7 +89,10 @@ function Login() {
     saveConfig,
     openSetGamePath,
     initialize,
+    getExeExists,
   } = useLoginConfig();
+
+  useLauncherHotkeys(keyBindings, state === "logged in");
 
   // --- Actions hook ---
   const {
@@ -65,10 +108,24 @@ function Login() {
     login,
     tryAutoLogin,
     playNow,
+    accountHome,
+    updateDisplayName,
+    startEmailVerification,
+    confirmEmailVerification,
+    requestPasswordReset,
+    confirmPasswordReset,
+    updatePrivacyMode,
+    respondToFriendRequest,
+    updateStatus,
+    setFriendFavorite,
+    sendFriendRequest,
+    removeFriend,
+    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
     version,
+    versionRef,
     config,
     saveConfig,
     setConfig,
@@ -76,18 +133,38 @@ function Login() {
   });
 
   // --- Updates hook ---
-  const {
-    checkForUpdates,
-    checkForLauncherUpdatesMessage,
-    updateProgress,
-    checkForClientUpdates,
-  } = useCheckForUpdates({ executableDirectory });
+  const { checkForUpdates, updateProgress } = useCheckForUpdates({
+    executableDirectory,
+  });
+
+  const { clientUpdateProgress, checkForClientUpdates } =
+    useCheckForClientUpdates();
+
+  // Close the splashscreen and show the launcher window once React has mounted
+  useEffect(() => {
+    if (isTauri) {
+      invoke("close_splashscreen").catch(() => {});
+    }
+  }, []);
+
+  const returnToLogin = () => {
+    signalRService.disconnect().catch((error) => {
+      console.warn("Failed to disconnect SignalR:", error);
+    });
+    clearExplorationPolygonsCache();
+    setState("ready to login");
+  };
+
+  const logoutToLogin = () => {
+    localStorage.removeItem("accessToken");
+    returnToLogin();
+  };
 
   // Listen for client state updates from websocket
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
     if (wspayload.payload === 5 || wspayload.payload === 6) {
-      setState("ready to login");
+      returnToLogin();
     }
   });
 
@@ -99,17 +176,25 @@ function Login() {
     Total?: number;
     Timestamp?: string;
     status?: string;
-  }>({});
+    loaded?: boolean;
+  }>({ loaded: false });
 
   useEffect(() => {
     let isMounted = true;
     const checkStatus = async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
       try {
-        const response = await httpGet(`stats`);
-        if (isMounted) setServerStats(response);
+        const url = getApiUrl("stats");
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeout);
+        const data = await response.json();
+        if (isMounted) setServerStats({ ...data, loaded: true });
       } catch (E) {
+        clearTimeout(timeout);
         console.log("error server status", E);
-        if (isMounted) setServerStats({ status: "Offline" } as any);
+        if (isMounted)
+          setServerStats({ status: "Offline", loaded: true } as any);
       }
     };
     checkStatus();
@@ -120,25 +205,74 @@ function Login() {
     };
   }, []);
 
+  // Auto-retry auto-login when the server transitions from Offline → Online.
+  // A user who opened the launcher while the server was down will be logged
+  // in automatically the moment the server comes back — no restart needed.
+  const wasServerOfflineRef = useRef(false);
+  useEffect(() => {
+    if (!serverStats.loaded) return;
+    if (serverStats.status === "Offline") {
+      wasServerOfflineRef.current = true;
+      return;
+    }
+    if (!wasServerOfflineRef.current) return; // server was never offline this session
+    wasServerOfflineRef.current = false; // reset for next outage cycle
+    if (state !== "logged in") {
+      tryAutoLogin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverStats.loaded, serverStats.status]);
+
+  // If the server rejects our WS JWT (expired or invalidated by a login on
+  // another device), drop the stale accessToken and kick the user back to
+  // the login form so they can get a fresh JWT via username/password.
+  useEffect(() => {
+    websocketService.onReauthNeeded = () => {
+      console.warn(
+        "[Login] WS auth rejected — clearing token, returning to login",
+      );
+      signalRService.disconnect().catch((error) => {
+        console.warn("Failed to disconnect SignalR:", error);
+      });
+      clearExplorationPolygonsCache();
+      setState("ready to login");
+      setAutoLoginStatus("failed");
+      setError("Your session expired. Please log in again.");
+    };
+    return () => {
+      websocketService.onReauthNeeded = null;
+    };
+  }, []);
+
   // --- Initialization ---
   useEffect(() => {
-    initialize().then((result) => {
-      setDetails({ username: result.lastUsername, password: "" });
-      setHWID(result.hwid);
-      if (result.dllGood && result.clientGood) {
-        setState("ready to login");
-      } else {
-        if (!result.clientGood) {
-          setState("patching");
-          checkForClientUpdates(setPatchData);
-          //setPathError("Please select a valid Blackthorn directory");
+    // Run initialization, update check, auto-login, and delve file deletion in parallel
+    Promise.all([
+      initialize().then((result) => {
+        setDetails({ username: result.lastUsername, password: "" });
+        setHWID(result.hwid);
+        if (result.dllGood) {
+          // Only set "ready to login" if tryAutoLogin hasn't already moved us
+          // to "logged in" — avoids a race condition where initialize() resolves
+          // after the auto-login has already succeeded.
+          setState((current) =>
+            current === "logged in" ? current : "ready to login",
+          );
         } else {
           setPathError("Please select a valid Blackthorn directory");
         }
-      }
+      }),
+      checkForUpdates(),
+      checkForClientUpdates(),
+      tryAutoLogin(),
+      isTauri
+        ? invoke("delete_delve_file").catch((error) => {
+            console.warn("Failed to delete delve.txt:", error);
+          })
+        : Promise.resolve(),
+    ]).catch((error) => {
+      console.error("Initialization error:", error);
     });
-    checkForUpdates();
-    tryAutoLogin();
   }, []);
 
   useEffect(() => {
@@ -159,6 +293,28 @@ function Login() {
     if (isdev) return;
     e.preventDefault();
   };
+  const isWelcomeState = state === "ready to login" || state === "settings";
+  const webShellContent = !isTauri
+    ? renderWebShellPage(location.pathname)
+    : null;
+
+  // Play with pre-flight game path check — if DLL is gone, reset path so
+  // the button switches back to "Set Game Path" reactively.
+  const verifyAndPlay = async () => {
+    if (isTauri) {
+      const valid = await getExeExists(config.gamePath);
+      if (!valid) {
+        const cleared = { ...config, gamePath: "" };
+        setConfig(cleared);
+        saveConfig(cleared);
+        setPathError(
+          "Game directory not found. Please set a valid Blackthorn directory.",
+        );
+        return;
+      }
+    }
+    playNow();
+  };
 
   // --- Render state dispatch ---
   function RenderState(currentState: LoginState) {
@@ -176,11 +332,82 @@ function Login() {
             onLogin={login}
             onKeyDown={handleKeyDown}
             setAutoLoginStatus={setAutoLoginStatus}
+            serverStats={serverStats}
+            version={version}
+            onMinimize={minimize}
+            onClose={close}
+            error={error}
+            onClearError={() => setError("")}
+            onRequestPasswordReset={requestPasswordReset}
+            onConfirmPasswordReset={confirmPasswordReset}
           />
         );
       case "logged in":
         return (
-          <LoggedInView onGoToKeybindings={() => setState("keybindings")} />
+          <LoggedInView
+            accountHome={accountHome}
+            version={version}
+            webShellContent={webShellContent}
+            onPlayNow={verifyAndPlay}
+            onGoToKeybindings={() => setState("keybindings")}
+            onUpdateDisplayName={updateDisplayName}
+            onStartEmailVerification={startEmailVerification}
+            onConfirmEmailVerification={confirmEmailVerification}
+            onUpdatePrivacyMode={updatePrivacyMode}
+            onRespondToFriendRequest={respondToFriendRequest}
+            onUpdateStatus={updateStatus}
+            onSetFriendFavorite={setFriendFavorite}
+            onSendFriendRequest={sendFriendRequest}
+            onRemoveFriend={removeFriend}
+            serverStats={serverStats}
+            gamePath={config.gamePath}
+            onOpenSetGamePath={openSetGamePath}
+            onOpenSettings={() => setState("settings")}
+            onLogout={logoutToLogin}
+            onMinimize={minimize}
+            onClose={close}
+          />
+        );
+      case "settings":
+        return (
+          <>
+            <LoggedInView
+              accountHome={accountHome}
+              version={version}
+              webShellContent={webShellContent}
+              onPlayNow={verifyAndPlay}
+              onGoToKeybindings={() => setState("keybindings")}
+              onUpdateDisplayName={updateDisplayName}
+              onStartEmailVerification={startEmailVerification}
+              onConfirmEmailVerification={confirmEmailVerification}
+              onUpdatePrivacyMode={updatePrivacyMode}
+              onRespondToFriendRequest={respondToFriendRequest}
+              onUpdateStatus={updateStatus}
+              onSetFriendFavorite={setFriendFavorite}
+              onSendFriendRequest={sendFriendRequest}
+              onRemoveFriend={removeFriend}
+              serverStats={serverStats}
+              gamePath={config.gamePath}
+              onOpenSetGamePath={openSetGamePath}
+              onOpenSettings={() => setState("settings")}
+              onLogout={logoutToLogin}
+              onMinimize={minimize}
+              onClose={close}
+            />
+            <SettingsPanel
+              config={config}
+              pathError={pathError}
+              accountHome={accountHome}
+              onOpenSetGamePath={openSetGamePath}
+              onContinue={() => setState("logged in")}
+              onConfigChange={setConfig}
+              onSaveConfig={saveConfig}
+              onUpdateDisplayName={updateDisplayName}
+              onUpdatePrivacyMode={updatePrivacyMode}
+              onSetCharacterPage={setCharacterPage}
+              onOpenKeybindings={() => setState("keybindings")}
+            />
+          </>
         );
       case "keybindings":
         return (
@@ -190,6 +417,7 @@ function Login() {
             error={error}
             setError={setError}
             onConfigChange={setConfig}
+            onKeyBindingsChange={setKeyBindings}
             onSaveConfig={saveConfig}
             onBack={() => setState("logged in")}
           />
@@ -209,15 +437,6 @@ function Login() {
             onSkip={() => setState("ready to login")}
           />
         );
-      case "settings":
-        return (
-          <SettingsPanel
-            config={config}
-            pathError={pathError}
-            onOpenSetGamePath={openSetGamePath}
-            onContinue={() => setState("ready to login")}
-          />
-        );
     }
   }
 
@@ -225,7 +444,7 @@ function Login() {
     <div
       id="mainBTUI"
       style={{ transform: `scale(${scale})`, translate: `0% -0%` }}
-      className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black"
+      className="select-none relative flex h-screen w-screen flex-col overflow-hidden text-black"
       onContextMenu={(e: any) => onContextMenu(e)}
     >
       {(executablePath.includes("Program Files") ||
@@ -235,132 +454,105 @@ function Login() {
           directory outside of Program Files.
         </div>
       )}
-      <button
-        className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
-        onClick={() => setState("settings")}
-      >
-        Settings
-      </button>
+      {!isWelcomeState && state !== "logged in" && (
+        <>
+          <button
+            className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
+            onClick={() => setState("settings")}
+          >
+            Settings
+          </button>
 
-      <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
-        BT Launcher v{version}
-      </div>
-      <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
-        BT Client v{cVersion}
-      </div>
-      <button
-        onClick={checkForUpdates}
-        className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-      >
-        {checkForLauncherUpdatesMessage}
-      </button>
-      <div data-tauri-drag-region className="titlebar">
-        <div
-          onClick={minimize}
-          className="titlebar-button"
-          id="titlebar-minimize"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-6 h-6"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-          </svg>
-        </div>
-        <button onClick={close} className="titlebar-button" id="titlebar-close">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-6 h-6"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18 18 6M6 6l12 12"
+          <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
+            BT Launcher v{version}
+          </div>
+          <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+            BT Client v{cVersion}
+          </div>
+        </>
+      )}
+      {state !== "ready to login" && state !== "logged in" && (
+        <>
+          <div className="login-window-topline" />
+          <div className="launcher-window-bar">
+            <div
+              data-tauri-drag-region
+              className="launcher-window-drag-region"
             />
-          </svg>
-        </button>
-      </div>
-      <div className="launcherBg z-[-2] rounded-lg absolute inset-0 w-full h-full"></div>
+            <div className="launcher-window-controls">
+              <button
+                onClick={minimize}
+                className="launcher-window-button"
+                aria-label="Minimize"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-4 h-4"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 12h14"
+                  />
+                </svg>
+              </button>
+              <button
+                onClick={close}
+                className="launcher-window-button launcher-window-button-close"
+                aria-label="Close"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-4 h-4"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+      {/* Solid base — prevents transparent window between fades */}
+      <div className="login-bg-base" />
+      {/* Next image sits below, preloaded and invisible until crossfade starts */}
       <img
-        id="f1"
-        src={"/test/DarkMid.jpg"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
+        src={BG_IMAGES[bgNext]}
+        className="login-bg-img"
+        style={{
+          opacity: bgFading ? 1 : 0,
+          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
+        }}
+        decoding="async"
+        loading="lazy"
+        alt=""
+      />
+      {/* Current image — always visible, fades out during transition */}
+      <img
+        src={BG_IMAGES[bgCurrent]}
+        className="login-bg-img"
+        style={{
+          opacity: bgFading ? 0 : 1,
+          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
+        }}
         decoding="async"
         fetchPriority="high"
         alt=""
       />
-      <img
-        id="f2"
-        src={"/test/Jord3.webp"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
-      <img
-        id="f3"
-        src={"/test/Camelot.webp"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
-      <img
-        id="f4"
-        src={"/test/hib0.jpg"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
-      <img
-        id="f5"
-        src={"/test/Mid1.jpg"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
-      <img
-        id="f6"
-        src={"/test/Alb0.jpg"}
-        className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
-      />
+      <div className="login-bg-gradient" />
 
-      {state !== "keybindings" && (
-        <img src="/blackthorn_banner_final.webp" className="w-[500px] mb-12" />
-      )}
-      <div>
-        <ServerStatusBadge serverStats={serverStats} />
-      </div>
       {RenderState(state)}
-
-      {error && !shouldSuppressErrorMessage(error) ? (
-        <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-          <div>{error}</div>
-        </div>
-      ) : (
-        ""
-      )}
-
-      {state === "logged in" && (
-        <PlayNowBar
-          version={version}
-          onPlayNow={playNow}
-          onBackToLogin={() => setState("ready to login")}
-        />
-      )}
     </div>
   );
 }

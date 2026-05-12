@@ -67,13 +67,7 @@ export function useGetQuests() {
       if (!quest.minLevel) quest.minLevel = 0;
 
       if (playerInfo) {
-        quest.nameColor = getConLevel(quest.maxLevel - 1, playerInfo.level);
-        console.log(
-          "Quest nameColor",
-          quest.nameColor,
-          quest.maxLevel,
-          playerInfo.level,
-        );
+        quest.nameColor = getConLevel(quest.recommendedLevel, playerInfo.level);
       } else {
         console.log("[Hooks: getQuests] No player info");
       }

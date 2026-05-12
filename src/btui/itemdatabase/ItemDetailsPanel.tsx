@@ -2,12 +2,13 @@ import { InventoryItem } from "../auctionhouse/types";
 import {
   eDamageType,
   eObjectType,
-  getConLevel,
+  getItemConLevel,
   getItemImageUrl2,
   getPropertyLineText,
 } from "../../util";
 import { httpPost } from "../../http/http";
 import DAoCButton from "../components/DAoCButton";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface ItemDetailsPanelProps {
   item: InventoryItem;
@@ -20,6 +21,7 @@ export default function ItemDetailsPanel({
   playerLevel,
   onClose,
 }: ItemDetailsPanelProps) {
+  const { iconVersion } = useIconVersion();
   const isArmor =
     item.object_type >= eObjectType.GenericArmor &&
     item.object_type <= eObjectType.Scale;
@@ -37,12 +39,17 @@ export default function ItemDetailsPanel({
       if (!type.includes("Weapon")) type += " Weapon";
       return type;
     }
-    if (isShield) return getShieldName(item.type_damage || 0);
+    if (isShield)
+      return getShieldName(
+        (item as any).Type_Damage || item.type_damage || item.damage_type || 0,
+      );
     return "Magical Item";
   };
 
   const getShieldName = (typeDamage: number) => {
     switch (typeDamage) {
+      case 0:
+        return "Unknown";
       case 1:
         return "Small Shield";
       case 2:
@@ -54,7 +61,7 @@ export default function ItemDetailsPanel({
     }
   };
 
-  const nameColor = getConLevel(item.level, playerLevel);
+  const nameColor = getItemConLevel(item.level, playerLevel);
 
   // Collect all bonuses
   const bonuses: string[] = [];
@@ -81,7 +88,9 @@ export default function ItemDetailsPanel({
         {/* Item Icon and Name */}
         <div className="flex items-start gap-3 mb-4">
           <div
-            style={{ background: getItemImageUrl2(item.model, 1.5) }}
+            style={{
+              background: getItemImageUrl2(item.model, 1.5, iconVersion),
+            }}
             className="w-[48px] h-[48px] flex-shrink-0 border border-neutral-600 rounded"
           />
           <div className="flex-grow min-w-0">
@@ -139,7 +148,12 @@ export default function ItemDetailsPanel({
               <div className="flex justify-between">
                 <span className="text-neutral-400">Size</span>
                 <span className="text-white">
-                  {getShieldName(item.type_damage || 0)}
+                  {getShieldName(
+                    (item as any).Type_Damage ||
+                      item.type_damage ||
+                      item.damage_type ||
+                      0,
+                  )}
                 </span>
               </div>
             )}

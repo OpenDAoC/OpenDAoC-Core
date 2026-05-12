@@ -56,8 +56,18 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       let minDistance = Infinity;
 
       markers.forEach((marker) => {
-        const markerX = heatmapWidth * (marker.x / 65536);
-        const markerY = heatmapHeight * (marker.y / 65536);
+        const markerX =
+          heatmapWidth *
+          (marker.x /
+            (marker.zoneWidth && marker.zoneWidth > 0
+              ? marker.zoneWidth
+              : 65536));
+        const markerY =
+          heatmapHeight *
+          (marker.y /
+            (marker.zoneHeight && marker.zoneHeight > 0
+              ? marker.zoneHeight
+              : 65536));
         const distance = Math.sqrt(
           Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2),
         );
@@ -182,8 +192,18 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
     const points = markers.map((marker) => {
       return {
-        x: heatmapWidth * (marker.x / 65536),
-        y: heatmapHeight * (marker.y / 65536),
+        x:
+          heatmapWidth *
+          (marker.x /
+            (marker.zoneWidth && marker.zoneWidth > 0
+              ? marker.zoneWidth
+              : 65536)),
+        y:
+          heatmapHeight *
+          (marker.y /
+            (marker.zoneHeight && marker.zoneHeight > 0
+              ? marker.zoneHeight
+              : 65536)),
         value: 1,
       };
     });

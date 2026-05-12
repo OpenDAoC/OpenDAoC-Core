@@ -84,6 +84,7 @@ export class InventoryItem {
     model: number;
     count: number;
   };
+  isVaultItem?: boolean;
   slot?: number;
 
   enhancedBy?: string;

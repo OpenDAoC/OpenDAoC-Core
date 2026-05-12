@@ -3,8 +3,21 @@ import { ALL_CLASSES } from "./ClassData";
 import { Template } from "../api/template";
 import DAoCButton from "../components/DAoCButton";
 import { getCharacterClassName } from "../../data/CharacterClasses";
-import { toast } from "react-toastify";
-import { InventoryItem } from "../auctionhouse";
+
+const parseUtcDate = (iso: string): Date =>
+  new Date(
+    iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
+  );
+
+const realmForClass = (classId: number): string => {
+  if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 33].includes(classId))
+    return "albion";
+  if (
+    [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 59].includes(classId)
+  )
+    return "midgard";
+  return "hibernia";
+};
 
 interface BrowseByClassViewProps {
   browseClassId: number;
@@ -52,67 +65,96 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
       <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">
         {browseClassName} Templates
       </h1>
-      <p className="text-neutral-400 text-center mb-6 text-sm">
+      <p className="text-neutral-500 text-center text-sm mb-6">
         Community builds for this class
       </p>
 
-      <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+      <div className="max-w-2xl mx-auto w-full flex flex-col gap-1.5">
         {templates.length === 0 ? (
-          <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
+          <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded border border-neutral-800">
             No templates found for this class.
           </div>
         ) : (
           templates.map((t) => (
             <div
               key={t.id}
-              className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+              className="group border border-neutral-700/50 bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
+              onClick={() => onLoadTemplate(t)}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="font-bold text-lg text-white mb-1">
+              <div className="flex items-center p-3 gap-3">
+                {/* Realm icon */}
+                <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
+                  <img
+                    src={`/client/realm/${realmForClass(t.classId)}.png`}
+                    alt=""
+                    className="w-10 h-10 object-contain"
+                  />
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-white text-sm leading-tight truncate">
                     {t.name}
                   </div>
-                  <div className="text-xs text-neutral-500">
-                    by{" "}
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="text-xs text-neutral-500">
+                      {getCharacterClassName(t.classId) || `Class ${t.classId}`}
+                    </span>
+                    <span className="text-neutral-700">·</span>
                     <span
-                      className={
+                      className={`text-xs ${
                         t.isOwner ? "text-cyan-400" : "text-neutral-400"
-                      }
+                      }`}
                     >
                       {t.accountName}
+                      {t.isOwner ? " (You)" : ""}
                     </span>
-                    {t.isOwner && (
-                      <span className="ml-2 text-cyan-400">(You)</span>
+                    {t.lastTimeRowUpdated && (
+                      <>
+                        <span className="text-neutral-700">·</span>
+                        <span className="text-xs text-neutral-400">
+                          {(() => {
+                            try {
+                              const d = parseUtcDate(t.lastTimeRowUpdated);
+                              const diffMs = Date.now() - d.getTime();
+                              const diffDays = Math.floor(diffMs / 86400000);
+                              if (diffDays === 0)
+                                return `Saved today at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays === 1)
+                                return `Saved yesterday at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                              if (diffDays < 7) return `Saved ${diffDays}d ago`;
+                              if (diffDays < 30)
+                                return `Saved ${Math.floor(diffDays / 7)}w ago`;
+                              return `Saved ${d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+                            } catch {
+                              return "";
+                            }
+                          })()}
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  {t.isOwner ? (
-                    <DAoCButton
-                      onClick={() => onLoadTemplate(t)}
-                      className="px-6"
-                    >
-                      Edit
-                    </DAoCButton>
-                  ) : (
-                    <>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {!t.isOwner && (
+                    <div onClick={(e) => e.stopPropagation()}>
                       <DAoCButton
-                        onClick={() => onLoadTemplate(t)}
-                        className="px-4"
-                      >
-                        View
-                      </DAoCButton>
-                      <button
                         onClick={() => onCloneTemplate(t)}
-                        className="px-4 py-2 bg-gradient-to-b from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white rounded border border-cyan-500/50 text-sm font-medium transition-all"
+                        className="px-4 text-xs"
                       >
                         Clone
-                      </button>
-                    </>
+                      </DAoCButton>
+                    </div>
                   )}
                   <button
                     onClick={(e) => onToggleFavourite(t, e)}
-                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? "text-yellow-400" : "text-neutral-500 hover:text-yellow-400"}`}
+                    className={`p-1.5 rounded hover:bg-neutral-700 transition-colors ${
+                      t.isFavourite
+                        ? "text-yellow-400"
+                        : "text-neutral-600 hover:text-yellow-400"
+                    }`}
                     title={
                       t.isFavourite
                         ? "Remove from favourites"
@@ -124,7 +166,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
                         fill="currentColor"
-                        className="w-6 h-6"
+                        className="w-5 h-5"
                       >
                         <path
                           fillRule="evenodd"
@@ -139,7 +181,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                         viewBox="0 0 24 24"
                         strokeWidth={1.5}
                         stroke="currentColor"
-                        className="w-6 h-6"
+                        className="w-5 h-5"
                       >
                         <path
                           strokeLinecap="round"

@@ -1,59 +1,20 @@
-import TauriWebSocket from "@tauri-apps/plugin-websocket";
-import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
-//import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../websockets/MessageType";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
-import { CONFIG } from "../config";
-import { getDevMode } from "../util";
-//import { invoke } from "@tauri-apps/api/core";
+import { handleServerMessage } from "./serverMessageRouter";
 import { Config, LogFilter } from "../models/config";
-import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../main";
-
-// Cross-platform event emitter that works in both Tauri and browser environments
-function emit(event: string, payload?: any): void {
-  if (isTauri) {
-    tauriEmit(event, payload);
-  } else {
-    window.dispatchEvent(new CustomEvent(event, { detail: payload }));
-  }
-}
-
-// WebSocket abstraction to handle both Tauri and browser implementations
-type WebSocketAdapter = {
-  send: (data: string) => Promise<void>;
-  addListener: (callback: (message: any) => void) => void;
-  close?: () => void;
-};
-
-// type MajorEvents =
-//     | {
-//           event: "actwin";
-//           data: {
-//               btui: boolean;
-//               daoc: boolean;
-//           };
-//       }
-//     | {
-//           event: "keybind";
-//           data: {
-//               keybind: string;
-//           };
-//       };
-
-//const onEvent = new Channel<MajorEvents>();
+import { signalRService } from "./signalRService";
 
 export class WebSocketService {
-  private ws: WebSocketAdapter | null = null;
   private token: string | undefined = undefined;
   private pendingKeybind = false;
   private typing = false;
   private gotTyping = false;
-  private pingInterval: number | null = null;
   private eventUnlisteners: (() => void)[] = [];
+  /** Called when launcher auth needs a full username/password re-login. */
+  onReauthNeeded: (() => void) | null = null;
   config: Config = {
-    //devMode: false,
     gamePath: "",
     devOptions: {
       logLevel: LogFilter.Info,
@@ -62,124 +23,31 @@ export class WebSocketService {
     loginOptions: {
       autoLogin: false,
     },
-    keyBindings: {
-      craft: "C",
-      map: "M",
-      journal: "J",
+    uiOptions: {
+      keepBtuiVisibleOnBlur: false,
     },
+    keyBindings: {},
   };
 
   constructor() {}
 
   async checkConnected() {
-    if (this.ws) {
-      return true;
-    }
     if (!this.token) {
       this.token = await getBTToken();
-      console.log("updatead wstoken to ", this.token);
     }
+
     if (this.token) {
       await this.connect(this.token);
     }
-    return true;
+
+    return signalRService.isConnected();
   }
+
   async connect(token: string): Promise<void> {
     this.token = token;
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-
-    // Clear any existing ping interval
-    this.stopPing();
-
-    const wsUrl = getDevMode()
-      ? CONFIG.DEV_SERVER_WS_URL
-      : CONFIG.SERVER_WS_URL;
-
-    try {
-      if (isTauri && true) {
-        // Use Tauri WebSocket implementation
-        const tauriWs = await TauriWebSocket.connect(wsUrl, {
-          headers: {
-            "blackthorn-token": token,
-          },
-        });
-        // Create adapter for Tauri WebSocket
-        this.ws = {
-          send: async (data: string) => {
-            await tauriWs.send(data);
-          },
-          addListener: (callback: (message: any) => void) => {
-            tauriWs.addListener(callback);
-          },
-          close: () => {
-            // Tauri WebSocket doesn't expose close method explicitly
-            // Will be cleaned up when reference is lost
-          },
-        };
-      } else {
-        // Use browser WebSocket implementation
-        const browserWs = new WebSocket(wsUrl);
-
-        // Wait for connection to open
-        await new Promise<void>((resolve, reject) => {
-          browserWs.onopen = () => {
-            // Send auth header as first message since browser WebSocket doesn't support headers
-
-            resolve();
-          };
-          browserWs.onerror = (error) => {
-            reject(error);
-          };
-        });
-
-        // Create adapter for browser WebSocket
-        this.ws = {
-          send: async (data: string) => {
-            try {
-              if (browserWs.readyState === WebSocket.OPEN) {
-                browserWs.send(data);
-              } else {
-                console.log(
-                  "WebSocket is not open. readyState=" + browserWs.readyState,
-                );
-              }
-            } catch (error) {
-              console.log("Error sending data over WebSocket:", error);
-            }
-          },
-          addListener: (callback: (message: any) => void) => {
-            browserWs.onmessage = (event) => {
-              callback({ data: event.data });
-            };
-          },
-          close: () => {
-            browserWs.close();
-          },
-        };
-      }
-
-      this.setupMessageListener();
-
-      // Send initial authentication message after connection
-      setTimeout(async () => {
-        await this.sendMessage({
-          Type: 1,
-          Data: JSON.stringify({
-            jwt: token,
-          }),
-        });
-      }, 3000);
-
-      // Start ping interval
-      this.startPing();
-    } catch (error) {
-      console.error("Failed to connect to websocket:", error);
-      throw error;
-    }
+    this.cleanupEventListeners();
+    this.setupMessageListener();
+    await signalRService.connect(token);
   }
 
   private cleanupEventListeners(): void {
@@ -194,20 +62,14 @@ export class WebSocketService {
   }
 
   private setupMessageListener(): void {
-    if (!this.ws) return;
-
-    // Clean up any existing event listeners before setting up new ones
     this.cleanupEventListeners();
 
-    // Only set up Tauri-specific event listeners when in Tauri mode
     if (isTauri) {
-      console.log("setup tauri message listeners");
       listen<string>("open-window", async (event) => {
-        // lets only detect one keybind at a time even though we get it multiple times we will ignore them
         if (!this.pendingKeybind && !this.typing) {
           console.debug(`[WS Svc] got open window from rust ${event.payload}`);
           const parsed = JSON.parse(event.payload);
-          this.handleMessage(parsed);
+          handleServerMessage(parsed);
           this.pendingKeybind = true;
         }
         // Reset keybind listener after 15 seconds to avoid issues.
@@ -226,196 +88,38 @@ export class WebSocketService {
         }, 2500);
       }).then((unlisten) => this.eventUnlisteners.push(unlisten));
     }
-
-    this.ws.addListener((messageStr: any) => {
-      if (typeof messageStr.data === "object") {
-        console.log("Object! conert to string");
-        messageStr.data = JSON.stringify(messageStr.data);
-      }
-      //console.log("Received msgstrr", messageStr);
-      //console.log("Received msgstrr data", messageStr.data);
-      if (messageStr.data === "pong") {
-        console.log("pong received");
-        return;
-      }
-      try {
-        let message = JSON.parse(messageStr.data);
-        if (message.reason === "Connection closed") {
-          console.log("connection closed, Reconnecting to websocket");
-          setTimeout(() => {
-            this.connect(this.token!);
-          }, 1000);
-          return;
-        }
-
-        // Emit the message for other components to listen to
-        emit(`websocketmessage`, message);
-
-        this.handleMessage(message);
-        // Send to dotnet -- not needed anymore
-        // invoke("dotnet_request", {
-        //     request: JSON.stringify({
-        //         controller: "home",
-        //         action: "websocketMessage",
-        //         data: messageStr.data,
-        //     }),
-        // });
-      } catch (error) {
-        console.error("Error parsing websocket message:", error);
-        if (messageStr.includes("An existing connection was forcibly closed")) {
-          console.log("Reconnecting to websocket");
-          this.connect(this.token!);
-        }
-      }
-    });
   }
-
-  private handleMessage(message: any): void {
-    if (message.Type) {
-      console.log("[WS Svc] Processing message type:", message.Type);
-
-      switch (message.Type) {
-        case MessageType.OpenWindow:
-          if (message.Data.Scale) {
-            console.log(`[WS Svc] opening scale: ${message.Data.Scale}`);
-            if (!message.ExtraData) {
-              message.ExtraData = {};
-            }
-            message.ExtraData.scale = message.Data.Scale;
-          }
-          openWindow(message.Data, message.ExtraData);
-          break;
-        // This is the send to rust to handle open unhide of windows
-        /* This code snippet is handling the opening of a window based on a message
-                    received over the WebSocket connection. Here's a breakdown of what it does: */
-        // console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
-        // if (message.Data.WindowName == "Craft") {
-        //     localStorage.setItem(
-        //         "Tab",
-        //         JSON.stringify({
-        //             tab: "Craft",
-        //         }),
-        //     );
-        // } else if (message.Data.WindowName == "Enhance") {
-        //     localStorage.setItem(
-        //         "Tab",
-        //         JSON.stringify({
-        //             tab: "Enhance",
-        //         }),
-        //     );
-        // }
-        // invoke("open_window", { open: message.Data.WindowName }).then(() => {
-        //     console.debug(`[WS Svc] Got response from rust`);
-        // });
-        // break;
-        case MessageType.ClientState:
-          console.debug(
-            `[WS Svc] client state update ${JSON.stringify(message)}`,
-          );
-          // switch (message.Data.state) {
-          //     case 2:
-          //         openWindow({ WindowName: "Destroy" });
-          //         break;
-          //     case 3:
-          //         setTimeout(async () => {
-          //             await openWindow({ WindowName: "Map" });
-          //             //await openWindow({ WindowName: "Journal" });
-          //             await openWindow({ WindowName: "MarketExplorer" });
-          //             await openWindow({ WindowName: "Bug" });
-
-          //             // open craft last as it has issues .....
-          //             await openWindow({ WindowName: "Craft" });
-          //             console.debug(`[WS Svc] Closing all open windows`);
-          //             setTimeout(async () => {
-          //                 await invoke("open_window", { open: "None" });
-          //             }, 2000);
-          //         }, 3000);
-          //         break;
-          // }
-
-          emit(`clientstateupdate`, { payload: message.Data.state });
-
-          break;
-        default:
-          console.log(`[WS Svc] Unknown message type: ${message.Type}`);
-
-          emit("btwebsocketmessage", message);
-      }
-    } else {
-      console.log("[WS Svc] Message without type received");
-    }
-  }
-
-  // private handleMessage(message: any): void {
-  //   if (message.Type) {
-  //     //console.log("Processing message type:", message.Type);
-
-  //     switch (message.Type) {
-  //       case MessageType.OpenWindow:
-  //         openWindow(message.Data, message.ExtraData);
-  //         break;
-  //       case MessageType.ClientState:
-  //         emit(`clientstateupdate`, { payload: message.Data.state });
-  //         break;
-  //       default:
-  //         console.log("Unknown message type:", message.Type);
-  //     }
-  //   } else {
-  //     console.log("Message without type received");
-  //   }
-  // }
 
   async sendMessage(message: any): Promise<void> {
-    if (!this.ws) {
-      throw new Error("WebSocket not connected");
+    if (!message?.Type) {
+      return;
     }
 
-    try {
-      await this.ws.send(JSON.stringify(message));
-    } catch (error) {
-      console.error("Failed to send websocket message :", error);
-
-      //throw error;
+    if (
+      message.Type === MessageType.Login ||
+      message.Type === MessageType.Ping
+    ) {
+      return;
     }
+
+    console.warn(
+      "[WS Svc] Ignoring unsupported legacy client message type",
+      message.Type,
+    );
   }
 
-  private startPing(): void {
-    // Send ping every 10 seconds (10000 milliseconds)
-    this.pingInterval = window.setInterval(async () => {
-      try {
-        await this.sendMessage({
-          Type: MessageType.Ping,
-          Data: "ping",
-        });
-        console.log("[WS Svc] Ping sent");
-      } catch (error) {
-        console.error("[WS Svc] Failed to send ping:", error);
-      }
-    }, 10000);
-  }
-
-  private stopPing(): void {
-    if (this.pingInterval !== null) {
-      clearInterval(this.pingInterval);
-      this.pingInterval = null;
-    }
+  async submitDialogResponse(response: unknown): Promise<void> {
+    await signalRService.submitDialogResponse(response);
   }
 
   disconnect(): void {
-    this.stopPing();
     this.cleanupEventListeners();
-    if (this.ws) {
-      if (this.ws.close) {
-        this.ws.close();
-      }
-      this.ws = null;
-    }
+    void signalRService.disconnect();
   }
 
   isConnected(): boolean {
-    return this.ws !== null;
+    return signalRService.isConnected();
   }
 }
 
-// Export a singleton instance
 export const websocketService = new WebSocketService();

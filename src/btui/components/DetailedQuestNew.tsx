@@ -10,6 +10,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
   quest?: Quest;
@@ -25,6 +26,7 @@ export default function DetailedQuestNew({
   onClickBack,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
   const currentStep = quest?.steps?.find(
     (step) => step.id === quest?.currentStepId,
   );
@@ -77,6 +79,7 @@ export default function DetailedQuestNew({
                                   background: getItemImageUrl2(
                                     trashloot.model,
                                     1,
+                                    iconVersion,
                                   ),
                                 }}
                                 className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
@@ -134,7 +137,7 @@ export default function DetailedQuestNew({
   }
 
   return (
-    <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
+    <div className="w-full border border-[#5c3a18]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -143,15 +146,18 @@ export default function DetailedQuestNew({
           onConfirm={onAbandonQuest}
         />
       )}
-      <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
-        <button onClick={onClickBack}>
+      <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
+        <button
+          onClick={onClickBack}
+          className="flex h-[24px] w-[24px] shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth={1.5}
             stroke="currentColor"
-            className="size-6"
+            className="size-4"
           >
             <path
               strokeLinecap="round"
@@ -160,23 +166,23 @@ export default function DetailedQuestNew({
             />
           </svg>
         </button>
-        <div className="leading-none">
-          <div className=" mb-px ysabeauBold text-base leading-none ">
+        <div className="min-w-0 flex-1 leading-none">
+          <div className="truncate ysabeauBold text-sm leading-none text-btgold">
             {quest?.name}
           </div>
         </div>
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto hover:text-red-500 cursor-pointer text-xs"
+            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
-            Abandon Quest
+            Abandon
           </div>
         )}
         {quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
           <DAoCButton
-            className="ml-auto"
+            className="ml-auto shrink-0"
             onClick={() => {
               completeQuest(quest.id);
               console.log("completeQuest called");
@@ -186,191 +192,195 @@ export default function DetailedQuestNew({
           </DAoCButton>
         ) : null}
         {quest.isFinished ? (
-          <div className="ml-auto text-yellow-500">Quest Completed</div>
+          <div className="ml-auto shrink-0 text-[11px] text-btgold">
+            Completed
+          </div>
         ) : null}
       </div>
-      {currentStep && !allStepsComplete && (
-        <div>
-          <div className="px-2 pt-4">
-            <div className="text-center w-full mb-2 ysabeauBold">
-              Step {totalCompleteSteps + 1} of {quest.steps.length}
-            </div>
-            <div className="whitespace-nowrap h-[300px] flex flex-col justify-center items-center">
-              {renderStepDescription(currentStep)}
+      <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90">
+        {currentStep && !allStepsComplete && (
+          <div>
+            <div className="px-2 pt-4">
+              <div className="text-center w-full mb-2 ysabeauBold">
+                Step {totalCompleteSteps + 1} of {quest.steps.length}
+              </div>
+              <div className="whitespace-nowrap h-[300px] flex flex-col justify-center items-center">
+                {renderStepDescription(currentStep)}
 
-              {currentStep.max >= 1 && (
-                <div className="flex justify-start items-center">
-                  <div className="w-[200px] bg-black border border-neutral-700 h-[15px] relative">
-                    <div
-                      className="redbar h-[15px] absolute top-0 left-0"
-                      style={{
-                        transition: "1s all",
-                        width: 200 * (currentStep.current / currentStep.max),
-                      }}
-                    ></div>
-                  </div>
-                  <div className="ml-1 text-sm leading-none relative">
-                    <div className="absolute left-0 top-0 alignMiddle">
-                      {currentStep.current}/{currentStep.max}
+                {currentStep.max >= 1 && (
+                  <div className="flex justify-start items-center">
+                    <div className="w-[200px] bg-black border border-neutral-700 h-[15px] relative">
+                      <div
+                        className="redbar h-[15px] absolute top-0 left-0"
+                        style={{
+                          transition: "1s all",
+                          width: 200 * (currentStep.current / currentStep.max),
+                        }}
+                      ></div>
                     </div>
+                    <div className="ml-1 text-sm leading-none relative">
+                      <div className="absolute left-0 top-0 alignMiddle">
+                        {currentStep.current}/{currentStep.max}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {!quest.isFinished && (
+                <div className="mt-2 px-2 py-1 leading-none">
+                  <div className="text-purple-200 mb-1 leading-none ysabeauBold">
+                    QUEST REWARDS:
+                  </div>
+                  <div className="text-sm leading-none">You will receive:</div>
+
+                  <div className="flex flex-col gap-2 mt-2">
+                    <div className="flex justify-start gap-4">
+                      {quest.expReward && quest.expReward > 0 ? (
+                        <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                          <ExperienceBar expPercentage={quest.expReward || 0} />
+                          <div className="ysabeauBold">XP</div>
+                        </div>
+                      ) : null}
+                      <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                        <DAoCGold
+                          price={quest.moneyReward || 0}
+                          includeText={false}
+                        />
+                      </div>
+                    </div>
+                    {(() => {
+                      // Calculate total town influence rewards across all steps
+                      const townInfluenceTotals: Record<string, number> = {};
+                      quest.steps.forEach((step) => {
+                        if (
+                          step.townInfluenceRewards &&
+                          step.townInfluenceRewards.length > 0
+                        ) {
+                          step.townInfluenceRewards.forEach((reward) => {
+                            if (townInfluenceTotals[reward.name]) {
+                              townInfluenceTotals[reward.name] += reward.value;
+                            } else {
+                              townInfluenceTotals[reward.name] = reward.value;
+                            }
+                          });
+                        }
+                      });
+
+                      // Return town influence rewards summary if any exist
+                      const townNames = Object.keys(townInfluenceTotals);
+                      return townNames.length > 0 ? (
+                        <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
+                          <div className="ysabeauBold text-purple-200 text-xs">
+                            Town Influence:
+                          </div>
+                          <div className="flex gap-2 items-center text-sm">
+                            {townNames.map((name, index) => (
+                              <span key={index}>
+                                {name}:{" "}
+                                <span className="text-purple-100">
+                                  +{townInfluenceTotals[name]}
+                                </span>
+                                {index < townNames.length - 1 ? ", " : ""}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                 </div>
               )}
             </div>
-
-            {!quest.isFinished && (
-              <div className="mt-2 px-2 py-1 leading-none">
-                <div className="text-purple-200 mb-1 leading-none ysabeauBold">
-                  QUEST REWARDS:
-                </div>
-                <div className="text-sm leading-none">You will receive:</div>
-
-                <div className="flex flex-col gap-2 mt-2">
-                  <div className="flex justify-start gap-4">
-                    {quest.expReward && quest.expReward > 0 ? (
-                      <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                        <ExperienceBar expPercentage={quest.expReward || 0} />
-                        <div className="ysabeauBold">XP</div>
-                      </div>
-                    ) : null}
-                    <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                      <DAoCGold
-                        price={quest.moneyReward || 0}
-                        includeText={false}
-                      />
-                    </div>
-                  </div>
-                  {(() => {
-                    // Calculate total town influence rewards across all steps
-                    const townInfluenceTotals: Record<string, number> = {};
-                    quest.steps.forEach((step) => {
-                      if (
-                        step.townInfluenceRewards &&
-                        step.townInfluenceRewards.length > 0
-                      ) {
-                        step.townInfluenceRewards.forEach((reward) => {
-                          if (townInfluenceTotals[reward.name]) {
-                            townInfluenceTotals[reward.name] += reward.value;
-                          } else {
-                            townInfluenceTotals[reward.name] = reward.value;
-                          }
-                        });
-                      }
-                    });
-
-                    // Return town influence rewards summary if any exist
-                    const townNames = Object.keys(townInfluenceTotals);
-                    return townNames.length > 0 ? (
-                      <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
-                        <div className="ysabeauBold text-purple-200 text-xs">
-                          Town Influence:
-                        </div>
-                        <div className="flex gap-2 items-center text-sm">
-                          {townNames.map((name, index) => (
-                            <span key={index}>
-                              {name}:{" "}
-                              <span className="text-purple-100">
-                                +{townInfluenceTotals[name]}
-                              </span>
-                              {index < townNames.length - 1 ? ", " : ""}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      )}
+        )}
 
-      {allStepsComplete && (
-        <div>
-          <div className="px-2 pt-4">
-            <div className="whitespace-nowrap h-[300px] flex flex-col justify-center items-center">
-              <div className="text-center w-full mb-2 ysabeauBold text-yellow-300 text-3xl">
-                Quest Complete
+        {allStepsComplete && (
+          <div>
+            <div className="px-2 pt-4">
+              <div className="whitespace-nowrap h-[300px] flex flex-col justify-center items-center">
+                <div className="text-center w-full mb-2 ysabeauBold text-yellow-300 text-3xl">
+                  Quest Complete
+                </div>
+                <DAoCButton
+                  className="mt-4"
+                  onClick={() => {
+                    completeQuest(quest.id);
+                    console.log("completeQuest called");
+                  }}
+                >
+                  Complete Quest
+                </DAoCButton>
               </div>
-              <DAoCButton
-                className="mt-4"
-                onClick={() => {
-                  completeQuest(quest.id);
-                  console.log("completeQuest called");
-                }}
-              >
-                Complete Quest
-              </DAoCButton>
+
+              {!quest.isFinished && (
+                <div className="mt-2 px-2 py-1 leading-none">
+                  <div className="text-purple-200 mb-1 leading-none ysabeauBold">
+                    QUEST REWARDS:
+                  </div>
+                  <div className="text-sm leading-none">You will receive:</div>
+
+                  <div className="flex flex-col gap-2 mt-2">
+                    <div className="flex justify-start gap-4">
+                      {quest.expReward && quest.expReward > 0 ? (
+                        <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                          <ExperienceBar expPercentage={quest.expReward || 0} />
+                          <div className="ysabeauBold">XP</div>
+                        </div>
+                      ) : null}
+                      <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                        <DAoCGold
+                          price={quest.moneyReward || 0}
+                          includeText={false}
+                        />
+                      </div>
+                    </div>
+                    {(() => {
+                      // Calculate total town influence rewards across all steps
+                      const townInfluenceTotals: Record<string, number> = {};
+                      quest.steps.forEach((step) => {
+                        if (
+                          step.townInfluenceRewards &&
+                          step.townInfluenceRewards.length > 0
+                        ) {
+                          step.townInfluenceRewards.forEach((reward) => {
+                            if (townInfluenceTotals[reward.name]) {
+                              townInfluenceTotals[reward.name] += reward.value;
+                            } else {
+                              townInfluenceTotals[reward.name] = reward.value;
+                            }
+                          });
+                        }
+                      });
+
+                      // Return town influence rewards summary if any exist
+                      const townNames = Object.keys(townInfluenceTotals);
+                      return townNames.length > 0 ? (
+                        <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
+                          <div className="ysabeauBold text-purple-200 text-xs">
+                            Town Influence:
+                          </div>
+                          <div className="flex gap-2 items-center text-sm">
+                            {townNames.map((name, index) => (
+                              <span key={index}>
+                                {name}:{" "}
+                                <span className="text-purple-100">
+                                  +{townInfluenceTotals[name]}
+                                </span>
+                                {index < townNames.length - 1 ? ", " : ""}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null;
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
-
-            {!quest.isFinished && (
-              <div className="mt-2 px-2 py-1 leading-none">
-                <div className="text-purple-200 mb-1 leading-none ysabeauBold">
-                  QUEST REWARDS:
-                </div>
-                <div className="text-sm leading-none">You will receive:</div>
-
-                <div className="flex flex-col gap-2 mt-2">
-                  <div className="flex justify-start gap-4">
-                    {quest.expReward && quest.expReward > 0 ? (
-                      <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                        <ExperienceBar expPercentage={quest.expReward || 0} />
-                        <div className="ysabeauBold">XP</div>
-                      </div>
-                    ) : null}
-                    <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                      <DAoCGold
-                        price={quest.moneyReward || 0}
-                        includeText={false}
-                      />
-                    </div>
-                  </div>
-                  {(() => {
-                    // Calculate total town influence rewards across all steps
-                    const townInfluenceTotals: Record<string, number> = {};
-                    quest.steps.forEach((step) => {
-                      if (
-                        step.townInfluenceRewards &&
-                        step.townInfluenceRewards.length > 0
-                      ) {
-                        step.townInfluenceRewards.forEach((reward) => {
-                          if (townInfluenceTotals[reward.name]) {
-                            townInfluenceTotals[reward.name] += reward.value;
-                          } else {
-                            townInfluenceTotals[reward.name] = reward.value;
-                          }
-                        });
-                      }
-                    });
-
-                    // Return town influence rewards summary if any exist
-                    const townNames = Object.keys(townInfluenceTotals);
-                    return townNames.length > 0 ? (
-                      <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
-                        <div className="ysabeauBold text-purple-200 text-xs">
-                          Town Influence:
-                        </div>
-                        <div className="flex gap-2 items-center text-sm">
-                          {townNames.map((name, index) => (
-                            <span key={index}>
-                              {name}:{" "}
-                              <span className="text-purple-100">
-                                +{townInfluenceTotals[name]}
-                              </span>
-                              {index < townNames.length - 1 ? ", " : ""}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

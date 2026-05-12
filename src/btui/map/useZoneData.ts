@@ -56,6 +56,21 @@ export const useZoneData = ({
   }, [allZones, currentMap]);
 
   const zoneExploreProgress = useMemo(() => {
+    if (currentMap?.ZoneType === "dungeon") {
+      const dungeonProgress = playerInfo?.exploreZones?.[playerInfo.zoneId];
+      const fullProgress = Math.max(
+        dungeonProgress?.max ?? 0,
+        dungeonProgress?.current ?? 0,
+        1,
+      );
+
+      return {
+        percent: "100%",
+        current: fullProgress,
+        max: fullProgress,
+      };
+    }
+
     if (
       !playerInfo?.exploreZones ||
       !playerInfo.exploreZones[playerInfo.zoneId]
@@ -78,7 +93,7 @@ export const useZoneData = ({
       current,
       max,
     };
-  }, [playerInfo]);
+  }, [currentMap?.ZoneType, playerInfo]);
 
   return {
     realmXZones,

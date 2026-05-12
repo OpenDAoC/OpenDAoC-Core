@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import regionData from "../../data/region_data.json";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker } from "../../models/Quest";
+
+const MIN_MAP_SCALE = 0.1;
+const MAX_MAP_SCALE = 5;
 
 interface UseMapPanZoomProps {
   showRealmOverview: boolean;
@@ -9,6 +12,7 @@ interface UseMapPanZoomProps {
   playerInfo: any;
   stateMarkers: MapMarker[];
   allZones: any[];
+  initialTransform?: { x: number; y: number; scale: number };
 }
 
 export const useMapPanZoom = ({
@@ -17,13 +21,23 @@ export const useMapPanZoom = ({
   playerInfo,
   stateMarkers,
   allZones,
+  initialTransform,
 }: UseMapPanZoomProps) => {
-  const defaultTransform = { x: -413, y: 262, scale: 0.176 };
-  const [mapTransform, setMapTransform] = useState(defaultTransform);
+  const defaultTransform = useMemo(
+    () =>
+      showRealmOverview || showingFrontiers
+        ? { x: -413, y: 262, scale: 0.176 }
+        : { x: 0, y: 0, scale: 1 },
+    [showRealmOverview, showingFrontiers],
+  );
+  const [mapTransform, setMapTransform] = useState(
+    initialTransform ?? defaultTransform,
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragDistance, setDragDistance] = useState(0);
   const prevShowRealmOverviewRef = useRef(false);
+  const restoredInitialTransformRef = useRef(!!initialTransform);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -57,6 +71,10 @@ export const useMapPanZoom = ({
   };
 
   const handleWheel = (e: React.WheelEvent) => {
+    if (!e.shiftKey || (!showRealmOverview && !showingFrontiers)) {
+      return;
+    }
+
     e.preventDefault();
 
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -68,8 +86,8 @@ export const useMapPanZoom = ({
     const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
 
     const newScale = Math.max(
-      0.1,
-      Math.min(1, mapTransform.scale * zoomFactor),
+      MIN_MAP_SCALE,
+      Math.min(MAX_MAP_SCALE, mapTransform.scale * zoomFactor),
     );
 
     const scaleChange = newScale / mapTransform.scale;
@@ -91,8 +109,17 @@ export const useMapPanZoom = ({
     const zoneSize = 588;
     const padding = 0;
 
+    const realmToShow = playerInfo.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) || playerInfo.realm
+      : playerInfo.realm;
     const playerRegion =
-      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      regionData[realmToShow.toString() as keyof typeof regionData];
     const playerRegionData = playerRegion?.Zones;
     const zonesToShow = showingFrontiers ? allZones : playerRegionData;
     if (!zonesToShow || zonesToShow.length === 0) return;
@@ -137,8 +164,16 @@ export const useMapPanZoom = ({
     if (!playerZone) return;
 
     const { x: zoneLeft, y: zoneTop } = transform(playerZone);
-    const relativeX = playerMarker.x / 65536;
-    const relativeY = playerMarker.y / 65536;
+    const relativeX =
+      playerMarker.x /
+      (playerMarker.zoneWidth && playerMarker.zoneWidth > 0
+        ? playerMarker.zoneWidth
+        : 65536);
+    const relativeY =
+      playerMarker.y /
+      (playerMarker.zoneHeight && playerMarker.zoneHeight > 0
+        ? playerMarker.zoneHeight
+        : 65536);
     const playerPosX = zoneLeft + relativeX * zoneSize;
     const playerPosY = zoneTop + relativeY * zoneSize;
 
@@ -154,10 +189,24 @@ export const useMapPanZoom = ({
     const wasShowing = prevShowRealmOverviewRef.current;
     prevShowRealmOverviewRef.current = showRealmOverview;
 
+    if (restoredInitialTransformRef.current) {
+      restoredInitialTransformRef.current = false;
+      return;
+    }
+
     if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
 
+    const realmToShow = playerInfo.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) || playerInfo.realm
+      : playerInfo.realm;
     const playerRegion =
-      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      regionData[realmToShow.toString() as keyof typeof regionData];
     if (!playerRegion) return;
 
     const playerRegionData = playerRegion.Zones;
@@ -193,8 +242,16 @@ export const useMapPanZoom = ({
         const zoneLeft = (playerZone.OffsetX - minX) * baseScale;
         const zoneTop = (playerZone.OffsetY - minY) * baseScale;
 
-        const relativeX = playerMarker.x / 65536;
-        const relativeY = playerMarker.y / 65536;
+        const relativeX =
+          playerMarker.x /
+          (playerMarker.zoneWidth && playerMarker.zoneWidth > 0
+            ? playerMarker.zoneWidth
+            : 65536);
+        const relativeY =
+          playerMarker.y /
+          (playerMarker.zoneHeight && playerMarker.zoneHeight > 0
+            ? playerMarker.zoneHeight
+            : 65536);
 
         const playerPosX = zoneLeft + relativeX * zoneSize;
         const playerPosY = zoneTop + relativeY * zoneSize;

@@ -187,6 +187,87 @@
     "ZoneType": "frontiers"
   },
   {
+    "ZoneID": 13,
+    "ZoneName": "Caerwent",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 16,
+    "ZoneName": "Old Sarum",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 17,
+    "ZoneName": "Rilan",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 18,
+    "ZoneName": "Dalton",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 20,
+    "ZoneName": "Brisworthy",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 64,
+    "ZoneName": "Aylesbury",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 260,
+    "ZoneName": "Chiltern",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 261,
+    "ZoneName": "Sherborne",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 262,
+    "ZoneName": "Stoneleigh",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
     "ZoneID": 120,
     "ZoneName": "Jordheim",
     "OffsetX": 92,
@@ -363,6 +444,87 @@
     "RegionID": 240
   },
   {
+    "ZoneID": 114,
+    "ZoneName": "Erikstaad",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 117,
+    "ZoneName": "Arothi",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 118,
+    "ZoneName": "Carlingford",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 119,
+    "ZoneName": "Wyndham",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 121,
+    "ZoneName": "Frisia",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 122,
+    "ZoneName": "Kaupang",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 266,
+    "ZoneName": "Holmestrand",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 267,
+    "ZoneName": "Nittedal",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 268,
+    "ZoneName": "Stavgaard",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
     "ZoneID": 209,
     "ZoneName": "Tir na Nog",
     "OffsetX": 39,
@@ -494,6 +656,87 @@
     "RegionID": 241
   },
   {
+    "ZoneID": 213,
+    "ZoneName": "Meath",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 215,
+    "ZoneName": "Dunshire",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 217,
+    "ZoneName": "Torrylin",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 218,
+    "ZoneName": "Kilcullen",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 219,
+    "ZoneName": "Saeranthal",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 225,
+    "ZoneName": "Aberillan",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 272,
+    "ZoneName": "Tullamore",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 273,
+    "ZoneName": "Moycullen",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 274,
+    "ZoneName": "Broughshane",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
     "ZoneID": 221,
     "ZoneName": "Muire Tomb",
     "OffsetX": 35,
@@ -536,6 +779,15 @@
     "OffsetY": 77,
     "Realm": 3,
     "RegionID": 220,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 249,
+    "ZoneName": "Darkness Falls",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 249,
     "ZoneType": "dungeon"
   }
 ]

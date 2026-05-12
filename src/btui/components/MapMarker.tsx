@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { MapMarker } from "../../models/Quest";
 import ItemTooltip from "./ItemTooltip";
 import { getItemImageUrl2 } from "../../util";
@@ -12,11 +12,13 @@ interface Props {
   currentMap?: MapZone;
   setSelectedMarker: (marker: MapMarker) => void;
   width?: number; // Optional width parameter for the marker
+  isFocused?: boolean;
 }
 export enum MapMarkerType {
   QuestAccept = "QuestAccept",
   QuestFinish = "QuestFinish",
   MainPlayer = "MainPlayer",
+  GroupMember = "GroupMember",
   QuestStepGoal = "QuestStepGoal",
   Town = "Town",
   Keep = "Keep",
@@ -24,16 +26,136 @@ export enum MapMarkerType {
   LootRecommendation = "LootRecommendation",
   Boss = "Boss",
   EchoCamp = "EchoCamp",
+  SharedLocation = "SharedLocation",
+  ClassTrainer = "ClassTrainer",
+  PoisonMerchant = "PoisonMerchant",
+  PotionMerchant = "PotionMerchant",
+  ArrowMerchant = "ArrowMerchant",
+  VaultMerchant = "VaultMerchant",
+  ArmorMerchant = "ArmorMerchant",
+  WeaponMerchant = "WeaponMerchant",
+  DyeMerchant = "DyeMerchant",
+  Healer = "Healer",
+  BindStone = "BindStone",
+  Recharger = "Recharger",
+  Gravestone = "Gravestone",
+  EmptyLot = "EmptyLot",
+  SupplyCamp = "SupplyCamp",
+  ScoutCamp = "ScoutCamp",
+  MapPing = "MapPing",
 }
+
+const serviceMarkerConfig: Partial<
+  Record<MapMarkerType, { src: string; alt: string; glow: string }>
+> = {
+  [MapMarkerType.PoisonMerchant]: {
+    src: "/client/maps/objects/poison_merchant.png",
+    alt: "Poison Merchant",
+    glow: "rgba(192,132,252,0.75)",
+  },
+  [MapMarkerType.PotionMerchant]: {
+    src: "/client/maps/objects/potion_merchant.png",
+    alt: "Potion Merchant",
+    glow: "rgba(59,130,246,0.8)",
+  },
+  [MapMarkerType.ArrowMerchant]: {
+    src: "/client/maps/objects/arrow_merchant.png",
+    alt: "Arrow Merchant",
+    glow: "rgba(250,204,21,0.75)",
+  },
+  [MapMarkerType.VaultMerchant]: {
+    src: "/client/maps/objects/vault_merchant.png",
+    alt: "Vault Merchant",
+    glow: "rgba(251,191,36,0.75)",
+  },
+  [MapMarkerType.ArmorMerchant]: {
+    src: "/client/maps/objects/armor_merchant.png",
+    alt: "Armor Merchant",
+    glow: "rgba(148,163,184,0.75)",
+  },
+  [MapMarkerType.WeaponMerchant]: {
+    src: "/client/maps/objects/weapon_merchant.png",
+    alt: "Weapon Merchant",
+    glow: "rgba(248,113,113,0.75)",
+  },
+  [MapMarkerType.DyeMerchant]: {
+    src: "/client/maps/objects/dye_merchant.png",
+    alt: "Dye Merchant",
+    glow: "rgba(244,114,182,0.75)",
+  },
+  [MapMarkerType.Healer]: {
+    src: "/client/maps/objects/healer.png",
+    alt: "Healer",
+    glow: "rgba(248,113,113,0.75)",
+  },
+  [MapMarkerType.BindStone]: {
+    src: "/client/maps/objects/bind_stone.png",
+    alt: "Bind Stone",
+    glow: "rgba(34,211,238,0.75)",
+  },
+  [MapMarkerType.Recharger]: {
+    src: "/client/maps/objects/recharger.png",
+    alt: "Recharger",
+    glow: "rgba(96,165,250,0.75)",
+  },
+  [MapMarkerType.SupplyCamp]: {
+    src: "/client/maps/objects/supply_camp.png",
+    alt: "Supply Camp",
+    glow: "rgba(251,191,36,0.95)",
+  },
+  [MapMarkerType.ScoutCamp]: {
+    src: "/client/maps/objects/scout_camp.png",
+    alt: "Scout Camp",
+    glow: "rgba(132,204,22,0.95)",
+  },
+};
+
+export const serviceMarkerTypes = new Set<MapMarkerType>(
+  Object.keys(serviceMarkerConfig) as MapMarkerType[],
+);
+
+export const getServiceMarkerIcon = (type: MapMarkerType) =>
+  serviceMarkerConfig[type]?.src;
+
+const getPlayerMarkerRotation = (heading?: number) => {
+  if (!Number.isFinite(heading)) {
+    return 0;
+  }
+
+  return ((((heading ?? 0) % 4096) / 4096) * 360 + 180) % 360;
+};
+
 export default function UIMapMarker({
   currentMap,
   marker,
   setSelectedMarker,
   width = 40,
+  isFocused = false,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  // Tracks accumulated rotation (unbounded degrees) to ensure the shortest-path
+  // CSS transition is taken across the 0°/360° boundary.
+  const accumulatedRotationRef = useRef<number | null>(null);
   //const [toggled, setToggled] = useState<boolean>(defaultValue ? defaultValue : false);
   const drawCoords = useMemo(() => {
+    if (!Number.isFinite(marker.x) || !Number.isFinite(marker.y)) {
+      return { x: Number.NaN, y: Number.NaN };
+    }
+
+    // Priority 1: server-sent map area bounds (for dungeons where content != full zone space)
+    if (
+      marker.mapAreaWidth != null &&
+      marker.mapAreaWidth > 0 &&
+      marker.mapAreaX != null &&
+      marker.mapAreaY != null
+    ) {
+      const mapAreaH = marker.mapAreaHeight ?? marker.mapAreaWidth; // fallback to width if height not provided
+      return {
+        x: ((marker.x - marker.mapAreaX) / marker.mapAreaWidth) * 588,
+        y: ((marker.y - marker.mapAreaY) / mapAreaH) * 588,
+      };
+    }
+    // Priority 2: zone_data.json MapFix values (e.g. cities like Camelot/Jordheim)
     if (
       currentMap &&
       marker &&
@@ -47,22 +169,39 @@ export default function UIMapMarker({
         (marker.y - currentMap?.MapFixStartY) / currentMap?.MapFixWidth;
       var x = 588 * fixX;
       var y = 588 * fixY;
-      console.log("marker fix applied");
 
       return {
         x,
         y,
       };
     } else {
-      var x = 588 * (marker.x / 65536);
-      var y = 588 * (marker.y / 65536);
+      // Priority 3: zone fills full space (overworld — 0..zoneWidth maps to 0..588px)
+      const zoneW =
+        marker.zoneWidth && marker.zoneWidth > 0 ? marker.zoneWidth : 65536;
+      const zoneH =
+        marker.zoneHeight && marker.zoneHeight > 0 ? marker.zoneHeight : 65536;
+      const scale = Math.min(588 / zoneW, 588 / zoneH);
+      const offsetX = (588 - zoneW * scale) / 2;
+      const offsetY = (588 - zoneH * scale) / 2;
+      var x = offsetX + marker.x * scale;
+      var y = offsetY + marker.y * scale;
 
       return {
         x,
         y,
       };
     }
-  }, [marker, marker.x, marker.y]);
+  }, [
+    marker.x,
+    marker.y,
+    marker.zoneWidth,
+    marker.zoneHeight,
+    marker.mapAreaX,
+    marker.mapAreaY,
+    marker.mapAreaWidth,
+    marker.mapAreaHeight,
+    currentMap,
+  ]);
   const getKeepPathSrc = (marker: MapMarker) => {
     if (marker.metadata?.isPortalKeep) {
       switch (marker.metadata?.realm) {
@@ -87,291 +226,632 @@ export default function UIMapMarker({
     return `/client/maps/objects/${marker.imagePath}`;
   };
   const getKeepDropShadow = (_marker: MapMarker) => {
-    /*
-                switch (marker.metadata?.realm) {
-                    case 1:
-                        return "invert(16%) sepia(100%) saturate(5288%) hue-rotate(359deg) brightness(145%) contrast(125%)";
-                    case 2:
-                        return "invert(9%) sepia(100%) saturate(7457%) hue-rotate(248deg) brightness(141%) contrast(143%)";
-                    case 3:
-                        return "invert(51%) sepia(52%) saturate(2124%) hue-rotate(83deg) brightness(183%) contrast(120%)";
-                }
-                return "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))";*/
-    return "";
-    /*
-        switch (marker.metadata?.realm) {
-            case 1:
-                return "drop-shadow(0 0 1px rgba(255, 0, 0, 1)) drop-shadow(0 0 5px rgba(255, 0, 0, 0.5))";
-            case 2:
-                return "drop-shadow(0 0 1px rgba(0, 0, 255, 1)) drop-shadow(0 0 5px rgba(0, 0, 255, 0.5))";
-            case 3:
-                return "drop-shadow(0 0 1px rgba(0, 255, 0, 1)) drop-shadow(0 0 5px rgba(0, 255, 0, 0.5))";
-        }
-        return "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))";*/
+    switch (_marker.metadata?.realm) {
+      case 1:
+        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(239, 68, 68, 0.9)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
+      case 2:
+        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(96, 165, 250, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
+      case 3:
+        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(74, 222, 128, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
+    }
+    return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(250, 204, 21, 0.8)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
   };
-  switch (marker.type) {
-    case MapMarkerType.MainPlayer:
-      return (
-        <div
-          key={marker.id}
-          className="bg-black absolute text-sm border-neutral-200 border-2 "
-          style={{
-            zIndex: 3,
-            left: `${drawCoords.x}px`,
-            top: `${drawCoords.y}px`,
-            width: `${width * 0.15}px`,
-            height: `${width * 0.15}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            borderRadius: "500px",
-            transition: "all 0.2s ease",
-          }}
-        ></div>
-      );
+  const getKeepRingColor = (marker: MapMarker) => {
+    if (marker.metadata?.isPlayerGuildKeep) {
+      return "rgba(245, 158, 11, 0.92)";
+    }
+    switch (marker.metadata?.realm) {
+      case 1:
+        return "rgba(127, 29, 29, 0.78)";
+      case 2:
+        return "rgba(30, 64, 175, 0.78)";
+      case 3:
+        return "rgba(22, 101, 52, 0.78)";
+    }
+    return "rgba(120, 113, 108, 0.78)";
+  };
+  if (!Number.isFinite(drawCoords.x) || !Number.isFinite(drawCoords.y)) {
+    return null;
+  }
 
-    case MapMarkerType.QuestAccept:
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className=" rounded-full cursor-pointer  handInAnim "
-          style={{
-            zIndex: 2,
-            width: `${width}px`,
-            height: `${width}px`,
-            position: "absolute",
-            left: `${drawCoords.x - 0}px`,
-            top: `${drawCoords.y - 0}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-          }}
-        >
+  const markerElement = (() => {
+    switch (marker.type) {
+      case MapMarkerType.MainPlayer: {
+        const rawRotation = getPlayerMarkerRotation(marker.heading);
+
+        // Shortest-path rotation: prevents wrap-around spinning (e.g. 359° → 1°
+        // animating backwards 358° instead of forwards 2°). We accumulate an
+        // unbounded degree value so the CSS transition always takes the short arc.
+        let rotation: number;
+        if (Number.isFinite(marker.heading)) {
+          if (accumulatedRotationRef.current !== null) {
+            const prev = accumulatedRotationRef.current;
+            let delta = (((rawRotation - prev) % 360) + 360) % 360;
+            if (delta > 180) delta -= 360;
+            rotation = prev + delta;
+          } else {
+            rotation = rawRotation;
+          }
+          accumulatedRotationRef.current = rotation;
+        } else {
+          rotation = accumulatedRotationRef.current ?? 0;
+        }
+
+        const markerSize = width * 0.28;
+
+        return (
           <div
-            className="text-yellow-400 text-3xl alignMiddle2"
-            style={{ textShadow: "red 1px 0 10px" }}
+            key={marker.id}
+            className="absolute text-sm"
+            style={{
+              zIndex: 30,
+              left: 0,
+              top: 0,
+              width: `${markerSize}px`,
+              height: `${markerSize}px`,
+              // translate() is compositor-only (GPU-accelerated) — no layout
+              // recalculations, so movement is significantly smoother than
+              // animating left/top which both trigger paint.
+              transform: `translate(${drawCoords.x - markerSize / 2}px, ${drawCoords.y - markerSize / 2}px)`,
+              transition: "transform 0.2s linear",
+              willChange: "transform",
+              filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.8))",
+            }}
+            title={marker.name || "You"}
           >
-            !
-          </div>
-        </div>
-      );
-    case MapMarkerType.QuestFinish:
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className=" rounded-full cursor-pointer  handInAnim"
-          style={{
-            zIndex: 2,
-            width: `${width}px`,
-            height: `${width}px`,
-            position: "absolute",
-            left: `${drawCoords.x - 0}px`,
-            top: `${drawCoords.y - 0}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-          }}
-        >
-          <div className="text-yellow-400 text-3xl alignMiddle2">?</div>
-        </div>
-      );
-    case MapMarkerType.Town:
-      if (!marker.imagePath) return null;
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className="town-marker-container"
-          style={{
-            position: "absolute",
-            left: `${drawCoords.x - 0}px`,
-            top: `${drawCoords.y - 0}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            width: `${width}px`, // Town markers are larger than regular markers
-            height: "auto",
-            filter:
-              "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
-            borderRadius: "10px",
-            overflow: "hidden",
-            transition: "all 0.3s ease",
-            zIndex: 1,
-          }}
-        >
-          <img
-            src={`/client/maps/objects/${marker.imagePath}`}
-            alt="Town"
-            style={{
-              width: "100%",
-              height: "auto",
-              display: "block",
-            }}
-          />
-        </div>
-      );
-    case MapMarkerType.PortCamp:
-      if (!marker.imagePath) return null;
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className="port-camp-marker-container"
-          style={{
-            position: "absolute",
-            left: `${drawCoords.x - 0}px`,
-            top: `${drawCoords.y - 0}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            width: `${width}px`, // Town markers are larger than regular markers
-            height: "auto",
-            filter:
-              "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
-            borderRadius: "10px",
-            overflow: "hidden",
-            transition: "all 0.3s ease",
-            zIndex: 1,
-          }}
-        >
-          <img
-            src={`/client/maps/objects/spawncamp.png`}
-            alt="Port Camp"
-            style={{
-              width: "100%",
-              height: "auto",
-              display: "block",
-            }}
-          />
-        </div>
-      );
-    case MapMarkerType.Keep:
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className="keep-marker-container"
-          style={{
-            overflow: "hidden",
-            transition: "all 0.3s ease",
-            zIndex: 1,
-          }}
-        >
-          {marker.metadata?.inCombat && (
-            <img
-              src={"/client/maps/objects/fire.png"}
-              className="flameAnim"
-              alt="fire"
+            <svg
+              viewBox="0 0 32 32"
+              className="h-full w-full"
               style={{
-                position: "absolute",
-                left: `${drawCoords.x - 0}px`,
-                top: `${drawCoords.y - 30}px`,
-                transform: "translateX(-50%) translateY(-50%)",
-                width: `${width * 2}px`, // Town markers are larger than regular markers
-                height: "auto",
-                display: "block",
-                zIndex: 2,
+                transform: `rotate(${rotation}deg)`,
+                transformOrigin: "50% 50%",
+                transition: "transform 0.18s linear",
               }}
+              aria-label="Player direction"
+            >
+              <path
+                d="M16 4 L27 27 L16 20 L5 27 Z"
+                fill="rgba(126,34,206,0.95)"
+                stroke="rgba(233,213,255,0.85)"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        );
+      }
+
+      case MapMarkerType.GroupMember:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="group absolute z-30 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 8px rgba(52,211,153,0.9)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name || "Group member"}
+          >
+            <img
+              src="/client/maps/objects/group_member_marker.png"
+              alt="Group member"
+              className="h-full w-full object-contain"
+              draggable={false}
             />
-          )}
-          <img
-            src={getKeepPathSrc(marker)}
-            alt={`Keep ${marker.name} ${marker.metadata?.realm}`}
+            {marker.name && (
+              <span className="pointer-events-none absolute left-1/2 top-[-20px] hidden max-w-[120px] -translate-x-1/2 whitespace-nowrap border border-yellow-700/80 bg-black/90 px-1.5 py-0.5 text-[11px] leading-[13px] text-yellow-100 shadow-[0_2px_5px_rgba(0,0,0,0.85)] group-hover:block">
+                {marker.name}
+              </span>
+            )}
+          </button>
+        );
+
+      case MapMarkerType.QuestAccept:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="btmap-pop-marker cursor-pointer"
+            style={{
+              zIndex: 24,
+              width: `${width}px`,
+              height: `${width}px`,
+              position: "absolute",
+              left: `${drawCoords.x - 0}px`,
+              top: `${drawCoords.y - 0}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+            }}
+            title={marker.name}
+          >
+            <img
+              src={
+                marker.metadata?.isAreaTask
+                  ? "/client/maps/objects/area_task_icon.png"
+                  : "/client/maps/objects/quest_accept_icon.png"
+              }
+              alt={
+                marker.metadata?.isAreaTask ? "Area task" : "Quest available"
+              }
+              className="h-full w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        );
+      case MapMarkerType.QuestFinish:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="btmap-pop-marker cursor-pointer"
+            style={{
+              zIndex: 25,
+              width: `${width}px`,
+              height: `${width}px`,
+              position: "absolute",
+              left: `${drawCoords.x - 0}px`,
+              top: `${drawCoords.y - 0}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+            }}
+            title={marker.name}
+          >
+            <img
+              src="/client/maps/objects/quest_finish_icon.png"
+              alt="Quest turn-in"
+              className="h-full w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        );
+      case MapMarkerType.QuestStepGoal:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-20 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 text-[18px] leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+            }}
+            title={marker.name}
+          >
+            x
+          </button>
+        );
+      case MapMarkerType.ClassTrainer:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="class-trainer-marker-container cursor-pointer"
             style={{
               position: "absolute",
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              width: `${width * 2}px`, // Town markers are larger than regular markers
+              width: `${width}px`,
               height: "auto",
-              display: "block",
-              filter: getKeepDropShadow(marker),
-              zIndex: 3,
+              filter:
+                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(125, 211, 252, 0.6))",
+              transition: "all 0.3s ease",
+              zIndex: 2,
             }}
-          />
-        </div>
-      );
-    case MapMarkerType.LootRecommendation:
-      return (
-        <div
-          key={marker.id}
-          className="bg-black absolute text-sm border-neutral-200 "
-          style={{
-            zIndex: 3,
-            left: `${drawCoords.x}px`,
-            top: `${drawCoords.y}px`,
-            width: `${32}px`,
-            height: `${32}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            transition: "all 0.2s ease",
-          }}
-        >
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["hover"]}
-            overlay={
-              <ItemTooltip
-                playerLevel={playerInfo ? playerInfo.level : 12}
-                showIcon={false}
-                item={marker.metadata.item}
-              />
-            }
+            title={marker.name}
           >
-            <div className="flex justify-start items-center w-full h-full">
+            <img
+              src="/client/maps/objects/class_trainer.png"
+              alt="Class Trainer"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      case MapMarkerType.PoisonMerchant:
+      case MapMarkerType.PotionMerchant:
+      case MapMarkerType.ArrowMerchant:
+      case MapMarkerType.VaultMerchant:
+      case MapMarkerType.ArmorMerchant:
+      case MapMarkerType.WeaponMerchant:
+      case MapMarkerType.DyeMerchant:
+      case MapMarkerType.Healer:
+      case MapMarkerType.BindStone:
+      case MapMarkerType.Recharger:
+      case MapMarkerType.SupplyCamp:
+      case MapMarkerType.ScoutCamp: {
+        const config = serviceMarkerConfig[marker.type];
+        if (!config) return null;
+        const isCampMarker =
+          marker.type === MapMarkerType.SupplyCamp ||
+          marker.type === MapMarkerType.ScoutCamp;
+
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-20 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${width}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter: isCampMarker
+                ? `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`
+                : `drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`,
+            }}
+            title={marker.name}
+          >
+            <img
+              src={config.src}
+              alt={config.alt}
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      }
+      case MapMarkerType.Gravestone:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-30 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${width}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 8px rgba(129,140,248,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name}
+          >
+            <img
+              src="/client/maps/objects/gravestone_marker.png"
+              alt="Gravestone"
+              className="h-auto w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        );
+      case MapMarkerType.EmptyLot:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-20 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${Math.max(width * 0.82, 28)}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.72)) drop-shadow(0 0 7px rgba(251,191,36,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
+            }}
+            title={marker.name}
+          >
+            <img
+              src="/client/maps/objects/empty_lot_marker.png"
+              alt="Empty lot"
+              className="h-auto w-full object-contain"
+              draggable={false}
+            />
+          </div>
+        );
+      case MapMarkerType.Town:
+        if (!marker.imagePath) return null;
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="town-marker-container"
+            style={{
+              position: "absolute",
+              left: `${drawCoords.x - 0}px`,
+              top: `${drawCoords.y - 0}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              width: `${width}px`, // Town markers are larger than regular markers
+              height: "auto",
+              filter:
+                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
+              borderRadius: "10px",
+              overflow: "hidden",
+              transition: "all 0.3s ease",
+              zIndex: 1,
+            }}
+          >
+            <img
+              src={`/client/maps/objects/${marker.imagePath}`}
+              alt="Town"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      case MapMarkerType.PortCamp:
+        if (!marker.imagePath) return null;
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="port-camp-marker-container"
+            style={{
+              position: "absolute",
+              left: `${drawCoords.x - 0}px`,
+              top: `${drawCoords.y - 0}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              width: `${width}px`, // Town markers are larger than regular markers
+              height: "auto",
+              filter:
+                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
+              borderRadius: "10px",
+              overflow: "hidden",
+              transition: "all 0.3s ease",
+              zIndex: 1,
+            }}
+          >
+            <img
+              src={`/client/maps/objects/spawncamp.png`}
+              alt="Port Camp"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      case MapMarkerType.Keep:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="keep-marker-container"
+            style={{
+              overflow: "hidden",
+              transition: "all 0.3s ease",
+              zIndex: 1,
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: `${drawCoords.x - 0}px`,
+                top: `${drawCoords.y - 0}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                width: `${width * 1.85}px`,
+                height: `${width * 1.3}px`,
+                borderRadius: "999px",
+                background:
+                  "radial-gradient(circle, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.72) 48%, rgba(0,0,0,0) 74%)",
+                boxShadow: `0 0 0 2px ${getKeepRingColor(marker)}, 0 0 10px ${getKeepRingColor(marker)}`,
+                zIndex: 2,
+                pointerEvents: "none",
+              }}
+            />
+            {marker.metadata?.isPlayerGuildKeep && (
               <div
                 style={{
-                  background: getItemImageUrl2(marker.metadata.item.model, 1),
+                  position: "absolute",
+                  left: `${drawCoords.x - 0}px`,
+                  top: `${drawCoords.y - width * 0.95}px`,
+                  transform: "translateX(-50%) translateY(-50%)",
+                  minWidth: `${Math.max(width * 1.2, 52)}px`,
+                  padding: "2px 6px",
+                  border: "1px solid rgba(245, 158, 11, 0.85)",
+                  background:
+                    "linear-gradient(180deg, rgba(38, 23, 5, 0.96) 0%, rgba(18, 12, 3, 0.96) 100%)",
+                  color: "rgba(254, 240, 138, 0.98)",
+                  fontSize: "11px",
+                  lineHeight: 1.1,
+                  textAlign: "center",
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                  boxShadow:
+                    "0 0 10px rgba(245, 158, 11, 0.35), 0 2px 4px rgba(0,0,0,0.8)",
+                  zIndex: 4,
+                  pointerEvents: "none",
                 }}
-                className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
-              ></div>
-            </div>
-          </Tooltip>
-        </div>
-      );
+              >
+                Guild
+              </div>
+            )}
+            {marker.metadata?.inCombat && (
+              <img
+                src={"/client/maps/objects/fire.png"}
+                className="flameAnim"
+                alt="fire"
+                style={{
+                  position: "absolute",
+                  left: `${drawCoords.x - 0}px`,
+                  top: `${drawCoords.y - 30}px`,
+                  transform: "translateX(-50%) translateY(-50%)",
+                  width: `${width * 2}px`, // Town markers are larger than regular markers
+                  height: "auto",
+                  display: "block",
+                  zIndex: 2,
+                }}
+              />
+            )}
+            <img
+              src={getKeepPathSrc(marker)}
+              alt={`Keep ${marker.name} ${marker.metadata?.realm}`}
+              style={{
+                position: "absolute",
+                left: `${drawCoords.x - 0}px`,
+                top: `${drawCoords.y - 0}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                width: `${width * 2}px`, // Town markers are larger than regular markers
+                height: "auto",
+                display: "block",
+                filter: getKeepDropShadow(marker),
+                zIndex: 3,
+              }}
+            />
+          </div>
+        );
+      case MapMarkerType.LootRecommendation:
+        return (
+          <div
+            key={marker.id}
+            className="bg-black absolute text-sm border-neutral-200 "
+            style={{
+              zIndex: 3,
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${32}px`,
+              height: `${32}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              transition: "all 0.2s ease",
+            }}
+          >
+            <Tooltip
+              overlayClassName="pop-in pointer-events-none"
+              destroyTooltipOnHide={true}
+              placement="top"
+              trigger={["hover"]}
+              overlay={
+                <ItemTooltip
+                  playerLevel={playerInfo ? playerInfo.level : 12}
+                  showIcon={false}
+                  item={marker.metadata.item}
+                />
+              }
+            >
+              <div className="flex justify-start items-center w-full h-full">
+                <div
+                  style={{
+                    background: getItemImageUrl2(marker.metadata.item.model, 1),
+                  }}
+                  className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
+                ></div>
+              </div>
+            </Tooltip>
+          </div>
+        );
 
-    case MapMarkerType.Boss:
-      return (
+      case MapMarkerType.Boss:
+        return (
+          <div
+            key={marker.id}
+            className="bg-black absolute   border-neutral-200 px-2 "
+            style={{
+              zIndex: 3,
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              transition: "all 0.2s ease",
+              fontSize: "0.75em",
+            }}
+          >
+            {marker.name}
+          </div>
+        );
+      case MapMarkerType.EchoCamp:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="port-camp-marker-container"
+            style={{
+              position: "absolute",
+              left: `${drawCoords.x - 0}px`,
+              top: `${drawCoords.y - 0}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              width: `${width}px`, // Town markers are larger than regular markers
+              height: "auto",
+              filter:
+                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
+              borderRadius: "10px",
+              overflow: "hidden",
+              transition: "all 0.3s ease",
+              zIndex: 1,
+            }}
+          >
+            <img
+              src={`/client/maps/objects/lostsouls.png`}
+              alt="Port Camp"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      case MapMarkerType.SharedLocation:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-40 flex h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-yellow-200 bg-black/80 text-[16px] leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.8)]"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+            }}
+            title={marker.name}
+          >
+            +
+          </button>
+        );
+      case MapMarkerType.MapPing:
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-50 h-[52px] w-[52px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 12px rgba(250,204,21,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name}
+          >
+            <span className="absolute left-1/2 top-1/2 h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20" />
+            <img
+              src="/client/maps/objects/map_ping_marker_96.png"
+              alt="Group map ping"
+              className="relative h-full w-full object-contain"
+              draggable={false}
+            />
+          </button>
+        );
+    }
+    return <div className="bg-red-500 text-white" key={marker.id}></div>;
+  })();
+
+  return (
+    <>
+      {isFocused && (
         <div
-          key={marker.id}
-          className="bg-black absolute   border-neutral-200 px-2 "
+          className="btmap-focused-marker"
           style={{
-            zIndex: 3,
             left: `${drawCoords.x}px`,
             top: `${drawCoords.y}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            transition: "all 0.2s ease",
-            fontSize: "0.75em",
+            width: `${Math.max(width * 2.1, 58)}px`,
+            height: `${Math.max(width * 2.1, 58)}px`,
           }}
         >
-          {marker.name}
+          <div className="btmap-focused-marker-ring" />
+          <div className="btmap-focused-marker-corner btmap-focused-marker-corner-tl" />
+          <div className="btmap-focused-marker-corner btmap-focused-marker-corner-tr" />
+          <div className="btmap-focused-marker-corner btmap-focused-marker-corner-bl" />
+          <div className="btmap-focused-marker-corner btmap-focused-marker-corner-br" />
         </div>
-      );
-    case MapMarkerType.EchoCamp:
-      return (
-        <div
-          key={marker.id}
-          onClick={() => setSelectedMarker(marker)}
-          className="port-camp-marker-container"
-          style={{
-            position: "absolute",
-            left: `${drawCoords.x - 0}px`,
-            top: `${drawCoords.y - 0}px`,
-            transform: "translateX(-50%) translateY(-50%)",
-            width: `${width}px`, // Town markers are larger than regular markers
-            height: "auto",
-            filter:
-              "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
-            borderRadius: "10px",
-            overflow: "hidden",
-            transition: "all 0.3s ease",
-            zIndex: 1,
-          }}
-        >
-          <img
-            src={`/client/maps/objects/lostsouls.png`}
-            alt="Port Camp"
-            style={{
-              width: "100%",
-              height: "auto",
-              display: "block",
-            }}
-          />
-        </div>
-      );
-  }
-  return <div className="bg-red-500 text-white" key={marker.id}></div>;
+      )}
+      {markerElement}
+    </>
+  );
 }

@@ -76,13 +76,27 @@ export enum WindowType {
   Menu,
   RealmHonor,
   Salvage,
-  Macros,
+  Sequences,
   MiniMenu,
   DelveWindow,
   ItemDatabase,
   Badges,
   TemplateBuilder,
   CharacterCustomiser,
+  CharacterPage,
+  Inventory,
+  GuildFinder,
+  Merchant,
+  RealmWar,
+  Chat,
+  QuestLog,
+  BTForm,
+  Guild,
+  GmNpc,
+  Loyalty,
+  Patterns,
+  CommandCenter,
+  KeyBindings,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
@@ -116,7 +130,7 @@ export const getItemImageUrl = (
   if (icon) {
     let page = Math.floor(icon.iconLocation / 100);
     let loc = icon.iconLocation - page * 100;
-    let x = loc * 32;
+    let x = (loc % 10) * 32;
     let y = Math.floor(loc / 10) * 32;
 
     //x *= 1.5;
@@ -150,38 +164,480 @@ export const getItemImageUrl = (
     return `url(./icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
   }
 };
-export const getConLevel = (mobLevel: number, playerLevel: number) => {
-  const diff = mobLevel - playerLevel;
+// Per-level con thresholds extracted from game.dll data.
+// Index = player level (1–50). Each entry is [grayMax, greenMax, blueMax, yellowMax, orangeMax, redMax].
+// mobLevel <= grayMax → gray, <= greenMax → green, <= blueMax → blue,
+// <= yellowMax → yellow, <= orangeMax → orange, <= redMax → red, else → purple.
+const CON_THRESHOLDS: [number, number, number, number, number, number][] = [
+  [0, 0, 0, 0, 0, 0], // 0 (unused)
+  [0, 0, 0, 1, 2, 3], // 1
+  [0, 0, 1, 2, 3, 4], // 2
+  [0, 1, 2, 3, 4, 5], // 3
+  [1, 2, 3, 4, 5, 6], // 4
+  [2, 3, 4, 5, 6, 7], // 5
+  [3, 4, 5, 6, 7, 8], // 6
+  [4, 5, 6, 7, 8, 9], // 7
+  [5, 6, 7, 8, 9, 10], // 8
+  [6, 7, 8, 9, 10, 11], // 9
+  [6, 7, 9, 10, 11, 13], // 10
+  [6, 7, 9, 11, 13, 15], // 11
+  [6, 8, 10, 12, 14, 16], // 12
+  [7, 9, 11, 13, 15, 17], // 13
+  [8, 10, 12, 14, 16, 18], // 14
+  [9, 11, 13, 15, 17, 19], // 15
+  [10, 12, 14, 16, 18, 20], // 16
+  [11, 13, 15, 17, 19, 21], // 17
+  [12, 14, 16, 18, 20, 22], // 18
+  [13, 15, 17, 19, 21, 23], // 19
+  [13, 15, 18, 20, 22, 25], // 20
+  [13, 15, 18, 21, 24, 27], // 21
+  [13, 16, 19, 22, 25, 28], // 22
+  [14, 17, 20, 23, 26, 29], // 23
+  [15, 18, 21, 24, 27, 30], // 24
+  [16, 19, 22, 25, 28, 31], // 25
+  [17, 20, 23, 26, 29, 32], // 26
+  [18, 21, 24, 27, 30, 33], // 27
+  [19, 22, 25, 28, 31, 34], // 28
+  [20, 23, 26, 29, 32, 35], // 29
+  [21, 24, 27, 30, 33, 36], // 30
+  [22, 25, 28, 31, 34, 37], // 31
+  [23, 26, 29, 32, 35, 38], // 32
+  [24, 27, 30, 33, 36, 39], // 33
+  [25, 28, 31, 34, 37, 40], // 34
+  [25, 28, 31, 35, 39, 42], // 35
+  [25, 28, 31, 36, 41, 45], // 36
+  [25, 29, 32, 37, 42, 47], // 37
+  [25, 29, 33, 38, 43, 48], // 38
+  [25, 29, 34, 39, 44, 49], // 39
+  [25, 30, 35, 40, 45, 50], // 40
+  [26, 31, 36, 41, 46, 51], // 41
+  [27, 32, 37, 42, 47, 52], // 42
+  [28, 33, 38, 43, 48, 53], // 43
+  [29, 34, 39, 44, 49, 54], // 44
+  [30, 35, 40, 45, 50, 55], // 45
+  [31, 36, 41, 46, 51, 56], // 46
+  [32, 37, 42, 47, 52, 57], // 47
+  [33, 38, 43, 48, 53, 58], // 48
+  [34, 39, 44, 49, 54, 59], // 49
+  [35, 40, 45, 50, 55, 60], // 50
+];
 
-  if (diff >= 5) return "daoc-purple";
-  if (diff >= 3) return "daoc-red";
-  if (diff === 2) return "daoc-orange";
-  if (diff === 1 || diff === 0) return "daoc-yellow";
-  if (diff >= -4 && diff <= -1) return "daoc-blue";
-  if (diff <= -5) return "daoc-green";
-  return "daoc-grey";
+export const getConLevel = (
+  mobLevel: number | undefined,
+  playerLevel: number | undefined,
+): string => {
+  if (!mobLevel || !playerLevel) return "daoc-gray";
+  const p = Math.min(Math.max(Math.floor(playerLevel), 1), 50);
+  const [grayMax, greenMax, blueMax, yellowMax, orangeMax, redMax] =
+    CON_THRESHOLDS[p];
+  if (mobLevel <= grayMax) return "daoc-gray";
+  if (mobLevel <= greenMax) return "daoc-green";
+  if (mobLevel <= blueMax) return "daoc-blue";
+  if (mobLevel <= yellowMax) return "daoc-yellow";
+  if (mobLevel <= orangeMax) return "daoc-orange";
+  if (mobLevel <= redMax) return "daoc-red";
+  return "daoc-purple";
 };
-export const renderSpellIcon = (iconLocation: number, div: number = 1) => {
-  let page = Math.floor(iconLocation / 100);
-  let loc = iconLocation - page * 100;
-  let x = loc * 64;
-  let y = Math.floor(loc / 10) * 64;
 
-  x *= div;
-  y *= div;
+// ── Canonical icon rendering system ──────────────────────────────────────────
+const itemConLevelRaw: number[][] = [
+  /* 0 */ [
+    0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3,
+  ],
+  /* 1 */ [
+    0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3,
+  ],
+  /* 2 */ [
+    -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3,
+  ],
+  /* 3 */ [
+    -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3,
+  ],
+  /* 4 */ [
+    -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3,
+  ],
+  /* 5 */ [
+    -3, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3,
+  ],
+  /* 6 */ [
+    -3, -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3,
+  ],
+  /* 7 */ [
+    -3, -3, -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3,
+  ],
+  /* 8 */ [
+    -3, -3, -3, -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3,
+  ],
+  /* 9 */ [
+    -3, -3, -3, -3, -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3,
+  ],
+  /* 10 */ [
+    -3, -3, -3, -3, -2, -2, -1, -1, -1, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3,
+  ],
+  /* 11 */ [
+    -3, -3, -3, -3, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3,
+  ],
+  /* 12 */ [
+    -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3,
+  ],
+  /* 13 */ [
+    -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3,
+  ],
+  /* 14 */ [
+    -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2, 2,
+    2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3,
+  ],
+  /* 15 */ [
+    -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2,
+    2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3,
+  ],
+  /* 16 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1, 1, 1,
+    2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3,
+  ],
+  /* 17 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0, 1,
+    1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 18 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0, 0,
+    1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 19 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, 0, 0, 0,
+    0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 20 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, -1, 0,
+    0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 21 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -1, -1, -1, -1, 0,
+    0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 22 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -1, -1, -1, -1,
+    0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 23 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -1, -1, -1,
+    -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 24 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -1, -1,
+    -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 25 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -1,
+    -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 26 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2,
+    -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 27 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2,
+    -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 28 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2,
+    -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 29 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2,
+    -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 30 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 31 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 32 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
+    2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 33 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2,
+    2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 34 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+    2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 35 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 1, 1, 1,
+    1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+  ],
+  /* 36 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1,
+    1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3,
+  ],
+  /* 37 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1,
+    1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3,
+  ],
+  /* 38 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0,
+    1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2,
+  ],
+  /* 39 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0,
+    0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2,
+  ],
+  /* 40 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0,
+    0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2,
+  ],
+  /* 41 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, 0, 0, 0,
+    0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2,
+  ],
+  /* 42 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, 0,
+    0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2,
+  ],
+  /* 43 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1,
+    0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2,
+  ],
+  /* 44 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1,
+    -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1,
+  ],
+  /* 45 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1,
+    -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+  ],
+  /* 46 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1, -1,
+    -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+  ],
+  /* 47 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1, -1,
+    -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1,
+  ],
+  /* 48 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2, -1,
+    -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1,
+  ],
+  /* 49 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2, -2,
+    -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0,
+  ],
+  /* 50 */ [
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3,
+    -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, -2, -2, -2, -2,
+    -2, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0,
+  ],
+];
 
-  if (page !== 0) {
-    page *= 100;
+const getItemConColorClass = (conLevel: number) => {
+  switch (conLevel) {
+    case -3:
+      return "daoc-gray";
+    case -2:
+      return "daoc-green";
+    case -1:
+      return "daoc-blue";
+    case 0:
+      return "daoc-yellow";
+    case 1:
+      return "daoc-orange";
+    case 2:
+      return "daoc-red";
+    case 3:
+      return "daoc-purple";
+    default:
+      return "daoc-gray";
   }
-  const size = 640 * div;
-  return `url(/icons/spells/spl_${page}.bmp) -${x}px -${y}px/${size}px ${size}px`;
 };
-export const getItemImageUrl2 = (itemModel: number, scale: number) => {
+
+export const getItemConLevel = (itemLevel: number, playerLevel: number) => {
+  const clampedItemLevel = Math.max(0, Math.min(51, itemLevel));
+  const clampedPlayerLevel = Math.max(0, Math.min(50, playerLevel));
+
+  return getItemConColorClass(
+    itemConLevelRaw[clampedPlayerLevel][clampedItemLevel],
+  );
+};
+export type IconVersion = "old" | "new";
+
+/** Maps borderId (from icon_data.json) to an inset box-shadow color. */
+export const BORDER_COLOR: Record<number, string> = {
+  [-1]: "rgba(255,255,255,0.25)",
+  0: "#00ff00",
+  1: "#00ffff",
+  2: "#ffff00",
+  3: "#ff00ff",
+};
+
+/**
+ * Resolves the sprite-sheet BMP path for a given iconLocation.
+ * Pages 0–400   → /icons/spells/spl_*.bmp   (old) | /icons/spells/new/  (new)
+ * Pages 500–800 → /icons/styles/cbt_*.bmp   (old) | /icons/styles/new/  (new)
+ * Page 1800     → spl_1800.bmp
+ * Page 1600     → skl_1600.bmp (new only)
+ */
+export const resolveSheet = (
+  baseIconId: number,
+  version: IconVersion = "old",
+): string | null => {
+  const page = Math.floor(baseIconId / 100) * 100;
+  const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
+  const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
+
+  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.bmp`;
+  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.bmp`;
+  if (page === 1800) return `${prefix}/spl_1800.bmp`;
+  if (page === 1600) return `${prefix}/skl_1600.bmp`;
+  return null;
+};
+
+/**
+ * Returns a CSS `background` shorthand string that slices one icon cell from its
+ * sprite sheet. Each sheet is a 10×10 grid; `size` is the cell edge in pixels.
+ * Returns null when the iconLocation maps to no known sheet.
+ */
+export const iconBgCss = (
+  baseIconId: number,
+  size: number = 64,
+  version: IconVersion = "old",
+): string | null => {
+  const sheet = resolveSheet(baseIconId, version);
+  if (!sheet) return null;
+  const loc = baseIconId % 100;
+  const col = loc % 10;
+  const row = Math.floor(loc / 10);
+  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
+};
+
+export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
+  const scale = sizeInPx / 32;
+  let page = Math.floor(iconLocation / 100);
+  const loc = iconLocation - page * 100;
+  const x = loc * (32 * scale);
+  const y = Math.floor(loc / 10) * (32 * scale);
+  const sheetSize = 320 * scale;
+
+  if (page !== 0 && page > 51) page *= 100;
+
+  if (page === 2)
+    return `url(/icons/items/WPN_${700 + page * 100}.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 3)
+    return `url(/icons/items/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 5)
+    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 9)
+    return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 12)
+    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 13)
+    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 14)
+    return `url(/icons/items/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 25)
+    return `url(/icons/items/WPN_1100.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 1)
+    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  return `url(/icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+};
+
+// Style icons: iconLocation from icon_data.json is already in 500–899 range → cbt_*.bmp.
+// renderStyleIcon is kept for any call sites that pass the raw server icon index (0–399);
+// add 500 to land in the correct cbt page range.
+export const renderStyleIcon = (
+  iconLocation: number,
+  sizeInPx: number = 32,
+): string => {
+  return iconBgCss(iconLocation + 500, sizeInPx) ?? "";
+};
+
+// Spell icons: iconLocation from icon_data.json is in 0–1800 range → spl_*.bmp.
+export const renderSpellIcon = (
+  iconLocation: number,
+  sizeInPx: number = 32,
+  version: IconVersion = "old",
+): string => {
+  return iconBgCss(iconLocation, sizeInPx, version) ?? "";
+};
+export const getItemImageUrl2 = (
+  itemModel: number,
+  scale: number,
+  version: "old" | "new" = "old",
+) => {
+  const dir = version === "new" ? "/icons/items/new" : "/icons/items";
   const icon = icons.find((a) => a.itemModelId === itemModel);
   if (icon) {
     let page = Math.floor(icon.iconLocation / 100);
     let loc = icon.iconLocation - page * 100;
-    let x = loc * (32 * scale);
+    let x = (loc % 10) * (32 * scale);
     let y = Math.floor(loc / 10) * (32 * scale);
 
     //x *= 1.5;
@@ -194,31 +650,36 @@ export const getItemImageUrl2 = (itemModel: number, scale: number) => {
     let sheetSize = 320 * scale;
 
     if (page === 2) {
-      return `url(/icons/items/WPN_${
+      return `url(${dir}/WPN_${
         700 + page * 100
-      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
+    }
+    if (page === 3) {
+      return `url(${dir}/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 5) {
-      return `url(/icons/items/itm_1300.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 9) {
-      return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 12) {
-      return `url(/icons/items/itm_1200.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 13) {
-      return `url(/icons/items/itm_1300.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
+    }
+    if (page === 14) {
+      return `url(${dir}/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 25) {
-      return `url(/icons/items/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
-
     //return `url(${itmpage1}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`
     if (page === 1) {
-      return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
-    return `url(/icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+    return `url(${dir}/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
   }
   return "";
 };

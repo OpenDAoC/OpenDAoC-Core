@@ -1,0 +1,447 @@
+import {
+  HubConnection,
+  HubConnectionBuilder,
+  HubConnectionState,
+  LogLevel,
+} from "@microsoft/signalr";
+import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
+import { CONFIG, getLauncherHubUrl } from "../config";
+import { isTauri } from "../http/http";
+import { getBTToken } from "../main";
+import { handleServerMessage } from "./serverMessageRouter";
+import { MessageType } from "../websockets/MessageType";
+
+export class SignalRService {
+  private connection: HubConnection | null = null;
+  private connectPromise: Promise<void> | null = null;
+  private openWindows = new Set<string>();
+  private token: string | undefined;
+
+  async connect(token?: string): Promise<void> {
+    if (token) {
+      this.token = token;
+    } else if (!this.token) {
+      this.token = await getBTToken();
+    }
+
+    if (
+      this.connection &&
+      (this.connection.state === HubConnectionState.Connected ||
+        this.connection.state === HubConnectionState.Connecting ||
+        this.connection.state === HubConnectionState.Reconnecting)
+    ) {
+      if (this.connectPromise) {
+        await this.connectPromise;
+      }
+      return;
+    }
+
+    if (!this.connection) {
+      this.connection = this.createConnection();
+    }
+
+    this.connectPromise = this.connection
+      .start()
+      .catch((error) => {
+        this.connection = null;
+        throw error;
+      })
+      .finally(() => {
+        this.connectPromise = null;
+      });
+
+    await this.connectPromise;
+    await this.resendOpenWindowStates();
+  }
+
+  async disconnect(): Promise<void> {
+    const connection = this.connection;
+    this.connectPromise = null;
+    this.connection = null;
+
+    if (connection && connection.state !== HubConnectionState.Disconnected) {
+      await connection.stop();
+    }
+  }
+
+  isConnected(): boolean {
+    return this.connection?.state === HubConnectionState.Connected;
+  }
+
+  async submitDialogResponse(response: unknown): Promise<void> {
+    await this.connect();
+    await this.connection?.send(
+      "SubmitDialogResponse",
+      JSON.stringify(response),
+    );
+  }
+
+  async sendChatMessage(message: {
+    channel: string;
+    message: string;
+  }): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendChatMessage", {
+      Channel: message.channel,
+      Message: message.message,
+    });
+  }
+
+  async sendCommandCenterCommand(command: string): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendCommandCenterCommand", {
+      Command: command,
+    });
+  }
+
+  async sendMapPing(message: {
+    zoneId: number;
+    x: number;
+    y: number;
+    z?: number;
+  }): Promise<void> {
+    await this.connect();
+    await this.connection?.send("SendMapPing", {
+      ZoneId: message.zoneId,
+      X: Math.round(message.x),
+      Y: Math.round(message.y),
+      Z: Math.round(message.z ?? 0),
+    });
+  }
+
+  async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
+    if (isOpen) {
+      this.openWindows.add(windowName);
+    } else {
+      this.openWindows.delete(windowName);
+    }
+
+    if (!isOpen && this.connection?.state !== HubConnectionState.Connected) {
+      return;
+    }
+
+    await this.connect();
+    await this.connection?.send("SetWindowOpen", {
+      WindowName: windowName,
+      IsOpen: isOpen,
+    });
+  }
+
+  private async resendOpenWindowStates(): Promise<void> {
+    if (
+      this.openWindows.size === 0 ||
+      this.connection?.state !== HubConnectionState.Connected
+    ) {
+      return;
+    }
+
+    await Promise.all(
+      [...this.openWindows].map((windowName) =>
+        this.connection?.send("SetWindowOpen", {
+          WindowName: windowName,
+          IsOpen: true,
+        }),
+      ),
+    );
+  }
+
+  private createConnection(): HubConnection {
+    const hubUrl = getLauncherHubUrl();
+
+    const connection = new HubConnectionBuilder()
+      .withUrl(hubUrl, {
+        accessTokenFactory: async () => {
+          return this.token ?? (await getBTToken()) ?? "";
+        },
+        withCredentials: false,
+      })
+      .withAutomaticReconnect([0, 2000, 5000, 10000])
+      .withHubProtocol(new MessagePackHubProtocol())
+      .configureLogging(
+        CONFIG.ENVIRONMENT === "local"
+          ? LogLevel.Information
+          : LogLevel.Warning,
+      )
+      .build();
+
+    connection.onclose((error) => {
+      if (error) {
+        console.warn("[SignalR] closed with error", error);
+      } else {
+        console.warn("[SignalR] closed without error");
+      }
+    });
+
+    connection.onreconnecting((error) => {
+      console.warn("[SignalR] reconnecting", error);
+    });
+
+    connection.onreconnected((connectionId) => {
+      console.info("[SignalR] reconnected", connectionId);
+      void this.resendOpenWindowStates();
+    });
+
+    connection.on("ClientStateUpdated", (message: { State: number }) => {
+      handleServerMessage({
+        Type: MessageType.ClientState,
+        Data: {
+          state: message.State,
+        },
+      });
+    });
+
+    connection.on(
+      "SpecSwapUpdated",
+      (message: {
+        CharacterName: string;
+        PreviousSpecSwapId: number;
+        NewSpecSwapId: number;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.SpecSwap,
+          Data: {
+            characterName: message.CharacterName,
+            previousSpecSwapId: message.PreviousSpecSwapId,
+            newSpecSwapId: message.NewSpecSwapId,
+          },
+        });
+      },
+    );
+
+    connection.on("RefetchQuests", () => {
+      handleServerMessage({
+        Type: MessageType.RefetchQuests,
+        Data: {},
+      });
+    });
+
+    connection.on("AccountHomeUpdated", () => {
+      handleServerMessage({
+        Type: MessageType.AccountHomeUpdate,
+        Data: {},
+      });
+    });
+
+    connection.on("InventoryUpdated", () => {
+      handleServerMessage({
+        Type: MessageType.UpdateInventory,
+        Data: {},
+      });
+    });
+
+    connection.on(
+      "PartialInventoryUpdated",
+      (message: {
+        Updates: Array<{
+          Slot: number;
+          Item: unknown | null;
+        }>;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.PartialInventoryUpdate,
+          Data: (message.Updates ?? []).map((update) => ({
+            slot: update.Slot,
+            item: update.Item,
+          })),
+        });
+      },
+    );
+
+    connection.on(
+      "OpenWindowRequested",
+      (message: {
+        WindowName: string;
+        Scale?: number;
+        ExtraDataJson?: string | null;
+        TargetNpcId?: string | number | null;
+        NpcId?: string | number | null;
+        GameNpcId?: string | number | null;
+      }) => {
+        console.info("[SignalR] OpenWindowRequested received", message);
+
+        let extraData: Record<string, unknown> | undefined;
+
+        if (message.ExtraDataJson) {
+          try {
+            const parsedExtraData = JSON.parse(message.ExtraDataJson);
+            if (
+              parsedExtraData &&
+              typeof parsedExtraData === "object" &&
+              !Array.isArray(parsedExtraData)
+            ) {
+              extraData = parsedExtraData;
+            } else {
+              extraData = { value: parsedExtraData };
+            }
+          } catch (error) {
+            console.error(
+              "[SignalR] failed to parse OpenWindow extra data",
+              error,
+            );
+          }
+        }
+
+        const targetNpcId =
+          message.TargetNpcId ?? message.NpcId ?? message.GameNpcId;
+        if (targetNpcId !== undefined && targetNpcId !== null) {
+          extraData = {
+            ...(extraData ?? {}),
+            targetNpcId,
+            npcId: targetNpcId,
+          };
+        }
+
+        console.info("[SignalR] forwarding OpenWindowRequested", {
+          windowName: message.WindowName,
+          scale: message.Scale,
+          extraData,
+        });
+
+        handleServerMessage({
+          Type: MessageType.OpenWindow,
+          Data: {
+            WindowName: message.WindowName,
+            Scale: message.Scale,
+          },
+          ExtraData: extraData,
+        });
+      },
+    );
+
+    connection.on(
+      "CurrentCraftQueueUpdated",
+      (message: { Idnbs: string[] }) => {
+        handleServerMessage({
+          Type: MessageType.CurrentCraftQueue,
+          Data: {
+            idnbs: message.Idnbs ?? [],
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "QuestProgressUpdated",
+      (message: {
+        QuestId: number;
+        CurrentStepId: number;
+        ActiveStepIds: number[];
+        IsComplete: boolean;
+        Steps: Array<{
+          StepId: number;
+          Current: number;
+          Max: number;
+          IsActive: boolean;
+        }>;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.UpdateQuestProgress,
+          Data: {
+            questId: message.QuestId,
+            currentStepId: message.CurrentStepId,
+            activeStepIds: message.ActiveStepIds,
+            isComplete: message.IsComplete,
+            steps: (message.Steps ?? []).map((step) => ({
+              stepId: step.StepId,
+              current: step.Current,
+              max: step.Max,
+              isActive: step.IsActive,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "ChatMessageReceived",
+      (message: {
+        Channel?: string;
+        From?: string | null;
+        Message?: string;
+        Raw?: string;
+        Recipient?: string | null;
+        ChatType?: string;
+        ChatLocation?: string;
+        CanPin?: boolean;
+        Timestamp?: string;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.ChatMessage,
+          Data: {
+            channel: message.Channel ?? "System",
+            from: message.From ?? undefined,
+            message: message.Message ?? message.Raw ?? "",
+            raw: message.Raw ?? message.Message ?? "",
+            recipient: message.Recipient ?? undefined,
+            chatType: message.ChatType,
+            chatLocation: message.ChatLocation,
+            canPin: message.CanPin,
+            timestamp: message.Timestamp,
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "BTChatTabOverwritten",
+      (message: {
+        TabName?: string;
+        Label?: string | null;
+        Jsx?: string;
+        JsxSource?: string;
+      }) => {
+        console.info("[SignalR] BTChatTabOverwritten received", {
+          tabName: message.TabName,
+          label: message.Label,
+          jsxLength: (message.JsxSource ?? message.Jsx ?? "").length,
+          message,
+        });
+
+        handleServerMessage({
+          Type: MessageType.BTChatTab,
+          Data: {
+            tabName: message.TabName,
+            label: message.Label ?? message.TabName,
+            jsxSource: message.JsxSource ?? message.Jsx ?? "",
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "CommandCenterMessageReceived",
+      (message: {
+        Message?: string;
+        Raw?: string;
+        ChatType?: string;
+        ChatLocation?: string;
+        Severity?: string;
+        Timestamp?: string;
+      }) => {
+        handleServerMessage({
+          Type: MessageType.CommandCenterMessage,
+          Data: {
+            message: message.Message ?? message.Raw ?? "",
+            raw: message.Raw ?? message.Message ?? "",
+            chatType: message.ChatType,
+            chatLocation: message.ChatLocation,
+            severity: message.Severity ?? "info",
+            timestamp: message.Timestamp,
+          },
+        });
+      },
+    );
+
+    connection.on("ServerMessage", (messageJson: string) => {
+      try {
+        handleServerMessage(JSON.parse(messageJson));
+      } catch (error) {
+        console.error("[SignalR] failed to parse server message", error);
+      }
+    });
+
+    return connection;
+  }
+}
+
+export const signalRService = new SignalRService();

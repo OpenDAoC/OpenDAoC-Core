@@ -21,15 +21,26 @@ export interface PlayerBaseStats {
   charisma: number;
 }
 
+export interface PlayerSpecialisation {
+  name: string;
+  level: number;
+  effectiveLevel: number;
+}
+
 export class PlayerInfo {
+  name?: string;
   level!: number;
   realm!: number;
+  realmLevel?: number;
+  realmPoints?: number;
   classId!: number;
   className!: string;
   craftSkill!: string;
   craftSkills!: any;
   error?: string;
   isValid?: boolean;
+  privLevel?: number;
+  isGm?: boolean;
   craftSkillValue: number = 0;
   zoneId: number = 0;
   thidParticipationEffort: number = 0;
@@ -57,9 +68,28 @@ export class PlayerInfo {
     classId: number;
     realm: number;
   }[] = [];
+  currentStats?: PlayerBaseStats;
   baseStats?: PlayerBaseStats;
   startingStats?: PlayerBaseStats;
+  specialisations?: PlayerSpecialisation[];
+  activeSpecSwapId?: number;
 }
+
+export interface PublicPlayerInfo {
+  name: string;
+  level?: number;
+  zoneName?: string;
+  anonymous?: boolean;
+  isAnonymous?: boolean;
+  error?: string;
+}
+
+export const getPublicPlayerInfo = async (
+  name: string,
+): Promise<PublicPlayerInfo> => {
+  return await httpPost(`player-info/lookup`, { name });
+};
+
 export class ZoneEchoMob {
   mobName!: string;
   coords: {
@@ -91,8 +121,10 @@ export const changeCraftSkill = async (skill: eCraftingSkill) => {
     craftSkill: skill,
   });
 };
-export const requestDynamicMapUpdate = async () => {
-  return await httpPost(`map/request-dynamic`, {});
+export const requestDynamicMapUpdate = async (includeMapObjects = false) => {
+  return await httpPost(`map/request-dynamic`, {
+    includeMapObjects,
+  });
 };
 export const getQuests = async () => {
   let data = await httpGet(`quests/get`);
@@ -129,6 +161,32 @@ export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
     type: skill.type,
   });
   return data;
+};
+
+export interface RealmLoyaltyState {
+  accountName: string;
+  characterRealm: number;
+  characterLevel: number;
+  hasDevice: boolean;
+  isActive: boolean;
+  realm: number;
+  status: string;
+  declaredAt?: string;
+  canRedeclareSameRealmAt?: string;
+  canDeclareOtherRealmAt?: string;
+  warningExpiresAt?: string;
+  conflictStatus?: string;
+  conflictSummary?: string;
+  canDeclare: boolean;
+  declareBlockedReason?: string;
+}
+
+export const getRealmLoyalty = async (): Promise<{
+  success: boolean;
+  loyalty?: RealmLoyaltyState;
+  error?: string;
+}> => {
+  return await httpGet(`realm/loyalty`);
 };
 
 export const getEntityInfluences = async () => {
@@ -171,4 +229,37 @@ export const getMobSlayingGroups = async (): Promise<MobSlayingResponse> => {
     type: "mobslaying",
   });
   return data;
+};
+
+export interface ExplorationPolygon {
+  npcId: string;
+  name: string;
+  discovered: boolean;
+  aggroRange: number;
+  cx: number;
+  cy: number;
+  tooltip: {
+    quests: {
+      inRangeCount: number;
+    };
+    monsters: {
+      yellowCount: number;
+      orangeCount: number;
+      redCount: number;
+      purpleCount: number;
+    };
+  };
+  points: { x: number; y: number }[];
+}
+
+export const getExplorationPolygons = async (
+  zoneId: number,
+): Promise<{ success: boolean; polygons: ExplorationPolygon[] }> => {
+  return await httpPost(`map/exploration-polygons`, { zoneId });
+};
+
+export const discoverArea = async (
+  npcId: string,
+): Promise<{ success: boolean; alreadyDiscovered?: boolean }> => {
+  return await httpPost(`map/discover-area`, { npcId });
 };

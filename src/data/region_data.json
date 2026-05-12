@@ -238,5 +238,50 @@
         "OffsetY": 79
       }
     ]
+  },
+  "11": {
+    "RegionID": 2,
+    "RegionName": "Albion Housing",
+    "Zones": [
+      { "ZoneID": 262, "ZoneName": "Stoneleigh", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 20, "ZoneName": "Brisworthy", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 17, "ZoneName": "Rilan", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 260, "ZoneName": "Chiltern", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 18, "ZoneName": "Dalton", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 13, "ZoneName": "Caerwent", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 261, "ZoneName": "Sherborne", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 64, "ZoneName": "Aylesbury", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 16, "ZoneName": "Old Sarum", "OffsetX": 16, "OffsetY": 16 }
+    ]
+  },
+  "12": {
+    "RegionID": 102,
+    "RegionName": "Midgard Housing",
+    "Zones": [
+      { "ZoneID": 117, "ZoneName": "Arothi", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 122, "ZoneName": "Kaupang", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 268, "ZoneName": "Stavgaard", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 114, "ZoneName": "Erikstaad", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 118, "ZoneName": "Carlingford", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 266, "ZoneName": "Holmestrand", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 119, "ZoneName": "Wyndham", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 121, "ZoneName": "Frisia", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 267, "ZoneName": "Nittedal", "OffsetX": 16, "OffsetY": 16 }
+    ]
+  },
+  "13": {
+    "RegionID": 202,
+    "RegionName": "Hibernia Housing",
+    "Zones": [
+      { "ZoneID": 215, "ZoneName": "Dunshire", "OffsetX": 0, "OffsetY": 0 },
+      { "ZoneID": 213, "ZoneName": "Meath", "OffsetX": 8, "OffsetY": 0 },
+      { "ZoneID": 218, "ZoneName": "Kilcullen", "OffsetX": 16, "OffsetY": 0 },
+      { "ZoneID": 219, "ZoneName": "Saeranthal", "OffsetX": 0, "OffsetY": 8 },
+      { "ZoneID": 217, "ZoneName": "Torrylin", "OffsetX": 8, "OffsetY": 8 },
+      { "ZoneID": 225, "ZoneName": "Aberillan", "OffsetX": 16, "OffsetY": 8 },
+      { "ZoneID": 273, "ZoneName": "Moycullen", "OffsetX": 0, "OffsetY": 16 },
+      { "ZoneID": 272, "ZoneName": "Tullamore", "OffsetX": 8, "OffsetY": 16 },
+      { "ZoneID": 274, "ZoneName": "Broughshane", "OffsetX": 16, "OffsetY": 16 }
+    ]
   }
 }

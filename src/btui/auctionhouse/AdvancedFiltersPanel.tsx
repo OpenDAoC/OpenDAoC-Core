@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useMemo, useRef, useState } from "react";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCStatSelection from "../components/DAoCStatSelection";
-import { setWindowHasFocus } from "../../util";
+import BTInput from "../components/BTInput";
 import { SearchFilter } from "./types";
 import { CHARGES_DATA } from "../itemdatabase/charges";
 import { PROCS_DATA } from "../itemdatabase/procs";
@@ -96,20 +96,20 @@ export default function AdvancedFiltersPanel({
 
   return (
     <div
-      className={`flex-grow overflow-hidden p-4 ${visible ? "block" : "hidden"}`}
+      className={`flex-grow overflow-visible p-4 ${visible ? "block" : "hidden"}`}
     >
       <div className="flex justify-start items-center gap-px">
         <div className="font-bold mr-2 w-24 text-left">Min Quality</div>
-        <input
-          onFocus={() => setWindowHasFocus(true)}
-          onBlur={() => setWindowHasFocus(false)}
+        <BTInput
           type="number"
           min={0}
           value={searchFilter.minQuality}
           onChange={(e) =>
             setSearchFilter({
               ...searchFilter,
-              minQuality: e.target.valueAsNumber,
+              minQuality: isNaN(e.target.valueAsNumber)
+                ? 0
+                : e.target.valueAsNumber,
             })
           }
           className={`daocInputSmaller px-2`}
@@ -131,7 +131,7 @@ export default function AdvancedFiltersPanel({
         <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
         <div className="relative" ref={procDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer min-w-[180px]"
+            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
             onClick={() => {
               setShowProcDropdown((prev) => !prev);
               setShowChargeDropdown(false);
@@ -140,9 +140,9 @@ export default function AdvancedFiltersPanel({
             {searchFilter.btProcType || "Any"}
           </div>
           {showProcDropdown && (
-            <div className="z-20 overflow-y-scroll max-h-[200px] w-[200px] absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md">
+            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
               <div
-                className="hover:bg-neutral-900 px-1 cursor-pointer"
+                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btProcType: undefined });
                   setShowProcDropdown(false);
@@ -150,21 +150,23 @@ export default function AdvancedFiltersPanel({
               >
                 Any
               </div>
-              {procTypes.map((proc) => (
-                <div
-                  key={proc}
-                  className="hover:bg-neutral-900 px-1 cursor-pointer"
-                  onClick={() => {
-                    setSearchFilter({
-                      ...searchFilter,
-                      btProcType: proc ?? "",
-                    });
-                    setShowProcDropdown(false);
-                  }}
-                >
-                  {proc}
-                </div>
-              ))}
+              <div className="overflow-y-auto max-h-[220px]">
+                {procTypes.map((proc) => (
+                  <div
+                    key={proc}
+                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    onClick={() => {
+                      setSearchFilter({
+                        ...searchFilter,
+                        btProcType: proc ?? "",
+                      });
+                      setShowProcDropdown(false);
+                    }}
+                  >
+                    {proc}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -174,7 +176,7 @@ export default function AdvancedFiltersPanel({
         <div className="font-bold mr-2 w-24 text-left">Charge Type</div>
         <div className="relative" ref={chargeDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer min-w-[180px]"
+            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
             onClick={() => {
               setShowChargeDropdown((prev) => !prev);
               setShowProcDropdown(false);
@@ -183,9 +185,9 @@ export default function AdvancedFiltersPanel({
             {searchFilter.btChargeType || "Any"}
           </div>
           {showChargeDropdown && (
-            <div className="z-20 overflow-y-scroll max-h-[200px] w-[200px] absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md">
+            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
               <div
-                className="hover:bg-neutral-900 px-1 cursor-pointer"
+                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btChargeType: undefined });
                   setShowChargeDropdown(false);
@@ -193,21 +195,23 @@ export default function AdvancedFiltersPanel({
               >
                 Any
               </div>
-              {chargeTypes.map((charge) => (
-                <div
-                  key={charge}
-                  className="hover:bg-neutral-900 px-1 cursor-pointer"
-                  onClick={() => {
-                    setSearchFilter({
-                      ...searchFilter,
-                      btChargeType: charge ?? "",
-                    });
-                    setShowChargeDropdown(false);
-                  }}
-                >
-                  {charge}
-                </div>
-              ))}
+              <div className="overflow-y-auto max-h-[220px]">
+                {chargeTypes.map((charge) => (
+                  <div
+                    key={charge}
+                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    onClick={() => {
+                      setSearchFilter({
+                        ...searchFilter,
+                        btChargeType: charge ?? "",
+                      });
+                      setShowChargeDropdown(false);
+                    }}
+                  >
+                    {charge}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

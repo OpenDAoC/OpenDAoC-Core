@@ -13,6 +13,56 @@ interface SavedFilter {
   filter: SearchFilter;
 }
 
+const BUILT_IN_FILTERS: SavedFilter[] = [
+  {
+    name: "High Utility",
+    filter: {
+      ...DefaultSearchFilter,
+      minLevel: 45,
+      maxLevel: 51,
+      minQuality: 95,
+      sortBy: "level",
+      sortByDirection: "desc",
+    },
+  },
+  {
+    name: "Usable Only",
+    filter: {
+      ...DefaultSearchFilter,
+      useableOnly: true,
+    },
+  },
+  {
+    name: "Unlocked Drops",
+    filter: {
+      ...DefaultSearchFilter,
+      unlockedItems: true,
+    },
+  },
+  {
+    name: "Level 50 Gear",
+    filter: {
+      ...DefaultSearchFilter,
+      minLevel: 50,
+      maxLevel: 51,
+      minQuality: 95,
+      sortBy: "level",
+      sortByDirection: "desc",
+    },
+  },
+  {
+    name: "Template Gear",
+    filter: {
+      ...DefaultSearchFilter,
+      minLevel: 45,
+      maxLevel: 51,
+      minQuality: 95,
+      sortBy: "level",
+      sortByDirection: "desc",
+    },
+  },
+];
+
 interface BottomActionBarProps {
   onReset: () => void;
   onSaveFilter: () => void;
@@ -24,6 +74,7 @@ interface BottomActionBarProps {
   setShowLoadFilterMenu: (show: boolean) => void;
   selectedItemExists: boolean;
   onSelect?: () => void;
+  showSelectButton?: boolean;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
   selectedItem?: InventoryItem | null;
@@ -80,6 +131,7 @@ export default function BottomActionBar({
   showLoadFilterMenu,
   setShowLoadFilterMenu,
   onSelect,
+  showSelectButton,
   onBuyItem,
   itemTypeToFind,
   objectTypeToFind,
@@ -97,8 +149,9 @@ export default function BottomActionBar({
 
   const selectItemButtonDisabled =
     selectedItem?.unlockMessage !== null ||
-    itemTypeToFind !== selectedItem?.item_type ||
-    objectTypeToFind !== selectedItem?.object_type;
+    (itemTypeToFind != null && itemTypeToFind !== selectedItem?.item_type) ||
+    (objectTypeToFind != null &&
+      objectTypeToFind !== selectedItem?.object_type);
 
   console.log("selectedInfo", {
     message: selectedItem?.unlockMessage,
@@ -187,6 +240,32 @@ export default function BottomActionBar({
                   </svg>
                   Reset to Default
                 </button>
+              </div>
+
+              <div>
+                <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                  Quick Presets
+                </div>
+                {BUILT_IN_FILTERS.map((filter) => {
+                  const description = getFilterDescription(filter.filter);
+                  return (
+                    <button
+                      key={filter.name}
+                      className="w-full text-left px-3 py-2 hover:bg-neutral-700 border-b border-neutral-700/50"
+                      onClick={() => {
+                        onLoadFilter(filter);
+                        setShowLoadFilterMenu(false);
+                      }}
+                    >
+                      <div className="text-sm font-medium text-neutral-200 hover:text-yellow-400">
+                        {filter.name}
+                      </div>
+                      <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                        {description}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Saved Filters Section */}
@@ -315,13 +394,15 @@ export default function BottomActionBar({
         }
       >
         <div className="w-[150px]">
-          <DAoCButton
-            onClick={onSelect || onBuyItem}
-            disabled={selectItemButtonDisabled}
-            className="w-[150px]"
-          >
-            SELECT ITEM
-          </DAoCButton>
+          {showSelectButton && (
+            <DAoCButton
+              onClick={onSelect || onBuyItem}
+              disabled={selectItemButtonDisabled}
+              className="w-[150px]"
+            >
+              SELECT ITEM
+            </DAoCButton>
+          )}
         </div>
       </Tooltip>
     </div>

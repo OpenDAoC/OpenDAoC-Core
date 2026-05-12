@@ -10,7 +10,19 @@
     "journal",
     "enhance",
     "template",
-    "customise"
+    "customise",
+    "settings",
+    "inventory",
+    "characterpage",
+    "macros",
+    "lfg",
+    "chat",
+    "questlog",
+    "sequences",
+    "minimenu",
+    "commandcenter",
+    "patterns",
+    "keybindings"
   ],
   "permissions": [
     "http:default",

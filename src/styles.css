@@ -9,6 +9,14 @@
   src: url("../font/imperator/Imperator.ttf");
 }
 @font-face {
+  font-family: "ImperatorSmallCaps";
+  src: url("../font/imperator/ImperatorSmallCaps.ttf");
+}
+@font-face {
+  font-family: "ImperatorSmallCapsBold";
+  src: url("../font/imperator/ImperatorSmallCaps Bold.ttf");
+}
+@font-face {
   font-family: "Ysabeau";
   src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
 }
@@ -22,11 +30,17 @@
 .oldStyle3 {
   font-family: "OldStyle3";
 }
+html,
+body {
+  overflow: hidden;
+}
 body {
   font-family: "Ysabeau";
   display: flex;
   justify-content: center;
   align-items: center;
+  min-height: 100vh;
+  margin: 0;
 }
 body.is-web {
   background-color: #000000;
@@ -62,7 +76,6 @@ img {
 }
 .titlebar {
   height: 30px;
-  background: #329ea3;
   user-select: none;
   display: flex;
   justify-content: flex-end;
@@ -92,6 +105,24 @@ img {
 html {
   background: rgba(0, 0, 0, 0);
 }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+}
+
+#root.launcher-window {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
 .container {
   margin: 0;
   display: flex;

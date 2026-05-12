@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { getPlayerInfo } from "../api/player";
 import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
+import { clearExplorationPolygonsCache } from "../map/exploration";
 
 type PlayerInfoContextType = {
   playerInfo: PlayerInfo | undefined;
@@ -23,9 +24,34 @@ export const PlayerInfoProvider = ({
     undefined,
   );
   const [authStatus, setAuthStatus] = useState(AuthStatus.NotChecked);
+  const lastCharacterNameRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     refetch();
   }, []);
+
+  useEffect(() => {
+    const currentCharacterName = playerInfo?.isValid
+      ? playerInfo.name?.trim().toLowerCase()
+      : undefined;
+    const previousCharacterName = lastCharacterNameRef.current;
+
+    if (previousCharacterName == null) {
+      lastCharacterNameRef.current = currentCharacterName;
+      return;
+    }
+
+    if (currentCharacterName == null) {
+      clearExplorationPolygonsCache();
+      lastCharacterNameRef.current = undefined;
+      return;
+    }
+
+    if (previousCharacterName !== currentCharacterName) {
+      clearExplorationPolygonsCache();
+    }
+
+    lastCharacterNameRef.current = currentCharacterName;
+  }, [playerInfo?.isValid, playerInfo?.name]);
 
   const refetch = async () => {
     console.log("[PlayerInfoProvider] fetchPlayerInfo");

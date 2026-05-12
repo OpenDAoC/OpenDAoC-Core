@@ -6,7 +6,6 @@ import {
   WindowType,
   eInventorySlot,
   eObjectType,
-  setWindowHasFocus,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
@@ -15,10 +14,11 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
-import { httpPost } from "../../http/http";
+import { httpPost, isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
@@ -34,12 +34,14 @@ interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
+  defaultMenuName?: string;
 }
 
 function ItemDatabase({
   onItemSelect,
   itemTypeToFind,
   objectTypeToFind,
+  defaultMenuName,
 }: Props) {
   const [menus, setMenus] = useState<Menu[]>([]);
 
@@ -123,9 +125,163 @@ function ItemDatabase({
         setSelectedMenu(newMenu);
         setToggledType(newMenu.key);
         search(1, undefined, newMenu);
+      } else if (defaultMenuName) {
+        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
+        const fallback = menus.find((m) => m.name === defaultMenuName);
+        if (fallback) {
+          const overrideSearchData = itemTypeToFind
+            ? { ...fallback.searchData, itemType: itemTypeToFind }
+            : fallback.searchData;
+          const overrideMenu = { ...fallback, searchData: overrideSearchData };
+          setSelectedMenu(fallback);
+          setToggledType(fallback.key);
+          search(1, undefined, overrideMenu);
+        }
       }
     }
-  }, [itemTypeToFind, menus]);
+  }, [itemTypeToFind, objectTypeToFind, menus]);
+
+  // When opened as a standalone window from Template Builder, listen for filter
+  // instructions and emit selected items back.
+  const isStandalone = !onItemSelect;
+  const [openedByTemplateBuilder, setOpenedByTemplateBuilder] = useState(false);
+  // Slot filter stored when window is opened from Template Builder (standalone mode)
+  const [storedItemTypeToFind, setStoredItemTypeToFind] =
+    useState<eInventorySlot | null>(null);
+  const [storedObjectTypeToFind, setStoredObjectTypeToFind] =
+    useState<eObjectType | null>(null);
+
+  // Effective filter values — props win for embedded use, stored state for standalone
+  const effectiveItemTypeToFind = itemTypeToFind ?? storedItemTypeToFind;
+  const effectiveObjectTypeToFind = objectTypeToFind ?? storedObjectTypeToFind;
+
+  // Always-current ref so the warm-start handler always has fresh menus.
+  const menusRef = useRef<Menu[]>([]);
+  menusRef.current = menus;
+  // Always-current ref to search so applyFilterFromStorage can call it even
+  // though it is defined before search in the component body.
+  const searchRef = useRef<any>(null);
+
+  // Read the filter written by Rust into localStorage ('WindowExtraData') and apply it.
+  // Called both on cold start (menus just loaded) and warm start (event fired).
+  const applyFilterFromStorage = (currentMenus: Menu[]) => {
+    try {
+      const stored = localStorage.getItem("WindowExtraData");
+      if (!stored) {
+        setOpenedByTemplateBuilder(false);
+        return;
+      }
+      const filter = JSON.parse(stored) as {
+        itemTypeToFind: eInventorySlot | null;
+        objectTypeToFind: eObjectType | null;
+        defaultMenuName: string | undefined;
+      };
+      if (!filter?.itemTypeToFind) {
+        setOpenedByTemplateBuilder(false);
+        return;
+      }
+      setOpenedByTemplateBuilder(true);
+      const {
+        itemTypeToFind: itf,
+        objectTypeToFind: otf,
+        defaultMenuName: dmn,
+      } = filter;
+      setStoredItemTypeToFind(itf);
+      setStoredObjectTypeToFind(otf);
+      let found: Menu | null = null;
+      for (const menu of currentMenus) {
+        if (
+          menu.searchData?.objectType == otf &&
+          menu.searchData?.itemType == itf
+        ) {
+          found = menu;
+          break;
+        }
+        for (const sub of menu.children ?? []) {
+          if (
+            sub.searchData?.objectType == otf &&
+            sub.searchData?.itemType == itf
+          ) {
+            found = sub;
+            break;
+          }
+          for (const subsub of sub.children ?? []) {
+            if (
+              subsub.searchData?.objectType == otf &&
+              subsub.searchData?.itemType == itf
+            ) {
+              found = subsub;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+      if (found) {
+        setSelectedMenu(found);
+        setToggledType(found.key);
+        searchRef.current?.(1, undefined, found);
+      } else if (dmn) {
+        const fallback = currentMenus.find((m) => m.name === dmn);
+        if (fallback) {
+          const overrideMenu = {
+            ...fallback,
+            searchData: { ...fallback.searchData, itemType: itf },
+          };
+          setSelectedMenu(fallback);
+          setToggledType(fallback.key);
+          searchRef.current?.(1, undefined, overrideMenu);
+        }
+      }
+    } catch {}
+  };
+
+  // Cold start: init script wrote filter to localStorage before React mounted.
+  // Apply it as soon as menus are available.
+  useEffect(() => {
+    if (!isStandalone || !menus.length) return;
+    applyFilterFromStorage(menus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStandalone, menus]);
+
+  // Warm start: Rust calls win.eval() which writes to localStorage AND fires
+  // btui-window-extra-data synchronously in this window — before force_show.
+  // Menus are already loaded for a warm window so we can apply immediately.
+  useEffect(() => {
+    if (!isStandalone) return;
+    const handler = () => applyFilterFromStorage(menusRef.current);
+    window.addEventListener("btui-window-extra-data", handler);
+    return () => window.removeEventListener("btui-window-extra-data", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStandalone]);
+
+  const handleStandaloneItemSelect = async (item: InventoryItem) => {
+    if (isTauri) {
+      await tauriEmit("tb-item-selected", item);
+      getCurrentWebviewWindow().hide();
+    }
+  };
+
+  const handleItemHover = (item: InventoryItem | null) => {
+    if (!openedByTemplateBuilder || !isTauri) return;
+    if (item) {
+      // Only preview items that actually fit the opened slot
+      if (
+        effectiveItemTypeToFind != null &&
+        item.item_type !== effectiveItemTypeToFind
+      )
+        return;
+      if (
+        effectiveObjectTypeToFind != null &&
+        item.object_type !== effectiveObjectTypeToFind
+      )
+        return;
+      tauriEmit("tb-item-hovered", item);
+    } else {
+      tauriEmit("tb-item-hover-end", {});
+    }
+  };
 
   let { playerInfo } = usePlayerInfo();
 
@@ -176,12 +332,12 @@ function ItemDatabase({
       name: filterName.trim(),
       filter: {
         ...searchFilter,
-        stat1Value: stat1Ref.current || 0,
-        stat1Type: stat1TypeRef.current || 0,
-        stat2Value: stat2Ref.current || 0,
-        stat2Type: stat2TypeRef.current || 0,
-        stat3Value: stat3Ref.current || 0,
-        stat3Type: stat3TypeRef.current || 0,
+        btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
+        btBonus1: stat1TypeRef.current?.value || 0,
+        btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
+        btBonus2: stat2TypeRef.current?.value || 0,
+        btBonus3Value: stat3Ref.current?.valueAsNumber || 0,
+        btBonus3: stat3TypeRef.current?.value || 0,
       },
     };
 
@@ -201,19 +357,19 @@ function ItemDatabase({
   const loadFilter = (filterData: { name: string; filter: SearchFilter }) => {
     setSearchFilter(filterData.filter);
 
-    // Update stat refs
-    if (stat1Ref.current !== undefined)
-      (stat1Ref as any).current = filterData.filter.btBonus1Value || null;
-    if (stat1TypeRef.current !== undefined)
-      (stat1TypeRef as any).current = filterData.filter.btBonus1 || null;
-    if (stat2Ref.current !== undefined)
-      (stat2Ref as any).current = filterData.filter.btBonus2Value || null;
-    if (stat2TypeRef.current !== undefined)
-      (stat2TypeRef as any).current = filterData.filter.btBonus2 || null;
-    if (stat3Ref.current !== undefined)
-      (stat3Ref as any).current = filterData.filter.btBonus3Value || null;
-    if (stat3TypeRef.current !== undefined)
-      (stat3TypeRef as any).current = filterData.filter.btBonus3 || null;
+    // Update stat input elements and type refs without replacing the DOM element refs
+    if (stat1Ref.current)
+      stat1Ref.current.value = String(filterData.filter.btBonus1Value || "");
+    if (stat1TypeRef.current)
+      stat1TypeRef.current.value = filterData.filter.btBonus1 ?? 0;
+    if (stat2Ref.current)
+      stat2Ref.current.value = String(filterData.filter.btBonus2Value || "");
+    if (stat2TypeRef.current)
+      stat2TypeRef.current.value = filterData.filter.btBonus2 ?? 0;
+    if (stat3Ref.current)
+      stat3Ref.current.value = String(filterData.filter.btBonus3Value || "");
+    if (stat3TypeRef.current)
+      stat3TypeRef.current.value = filterData.filter.btBonus3 ?? 0;
 
     setShowLoadFilterMenu(false);
     success(`Filter "${filterData.name}" loaded!`);
@@ -303,6 +459,7 @@ function ItemDatabase({
     // If we get less than 100 results, we're on the last page
     setIsLastPage(response.items.length < RESULTS_PER_PAGE);
   };
+  searchRef.current = search;
 
   const reset = () => {
     setResults(null);
@@ -318,6 +475,8 @@ function ItemDatabase({
   const onContextMenu = async (e: React.MouseEvent, item: InventoryItem) => {
     console.log("[Auction] type", item);
     e.preventDefault();
+
+    if (item.unlockMessage) return;
 
     let response = await httpPost(`delveItem`, {
       objectId: item.objectId,
@@ -430,18 +589,17 @@ function ItemDatabase({
   });
 
   useEffect(() => {
-    setSearchFilter({
-      ...searchFilter,
+    setSearchFilter((prev) => ({
+      ...prev,
       minPrice:
         minPrice.platinum * 100000 +
         minPrice.gold * 10000 +
         minPrice.silver * 100,
-
       maxPrice:
         maxPrice.platinum * 100000 +
         maxPrice.gold * 10000 +
         maxPrice.silver * 100,
-    });
+    }));
   }, [minPrice, maxPrice]);
 
   const stat1Ref = useRef<HTMLInputElement>(null);
@@ -515,32 +673,32 @@ function ItemDatabase({
             <div>
               <div className="mb-px text-neutral-200">Level Range</div>
               <div className="flex justify-start items-start gap-2">
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   className={`px-2 ${daocSmallInputClasses}`}
                   type="number"
                   value={searchFilter.minLevel}
                   onChange={(e) =>
                     setSearchFilter({
                       ...searchFilter,
-                      minLevel: e.target.valueAsNumber,
+                      minLevel: isNaN(e.target.valueAsNumber)
+                        ? 1
+                        : e.target.valueAsNumber,
                     })
                   }
                   min={1}
                   max={51}
                 />
                 <div>-</div>
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   className={`px-2 ${daocSmallInputClasses}`}
                   type="number"
                   value={searchFilter.maxLevel}
                   onChange={(e) =>
                     setSearchFilter({
                       ...searchFilter,
-                      maxLevel: e.target.valueAsNumber,
+                      maxLevel: isNaN(e.target.valueAsNumber)
+                        ? 51
+                        : e.target.valueAsNumber,
                     })
                   }
                   min={1}
@@ -552,9 +710,7 @@ function ItemDatabase({
             <div>
               <div className="mb-px text-neutral-200">Max Price</div>
               <div className="flex justify-start items-center gap-px">
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.platinum}
@@ -562,8 +718,10 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 99) return;
                     setMaxPrice({
-                      ...minPrice,
-                      platinum: e.target.valueAsNumber,
+                      ...maxPrice,
+                      platinum: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className={`daocInputSmaller`}
@@ -572,9 +730,7 @@ function ItemDatabase({
                   src="/client/platinum.png"
                   className="w-[12px] h-[8px] mr-2"
                 />
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.gold}
@@ -582,16 +738,16 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 999) return;
                     setMaxPrice({
-                      ...minPrice,
-                      gold: e.target.valueAsNumber,
+                      ...maxPrice,
+                      gold: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className={`daocInputSmaller`}
                 />
                 <img src="/client/gold.png" className="w-[12px] h-[8px] mr-2" />
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.silver}
@@ -599,8 +755,10 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 99) return;
                     setMaxPrice({
-                      ...minPrice,
-                      silver: e.target.valueAsNumber,
+                      ...maxPrice,
+                      silver: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className="daocInputSmaller"
@@ -655,9 +813,14 @@ function ItemDatabase({
                         setTimeout(() => search(1, updatedFilter), 50);
                       }
                     }}
-                    className="w-full bg-black/60 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
+                    className="w-full bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
                   >
-                    <option value="">All Zones</option>
+                    <option
+                      value=""
+                      className="bg-neutral-800 text-neutral-200"
+                    >
+                      All Zones
+                    </option>
                     {zoneData
                       .filter(
                         (a) => a.realm === playerInfo?.realm || a.realm === 0,
@@ -666,7 +829,7 @@ function ItemDatabase({
                         <option
                           key={zone.id}
                           value={zone.id}
-                          className={`${zone.unlocked ? "" : "text-neutral-500"}`}
+                          className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
                         >
                           {zone.name}
                         </option>
@@ -725,6 +888,7 @@ function ItemDatabase({
               sortDirection={searchFilter.sortByDirection}
               onSort={handleSort}
               onZoneClick={handleZoneClick}
+              onItemHover={handleItemHover}
             />
           </div>
 
@@ -736,16 +900,21 @@ function ItemDatabase({
             onBuyItem={buyItem}
             savedFilters={savedFilters}
             showLoadFilterMenu={showLoadFilterMenu}
+            showSelectButton={!isStandalone || openedByTemplateBuilder}
             setShowLoadFilterMenu={setShowLoadFilterMenu}
             selectedItemExists={selectedItem !== null}
             selectedItem={selectedItem}
             onSelect={
-              onItemSelect && selectedItem
-                ? () => onItemSelect(selectedItem)
+              selectedItem
+                ? onItemSelect
+                  ? () => onItemSelect(selectedItem)
+                  : isStandalone && openedByTemplateBuilder
+                    ? () => handleStandaloneItemSelect(selectedItem)
+                    : undefined
                 : undefined
             }
-            itemTypeToFind={itemTypeToFind}
-            objectTypeToFind={objectTypeToFind}
+            itemTypeToFind={effectiveItemTypeToFind}
+            objectTypeToFind={effectiveObjectTypeToFind}
             currentPage={currentPage}
             isLastPage={isLastPage}
             onPageChange={(page) => search(page)}
