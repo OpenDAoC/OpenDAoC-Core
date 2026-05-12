@@ -469,6 +469,49 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   }
 };
 
+// Quality multipliers for DAoC crafted items — ordered lowest→highest so
+// getMinCraftQuality returns the MINIMUM quality tier that can hold the imbue.
+const CRAFT_QUALITY_MULTIPLIERS: [number, number][] = [
+  [94, 0.2],
+  [95, 0.295],
+  [96, 0.353],
+  [97, 0.42],
+  [98, 0.475],
+  [99, 0.55],
+  [100, 0.625],
+];
+const CRAFT_OVERCHARGE_MAX = 5.5;
+
+/**
+ * Returns the minimum quality (94–100) needed to fit totalImbue points
+ * at the given itemLevel (accounting for overcharging), or null if impossible.
+ */
+const getMinCraftQuality = (
+  totalImbue: number,
+  itemLevel: number,
+): number | null => {
+  for (const [quality, multiplier] of CRAFT_QUALITY_MULTIPLIERS) {
+    const baseMax = Math.round(multiplier * itemLevel);
+    if (totalImbue <= baseMax + CRAFT_OVERCHARGE_MAX) return quality;
+  }
+  return null;
+};
+
+/**
+ * Returns the minimum item level (1–51) needed to fit totalImbue points
+ * at the given quality tier (accounting for overcharging).
+ */
+const getMinCraftLevel = (totalImbue: number, quality: number): number => {
+  const multiplier =
+    CRAFT_QUALITY_MULTIPLIERS.find(([q]) => q === quality)?.[1] ?? 0.625;
+  const needed = totalImbue - CRAFT_OVERCHARGE_MAX;
+  if (needed <= 0) return 1;
+  for (let l = 1; l <= 51; l++) {
+    if (Math.round(multiplier * l) >= needed) return l;
+  }
+  return 51;
+};
+
 function TemplateBuilder() {
   const [view, setView] = useState<ViewState>("landing");
   const [builderClassId, setBuilderClassId] = useState<number>(0);
@@ -528,10 +571,12 @@ function TemplateBuilder() {
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       else if (effects.length < 10)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftArmorType(item.object_type || 0);
       setCraftEffects(effects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
+      setCraftArmorType(0);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -581,6 +626,7 @@ function TemplateBuilder() {
   const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([
     { id: Date.now(), type: "", effect: 0, value: 0 },
   ]);
+  const [craftArmorType, setCraftArmorType] = useState<number>(0);
   // True when the editor is showing a DB drop item (not a crafted item)
   const [isEditingDropItem, setIsEditingDropItem] = useState(false);
 
@@ -683,10 +729,14 @@ function TemplateBuilder() {
     const current = JSON.stringify(items);
     if (current === lastSavedItemsRef.current) return;
     setIsAutoSaving(true);
+    // Strip null slots so the server treats missing keys as cleared
+    const itemsToSave = Object.fromEntries(
+      Object.entries(items).filter(([, v]) => v !== null),
+    ) as Record<string, InventoryItem>;
     try {
       const result = await saveTemplate(
         templateName,
-        items,
+        itemsToSave,
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId,
       );
@@ -752,9 +802,13 @@ function TemplateBuilder() {
     }
 
     try {
+      // Strip null slots so the server treats missing keys as cleared
+      const itemsToSave = Object.fromEntries(
+        Object.entries(items).filter(([, v]) => v !== null),
+      ) as Record<string, InventoryItem>;
       const result = await saveTemplate(
         templateName,
-        items,
+        itemsToSave,
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId || undefined,
       );
@@ -1323,12 +1377,17 @@ function TemplateBuilder() {
     craftedItem.slot = craftSlot;
     craftedItem.model = getDefaultSlotModel(craftSlot);
     craftedItem.level = 51;
-    craftedItem.quality = 100;
+    const effectImbue = craftEffects.reduce(
+      (sum, e) =>
+        e.effect && e.value ? sum + getGemImbuePoints(e.effect, e.value) : sum,
+      0,
+    );
+    craftedItem.quality = getMinCraftQuality(effectImbue, 51) ?? 100;
     craftedItem.price = 0;
     craftedItem.secondsSinceList = 0;
     craftedItem.count = 1;
     craftedItem.isTradable = false;
-    craftedItem.object_type = 0;
+    craftedItem.object_type = craftArmorType;
     craftedItem.item_type = 0;
     craftedItem.hand = 0;
     craftedItem.dps_af = 0;
@@ -1346,6 +1405,7 @@ function TemplateBuilder() {
   }, [
     craftItemName,
     craftEffects,
+    craftArmorType,
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
@@ -1385,10 +1445,12 @@ function TemplateBuilder() {
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       else if (existingEffects.length < 10)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      setCraftArmorType(existingItem.object_type || 0);
       setCraftEffects(existingEffects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
+      setCraftArmorType(0);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -4160,7 +4222,14 @@ function TemplateBuilder() {
                                         : eff,
                                     );
                                     // Auto-add empty row only when filling in the last row
-                                    if (isLast && newType && prev.length < 10) {
+                                    const maxRows = isCurrentItemCrafted
+                                      ? 4
+                                      : 10;
+                                    if (
+                                      isLast &&
+                                      newType &&
+                                      prev.length < maxRows
+                                    ) {
                                       return [
                                         ...updated,
                                         {
@@ -4401,7 +4470,161 @@ function TemplateBuilder() {
                   </div>
                 </div>
 
-                {/* Footer — only show imbue exceeded warning */}
+                {/* Footer — quality / level / armor type fields for crafted items */}
+                {isCurrentItemCrafted && (
+                  <>
+                    <div className="border-t border-neutral-700/50 mx-3 mt-1" />
+                    <div className="px-3 py-2 flex flex-wrap gap-x-3 gap-y-1.5">
+                      {/* Quality — auto-derived from imbue points */}
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                          Quality
+                        </span>
+                        {(() => {
+                          const minQ =
+                            craftTotalImbue > 0
+                              ? getMinCraftQuality(craftTotalImbue, 51)
+                              : null;
+                          const label =
+                            minQ !== null
+                              ? `${minQ}%`
+                              : craftTotalImbue > 0
+                                ? "N/A"
+                                : "—";
+                          const cls =
+                            minQ === null && craftTotalImbue > 0
+                              ? "bg-red-950/40 text-red-400"
+                              : minQ === 100
+                                ? "bg-amber-950/30 text-amber-400"
+                                : "bg-neutral-800 text-neutral-400";
+                          return (
+                            <span
+                              className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      {/* Level — minimum level needed at computed quality */}
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                          Level
+                        </span>
+                        {(() => {
+                          const minQ =
+                            craftTotalImbue > 0
+                              ? getMinCraftQuality(craftTotalImbue, 51)
+                              : null;
+                          const label =
+                            minQ !== null
+                              ? String(getMinCraftLevel(craftTotalImbue, minQ))
+                              : craftTotalImbue > 0
+                                ? "N/A"
+                                : "—";
+                          const cls =
+                            minQ === null && craftTotalImbue > 0
+                              ? "bg-red-950/40 text-red-400"
+                              : "bg-neutral-800 text-neutral-400";
+                          return (
+                            <span
+                              className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      {/* Armor Type — only for armor slots */}
+                      {craftSlot !== null &&
+                        [
+                          eInventorySlot.HeadArmor,
+                          eInventorySlot.TorsoArmor,
+                          eInventorySlot.ArmsArmor,
+                          eInventorySlot.HandsArmor,
+                          eInventorySlot.LegsArmor,
+                          eInventorySlot.FeetArmor,
+                        ].includes(craftSlot) && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] text-neutral-500 flex-shrink-0">
+                              Armor
+                            </span>
+                            <div className="relative flex-shrink-0">
+                              <select
+                                value={craftArmorType}
+                                onChange={(e) =>
+                                  setCraftArmorType(Number(e.target.value))
+                                }
+                                className="appearance-none w-[84px] pl-2 pr-5 py-0.5 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 focus:outline-none focus:border-amber-500/60 cursor-pointer transition-colors hover:border-neutral-600"
+                              >
+                                <option value={0} className="bg-neutral-900">
+                                  —
+                                </option>
+                                <option
+                                  value={eObjectType.Cloth}
+                                  className="bg-neutral-900"
+                                >
+                                  Cloth
+                                </option>
+                                <option
+                                  value={eObjectType.Leather}
+                                  className="bg-neutral-900"
+                                >
+                                  Leather
+                                </option>
+                                <option
+                                  value={eObjectType.Studded}
+                                  className="bg-neutral-900"
+                                >
+                                  Studded
+                                </option>
+                                <option
+                                  value={eObjectType.Reinforced}
+                                  className="bg-neutral-900"
+                                >
+                                  Reinforced
+                                </option>
+                                <option
+                                  value={eObjectType.Chain}
+                                  className="bg-neutral-900"
+                                >
+                                  Chain
+                                </option>
+                                <option
+                                  value={eObjectType.Scale}
+                                  className="bg-neutral-900"
+                                >
+                                  Scale
+                                </option>
+                                <option
+                                  value={eObjectType.Plate}
+                                  className="bg-neutral-900"
+                                >
+                                  Plate
+                                </option>
+                              </select>
+                              <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={2}
+                                  stroke="currentColor"
+                                  className="w-2.5 h-2.5 text-neutral-500"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M19 9l-7 7-7-7"
+                                  />
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                    </div>
+                  </>
+                )}
               </div>
             );
           })()}
