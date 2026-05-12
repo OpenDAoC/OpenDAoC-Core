@@ -263,7 +263,6 @@ const EFFECT_TYPES = [
   { value: "Resists", label: "Resists" },
   { value: "Skills", label: "Skills" },
   { value: "Focus", label: "Focus" },
-  { value: "Unused", label: "Unused" },
 ];
 
 // Get effects based on type
@@ -1305,7 +1304,17 @@ function TemplateBuilder() {
     if (isEditingDropItem) return;
     // Require at least one effect to be set before saving
     const hasAnyEffect = craftEffects.some((e) => e.effect && e.value);
-    if (!hasAnyEffect) return;
+    if (!hasAnyEffect) {
+      // No real effects left — clear the crafted item from the slot
+      setItemsWithHistory((prev) => {
+        const existing = prev[craftSlot];
+        if (existing && existing.id_nb?.startsWith("crafted_")) {
+          return { ...prev, [craftSlot]: null };
+        }
+        return prev;
+      });
+      return;
+    }
 
     const craftedItem = new InventoryItem();
     craftedItem.id_nb = `crafted_${craftSlot}`;
@@ -1431,6 +1440,9 @@ function TemplateBuilder() {
   };
 
   const handleAddEffect = () => {
+    // Don't add if already have a trailing empty row
+    const lastEffect = craftEffects[craftEffects.length - 1];
+    if (lastEffect && !lastEffect.type) return;
     if (craftEffects.length < 10) {
       setCraftEffects([
         ...craftEffects,
@@ -1450,8 +1462,8 @@ function TemplateBuilder() {
     field: keyof CraftEffect,
     value: string | number,
   ) => {
-    setCraftEffects(
-      craftEffects.map((e) => {
+    setCraftEffects((prev) => {
+      const updated = prev.map((e) => {
         if (e.id === id) {
           if (field === "type") {
             // Reset effect and value when type changes
@@ -1460,8 +1472,13 @@ function TemplateBuilder() {
           return { ...e, [field]: value };
         }
         return e;
-      }),
-    );
+      });
+      // If this row's type was cleared and it's not the only row, remove it
+      if (field === "type" && value === "" && prev.length > 1) {
+        return updated.filter((e) => e.id !== id);
+      }
+      return updated;
+    });
   };
 
   // Calculate total imbue points for craft effects
@@ -2010,6 +2027,7 @@ function TemplateBuilder() {
     // Compute imbue fill for crafted slots
     let imbuePct = 0;
     let imbueAtMax = false;
+    let imbueOverMax = false;
     if (isCrafted && item) {
       let total = 0;
       for (let i = 1; i <= 10; i++) {
@@ -2018,7 +2036,8 @@ function TemplateBuilder() {
         if (bType && bVal) total += getGemImbuePoints(bType, bVal);
       }
       imbuePct = Math.min((total / MAX_IMBUE_POINTS) * 100, 100);
-      imbueAtMax = total >= MAX_IMBUE_POINTS;
+      imbueAtMax = total > 35 && total <= MAX_IMBUE_POINTS;
+      imbueOverMax = total > MAX_IMBUE_POINTS;
     }
 
     const btn = (
@@ -2047,9 +2066,11 @@ function TemplateBuilder() {
               className="absolute top-0 left-0 right-0 pointer-events-none"
               style={{
                 height: `${imbuePct}%`,
-                background: imbueAtMax
-                  ? "linear-gradient(to bottom, rgba(251,146,60,0.35), rgba(251,146,60,0.10))"
-                  : "linear-gradient(to bottom, rgba(74,222,128,0.35), rgba(74,222,128,0.10))",
+                background: imbueOverMax
+                  ? "linear-gradient(to bottom, rgba(239,68,68,0.45), rgba(239,68,68,0.15))"
+                  : imbueAtMax
+                    ? "linear-gradient(to bottom, rgba(251,146,60,0.35), rgba(251,146,60,0.10))"
+                    : "linear-gradient(to bottom, rgba(74,222,128,0.35), rgba(74,222,128,0.10))",
               }}
             />
           )}
@@ -3009,9 +3030,11 @@ function TemplateBuilder() {
                     className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
                       craftTotalImbue > MAX_IMBUE_POINTS
                         ? "bg-red-950/30 border-red-500/30 text-red-400"
-                        : craftTotalImbue > 0
-                          ? "bg-amber-950/20 border-amber-500/30 text-amber-400"
-                          : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
+                        : craftTotalImbue > 35
+                          ? "bg-orange-950/20 border-orange-500/30 text-orange-400"
+                          : craftTotalImbue > 0
+                            ? "bg-green-950/20 border-green-500/30 text-green-400"
+                            : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
                     }`}
                   >
                     {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
@@ -3049,129 +3072,164 @@ function TemplateBuilder() {
 
               {/* Effect Rows */}
               <div className="space-y-2">
-                {craftEffects.map((effect, idx) => (
-                  <div
-                    key={effect.id}
-                    className="group flex gap-2 items-center p-2 rounded-md bg-neutral-800/30 border border-neutral-700/30 hover:border-neutral-600/50 transition-all"
-                  >
-                    <span className="w-5 text-xs text-neutral-600 text-center">
-                      {idx + 1}
-                    </span>
-
-                    {/* Type */}
-                    <select
-                      value={effect.type}
-                      onChange={(e) =>
-                        handleEffectChange(effect.id, "type", e.target.value)
-                      }
-                      className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                {craftEffects.map((effect, idx) => {
+                  const isDuplicate =
+                    effect.effect > 0 &&
+                    craftEffects.filter((e) => e.effect === effect.effect)
+                      .length > 1;
+                  return (
+                    <div
+                      key={effect.id}
+                      className={`group flex gap-2 items-center p-2 rounded-md border transition-all ${
+                        isDuplicate
+                          ? "bg-red-950/30 border-red-500/50 hover:border-red-500/70"
+                          : "bg-neutral-800/30 border-neutral-700/30 hover:border-neutral-600/50"
+                      }`}
                     >
-                      <option value="" className="bg-neutral-900">
-                        Category
-                      </option>
-                      {EFFECT_TYPES.map((t) => (
-                        <option
-                          key={t.value}
-                          value={t.value}
-                          className="bg-neutral-900"
-                        >
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    {/* Effect */}
-                    <select
-                      value={effect.effect}
-                      onChange={(e) =>
-                        handleEffectChange(
-                          effect.id,
-                          "effect",
-                          parseInt(e.target.value),
-                        )
-                      }
-                      disabled={!effect.type}
-                      className="flex-1 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <option value={0} className="bg-neutral-900">
-                        Select Effect
-                      </option>
-                      {getEffectsByType(effect.type).map((e) => (
-                        <option
-                          key={e.value}
-                          value={e.value}
-                          className="bg-neutral-900"
-                        >
-                          {e.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    {/* Value */}
-                    <select
-                      value={effect.value}
-                      onChange={(e) =>
-                        handleEffectChange(
-                          effect.id,
-                          "value",
-                          parseInt(e.target.value),
-                        )
-                      }
-                      disabled={!effect.effect}
-                      className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <option value={0} className="bg-neutral-900">
-                        —
-                      </option>
-                      {effect.effect > 0 &&
-                        (() => {
-                          const opts = getValueOptions(effect.effect);
-                          const allOpts =
-                            effect.value > 0 && !opts.includes(effect.value)
-                              ? [effect.value, ...opts]
-                              : opts;
-                          return allOpts.map((v) => (
-                            <option
-                              key={v}
-                              value={v}
-                              className="bg-neutral-900"
-                            >
-                              {v}
-                            </option>
-                          ));
-                        })()}
-                    </select>
-
-                    {/* Imbue cost badge */}
-                    {effect.effect > 0 && effect.value > 0 && (
-                      <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
-                        +{getGemImbuePoints(effect.effect, effect.value)}
+                      <span className="w-5 text-xs text-neutral-600 text-center">
+                        {idx + 1}
                       </span>
-                    )}
 
-                    {/* Delete */}
-                    <button
-                      onClick={() => handleRemoveEffect(effect.id)}
-                      disabled={craftEffects.length <= 1}
-                      className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-4 h-4"
+                      {/* Type */}
+                      <select
+                        value={effect.type}
+                        onChange={(e) =>
+                          handleEffectChange(effect.id, "type", e.target.value)
+                        }
+                        className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18 18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+                        <option value="" className="bg-neutral-900">
+                          Category
+                        </option>
+                        {EFFECT_TYPES.map((t) => (
+                          <option
+                            key={t.value}
+                            value={t.value}
+                            className="bg-neutral-900"
+                          >
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Effect */}
+                      <select
+                        value={effect.effect}
+                        onChange={(e) =>
+                          handleEffectChange(
+                            effect.id,
+                            "effect",
+                            parseInt(e.target.value),
+                          )
+                        }
+                        disabled={!effect.type}
+                        className={`flex-1 px-2 py-1.5 text-sm border rounded focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                          isDuplicate
+                            ? "bg-red-900/40 border-red-500/60 text-red-300 focus:border-red-400"
+                            : "bg-neutral-900/60 border-neutral-700/50 text-neutral-300 focus:border-amber-500/50"
+                        }`}
+                      >
+                        <option value={0} className="bg-neutral-900">
+                          Select Effect
+                        </option>
+                        {getEffectsByType(effect.type).map((e) => (
+                          <option
+                            key={e.value}
+                            value={e.value}
+                            className="bg-neutral-900"
+                          >
+                            {e.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Duplicate warning */}
+                      {isDuplicate && (
+                        <span
+                          className="flex-shrink-0 text-red-400"
+                          title="Duplicate stat"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            className="w-4 h-4"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </span>
+                      )}
+
+                      {/* Value */}
+                      <select
+                        value={effect.value}
+                        onChange={(e) =>
+                          handleEffectChange(
+                            effect.id,
+                            "value",
+                            parseInt(e.target.value),
+                          )
+                        }
+                        disabled={!effect.effect}
+                        className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <option value={0} className="bg-neutral-900">
+                          —
+                        </option>
+                        {effect.effect > 0 &&
+                          (() => {
+                            const opts = getValueOptions(effect.effect);
+                            const allOpts =
+                              effect.value > 0 && !opts.includes(effect.value)
+                                ? [effect.value, ...opts]
+                                : opts;
+                            return allOpts.map((v) => (
+                              <option
+                                key={v}
+                                value={v}
+                                className="bg-neutral-900"
+                              >
+                                {v}
+                              </option>
+                            ));
+                          })()}
+                      </select>
+
+                      {/* Imbue cost badge */}
+                      {effect.effect > 0 && effect.value > 0 && (
+                        <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
+                          +{getGemImbuePoints(effect.effect, effect.value)}
+                        </span>
+                      )}
+
+                      {/* Delete */}
+                      <button
+                        onClick={() => handleRemoveEffect(effect.id)}
+                        disabled={craftEffects.length <= 1}
+                        className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-4 h-4"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -3947,9 +4005,11 @@ function TemplateBuilder() {
                         className={`text-[11px] font-mono ${
                           craftTotalImbue > MAX_IMBUE_POINTS
                             ? "text-red-400"
-                            : craftTotalImbue > 0
-                              ? "text-amber-400"
-                              : "text-neutral-500"
+                            : craftTotalImbue > 35
+                              ? "text-orange-400"
+                              : craftTotalImbue > 0
+                                ? "text-green-400"
+                                : "text-neutral-500"
                         }`}
                       >
                         {craftTotalImbue.toFixed(1)}&nbsp;/&nbsp;
@@ -4045,132 +4105,214 @@ function TemplateBuilder() {
                   <div className="space-y-1">
                     {craftEffects.map((effect, idx) => {
                       const isLast = idx === craftEffects.length - 1;
+                      const isDuplicate =
+                        effect.effect > 0 &&
+                        craftEffects.filter((e) => e.effect === effect.effect)
+                          .length > 1;
                       return (
                         <Fragment key={effect.id}>
-                          <div className="group flex items-center gap-1">
+                          <div
+                            className={`group flex items-center gap-1 rounded ${isDuplicate ? "bg-red-950/30" : ""}`}
+                          >
                             {/* Row number */}
                             <span className="w-3 text-[10px] text-neutral-600 text-center flex-shrink-0">
                               {idx + 1}
                             </span>
                             {/* Type */}
-                            <select
-                              value={effect.type}
-                              onChange={(e) => {
-                                const newType = e.target.value;
-                                const firstEffect = newType
-                                  ? getEffectsByType(newType)[0]
-                                  : null;
-                                const firstValue = firstEffect
-                                  ? (getValueOptions(firstEffect.value)[0] ?? 0)
-                                  : 0;
-                                setCraftEffects((prev) => {
-                                  const updated = prev.map((eff) =>
-                                    eff.id === effect.id
-                                      ? {
-                                          ...eff,
-                                          type: newType,
-                                          effect: firstEffect?.value ?? 0,
-                                          value: firstValue,
-                                        }
-                                      : eff,
-                                  );
-                                  if (isLast && newType && prev.length < 10) {
-                                    return [
-                                      ...updated,
-                                      {
-                                        id: Date.now(),
-                                        type: "",
-                                        effect: 0,
-                                        value: 0,
-                                      },
-                                    ];
-                                  }
-                                  return updated;
-                                });
-                              }}
-                              className="w-16 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
-                            >
-                              <option value="" className="bg-neutral-900">
-                                Type
-                              </option>
-                              {EFFECT_TYPES.map((t) => (
-                                <option
-                                  key={t.value}
-                                  value={t.value}
-                                  className="bg-neutral-900"
-                                >
-                                  {t.label}
-                                </option>
-                              ))}
-                            </select>
-                            {/* Effect */}
-                            {effect.type ? (
+                            <div className="relative flex-shrink-0">
                               <select
-                                value={effect.effect}
-                                onChange={(e) =>
-                                  handleEffectChange(
-                                    effect.id,
-                                    "effect",
-                                    parseInt(e.target.value),
-                                  )
-                                }
-                                className="flex-1 min-w-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                                value={effect.type}
+                                onChange={(e) => {
+                                  const newType = e.target.value;
+                                  // If clearing type, remove the row (unless it's the only row)
+                                  if (!newType) {
+                                    setCraftEffects((prev) =>
+                                      prev.length > 1
+                                        ? prev.filter(
+                                            (eff) => eff.id !== effect.id,
+                                          )
+                                        : [
+                                            {
+                                              ...prev[0],
+                                              type: "",
+                                              effect: 0,
+                                              value: 0,
+                                            },
+                                          ],
+                                    );
+                                    return;
+                                  }
+                                  const firstEffect =
+                                    getEffectsByType(newType)[0];
+                                  const firstValue = firstEffect
+                                    ? (getValueOptions(firstEffect.value)[0] ??
+                                      0)
+                                    : 0;
+                                  setCraftEffects((prev) => {
+                                    const updated = prev.map((eff) =>
+                                      eff.id === effect.id
+                                        ? {
+                                            ...eff,
+                                            type: newType,
+                                            effect: firstEffect?.value ?? 0,
+                                            value: firstValue,
+                                          }
+                                        : eff,
+                                    );
+                                    // Auto-add empty row only when filling in the last row
+                                    if (isLast && newType && prev.length < 10) {
+                                      return [
+                                        ...updated,
+                                        {
+                                          id: Date.now(),
+                                          type: "",
+                                          effect: 0,
+                                          value: 0,
+                                        },
+                                      ];
+                                    }
+                                    return updated;
+                                  });
+                                }}
+                                className="appearance-none w-[82px] pl-2 pr-5 py-1 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 focus:outline-none focus:border-amber-500/60 cursor-pointer transition-colors hover:border-neutral-600"
                               >
-                                <option value={0} className="bg-neutral-900">
-                                  Effect
+                                <option value="" className="bg-neutral-900">
+                                  Undefined
                                 </option>
-                                {getEffectsByType(effect.type).map((e) => (
+                                {EFFECT_TYPES.map((t) => (
                                   <option
-                                    key={e.value}
-                                    value={e.value}
+                                    key={t.value}
+                                    value={t.value}
                                     className="bg-neutral-900"
                                   >
-                                    {e.label}
+                                    {t.label}
                                   </option>
                                 ))}
                               </select>
+                              <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
+                                <svg
+                                  className="w-3 h-3 text-neutral-500"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M19 9l-7 7-7-7"
+                                  />
+                                </svg>
+                              </div>
+                            </div>
+                            {/* Effect */}
+                            {effect.type ? (
+                              <div className="relative flex-1 min-w-[90px]">
+                                <select
+                                  value={effect.effect}
+                                  onChange={(e) =>
+                                    handleEffectChange(
+                                      effect.id,
+                                      "effect",
+                                      parseInt(e.target.value),
+                                    )
+                                  }
+                                  className="appearance-none w-full pl-2 pr-5 py-1 text-[11px] border rounded-md focus:outline-none cursor-pointer transition-colors bg-neutral-800 border-neutral-700/60 text-neutral-300 focus:border-amber-500/60 hover:border-neutral-600"
+                                >
+                                  <option
+                                    value={0}
+                                    className="bg-neutral-900"
+                                    disabled
+                                    hidden
+                                  />
+                                  {getEffectsByType(effect.type).map((e) => (
+                                    <option
+                                      key={e.value}
+                                      value={e.value}
+                                      className="bg-neutral-900"
+                                    >
+                                      {e.label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
+                                  <svg
+                                    className="w-3 h-3 text-neutral-500"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    strokeWidth={2}
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M19 9l-7 7-7-7"
+                                    />
+                                  </svg>
+                                </div>
+                              </div>
                             ) : (
                               <div className="flex-1 min-w-0" />
                             )}
                             {/* Value */}
                             {effect.type ? (
                               isCurrentItemCrafted ? (
-                                <select
-                                  value={effect.value}
-                                  onChange={(e) =>
-                                    handleEffectChange(
-                                      effect.id,
-                                      "value",
-                                      parseInt(e.target.value),
-                                    )
-                                  }
-                                  disabled={!effect.effect}
-                                  className="w-12 flex-shrink-0 px-1 py-0.5 text-[11px] bg-neutral-800/60 border border-neutral-700/40 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 cursor-pointer"
-                                >
-                                  <option value={0} className="bg-neutral-900">
-                                    —
-                                  </option>
-                                  {effect.effect > 0 &&
-                                    (() => {
-                                      const opts = getValueOptions(
-                                        effect.effect,
-                                      );
-                                      const allOpts =
-                                        effect.value > 0 &&
-                                        !opts.includes(effect.value)
-                                          ? [effect.value, ...opts]
-                                          : opts;
-                                      return allOpts.map((v) => (
-                                        <option
-                                          key={v}
-                                          value={v}
-                                          className="bg-neutral-900"
-                                        >
-                                          {v}
-                                        </option>
-                                      ));
-                                    })()}
-                                </select>
+                                <div className="relative flex-shrink-0">
+                                  <select
+                                    value={effect.value}
+                                    onChange={(e) =>
+                                      handleEffectChange(
+                                        effect.id,
+                                        "value",
+                                        parseInt(e.target.value),
+                                      )
+                                    }
+                                    disabled={!effect.effect}
+                                    className="appearance-none w-14 pl-2 pr-5 py-1 text-[11px] bg-neutral-800 border border-neutral-700/60 rounded-md text-neutral-300 text-center focus:outline-none focus:border-amber-500/60 disabled:opacity-40 cursor-pointer transition-colors hover:border-neutral-600"
+                                  >
+                                    <option
+                                      value={0}
+                                      className="bg-neutral-900"
+                                      disabled
+                                      hidden
+                                    ></option>
+                                    {effect.effect > 0 &&
+                                      (() => {
+                                        const opts = getValueOptions(
+                                          effect.effect,
+                                        );
+                                        const allOpts =
+                                          effect.value > 0 &&
+                                          !opts.includes(effect.value)
+                                            ? [effect.value, ...opts]
+                                            : opts;
+                                        return allOpts.map((v) => (
+                                          <option
+                                            key={v}
+                                            value={v}
+                                            className="bg-neutral-900"
+                                          >
+                                            {v}
+                                          </option>
+                                        ));
+                                      })()}
+                                  </select>
+                                  <div className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
+                                    <svg
+                                      className="w-3 h-3 text-neutral-500"
+                                      fill="none"
+                                      viewBox="0 0 24 24"
+                                      stroke="currentColor"
+                                      strokeWidth={2}
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M19 9l-7 7-7-7"
+                                      />
+                                    </svg>
+                                  </div>
+                                </div>
                               ) : (
                                 <input
                                   type="number"
@@ -4193,12 +4335,12 @@ function TemplateBuilder() {
                             {isCurrentItemCrafted &&
                             effect.effect > 0 &&
                             effect.value > 0 ? (
-                              <span className="w-7 text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0">
+                              <span className="ml-auto text-[10px] text-amber-500/70 text-right font-mono flex-shrink-0 w-8">
                                 +
                                 {getGemImbuePoints(effect.effect, effect.value)}
                               </span>
                             ) : (
-                              <div className="w-7 flex-shrink-0" />
+                              <div className="ml-auto w-8 flex-shrink-0" />
                             )}
                             {/* Remove button */}
                             <button
