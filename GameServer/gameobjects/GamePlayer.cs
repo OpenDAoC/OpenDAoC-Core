@@ -3218,7 +3218,6 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3230,7 +3229,6 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3246,7 +3244,6 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3267,7 +3264,6 @@ namespace DOL.GS
             if (!Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
             
-            castingComponent.ClearSequencesOnRespec();
             return any;
         }
 
@@ -3283,8 +3279,6 @@ namespace DOL.GS
                 ok = true;
             }
             
-            castingComponent.ClearSequencesOnRespec();
-
             return ok;
         }
 
@@ -3305,7 +3299,6 @@ namespace DOL.GS
             else
                 specLine.Level = 1;
 
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
