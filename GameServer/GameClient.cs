@@ -24,8 +24,6 @@ namespace DOL.GS
         private ConcurrentDictionary<int, ConcurrentDictionary<int, long>> _tooltipRequestTimes = new();
         private readonly Lock _disconnectLock = new();
 
-        public int LastMacroToolTipID { get; internal set; } // [BT] Macro stuff
-
         public DbAccount Account
         {
             get;

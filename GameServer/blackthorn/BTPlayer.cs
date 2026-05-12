@@ -2121,8 +2121,6 @@ namespace DOL.GS
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
-            castingComponent?.UpdateSequences();
-
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
@@ -2484,7 +2482,7 @@ namespace DOL.GS
             SpellMacros = new List<Spell>();
             foreach (var macro in Macros.OrderBy(a => a.CreationDate))
             {
-                int tooltipId = Client.LastMacroToolTipID++;
+                int tooltipId = MacroSpell.ValidTooltipIds[SpellMacros.Count];
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
                 SpellMacros.Add(spell);

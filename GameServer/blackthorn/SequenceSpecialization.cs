@@ -1,9 +1,8 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace DOL.GS
 {
-    public class SequenceSpecialization : Specialization
+    // SequenceSpecialization removed
+    /*
+    public class SequenceSpecialization_REMOVED
     {
         private const int SequenceSpecializationId = 900001;
         private const int SequenceSpellLineId = 900002;
@@ -58,4 +57,5 @@ namespace DOL.GS
             };
         }
     }
+    */
 }

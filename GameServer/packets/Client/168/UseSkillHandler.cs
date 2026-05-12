@@ -74,15 +74,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
-            // [BT] Casting sequence.
-            bool awaitingSequenceInput = player.castingComponent.AwaitingSequenceInput;
-
-            if (awaitingSequenceInput && sk is not Style && Properties.ALLOW_SPELL_SEQUENCES)
-            {
-                player.castingComponent.HandleBinding(sk, sksib);
-                return;
-            }
-
             // See what we should do depending on skill type !
             if (sk is Specialization specialization)
             {
@@ -93,12 +84,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 player.castingComponent.RequestUseAbility(ability);
             else if (sk is Spell spell && sksib is SpellLine spellLine)
             {
-                if (player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
-                {
-                    player.castingComponent.HandleBinding(spell, spellLine);
-                    return;
-                }
-
                 player.CastSpell(spell, spellLine);
             }
             else if (sk is Style style)
