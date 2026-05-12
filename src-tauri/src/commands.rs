@@ -26,18 +26,15 @@ use inputbot::KeybdKey::*;
 use sysinfo::System;
 use tokio;
 
-#[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
 #[cfg(target_os = "windows")]
 use windows::{
     Win32::Foundation::{HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
-
-#[cfg(target_os = "windows")]
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+use crate::win_help::windows_patcher::setup_daoc_base_client;
 
 //use zip_extensions::zip_extract;
 
@@ -2027,7 +2024,10 @@ pub async fn client_update(
     window: tauri::Window,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
-    let clientUpdate = start_client_update(app.state::<ConfigState>(), on_event).await;
+    let config_state = app.state::<ConfigState>();
+    let daoc_update = setup_daoc_base_client(config_state.clone()).await;
+
+    let clientUpdate = start_client_update(config_state.clone(), on_event).await;
 
     Ok(())
 }

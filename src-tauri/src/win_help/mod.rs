@@ -7,3 +7,4 @@ pub mod overlay_focus;
 mod patcher;
 mod scanner;
 pub mod window_listener;
+pub mod windows_patcher;

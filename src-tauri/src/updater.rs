@@ -15,6 +15,8 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+
 #[derive(Deserialize, Debug, Clone)]
 struct FileHashInfo {
     path: String,
@@ -123,7 +125,6 @@ pub async fn start_client_update(
 
     let domain = "patch.blackthorn-daoc.com"; // Replace with your domain
     let http_url = format!("https://{}/btclient.json", domain);
-
     log::info!("Fetching file hash list from {}", http_url);
     let response = reqwest::get(&http_url).await?;
     if !response.status().is_success() {

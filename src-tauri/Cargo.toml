@@ -88,6 +88,7 @@ windows = { version="0.62.0", features= [ "Win32_Foundation",
     "Win32_Storage_FileSystem",
     "Win32_Security"] }
 wmi = "0.17.2"
+winreg = "0.52.0"
 
 [features]
 # this feature is used for product(anion builds or when `devPath` points to the filesystem
