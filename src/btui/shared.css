@@ -138,8 +138,7 @@ input[type="number"] {
   @apply cursor-pointer;
   line-height: 0px;
   aspect-ratio: 4.636 / 1;
-  background: url(/client/charbutton_normalups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_normalups.jpg) 0 0 / 100% 100%;
   color: rgb(192, 192, 192);
 
   .text {
@@ -150,19 +149,16 @@ input[type="number"] {
 
 .charCreationButton.current {
   color: rgb(255, 192, 0);
-  background: url(/client/charbutton_pressedups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_pressedups.jpg) 0 0 / 100% 100%;
 }
 
 .charCreationButton:hover {
   color: #ff0000;
-  background: url(/client/charbutton_normalhighlightups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_normalhighlightups.jpg) 0 0 / 100% 100%;
 }
 
 .charCreationButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_disabledups.jpg) 0 0 / 100% 100%;
   color: rgb(128, 128, 128);
 }
 

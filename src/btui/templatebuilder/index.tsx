@@ -1061,8 +1061,10 @@ function TemplateBuilder() {
   const [makeOrderSelected, setMakeOrderSelected] = useState<Set<string>>(
     new Set(),
   );
+  const [makeOrderPrice, setMakeOrderPrice] = useState("");
+  const [makeOrderLoading, setMakeOrderLoading] = useState(false);
   const [gemActionState, setGemActionState] = useState<
-    Record<string, "idle" | "buying" | "crafting" | "ordering">
+    Record<string, "idle" | "buying" | "crafting">
   >({});
   // Ingredient prices fetched from the API (id_nb lowercase -> price in copper)
   const [craftIngredientPrices, setCraftIngredientPrices] = useState<
@@ -2922,12 +2924,52 @@ function TemplateBuilder() {
     setView("browse_by_class");
   };
 
+  // ── My Orders state (placed craft orders) ────────────────────────────────────────
+  const [myPlacedOrders, setMyPlacedOrders] = useState<any[]>([]);
+  const [myPlacedOrdersLoading, setMyPlacedOrdersLoading] = useState(false);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
+    null,
+  );
+
+  const fetchMyPlacedOrders = async () => {
+    setMyPlacedOrdersLoading(true);
+    try {
+      const res = await httpPost("craft/order/myOrders", {});
+      setMyPlacedOrders(res?.myOpenOrders ?? []);
+    } catch (e) {
+      console.error("[TemplateBuilder] fetchMyPlacedOrders error", e);
+    } finally {
+      setMyPlacedOrdersLoading(false);
+    }
+  };
+
+  const handleCancelPlacedOrder = async (orderId: string) => {
+    setCancellingOrderId(orderId);
+    try {
+      const res = await httpPost("craft/order/cancel", { orderId });
+      if (res?.success) {
+        await fetchMyPlacedOrders();
+      } else alert(res?.error ?? "Failed to cancel order");
+    } catch (e) {
+      console.error("[TemplateBuilder] cancel order error", e);
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyPlacedOrders();
+  }, []);
+  // ── End My Orders ──────────────────────────────────────────────────────────────────
+
   // --- Views ---
 
   if (view === "landing") {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
-        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
+      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-6 relative">
+        <h1 className="text-3xl font-bold text-white">Template Builder</h1>
+
+        {/* Top row: main actions */}
         <div className="flex gap-6">
           {/* Create Template */}
           <button
@@ -3030,11 +3072,17 @@ function TemplateBuilder() {
               View community builds
             </span>
           </button>
+        </div>
 
+        {/* Horizontal divider */}
+        <div className="w-full border-t border-neutral-600/60" />
+
+        {/* Bottom section: Favourites + My Orders */}
+        <div className="flex gap-6 w-full items-start justify-center">
           {/* Favourites */}
           <button
             onClick={() => setView("favourites")}
-            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
           >
             <img
               src="/client/frameminimal2.png"
@@ -3061,6 +3109,60 @@ function TemplateBuilder() {
               Your saved builds
             </span>
           </button>
+
+          {/* My Orders */}
+          <div className="flex flex-col flex-1 max-w-sm h-52 bg-neutral-800/40 border border-neutral-700/60">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-700/60 shrink-0">
+              <span className="text-sm font-semibold text-white">
+                My Orders
+              </span>
+              <button
+                onClick={fetchMyPlacedOrders}
+                className="text-xs text-neutral-400 hover:text-neutral-200 px-1"
+              >
+                ↺
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto min-h-0">
+              {myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
+                <div className="flex items-center justify-center h-full text-neutral-500 text-xs">
+                  Loading…
+                </div>
+              )}
+              {!myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
+                <div className="flex items-center justify-center h-full text-neutral-500 text-xs">
+                  No open orders.
+                </div>
+              )}
+              {myPlacedOrders.map((order: any) => (
+                <div
+                  key={order.id}
+                  className="flex items-center gap-2 px-3 py-1.5 border-b border-neutral-700/40 last:border-0"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs text-neutral-100 truncate">
+                      {order.itemName}
+                    </div>
+                    <div className="text-xs text-neutral-500">
+                      ×{order.quantity}
+                      {order.status === "assigned" && (
+                        <span className="ml-1 text-amber-400">· assigned</span>
+                      )}
+                    </div>
+                  </div>
+                  {order.status === "open" && (
+                    <button
+                      disabled={cancellingOrderId === order.id}
+                      onClick={() => handleCancelPlacedOrder(order.id)}
+                      className="shrink-0 text-xs px-2 py-1 border border-neutral-600 text-neutral-400 hover:border-red-500/60 hover:text-red-400 disabled:opacity-40"
+                    >
+                      {cancellingOrderId === order.id ? "…" : "Cancel"}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -6404,41 +6506,64 @@ function TemplateBuilder() {
             });
           };
 
-          const isAnyOrdering = Object.values(gemActionState).some(
-            (s) => s === "ordering",
-          );
+          const priceCopper = Math.round(parseFloat(makeOrderPrice) * 10000);
 
           const placeOrderAll = async () => {
-            const tasks: Promise<void>[] = [];
-            if (makeOrderSelected.has(ARMOR_ORDER_KEY) && armorRecipe) {
-              const k = ARMOR_ORDER_KEY;
-              setGemActionState((s) => ({ ...s, [k]: "ordering" }));
-              tasks.push(
-                httpPost("market/placeOrder", {
-                  idNb: armorRecipe.id_nb,
-                  name: armorRecipe.name,
-                  quantity: 1,
-                }).finally(() =>
-                  setGemActionState((s) => ({ ...s, [k]: "idle" })),
-                ),
-              );
-            }
-            for (const sg of slotGems) {
-              if (makeOrderSelected.has(sg.gem.Id_nb)) {
-                const k = sg.gem.Id_nb;
-                setGemActionState((s) => ({ ...s, [k]: "ordering" }));
-                tasks.push(
-                  httpPost("market/placeOrder", {
-                    idNb: sg.gem.Id_nb,
-                    name: sg.gem.NAME,
-                    quantity: 1,
-                  }).finally(() =>
-                    setGemActionState((s) => ({ ...s, [k]: "idle" })),
-                  ),
-                );
+            const selectedGems = slotGems
+              .filter((sg) => makeOrderSelected.has(sg.gem.Id_nb))
+              .map((sg) => ({
+                itemIdNb: sg.gem.Id_nb,
+                itemName: sg.gem.NAME,
+                bonusType: sg.bonusType,
+                bonusValue: sg.bonusValue,
+                imbue: sg.imbue,
+              }));
+
+            const includeArmor =
+              makeOrderSelected.has(ARMOR_ORDER_KEY) && !!armorRecipe;
+            if (!includeArmor && selectedGems.length === 0) return;
+
+            const totalImbue = slotGems.reduce((s, g) => s + g.imbue, 0);
+            const minQ = includeArmor
+              ? getMinCraftQuality(totalImbue, armorRecipe!.item?.level ?? 51)
+              : null;
+
+            const slotLabel = inventorySlotToName(selectedDollSlot!);
+
+            setMakeOrderLoading(true);
+            try {
+              const res = await httpPost("craft/order/place", {
+                itemIdNb: includeArmor
+                  ? armorRecipe!.id_nb
+                  : selectedGems[0].itemIdNb,
+                itemName: includeArmor ? armorRecipe!.name : slotLabel,
+                itemStats: {
+                  slotName: slotLabel,
+                  armor: includeArmor
+                    ? {
+                        itemIdNb: armorRecipe!.id_nb,
+                        itemName: armorRecipe!.name,
+                        level: armorRecipe!.item?.level,
+                        af: armorRecipe!.item?.dps_af,
+                        minQuality: minQ,
+                      }
+                    : null,
+                  gems: selectedGems,
+                },
+                price: priceCopper,
+              });
+              if (res?.success) {
+                setShowMakeOrderModal(false);
+                setMakeOrderSelected(new Set());
+                setMakeOrderPrice("");
+              } else {
+                alert(res?.error ?? "Failed to place order");
               }
+            } catch (e) {
+              console.error("[TemplateBuilder] placeOrder error", e);
+            } finally {
+              setMakeOrderLoading(false);
             }
-            await Promise.all(tasks);
           };
 
           const selectedGemsImbue = slotGems
@@ -6575,11 +6700,6 @@ function TemplateBuilder() {
                               · Skill {armorRecipe.skill}
                             </div>
                           </div>
-                          {gemActionState[ARMOR_ORDER_KEY] === "ordering" && (
-                            <span className="text-[10px] text-amber-400 flex-shrink-0">
-                              ordering…
-                            </span>
-                          )}
                         </label>
                       </div>
                     </div>
@@ -6669,11 +6789,6 @@ function TemplateBuilder() {
                                   {PROPERTY_LABEL[sg.bonusType] ?? sg.bonusType}
                                 </div>
                               </div>
-                              {actionState === "ordering" && (
-                                <span className="text-[10px] text-amber-400 flex-shrink-0">
-                                  ordering…
-                                </span>
-                              )}
                             </label>
                           );
                         })}
@@ -6683,12 +6798,14 @@ function TemplateBuilder() {
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
-                  <div className="flex items-center gap-4">
-                    <span className="text-[11px] text-[#a08050]">
+                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center gap-3 flex-shrink-0">
+                  {/* Left: selected count + total cost */}
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="text-[11px] text-[#a08050] whitespace-nowrap">
                       {makeOrderSelected.size} selected
                     </span>
                     {(() => {
+                      if (makeOrderSelected.size === 0) return null;
                       let total = 0;
                       if (
                         makeOrderSelected.has(ARMOR_ORDER_KEY) &&
@@ -6716,15 +6833,33 @@ function TemplateBuilder() {
                           0,
                         );
                       }
-                      if (makeOrderSelected.size === 0) return null;
                       return (
-                        <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
-                          Total: <DAoCGold price={total} small />
+                        <span className="flex items-center gap-1 text-[11px] text-[#a08050] whitespace-nowrap">
+                          Cost: <DAoCGold price={total} small />
                         </span>
                       );
                     })()}
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  {/* Centre: price input */}
+                  <label className="flex items-center gap-1.5 flex-shrink-0">
+                    <img
+                      src="/client/gold.png"
+                      className="w-[14px] h-[10px] flex-shrink-0"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="Your offer (gold)…"
+                      value={makeOrderPrice}
+                      onChange={(e) => setMakeOrderPrice(e.target.value)}
+                      className="w-32 px-2 py-1 text-xs rounded border border-[#4b3d22] bg-black/40 text-amber-100 placeholder-[#7a6040] focus:outline-none focus:border-amber-600/60"
+                    />
+                  </label>
+
+                  {/* Right: buttons */}
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={() => setShowMakeOrderModal(false)}
                       className="px-3 py-1.5 text-xs rounded border border-[#4b3d22] bg-black/30 text-[#a08050] hover:text-amber-100 hover:bg-black/50 transition-colors"
@@ -6732,16 +6867,21 @@ function TemplateBuilder() {
                       Close
                     </button>
                     <button
-                      disabled={makeOrderSelected.size === 0 || isAnyOrdering}
+                      disabled={
+                        makeOrderSelected.size === 0 ||
+                        makeOrderLoading ||
+                        !makeOrderPrice ||
+                        parseFloat(makeOrderPrice) <= 0
+                      }
                       onClick={placeOrderAll}
                       className="px-4 py-1.5 text-xs font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
                       style={{
-                        backgroundColor: isAnyOrdering ? "#4a3a22" : "#705837",
+                        backgroundColor: makeOrderLoading
+                          ? "#4a3a22"
+                          : "#705837",
                       }}
                     >
-                      {isAnyOrdering
-                        ? "Ordering…"
-                        : `Make Order (${makeOrderSelected.size})`}
+                      {makeOrderLoading ? "Ordering…" : "Make Order"}
                     </button>
                   </div>
                 </div>
