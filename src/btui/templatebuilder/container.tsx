@@ -2,6 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { WindowType } from "../../util";
 import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -61,6 +62,7 @@ function TemplateBuilderContainer() {
         >
           <TemplateBuilder />
         </div>
+        <ToastContainer position="top-right" autoClose={4000} />
       </main>
     </BTUIWindow>
   );

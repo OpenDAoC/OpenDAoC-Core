@@ -9,6 +9,7 @@ import {
   eObjectType,
   eProperty,
   getItemImageUrl2,
+  eCraftingSkill,
 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -25,8 +26,13 @@ import {
   getTemplateById,
   deleteTemplate,
 } from "../api/template";
-import { getInventoryItems } from "../api/inventory";
-import { toast } from "react-toastify";
+import { getInventoryItems, buyIngredients, craftItem } from "../api/inventory";
+// toast notifications are intentionally disabled in the template builder
+const toast = {
+  success: (_: string) => {},
+  error: (_: string) => {},
+  info: (_: string) => {},
+};
 import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
 import { getCharacterClassName } from "../../data/CharacterClasses";
@@ -973,8 +979,10 @@ function TemplateBuilder() {
   const [showScGemsModal, setShowScGemsModal] = useState(false);
   // SC Gems popup (single slot)
   const [showSlotGemsModal, setShowSlotGemsModal] = useState(false);
+  // Make Order popup (single slot)
+  const [showMakeOrderModal, setShowMakeOrderModal] = useState(false);
   const [gemActionState, setGemActionState] = useState<
-    Record<string, "idle" | "buying" | "crafting">
+    Record<string, "idle" | "buying" | "crafting" | "ordering">
   >({});
 
   // AutoSave
@@ -2647,8 +2655,8 @@ function TemplateBuilder() {
             : isDisabled
               ? "border-red-900/50 cursor-pointer"
               : selectedDollSlot === slot
-                ? "border-amber-500/70 bg-neutral-800/70 cursor-pointer"
-                : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
+                ? "border-[rgb(112,88,55)] bg-neutral-800/70 cursor-pointer"
+                : "border-neutral-700/50 hover:border-[rgb(112,88,55)] hover:bg-neutral-800/60 cursor-pointer"
         }`}
         style={{
           width: "44px",
@@ -3353,10 +3361,10 @@ function TemplateBuilder() {
   // view === 'builder'
   return (
     <>
-      <div className="w-full h-full text-white font-sans text-sm relative p-4 flex flex-col">
+      <div className="w-full h-full text-white font-sans text-sm relative pt-1 px-4 pb-4 flex flex-col">
         <button
           onClick={() => setView("landing")}
-          className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
+          className="absolute -top-3 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -3907,21 +3915,18 @@ function TemplateBuilder() {
           </div>
         )}
 
-        <div className="text-left text-bold w-full text-xl mb-4 text-center">
-          <strong>
-            {getCharacterClassName(builderClassId) ||
-              playerInfo?.className ||
-              "Unknown Class"}
-          </strong>
+        <div className="text-center mb-2">
+          {templateName && (
+            <div className="text-sm text-neutral-400 leading-tight">
+              {templateName}
+            </div>
+          )}
           {!isTemplateOwner && (
             <div className="text-sm text-amber-400 mt-1">
               <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
                 Viewing - Clone to edit
               </span>
             </div>
-          )}
-          {templateName && isTemplateOwner && loadedTemplateId && (
-            <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
           )}
           {templateDescription && (
             <button
@@ -3946,7 +3951,7 @@ function TemplateBuilder() {
               View description
             </button>
           )}
-          <div className="absolute right-4 top-8 flex items-center gap-1">
+          <div className="absolute right-4 top-1 flex items-center gap-1">
             {/* AutoSave toggle */}
             {isTemplateOwner && loadedTemplateId && (
               <div className="flex flex-col items-end mr-2 select-none">
@@ -4131,7 +4136,7 @@ function TemplateBuilder() {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
+        <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative mt-8">
           {/* Stats/Resists Panel — scrollable */}
           <div className="flex-1 flex flex-col gap-2 min-w-0 overflow-y-auto pr-1">
             {/* Stats & Resists Panel */}
@@ -4280,7 +4285,7 @@ function TemplateBuilder() {
                       overlayClassName="pop-in"
                       destroyTooltipOnHide={true}
                       placement="top"
-                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      trigger={[]}
                       overlay={
                         <BonusTooltip
                           title={`${resistDef.name} Resist Breakdown`}
@@ -4412,7 +4417,7 @@ function TemplateBuilder() {
                           overlayClassName="pop-in"
                           destroyTooltipOnHide={true}
                           placement="left"
-                          trigger={["hover"]}
+                          trigger={[]}
                           overlay={
                             <BonusTooltip
                               title={`${skill.name} Breakdown`}
@@ -4483,7 +4488,7 @@ function TemplateBuilder() {
                           overlayClassName="pop-in"
                           destroyTooltipOnHide={true}
                           placement="top"
-                          trigger={breakdown.length > 0 ? ["hover"] : []}
+                          trigger={[]}
                           overlay={
                             <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
                               <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
@@ -4545,7 +4550,7 @@ function TemplateBuilder() {
                           overlayClassName="pop-in"
                           destroyTooltipOnHide={true}
                           placement="top"
-                          trigger={breakdown.length > 0 ? ["hover"] : []}
+                          trigger={[]}
                           overlay={
                             <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
                               <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
@@ -4673,21 +4678,6 @@ function TemplateBuilder() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Craft (SC gems) button — crafted items only */}
-                      {isCurrentItemCrafted &&
-                        craftEffects.some((e) => e.effect && e.value) && (
-                          <button
-                            onClick={() => {
-                              setGemActionState({});
-                              setShowSlotGemsModal(true);
-                            }}
-                            title="View SC Gems for this item"
-                            className="px-2 py-0.5 text-[11px] font-semibold text-white rounded transition-all hover:brightness-125 active:brightness-90"
-                            style={{ backgroundColor: "#705837" }}
-                          >
-                            Craft
-                          </button>
-                        )}
                       {/* Imbue points — only for crafted items */}
                       {isCurrentItemCrafted && (
                         <span
@@ -5025,17 +5015,36 @@ function TemplateBuilder() {
                     </div>
                   </div>
 
-                  {/* Divider */}
-                  <div className="border-t border-neutral-700/60 flex-shrink-0" />
+                  {/* Craft / Make Order buttons */}
+                  <div className="flex flex-shrink-0 border-t border-neutral-700/60 mb-1">
+                    <button
+                      onClick={() => {
+                        setGemActionState({});
+                        setShowSlotGemsModal(true);
+                      }}
+                      className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors border-r border-neutral-700/60"
+                    >
+                      Craft
+                    </button>
+                    <button
+                      onClick={() => {
+                        setGemActionState({});
+                        setShowMakeOrderModal(true);
+                      }}
+                      className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors"
+                    >
+                      Make Order
+                    </button>
+                  </div>
 
                   {/* Lower — item metadata, scrollable */}
                   <div
-                    className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5"
+                    className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5 text-left"
                     style={{ maxHeight: "200px" }}
                   >
                     {/* Utility */}
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                      <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                         Utility
                       </span>
                       <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-amber-400">
@@ -5064,7 +5073,7 @@ function TemplateBuilder() {
 
                     {/* Name */}
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                      <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                         Name
                       </span>
                       {isCurrentItemCrafted ? (
@@ -5093,7 +5102,7 @@ function TemplateBuilder() {
                         eInventorySlot.FeetArmor,
                       ].includes(craftSlot) && (
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                          <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                             Armor
                           </span>
                           {isCurrentItemCrafted ? (
@@ -5214,7 +5223,7 @@ function TemplateBuilder() {
 
                     {/* Quality */}
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                      <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                         Quality
                       </span>
                       {isCurrentItemCrafted ? (
@@ -5254,7 +5263,7 @@ function TemplateBuilder() {
 
                     {/* Procs */}
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                      <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                         Proc
                       </span>
                       {isCurrentItemCrafted ? (
@@ -5293,7 +5302,7 @@ function TemplateBuilder() {
 
                     {/* Charges */}
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                      <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
                         Charge
                       </span>
                       {isCurrentItemCrafted ? (
@@ -5670,35 +5679,41 @@ function TemplateBuilder() {
             const key = gem.gem.Id_nb;
             setGemActionState((s) => ({ ...s, [key]: "buying" }));
             try {
-              const searchRes = await httpPost("searchmarket", {
-                searchTerm: gem.gem.NAME,
-                page: 1,
-                sortBy: "price",
-                sortByDirection: "asc",
-                minLevel: 0,
-                maxLevel: 51,
-                minQuality: 90,
-                minPrice: 0,
-                maxPrice: 0,
-                effects: false,
-                useableOnly: false,
-              });
-              const listing = searchRes?.items?.[0];
-              if (!listing) {
-                toast.error(`${gem.gem.NAME} not found on the market`);
+              // Fetch the craft recipe to get the raw ingredient id_nbs,
+              // exactly like the Craft window does. The merchant sells raw
+              // materials (si_dust, si_powder, etc.), NOT finished SC gems.
+              const cacheKey = `craftRecipes_${eCraftingSkill.SpellCrafting}_realm${playerInfo?.realm}`;
+              let recipesRes: any = null;
+              const cached = localStorage.getItem(cacheKey);
+              if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed.expireTime > Date.now()) recipesRes = parsed;
+              }
+              if (!recipesRes) {
+                recipesRes = await httpPost("craft/recipes", {
+                  type: eCraftingSkill.SpellCrafting,
+                  realm: playerInfo?.realm,
+                });
+              }
+              const recipe = recipesRes?.recipes?.find(
+                (r: any) => r.id_nb === gem.gem.Id_nb,
+              );
+              if (!recipe) {
+                toast.error(`No craft recipe found for ${gem.gem.NAME}`);
                 return;
               }
-              const buyRes = await httpPost("market/buy", {
-                objectId: listing.objectId,
-                price: listing.price,
-              });
-              if (buyRes?.success) {
-                toast.success(`Bought ${gem.gem.NAME}`);
+              const ingredients = recipe.ingredients.map((i: any) => ({
+                id_nb: i.id_nb,
+                count: i.count,
+              }));
+              const res = await buyIngredients(ingredients);
+              if (res?.error) {
+                toast.error(res.error);
               } else {
-                toast.error(buyRes?.error || `Failed to buy ${gem.gem.NAME}`);
+                toast.success(`Bought ingredients for ${gem.gem.NAME}`);
               }
             } catch (e) {
-              toast.error(`Error buying ${gem.gem.NAME}`);
+              toast.error(`Error buying ingredients for ${gem.gem.NAME}`);
             } finally {
               setGemActionState((s) => ({ ...s, [key]: "idle" }));
             }
@@ -5708,7 +5723,11 @@ function TemplateBuilder() {
             const key = gem.gem.Id_nb;
             setGemActionState((s) => ({ ...s, [key]: "crafting" }));
             try {
-              const res = await httpPost("craftItem", { idNb: gem.gem.Id_nb });
+              const res = await craftItem(
+                gem.gem.Id_nb,
+                eCraftingSkill.SpellCrafting,
+                1,
+              );
               if (res?.success) {
                 toast.success(`Crafted ${gem.gem.NAME}`);
               } else {
@@ -5848,6 +5867,191 @@ function TemplateBuilder() {
                   </span>
                   <button
                     onClick={() => setShowSlotGemsModal(false)}
+                    className="px-3 py-1 text-xs rounded bg-neutral-800 text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          );
+        })()}
+
+      {/* Make Order Modal */}
+      {showMakeOrderModal &&
+        selectedDollSlot !== null &&
+        (() => {
+          const item = items[selectedDollSlot];
+          if (!item) return null;
+          const realm = getRealmForClass(builderClassId);
+          type SlotGem = {
+            gem: (typeof scgems)[0];
+            bonusType: number;
+            bonusValue: number;
+            imbue: number;
+          };
+          const slotGems: SlotGem[] = [];
+          for (let i = 1; i <= 10; i++) {
+            const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+            const bVal = (item as any)[`bonus${i}`] as number | undefined;
+            if (!bType || !bVal) continue;
+            const candidates = scgems.filter(
+              (g) => g.Bonus1Type === bType && g.Bonus1 === bVal,
+            );
+            const gem =
+              realm > 0
+                ? (candidates.find((g) => g.Realm === realm) ?? candidates[0])
+                : candidates[0];
+            if (gem)
+              slotGems.push({
+                gem,
+                bonusType: bType,
+                bonusValue: bVal,
+                imbue: getGemImbuePoints(bType, bVal),
+              });
+          }
+
+          const placeOrder = async (sg: SlotGem) => {
+            const key = sg.gem.Id_nb;
+            setGemActionState((s) => ({ ...s, [key]: "ordering" }));
+            try {
+              const res = await httpPost("market/placeOrder", {
+                idNb: sg.gem.Id_nb,
+                name: sg.gem.NAME,
+                quantity: 1,
+              });
+              if (res?.success) {
+                toast.success(`Order placed for ${sg.gem.NAME}`);
+              } else {
+                toast.error(
+                  res?.error || `Failed to place order for ${sg.gem.NAME}`,
+                );
+              }
+            } catch {
+              toast.error(`Error placing order for ${sg.gem.NAME}`);
+            } finally {
+              setGemActionState((s) => ({ ...s, [key]: "idle" }));
+            }
+          };
+
+          return createPortal(
+            <div
+              className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
+              style={{ background: "rgba(0,0,0,0.7)" }}
+              onClick={() => setShowMakeOrderModal(false)}
+            >
+              <div
+                className="bg-neutral-900 border border-neutral-700/60 rounded-lg w-[500px] max-h-[600px] flex flex-col shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700/60">
+                  <div className="flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-4 h-4 text-amber-400"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
+                      />
+                    </svg>
+                    <span className="text-sm font-semibold text-neutral-100">
+                      Make Order —{" "}
+                      {item.name || inventorySlotToName(selectedDollSlot)}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setShowMakeOrderModal(false)}
+                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                      className="w-4 h-4"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18 18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* Gem list */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+                  {slotGems.length === 0 ? (
+                    <div className="text-neutral-500 text-sm text-center py-8">
+                      No SC gems found for this item.
+                    </div>
+                  ) : (
+                    slotGems.map((sg, idx) => {
+                      const actionState =
+                        gemActionState[sg.gem.Id_nb] ?? "idle";
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-md bg-neutral-800/60 border border-neutral-700/40"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-4 h-4 flex-shrink-0 text-purple-400"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                            />
+                          </svg>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs text-purple-200 truncate">
+                              {sg.gem.NAME}
+                            </div>
+                            <div className="text-[10px] text-neutral-500 font-mono">
+                              +{sg.bonusValue} · {sg.imbue} IP
+                            </div>
+                          </div>
+                          <div className="flex-shrink-0">
+                            <button
+                              disabled={actionState !== "idle"}
+                              onClick={() => placeOrder(sg)}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed text-white"
+                              style={{ backgroundColor: "#705837" }}
+                            >
+                              {actionState === "ordering" ? "…" : "Place Order"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="px-4 py-2.5 border-t border-neutral-700/60 flex items-center justify-between">
+                  <span className="text-[11px] text-neutral-500">
+                    {slotGems.length} gem{slotGems.length !== 1 ? "s" : ""} ·
+                    Total imbue:{" "}
+                    <span className="text-amber-400 font-mono">
+                      {slotGems.reduce((s, g) => s + g.imbue, 0).toFixed(1)}
+                    </span>
+                  </span>
+                  <button
+                    onClick={() => setShowMakeOrderModal(false)}
                     className="px-3 py-1 text-xs rounded bg-neutral-800 text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
                   >
                     Close
