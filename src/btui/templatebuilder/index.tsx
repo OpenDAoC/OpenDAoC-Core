@@ -42,7 +42,7 @@ import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
 import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
 import ItemDatabase from "../itemdatabase/itemdatabase";
-import { isTauri } from "../../http/http";
+import { isTauri, httpPost } from "../../http/http";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -144,6 +144,7 @@ const UTILITY_DEFINITIONS = [
 function calculateBonuses(
   items: Record<string, InventoryItem | null>,
   activeWeaponSet: "dual" | "twohand" | "ranged",
+  disabledSlots?: Set<eInventorySlot>,
 ): Record<number, number> {
   const bonuses: Record<number, number> = {};
 
@@ -164,11 +165,13 @@ function calculateBonuses(
   Object.entries(items).forEach(([slotKey, item]) => {
     if (!item) return;
 
-    // Skip if item is in an inactive weapon slot
+    // Skip if item is in an inactive weapon slot or manually disabled
     const slot = Number(slotKey) as eInventorySlot;
     if (ignoredSlots.includes(slot)) return;
+    if (disabledSlots?.has(slot)) return;
 
-    // Iterate through bonus1-10
+    // Iterate through bonus1-10 (skip duplicates within same item)
+    const seenTypes = new Set<number>();
     for (let i = 1; i <= 10; i++) {
       const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as
         | number
@@ -177,7 +180,8 @@ function calculateBonuses(
         | number
         | undefined;
 
-      if (bonusType && bonusValue) {
+      if (bonusType && bonusValue && !seenTypes.has(bonusType)) {
+        seenTypes.add(bonusType);
         bonuses[bonusType] = (bonuses[bonusType] || 0) + bonusValue;
       }
     }
@@ -462,6 +466,29 @@ const MAX_IMBUE_POINTS = 37.5;
 //   Stats:   floor((v+2)(v+14)/45)  → 1,2,4,6,9,12,15,19,23,28 for tiers +1…+28
 //   Resists: max(1, 2*(v-1))        → 1,2,4,6,8,10,12,14,16,18,20 for +1…+11
 //   Skills:  v*1.5 + 0.5            → 2,3.5,5,…,17 for +1…+11
+const calculateBonusTypeUtility = (
+  bonusType: number,
+  value: number,
+): number => {
+  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
+    return (value * 2) / 3;
+  if (bonusType === eProperty.MaxHealth) return value * 0.25;
+  if (bonusType === eProperty.MaxMana) return value * 2;
+  if (bonusType >= eProperty.Resist_First && bonusType <= eProperty.Resist_Last)
+    return value * 2;
+  if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last)
+    return value * 5;
+  if (
+    bonusType === eProperty.AllMagicSkills ||
+    bonusType === eProperty.AllMeleeWeaponSkills ||
+    bonusType === eProperty.AllDualWieldingSkills ||
+    bonusType === eProperty.AllArcherySkills ||
+    bonusType === eProperty.AllSkills
+  )
+    return value * 10;
+  return 0;
+};
+
 const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) {
     // Stats: +1→1, +13→9, +25→17, +28→19 — formula: (2v+1)/3
@@ -799,6 +826,14 @@ function TemplateBuilder() {
   const [builderClassId, setBuilderClassId] = useState<number>(0);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
+  const [disabledSlots, setDisabledSlots] = useState<Set<eInventorySlot>>(
+    new Set(),
+  );
+  const [slotContextMenu, setSlotContextMenu] = useState<{
+    slot: eInventorySlot;
+    x: number;
+    y: number;
+  } | null>(null);
   const itemsHistoryRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const itemsFutureRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const suppressAutoApplyRef = useRef(false);
@@ -854,11 +889,19 @@ function TemplateBuilder() {
       else if (effects.length < 10)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(item.object_type || 0);
+      setCraftProcType(item.procType || "");
+      setCraftProcValue(item.procValue ?? undefined);
+      setCraftChargeType(item.chargeType || "");
+      setCraftChargeValue(item.chargeValue ?? undefined);
       setCraftEffects(effects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
       setCraftArmorType(0);
+      setCraftProcType("");
+      setCraftProcValue(undefined);
+      setCraftChargeType("");
+      setCraftChargeValue(undefined);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -911,6 +954,14 @@ function TemplateBuilder() {
     { id: Date.now(), type: "", effect: 0, value: 0 },
   ]);
   const [craftArmorType, setCraftArmorType] = useState<number>(0);
+  const [craftProcType, setCraftProcType] = useState<string>("");
+  const [craftProcValue, setCraftProcValue] = useState<number | undefined>(
+    undefined,
+  );
+  const [craftChargeType, setCraftChargeType] = useState<string>("");
+  const [craftChargeValue, setCraftChargeValue] = useState<number | undefined>(
+    undefined,
+  );
   // True when the editor is showing a DB drop item (not a crafted item)
   const [isEditingDropItem, setIsEditingDropItem] = useState(false);
 
@@ -918,8 +969,13 @@ function TemplateBuilder() {
   const [templateDescription, setTemplateDescription] = useState("");
   const [showDescriptionEditor, setShowDescriptionEditor] = useState(false);
 
-  // SC Gems popup
+  // SC Gems popup (all slots)
   const [showScGemsModal, setShowScGemsModal] = useState(false);
+  // SC Gems popup (single slot)
+  const [showSlotGemsModal, setShowSlotGemsModal] = useState(false);
+  const [gemActionState, setGemActionState] = useState<
+    Record<string, "idle" | "buying" | "crafting">
+  >({});
 
   // AutoSave
   const [autoSave, setAutoSave] = useState(false);
@@ -946,11 +1002,22 @@ function TemplateBuilder() {
     placement: "left" | "right";
   } | null>(null);
 
+  // Property hovered in the stat/resist panel — highlights per-slot contribution on the doll
+  const [hoveredStatProperty, setHoveredStatProperty] =
+    useState<eProperty | null>(null);
+
   // Item hovered in the standalone Item DB window — used for stat preview
   const [hoveredPreviewItem, setHoveredPreviewItem] =
     useState<InventoryItem | null>(null);
 
   let { playerInfo } = usePlayerInfo();
+
+  // Prevent native browser context menu globally (we use a custom one)
+  useEffect(() => {
+    const prevent = (e: MouseEvent) => e.preventDefault();
+    document.addEventListener("contextmenu", prevent);
+    return () => document.removeEventListener("contextmenu", prevent);
+  }, []);
 
   // Check for templateId in URL on mount
   useEffect(() => {
@@ -1338,8 +1405,8 @@ function TemplateBuilder() {
 
   // Calculate bonuses from all equipped items
   const bonuses = useMemo(
-    () => calculateBonuses(items, activeWeaponSet),
-    [items, activeWeaponSet],
+    () => calculateBonuses(items, activeWeaponSet, disabledSlots),
+    [items, activeWeaponSet, disabledSlots],
   );
 
   // Bonuses contributed by the item currently being hovered in the Item DB window
@@ -1389,7 +1456,9 @@ function TemplateBuilder() {
       if (!item) return;
       const slot = parseInt(slotKey) as eInventorySlot;
       if (ignoredSlots.includes(slot)) return;
+      if (disabledSlots.has(slot)) return;
 
+      const seenTypes = new Set<number>();
       for (let i = 1; i <= 10; i++) {
         const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as
           | number
@@ -1398,7 +1467,8 @@ function TemplateBuilder() {
           | number
           | undefined;
 
-        if (bonusType && bonusValue) {
+        if (bonusType && bonusValue && !seenTypes.has(bonusType)) {
+          seenTypes.add(bonusType);
           if (!breakdown[bonusType]) breakdown[bonusType] = [];
           breakdown[bonusType].push({
             itemName: item.name || "Unknown Item",
@@ -1410,7 +1480,7 @@ function TemplateBuilder() {
     });
 
     return breakdown;
-  }, [items, activeWeaponSet]);
+  }, [items, activeWeaponSet, disabledSlots]);
 
   // Get skill bonuses from items
   const skillBonuses = useMemo(() => {
@@ -1476,6 +1546,16 @@ function TemplateBuilder() {
     return Object.entries(items).reduce((sum, [slotKey, item]) => {
       if (!item) return sum;
       if (ignoredSlots.includes(Number(slotKey) as eInventorySlot)) return sum;
+      // For crafted items always compute from bonuses (handles old saved templates too)
+      if (item.id_nb?.startsWith("crafted_")) {
+        let crafted = 0;
+        for (let i = 1; i <= 10; i++) {
+          const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+          const bVal = (item as any)[`bonus${i}`] as number | undefined;
+          if (bType && bVal) crafted += calculateBonusTypeUtility(bType, bVal);
+        }
+        return sum + crafted;
+      }
       return sum + (item.utility ?? 0);
     }, 0);
   }, [items, activeWeaponSet]);
@@ -1681,8 +1761,8 @@ function TemplateBuilder() {
   const getEffectTypeFromBonusType = (bonusType: number): string => {
     if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
       return "Stats";
-    if (bonusType === eProperty.MaxHealth || bonusType === eProperty.MaxMana)
-      return "Stats";
+    if (bonusType === eProperty.MaxHealth) return "Hits";
+    if (bonusType === eProperty.MaxMana) return "Power";
     if (
       bonusType >= eProperty.Resist_First &&
       bonusType <= eProperty.Resist_Last
@@ -1711,10 +1791,11 @@ function TemplateBuilder() {
     if (!selectedDollSlot || !craftSlot) return;
     // Don't overwrite a DB drop item with a crafted one
     if (isEditingDropItem) return;
-    // Require at least one effect to be set before saving
+    // Require at least one stat effect OR a proc/charge to be set before saving
     const hasAnyEffect = craftEffects.some((e) => e.effect && e.value);
-    if (!hasAnyEffect) {
-      // No real effects left — clear the crafted item from the slot
+    const hasAnyProc = !!(craftProcType || craftChargeType);
+    if (!hasAnyEffect && !hasAnyProc) {
+      // Nothing set — clear the crafted item from the slot
       setItemsWithHistory((prev) => {
         const existing = prev[craftSlot];
         if (existing && existing.id_nb?.startsWith("crafted_")) {
@@ -1744,6 +1825,10 @@ function TemplateBuilder() {
     craftedItem.isTradable = false;
     craftedItem.object_type = craftArmorType;
     craftedItem.item_type = 0;
+    craftedItem.procType = craftProcType || undefined;
+    craftedItem.procValue = craftProcValue ?? undefined;
+    craftedItem.chargeType = craftChargeType || undefined;
+    craftedItem.chargeValue = craftChargeValue ?? undefined;
     craftedItem.hand = 0;
     craftedItem.dps_af = 0;
     craftedItem.spd_abs = 0;
@@ -1756,11 +1841,22 @@ function TemplateBuilder() {
         (craftedItem as any)[`bonus${bonusNum}`] = effect.value;
       }
     });
+    craftedItem.utility = craftEffects.reduce(
+      (sum, e) =>
+        e.effect && e.value
+          ? sum + calculateBonusTypeUtility(e.effect, e.value)
+          : sum,
+      0,
+    );
     setItemsWithHistory((prev) => ({ ...prev, [craftSlot]: craftedItem }));
   }, [
     craftItemName,
     craftEffects,
     craftArmorType,
+    craftProcType,
+    craftProcValue,
+    craftChargeType,
+    craftChargeValue,
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
@@ -1801,11 +1897,19 @@ function TemplateBuilder() {
       else if (existingEffects.length < 10)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(existingItem.object_type || 0);
+      setCraftProcType(existingItem.procType || "");
+      setCraftProcValue(existingItem.procValue ?? undefined);
+      setCraftChargeType(existingItem.chargeType || "");
+      setCraftChargeValue(existingItem.chargeValue ?? undefined);
       setCraftEffects(existingEffects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
       setCraftArmorType(0);
+      setCraftProcType("");
+      setCraftProcValue(undefined);
+      setCraftChargeType("");
+      setCraftChargeValue(undefined);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -1898,6 +2002,15 @@ function TemplateBuilder() {
     });
   };
 
+  // Calculate total utility for craft effects
+  const craftTotalUtility = useMemo(() => {
+    return craftEffects.reduce((total, effect) => {
+      if (effect.effect && effect.value)
+        return total + calculateBonusTypeUtility(effect.effect, effect.value);
+      return total;
+    }, 0);
+  }, [craftEffects]);
+
   // Calculate total imbue points for craft effects
   const craftTotalImbue = useMemo(() => {
     return craftEffects.reduce((total, effect) => {
@@ -1947,6 +2060,15 @@ function TemplateBuilder() {
         (craftedItem as any)[`bonus${bonusNum}`] = effect.value;
       }
     });
+
+    // Compute and store utility
+    craftedItem.utility = craftEffects.reduce(
+      (sum, e) =>
+        e.effect && e.value
+          ? sum + calculateBonusTypeUtility(e.effect, e.value)
+          : sum,
+      0,
+    );
 
     // Add item to slot
     setItemsWithHistory((prev) => ({
@@ -2203,11 +2325,21 @@ function TemplateBuilder() {
     )
       active = false;
 
-    const opacityClass = active ? "opacity-100" : "opacity-40 grayscale";
+    const isDisabled = disabledSlots.has(slot);
+    const opacityClass = !active
+      ? "opacity-40 grayscale"
+      : isDisabled
+        ? "opacity-40 grayscale"
+        : "opacity-100";
 
     const slotContent = (
       <div
-        className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setSlotContextMenu({ slot, x: e.clientX, y: e.clientY });
+        }}
+        className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border ${isDisabled ? "border-red-900/50" : "border-neutral-700"} hover:bg-neutral-700 transition-colors ${opacityClass}`}
       >
         <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
           {item ? (
@@ -2481,13 +2613,20 @@ function TemplateBuilder() {
       imbueOverMax = total > MAX_IMBUE_POINTS;
     }
 
+    const isDisabled = disabledSlots.has(slot);
+
     const btn = (
       <button
         onClick={() => {
-          if (active) handleSelectDollSlot(slot);
+          if (active && !isDisabled) handleSelectDollSlot(slot);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setSlotContextMenu({ slot, x: e.clientX, y: e.clientY });
         }}
         onMouseEnter={(e) => {
-          if (active) {
+          if (active && !isDisabled) {
             setHoveredDollSlot(slot);
             if (item) {
               setHoveredDollTooltip({
@@ -2505,13 +2644,37 @@ function TemplateBuilder() {
         className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
           !active
             ? "border-neutral-800/30 opacity-25 grayscale cursor-default"
-            : selectedDollSlot === slot
-              ? "border-amber-500/70 bg-neutral-800/70 cursor-pointer"
-              : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
+            : isDisabled
+              ? "border-red-900/50 cursor-pointer"
+              : selectedDollSlot === slot
+                ? "border-amber-500/70 bg-neutral-800/70 cursor-pointer"
+                : "border-neutral-700/50 hover:border-amber-500/50 hover:bg-neutral-800/60 cursor-pointer"
         }`}
-        style={{ width: "44px", height: "52px", ...btnStyle }}
+        style={{
+          width: "44px",
+          height: "52px",
+          ...btnStyle,
+          position: "relative",
+        }}
       >
-        <div className="relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden">
+        {isDisabled && (
+          <div className="absolute inset-0 pointer-events-none z-20">
+            <svg
+              className="w-full h-full text-red-500/60"
+              viewBox="0 0 44 52"
+              stroke="currentColor"
+              strokeWidth="3"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <line x1="4" y1="4" x2="40" y2="48" strokeLinecap="round" />
+              <line x1="40" y1="4" x2="4" y2="48" strokeLinecap="round" />
+            </svg>
+          </div>
+        )}
+        <div
+          className={`relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden${isDisabled ? " opacity-40 grayscale" : ""}`}
+        >
           {/* Imbue fill overlay — icon area only */}
           {isCrafted && imbuePct > 0 && (
             <div
@@ -2547,8 +2710,24 @@ function TemplateBuilder() {
               className={`w-9 h-9 grayscale opacity-25 ${!isCrafted ? "group-hover:opacity-40 transition-opacity" : ""}`}
             />
           )}
+          {hoveredStatProperty !== null &&
+            (() => {
+              const contrib = (bonusBreakdown[hoveredStatProperty] ?? [])
+                .filter((b) => b.slot === slot)
+                .reduce((s, b) => s + b.value, 0);
+              if (!contrib) return null;
+              return (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <span className="text-[12px] font-bold text-purple-400 bg-neutral-900 px-1 py-0.5 rounded leading-none">
+                    +{contrib}
+                  </span>
+                </div>
+              );
+            })()}
         </div>
-        <div className="text-[7px] leading-none truncate w-full px-0.5 text-center text-neutral-300 group-hover:text-white transition-colors">
+        <div
+          className={`text-[9px] leading-none truncate w-full px-0.5 text-center transition-colors${isDisabled ? " opacity-40 grayscale" : " text-neutral-300 group-hover:text-white"}`}
+        >
           {inventorySlotToName(slot)}
         </div>
       </button>
@@ -3467,6 +3646,14 @@ function TemplateBuilder() {
                       className="w-full px-3 py-2.5 bg-neutral-900/50 border border-neutral-700/50 rounded-md text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
                     />
                   </div>
+                  <div className="w-24">
+                    <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                      Utility
+                    </label>
+                    <div className="px-3 py-2.5 rounded-md border text-center font-mono text-sm bg-neutral-900/50 border-neutral-700/50 text-amber-400/90">
+                      {craftTotalUtility.toFixed(1)}
+                    </div>
+                  </div>
                   <div className="w-32">
                     <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
                       Imbue
@@ -3962,8 +4149,9 @@ function TemplateBuilder() {
                   const breakdown = bonusBreakdown[statDef.property] || [];
                   const hoveredContrib =
                     hoveredDollSlot !== null
-                      ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                          ?.value ?? 0)
+                      ? breakdown
+                          .filter((b) => b.slot === hoveredDollSlot)
+                          .reduce((s, b) => s + b.value, 0)
                       : 0;
                   const previewVal = previewBonuses[statDef.property] ?? 0;
                   return (
@@ -3982,7 +4170,13 @@ function TemplateBuilder() {
                         />
                       }
                     >
-                      <div className="flex flex-col py-0.5 cursor-default">
+                      <div
+                        className="flex flex-col py-0.5 cursor-default"
+                        onMouseEnter={() =>
+                          setHoveredStatProperty(statDef.property)
+                        }
+                        onMouseLeave={() => setHoveredStatProperty(null)}
+                      >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1.5">
                             <span className="text-neutral-300">
@@ -4075,8 +4269,9 @@ function TemplateBuilder() {
                   const breakdown = bonusBreakdown[resistDef.property] || [];
                   const hoveredContrib =
                     hoveredDollSlot !== null
-                      ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                          ?.value ?? 0)
+                      ? breakdown
+                          .filter((b) => b.slot === hoveredDollSlot)
+                          .reduce((s, b) => s + b.value, 0)
                       : 0;
                   const previewVal = previewBonuses[resistDef.property] ?? 0;
                   return (
@@ -4096,7 +4291,13 @@ function TemplateBuilder() {
                         />
                       }
                     >
-                      <div className="flex flex-col py-0.5 cursor-default">
+                      <div
+                        className="flex flex-col py-0.5 cursor-default"
+                        onMouseEnter={() =>
+                          setHoveredStatProperty(resistDef.property)
+                        }
+                        onMouseLeave={() => setHoveredStatProperty(null)}
+                      >
                         <div className="flex items-center justify-between">
                           <span className="text-neutral-300">
                             {resistDef.name}
@@ -4472,6 +4673,21 @@ function TemplateBuilder() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
+                      {/* Craft (SC gems) button — crafted items only */}
+                      {isCurrentItemCrafted &&
+                        craftEffects.some((e) => e.effect && e.value) && (
+                          <button
+                            onClick={() => {
+                              setGemActionState({});
+                              setShowSlotGemsModal(true);
+                            }}
+                            title="View SC Gems for this item"
+                            className="px-2 py-0.5 text-[11px] font-semibold text-white rounded transition-all hover:brightness-125 active:brightness-90"
+                            style={{ backgroundColor: "#705837" }}
+                          >
+                            Craft
+                          </button>
+                        )}
                       {/* Imbue points — only for crafted items */}
                       {isCurrentItemCrafted && (
                         <span
@@ -4562,18 +4778,8 @@ function TemplateBuilder() {
                     </div>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
-                    {/* Item name */}
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={craftItemName}
-                        onChange={(e) => setCraftItemName(e.target.value)}
-                        placeholder="Item name…"
-                        className="flex-1 min-w-0 px-2 py-1 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
-                      />
-                    </div>
-
+                  {/* Upper — bonus rows, scrollable */}
+                  <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-1">
                     {/* Bonus rows */}
                     <div className="space-y-1">
                       {craftEffects.map((effect, idx) => {
@@ -4687,7 +4893,7 @@ function TemplateBuilder() {
                               {effect.type ? (
                                 effect.type === "Hits" ||
                                 effect.type === "Power" ? (
-                                  <div className="flex-1 min-w-[100px] flex items-center pl-2 py-1 text-[11px] text-neutral-500 italic">
+                                  <div className="flex-1 min-w-[100px] flex items-center justify-between gap-1 pl-2 pr-1.5 py-1 text-[11px] rounded-md bg-neutral-800 border border-neutral-700/60 text-neutral-500 italic">
                                     {effect.type === "Hits" ? "H.P." : "Power"}
                                   </div>
                                 ) : (
@@ -4819,190 +5025,144 @@ function TemplateBuilder() {
                     </div>
                   </div>
 
-                  {/* Footer — quality / level / armor type fields for crafted items */}
-                  {isCurrentItemCrafted && (
-                    <>
-                      <div className="border-t border-neutral-700/50 mx-3 mt-1" />
-                      <div className="px-3 py-2 flex flex-wrap gap-x-3 gap-y-1.5">
-                        {/* Quality — auto-derived from imbue points */}
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                            Quality
+                  {/* Divider */}
+                  <div className="border-t border-neutral-700/60 flex-shrink-0" />
+
+                  {/* Lower — item metadata, scrollable */}
+                  <div
+                    className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5"
+                    style={{ maxHeight: "200px" }}
+                  >
+                    {/* Utility */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                        Utility
+                      </span>
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-amber-400">
+                        {isCurrentItemCrafted
+                          ? craftTotalUtility.toFixed(1)
+                          : (() => {
+                              const item = items[selectedDollSlot];
+                              if (!item) return "—";
+                              if (item.utility && item.utility > 0)
+                                return item.utility.toFixed(1);
+                              let u = 0;
+                              for (let i = 1; i <= 10; i++) {
+                                const bT = (item as any)[`bonus${i}Type`] as
+                                  | number
+                                  | undefined;
+                                const bV = (item as any)[`bonus${i}`] as
+                                  | number
+                                  | undefined;
+                                if (bT && bV)
+                                  u += calculateBonusTypeUtility(bT, bV);
+                              }
+                              return u > 0 ? u.toFixed(1) : "—";
+                            })()}
+                      </span>
+                    </div>
+
+                    {/* Name */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                        Name
+                      </span>
+                      {isCurrentItemCrafted ? (
+                        <input
+                          type="text"
+                          value={craftItemName}
+                          onChange={(e) => setCraftItemName(e.target.value)}
+                          placeholder="Item name…"
+                          className="flex-1 min-w-0 px-2 py-0.5 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                        />
+                      ) : (
+                        <span className="flex-1 text-xs text-neutral-300 truncate">
+                          {craftItemName || "—"}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Armor — only for armor slots */}
+                    {craftSlot !== null &&
+                      [
+                        eInventorySlot.HeadArmor,
+                        eInventorySlot.TorsoArmor,
+                        eInventorySlot.ArmsArmor,
+                        eInventorySlot.HandsArmor,
+                        eInventorySlot.LegsArmor,
+                        eInventorySlot.FeetArmor,
+                      ].includes(craftSlot) && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                            Armor
                           </span>
-                          {(() => {
-                            const minQ =
-                              craftTotalImbue > 0
-                                ? getMinCraftQuality(craftTotalImbue, 51)
-                                : null;
-                            const label =
-                              minQ !== null
-                                ? `${minQ}%`
-                                : craftTotalImbue > 0
-                                  ? "N/A"
-                                  : "—";
-                            const cls =
-                              minQ === null && craftTotalImbue > 0
-                                ? "bg-red-950/40 text-red-400"
-                                : minQ === 100
-                                  ? "bg-amber-950/30 text-amber-400"
-                                  : "bg-neutral-800 text-neutral-400";
-                            return (
-                              <span
-                                className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
-                              >
-                                {label}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                        {/* Level — minimum level needed at computed quality */}
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                            Level
-                          </span>
-                          {(() => {
-                            const minQ =
-                              craftTotalImbue > 0
-                                ? getMinCraftQuality(craftTotalImbue, 51)
-                                : null;
-                            const label =
-                              minQ !== null
-                                ? String(
-                                    getMinCraftLevel(craftTotalImbue, minQ),
-                                  )
-                                : craftTotalImbue > 0
-                                  ? "N/A"
-                                  : "—";
-                            const cls =
-                              minQ === null && craftTotalImbue > 0
-                                ? "bg-red-950/40 text-red-400"
-                                : "bg-neutral-800 text-neutral-400";
-                            return (
-                              <span
-                                className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${cls}`}
-                              >
-                                {label}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                        {/* Armor Type — only for armor slots */}
-                        {craftSlot !== null &&
-                          [
-                            eInventorySlot.HeadArmor,
-                            eInventorySlot.TorsoArmor,
-                            eInventorySlot.ArmsArmor,
-                            eInventorySlot.HandsArmor,
-                            eInventorySlot.LegsArmor,
-                            eInventorySlot.FeetArmor,
-                          ].includes(craftSlot) && (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] text-neutral-500 flex-shrink-0">
-                                Armor
-                              </span>
-                              <CraftSelect
-                                value={craftArmorType}
-                                className="w-[84px] flex-shrink-0"
-                                upward
-                                onChange={(v) => setCraftArmorType(v as number)}
-                                options={(() => {
-                                  const realm =
-                                    getRealmForClass(builderClassId);
-                                  const maxArmor =
-                                    builderClass?.armorType ??
-                                    eObjectType.Plate;
-                                  const albionTiers = [
-                                    {
-                                      value: eObjectType.Cloth,
-                                      label: "Cloth",
-                                    },
-                                    {
-                                      value: eObjectType.Leather,
-                                      label: "Leather",
-                                    },
-                                    {
-                                      value: eObjectType.Studded,
-                                      label: "Studded",
-                                    },
-                                    {
-                                      value: eObjectType.Chain,
-                                      label: "Chain",
-                                    },
-                                    {
-                                      value: eObjectType.Plate,
-                                      label: "Plate",
-                                    },
-                                  ];
-                                  const midgardTiers = [
-                                    {
-                                      value: eObjectType.Cloth,
-                                      label: "Cloth",
-                                    },
-                                    {
-                                      value: eObjectType.Leather,
-                                      label: "Leather",
-                                    },
-                                    {
-                                      value: eObjectType.Studded,
-                                      label: "Studded",
-                                    },
-                                    {
-                                      value: eObjectType.Chain,
-                                      label: "Chain",
-                                    },
-                                  ];
-                                  const hiberniaTiers = [
-                                    {
-                                      value: eObjectType.Cloth,
-                                      label: "Cloth",
-                                    },
-                                    {
-                                      value: eObjectType.Leather,
-                                      label: "Leather",
-                                    },
-                                    {
-                                      value: eObjectType.Reinforced,
-                                      label: "Reinforced",
-                                    },
-                                    {
-                                      value: eObjectType.Scale,
-                                      label: "Scale",
-                                    },
-                                  ];
-                                  const allTiers = [
-                                    {
-                                      value: eObjectType.Cloth,
-                                      label: "Cloth",
-                                    },
-                                    {
-                                      value: eObjectType.Leather,
-                                      label: "Leather",
-                                    },
-                                    {
-                                      value: eObjectType.Studded,
-                                      label: "Studded",
-                                    },
-                                    {
-                                      value: eObjectType.Reinforced,
-                                      label: "Reinforced",
-                                    },
-                                    {
-                                      value: eObjectType.Chain,
-                                      label: "Chain",
-                                    },
-                                    {
-                                      value: eObjectType.Scale,
-                                      label: "Scale",
-                                    },
-                                    {
-                                      value: eObjectType.Plate,
-                                      label: "Plate",
-                                    },
-                                  ];
-                                  const realmTierRank: Record<
-                                    number,
-                                    number[]
-                                  > = {
+                          {isCurrentItemCrafted ? (
+                            <CraftSelect
+                              value={craftArmorType}
+                              className="flex-1"
+                              upward
+                              onChange={(v) => setCraftArmorType(v as number)}
+                              options={(() => {
+                                const realm = getRealmForClass(builderClassId);
+                                const maxArmor =
+                                  builderClass?.armorType ?? eObjectType.Plate;
+                                const albionTiers = [
+                                  { value: eObjectType.Cloth, label: "Cloth" },
+                                  {
+                                    value: eObjectType.Leather,
+                                    label: "Leather",
+                                  },
+                                  {
+                                    value: eObjectType.Studded,
+                                    label: "Studded",
+                                  },
+                                  { value: eObjectType.Chain, label: "Chain" },
+                                  { value: eObjectType.Plate, label: "Plate" },
+                                ];
+                                const midgardTiers = [
+                                  { value: eObjectType.Cloth, label: "Cloth" },
+                                  {
+                                    value: eObjectType.Leather,
+                                    label: "Leather",
+                                  },
+                                  {
+                                    value: eObjectType.Studded,
+                                    label: "Studded",
+                                  },
+                                  { value: eObjectType.Chain, label: "Chain" },
+                                ];
+                                const hiberniaTiers = [
+                                  { value: eObjectType.Cloth, label: "Cloth" },
+                                  {
+                                    value: eObjectType.Leather,
+                                    label: "Leather",
+                                  },
+                                  {
+                                    value: eObjectType.Reinforced,
+                                    label: "Reinforced",
+                                  },
+                                  { value: eObjectType.Scale, label: "Scale" },
+                                ];
+                                const allTiers = [
+                                  { value: eObjectType.Cloth, label: "Cloth" },
+                                  {
+                                    value: eObjectType.Leather,
+                                    label: "Leather",
+                                  },
+                                  {
+                                    value: eObjectType.Studded,
+                                    label: "Studded",
+                                  },
+                                  {
+                                    value: eObjectType.Reinforced,
+                                    label: "Reinforced",
+                                  },
+                                  { value: eObjectType.Chain, label: "Chain" },
+                                  { value: eObjectType.Scale, label: "Scale" },
+                                  { value: eObjectType.Plate, label: "Plate" },
+                                ];
+                                const realmTierRank: Record<number, number[]> =
+                                  {
                                     1: [
                                       eObjectType.Cloth,
                                       eObjectType.Leather,
@@ -5023,33 +5183,153 @@ function TemplateBuilder() {
                                       eObjectType.Scale,
                                     ],
                                   };
-                                  let tiers = allTiers;
-                                  if (realm === 1) tiers = albionTiers;
-                                  else if (realm === 2) tiers = midgardTiers;
-                                  else if (realm === 3) tiers = hiberniaTiers;
-                                  const order =
-                                    realmTierRank[realm] ??
-                                    allTiers.map((t) => t.value);
-                                  const maxRank = order.indexOf(maxArmor);
-                                  const filtered = tiers.filter((t) => {
-                                    const rank = order.indexOf(t.value);
-                                    return (
-                                      rank === -1 ||
-                                      maxRank === -1 ||
-                                      rank <= maxRank
-                                    );
-                                  });
-                                  return [
-                                    { value: 0, label: "—" },
-                                    ...filtered,
-                                  ];
-                                })()}
-                              />
-                            </div>
+                                let tiers = allTiers;
+                                if (realm === 1) tiers = albionTiers;
+                                else if (realm === 2) tiers = midgardTiers;
+                                else if (realm === 3) tiers = hiberniaTiers;
+                                const order =
+                                  realmTierRank[realm] ??
+                                  allTiers.map((t) => t.value);
+                                const maxRank = order.indexOf(maxArmor);
+                                const filtered = tiers.filter((t) => {
+                                  const rank = order.indexOf(t.value);
+                                  return (
+                                    rank === -1 ||
+                                    maxRank === -1 ||
+                                    rank <= maxRank
+                                  );
+                                });
+                                return [{ value: 0, label: "—" }, ...filtered];
+                              })()}
+                            />
+                          ) : (
+                            <span className="text-xs text-neutral-300">
+                              {eObjectType[
+                                items[selectedDollSlot]?.object_type ?? 0
+                              ] ?? "—"}
+                            </span>
                           )}
-                      </div>
-                    </>
-                  )}
+                        </div>
+                      )}
+
+                    {/* Quality */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                        Quality
+                      </span>
+                      {isCurrentItemCrafted ? (
+                        <span
+                          className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${(() => {
+                            const minQ =
+                              craftTotalImbue > 0
+                                ? getMinCraftQuality(craftTotalImbue, 51)
+                                : null;
+                            return minQ === null && craftTotalImbue > 0
+                              ? "bg-red-950/40 text-red-400"
+                              : minQ === 100
+                                ? "bg-amber-950/30 text-amber-400"
+                                : "bg-neutral-800 text-neutral-400";
+                          })()}`}
+                        >
+                          {(() => {
+                            const minQ =
+                              craftTotalImbue > 0
+                                ? getMinCraftQuality(craftTotalImbue, 51)
+                                : null;
+                            return minQ !== null
+                              ? `${minQ}%`
+                              : craftTotalImbue > 0
+                                ? "N/A"
+                                : "—";
+                          })()}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-400">
+                          {items[selectedDollSlot]?.quality
+                            ? `${items[selectedDollSlot]!.quality}%`
+                            : "—"}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Procs */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                        Proc
+                      </span>
+                      {isCurrentItemCrafted ? (
+                        <>
+                          <input
+                            type="text"
+                            value={craftProcType}
+                            onChange={(e) => setCraftProcType(e.target.value)}
+                            placeholder="Proc spell…"
+                            className="flex-1 min-w-0 px-2 py-0.5 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                          />
+                          <input
+                            type="number"
+                            value={craftProcValue ?? ""}
+                            onChange={(e) =>
+                              setCraftProcValue(
+                                e.target.value
+                                  ? Number(e.target.value)
+                                  : undefined,
+                              )
+                            }
+                            placeholder="Val"
+                            className="w-14 flex-shrink-0 px-2 py-0.5 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                          />
+                        </>
+                      ) : (
+                        <span className="flex-1 text-xs text-neutral-300 truncate">
+                          {items[selectedDollSlot]?.procType
+                            ? items[selectedDollSlot]?.procValue
+                              ? `${items[selectedDollSlot]!.procType} ${items[selectedDollSlot]!.procValue}`
+                              : items[selectedDollSlot]!.procType
+                            : "—"}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Charges */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-neutral-500 w-14 flex-shrink-0">
+                        Charge
+                      </span>
+                      {isCurrentItemCrafted ? (
+                        <>
+                          <input
+                            type="text"
+                            value={craftChargeType}
+                            onChange={(e) => setCraftChargeType(e.target.value)}
+                            placeholder="Charge spell…"
+                            className="flex-1 min-w-0 px-2 py-0.5 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                          />
+                          <input
+                            type="number"
+                            value={craftChargeValue ?? ""}
+                            onChange={(e) =>
+                              setCraftChargeValue(
+                                e.target.value
+                                  ? Number(e.target.value)
+                                  : undefined,
+                              )
+                            }
+                            placeholder="Val"
+                            className="w-14 flex-shrink-0 px-2 py-0.5 text-xs bg-neutral-800/60 border border-neutral-700/50 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50"
+                          />
+                        </>
+                      ) : (
+                        <span className="flex-1 text-xs text-neutral-300 truncate">
+                          {items[selectedDollSlot]?.chargeType
+                            ? items[selectedDollSlot]?.chargeValue
+                              ? `${items[selectedDollSlot]!.chargeType} ${items[selectedDollSlot]!.chargeValue}`
+                              : items[selectedDollSlot]!.chargeType
+                            : "—"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })()}
@@ -5351,6 +5631,306 @@ function TemplateBuilder() {
             document.body,
           );
         })()}
+
+      {/* ── SC Gems modal for a single crafted slot ── */}
+      {showSlotGemsModal &&
+        selectedDollSlot !== null &&
+        (() => {
+          const item = items[selectedDollSlot];
+          if (!item) return null;
+          const realm = getRealmForClass(builderClassId);
+          type SlotGem = {
+            gem: (typeof scgems)[0];
+            bonusType: number;
+            bonusValue: number;
+            imbue: number;
+          };
+          const slotGems: SlotGem[] = [];
+          for (let i = 1; i <= 10; i++) {
+            const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+            const bVal = (item as any)[`bonus${i}`] as number | undefined;
+            if (!bType || !bVal) continue;
+            const candidates = scgems.filter(
+              (g) => g.Bonus1Type === bType && g.Bonus1 === bVal,
+            );
+            const gem =
+              realm > 0
+                ? (candidates.find((g) => g.Realm === realm) ?? candidates[0])
+                : candidates[0];
+            if (gem)
+              slotGems.push({
+                gem,
+                bonusType: bType,
+                bonusValue: bVal,
+                imbue: getGemImbuePoints(bType, bVal),
+              });
+          }
+
+          const buyGem = async (gem: SlotGem) => {
+            const key = gem.gem.Id_nb;
+            setGemActionState((s) => ({ ...s, [key]: "buying" }));
+            try {
+              const searchRes = await httpPost("searchmarket", {
+                searchTerm: gem.gem.NAME,
+                page: 1,
+                sortBy: "price",
+                sortByDirection: "asc",
+                minLevel: 0,
+                maxLevel: 51,
+                minQuality: 90,
+                minPrice: 0,
+                maxPrice: 0,
+                effects: false,
+                useableOnly: false,
+              });
+              const listing = searchRes?.items?.[0];
+              if (!listing) {
+                toast.error(`${gem.gem.NAME} not found on the market`);
+                return;
+              }
+              const buyRes = await httpPost("market/buy", {
+                objectId: listing.objectId,
+                price: listing.price,
+              });
+              if (buyRes?.success) {
+                toast.success(`Bought ${gem.gem.NAME}`);
+              } else {
+                toast.error(buyRes?.error || `Failed to buy ${gem.gem.NAME}`);
+              }
+            } catch (e) {
+              toast.error(`Error buying ${gem.gem.NAME}`);
+            } finally {
+              setGemActionState((s) => ({ ...s, [key]: "idle" }));
+            }
+          };
+
+          const craftGem = async (gem: SlotGem) => {
+            const key = gem.gem.Id_nb;
+            setGemActionState((s) => ({ ...s, [key]: "crafting" }));
+            try {
+              const res = await httpPost("craftItem", { idNb: gem.gem.Id_nb });
+              if (res?.success) {
+                toast.success(`Crafted ${gem.gem.NAME}`);
+              } else {
+                toast.error(res?.error || `Failed to craft ${gem.gem.NAME}`);
+              }
+            } catch (e) {
+              toast.error(`Error crafting ${gem.gem.NAME}`);
+            } finally {
+              setGemActionState((s) => ({ ...s, [key]: "idle" }));
+            }
+          };
+
+          return createPortal(
+            <div
+              className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
+              style={{ background: "rgba(0,0,0,0.6)" }}
+              onClick={() => setShowSlotGemsModal(false)}
+            >
+              <div
+                className="bg-neutral-900 border border-neutral-700/60 rounded-lg w-[500px] max-h-[600px] flex flex-col shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700/60">
+                  <div className="flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-4 h-4 text-purple-400"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                      />
+                    </svg>
+                    <span className="text-sm font-semibold text-neutral-100">
+                      SC Gems —{" "}
+                      {item.name || inventorySlotToName(selectedDollSlot)}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setShowSlotGemsModal(false)}
+                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                      className="w-4 h-4"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18 18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* Gem list */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+                  {slotGems.length === 0 ? (
+                    <div className="text-neutral-500 text-sm text-center py-8">
+                      No SC gems found for this item.
+                    </div>
+                  ) : (
+                    slotGems.map((sg, idx) => {
+                      const actionState =
+                        gemActionState[sg.gem.Id_nb] ?? "idle";
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-md bg-neutral-800/60 border border-neutral-700/40"
+                        >
+                          {/* Gem icon */}
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="w-4 h-4 flex-shrink-0 text-purple-400"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                            />
+                          </svg>
+                          {/* Gem name + imbue */}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs text-purple-200 truncate">
+                              {sg.gem.NAME}
+                            </div>
+                            <div className="text-[10px] text-neutral-500 font-mono">
+                              +{sg.bonusValue} · {sg.imbue} IP
+                            </div>
+                          </div>
+                          {/* Actions */}
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <button
+                              disabled={actionState !== "idle"}
+                              onClick={() => buyGem(sg)}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed text-white"
+                              style={{ backgroundColor: "#705837" }}
+                            >
+                              {actionState === "buying" ? "…" : "Buy"}
+                            </button>
+                            <button
+                              disabled={actionState !== "idle"}
+                              onClick={() => craftGem(sg)}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-neutral-700 text-neutral-200 hover:bg-neutral-600"
+                            >
+                              {actionState === "crafting" ? "…" : "Craft"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="px-4 py-2.5 border-t border-neutral-700/60 flex items-center justify-between">
+                  <span className="text-[11px] text-neutral-500">
+                    {slotGems.length} gem{slotGems.length !== 1 ? "s" : ""} ·
+                    Total imbue:{" "}
+                    <span className="text-amber-400 font-mono">
+                      {slotGems.reduce((s, g) => s + g.imbue, 0).toFixed(1)}
+                    </span>
+                  </span>
+                  <button
+                    onClick={() => setShowSlotGemsModal(false)}
+                    className="px-3 py-1 text-xs rounded bg-neutral-800 text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          );
+        })()}
+
+      {/* Slot enable/disable context menu */}
+      {slotContextMenu &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-[99998]"
+              onClick={() => setSlotContextMenu(null)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setSlotContextMenu(null);
+              }}
+            />
+            <div
+              className="fixed z-[99999] bg-neutral-900 border border-neutral-700 rounded shadow-xl py-1 min-w-[160px]"
+              style={{ left: slotContextMenu.x, top: slotContextMenu.y }}
+            >
+              <div className="px-3 py-1 text-[12px] text-neutral-300 select-none border-b border-neutral-700/60 mb-1">
+                {inventorySlotToName(slotContextMenu.slot)}
+              </div>
+              <button
+                className="w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-700 transition-colors flex items-center gap-2"
+                onClick={() => {
+                  const s = slotContextMenu.slot;
+                  setDisabledSlots((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(s)) next.delete(s);
+                    else next.add(s);
+                    return next;
+                  });
+                  setSlotContextMenu(null);
+                }}
+              >
+                {disabledSlots.has(slotContextMenu.slot) ? (
+                  <>
+                    <svg
+                      className="w-4 h-4 text-emerald-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                    <span className="text-emerald-400">Enable Slot</span>
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      className="w-4 h-4 text-red-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                    <span className="text-red-400">Disable Slot</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </>,
+          document.body,
+        )}
     </>
   );
 }

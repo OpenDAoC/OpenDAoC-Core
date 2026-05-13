@@ -80,6 +80,36 @@ export default function ItemTooltip({
     if (line) bonusLines.push(line);
   }
 
+  // Compute utility from bonus fields when item.utility is not pre-calculated
+  const displayUtility = (() => {
+    if (item.utility != null && item.utility > 0) return item.utility;
+    let u = 0;
+    for (let i = 1; i <= 10; i++) {
+      const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+      const bVal = (item as any)[`bonus${i}`] as number | undefined;
+      if (!bType || !bVal) continue;
+      if (bType >= 1 && bType <= 8)
+        u += (bVal * 2) / 3; // Stats
+      else if (bType === 9)
+        u += bVal * 2; // Power Pool
+      else if (bType === 10)
+        u += bVal * 0.25; // Hits
+      else if (bType >= 11 && bType <= 19)
+        u += bVal * 2; // Resists
+      else if (bType >= 20 && bType <= 115)
+        u += bVal * 5; // Skills
+      else if (
+        bType === 163 ||
+        bType === 164 ||
+        bType === 167 ||
+        bType === 168 ||
+        bType === 213
+      )
+        u += bVal * 10; // All-X skills
+    }
+    return u;
+  })();
+
   return (
     <div
       className="pointer-events-none flex items-start gap-2 text-[11px] text-neutral-100"
@@ -186,10 +216,10 @@ export default function ItemTooltip({
         )}
 
         {/* Utility */}
-        {item.utility != null && item.utility > 0 && (
+        {displayUtility > 0 && (
           <div className="border-t border-neutral-800/70 px-2 py-1 flex justify-between text-neutral-400">
             <span>Utility</span>
-            <span className="text-btgold">{item.utility}</span>
+            <span className="text-btgold">{displayUtility.toFixed(1)}</span>
           </div>
         )}
       </div>

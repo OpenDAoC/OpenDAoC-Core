@@ -102,6 +102,8 @@ export class InventoryItem {
 
   chargeType?: string;
   procType?: string;
+  chargeValue?: number;
+  procValue?: number;
 }
 
 export class SearchFilter {
