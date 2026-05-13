@@ -10,6 +10,7 @@ import {
   eProperty,
   getItemImageUrl2,
   eCraftingSkill,
+  getItemConLevel,
 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -49,6 +50,10 @@ import { BrowseByClassView } from "./BrowseByClassView";
 import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { isTauri, httpPost } from "../../http/http";
+import armorCraftData from "../../data/crafting/craft_armorcraft.json";
+import clothworkingData from "../../data/crafting/craft_clothworking.json";
+import leathercraftingData from "../../data/crafting/craft_leathercrafting.json";
+import tailoringData from "../../data/crafting/craft_tailoring.json";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -817,6 +822,36 @@ function clearLocalMeta(id: string) {
 }
 
 // Precompute which bonus types have SC gems per realm so skill/focus pickers can be realm-filtered
+// All crafting recipes for armor pieces, merged from the local JSON data files
+const ALL_ARMOR_RECIPES: any[] = [
+  ...(armorCraftData as any[]),
+  ...(clothworkingData as any[]),
+  ...(leathercraftingData as any[]),
+  ...(tailoringData as any[]),
+];
+
+/** Returns the name of the highest-level crafted armor piece that is wearable
+ *  (item con color is not purple = equippable at templateLevel) for the given
+ *  objectType + itemType + realm. Uses the item con color table (getItemConLevel),
+ *  not the mob con table. */
+function getBestArmorCraftName(
+  objectType: number,
+  itemType: number,
+  level: number,
+  realm: number,
+): string | null {
+  const candidates = ALL_ARMOR_RECIPES.filter(
+    (r) =>
+      (realm === 0 || r.realm === realm) &&
+      r.item?.object_type === objectType &&
+      r.item?.item_type === itemType &&
+      getItemConLevel(r.item.level, level) !== "daoc-purple",
+  );
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.item.level - a.item.level);
+  return candidates[0].name;
+}
+
 const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
   1: new Set(),
   2: new Set(),
@@ -5015,29 +5050,57 @@ function TemplateBuilder() {
                     </div>
                   </div>
 
-                  {/* Craft / Make Order buttons */}
-                  <div className="flex flex-shrink-0 border-t border-neutral-700/60 mb-1">
-                    <button
-                      onClick={() => {
-                        setGemActionState({});
-                        setShowSlotGemsModal(true);
-                      }}
-                      className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors border-r border-neutral-700/60"
-                    >
-                      Craft
-                    </button>
-                    <button
-                      onClick={() => {
-                        setGemActionState({});
-                        setShowMakeOrderModal(true);
-                      }}
-                      className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors"
-                    >
-                      Make Order
-                    </button>
+                  {/* Craft / Make Order buttons — crafted armor only */}
+                  <div className="flex-shrink-0 border-t border-neutral-700/60 mb-1">
+                    {isCurrentItemCrafted &&
+                      [
+                        eInventorySlot.HeadArmor,
+                        eInventorySlot.TorsoArmor,
+                        eInventorySlot.ArmsArmor,
+                        eInventorySlot.HandsArmor,
+                        eInventorySlot.LegsArmor,
+                        eInventorySlot.FeetArmor,
+                      ].includes(selectedDollSlot) && (
+                        <>
+                          {(() => {
+                            const _item = items[selectedDollSlot];
+                            const armorCraftName = _item
+                              ? getBestArmorCraftName(
+                                  _item.object_type ?? 0,
+                                  selectedDollSlot,
+                                  templateLevel,
+                                  getRealmForClass(builderClassId),
+                                )
+                              : null;
+                            return armorCraftName ? (
+                              <div className="px-3 py-1 text-[10px] text-neutral-400 text-center truncate">
+                                {armorCraftName}
+                              </div>
+                            ) : null;
+                          })()}
+                          <div className="flex">
+                            <button
+                              onClick={() => {
+                                setGemActionState({});
+                                setShowSlotGemsModal(true);
+                              }}
+                              className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors border-r border-neutral-700/60"
+                            >
+                              Craft
+                            </button>
+                            <button
+                              onClick={() => {
+                                setGemActionState({});
+                                setShowMakeOrderModal(true);
+                              }}
+                              className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors"
+                            >
+                              Make Order
+                            </button>
+                          </div>
+                        </>
+                      )}
                   </div>
-
-                  {/* Lower — item metadata, scrollable */}
                   <div
                     className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5 text-left"
                     style={{ maxHeight: "200px" }}
