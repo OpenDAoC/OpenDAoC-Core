@@ -3,6 +3,7 @@ import { useMemo } from "react";
 interface Props {
   price: number;
   includeText?: boolean;
+  small?: boolean;
 }
 
 function convertPriceToMetals(price: number) {
@@ -29,48 +30,39 @@ function convertPriceToMetals(price: number) {
   return { platinum, gold, silver, copper };
 }
 
-export default function DAoCGold({ price, includeText }: Props) {
+export default function DAoCGold({ price, includeText, small }: Props) {
   const metals = useMemo(() => convertPriceToMetals(price), [price]);
+  const imgClass = small
+    ? "w-[13px] h-[9px] mr-[3px]"
+    : "w-[18px] mt-1 h-[12px] mr-[4px]";
 
   return (
     <div className="flex justify-start items-center gap-px">
       {metals.platinum > 0 && (
         <>
           <div>{metals.platinum}</div>
-          <img
-            src="/client/platinum.png"
-            className="w-[18px] mt-1 h-[12px] mr-[4px]"
-          />
+          <img src="/client/platinum.png" className={imgClass} />
         </>
       )}
 
       {metals.gold > 0 && (
         <>
           <div>{metals.gold}</div>
-          <img
-            src="/client/gold.png"
-            className="w-[18px] mt-1 h-[12px] mr-[4px]"
-          />
+          <img src="/client/gold.png" className={imgClass} />
         </>
       )}
 
       {metals.silver > 0 && (
         <>
           <div>{metals.silver}</div>
-          <img
-            src="/client/silver.png"
-            className="w-[18px] mt-1 h-[12px] mr-[4px]"
-          />
+          <img src="/client/silver.png" className={imgClass} />
         </>
       )}
 
       {(metals.copper > 0 || price === 0) && (
         <>
           <div>{metals.copper}</div>
-          <img
-            src="/client/copper.png"
-            className="w-[18px] mt-1 h-[12px] mr-[4px]"
-          />
+          <img src="/client/copper.png" className={imgClass} />
         </>
       )}
       {includeText && <div className="ysabeauBold">MONEY</div>}

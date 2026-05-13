@@ -12,6 +12,7 @@ import {
   eCraftingSkill,
   getItemConLevel,
 } from "../../util";
+import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
@@ -54,6 +55,7 @@ import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
 import leathercraftingData from "../../data/crafting/craft_leathercrafting.json";
 import tailoringData from "../../data/crafting/craft_tailoring.json";
+import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -426,6 +428,12 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       return [];
   }
 };
+
+// Flat lookup: eProperty value → display label (built from getEffectsByType)
+const PROPERTY_LABEL: Record<number, string> = {};
+for (const type of ["Stats", "Hits", "Power", "Resists", "Skills", "Focus"]) {
+  for (const e of getEffectsByType(type)) PROPERTY_LABEL[e.value] = e.label;
+}
 
 // Get value options based on effect type
 const getValueOptions = (effectType: number): number[] => {
@@ -830,10 +838,26 @@ const ALL_ARMOR_RECIPES: any[] = [
   ...(tailoringData as any[]),
 ];
 
+// Module-level map from lowercase id_nb → full recipe (with ingredient models) for spellcrafting
+const SC_RECIPE_MAP: Record<string, any> = {};
+for (const r of spellcraftData as any[]) {
+  if (r.id_nb) SC_RECIPE_MAP[r.id_nb.toLowerCase()] = r;
+}
+
 /** Returns the name of the highest-level crafted armor piece that is wearable
  *  (item con color is not purple = equippable at templateLevel) for the given
  *  objectType + itemType + realm. Uses the item con color table (getItemConLevel),
  *  not the mob con table. */
+const ARMOR_TYPE_NAMES: Record<number, string> = {
+  32: "Cloth",
+  33: "Leather",
+  34: "Studded",
+  35: "Chain",
+  36: "Plate",
+  37: "Reinforced",
+  38: "Scale",
+};
+
 function getBestArmorCraftName(
   objectType: number,
   itemType: number,
@@ -850,6 +874,24 @@ function getBestArmorCraftName(
   if (candidates.length === 0) return null;
   candidates.sort((a, b) => b.item.level - a.item.level);
   return candidates[0].name;
+}
+
+function getBestArmorCraftRecipe(
+  objectType: number,
+  itemType: number,
+  level: number,
+  realm: number,
+): any | null {
+  const candidates = ALL_ARMOR_RECIPES.filter(
+    (r) =>
+      (realm === 0 || r.realm === realm) &&
+      r.item?.object_type === objectType &&
+      r.item?.item_type === itemType &&
+      getItemConLevel(r.item.level, level) !== "daoc-purple",
+  );
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.item.level - a.item.level);
+  return candidates[0];
 }
 
 const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
@@ -1016,8 +1058,15 @@ function TemplateBuilder() {
   const [showSlotGemsModal, setShowSlotGemsModal] = useState(false);
   // Make Order popup (single slot)
   const [showMakeOrderModal, setShowMakeOrderModal] = useState(false);
+  const [makeOrderSelected, setMakeOrderSelected] = useState<Set<string>>(
+    new Set(),
+  );
   const [gemActionState, setGemActionState] = useState<
     Record<string, "idle" | "buying" | "crafting" | "ordering">
+  >({});
+  // Ingredient prices fetched from the API (id_nb lowercase -> price in copper)
+  const [craftIngredientPrices, setCraftIngredientPrices] = useState<
+    Record<string, number>
   >({});
 
   // AutoSave
@@ -1180,6 +1229,65 @@ function TemplateBuilder() {
     }, 30_000);
     return () => clearInterval(interval);
   }, [autoSave]);
+
+  // Fetch ingredient prices when the Craft or Make Order modal opens
+  useEffect(() => {
+    if (!showSlotGemsModal && !showMakeOrderModal) return;
+    let cancelled = false;
+    const doFetch = async () => {
+      const realm = getRealmForClass(builderClassId);
+      const item = selectedDollSlot !== null ? items[selectedDollSlot] : null;
+      const armorRec = item
+        ? getBestArmorCraftRecipe(
+            craftArmorType || (item.object_type ?? 0),
+            selectedDollSlot!,
+            templateLevel,
+            realm,
+          )
+        : null;
+      const skills = new Set<eCraftingSkill>([eCraftingSkill.SpellCrafting]);
+      if (armorRec?.skillType) skills.add(armorRec.skillType as eCraftingSkill);
+      const priceMap: Record<string, number> = {};
+      await Promise.all(
+        [...skills].map(async (skill) => {
+          const cacheKey = `craftRecipes_${skill}_realm${playerInfo?.realm}`;
+          let recipesRes: any = null;
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              if (parsed.expireTime > Date.now()) recipesRes = parsed;
+            } catch {}
+          }
+          if (!recipesRes) {
+            const response = await httpPost("craft/recipes", {
+              type: skill,
+              realm: playerInfo?.realm,
+            });
+            recipesRes = response?.recipes;
+          }
+          if (recipesRes?.ingredients) {
+            for (const ing of recipesRes.ingredients) {
+              if (ing.id_nb) priceMap[ing.id_nb.toLowerCase()] = ing.price ?? 0;
+            }
+          }
+        }),
+      );
+      if (!cancelled) setCraftIngredientPrices(priceMap);
+    };
+    doFetch().catch(console.error);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    showSlotGemsModal,
+    showMakeOrderModal,
+    playerInfo?.realm,
+    selectedDollSlot,
+    craftArmorType,
+    templateLevel,
+    builderClassId,
+  ]);
 
   const handleUseCurrentGear = async () => {
     try {
@@ -5091,6 +5199,44 @@ function TemplateBuilder() {
                             <button
                               onClick={() => {
                                 setGemActionState({});
+                                if (selectedDollSlot !== null) {
+                                  const _item = items[selectedDollSlot];
+                                  const _realm =
+                                    getRealmForClass(builderClassId);
+                                  const _sel = new Set<string>();
+                                  if (_item) {
+                                    for (let _i = 1; _i <= 10; _i++) {
+                                      const _bt = (_item as any)[
+                                        `bonus${_i}Type`
+                                      ] as number | undefined;
+                                      const _bv = (_item as any)[
+                                        `bonus${_i}`
+                                      ] as number | undefined;
+                                      if (!_bt || !_bv) continue;
+                                      const _cands = scgems.filter(
+                                        (g) =>
+                                          g.Bonus1Type === _bt &&
+                                          g.Bonus1 === _bv,
+                                      );
+                                      const _gem =
+                                        _realm > 0
+                                          ? (_cands.find(
+                                              (g) => g.Realm === _realm,
+                                            ) ?? _cands[0])
+                                          : _cands[0];
+                                      if (_gem) _sel.add(_gem.Id_nb);
+                                    }
+                                    const _rec = getBestArmorCraftRecipe(
+                                      craftArmorType ||
+                                        (_item.object_type ?? 0),
+                                      selectedDollSlot,
+                                      templateLevel,
+                                      _realm,
+                                    );
+                                    if (_rec) _sel.add("__armor__");
+                                  }
+                                  setMakeOrderSelected(_sel);
+                                }
                                 setShowMakeOrderModal(true);
                               }}
                               className="flex-1 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors"
@@ -5705,6 +5851,7 @@ function TemplateBuilder() {
         })()}
 
       {/* ── SC Gems modal for a single crafted slot ── */}
+      {/* ── Craft Modal ─────────────────────────────────────────────────── */}
       {showSlotGemsModal &&
         selectedDollSlot !== null &&
         (() => {
@@ -5753,13 +5900,16 @@ function TemplateBuilder() {
                 if (parsed.expireTime > Date.now()) recipesRes = parsed;
               }
               if (!recipesRes) {
-                recipesRes = await httpPost("craft/recipes", {
+                const response = await httpPost("craft/recipes", {
                   type: eCraftingSkill.SpellCrafting,
                   realm: playerInfo?.realm,
                 });
+                // response.recipes is { success, recipes: [...], ingredients: [...] }
+                recipesRes = response?.recipes;
               }
+              const gemIdLower = gem.gem.Id_nb.toLowerCase();
               const recipe = recipesRes?.recipes?.find(
-                (r: any) => r.id_nb === gem.gem.Id_nb,
+                (r: any) => r.id_nb?.toLowerCase() === gemIdLower,
               );
               if (!recipe) {
                 toast.error(`No craft recipe found for ${gem.gem.NAME}`);
@@ -5803,18 +5953,60 @@ function TemplateBuilder() {
             }
           };
 
+          const armorRecipe = getBestArmorCraftRecipe(
+            craftArmorType || (item.object_type ?? 0),
+            selectedDollSlot,
+            templateLevel,
+            realm,
+          );
+
+          const ARMOR_KEY = "__armor__";
+
+          const buyArmorPiece = async () => {
+            if (!armorRecipe) return;
+            setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "buying" }));
+            try {
+              const ingredients = armorRecipe.ingredients.map((i: any) => ({
+                id_nb: i.id_nb,
+                count: i.count,
+              }));
+              await buyIngredients(ingredients);
+            } catch (e) {
+              console.error("[buyArmorPiece] error", e);
+            } finally {
+              setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "idle" }));
+            }
+          };
+
+          const craftArmorPiece = async () => {
+            if (!armorRecipe) return;
+            setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "crafting" }));
+            try {
+              await craftItem(
+                armorRecipe.id_nb,
+                armorRecipe.skillType as eCraftingSkill,
+                1,
+              );
+            } catch (e) {
+              console.error("[craftArmorPiece] error", e);
+            } finally {
+              setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "idle" }));
+            }
+          };
+
           return createPortal(
             <div
               className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
-              style={{ background: "rgba(0,0,0,0.6)" }}
+              style={{ background: "rgba(0,0,0,0.72)" }}
               onClick={() => setShowSlotGemsModal(false)}
             >
               <div
-                className="bg-neutral-900 border border-neutral-700/60 rounded-lg w-[500px] max-h-[600px] flex flex-col shadow-2xl"
+                className="border border-[#4b3d22] rounded w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
+                style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700/60">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
                   <div className="flex items-center gap-2">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -5822,7 +6014,7 @@ function TemplateBuilder() {
                       viewBox="0 0 24 24"
                       strokeWidth={1.5}
                       stroke="currentColor"
-                      className="w-4 h-4 text-purple-400"
+                      className="w-4 h-4 text-amber-400 flex-shrink-0"
                     >
                       <path
                         strokeLinecap="round"
@@ -5830,14 +6022,13 @@ function TemplateBuilder() {
                         d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
                       />
                     </svg>
-                    <span className="text-sm font-semibold text-neutral-100">
-                      SC Gems —{" "}
-                      {item.name || inventorySlotToName(selectedDollSlot)}
+                    <span className="text-sm font-semibold text-amber-100 ysabeau">
+                      Craft — {inventorySlotToName(selectedDollSlot)}
                     </span>
                   </div>
                   <button
                     onClick={() => setShowSlotGemsModal(false)}
-                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                    className="p-1 text-[#a08050] hover:text-amber-200 transition-colors rounded"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -5856,81 +6047,302 @@ function TemplateBuilder() {
                   </button>
                 </div>
 
-                {/* Gem list */}
-                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-                  {slotGems.length === 0 ? (
-                    <div className="text-neutral-500 text-sm text-center py-8">
-                      No SC gems found for this item.
-                    </div>
-                  ) : (
-                    slotGems.map((sg, idx) => {
-                      const actionState =
-                        gemActionState[sg.gem.Id_nb] ?? "idle";
-                      return (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-3 px-3 py-2.5 rounded-md bg-neutral-800/60 border border-neutral-700/40"
-                        >
-                          {/* Gem icon */}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-4 h-4 flex-shrink-0 text-purple-400"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                            />
-                          </svg>
-                          {/* Gem name + imbue */}
+                {/* Scrollable body */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+                  {/* ── Armor Piece ───────────────────────────────────── */}
+                  {armorRecipe && (
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                        Armor Piece
+                      </div>
+                      <div className="border border-[#4b3d22] bg-black/35 rounded p-3 space-y-2.5">
+                        {/* Armor item row */}
+                        <div className="flex items-center gap-3">
+                          <div
+                            style={{
+                              background: getItemImageUrl2(
+                                armorRecipe.model,
+                                1,
+                                iconVersion,
+                              ),
+                              backgroundRepeat: "no-repeat",
+                            }}
+                            className="w-8 h-8 flex-shrink-0 rounded border border-[#4b3d22] overflow-hidden"
+                          />
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs text-purple-200 truncate">
-                              {sg.gem.NAME}
+                            <div className="text-xs font-semibold text-amber-100 truncate">
+                              {armorRecipe.name}
+                              {(() => {
+                                const totalImbue = slotGems.reduce(
+                                  (s, g) => s + g.imbue,
+                                  0,
+                                );
+                                const minQ = getMinCraftQuality(
+                                  totalImbue,
+                                  armorRecipe.item?.level ?? 51,
+                                );
+                                return minQ !== null ? (
+                                  <span className="text-[#a08050] font-normal">
+                                    {" "}
+                                    (Min Quality: {minQ}%)
+                                  </span>
+                                ) : null;
+                              })()}
                             </div>
-                            <div className="text-[10px] text-neutral-500 font-mono">
-                              +{sg.bonusValue} · {sg.imbue} IP
+                            <div className="text-[10px] text-[#a08050]">
+                              {ARMOR_TYPE_NAMES[
+                                armorRecipe.item?.object_type as number
+                              ] ?? ""}{" "}
+                              · Level {armorRecipe.item?.level}
+                              {armorRecipe.item?.dps_af
+                                ? ` · AF ${armorRecipe.item.dps_af}`
+                                : ""}{" "}
+                              · Skill {armorRecipe.skill}
                             </div>
                           </div>
-                          {/* Actions */}
                           <div className="flex items-center gap-1.5 flex-shrink-0">
                             <button
-                              disabled={actionState !== "idle"}
-                              onClick={() => buyGem(sg)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed text-white"
-                              style={{ backgroundColor: "#705837" }}
+                              disabled={
+                                gemActionState[ARMOR_KEY] !== undefined &&
+                                gemActionState[ARMOR_KEY] !== "idle"
+                              }
+                              onClick={buyArmorPiece}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
+                              style={{
+                                backgroundColor:
+                                  gemActionState[ARMOR_KEY] === "buying"
+                                    ? "#4a3a22"
+                                    : "#705837",
+                              }}
                             >
-                              {actionState === "buying" ? "…" : "Buy"}
+                              {gemActionState[ARMOR_KEY] === "buying"
+                                ? "…"
+                                : "Buy"}
                             </button>
                             <button
-                              disabled={actionState !== "idle"}
-                              onClick={() => craftGem(sg)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-neutral-700 text-neutral-200 hover:bg-neutral-600"
+                              disabled={
+                                gemActionState[ARMOR_KEY] !== undefined &&
+                                gemActionState[ARMOR_KEY] !== "idle"
+                              }
+                              onClick={craftArmorPiece}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded border border-[#4b3d22] transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-black/40 hover:bg-black/60 text-amber-100"
                             >
-                              {actionState === "crafting" ? "…" : "Craft"}
+                              {gemActionState[ARMOR_KEY] === "crafting"
+                                ? "…"
+                                : "Craft"}
                             </button>
                           </div>
                         </div>
-                      );
-                    })
+                        {/* Ingredients */}
+                        {armorRecipe.ingredients?.length > 0 && (
+                          <div>
+                            <div className="text-[9px] uppercase tracking-wider text-[#7a6040] mb-1.5">
+                              Ingredients
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {armorRecipe.ingredients.map(
+                                (ing: any, ii: number) => (
+                                  <div
+                                    key={ii}
+                                    className="flex items-center gap-1.5 pl-0 pr-2 rounded border border-[#4b3d22] bg-black/30 overflow-hidden"
+                                    title={ing.name}
+                                  >
+                                    <div
+                                      style={{
+                                        background: getItemImageUrl2(
+                                          ing.model,
+                                          0.75,
+                                          iconVersion,
+                                        ),
+                                        backgroundRepeat: "no-repeat",
+                                      }}
+                                      className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                                    />
+                                    <span className="text-[10px] text-amber-100/80 font-mono">
+                                      ×{ing.count}
+                                    </span>
+                                    <span className="text-[10px] text-[#a08050] truncate max-w-[80px]">
+                                      {ing.name}
+                                    </span>
+                                  </div>
+                                ),
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   )}
+
+                  {/* ── SC Gems ───────────────────────────────────────── */}
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                      SC Gems ({slotGems.length})
+                    </div>
+                    {slotGems.length === 0 ? (
+                      <div className="text-[#7a6040] text-sm text-center py-8 border border-[#4b3d22] bg-black/35 rounded">
+                        No SC gems found for this item.
+                      </div>
+                    ) : (
+                      <div className="border border-[#4b3d22] bg-black/35 rounded divide-y divide-[#3c3220]">
+                        {slotGems.map((sg, idx) => {
+                          const actionState =
+                            gemActionState[sg.gem.Id_nb] ?? "idle";
+                          const gemRec =
+                            SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                          return (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-3 px-3 py-2"
+                            >
+                              {gemRec?.model ? (
+                                <div
+                                  style={{
+                                    background: getItemImageUrl2(
+                                      gemRec.model,
+                                      1,
+                                      iconVersion,
+                                    ),
+                                    backgroundRepeat: "no-repeat",
+                                  }}
+                                  className="w-8 h-8 flex-shrink-0 overflow-hidden"
+                                />
+                              ) : (
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-40"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                  />
+                                </svg>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs text-purple-200 truncate">
+                                  {sg.gem.NAME}
+                                </div>
+                                {(() => {
+                                  const rec =
+                                    SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                                  if (!rec?.ingredients?.length) return null;
+                                  return (
+                                    <div className="flex flex-wrap gap-1 mt-1.5">
+                                      {rec.ingredients.map(
+                                        (ing: any, ii: number) => (
+                                          <div
+                                            key={ii}
+                                            className="flex items-center gap-1 pl-0 pr-1.5 rounded border border-[#4b3d22] bg-black/30 overflow-hidden"
+                                            title={ing.name}
+                                          >
+                                            <div
+                                              style={{
+                                                background: getItemImageUrl2(
+                                                  ing.model,
+                                                  0.75,
+                                                  iconVersion,
+                                                ),
+                                                backgroundRepeat: "no-repeat",
+                                              }}
+                                              className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                                            />
+                                            <span className="text-[10px] text-amber-100/80 font-mono">
+                                              ×{ing.count}
+                                            </span>
+                                            <span className="text-[10px] text-[#a08050] truncate max-w-[70px]">
+                                              {ing.name}
+                                            </span>
+                                          </div>
+                                        ),
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-shrink-0">
+                                <button
+                                  disabled={actionState !== "idle"}
+                                  onClick={() => buyGem(sg)}
+                                  className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
+                                  style={{
+                                    backgroundColor:
+                                      actionState === "buying"
+                                        ? "#4a3a22"
+                                        : "#705837",
+                                  }}
+                                >
+                                  {actionState === "buying" ? "…" : "Buy"}
+                                </button>
+                                <button
+                                  disabled={actionState !== "idle"}
+                                  onClick={() => craftGem(sg)}
+                                  className="px-2.5 py-1 text-[11px] font-semibold rounded border border-[#4b3d22] transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-black/40 hover:bg-black/60 text-amber-100"
+                                >
+                                  {actionState === "crafting" ? "…" : "Craft"}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-neutral-700/60 flex items-center justify-between">
-                  <span className="text-[11px] text-neutral-500">
-                    {slotGems.length} gem{slotGems.length !== 1 ? "s" : ""} ·
-                    Total imbue:{" "}
-                    <span className="text-amber-400 font-mono">
-                      {slotGems.reduce((s, g) => s + g.imbue, 0).toFixed(1)}
-                    </span>
-                  </span>
+                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
+                  <div className="flex items-center gap-4">
+                    {armorRecipe &&
+                      (() => {
+                        const armorCost = (
+                          armorRecipe.ingredients ?? []
+                        ).reduce(
+                          (s: number, i: any) =>
+                            s +
+                            (craftIngredientPrices[i.id_nb?.toLowerCase()] ??
+                              0) *
+                              i.count,
+                          0,
+                        );
+                        return (
+                          <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
+                            Armor:
+                            <DAoCGold price={armorCost} small />
+                          </span>
+                        );
+                      })()}
+                    {(() => {
+                      const gemsCost = slotGems.reduce((total, sg) => {
+                        const rec = SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                        if (!rec?.ingredients) return total;
+                        return (
+                          total +
+                          rec.ingredients.reduce(
+                            (s: number, i: any) =>
+                              s +
+                              (craftIngredientPrices[i.id_nb?.toLowerCase()] ??
+                                0) *
+                                i.count,
+                            0,
+                          )
+                        );
+                      }, 0);
+                      return (
+                        <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
+                          Gems:
+                          <DAoCGold price={gemsCost} small />
+                        </span>
+                      );
+                    })()}
+                  </div>
                   <button
                     onClick={() => setShowSlotGemsModal(false)}
-                    className="px-3 py-1 text-xs rounded bg-neutral-800 text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
+                    className="px-3 py-1 text-xs rounded border border-[#4b3d22] bg-black/30 text-[#a08050] hover:text-amber-100 hover:bg-black/50 transition-colors"
                   >
                     Close
                   </button>
@@ -5941,7 +6353,7 @@ function TemplateBuilder() {
           );
         })()}
 
-      {/* Make Order Modal */}
+      {/* ── Make Order Modal ─────────────────────────────────────────────── */}
       {showMakeOrderModal &&
         selectedDollSlot !== null &&
         (() => {
@@ -5975,41 +6387,77 @@ function TemplateBuilder() {
               });
           }
 
-          const placeOrder = async (sg: SlotGem) => {
-            const key = sg.gem.Id_nb;
-            setGemActionState((s) => ({ ...s, [key]: "ordering" }));
-            try {
-              const res = await httpPost("market/placeOrder", {
-                idNb: sg.gem.Id_nb,
-                name: sg.gem.NAME,
-                quantity: 1,
-              });
-              if (res?.success) {
-                toast.success(`Order placed for ${sg.gem.NAME}`);
-              } else {
-                toast.error(
-                  res?.error || `Failed to place order for ${sg.gem.NAME}`,
+          const armorRecipe = getBestArmorCraftRecipe(
+            craftArmorType || (item.object_type ?? 0),
+            selectedDollSlot,
+            templateLevel,
+            realm,
+          );
+          const ARMOR_ORDER_KEY = "__armor__";
+
+          const toggleSelected = (key: string) => {
+            setMakeOrderSelected((prev) => {
+              const next = new Set(prev);
+              if (next.has(key)) next.delete(key);
+              else next.add(key);
+              return next;
+            });
+          };
+
+          const isAnyOrdering = Object.values(gemActionState).some(
+            (s) => s === "ordering",
+          );
+
+          const placeOrderAll = async () => {
+            const tasks: Promise<void>[] = [];
+            if (makeOrderSelected.has(ARMOR_ORDER_KEY) && armorRecipe) {
+              const k = ARMOR_ORDER_KEY;
+              setGemActionState((s) => ({ ...s, [k]: "ordering" }));
+              tasks.push(
+                httpPost("market/placeOrder", {
+                  idNb: armorRecipe.id_nb,
+                  name: armorRecipe.name,
+                  quantity: 1,
+                }).finally(() =>
+                  setGemActionState((s) => ({ ...s, [k]: "idle" })),
+                ),
+              );
+            }
+            for (const sg of slotGems) {
+              if (makeOrderSelected.has(sg.gem.Id_nb)) {
+                const k = sg.gem.Id_nb;
+                setGemActionState((s) => ({ ...s, [k]: "ordering" }));
+                tasks.push(
+                  httpPost("market/placeOrder", {
+                    idNb: sg.gem.Id_nb,
+                    name: sg.gem.NAME,
+                    quantity: 1,
+                  }).finally(() =>
+                    setGemActionState((s) => ({ ...s, [k]: "idle" })),
+                  ),
                 );
               }
-            } catch {
-              toast.error(`Error placing order for ${sg.gem.NAME}`);
-            } finally {
-              setGemActionState((s) => ({ ...s, [key]: "idle" }));
             }
+            await Promise.all(tasks);
           };
+
+          const selectedGemsImbue = slotGems
+            .filter((g) => makeOrderSelected.has(g.gem.Id_nb))
+            .reduce((s, g) => s + g.imbue, 0);
 
           return createPortal(
             <div
               className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
-              style={{ background: "rgba(0,0,0,0.7)" }}
+              style={{ background: "rgba(0,0,0,0.72)" }}
               onClick={() => setShowMakeOrderModal(false)}
             >
               <div
-                className="bg-neutral-900 border border-neutral-700/60 rounded-lg w-[500px] max-h-[600px] flex flex-col shadow-2xl"
+                className="border border-[#4b3d22] rounded w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
+                style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700/60">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
                   <div className="flex items-center gap-2">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -6017,7 +6465,7 @@ function TemplateBuilder() {
                       viewBox="0 0 24 24"
                       strokeWidth={1.5}
                       stroke="currentColor"
-                      className="w-4 h-4 text-amber-400"
+                      className="w-4 h-4 text-amber-400 flex-shrink-0"
                     >
                       <path
                         strokeLinecap="round"
@@ -6025,14 +6473,13 @@ function TemplateBuilder() {
                         d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
                       />
                     </svg>
-                    <span className="text-sm font-semibold text-neutral-100">
-                      Make Order —{" "}
-                      {item.name || inventorySlotToName(selectedDollSlot)}
+                    <span className="text-sm font-semibold text-amber-100 ysabeau">
+                      Make Order — {inventorySlotToName(selectedDollSlot)}
                     </span>
                   </div>
                   <button
                     onClick={() => setShowMakeOrderModal(false)}
-                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                    className="p-1 text-[#a08050] hover:text-amber-200 transition-colors rounded"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -6051,74 +6498,252 @@ function TemplateBuilder() {
                   </button>
                 </div>
 
-                {/* Gem list */}
-                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-                  {slotGems.length === 0 ? (
-                    <div className="text-neutral-500 text-sm text-center py-8">
-                      No SC gems found for this item.
-                    </div>
-                  ) : (
-                    slotGems.map((sg, idx) => {
-                      const actionState =
-                        gemActionState[sg.gem.Id_nb] ?? "idle";
-                      return (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-3 px-3 py-2.5 rounded-md bg-neutral-800/60 border border-neutral-700/40"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-4 h-4 flex-shrink-0 text-purple-400"
+                {/* Scrollable list */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+                  {/* ── Armor Piece ───────────────────────────────────── */}
+                  {armorRecipe && (
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                        Armor Piece
+                      </div>
+                      <div className="border border-[#4b3d22] bg-black/35 rounded p-3">
+                        <label className="flex items-center gap-3 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={makeOrderSelected.has(ARMOR_ORDER_KEY)}
+                            onChange={() => toggleSelected(ARMOR_ORDER_KEY)}
+                          />
+                          <div
+                            className={`w-4 h-4 flex-shrink-0 rounded-sm border-2 flex items-center justify-center transition-colors ${makeOrderSelected.has(ARMOR_ORDER_KEY) ? "border-amber-500 bg-amber-500/20" : "border-[#4b3d22] bg-black/40"}`}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                            />
-                          </svg>
+                            {makeOrderSelected.has(ARMOR_ORDER_KEY) && (
+                              <svg
+                                className="w-2.5 h-2.5 text-amber-400"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={3.5}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
+                            )}
+                          </div>
+                          <div
+                            style={{
+                              background: getItemImageUrl2(
+                                armorRecipe.model,
+                                1,
+                                iconVersion,
+                              ),
+                              backgroundRepeat: "no-repeat",
+                            }}
+                            className="w-8 h-8 flex-shrink-0 rounded border border-[#4b3d22] overflow-hidden"
+                          />
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs text-purple-200 truncate">
-                              {sg.gem.NAME}
+                            <div className="text-xs font-semibold text-amber-100 truncate">
+                              {armorRecipe.name}
+                              {(() => {
+                                const totalImbue = slotGems.reduce(
+                                  (s, g) => s + g.imbue,
+                                  0,
+                                );
+                                const minQ = getMinCraftQuality(
+                                  totalImbue,
+                                  armorRecipe.item?.level ?? 51,
+                                );
+                                return minQ !== null ? (
+                                  <span className="text-[#a08050] font-normal">
+                                    {" "}
+                                    (Min Quality: {minQ}%)
+                                  </span>
+                                ) : null;
+                              })()}
                             </div>
-                            <div className="text-[10px] text-neutral-500 font-mono">
-                              +{sg.bonusValue} · {sg.imbue} IP
+                            <div className="text-[10px] text-[#a08050]">
+                              {ARMOR_TYPE_NAMES[
+                                armorRecipe.item?.object_type as number
+                              ] ?? ""}{" "}
+                              · Level {armorRecipe.item?.level}
+                              {armorRecipe.item?.dps_af
+                                ? ` · AF ${armorRecipe.item.dps_af}`
+                                : ""}{" "}
+                              · Skill {armorRecipe.skill}
                             </div>
                           </div>
-                          <div className="flex-shrink-0">
-                            <button
-                              disabled={actionState !== "idle"}
-                              onClick={() => placeOrder(sg)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed text-white"
-                              style={{ backgroundColor: "#705837" }}
-                            >
-                              {actionState === "ordering" ? "…" : "Place Order"}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
+                          {gemActionState[ARMOR_ORDER_KEY] === "ordering" && (
+                            <span className="text-[10px] text-amber-400 flex-shrink-0">
+                              ordering…
+                            </span>
+                          )}
+                        </label>
+                      </div>
+                    </div>
                   )}
+
+                  {/* ── SC Gems ───────────────────────────────────────── */}
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                      SC Gems ({slotGems.length})
+                    </div>
+                    {slotGems.length === 0 ? (
+                      <div className="text-[#7a6040] text-sm text-center py-8 border border-[#4b3d22] bg-black/35 rounded">
+                        No SC gems found for this item.
+                      </div>
+                    ) : (
+                      <div className="border border-[#4b3d22] bg-black/35 rounded divide-y divide-[#3c3220]">
+                        {slotGems.map((sg, idx) => {
+                          const gemRec =
+                            SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                          const isChecked = makeOrderSelected.has(sg.gem.Id_nb);
+                          const actionState =
+                            gemActionState[sg.gem.Id_nb] ?? "idle";
+                          return (
+                            <label
+                              key={idx}
+                              className="flex items-center gap-3 px-3 py-2 cursor-pointer select-none hover:bg-black/10 transition-colors"
+                            >
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={isChecked}
+                                onChange={() => toggleSelected(sg.gem.Id_nb)}
+                              />
+                              <div
+                                className={`w-4 h-4 flex-shrink-0 rounded-sm border-2 flex items-center justify-center transition-colors ${isChecked ? "border-purple-500 bg-purple-500/20" : "border-[#4b3d22] bg-black/40"}`}
+                              >
+                                {isChecked && (
+                                  <svg
+                                    className="w-2.5 h-2.5 text-purple-400"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    strokeWidth={3.5}
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                )}
+                              </div>
+                              {gemRec?.model ? (
+                                <div
+                                  style={{
+                                    background: getItemImageUrl2(
+                                      gemRec.model,
+                                      1,
+                                      iconVersion,
+                                    ),
+                                    backgroundRepeat: "no-repeat",
+                                  }}
+                                  className="w-8 h-8 flex-shrink-0 overflow-hidden"
+                                />
+                              ) : (
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-40"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                  />
+                                </svg>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs text-purple-200 truncate">
+                                  {sg.gem.NAME}
+                                </div>
+                                <div className="text-[10px] text-[#a08050]">
+                                  +{sg.bonusValue}{" "}
+                                  {PROPERTY_LABEL[sg.bonusType] ?? sg.bonusType}
+                                </div>
+                              </div>
+                              {actionState === "ordering" && (
+                                <span className="text-[10px] text-amber-400 flex-shrink-0">
+                                  ordering…
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-neutral-700/60 flex items-center justify-between">
-                  <span className="text-[11px] text-neutral-500">
-                    {slotGems.length} gem{slotGems.length !== 1 ? "s" : ""} ·
-                    Total imbue:{" "}
-                    <span className="text-amber-400 font-mono">
-                      {slotGems.reduce((s, g) => s + g.imbue, 0).toFixed(1)}
+                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
+                  <div className="flex items-center gap-4">
+                    <span className="text-[11px] text-[#a08050]">
+                      {makeOrderSelected.size} selected
                     </span>
-                  </span>
-                  <button
-                    onClick={() => setShowMakeOrderModal(false)}
-                    className="px-3 py-1 text-xs rounded bg-neutral-800 text-neutral-400 hover:bg-neutral-700 hover:text-neutral-200 transition-colors"
-                  >
-                    Close
-                  </button>
+                    {(() => {
+                      let total = 0;
+                      if (
+                        makeOrderSelected.has(ARMOR_ORDER_KEY) &&
+                        armorRecipe
+                      ) {
+                        total += (armorRecipe.ingredients ?? []).reduce(
+                          (s: number, i: any) =>
+                            s +
+                            (craftIngredientPrices[i.id_nb?.toLowerCase()] ??
+                              0) *
+                              i.count,
+                          0,
+                        );
+                      }
+                      for (const sg of slotGems) {
+                        if (!makeOrderSelected.has(sg.gem.Id_nb)) continue;
+                        const rec = SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                        if (!rec?.ingredients) continue;
+                        total += rec.ingredients.reduce(
+                          (s: number, i: any) =>
+                            s +
+                            (craftIngredientPrices[i.id_nb?.toLowerCase()] ??
+                              0) *
+                              i.count,
+                          0,
+                        );
+                      }
+                      if (makeOrderSelected.size === 0) return null;
+                      return (
+                        <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
+                          Total: <DAoCGold price={total} small />
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setShowMakeOrderModal(false)}
+                      className="px-3 py-1.5 text-xs rounded border border-[#4b3d22] bg-black/30 text-[#a08050] hover:text-amber-100 hover:bg-black/50 transition-colors"
+                    >
+                      Close
+                    </button>
+                    <button
+                      disabled={makeOrderSelected.size === 0 || isAnyOrdering}
+                      onClick={placeOrderAll}
+                      className="px-4 py-1.5 text-xs font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
+                      style={{
+                        backgroundColor: isAnyOrdering ? "#4a3a22" : "#705837",
+                      }}
+                    >
+                      {isAnyOrdering
+                        ? "Ordering…"
+                        : `Make Order (${makeOrderSelected.size})`}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>,
