@@ -24,10 +24,22 @@ use crate::{
 #[cfg(windows)]
 use crate::win_help::window_listener::set_foreground;
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use crate::nix_help::window_listener::set_foreground;
 
 use crate::TrayMenu;
+
+#[cfg(windows)]
+fn focus_game_window(pid: u32) {
+    set_foreground(pid);
+}
+
+#[cfg(target_os = "linux")]
+fn focus_game_window(pid: u32) {
+    if let Err(err) = set_foreground(pid) {
+        log::warn!("[Tray] Failed to focus DAoC window: {}", err);
+    }
+}
 
 pub struct Tray;
 
@@ -144,7 +156,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 #[cfg(windows)]
                 crate::win_help::window_listener::note_overlays_shown();
                 let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-                unsafe { set_foreground(pid) };
+                focus_game_window(pid);
             }
         }
         CRAFTING_WINDOW_NAME => {
@@ -435,5 +447,5 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
         }
     }
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-    unsafe { set_foreground(pid) };
+    focus_game_window(pid);
 }

@@ -63,7 +63,7 @@ regex = "1.12.2"
     
 
 
-[target.'cfg(unix)'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 nix = { version = "0.30.1", features = ["signal"] }
 x11rb = {version = "*"}
 
@@ -92,3 +92,13 @@ custom-protocol = ["tauri/custom-protocol"]
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2.3.3"
 tauri-plugin-window-state = "2.4.0"
+
+[patch.crates-io]
+tauri = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-build = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-codegen = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-macros = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-plugin = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-runtime = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-runtime-wry = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }
+tauri-utils = { git = "https://github.com/tauri-apps/tauri", branch = "feat/truly-portable-appimage" }

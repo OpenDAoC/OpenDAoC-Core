@@ -31,6 +31,8 @@ export interface LoginOptions {
 
 export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
+  btuiWindowMode: "companion" | "x11Overlay";
+  linuxGameLaunchMode: "manual" | "auto";
 }
 
 export interface Config {
