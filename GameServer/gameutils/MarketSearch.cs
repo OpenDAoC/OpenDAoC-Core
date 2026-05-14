@@ -90,6 +90,16 @@ namespace DOL.GS
                 get;
                 set;
             }
+            public bool btUseableInLeftHandOnly
+            {
+                get;
+                set;
+            }
+            public int btHandFilter
+            {
+                get;
+                set;
+            }
             public int btDamageType
             {
                 get;
@@ -718,6 +728,20 @@ namespace DOL.GS
             if (search.btUsableOnly)
             {
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item.Template));
+            }
+            int handFilter = search.btHandFilter;
+            if (handFilter == 0 && search.btUseableInLeftHandOnly)
+                handFilter = 1;
+
+            if (handFilter == 1)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand != 1);
+            }
+            else if (handFilter == 2)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1);
             }
 
             return candidates;

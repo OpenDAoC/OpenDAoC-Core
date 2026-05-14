@@ -376,6 +376,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool canUseInLeftHand
+        {
+            get;
+            set;
+        }
         public int price
         {
             get;
@@ -662,6 +667,7 @@ namespace DOL.GS.API
             this.object_type = item.Object_Type;
             this.item_type = item.Item_Type;
             this.hand = item.Hand;
+            this.canUseInLeftHand = item.Hand != 1;
             this.bonus1 = item.Bonus1;
             this.bonus2 = item.Bonus2;
             this.bonus3 = item.Bonus3;
