@@ -492,6 +492,7 @@ interface LoggedInViewProps {
   accountHome: LauncherAccountHome | null;
   version: string;
   webShellContent?: React.ReactNode;
+  showLinuxManualLaunchNotice?: boolean;
   onPlayNow: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -946,6 +947,7 @@ export function LoggedInView({
   accountHome,
   version,
   webShellContent,
+  showLinuxManualLaunchNotice = false,
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
@@ -1224,6 +1226,20 @@ export function LoggedInView({
                 </>
               ) : isTauri ? (
                 <>
+                  {showLinuxManualLaunchNotice && (
+                    <div
+                      className="li-inline-feedback"
+                      style={{
+                        maxWidth: "440px",
+                        margin: "0 auto 0.85rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Linux manual launch mode is enabled. After clicking Enter
+                      the Realm, start DAoC yourself with your Wine, umu, or
+                      Proton setup and leave this launcher open.
+                    </div>
+                  )}
                   <button className="li-action-btn" onClick={onPlayNow}>
                     Enter the Realm
                   </button>
