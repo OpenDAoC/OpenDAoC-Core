@@ -28,6 +28,7 @@ import {
 } from "./login/LoginViews";
 import { renderWebShellPage } from "./login/webShellPages";
 import { clearExplorationPolygonsCache } from "./btui/map/exploration";
+import { isLinuxLauncher } from "./platform";
 
 const isdev = true;
 
@@ -346,6 +347,10 @@ function Login() {
             accountHome={accountHome}
             version={version}
             webShellContent={webShellContent}
+            showLinuxManualLaunchNotice={
+              isLinuxLauncher() &&
+              (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+            }
             onPlayNow={verifyAndPlay}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
@@ -373,6 +378,11 @@ function Login() {
               accountHome={accountHome}
               version={version}
               webShellContent={webShellContent}
+              showLinuxManualLaunchNotice={
+                isLinuxLauncher() &&
+                (config.uiOptions?.linuxGameLaunchMode ?? "manual") ===
+                  "manual"
+              }
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}

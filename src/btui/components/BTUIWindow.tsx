@@ -8,7 +8,6 @@ import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 
 import * as fs from "@tauri-apps/plugin-fs";
-import { BaseDirectory } from "@tauri-apps/api/path";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -17,6 +16,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
+import { supportsWindowsOverlayFocus } from "../../platform";
+import { launcherDataBaseDir } from "../../storage";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
@@ -26,7 +27,6 @@ const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
 const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
-
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
@@ -134,6 +134,7 @@ export default function BTUIWindow({
   const [isIngame, setIsIngame] = useState<boolean>(true);
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
+  const windowsOverlayFocus = supportsWindowsOverlayFocus();
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
 
@@ -188,7 +189,7 @@ export default function BTUIWindow({
     if (isInExecutable()) {
       /*
             try {
-                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource }).then((data) => {
+                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: launcherDataBaseDir() }).then((data) => {
                     const pos = JSON.parse(data);
                     console.log(`[BTUIWindow] Read file :)`, pos);
                     getCurrentWebviewWindow().setPosition(new LogicalPosition(pos.x, pos.y));
@@ -218,7 +219,7 @@ export default function BTUIWindow({
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
               JSON.stringify(windowSettings),
-              { baseDir: BaseDirectory.Resource },
+              { baseDir: launcherDataBaseDir() },
             );
           } catch (ex) {}
         });
@@ -414,7 +415,7 @@ export default function BTUIWindow({
           // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
           // After this, every click on the overlay reaches the webview normally
           // but never steals keyboard focus or audio priority from the game.
-          if (!noactivateAppliedRef.current) {
+          if (windowsOverlayFocus && !noactivateAppliedRef.current) {
             noactivateAppliedRef.current = true;
             invoke("apply_btui_noactivate").catch(() => {});
           }
@@ -430,12 +431,12 @@ export default function BTUIWindow({
     } else {
       setInitialised(true);
     }
-  }, [windowScale, isResizing, parentSizes]);
+  }, [windowScale, isResizing, parentSizes, windowsOverlayFocus]);
 
   //This is handled with hiding a window
   useEffect(() => {
     try {
-      if (isInExecutable()) {
+      if (isInExecutable() && windowsOverlayFocus) {
         if (
           (!isGameWindowActive && !isBTUIWindowActive) ||
           isClosed ||
@@ -448,7 +449,13 @@ export default function BTUIWindow({
         }
       }
     } catch (e) {}
-  }, [isGameWindowActive, isBTUIWindowActive, isClosed, isIngame]);
+  }, [
+    isGameWindowActive,
+    isBTUIWindowActive,
+    isClosed,
+    isIngame,
+    windowsOverlayFocus,
+  ]);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -493,7 +500,7 @@ export default function BTUIWindow({
       `data/window_${WindowType[type]}`,
       JSON.stringify(windowSettings),
       {
-        baseDir: BaseDirectory.Resource,
+        baseDir: launcherDataBaseDir(),
       },
     );
   };
@@ -654,7 +661,7 @@ export default function BTUIWindow({
     }
     return children;
   };
-  const alwaysShow = false;
+  const alwaysShow = !windowsOverlayFocus;
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
