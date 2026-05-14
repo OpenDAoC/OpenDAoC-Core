@@ -15,39 +15,35 @@ use std::{
     thread,
     time::{Duration, SystemTime},
 };
-use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
-
+use tauri::{
+    ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
+    WebviewWindowBuilder, Wry,
+};
 
 use inputbot::KeybdKey::*;
-use tokio;
 use sysinfo::{Process, System};
-
+use tokio;
 
 #[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-
-
-
 #[cfg(target_os = "windows")]
 use windows::{
-  Win32::Foundation::{HWND, POINT, RECT},
-  Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
-  Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
+    Win32::Foundation::{HWND, POINT, RECT},
+    Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
+    Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
 
 #[cfg(target_os = "windows")]
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 
-
 //use zip_extensions::zip_extract;
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME, 
-        INVENTORY_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
-        TEMPLATE_WINDOW_NAME,
-        CHARACTER_CUSTOMISER_WINDOW_NAME, CHARACTER_PAGE_WINDOW_NAME,
+        BUG_WINDOW_NAME, CHARACTER_CUSTOMISER_WINDOW_NAME, CHARACTER_PAGE_WINDOW_NAME,
+        CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -85,28 +81,82 @@ fn command_exists(command: &str) -> bool {
     false
 }
 
-fn process_mentions_daoc(process: &Process) -> bool {
-    const DAOC_PROCESS_NAME: &str = "game1127.dll";
+const DAOC_PROCESS_NAME: &str = "game1127.dll";
+
+fn daoc_process_debug_enabled() -> bool {
+    env::var("BT_LAUNCHER_DAOC_PROCESS_DEBUG")
+        .map(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            matches!(value.as_str(), "1" | "true" | "yes" | "on")
+        })
+        .unwrap_or(false)
+}
+
+fn process_debug_summary(process: &Process) -> String {
+    let exe = process
+        .exe()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "<unknown>".to_string());
+    let cwd = process
+        .cwd()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "<unknown>".to_string());
+    let cmd = process
+        .cmd()
+        .iter()
+        .map(|arg| arg.to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    format!(
+        "name={} exe={} cwd={} cmd={}",
+        process.name().to_string_lossy(),
+        exe,
+        cwd,
+        if cmd.is_empty() { "<empty>" } else { &cmd }
+    )
+}
+
+fn daoc_process_match_reason(process: &Process) -> Option<&'static str> {
     if process
         .name()
         .to_string_lossy()
         .eq_ignore_ascii_case(DAOC_PROCESS_NAME)
     {
-        return true;
+        return Some("process name matched game1127.dll");
     }
 
-    process.cmd().iter().any(|arg| {
-        arg.to_string_lossy()
-            .to_ascii_lowercase()
-            .contains(DAOC_PROCESS_NAME)
-    })
+    if let Some(exe_name) = process.exe().and_then(|path| path.file_name()) {
+        if exe_name.to_string_lossy().eq_ignore_ascii_case(DAOC_PROCESS_NAME) {
+            return Some("process exe filename matched game1127.dll");
+        }
+    }
+
+    None
 }
 
 fn find_daoc_process_id(sys: &System) -> Option<u32> {
+    let debug_enabled = daoc_process_debug_enabled();
+    let mut scanned_processes = 0usize;
+
     for (pid, process) in sys.processes() {
-        if process_mentions_daoc(process) {
+        scanned_processes += 1;
+        if let Some(reason) = daoc_process_match_reason(process) {
+            log::info!(
+                "[ProcessDetector] DAoC process candidate matched pid={} reason={} {}",
+                pid.as_u32(),
+                reason,
+                process_debug_summary(process)
+            );
             return Some(pid.as_u32());
         }
+    }
+
+    if debug_enabled {
+        log::debug!(
+            "[ProcessDetector] No DAoC process found after scanning {} processes",
+            scanned_processes
+        );
     }
 
     None
@@ -204,14 +254,15 @@ use crate::win_help::{
     game_dll::{start_daoc, DaocArgs},
     game_state,
     hwid::get_hwid_id,
+    nameplate_patch,
     window_listener::{set_foreground, set_foreground_hook},
 };
 
 #[cfg(target_os = "linux")]
 use crate::nix_help::{
     game_dll::{start_daoc, DaocArgs},
+    hwid::get_hwid_id,
     window_listener::{set_foreground, set_foreground_hook},
-    hwid::get_hwid_id
 };
 
 #[cfg(windows)]
@@ -222,7 +273,10 @@ fn install_foreground_hook() {
 #[cfg(target_os = "linux")]
 fn install_foreground_hook() {
     if let Err(err) = set_foreground_hook() {
-        log::error!("[Commands] Failed to install Linux foreground hook: {}", err);
+        log::error!(
+            "[Commands] Failed to install Linux foreground hook: {}",
+            err
+        );
     }
 }
 
@@ -271,7 +325,9 @@ pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
 
-    window.close().map_err(|e| format!("Failed to close window: {}", e))?;
+    window
+        .close()
+        .map_err(|e| format!("Failed to close window: {}", e))?;
     Ok(())
 }
 
@@ -473,7 +529,6 @@ pub fn open_window(win: WebviewWindow, open: String) {
     }
 }
 
-
 #[derive(serde::Deserialize)]
 pub struct OpenWindowDto {
     #[serde(rename = "WindowName")]
@@ -523,7 +578,11 @@ fn build_window_storage_script(
 }
 
 #[tauri::command]
-pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data: Option<OpenWindowExtra>) {
+pub async fn open_webview_window(
+    app: AppHandle,
+    dto: OpenWindowDto,
+    extra_data: Option<OpenWindowExtra>,
+) {
     log::info!(
         "[WindowHandler] open_webview_window request: window_name={}, extra_data={:?}",
         dto.window_name,
@@ -575,7 +634,11 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
-            tab_name = Some(if dto.window_name == "Enhance" { "Enhance" } else { "Craft" });
+            tab_name = Some(if dto.window_name == "Enhance" {
+                "Enhance"
+            } else {
+                "Craft"
+            });
             window_name_label = "Craft".to_string();
         }
         "LFG" => {
@@ -638,6 +701,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             type_str = "KeyBindings";
             window_name_label = "KeyBindings".to_string();
         }
+        "KeepReforge" | "Reforge" => {
+            url = "/btui/keepreforge".to_string();
+            width = 890.0;
+            height = 620.0;
+            type_str = "KeepReforge";
+            window_name_label = "KeepReforge".to_string();
+        }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
             type_str = "CharacterCustomiser";
@@ -690,7 +760,8 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 1000.0;
             height = 657.0;
             window_name_label = "Map".to_string();
-            init_script.push_str("localStorage.setItem('Map', JSON.stringify({ map: 'Frontiers' }));");
+            init_script
+                .push_str("localStorage.setItem('Map', JSON.stringify({ map: 'Frontiers' }));");
         }
         "Basic" => {
             url = "/btui/basic".to_string();
@@ -699,31 +770,31 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/sequences".to_string();
             type_str = "Sequences";
         }
-         "Menu" => {
-             url = "/btui/menu".to_string();
-             type_str = "Menu";
-             width = 600.0;
-             height = 80.0;
-         }
+        "Menu" => {
+            url = "/btui/menu".to_string();
+            type_str = "Menu";
+            width = 600.0;
+            height = 80.0;
+        }
         "MiniMenu" => {
-             url = "/btui/minimenu".to_string();
-             type_str = "MiniMenu";
-             width = 360.0;
-             height = 285.0;
-             window_name_label = "MiniMenu".to_string();
+            url = "/btui/minimenu".to_string();
+            type_str = "MiniMenu";
+            width = 360.0;
+            height = 285.0;
+            window_name_label = "MiniMenu".to_string();
         }
         "RealmHonor" => {
-             url = "/btui/realmhonormenu".to_string();
-             type_str = "RealmHonor";
-             width = 1000.0;
-             height = 657.0;
+            url = "/btui/realmhonormenu".to_string();
+            type_str = "RealmHonor";
+            width = 1000.0;
+            height = 657.0;
         }
         "Loyalty" | "RealmLoyalty" => {
-             url = "/btui/loyalty".to_string();
-             type_str = "Loyalty";
-             width = 720.0;
-             height = 520.0;
-             window_name_label = "Loyalty".to_string();
+            url = "/btui/loyalty".to_string();
+            type_str = "Loyalty";
+            width = 720.0;
+            height = 520.0;
+            window_name_label = "Loyalty".to_string();
         }
         "Template" => {
             url = "/btui/template".to_string();
@@ -743,15 +814,15 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
     ));
 
-
     log::info!("[WindowHandler] open_webview_window called with label: {}, url: {}, type: {}, extra_data: {:?}", window_name_label, url, type_str, extra_data);
     let label_lower = window_name_label.to_lowercase();
-    
+
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
         log::info!("[WindowHandler] found open window... using magic to unminiimize");
         let is_plain_toggle_request =
-            matches!(dto.window_name.as_str(), "Map" | "Craft" | "MiniMenu") && extra_data.is_none();
+            matches!(dto.window_name.as_str(), "Map" | "Craft" | "MiniMenu")
+                && extra_data.is_none();
         if is_plain_toggle_request && win.is_visible().unwrap_or(false) {
             log::info!(
                 "[WindowHandler] hiding visible {} window for toggle request",
@@ -764,7 +835,7 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             focus_game_window(pid);
             return;
         }
-        
+
         let mut scale = 1.0;
         if let Some(extra) = &extra_data {
             if let Some(s) = extra.scale {
@@ -786,28 +857,28 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         // Disable animations FIRST before any other window operations
         #[cfg(target_os = "windows")]
         {
-             if let Ok(hwnd) = win.hwnd() {
-                 let _ = unsafe {
-                      use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-                      use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
-                      use windows::Win32::Foundation::HWND;
-                      use std::mem::size_of;
-                      let value: i32 = 1;
-                      let _ = DwmSetWindowAttribute(
-                            HWND(hwnd.0), 
-                            DWMWA_TRANSITIONS_FORCEDISABLED, 
-                            &value as *const i32 as *const _, 
-                            size_of::<i32>() as u32
-                      );
-                 };
-             }
+            if let Ok(hwnd) = win.hwnd() {
+                let _ = unsafe {
+                    use std::mem::size_of;
+                    use windows::Win32::Foundation::HWND;
+                    use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                    use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                    let value: i32 = 1;
+                    let _ = DwmSetWindowAttribute(
+                        HWND(hwnd.0),
+                        DWMWA_TRANSITIONS_FORCEDISABLED,
+                        &value as *const i32 as *const _,
+                        size_of::<i32>() as u32,
+                    );
+                };
+            }
         }
 
         // Small delay to allow event loop to process
         tokio::time::sleep(Duration::from_millis(10)).await;
 
         // Show the window via Tauri's API so its internal visibility state stays
-        // correct â€” WebView2 only delivers mouse events to windows Tauri tracks
+        // correct — WebView2 only delivers mouse events to windows Tauri tracks
         // as visible.
         //
         // hide_btui_window uses win.hide() (not minimize), so win.unminimize()
@@ -828,27 +899,32 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         // blocks user-click activation, not ShowWindow).  The WinEvent hook will
         // detect the activation and return keyboard focus to the game.  But we
         // must also ensure WS_EX_NOACTIVATE is set BEFORE the user can click the
-        // window â€” on reopen, the style may have been cleared by Tauri or
+        // window — on reopen, the style may have been cleared by Tauri or
         // WebView2 during the hide/show cycle, so we re-apply it here directly
         // in native code rather than relying on the frontend IPC roundtrip.
         #[cfg(target_os = "windows")]
         if let Ok(hwnd) = win.hwnd() {
-            unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+            unsafe {
+                crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+            }
         }
 
         // Small delay before emitting events
         tokio::time::sleep(Duration::from_millis(10)).await;
 
         // Notify the frontend so it can update React state (isClosed, etc.).
-        // The frontend must NOT call show()/setAlwaysOnTop() in response â€” those
+        // The frontend must NOT call show()/setAlwaysOnTop() in response — those
         // would re-activate the overlay AFTER the game has already regained focus.
         if scale != 1.0 {
             let _ = win.emit("update-scale", serde_json::json!({ "scale": scale }));
         }
-        let _ = win.emit("force_show", serde_json::json!({
-            "url": url,
-            "windowName": window_name_label,
-        }));
+        let _ = win.emit(
+            "force_show",
+            serde_json::json!({
+                "url": url,
+                "windowName": window_name_label,
+            }),
+        );
 
         // Small delay before the explicit safety-net focus restore.
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -862,8 +938,12 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     }
 
     // Window creation logic
-    let mut pos = WindowPosConfig { x: 100.0, y: 100.0, windowScale: 1.0 };
-    
+    let mut pos = WindowPosConfig {
+        x: 100.0,
+        y: 100.0,
+        windowScale: 1.0,
+    };
+
     #[cfg(target_os = "linux")]
     let window_state_data_dir = app.path().app_local_data_dir();
     #[cfg(not(target_os = "linux"))]
@@ -872,12 +952,12 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     if let Ok(data_dir) = window_state_data_dir {
         let file_path = data_dir.join("data").join(format!("window_{}", type_str));
         if file_path.exists() {
-             if let Ok(content) = std::fs::read_to_string(file_path) {
-                 if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
-                     pos = parsed;
-                     log::info!("Read file :) {:?}", pos);
-                 }
-             }
+            if let Ok(content) = std::fs::read_to_string(file_path) {
+                if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
+                    pos = parsed;
+                    log::info!("Read file :) {:?}", pos);
+                }
+            }
         }
     }
 
@@ -897,9 +977,9 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
 
     // Create window as HIDDEN initially to avoid event loop warnings
     let mut builder = WebviewWindowBuilder::new(
-        &app, 
-        &label_lower, 
-        tauri::WebviewUrl::App(url_with_param.into())
+        &app,
+        &label_lower,
+        tauri::WebviewUrl::App(url_with_param.into()),
     )
     .title(format!("BTUI - {}", window_name_label))
     .inner_size(final_width, final_height)
@@ -921,9 +1001,8 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     #[cfg(not(target_os = "windows"))]
     {
         let config = get_config(app.state::<ConfigState>());
-        let experimental_x11_overlay =
-            config.ui_options.btui_window_mode == "x11Overlay"
-                && linux_display_server() == Some("x11");
+        let experimental_x11_overlay = config.ui_options.btui_window_mode == "x11Overlay"
+            && linux_display_server() == Some("x11");
 
         if experimental_x11_overlay {
             log::info!(
@@ -959,54 +1038,57 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
 
     match builder.build() {
         Ok(win) => {
-             log::info!("[WindowHandler] Window created: {}", window_name_label);
-             
-             // Disable animations BEFORE showing the window
-             #[cfg(target_os = "windows")]
+            log::info!("[WindowHandler] Window created: {}", window_name_label);
+
+            // Disable animations BEFORE showing the window
+            #[cfg(target_os = "windows")]
             {
-                 if let Ok(hwnd) = win.hwnd() {
-                     let _ = unsafe {
-                          use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-                          use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
-                          use windows::Win32::Foundation::HWND;
-                          use std::mem::size_of;
-                          let value: i32 = 1;
-                          let _ = DwmSetWindowAttribute(
-                                HWND(hwnd.0), 
-                                DWMWA_TRANSITIONS_FORCEDISABLED, 
-                                &value as *const i32 as *const _, 
-                                size_of::<i32>() as u32
-                          );
-                     };
-                 }
+                if let Ok(hwnd) = win.hwnd() {
+                    let _ = unsafe {
+                        use std::mem::size_of;
+                        use windows::Win32::Foundation::HWND;
+                        use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                        use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                        let value: i32 = 1;
+                        let _ = DwmSetWindowAttribute(
+                            HWND(hwnd.0),
+                            DWMWA_TRANSITIONS_FORCEDISABLED,
+                            &value as *const i32 as *const _,
+                            size_of::<i32>() as u32,
+                        );
+                    };
+                }
             }
 
-             // Apply WS_EX_NOACTIVATE so that mouse clicks on this BTUI overlay
-             // never steal keyboard focus or audio priority from the game.
-             // NOTE: we do NOT apply it here at creation time. WebView2's Chromium
-             // compositor requires WM_ACTIVATE to initialise its rendering pipeline.
-             // Applying WS_EX_NOACTIVATE before the window is ever shown would
-             // prevent WM_ACTIVATE from being delivered, leaving a blank window.
-             // Instead the frontend calls `apply_btui_noactivate` right after
-             // `getCurrentWebviewWindow().show()` so WebView2 has already started
-             // compositing before we suppress future activations.
+            // Apply WS_EX_NOACTIVATE so that mouse clicks on this BTUI overlay
+            // never steal keyboard focus or audio priority from the game.
+            // NOTE: we do NOT apply it here at creation time. WebView2's Chromium
+            // compositor requires WM_ACTIVATE to initialise its rendering pipeline.
+            // Applying WS_EX_NOACTIVATE before the window is ever shown would
+            // prevent WM_ACTIVATE from being delivered, leaving a blank window.
+            // Instead the frontend calls `apply_btui_noactivate` right after
+            // `getCurrentWebviewWindow().show()` so WebView2 has already started
+            // compositing before we suppress future activations.
 
-             // Do NOT call win.show() here. BTUIWindow (frontend) calls
-             // getCurrentWebviewWindow().show() after it has set the correct
-             // window size from localStorage.  Showing early would cause the
-             // window to flash from the default 1000Ã—657 creation size to the
-             // user's saved scale before hiding again.
-             
-             // Hand focus back to the game once the window has been created.
-             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-             focus_game_window(pid);
-        },
+            // Do NOT call win.show() here. BTUIWindow (frontend) calls
+            // getCurrentWebviewWindow().show() after it has set the correct
+            // window size from localStorage.  Showing early would cause the
+            // window to flash from the default 1000×657 creation size to the
+            // user's saved scale before hiding again.
+
+            // Hand focus back to the game once the window has been created.
+            let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+            focus_game_window(pid);
+        }
         Err(e) => {
-            log::error!("[WindowHandler] got error opening {}: {}", window_name_label, e);
+            log::error!(
+                "[WindowHandler] got error opening {}: {}",
+                window_name_label,
+                e
+            );
         }
     }
 }
-
 
 #[tauri::command]
 pub async fn run_command(
@@ -1030,7 +1112,33 @@ pub async fn run_command(
     sys.refresh_all();
     if let Some(p) = find_daoc_process_id(&sys) {
         set_daoc_pid(app.state::<DAOCProcessId>(), p);
-        log::info!("[Commands] Game is already running with PID {}, ignoring launch request", p);
+        #[cfg(target_os = "windows")]
+        {
+            let config = get_config(app.state::<ConfigState>());
+            if config.ui_options.nameplate_distance_patch.enabled {
+                let options = nameplate_patch::NameplateDistanceOptions {
+                    player_range: 1800.0,
+                    monster_range: config
+                        .ui_options
+                        .nameplate_distance_patch
+                        .monster_range
+                        .clamp(1200.0, 4000.0),
+                };
+                match nameplate_patch::apply_nameplate_distance_patch(p, options) {
+                    Ok(result) => log::info!(
+                        "[NameplatePatch] {} player_range={} monster_range={}",
+                        result.status,
+                        result.player_range,
+                        result.monster_range
+                    ),
+                    Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
+                }
+            }
+        }
+        log::info!(
+            "[Commands] Game is already running with PID {}, ignoring launch request",
+            p
+        );
         spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
         return Ok("Game already running".to_string());
     }
@@ -1078,7 +1186,23 @@ pub async fn run_command(
         realm: None,
         char_patch: char_select_combos,
         button_patch: class_buttons,
+        nameplate_distance_patch: None,
     };
+
+    #[cfg(target_os = "windows")]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        if config.ui_options.nameplate_distance_patch.enabled {
+            daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
+                player_range: 1800.0,
+                monster_range: config
+                    .ui_options
+                    .nameplate_distance_patch
+                    .monster_range
+                    .clamp(1200.0, 4000.0),
+            });
+        }
+    }
 
     if args.len() > 5 {
         daoc_args.character = Some(args[4].clone());
@@ -1308,7 +1432,11 @@ async fn download_file(
     } else {
         println!("fail");
         // If the request was not successful, print an error message
-        eprintln!("Failed to download {}: {}", path.display(), response.status());
+        eprintln!(
+            "Failed to download {}: {}",
+            path.display(),
+            response.status()
+        );
     }
 
     Ok(())
@@ -1475,6 +1603,209 @@ pub fn get_daoc_pid(state: State<DAOCProcessId>) -> u32 {
     state.0.load(Relaxed)
 }
 
+#[tauri::command]
+pub fn apply_nameplate_distance_patch(
+    state: State<DAOCProcessId>,
+    player_range: Option<f32>,
+    monster_range: Option<f32>,
+) -> Result<serde_json::Value, String> {
+    let _ = player_range;
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, monster_range);
+        Err("Nameplate distance memory patching is only supported on Windows".to_string())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state.clone());
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+            if pid != 0 {
+                set_daoc_pid(state, pid);
+            }
+        }
+
+        let options = nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: monster_range.unwrap_or(4000.0).clamp(1200.0, 4000.0),
+        };
+
+        let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
+        serde_json::to_value(result).map_err(|err| err.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn apply_nameplate_distance_patch_for_client_state(
+    state: State<DAOCProcessId>,
+    config_state: State<ConfigState>,
+    client_state: u32,
+) -> Result<Option<serde_json::Value>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, config_state, client_state);
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if !matches!(client_state, 2 | 3) {
+            return Ok(None);
+        }
+
+        let config = get_config(config_state);
+        if !config.ui_options.nameplate_distance_patch.enabled {
+            log::debug!(
+                "[NameplatePatch] Skipping client state {} patch because the setting is disabled",
+                client_state
+            );
+            return Ok(None);
+        }
+
+        let mut pid = get_daoc_pid(state.clone());
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+            if pid != 0 {
+                set_daoc_pid(state, pid);
+            }
+        }
+
+        if pid == 0 {
+            return Err(format!(
+                "Could not find DAoC process while applying nameplate patch for client state {}",
+                client_state
+            ));
+        }
+
+        let options = nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: config
+                .ui_options
+                .nameplate_distance_patch
+                .monster_range
+                .clamp(1200.0, 4000.0),
+        };
+
+        log::info!(
+            "[NameplatePatch] Applying patch for client state {} to PID {}",
+            client_state,
+            pid
+        );
+        let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
+        serde_json::to_value(result)
+            .map(Some)
+            .map_err(|err| err.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::read_chat_input_top_y(pid)
+    }
+}
+
+#[tauri::command]
+pub fn find_chat_input_text_address(
+    state: State<DAOCProcessId>,
+    probe: String,
+) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, probe);
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let probe = probe.trim();
+        if probe.is_empty() {
+            return Ok(None);
+        }
+
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::find_chat_input_text_address(pid, probe)
+    }
+}
+
+#[tauri::command]
+pub fn get_chat_input_text_address(
+    state: State<DAOCProcessId>,
+) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::get_chat_input_text_address(pid)
+    }
+}
+
+#[tauri::command]
+pub fn read_chat_input_text(
+    state: State<DAOCProcessId>,
+    address: u64,
+    encoding: String,
+    max_chars: Option<usize>,
+) -> Result<String, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, address, encoding, max_chars);
+        Ok(String::new())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        let encoding = crate::win_help::chat_input::ChatInputTextEncoding::from_label(&encoding)
+            .ok_or_else(|| format!("Unsupported chat text encoding: {encoding}"))?;
+
+        crate::win_help::chat_input::read_chat_input_text(pid, address, encoding, max_chars)
+    }
+}
+
 #[derive(Clone, serde::Serialize)]
 #[serde(
     rename_all = "camelCase",
@@ -1520,7 +1851,10 @@ pub fn apply_btui_noactivate(window: WebviewWindow) {
             unsafe {
                 crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
             }
-            log::debug!("[InputFocus] WS_EX_NOACTIVATE applied to '{}'", window.label());
+            log::debug!(
+                "[InputFocus] WS_EX_NOACTIVATE applied to '{}'",
+                window.label()
+            );
         }
     }
 }
@@ -1530,9 +1864,9 @@ pub fn apply_btui_noactivate(window: WebviewWindow) {
 /// Called by the frontend whenever a focusable input element (`<input>`,
 /// `<textarea>`, `contenteditable`) gains or loses focus.
 ///
-/// - `focused = true`  â†’ remove `WS_EX_NOACTIVATE` from the calling window
+/// - `focused = true`  → remove `WS_EX_NOACTIVATE` from the calling window
 ///   and bring it to the foreground so the user can type.
-/// - `focused = false` â†’ restore `WS_EX_NOACTIVATE` and hand keyboard focus
+/// - `focused = false` → restore `WS_EX_NOACTIVATE` and hand keyboard focus
 ///   back to the game, keeping the overlay visible and interactive for mouse.
 #[tauri::command]
 pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<DAOCProcessId>) {
@@ -1545,7 +1879,10 @@ pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<D
             let raw = hwnd.0 as isize;
             unsafe {
                 if focused {
-                    log::debug!("[InputFocus] enabling keyboard input for BTUI window '{}'", window.label());
+                    log::debug!(
+                        "[InputFocus] enabling keyboard input for BTUI window '{}'",
+                        window.label()
+                    );
                     overlay_focus::enable_input(raw);
                 } else {
                     log::debug!("[InputFocus] disabling keyboard input for BTUI window '{}', returning focus to game", window.label());
@@ -1564,7 +1901,7 @@ pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<D
                     use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNA};
                     ShowWindow(HWND(raw as _), SW_HIDE);
                     // 4. Re-show without activating. Both calls complete within
-                    //    microseconds â€” well within one DWM compositing frame â€”
+                    //    microseconds — well within one DWM compositing frame —
                     //    so the window never visually disappears.
                     ShowWindow(HWND(raw as _), SW_SHOWNA);
                     // 5. Hand keyboard focus to the game. Chromium's lock was
@@ -1676,7 +2013,11 @@ pub fn set_current_window_clickthrough_title_region(
 }
 
 #[tauri::command]
-pub fn send_chat_to_game(message: String, state: State<DAOCProcessId>, chat_state: State<ChatBoxUsed>) -> Result<(), String> {
+pub fn send_chat_to_game(
+    message: String,
+    state: State<DAOCProcessId>,
+    chat_state: State<ChatBoxUsed>,
+) -> Result<(), String> {
     let message = message.trim();
     if message.is_empty() {
         return Ok(());
@@ -1703,7 +2044,11 @@ pub fn send_chat_to_game(message: String, state: State<DAOCProcessId>, chat_stat
                     ki: KEYBDINPUT {
                         wVk: vk,
                         wScan: 0,
-                        dwFlags: if key_up { KEYEVENTF_KEYUP } else { Default::default() },
+                        dwFlags: if key_up {
+                            KEYEVENTF_KEYUP
+                        } else {
+                            Default::default()
+                        },
                         time: 0,
                         dwExtraInfo: 0,
                     },
@@ -1733,7 +2078,11 @@ pub fn send_chat_to_game(message: String, state: State<DAOCProcessId>, chat_stat
         fn send_inputs(inputs: &[INPUT]) -> Result<(), String> {
             let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
             if sent as usize != inputs.len() {
-                return Err(format!("SendInput sent {} of {} inputs", sent, inputs.len()));
+                return Err(format!(
+                    "SendInput sent {} of {} inputs",
+                    sent,
+                    inputs.len()
+                ));
             }
             Ok(())
         }
@@ -1778,14 +2127,14 @@ pub async fn test_mem_read(win: WebviewWindow) {
     if game_ptrs.player_state != 0 {
         match game_state::read_struct::<game_state::PlayerState>(pid, game_ptrs.player_state) {
             Ok(player) => {
-                println!("âœ… Success! Player coordinates: {:#?}", player);
+                println!("✅ Success! Player coordinates: {:#?}", player);
             }
             Err(e) => {
-                eprintln!("âŒ Failed to read PlayerState struct: {}", e);
+                eprintln!("❌ Failed to read PlayerState struct: {}", e);
             }
         }
     } else {
-        println!("âš ï¸ Could not find player_state pointer.");
+        println!("⚠️ Could not find player_state pointer.");
     }
 
     if game_ptrs.player_names_state != 0 {
@@ -1795,24 +2144,24 @@ pub async fn test_mem_read(win: WebviewWindow) {
         ) {
             Ok(name_state) => {
                 match name_state.account_name(&game) {
-                    Some(username) => println!("âœ… Success! Player account: {:#?} ", username),
-                    None => println!("âŒ Success! Player Account "),
+                    Some(username) => println!("✅ Success! Player account: {:#?} ", username),
+                    None => println!("❌ Success! Player Account "),
                 }
                 match name_state.character_name(&game) {
-                    Some(name) => println!("âœ… Success! Player Name: {} ", name),
-                    None => println!("âŒ Success! Player Name"),
+                    Some(name) => println!("✅ Success! Player Name: {} ", name),
+                    None => println!("❌ Success! Player Name"),
                 }
                 match name_state.guild_name(&game) {
-                    Some(guild) => println!("âœ… Success! Player guild: {} ", guild),
-                    None => println!("âŒ Success! Player Guild"),
+                    Some(guild) => println!("✅ Success! Player guild: {} ", guild),
+                    None => println!("❌ Success! Player Guild"),
                 }
             }
             Err(e) => {
-                eprintln!("âŒ Failed to read Player Name State struct: {}", e);
+                eprintln!("❌ Failed to read Player Name State struct: {}", e);
             }
         }
     } else {
-        println!("âš ï¸ Could not find Player Name State pointer.");
+        println!("⚠️ Could not find Player Name State pointer.");
     }
 }
 
@@ -1885,7 +2234,6 @@ pub fn get_hwid(key: String) -> String {
         Err(e) => "No HWID".to_string(),
     }
 }
-
 
 fn wait_for_stable_file(path: &PathBuf, max_checks: usize, wait_ms: u64) -> Result<(), String> {
     let mut previous_len: u64 = 0;
@@ -1992,39 +2340,58 @@ pub fn handle_spec_swap_ini(
     let previous_slot_ini =
         blackthorn_path.join(format!("{character_name}-5-{previous_spec_swap_id}.ini"));
     let new_slot_ini = blackthorn_path.join(format!("{character_name}-5-{new_spec_swap_id}.ini"));
-    let default_slot_ini = blackthorn_path.join(format!("{character_name}-5-1.ini"));
     log::info!(
-        "[SpecSwapINI] Paths resolved current={} previousSlot={} newSlot={} defaultSlot={}",
+        "[SpecSwapINI] Paths resolved current={} previousSlot={} newSlot={}",
         current_ini.display(),
         previous_slot_ini.display(),
-        new_slot_ini.display(),
-        default_slot_ini.display()
+        new_slot_ini.display()
     );
 
-    // First-time swap: no existing target slot file, so initialize slot 1 from current.
+    // First-time swap: save the outgoing active INI, then let the client create
+    // a fresh current INI for the target spec on next login.
     if !new_slot_ini.exists() {
         log::info!(
             "[SpecSwapINI] First-time path detected (new slot file missing): {}",
             new_slot_ini.display()
         );
-        std::fs::copy(&current_ini, &default_slot_ini).map_err(|e| {
+
+        if previous_slot_ini.exists() {
+            log::info!(
+                "[SpecSwapINI] Removing existing previous slot INI before first-time rename: {}",
+                previous_slot_ini.display()
+            );
+            std::fs::remove_file(&previous_slot_ini).map_err(|e| {
+                log::error!(
+                    "[SpecSwapINI] Failed removing previous slot INI {}: {}",
+                    previous_slot_ini.display(),
+                    e
+                );
+                format!(
+                    "Failed to remove existing previous slot file {}: {}",
+                    previous_slot_ini.display(),
+                    e
+                )
+            })?;
+        }
+
+        std::fs::rename(&current_ini, &previous_slot_ini).map_err(|e| {
             log::error!(
-                "[SpecSwapINI] Failed first-time copy from {} to {}: {}",
+                "[SpecSwapINI] Failed first-time rename from {} to {}: {}",
                 current_ini.display(),
-                default_slot_ini.display(),
+                previous_slot_ini.display(),
                 e
             );
             format!(
-                "Failed to create first-time slot file {} from {}: {}",
-                default_slot_ini.display(),
+                "Failed to save first-time slot file {} from {}: {}",
+                previous_slot_ini.display(),
                 current_ini.display(),
                 e
             )
         })?;
         log::info!(
-            "[SpecSwapINI] First-time copy succeeded from {} to {}",
+            "[SpecSwapINI] First-time rename succeeded from {} to {}",
             current_ini.display(),
-            default_slot_ini.display()
+            previous_slot_ini.display()
         );
 
         return Ok(json!({
@@ -2034,7 +2401,7 @@ pub fn handle_spec_swap_ini(
             "previousSpecSwapId": previous_spec_swap_id,
             "newSpecSwapId": new_spec_swap_id,
             "currentIni": current_ini.display().to_string(),
-            "createdSlotIni": default_slot_ini.display().to_string()
+            "previousSlotIni": previous_slot_ini.display().to_string()
         }));
     }
 
@@ -2120,43 +2487,43 @@ pub fn handle_spec_swap_ini(
 
 #[tauri::command]
 pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result<(), String> {
-  #[cfg(not(target_os = "windows"))]
-  {
-    let _ = (app, label);
-    return Ok(());
-  }
-
-  #[cfg(target_os = "windows")]
-  {
-    let webview = app
-      .get_webview_window(&label)
-      .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
-
-    // Get the platform window handle (raw-window-handle 0.6)
-    let handle = webview
-      .window_handle()
-      .map_err(|e| format!("window_handle() failed: {e:?}"))?;
-
-    let RawWindowHandle::Win32(win32) = handle.as_raw() else {
-      return Err("Not a Win32 window handle".into());
-    };
-
-    // win32.hwnd is NonZeroIsize
-    let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
-
-    unsafe {
-      let disable: i32 = 1;
-      DwmSetWindowAttribute(
-        hwnd,
-        DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
-        &disable as *const _ as _,
-        std::mem::size_of::<i32>() as u32,
-      )
-      .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, label);
+        return Ok(());
     }
 
-    Ok(())
-  }
+    #[cfg(target_os = "windows")]
+    {
+        let webview = app
+            .get_webview_window(&label)
+            .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
+
+        // Get the platform window handle (raw-window-handle 0.6)
+        let handle = webview
+            .window_handle()
+            .map_err(|e| format!("window_handle() failed: {e:?}"))?;
+
+        let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+            return Err("Not a Win32 window handle".into());
+        };
+
+        // win32.hwnd is NonZeroIsize
+        let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
+
+        unsafe {
+            let disable: i32 = 1;
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
+                &disable as *const _ as _,
+                std::mem::size_of::<i32>() as u32,
+            )
+            .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+        }
+
+        Ok(())
+    }
 }
 
 #[tauri::command]
@@ -2166,17 +2533,20 @@ pub fn delete_delve_file() -> Result<String, String> {
         // Get the user's home directory via USERPROFILE environment variable
         let home_dir = env::var("USERPROFILE")
             .map_err(|_| "Could not determine user home directory".to_string())?;
-        
+
         let file_path = PathBuf::from(home_dir)
             .join("Documents")
             .join("Electronic Arts")
             .join("Dark age of Camelot")
             .join("delve.txt");
-        
+
         if file_path.exists() {
             match std::fs::remove_file(&file_path) {
                 Ok(_) => {
-                    log::info!("[Commands] Successfully deleted delve.txt at: {}", file_path.display());
+                    log::info!(
+                        "[Commands] Successfully deleted delve.txt at: {}",
+                        file_path.display()
+                    );
                     Ok("Delve file deleted successfully".to_string())
                 }
                 Err(e) => {
@@ -2189,7 +2559,7 @@ pub fn delete_delve_file() -> Result<String, String> {
             Ok("Delve file not found (nothing to delete)".to_string())
         }
     }
-    
+
     #[cfg(not(windows))]
     {
         Err("Delve file deletion is only supported on Windows".to_string())
@@ -2197,7 +2567,10 @@ pub fn delete_delve_file() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn get_zone_bounds(zone_id: u32, state: State<ZoneBoundsState>) -> Option<crate::zone_bounds::ZoneBounds> {
+pub fn get_zone_bounds(
+    zone_id: u32,
+    state: State<ZoneBoundsState>,
+) -> Option<crate::zone_bounds::ZoneBounds> {
     let cache = state.0.lock().unwrap();
     cache.get_bounds(zone_id)
 }
@@ -2222,19 +2595,23 @@ pub fn set_window_geometry(
     #[cfg(target_os = "windows")]
     {
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-        use windows::Win32::UI::WindowsAndMessaging::{
-            SetWindowPos, SWP_NOZORDER, SWP_NOACTIVATE,
-        };
-        let raw = window
-            .window_handle()
-            .map_err(|e| e.to_string())?;
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+        let raw = window.window_handle().map_err(|e| e.to_string())?;
         let hwnd = match raw.as_raw() {
             RawWindowHandle::Win32(h) => HWND(h.hwnd.get() as _),
             _ => return Err("Not a Win32 window".to_string()),
         };
         unsafe {
-            SetWindowPos(hwnd, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
-                .map_err(|e| e.to_string())?;
+            SetWindowPos(
+                hwnd,
+                None,
+                x,
+                y,
+                width,
+                height,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+            .map_err(|e| e.to_string())?;
         }
         Ok(())
     }

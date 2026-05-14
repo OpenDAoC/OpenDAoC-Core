@@ -1,6 +1,7 @@
 //! src/main.rs
 use crate::commands::set_daoc_pid;
 
+use crate::win_help::nameplate_patch::NameplateDistanceOptions;
 use crate::win_help::patcher;
 use crate::{DAOCProcessId, APP_HANDLE};
 
@@ -46,6 +47,7 @@ pub struct DaocArgs {
 
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
+    pub nameplate_distance_patch: Option<NameplateDistanceOptions>,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +84,11 @@ pub fn start_daoc(
     );
     let game_args = format!(
         "{} {} 42 {} {} {} {}",
-        if args.ip.contains("localhost") { "127.0.0.1" } else { &args.ip },
+        if args.ip.contains("localhost") {
+            "127.0.0.1"
+        } else {
+            &args.ip
+        },
         args.port,
         args.account,
         args.password,
@@ -182,6 +188,21 @@ pub fn start_daoc(
     match patcher::apply(pi.hProcess, &mut disable_encryption) {
         Ok(addr) => log::debug!("✅ Patch 'DisableEncryption' applied at 0x{:X}", addr),
         Err(e) => log::error!("❌ Failed to apply patch: {:?}", e),
+    }
+
+    if let Some(options) = args.nameplate_distance_patch {
+        match crate::win_help::nameplate_patch::apply_nameplate_distance_patch(
+            pi.dwProcessId,
+            options,
+        ) {
+            Ok(result) => log::info!(
+                "[NameplatePatch] {} player_range={} monster_range={}",
+                result.status,
+                result.player_range,
+                result.monster_range
+            ),
+            Err(e) => log::error!("[NameplatePatch] Failed to apply patch: {}", e),
+        }
     }
 
     // 4. Resume the main thread to start the game

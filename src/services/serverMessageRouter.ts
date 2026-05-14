@@ -112,7 +112,21 @@ export function handleServerMessage(message: any): void {
       console.debug(
         `[Realtime] client state update ${JSON.stringify(message)}`,
       );
-      emit("clientstateupdate", { payload: message.Data.state });
+      const state = message.Data.state ?? message.Data.State;
+      if (isTauri) {
+        const clientState = Number(state);
+        if ([2, 3].includes(clientState)) {
+          invoke("apply_nameplate_distance_patch_for_client_state", {
+            clientState,
+          }).catch((error) => {
+            console.warn(
+              "[Realtime] failed to apply nameplate patch for client state",
+              error,
+            );
+          });
+        }
+      }
+      emit("clientstateupdate", { payload: state });
       break;
     case MessageType.SpecSwap:
       if (!isTauri) {
