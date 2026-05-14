@@ -2,6 +2,7 @@ import { InventoryItem } from "../auctionhouse/types";
 import {
   eDamageType,
   eObjectType,
+  getItemHandLabel,
   getItemConLevel,
   getItemImageUrl2,
   getPropertyLineText,
@@ -142,6 +143,12 @@ export default function ItemDetailsPanel({
                     </span>
                   </div>
                 )}
+                <div className="flex justify-between gap-2">
+                  <span className="text-neutral-400">Hand</span>
+                  <span className="text-white text-right">
+                    {getItemHandLabel(item.hand)}
+                  </span>
+                </div>
               </>
             )}
             {isShield && (

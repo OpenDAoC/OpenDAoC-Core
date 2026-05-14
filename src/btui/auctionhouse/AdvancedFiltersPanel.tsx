@@ -126,6 +126,28 @@ export default function AdvancedFiltersPanel({
       >
         <div>Only Show Useable Items</div>
       </DAoCCheckbox>
+      <div className="mt-2 flex items-center justify-start gap-px">
+        <div className="font-bold mr-2 w-24 text-left">Hand Use</div>
+        <select
+          value={
+            searchFilter.handFilter ??
+            (searchFilter.useableInLeftHandOnly ? 1 : 0)
+          }
+          onChange={(e) => {
+            const handFilter = Number(e.target.value);
+            setSearchFilter({
+              ...searchFilter,
+              handFilter,
+              useableInLeftHandOnly: handFilter === 1,
+            });
+          }}
+          className="w-[180px] bg-neutral-800 border border-neutral-700 rounded-md px-2 py-1 text-sm text-neutral-200 focus:outline-none"
+        >
+          <option value={0}>Any</option>
+          <option value={1}>Left Hand</option>
+          <option value={2}>Two-Handed</option>
+        </select>
+      </div>
 
       <div className="flex justify-start items-center gap-px mt-4">
         <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
