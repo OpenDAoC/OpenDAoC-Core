@@ -1300,9 +1300,11 @@ function Sequences() {
                             ? "Command"
                             : tab === "charges"
                               ? "Charges"
-                              : BUILDER_LABELS[
-                                  tab as Exclude<ActionBuilderTab, "command">
-                                ] + "s"}
+                              : tab === "abilities"
+                                ? "Abilities"
+                                : BUILDER_LABELS[
+                                    tab as Exclude<ActionBuilderTab, "command">
+                                  ] + "s"}
                         </button>
                       ))}
                     </div>
