@@ -53,8 +53,8 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
-    "@tauri-apps/api": "^2.9.0",
-    "@tauri-apps/cli": "^2.9.0",
+    "@tauri-apps/api": "^2.11.0",
+    "@tauri-apps/cli": "^2.11.1",
     "@types/d3-delaunay": "^6.0.4",
     "@types/react": "^19.1.12",
     "@types/react-datepicker": "^6.2.0",
