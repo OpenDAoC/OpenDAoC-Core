@@ -59,6 +59,33 @@ namespace DOL.GS
             }
         }
 
+        private class ManualUsageGroup
+        {
+            public string Command
+            {
+                get;
+                set;
+            }
+
+            public uint PrivLevel
+            {
+                get;
+                set;
+            }
+
+            public string[] Keys
+            {
+                get;
+                set;
+            }
+
+            public string[] Usage
+            {
+                get;
+                set;
+            }
+        }
+
         private static uint GetManualPrivilegeLevel(string privilegeLevel)
         {
             return privilegeLevel?.ToLowerInvariant() switch
@@ -82,19 +109,19 @@ namespace DOL.GS
             return candidates.FirstOrDefault(File.Exists);
         }
 
-        private static Dictionary<string, string[]> LoadManualUsage(uint maxPrivLevel)
+        private static ManualUsageGroup[] LoadManualUsage(uint maxPrivLevel)
         {
             try
             {
                 string path = GetManualCatalogPath();
                 if (string.IsNullOrWhiteSpace(path))
-                    return new Dictionary<string, string[]>(StringComparer.InvariantCultureIgnoreCase);
+                    return Array.Empty<ManualUsageGroup>();
 
                 ManualCommandCatalog catalog = JsonConvert.DeserializeObject<ManualCommandCatalog>(File.ReadAllText(path));
                 return (catalog?.commands ?? Array.Empty<ManualCommand>())
                     .Where(command => GetManualPrivilegeLevel(command.privilege_level) <= maxPrivLevel)
                     .Where(command => !string.IsNullOrWhiteSpace(command.command))
-                    .SelectMany(command =>
+                    .Select(command =>
                     {
                         string[] examples = (command.subcommands ?? Array.Empty<ManualSubcommand>())
                             .Select(subcommand => NormalizeCommand(subcommand.example))
@@ -109,24 +136,23 @@ namespace DOL.GS
                             .Distinct(StringComparer.InvariantCultureIgnoreCase)
                             .ToArray();
 
-                        return keys.Select(key => new
+                        return new ManualUsageGroup
                         {
-                            key,
-                            examples
-                        });
+                            Command = examples
+                                .Select(example => example.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault())
+                                .FirstOrDefault(commandText => !string.IsNullOrWhiteSpace(commandText))
+                                ?? NormalizeCommand(command.command),
+                            PrivLevel = GetManualPrivilegeLevel(command.privilege_level),
+                            Keys = keys,
+                            Usage = examples
+                        };
                     })
-                    .GroupBy(entry => entry.key, StringComparer.InvariantCultureIgnoreCase)
-                    .ToDictionary(
-                        group => group.Key,
-                        group => group
-                            .SelectMany(entry => entry.examples)
-                            .Distinct(StringComparer.InvariantCultureIgnoreCase)
-                            .ToArray(),
-                        StringComparer.InvariantCultureIgnoreCase);
+                    .Where(group => group.Usage.Length > 0)
+                    .ToArray();
             }
             catch
             {
-                return new Dictionary<string, string[]>(StringComparer.InvariantCultureIgnoreCase);
+                return Array.Empty<ManualUsageGroup>();
             }
         }
 
@@ -156,7 +182,21 @@ namespace DOL.GS
 
             uint privLevel = Player.Client.Account.PrivLevel;
             string language = Player.Client.Account.Language;
-            Dictionary<string, string[]> manualUsage = LoadManualUsage(privLevel);
+            ManualUsageGroup[] manualUsage = LoadManualUsage(privLevel);
+            Dictionary<string, string[]> manualUsageByKey = manualUsage
+                .SelectMany(group => group.Keys.Select(key => new
+                {
+                    key,
+                    group.Usage
+                }))
+                .GroupBy(entry => entry.key, StringComparer.InvariantCultureIgnoreCase)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .SelectMany(entry => entry.Usage)
+                        .Distinct(StringComparer.InvariantCultureIgnoreCase)
+                        .ToArray(),
+                    StringComparer.InvariantCultureIgnoreCase);
 
             var commands = ScriptMgr.GetCommands(string.Empty, privLevel)
                 .GroupBy(command => command.m_cmd, StringComparer.InvariantCultureIgnoreCase)
@@ -170,12 +210,34 @@ namespace DOL.GS
                     usage = (command.Usage ?? Array.Empty<string>())
                         .Select(line => TranslateIfKnown(language, line))
                         .Select(NormalizeCommand)
-                        .Concat(manualUsage.TryGetValue(NormalizeCommand(command.m_cmd).TrimStart('/'), out string[] extraUsage)
+                        .Concat(manualUsageByKey.TryGetValue(NormalizeCommand(command.m_cmd).TrimStart('/'), out string[] extraUsage)
                             ? extraUsage
                             : Array.Empty<string>())
                         .Distinct(StringComparer.InvariantCultureIgnoreCase)
                         .ToArray()
                 })
+                .ToArray();
+
+            HashSet<string> runtimeKeys = commands
+                .SelectMany(command => command.usage
+                    .Select(usage => NormalizeCommand(usage).Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimStart('/'))
+                    .Append(NormalizeCommand(command.command).TrimStart('/')))
+                .Where(key => !string.IsNullOrWhiteSpace(key))
+                .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+
+            var manualOnlyCommands = manualUsage
+                .Where(group => !group.Keys.Any(runtimeKeys.Contains))
+                .Select(group => new
+                {
+                    command = group.Command,
+                    privLevel = group.PrivLevel,
+                    description = $"{group.Command} command",
+                    usage = group.Usage
+                });
+
+            commands = commands
+                .Concat(manualOnlyCommands)
+                .OrderBy(command => command.command)
                 .ToArray();
 
             await c.Response.WriteAsJsonAsync(new

@@ -46,6 +46,8 @@ namespace DOL.GS.PacketHandler
                 return;
 
             SendRawMessage(msg, type, loc);
+            DOL.GS.API.Realtime.CommandCenterBridge.NotifyDelivered(m_gameClient, msg, type, loc);
+            DOL.GS.API.Realtime.LauncherChatBridge.NotifyDelivered(m_gameClient, msg, type, loc);
         }
 
         public override void SendRawMessage(string msg, eChatType type, eChatLoc loc)
@@ -65,7 +67,7 @@ namespace DOL.GS.PacketHandler
             else if (loc is eChatLoc.CL_PopupWindow)
                 pak.WriteNonNullTerminatedString("##");
 
-            pak.WriteString(msg);
+            pak.WriteString(DOL.GS.API.Realtime.LauncherChatBridge.StripLauncherOnlyMarkup(msg));
             SendTCP(pak);
         }
     }

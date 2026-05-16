@@ -56,7 +56,12 @@ namespace DOL.GS
         /// <summary>
         /// Other activities not covered by specific types
         /// </summary>
-        Other = 9
+        Other = 9,
+
+        /// <summary>
+        /// Server-run event visible to all eligible players
+        /// </summary>
+        ServerEvent = 10
     }
 
     /*

@@ -427,6 +427,7 @@ namespace DOL.GS
 			{
 				LootMgr.Init();
 				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
+				global::Blackthorn.GS.GroupTaskQuestManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				long mobs = 0;
 				long merchants = 0;

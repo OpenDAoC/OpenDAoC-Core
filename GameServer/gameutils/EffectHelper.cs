@@ -139,6 +139,7 @@ namespace DOL.GS
                 case eSpellType.StyleBleeding:
                     return eEffect.Bleed;
                 case eSpellType.DamageOverTime:
+                case eSpellType.NjessiVenom:
                     return eEffect.DamageOverTime;
                 case eSpellType.Charm:
                     return eEffect.Charm;

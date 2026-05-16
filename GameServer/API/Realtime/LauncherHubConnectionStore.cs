@@ -162,6 +162,24 @@ namespace DOL.GS.API.Realtime
             }
         }
 
+        public static string DescribeConnection(string connectionId)
+        {
+            if (string.IsNullOrWhiteSpace(connectionId))
+            {
+                return "connection=empty";
+            }
+
+            string accountName = AccountByConnection.TryGetValue(connectionId, out string account)
+                ? account
+                : "unknown";
+            bool hasToken = TokenByConnection.ContainsKey(connectionId);
+            string openWindows = OpenWindowsByConnection.TryGetValue(connectionId, out ConcurrentDictionary<string, byte> windows)
+                ? string.Join(",", windows.Keys.OrderBy(window => window))
+                : string.Empty;
+
+            return $"account='{accountName}', hasToken={hasToken}, openWindows=[{openWindows}]";
+        }
+
         public static IReadOnlyCollection<string> GetConnectedTokens()
         {
             return ConnectionsByToken.Keys.ToArray();

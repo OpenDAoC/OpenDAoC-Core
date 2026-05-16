@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
@@ -33,9 +34,15 @@ internal static class AccountRecoveryService
     private const int MaxCodeAttempts = 5;
     private const string EmailVerifyAttemptsKey = "bt_email_verify_attempts";
     private const string PasswordResetAttemptsKey = "bt_password_reset_attempts";
+    private const string CloudflareEmailSendEndpointFormat = "https://api.cloudflare.com/client/v4/accounts/{0}/email/sending/send";
 
     public static bool RequiresVerifiedEmail(DbAccount account)
     {
+        if (!Properties.REQUIRE_VERIFIED_RECOVERY_EMAIL)
+        {
+            return false;
+        }
+
         if (account == null)
         {
             return true;
@@ -53,6 +60,55 @@ internal static class AccountRecoveryService
         }
 
         return MaskEmail(email);
+    }
+
+    public static (bool RequiresEmailVerification, string MaskedEmail) GetRecoveryStatus(string accountName)
+    {
+        string normalizedAccountName = accountName?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedAccountName))
+        {
+            return (Properties.REQUIRE_VERIFIED_RECOVERY_EMAIL, string.Empty);
+        }
+
+        string mail = string.Empty;
+        string pendingEmail = string.Empty;
+        string verifiedAt = string.Empty;
+
+        GameServer.Database.ExecuteReader(@"
+SELECT
+    a.`Mail`,
+    pending.`Value` AS PendingEmail,
+    verified.`Value` AS VerifiedAt
+FROM `Account` a
+LEFT JOIN `AccountXCustomParam` pending
+    ON pending.`Name` = a.`Name` AND pending.`KeyName` = @pendingEmailKey
+LEFT JOIN `AccountXCustomParam` verified
+    ON verified.`Name` = a.`Name` AND verified.`KeyName` = @verifiedAtKey
+WHERE a.`Name` = @accountName
+LIMIT 1;",
+            new List<QueryParameter>
+            {
+                new("@accountName", normalizedAccountName, typeof(string)),
+                new("@pendingEmailKey", PendingEmailKey, typeof(string)),
+                new("@verifiedAtKey", EmailVerifiedAtKey, typeof(string))
+            },
+            reader =>
+            {
+                if (!reader.Read())
+                {
+                    return;
+                }
+
+                mail = reader["Mail"] == DBNull.Value ? string.Empty : Convert.ToString(reader["Mail"]);
+                pendingEmail = reader["PendingEmail"] == DBNull.Value ? string.Empty : Convert.ToString(reader["PendingEmail"]);
+                verifiedAt = reader["VerifiedAt"] == DBNull.Value ? string.Empty : Convert.ToString(reader["VerifiedAt"]);
+            });
+
+        string maskedEmailSource = string.IsNullOrWhiteSpace(pendingEmail) ? mail : pendingEmail;
+        bool requiresVerification = Properties.REQUIRE_VERIFIED_RECOVERY_EMAIL &&
+            (string.IsNullOrWhiteSpace(mail) || string.IsNullOrWhiteSpace(verifiedAt));
+
+        return (requiresVerification, MaskEmail(maskedEmailSource));
     }
 
     public static async Task<(bool Success, string Error, int CooldownSeconds, string MaskedEmail)> StartEmailVerificationAsync(DbAccount account, string email)
@@ -578,38 +634,98 @@ internal static class AccountRecoveryService
 
     private static async Task<bool> SendEmailAsync(string to, string subject, string html)
     {
-        if (string.IsNullOrWhiteSpace(Properties.RESEND_API_KEY) || string.IsNullOrWhiteSpace(Properties.RESEND_FROM_EMAIL))
+        if (string.IsNullOrWhiteSpace(Properties.CLOUDFLARE_EMAIL_ACCOUNT_ID) ||
+            string.IsNullOrWhiteSpace(Properties.CLOUDFLARE_EMAIL_API_TOKEN) ||
+            string.IsNullOrWhiteSpace(Properties.CLOUDFLARE_EMAIL_FROM_EMAIL))
         {
-            Log.Error("Resend is not configured. Set resend_api_key and resend_from_email server properties.");
+            Log.Error("Cloudflare Email Sending is not configured. Set cloudflare_email_account_id, cloudflare_email_api_token, and cloudflare_email_from_email server properties.");
             return false;
         }
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Properties.RESEND_API_KEY);
-            request.Content = new StringContent(JsonConvert.SerializeObject(new
+            string endpoint = string.Format(
+                CloudflareEmailSendEndpointFormat,
+                Uri.EscapeDataString(Properties.CLOUDFLARE_EMAIL_ACCOUNT_ID.Trim()));
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Properties.CLOUDFLARE_EMAIL_API_TOKEN);
+            request.Content = new StringContent(JsonConvert.SerializeObject(new CloudflareEmailRequest
             {
-                from = $"{Properties.RESEND_FROM_NAME} <{Properties.RESEND_FROM_EMAIL}>",
-                to = new[] { to },
-                subject,
-                html
+                From = new CloudflareEmailAddress
+                {
+                    Address = Properties.CLOUDFLARE_EMAIL_FROM_EMAIL,
+                    Name = string.IsNullOrWhiteSpace(Properties.CLOUDFLARE_EMAIL_FROM_NAME)
+                        ? "Blackthorn"
+                        : Properties.CLOUDFLARE_EMAIL_FROM_NAME
+                },
+                To = new[] { to },
+                Subject = subject,
+                Html = html,
+                Text = ConvertHtmlToPlainText(html)
             }), Encoding.UTF8, "application/json");
 
             using HttpResponseMessage response = await HttpClient.SendAsync(request);
-            if (response.IsSuccessStatusCode)
+            string responseText = await response.Content.ReadAsStringAsync();
+            CloudflareEmailResponse emailResponse = JsonConvert.DeserializeObject<CloudflareEmailResponse>(responseText);
+            if (response.IsSuccessStatusCode && emailResponse?.Success == true)
             {
                 return true;
             }
 
-            string responseText = await response.Content.ReadAsStringAsync();
-            Log.Error($"Resend email request failed: {(int)response.StatusCode} {response.ReasonPhrase} {responseText}");
+            Log.Error($"Cloudflare email request failed: {(int)response.StatusCode} {response.ReasonPhrase} {responseText}");
             return false;
         }
         catch (Exception ex)
         {
-            Log.Error("Failed to send email with Resend.", ex);
+            Log.Error("Failed to send email with Cloudflare Email Sending.", ex);
             return false;
         }
+    }
+
+    private static string ConvertHtmlToPlainText(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return string.Empty;
+        }
+
+        string withBreaks = Regex.Replace(html, @"<(br|/p|/div|/tr|/h[1-6])\b[^>]*>", "\n", RegexOptions.IgnoreCase);
+        string withoutTags = Regex.Replace(withBreaks, "<[^>]+>", " ");
+        string decoded = System.Net.WebUtility.HtmlDecode(withoutTags);
+        return Regex.Replace(decoded, @"[ \t\r\f\v]+", " ").Trim();
+    }
+
+    private sealed class CloudflareEmailRequest
+    {
+        [JsonProperty("from")]
+        public CloudflareEmailAddress From { get; set; }
+
+        [JsonProperty("to")]
+        public string[] To { get; set; }
+
+        [JsonProperty("subject")]
+        public string Subject { get; set; }
+
+        [JsonProperty("html")]
+        public string Html { get; set; }
+
+        [JsonProperty("text")]
+        public string Text { get; set; }
+    }
+
+    private sealed class CloudflareEmailAddress
+    {
+        [JsonProperty("address")]
+        public string Address { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+    }
+
+    private sealed class CloudflareEmailResponse
+    {
+        [JsonProperty("success")]
+        public bool Success { get; set; }
     }
 }

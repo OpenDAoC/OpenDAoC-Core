@@ -229,7 +229,7 @@ namespace DOL.GS
             // the old bonuses must be stripped even though no new ones will be added.
             RemoveAllBonuses();
 
-            if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+            if (OwnerPlayer.Level == OwnerPlayer.BolsterLevel)
             {
                 OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
@@ -290,8 +290,12 @@ namespace DOL.GS
 
                     for (int i = 0; i < grpCurrentSpells.Count; i++)
                     {
-                        var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
-                        spellMapping.TryAdd(grpCurrentSpells[i].ID, upgradedSpell);
+                        int spellIndex = (grpAvailableSpells.Count - grpCurrentSpells.Count) + i;
+                        if (spellIndex < 0 || spellIndex >= grpAvailableSpells.Count)
+                            continue;
+
+                        Spell adjustedSpell = grpAvailableSpells[spellIndex];
+                        spellMapping.TryAdd(grpCurrentSpells[i].ID, adjustedSpell);
                     }
                 }
             }
@@ -318,7 +322,7 @@ namespace DOL.GS
             {
                 // Cancel buff barrels and item charge buffs that count against the 2-of cap
                 OwnerPlayer.CancelBolsterSensitiveBuffs();
-                if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+                if (OwnerPlayer.Level == OwnerPlayer.BolsterLevel)
                 {
                     OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
                     return;

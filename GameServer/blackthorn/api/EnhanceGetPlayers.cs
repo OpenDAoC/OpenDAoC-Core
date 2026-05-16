@@ -80,16 +80,6 @@ namespace DOL.GS
                 selectedSkill = (eCraftingSkill)requestedSkillValue;
             }
 
-            if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "The selected craft skill cannot be used for enhancement"
-                });
-                return;
-            }
-
             List<DbInventoryItem> enhancerItems = GetEnhanceableInventoryItems(player).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
@@ -128,7 +118,9 @@ namespace DOL.GS
                 };
                 players.Add(nearByEnhance);
             }
-            string crafterName = EnhancementManager.GetCrafterName(selectedSkill);
+            string crafterName = AbstractCraftingSkill.IsEnhancementSkill(selectedSkill)
+                ? EnhancementManager.GetCrafterName(selectedSkill)
+                : string.Empty;
             List<EnhancementRequestDto> pendingRequests = EnhancementRequestService.GetPendingForTarget(player)
                 .Select(request => new EnhancementRequestDto
                 {
@@ -220,9 +212,6 @@ namespace DOL.GS
         public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
-            if (!EnhanceGetPlayers.IsBaseEnhancementSkill(selectedSkill) && !EnhanceGetPlayers.IsSpecialEnhancementSkill(selectedSkill))
-                return;
-              
             var itemData = item.ItemData;
             
             if (itemData != null && itemData.BaseEnhancementType > 0)

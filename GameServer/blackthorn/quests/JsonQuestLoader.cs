@@ -159,6 +159,15 @@ namespace Blackthorn.GS
 			[JsonProperty("phrase")]
 			public string Phrase { get; set; }
 
+			[JsonProperty("command")]
+			public string Command { get; set; }
+
+			[JsonProperty("craftSkill")]
+			public string CraftSkill { get; set; }
+
+			[JsonProperty("requireSelf")]
+			public bool? RequireSelf { get; set; }
+
 			[JsonProperty("prompt")]
 			public string Prompt { get; set; }
 
@@ -259,7 +268,7 @@ namespace Blackthorn.GS
 			List<ImportedQuestDefinition> loadedQuests = new();
 
 			//temporary disable
-			//return loadedQuests;
+			return loadedQuests;
 			
 			if (!Directory.Exists(questDirectory))
 			{
@@ -787,6 +796,25 @@ namespace Blackthorn.GS
 				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' trigger '{triggerType}' contains an empty result definition.");
 			}
 
+			if (string.Equals(rawResult.Type?.Trim(), "give_quest_if_qualified", StringComparison.OrdinalIgnoreCase))
+			{
+				string questId = NormalizeOptionalText(rawResult.Data);
+				if (string.IsNullOrWhiteSpace(questId))
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' trigger '{triggerType}' give_quest_if_qualified result must define data as the quest id.");
+				}
+
+				return new DBTriggerResult
+				{
+					ObjectId = string.IsNullOrWhiteSpace(rawResult.ResultId) ? Guid.NewGuid().ToString() : rawResult.ResultId.Trim(),
+					TriggerID = triggerId,
+					Type = ETriggerResult.CustomClass.GetStringValue(),
+					Data = "DOL.GS.TriggerResultHandler_GiveQuestIfQualified",
+					Data2 = questId,
+					AllowAdd = true,
+				};
+			}
+
 			string resultType = NormalizeTriggerResultType(rawResult.Type);
 			if (string.IsNullOrWhiteSpace(resultType))
 			{
@@ -956,6 +984,71 @@ namespace Blackthorn.GS
 							EPlayerAction.UseItem.GetStringValue(),
 							RequireItemId(rawStep),
 							$"args => args.Item.Id_nb == \"{EscapePredicateString(RequireItemId(rawStep))}\"",
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "use_command":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.UseCommand.GetStringValue(),
+							RequireCommand(rawStep),
+							BuildUseCommandPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "buy_item_from_merchant":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.BuyItemFromMerchant.GetStringValue(),
+							RequireItemId(rawStep),
+							BuildBuyItemPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "choose_primary_craft":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.CraftItem.GetStringValue(),
+							string.IsNullOrWhiteSpace(rawStep.CraftSkill) ? "primary_craft" : rawStep.CraftSkill.Trim(),
+							BuildChoosePrimaryCraftPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "enhance_item":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.EnhanceItem.GetStringValue(),
+							string.IsNullOrWhiteSpace(rawStep.ItemId) ? "enhance_item" : rawStep.ItemId.Trim(),
+							BuildEnhanceItemPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "configure_backup_style":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.ConfigureBackupStyle.GetStringValue(),
+							"backup_style",
+							null,
 							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
 							stepPlayerPredicate,
 							stepMetadata)
@@ -1478,6 +1571,16 @@ namespace Blackthorn.GS
 			return rawStep.Phrase.Trim();
 		}
 
+		private static string RequireCommand(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.Command))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define command.");
+			}
+
+			return rawStep.Command.Trim();
+		}
+
 		private static string RequirePrompt(JsonQuestStepFile rawStep)
 		{
 			if (string.IsNullOrWhiteSpace(rawStep.Prompt))
@@ -1509,6 +1612,66 @@ namespace Blackthorn.GS
 		{
 			string enemyName = EscapePredicateString(ResolveTypedTarget(GetKillEnemyTarget(rawStep)));
 			return $"args => args.Target != null && args.Target.Realm == 0 && string.Equals(args.Target.Name, \"{enemyName}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static string BuildUseCommandPredicate(JsonQuestStepFile rawStep)
+		{
+			string command = EscapePredicateString(RequireCommand(rawStep));
+			return $@"args => {{
+				string commandText = args.CommandText ?? string.Empty;
+				string[] parts = commandText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+				string commandName = parts.Length > 0 ? parts[0] : string.Empty;
+				return string.Equals(commandName, ""{command}"", StringComparison.OrdinalIgnoreCase);
+			}}";
+		}
+
+		private static string BuildBuyItemPredicate(JsonQuestStepFile rawStep)
+		{
+			string itemId = EscapePredicateString(RequireItemId(rawStep));
+			return $"args => args.Item != null && string.Equals(args.Item.Id_nb, \"{itemId}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static string BuildChoosePrimaryCraftPredicate(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.CraftSkill))
+			{
+				return @"args => args.Skill != eCraftingSkill.NoCrafting && args.Skill != eCraftingSkill.BasicCrafting";
+			}
+
+			if (!Enum.TryParse(rawStep.CraftSkill.Trim(), true, out eCraftingSkill craftSkill))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' has unsupported craftSkill '{rawStep.CraftSkill}'.");
+			}
+
+			return $"args => args.Skill == eCraftingSkill.{craftSkill}";
+		}
+
+		private static string BuildEnhanceItemPredicate(JsonQuestStepFile rawStep)
+		{
+			List<string> clauses = new();
+			if (rawStep.RequireSelf.HasValue)
+			{
+				clauses.Add(rawStep.RequireSelf.Value
+					? "args.IsSelfEnhancement"
+					: "!args.IsSelfEnhancement");
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.CraftSkill))
+			{
+				if (!Enum.TryParse(rawStep.CraftSkill.Trim(), true, out eCraftingSkill craftSkill))
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' has unsupported craftSkill '{rawStep.CraftSkill}'.");
+				}
+
+				clauses.Add($"args.CraftSkill == eCraftingSkill.{craftSkill}");
+			}
+
+			if (clauses.Count == 0)
+			{
+				return null;
+			}
+
+			return $"args => {string.Join(" && ", clauses)}";
 		}
 
 		private static string GetNpcTargetLabel(JsonQuestStepFile rawStep)
@@ -1799,6 +1962,7 @@ namespace Blackthorn.GS
 			IDictionary<string, ImportedQuestDefinition> batchLoadedByFilePath,
 			LoaderSnapshot snapshot)
 		{
+			/*
 			if (explicitQuestId > 0)
 			{
 				if (!IsUsableQuestId(explicitQuestId))
@@ -1813,7 +1977,7 @@ namespace Blackthorn.GS
 
 				return explicitQuestId;
 			}
-
+			*/
 			int preferredId = GetPreferredQuestId(filePath, sourceQuestId, batchLoadedByFilePath, snapshot);
 			if (IsUsableQuestId(preferredId) && !occupiedQuestIds.Contains(preferredId))
 			{

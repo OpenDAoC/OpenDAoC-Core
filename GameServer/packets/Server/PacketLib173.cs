@@ -526,8 +526,9 @@ namespace DOL.GS.PacketHandler
 				else
 					str = string.Empty;
 
-				pak.WriteString(str + msg);
+				pak.WriteString(str + DOL.GS.API.Realtime.LauncherChatBridge.StripLauncherOnlyMarkup(msg));
 				SendTCP(pak);
+				DOL.GS.API.Realtime.LauncherChatBridge.NotifyDelivered(m_gameClient, msg, type, loc);
 			}
 		}
 

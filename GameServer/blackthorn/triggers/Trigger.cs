@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Blackthorn.GS;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -1082,6 +1083,132 @@ namespace DOL.GS
                                 WebhookMessage.LogError($"Something went wrong with RemoveMoney trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
                             }
                             break;
+                        case ETriggerResult.NPCEmote:
+                            try
+                            {
+                                if (string.IsNullOrWhiteSpace(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger has no emote name in Data");
+                                    continue;
+                                }
+
+                                GameLiving actor = NPCFromEventArgs(eventArgs);
+                                if (actor == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger could not find NPC actor for emote");
+                                    continue;
+                                }
+
+                                if (!Enum.TryParse(triggerResult.DBTriggerResult.Data.Trim(), true, out eEmote emote))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} has invalid NPC emote '{triggerResult.DBTriggerResult.Data}'");
+                                    continue;
+                                }
+
+                                foreach (GamePlayer nearPlayer in actor.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                                {
+                                    nearPlayer.Out.SendEmoteAnimation(actor, emote);
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with NPCEmote trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
+                        case ETriggerResult.PlayerEmote:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
+                            try
+                            {
+                                if (string.IsNullOrWhiteSpace(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger has no emote name in Data");
+                                    continue;
+                                }
+
+                                if (!Enum.TryParse(triggerResult.DBTriggerResult.Data.Trim(), true, out eEmote emote))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} has invalid player emote '{triggerResult.DBTriggerResult.Data}'");
+                                    continue;
+                                }
+
+                                player.Emote(emote);
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with PlayerEmote trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
+                        case ETriggerResult.NPCAttackPlayer:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
+                            try
+                            {
+                                GameNPC npc = NPCFromEventArgs(eventArgs);
+                                if (npc == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger could not find NPC actor to attack player");
+                                    continue;
+                                }
+
+                                int aggroAmount = 100;
+                                if (!string.IsNullOrWhiteSpace(triggerResult.DBTriggerResult.Data)
+                                    && int.TryParse(triggerResult.DBTriggerResult.Data, out int parsedAggroAmount))
+                                {
+                                    aggroAmount = parsedAggroAmount;
+                                }
+
+                                if (npc.Brain is IOldAggressiveBrain brain)
+                                {
+                                    brain.AddToAggroList(player, aggroAmount);
+                                }
+
+                                if (GameServer.ServerRules.IsAllowedToAttack(npc, player, true))
+                                {
+                                    npc.StartAttack(player);
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with NPCAttackPlayer trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
+                        case ETriggerResult.NPCWalkToPlayer:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
+                            try
+                            {
+                                GameNPC npc = NPCFromEventArgs(eventArgs);
+                                if (npc == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger could not find NPC actor to move");
+                                    continue;
+                                }
+
+                                int distance = 500;
+                                if (!string.IsNullOrWhiteSpace(triggerResult.DBTriggerResult.Data)
+                                    && int.TryParse(triggerResult.DBTriggerResult.Data, out int parsedDistance))
+                                {
+                                    distance = parsedDistance;
+                                }
+
+                                short walkDistance = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, distance));
+                                npc.WalkTo(player, walkDistance);
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with NPCWalkToPlayer trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType} {triggerResult.DBTriggerResult.ObjectId}");
                             player.Debug($"Unsupported triggerType {triggerResult.ResultType}");
@@ -1161,6 +1288,9 @@ namespace DOL.GS
             } else if (eventArgs is DamageEnemyEventArgs damageArgs)
             {
                 if (damageArgs.Target is GameNPC tN) return tN;
+            } else if (eventArgs is EnemyKilledEventArgs killArgs)
+            {
+                return killArgs.Target as GameNPC;
             }
             return null;
         }
@@ -1245,5 +1375,17 @@ namespace DOL.GS
 
         [StringValue("RemoveMoney")]
         RemoveMoney = 17,
+
+        [StringValue("NPCEmote")]
+        NPCEmote = 18,
+
+        [StringValue("PlayerEmote")]
+        PlayerEmote = 19,
+
+        [StringValue("NPCAttackPlayer")]
+        NPCAttackPlayer = 20,
+
+        [StringValue("NPCWalkToPlayer")]
+        NPCWalkToPlayer = 21,
     }
 }

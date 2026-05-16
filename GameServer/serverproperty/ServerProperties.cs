@@ -3244,14 +3244,20 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
         public static string BTAPI_KEY;
 
-        [ServerProperty("blackthorn", "resend_api_key", "API key for Resend transactional email delivery", "")]
-        public static string RESEND_API_KEY;
+        [ServerProperty("blackthorn", "cloudflare_email_account_id", "Cloudflare account ID for Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_ACCOUNT_ID;
 
-        [ServerProperty("blackthorn", "resend_from_email", "Verified From email address for Resend", "")]
-        public static string RESEND_FROM_EMAIL;
+        [ServerProperty("blackthorn", "cloudflare_email_api_token", "Cloudflare API token with Email Sending permission", "")]
+        public static string CLOUDFLARE_EMAIL_API_TOKEN;
 
-        [ServerProperty("blackthorn", "resend_from_name", "Display name used for Resend emails", "Blackthorn")]
-        public static string RESEND_FROM_NAME;
+        [ServerProperty("blackthorn", "cloudflare_email_from_email", "Verified From email address for Cloudflare Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_FROM_EMAIL;
+
+        [ServerProperty("blackthorn", "cloudflare_email_from_name", "Display name used for Cloudflare Email Sending emails", "Blackthorn")]
+        public static string CLOUDFLARE_EMAIL_FROM_NAME;
+
+        [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
+        public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
 
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;

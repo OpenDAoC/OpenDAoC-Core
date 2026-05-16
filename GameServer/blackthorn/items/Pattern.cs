@@ -918,6 +918,56 @@ namespace DOL.GS
         public BlackthornPattern_Speed(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Speed(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Speed(DbInventoryItem item) : base(item) { }
+
+        private static string FormatEnumName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return "unknown";
+
+            var words = new List<string>();
+            int start = 0;
+            for (int i = 1; i < name.Length; i++)
+            {
+                if (char.IsUpper(name[i]) && !char.IsUpper(name[i - 1]))
+                {
+                    words.Add(name.Substring(start, i - start));
+                    start = i;
+                }
+            }
+
+            words.Add(name.Substring(start));
+            return string.Join(" ", words).ToLowerInvariant();
+        }
+
+        private static string FormatObjectType(int objectType)
+        {
+            return (eObjectType)objectType switch
+            {
+                eObjectType.CelticSpear => "celtic spears",
+                eObjectType.LargeWeapons => "large weapons",
+                eObjectType.TwoHandedWeapon => "two-handed weapons",
+                eObjectType.PolearmWeapon => "polearms",
+                eObjectType.ThrustWeapon => "thrust weapons",
+                eObjectType.SlashingWeapon => "slashing weapons",
+                eObjectType.CrushingWeapon => "crushing weapons",
+                eObjectType.LeftAxe => "left axes",
+                eObjectType.HandToHand => "hand-to-hand weapons",
+                eObjectType.Shield => "shields",
+                _ => $"{FormatEnumName(((eObjectType)objectType).ToString())}s"
+            };
+        }
+
+        private static string FormatInventorySlot(int itemType)
+        {
+            return (eInventorySlot)itemType switch
+            {
+                eInventorySlot.RightHandWeapon => "right hand",
+                eInventorySlot.LeftHandWeapon => "left hand",
+                eInventorySlot.TwoHandWeapon => "two-handed",
+                eInventorySlot.DistanceWeapon => "ranged",
+                _ => FormatEnumName(((eInventorySlot)itemType).ToString())
+            };
+        }
         
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
@@ -935,7 +985,7 @@ namespace DOL.GS
             // Right Hand Blade != Left Hand Blade
             if (targetItem.Item_Type != Item_Type)
             {
-                failureReason = "This speed pattern is for a weapon used in another slot.";
+                failureReason = $"This speed pattern is only for {FormatInventorySlot(Item_Type)} items.";
                 return false;
             }
 
@@ -949,7 +999,7 @@ namespace DOL.GS
 
                 if (!isLeftAxeCompatible)
                 {
-                    failureReason = "This speed pattern is for a different kind of weapon.";
+                    failureReason = $"This speed pattern is only for {FormatObjectType(Object_Type)}.";
                     return false;
                 }
             }
@@ -959,7 +1009,7 @@ namespace DOL.GS
         
         public override string GetCompatibilityDescription()
         {
-            return "Can be applied to weapons and shields to adjust their speed.";
+            return $"Can be applied only to {FormatObjectType(Object_Type)} in the {FormatInventorySlot(Item_Type)} slot.";
         }
     }
     

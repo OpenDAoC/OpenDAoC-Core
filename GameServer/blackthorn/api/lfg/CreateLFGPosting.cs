@@ -54,13 +54,46 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, dto) = state;
+                var (context, accountName, taskCompletionSource, dto) = state;
 
                 try
                 {
-                // Get the character data
+                    var account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+                    if (account == null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Account not found"
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    if (dto.ActivityType == eLFGActivityType.ServerEvent && account.PrivLevel < (uint)ePrivLevel.Admin)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Only admins can create server event LFG postings"
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    // Get the character data
                     var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
                     if (character == null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Character data not found " + dto.characterId
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+                    if (!string.Equals(character.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
                     {
                         await context.Response.WriteAsJsonAsync(new
                         {
@@ -192,7 +225,7 @@ namespace DOL.GS
                 }
 
                 taskCompletionSource.SetResult();
-            }, (context: c, taskCompletionSource, dto));
+            }, (context: c, AccountName, taskCompletionSource, dto));
 
             await taskCompletionSource.Task;
         }

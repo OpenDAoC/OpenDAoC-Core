@@ -25,21 +25,22 @@ namespace DOL.GS.API.Realtime
             }
 
             LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
-            log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}'");
+            log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
             await base.OnConnectedAsync();
         }
 
         public override async Task OnDisconnectedAsync(Exception exception)
         {
+            var snapshot = LauncherHubConnectionStore.DescribeConnection(Context.ConnectionId);
             LauncherHubConnectionStore.RemoveConnection(Context.ConnectionId);
 
             if (exception != null)
             {
-                log.Error($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}'", exception);
+                log.Error($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}", exception);
             }
             else
             {
-                log.Info($"SignalR launcher disconnected cleanly: connection='{Context.ConnectionId}'");
+                log.Info($"SignalR launcher disconnected cleanly: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}");
             }
 
             await base.OnDisconnectedAsync(exception);
@@ -76,6 +77,23 @@ namespace DOL.GS.API.Realtime
             if (!LauncherChatBridge.SendFromLauncher(token, request, out string error))
             {
                 log.Warn($"SignalR chat message rejected for connection '{Context.ConnectionId}': {error}");
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SendCommandCenterCommand(CommandCenterCommandRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                log.Warn($"SignalR command center command rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            if (!CommandCenterBridge.SendCommand(token, request?.Command, out string error))
+            {
+                log.Warn($"SignalR command center command rejected for connection '{Context.ConnectionId}': {error}");
             }
 
             return Task.CompletedTask;
@@ -134,6 +152,7 @@ namespace DOL.GS.API.Realtime
                 return Task.CompletedTask;
             }
 
+            log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
             LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
             return Task.CompletedTask;
         }
@@ -178,6 +197,11 @@ namespace DOL.GS.API.Realtime
     {
         public string WindowName { get; set; }
         public bool IsOpen { get; set; }
+    }
+
+    public sealed class CommandCenterCommandRequest
+    {
+        public string Command { get; set; }
     }
 
     public sealed class LauncherMapPingRequest

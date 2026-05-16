@@ -16,6 +16,7 @@ namespace DOL.GS.API.Realtime
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
         Task QuestProgressUpdated(QuestProgressUpdateMessage message);
         Task ChatMessageReceived(LauncherChatMessage message);
+        Task CommandCenterMessageReceived(CommandCenterMessage message);
         Task BTChatTabOverwritten(BTChatTabUpdateMessage message);
         Task ServerMessage(string messageJson);
     }
@@ -77,5 +78,15 @@ namespace DOL.GS.API.Realtime
         public string TabName { get; set; }
         public string Label { get; set; }
         public string JsxSource { get; set; }
+    }
+
+    public sealed class CommandCenterMessage
+    {
+        public string Message { get; set; }
+        public string Raw { get; set; }
+        public string ChatType { get; set; }
+        public string ChatLocation { get; set; }
+        public string Severity { get; set; }
+        public System.DateTimeOffset Timestamp { get; set; }
     }
 }

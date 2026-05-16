@@ -1,84 +1,64 @@
 {
   "id": "albion_lore_15_greenwood_border",
-  "questId": 9215,
-  "name": "Lore of Albion: The Greenwood Border",
-  "category": "lore/albion",
-  "realm": 1,
-  "questDependency": "Lore of Albion: Stones of Salisbury",
-  "storytext": "Squire Graid's warning sends you west, where Salisbury's open sky gives way to Campacorentin's green gloom. If the first chapters showed the road being tested and the old stones being disturbed, this one asks whether the border itself has begun choosing who may pass. The living call it a forest road, but the dead remember older claims, and the spriggarns have begun setting ambush where a proper lane should remain open. At the standing stones beyond them, druidic corruption stirs as if road, tower, and sacred marker are all being taught to refuse the same authority.",
-  "summary": "Hear Laius' warning, test the forest watchtower, break the ambush at the greenwood border, and carry the western warning to Blair Aldar in Cornwall.",
-  "acceptText": "Before you leave Salisbury, seek Laius' Spirit. The dead see old passage more clearly than the living. Then go west to the forest watchtower, break the ambushes that now choose who may pass, test the standing stone beyond them, and warn Blair Aldar if the whole border has begun refusing the realm together.",
-  "finishText": "Blair Aldar listens to your report without interruption. The western border is no longer just dangerous. It is behaving like a judge. If road, watchtower, and standing stone now refuse passage in concert, then Cornwall's settled lands will be the next place where Albion's peace is tested openly.",
-  "minLevel": 15,
-  "maxLevel": 19,
+  "name": "Greenwood Border",
+  "storytext": "Laius' Spirit believes the listening dead are only the beginning. If the covenant that held Albion's roads is fraying, the western border will answer next. Campacorentin and the woodland margins do not argue like Salisbury's stones. They refuse, close over, mislead, and turn watchers into ambushers. Laius wants proof that the green border has begun to judge passage for itself.",
+  "summary": "Laius' Spirit sends you west to see whether Albion's border-woods have begun refusing the realm's peace.",
+  "acceptText": "The spirit tells you that stone remembers one way and wood another. The dead listen. The border refuses. If the same wrong is moving through both, then what began as insult has become pattern.",
+  "finishText": "Blair Aldar says the western marches no longer feel merely dangerous. They feel selective. Some paths are being hidden, some watched, and some held shut as though the land itself has begun deciding who belongs in the passage and who does not.",
+  "minLevel": 13,
+  "maxLevel": 18,
   "recommendedLevel": 15,
-  "moneyReward": 1400,
-  "expReward": 0,
+  "moneyReward": 0,
+  "expReward": 190000,
   "repeatable": false,
-  "startObject": {
-    "Name": "Squire Graid",
-    "RegionID": 239
-  },
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_10_the_stones_remember",
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
   "metadata": {
-    "realmName": "Albion",
-    "tier": 15,
-    "chapterRole": "border refusal",
-    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
-    "route": "Salisbury Plains -> Campacorentin Forest -> Cornwall",
-    "databaseAnchors": {
-      "overlandRegionId": 239,
-      "zones": [ "Salisbury Plains", "Campacorentin Forest", "Cornwall" ],
-      "areas": [ "Forest Watchtower", "Undead Druid Standing Stone", "Cornwall Station" ],
-      "mobs": [ "spriggarn ambusher", "druid sacrificer" ],
-      "npcs": [ "Squire Graid", "Laius' Spirit", "Blair Aldar" ]
-    }
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Border refusal",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
   },
   "steps": [
     {
-      "stepId": "albion-lore-15-briefing",
+      "stepId": "albion-lore-15-laius",
       "order": 1,
       "type": "talk_to_npc",
-      "description": "Ask Squire Graid about the western road and the trouble beyond Salisbury.",
-      "targetCount": 1,
-      "npcName": "Squire Graid",
-      "regionId": 239,
-      "triggerResults": [
-        {
-          "type": "NPCSay",
-          "data": "The road near Camelot was tested by men. Salisbury's stones were scratched by fools. The forest west is worse. There the land itself may be starting to choose. Speak with Laius' Spirit before you go. He will tell you what refusal looks like when it grows old."
-        },
-        {
-          "type": "SendMessage",
-          "data": "CT_Important",
-          "data2": "Squire Graid frames this chapter as the next escalation in the chain: after road and stone come the border places that may begin denying passage themselves."
-        }
-      ]
-    },
-    {
-      "stepId": "albion-lore-15-consult-spirit",
-      "order": 2,
-      "type": "talk_to_npc",
-      "description": "Seek Laius' Spirit in Salisbury Plains and listen to the warning of the dead.",
+      "description": "Ask Laius' Spirit what answer he expects from the western border.",
       "targetCount": 1,
       "npcName": "Laius' Spirit",
       "regionId": 239,
       "triggerResults": [
         {
           "type": "NPCSay",
-          "data": "Do not look only for enemies. Look for refusal. When a road, a tower, and a standing stone all begin denying the same passage, the realm is being answered by place as much as by creature."
-        },
-        {
-          "type": "SendMessage",
-          "data": "CT_Important",
-          "data2": "Laius' Spirit gives you the chapter's test: determine whether the western border now refuses Albion in concert, not merely whether monsters lurk there."
+          "data": "Stones accuse by remembrance. Woods accuse by refusal. Go west and see whether the border still receives Albion as keeper, or whether it has begun to test us like strangers. If you accept that charge, answer with [I will hear the border]."
         }
       ]
     },
     {
-      "stepId": "albion-lore-15-reach-watchtower",
+      "stepId": "albion-lore-15-laius-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Answer Laius' Spirit and take the charge westward.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "phrase": "I will hear the border",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then do not mistake hostility for the whole truth. Sometimes a border closes because it has not been greeted properly in years."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-15-watchtower",
       "order": 3,
       "type": "travel_to_area",
-      "description": "Reach the Forest Watchtower in Campacorentin Forest and see where the western road begins to fail.",
+      "description": "Reach the Forest Watchtower and judge how the western paths are holding.",
       "targetCount": 1,
       "areaName": "Forest Watchtower",
       "regionId": 239,
@@ -86,82 +66,43 @@
         {
           "type": "SendMessage",
           "data": "CT_Important",
-          "data2": "From the watchtower, the road west looks less like a patrol route and more like a claim the forest is beginning to dispute. This is the first border-post in the chain to feel openly answered."
+          "data2": "The watchtower stands over roads that feel narrowed by intention, as though the trees have decided they no longer owe easy passage."
         }
       ]
     },
     {
-      "stepId": "albion-lore-15-break-ambush",
+      "stepId": "albion-lore-15-spriggarns",
       "order": 4,
       "type": "kill_enemies",
-      "description": "Defeat spriggarn ambushers in Campacorentin Forest.",
-      "targetCount": 4,
-      "mobName": "spriggarn ambusher",
-      "triggerResults": [
-        {
-          "type": "SendMessage",
-          "data": "CT_Important",
-          "data2": "The spriggarns are not striking at random. They hold bends, gaps, and narrowings, as if the forest has begun appointing its own wardens over who may pass west."
-        }
-      ]
+      "description": "Defeat spriggarn ambushers closing the approaches.",
+      "targetCount": 5,
+      "mobName": "spriggarn ambusher"
     },
     {
-      "stepId": "albion-lore-15-reach-standing-stone",
+      "stepId": "albion-lore-15-sacrificers",
       "order": 5,
-      "type": "travel_to_area",
-      "description": "Find the Undead Druid Standing Stone deeper in Campacorentin Forest.",
-      "targetCount": 1,
-      "areaName": "Undead Druid Standing Stone",
-      "regionId": 239,
-      "triggerResults": [
-        {
-          "type": "SendMessage",
-          "data": "CT_Important",
-          "data2": "The standing stone feels less abandoned than reawakened, as if the same refusal felt at the watchtower has sunk deeper here into rite and memory."
-        }
-      ]
-    },
-    {
-      "stepId": "albion-lore-15-stop-sacrifice",
-      "order": 6,
       "type": "kill_enemies",
-      "description": "Break the druid sacrificers supporting the forest ambushes.",
-      "targetCount": 2,
-      "mobName": "druid sacrificer",
-      "triggerResults": [
-        {
-          "type": "SendMessage",
-          "data": "CT_Important",
-          "data2": "The sacrificers prove the pattern is not local savagery. Road-post, ambush lane, and standing stone are being drawn into one refusal of Albion's western passage."
-        }
-      ]
+      "description": "Defeat druid sacrificers working the refusal deeper into the woods.",
+      "targetCount": 3,
+      "mobName": "druid sacrificer"
     },
     {
-      "stepId": "albion-lore-15-reach-cornwall",
-      "order": 7,
-      "type": "travel_to_area",
-      "description": "Reach Cornwall Station and carry the warning out of Campacorentin.",
-      "targetCount": 1,
-      "areaName": "Cornwall Station",
-      "regionId": 239
-    },
-    {
-      "stepId": "albion-lore-15-report",
-      "order": 8,
+      "stepId": "albion-lore-15-blair",
+      "order": 6,
       "type": "talk_to_npc",
-      "description": "Bring Squire Graid's warning to Blair Aldar in Cornwall.",
+      "description": "Tell Blair Aldar what the border was doing.",
       "targetCount": 1,
       "npcName": "Blair Aldar",
       "regionId": 239,
       "triggerResults": [
         {
           "type": "NPCSay",
-          "data": "Good. A road tested, old stones disturbed, and now the greenwood border choosing who may pass. That means Cornwall's farms will feel the next touch of it. When refusal moves from forest markers into settled lanes, folk stop calling it omen and start living inside it."
+          "data": "That fits too neatly with what the west has been suffering. Paths do not simply vanish here. They are withheld. If what began near Camelot has reached the border in this language, then Cornwall's households will be the next thing judged."
         },
         {
           "type": "SendMessage",
           "data": "CT_Important",
-          "data2": "Blair Aldar makes the chain explicit: the next chapter will show whether the same western refusal now reaches farm lanes and ordinary settled life in Cornwall."
+          "data2": "Blair Aldar believes the same broken peace is moving from road, to grave, to border, and now toward Cornwall's settled folk."
         }
       ]
     }

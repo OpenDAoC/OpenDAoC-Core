@@ -116,6 +116,19 @@ namespace DOL.GS
                     {
                         foreach (var request in role.JoinRequests)
                         {
+                            if (request.AccountName == accountName && (request.IsPending || request.IsAccepted))
+                            {
+                                await context.Response.WriteAsJsonAsync(new
+                                {
+                                    success = false,
+                                    error = request.IsAccepted
+                                        ? $"You have already been accepted into this posting on {request.CharacterName}!"
+                                        : $"You already have a pending request for this posting on {request.CharacterName}!"
+                                });
+                                taskCompletionSource.SetResult();
+                                return;
+                            }
+
                             if (role.DBRole.ObjectId == dto.RoleId && request.CharacterId == dto.CharacterId && request.IsPending)
                             {
 

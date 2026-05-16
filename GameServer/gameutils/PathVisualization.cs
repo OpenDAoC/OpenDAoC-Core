@@ -45,9 +45,11 @@ namespace DOL.GS.Movement
 
             Prepare();
 
+            int step = 1;
             do
             {
-                _markers.Add(CreateMarker(pathPoint.X, pathPoint.Y, pathPoint.Z, region, EMarkerModel.Yellow, 40));
+                _markers.Add(CreateMarker(pathPoint.X, pathPoint.Y, pathPoint.Z, region, EMarkerModel.Yellow, 40, step.ToString()));
+                step++;
                 pathPoint = pathPoint.Next;
             } while (pathPoint != null);
 
@@ -80,14 +82,14 @@ namespace DOL.GS.Movement
             _markers.Clear();
         }
 
-        private static GameNPC CreateMarker(int x, int y, int z, Region region, EMarkerModel model, byte size)
+        private static GameNPC CreateMarker(int x, int y, int z, Region region, EMarkerModel model, byte size, string name = "")
         {
             GameNPC npc = new()
             {
                 X = x,
                 Y = y,
                 Z = z,
-                Name = string.Empty,
+                Name = name,
                 CurrentRegion = region,
                 Level = 1,
                 Model = (ushort) model,

@@ -4,6 +4,7 @@ using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -17,10 +18,19 @@ namespace Blackthorn.GS
     public static class GroupTaskQuestManager
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static CreatureTypeRuleCache _creatureTypeRules = CreatureTypeRuleCache.Empty;
         
         static GroupTaskQuestManager()
         {
             // Initialize the quest in database on first access
+        }
+
+        public static void InitializeCreatureTypeRuleCache(IList<DbMobCreatureTypeRule> rules)
+        {
+            _creatureTypeRules = CreatureTypeRuleCache.Build(rules);
+
+            if (log.IsInfoEnabled)
+                log.Info($"Loaded {_creatureTypeRules.RuleCount} mob creature type rules.");
         }
 
         static bool IsEnabledForPlayer(Group group)
@@ -35,7 +45,7 @@ namespace Blackthorn.GS
 
             return allowedAccounts.Contains(group.Leader.Client.Account.Name.ToLower());
         }
-
+        
         /// <summary>
         /// Handle group task quest when a member joins
         /// </summary>
@@ -281,11 +291,19 @@ namespace Blackthorn.GS
         /// </summary>
         public static List<string> GetCreatureTypeNames(GameNPC mob)
         { 
-            
-            string bodyType = ((NpcTemplateMgr.eBodyType)mob.BodyType).ToString().ToLower();
+            if (mob == null)
+                return new List<string>();
+
             List<string> names = new List<string>()
             {
             };
+
+            _creatureTypeRules.AddMatches(mob, names);
+
+            if (names.Count > 0)
+                return names.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+            string bodyType = ((NpcTemplateMgr.eBodyType)mob.BodyType).ToString().ToLower();
             if (mob.Name.StartsWith("tomte"))
             {
                 names.Add("tomte");
@@ -507,6 +525,206 @@ namespace Blackthorn.GS
                     return "wisp";
             }
             return "";*/
+        }
+
+        private sealed class CreatureTypeRuleCache
+        {
+            public static readonly CreatureTypeRuleCache Empty = new CreatureTypeRuleCache(
+                Array.Empty<CreatureTypeTextRule>(),
+                Array.Empty<CreatureTypeTextRule>(),
+                new ConcurrentDictionary<ushort, string[]>(),
+                new ConcurrentDictionary<uint, string[]>(),
+                new ConcurrentDictionary<ushort, string[]>(),
+                0);
+
+            private readonly CreatureTypeTextRule[] _nameContainsRules;
+            private readonly CreatureTypeTextRule[] _nameStartsWithRules;
+            private readonly ConcurrentDictionary<ushort, string[]> _modelEqualsRules;
+            private readonly ConcurrentDictionary<uint, string[]> _flagHasRules;
+            private readonly ConcurrentDictionary<ushort, string[]> _bodyTypeEqualsRules;
+
+            public int RuleCount { get; }
+
+            private CreatureTypeRuleCache(
+                CreatureTypeTextRule[] nameContainsRules,
+                CreatureTypeTextRule[] nameStartsWithRules,
+                ConcurrentDictionary<ushort, string[]> modelEqualsRules,
+                ConcurrentDictionary<uint, string[]> flagHasRules,
+                ConcurrentDictionary<ushort, string[]> bodyTypeEqualsRules,
+                int ruleCount)
+            {
+                _nameContainsRules = nameContainsRules;
+                _nameStartsWithRules = nameStartsWithRules;
+                _modelEqualsRules = modelEqualsRules;
+                _flagHasRules = flagHasRules;
+                _bodyTypeEqualsRules = bodyTypeEqualsRules;
+                RuleCount = ruleCount;
+            }
+
+            public static CreatureTypeRuleCache Build(IList<DbMobCreatureTypeRule> rules)
+            {
+                if (rules == null || rules.Count == 0)
+                    return Empty;
+
+                var validRules = rules
+                    .Where(rule => rule.Enabled)
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.CreatureType))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchField))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchOperator))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchValue))
+                    .OrderBy(rule => rule.Priority)
+                    .ThenBy(rule => rule.CreatureType)
+                    .ToList();
+
+                var nameContainsRules = new List<CreatureTypeTextRule>();
+                var nameStartsWithRules = new List<CreatureTypeTextRule>();
+                var modelEquals = new Dictionary<ushort, List<string>>();
+                var flagHas = new Dictionary<uint, List<string>>();
+                var bodyTypeEquals = new Dictionary<ushort, List<string>>();
+
+                foreach (DbMobCreatureTypeRule rule in validRules)
+                {
+                    string field = rule.MatchField.Trim();
+                    string op = rule.MatchOperator.Trim();
+                    string value = rule.MatchValue.Trim();
+                    string creatureType = rule.CreatureType.Trim().ToLowerInvariant();
+
+                    if (field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Contains", StringComparison.OrdinalIgnoreCase))
+                    {
+                        nameContainsRules.Add(new CreatureTypeTextRule(value.ToLowerInvariant(), creatureType));
+                        continue;
+                    }
+
+                    if (field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("StartsWith", StringComparison.OrdinalIgnoreCase))
+                    {
+                        nameStartsWithRules.Add(new CreatureTypeTextRule(value.ToLowerInvariant(), creatureType));
+                        continue;
+                    }
+
+                    if (field.Equals("Model", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Equals", StringComparison.OrdinalIgnoreCase) &&
+                        ushort.TryParse(value, out ushort model))
+                    {
+                        AddDictionaryValue(modelEquals, model, creatureType);
+                        continue;
+                    }
+
+                    if (field.Equals("Flags", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("HasFlag", StringComparison.OrdinalIgnoreCase) &&
+                        TryParseNpcFlag(value, out uint flag))
+                    {
+                        AddDictionaryValue(flagHas, flag, creatureType);
+                        continue;
+                    }
+
+                    if (field.Equals("BodyType", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Equals", StringComparison.OrdinalIgnoreCase) &&
+                        TryParseBodyType(value, out ushort bodyType))
+                    {
+                        AddDictionaryValue(bodyTypeEquals, bodyType, creatureType);
+                    }
+                }
+
+                return new CreatureTypeRuleCache(
+                    nameContainsRules.ToArray(),
+                    nameStartsWithRules.ToArray(),
+                    ToConcurrentDictionary(modelEquals),
+                    ToConcurrentDictionary(flagHas),
+                    ToConcurrentDictionary(bodyTypeEquals),
+                    validRules.Count);
+            }
+
+            public void AddMatches(GameNPC mob, List<string> names)
+            {
+                string name = mob.Name?.ToLowerInvariant() ?? string.Empty;
+
+                foreach (CreatureTypeTextRule rule in _nameStartsWithRules)
+                {
+                    if (name.StartsWith(rule.MatchValue))
+                        names.Add(rule.CreatureType);
+                }
+
+                foreach (CreatureTypeTextRule rule in _nameContainsRules)
+                {
+                    if (name.Contains(rule.MatchValue))
+                        names.Add(rule.CreatureType);
+                }
+
+                if (_modelEqualsRules.TryGetValue(mob.Model, out string[] modelTypes))
+                    names.AddRange(modelTypes);
+
+                uint flags = (uint)mob.Flags;
+                foreach (KeyValuePair<uint, string[]> rule in _flagHasRules)
+                {
+                    if ((flags & rule.Key) == rule.Key)
+                        names.AddRange(rule.Value);
+                }
+
+                if (_bodyTypeEqualsRules.TryGetValue(mob.BodyType, out string[] bodyTypes))
+                    names.AddRange(bodyTypes);
+            }
+
+            private static void AddDictionaryValue<TKey>(Dictionary<TKey, List<string>> dictionary, TKey key, string value)
+            {
+                if (!dictionary.TryGetValue(key, out List<string> values))
+                {
+                    values = new List<string>();
+                    dictionary[key] = values;
+                }
+
+                if (!values.Contains(value, StringComparer.OrdinalIgnoreCase))
+                    values.Add(value);
+            }
+
+            private static ConcurrentDictionary<TKey, string[]> ToConcurrentDictionary<TKey>(Dictionary<TKey, List<string>> source)
+            {
+                return new ConcurrentDictionary<TKey, string[]>(
+                    source.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
+            }
+
+            private static bool TryParseNpcFlag(string value, out uint flag)
+            {
+                if (uint.TryParse(value, out flag))
+                    return true;
+
+                if (Enum.TryParse(value, true, out GameNPC.eFlags parsedFlag))
+                {
+                    flag = (uint)parsedFlag;
+                    return true;
+                }
+
+                flag = 0;
+                return false;
+            }
+
+            private static bool TryParseBodyType(string value, out ushort bodyType)
+            {
+                if (ushort.TryParse(value, out bodyType))
+                    return true;
+
+                if (Enum.TryParse(value, true, out NpcTemplateMgr.eBodyType parsedBodyType))
+                {
+                    bodyType = (ushort)parsedBodyType;
+                    return true;
+                }
+
+                bodyType = 0;
+                return false;
+            }
+        }
+
+        private readonly struct CreatureTypeTextRule
+        {
+            public CreatureTypeTextRule(string matchValue, string creatureType)
+            {
+                MatchValue = matchValue;
+                CreatureType = creatureType;
+            }
+
+            public string MatchValue { get; }
+            public string CreatureType { get; }
         }
 
         /// <summary>

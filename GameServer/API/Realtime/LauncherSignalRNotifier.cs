@@ -103,6 +103,7 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)
         {
+            log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}");
             return SendToTokenConnections(token, "OpenWindowRequested", client => client.OpenWindowRequested(new OpenWindowUpdateMessage
             {
                 WindowName = windowName,
@@ -147,6 +148,11 @@ namespace DOL.GS.API.Realtime
             return SendToTokenConnectionsWithOpenWindow(token, "Chat", "ChatMessageReceived", client => client.ChatMessageReceived(message));
         }
 
+        public static Task<bool> NotifyCommandCenterMessageAsync(string token, CommandCenterMessage message)
+        {
+            return SendToTokenConnections(token, "CommandCenterMessageReceived", client => client.CommandCenterMessageReceived(message));
+        }
+
         public static Task<bool> NotifyBTChatTabOverwrittenAsync(string token, string tabName, string jsxSource, string label = null)
         {
             if (!Properties.ENABLE_BTCHAT)
@@ -170,6 +176,7 @@ namespace DOL.GS.API.Realtime
                 return false;
             }
 
+            log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
             await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
                 connectionId,
                 methodName,

@@ -63,10 +63,25 @@ namespace DOL.GS
 				return null;
 			}
 
-			return BTCache.GetOrUpdate(
+			AccountHomeDto home = BTCache.GetOrUpdate(
 				GetAccountHomeCacheKey(normalizedAccountName),
 				() => BuildAccountHome(normalizedAccountName),
 				AccountHomeCacheSeconds);
+
+			RefreshRecoveryStatus(normalizedAccountName, home);
+			return home;
+		}
+
+		private static void RefreshRecoveryStatus(string normalizedAccountName, AccountHomeDto home)
+		{
+			if (home == null)
+			{
+				return;
+			}
+
+			var recoveryStatus = AccountRecoveryService.GetRecoveryStatus(normalizedAccountName);
+			home.requiresEmailVerification = recoveryStatus.RequiresEmailVerification;
+			home.maskedEmail = recoveryStatus.MaskedEmail;
 		}
 
 		private static AccountHomeDto BuildAccountHome(string normalizedAccountName)
