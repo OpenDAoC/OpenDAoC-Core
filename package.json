@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "node ./scripts/run-env.mjs local web",
+    "dev:prod": "node ./scripts/run-env.mjs prod web",
     "build": "tsc && vite build",
-    "local": "node ./scripts/run-local.mjs",
+    "local": "node ./scripts/run-env.mjs local tauri",
+    "prod": "node ./scripts/run-env.mjs prod tauri",
     "preview": "vite preview",
     "tauri": "tauri",
     "deploy:launcher": "node ./scripts/deploy-launcher-from-tag.mjs",
