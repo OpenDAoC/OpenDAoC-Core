@@ -40,11 +40,9 @@ namespace DOL.GS.RealmAbilities
 				return;
 
 			XMasteryofConcentrationEffect MoCEffect = caster.EffectList.GetOfType<XMasteryofConcentrationEffect>();
-			MasteryOfConcentrationECSEffect ecsMoCEffect = EffectListService.GetEffectOnTarget(caster, eEffect.MasteryOfConcentration) as MasteryOfConcentrationECSEffect;
-			if (MoCEffect != null || ecsMoCEffect != null)
+			if (MoCEffect != null)
 			{
-				MoCEffect?.Cancel(false);
-				ecsMoCEffect?.Cancel(false);
+				MoCEffect.Cancel(false);
 				return;
 			}
 			
@@ -76,10 +74,6 @@ namespace DOL.GS.RealmAbilities
 			}
 
 			DisableSkill(living);
-
-			ECSGameEffectFactory.Create(
-				new(caster, Duration, 1),
-				static (in ECSGameEffectInitParams initParams) => new MasteryOfConcentrationECSEffect(initParams));
 
 			new XMasteryofConcentrationEffect(Duration).Start(caster);
 		}
