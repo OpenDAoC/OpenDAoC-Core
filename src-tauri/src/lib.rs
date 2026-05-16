@@ -696,6 +696,30 @@ pub fn run() {
                 height: 760.0,
             }));
             let _ = launcher.center();
+            let splash_fallback_app = app.handle().clone();
+            thread::spawn(move || {
+                thread::sleep(std::time::Duration::from_secs(6));
+                if splash_fallback_app
+                    .get_webview_window("splashscreen")
+                    .is_none()
+                {
+                    return;
+                }
+
+                log::warn!(
+                    "[Setup] Splashscreen still exists after fallback timeout; showing launcher"
+                );
+                if let Some(launcher) =
+                    splash_fallback_app.get_webview_window(LAUNCHER_WINDOW_NAME)
+                {
+                    let _ = launcher.show();
+                    let _ = launcher.set_focus();
+                }
+                if let Some(splash) = splash_fallback_app.get_webview_window("splashscreen") {
+                    let _ = splash.hide();
+                    let _ = splash.close();
+                }
+            });
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();

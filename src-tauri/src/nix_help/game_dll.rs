@@ -40,6 +40,7 @@ pub struct DaocArgs {
 
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
+    pub nameplate_distance_patch: Option<()>,
 }
 
 pub fn app_handle<'a>() -> &'a AppHandle {
@@ -74,13 +75,13 @@ fn resolve_game_runner() -> Result<String, String> {
         return Ok("wine".to_string());
     }
 
-    Err("No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER.".to_string())
+    Err(
+        "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+            .to_string(),
+    )
 }
 
-fn spawn_game_runner(
-    runner: &str,
-    args: &DaocArgs,
-) -> Result<Child, Box<dyn std::error::Error>> {
+fn spawn_game_runner(runner: &str, args: &DaocArgs) -> Result<Child, Box<dyn std::error::Error>> {
     log::info!(
         "[LinuxGame] Starting DAoC with runner={} game_path={} ip={} port={} account={}",
         runner,
@@ -183,12 +184,8 @@ fn process_mentions_daoc(process: &Process) -> bool {
 fn parse_patch_offset(kind: &str, patch: &str) -> Result<usize, String> {
     let trimmed = patch.trim();
     let hex_str = trimmed.strip_prefix("0x").unwrap_or(trimmed);
-    usize::from_str_radix(hex_str, 16).map_err(|err| {
-        format!(
-            "Failed to parse {} patch offset '{}': {}",
-            kind, patch, err
-        )
-    })
+    usize::from_str_radix(hex_str, 16)
+        .map_err(|err| format!("Failed to parse {} patch offset '{}': {}", kind, patch, err))
 }
 
 pub fn start_daoc(
@@ -218,7 +215,10 @@ pub fn start_daoc(
         }
     };
 
-    log::debug!("[LinuxGame] Suspending game process with id {}...", game_pid);
+    log::debug!(
+        "[LinuxGame] Suspending game process with id {}...",
+        game_pid
+    );
     let g_pid = Pid::from_raw(game_pid as i32);
     kill(g_pid, Signal::SIGSTOP)
         .map_err(|err| format!("Failed to suspend game process {}: {}", game_pid, err))?;
@@ -271,7 +271,10 @@ pub fn start_daoc(
         .map_err(|err| format!("Failed to resume game process {}: {}", game_pid, err))?;
 
     if let Err(err) = apply_char_select_patches(g_pid, args.char_patch, args.button_patch) {
-        log::error!("[LinuxGame] Failed to apply character select patches: {}", err);
+        log::error!(
+            "[LinuxGame] Failed to apply character select patches: {}",
+            err
+        );
     }
 
     log::info!("[LinuxGame] Game is running. Waiting for runner process to exit...");

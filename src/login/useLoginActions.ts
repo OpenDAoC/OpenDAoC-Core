@@ -373,6 +373,11 @@ export function useLoginActions({
         return;
       }
 
+      if (accountHome?.requiresEmailVerification) {
+        setError("Verify your recovery email before entering the realm.");
+        return;
+      }
+
       if (isTauri) {
         if (!pendingLaunch) {
           setError("Logged in, but missing launch info. Please log in again.");

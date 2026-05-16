@@ -65,3 +65,77 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
     };
   }
 }
+
+export async function getChatInputTopY(): Promise<number | null> {
+  if (!isTauri || !isWindowsLauncher()) {
+    return null;
+  }
+
+  try {
+    return await invoke<number | null>("get_chat_input_top_y");
+  } catch (_error) {
+    return null;
+  }
+}
+
+export type ChatInputTextEncoding = "latin1" | "utf16";
+
+export interface ChatInputTextAddress {
+  address: number;
+  addressHex: string;
+  encoding: ChatInputTextEncoding;
+  currentText: string;
+  adapterAddress?: number | null;
+  adapterAddressHex?: string | null;
+}
+
+export async function findChatInputTextAddress(
+  probe: string,
+): Promise<ChatInputTextAddress | null> {
+  if (!isTauri || !isWindowsLauncher() || !probe.trim()) {
+    return null;
+  }
+
+  try {
+    return await invoke<ChatInputTextAddress | null>(
+      "find_chat_input_text_address",
+      { probe },
+    );
+  } catch (_error) {
+    return null;
+  }
+}
+
+export async function getChatInputTextAddress(): Promise<ChatInputTextAddress | null> {
+  if (!isTauri || !isWindowsLauncher()) {
+    return null;
+  }
+
+  try {
+    return await invoke<ChatInputTextAddress | null>(
+      "get_chat_input_text_address",
+    );
+  } catch (_error) {
+    return null;
+  }
+}
+
+export async function readChatInputText(
+  address: number,
+  encoding: ChatInputTextEncoding,
+  maxChars = 256,
+): Promise<string> {
+  if (!isTauri || !isWindowsLauncher() || !address) {
+    return "";
+  }
+
+  try {
+    return await invoke<string>("read_chat_input_text", {
+      address,
+      encoding,
+      maxChars,
+    });
+  } catch (_error) {
+    return "";
+  }
+}

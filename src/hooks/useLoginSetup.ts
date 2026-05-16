@@ -35,6 +35,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
+      nameplateDistancePatch: {
+        enabled: false,
+        playerRange: 1800,
+        monsterRange: 4000,
+      },
     },
     keyBindings: {},
   });
@@ -193,6 +198,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
+          nameplateDistancePatch: {
+            enabled: false,
+            playerRange: 1800,
+            monsterRange: 4000,
+          },
         },
         keyBindings: {},
       });
@@ -208,6 +218,17 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      nameplateDistancePatch: {
+        enabled: conf.uiOptions?.nameplateDistancePatch?.enabled ?? false,
+        playerRange: 1800,
+        monsterRange: Math.min(
+          4000,
+          Math.max(
+            1200,
+            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 4000,
+          ),
+        ),
+      },
     };
     const dllGood = await getExeExists(await path.join(conf.gamePath));
     await getClientVersion(conf.gamePath);
@@ -224,6 +245,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
+        nameplateDistancePatch: {
+          enabled: false,
+          playerRange: 1800,
+          monsterRange: 4000,
+        },
       };
       await saveConfig(conf);
     }

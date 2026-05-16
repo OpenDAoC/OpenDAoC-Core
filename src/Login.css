@@ -1653,6 +1653,56 @@
   color: rgba(255, 148, 132, 0.96);
 }
 
+.li-email-verification-wrap {
+  width: 410px;
+}
+
+.li-email-verification-box {
+  padding: 1rem 1.1rem 0.85rem;
+  border-radius: 12px;
+}
+
+.li-email-verification-box .li-displayname-kicker {
+  margin-bottom: 0.36rem;
+  font-size: 9px;
+}
+
+.li-email-verification-box .li-displayname-title {
+  margin-bottom: 0.45rem;
+  font-size: 0.98rem;
+}
+
+.li-email-verification-box .li-displayname-desc {
+  margin-bottom: 0.7rem;
+  font-size: 11px;
+}
+
+.li-email-verification-box .li-displayname-hint {
+  margin-bottom: 0.65rem;
+  font-size: 0.78rem;
+}
+
+.li-email-verification-box .li-displayname-row {
+  gap: 0.45rem;
+  margin-bottom: 0.56rem;
+}
+
+.li-email-verification-box .li-displayname-input,
+.li-email-verification-box .li-displayname-btn {
+  padding-top: 0.68rem !important;
+  padding-bottom: 0.68rem !important;
+}
+
+.li-email-verification-box .li-displayname-status {
+  margin-top: 0.18rem;
+  font-size: 11px;
+}
+
+.li-email-verification-box .li-displayname-help {
+  margin-top: 0.62rem;
+  font-size: 0.78rem;
+}
+
 /* ── Friends Rail ── */
 .li-friends-rail {
   width: 270px;
@@ -2610,6 +2660,71 @@
 
 .settings-toggle-on .settings-toggle-knob {
   transform: translateX(18px);
+}
+
+.settings-slider-field {
+  width: 100%;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background: rgba(11, 10, 11, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  padding: 0.7rem 1rem;
+}
+
+.settings-slider-header,
+.settings-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.settings-slider-header {
+  color: rgba(232, 224, 210, 0.92);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.settings-slider-scale {
+  color: rgba(177, 167, 150, 0.62);
+  font-size: 0.68rem;
+}
+
+.settings-slider-field input[type="range"] {
+  width: 100%;
+  accent-color: rgba(195, 157, 72, 0.9);
+}
+
+.settings-mini-action-btn {
+  width: 100%;
+  margin-top: 0.5rem;
+  background: rgba(14, 13, 14, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(220, 215, 205, 0.9);
+  padding: 0.58rem 0.75rem;
+  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 4px;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.settings-mini-action-btn:hover:not(:disabled) {
+  background: rgba(20, 18, 20, 0.6);
+  border-color: rgba(195, 157, 72, 0.35);
+  color: rgba(220, 195, 140, 0.95);
+}
+
+.settings-mini-action-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Save Settings button */

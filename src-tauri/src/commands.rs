@@ -1821,15 +1821,28 @@ pub enum MajorEvents {
 #[tauri::command]
 pub fn close_splashscreen(window: WebviewWindow) {
     let app: &AppHandle = window.app_handle();
+    log::info!(
+        "[Commands] close_splashscreen invoked by window '{}'",
+        window.label()
+    );
     if let Some(splash) = app.get_webview_window("splashscreen") {
+        log::info!("[Commands] Hiding splashscreen");
         let _ = splash.hide();
+    } else {
+        log::info!("[Commands] Splashscreen already gone before hide");
     }
     if let Some(launcher) = app.get_webview_window("launcher") {
+        log::info!("[Commands] Showing launcher from close_splashscreen");
         let _ = launcher.show();
         let _ = launcher.set_focus();
+    } else {
+        log::warn!("[Commands] Launcher window missing in close_splashscreen");
     }
     if let Some(splash) = app.get_webview_window("splashscreen") {
+        log::info!("[Commands] Closing splashscreen");
         let _ = splash.close();
+    } else {
+        log::info!("[Commands] Splashscreen already gone before close");
     }
 }
 

@@ -5,6 +5,7 @@ import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions"
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
 import { isTauri } from "../http/http";
+import { invoke } from "@tauri-apps/api/core";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import {
   LauncherAccountHome,
@@ -843,9 +844,12 @@ function EmailVerificationEditor({
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
   const [status, setStatus] = React.useState("");
+  const [isStatusOk, setIsStatusOk] = React.useState(false);
+  const [showCodeEntry, setShowCodeEntry] = React.useState(false);
   const [isSending, setIsSending] = React.useState(false);
   const [isConfirming, setIsConfirming] = React.useState(false);
   const [cooldown, setCooldown] = React.useState(0);
+  const canSendCode = email.trim().length > 0 && !isSending && cooldown <= 0;
 
   React.useEffect(() => {
     if (cooldown <= 0) {
@@ -860,12 +864,11 @@ function EmailVerificationEditor({
   }, [cooldown]);
 
   return (
-    <div className="li-displayname-box">
-      <div className="li-displayname-kicker">Recovery Setup</div>
+    <div className="li-displayname-box li-email-verification-box">
+      <div className="li-displayname-kicker">Recovery Email Required</div>
       <div className="li-displayname-title">Verify Your Email</div>
       <div className="li-displayname-desc">
-        Every Blackthorn account now needs a verified recovery email before
-        entering the realm.
+        Add a verified recovery email before entering the realm.
       </div>
       {maskedEmail && (
         <div className="li-displayname-hint">
@@ -875,23 +878,32 @@ function EmailVerificationEditor({
       <div className="li-displayname-row">
         <input
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setCode("");
+            setShowCodeEntry(false);
+            setStatus("");
+          }}
           className="li-displayname-input"
           placeholder="name@example.com"
         />
         <button
           className="li-action-btn li-displayname-btn"
-          disabled={isSending || cooldown > 0}
+          disabled={!canSendCode}
           onClick={async () => {
             setIsSending(true);
             setStatus("");
+            setIsStatusOk(false);
+            setShowCodeEntry(false);
             const result = await onStartVerification(email);
             if (result.success && result.cooldownSeconds) {
               setCooldown(result.cooldownSeconds);
             }
+            setIsStatusOk(result.success);
+            setShowCodeEntry(result.success);
             setStatus(
               result.success
-                ? "Verification code sent. Check spam or promotions if it is not in your inbox."
+                ? "Code sent. Check spam or promotions if needed."
                 : result.error || "Failed to send verification email.",
             );
             setIsSending(false);
@@ -904,41 +916,47 @@ function EmailVerificationEditor({
               : "Send Code"}
         </button>
       </div>
-      <div className="li-displayname-row">
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          className="li-displayname-input"
-          placeholder="Verification Code"
-        />
-        <button
-          className="li-action-btn li-displayname-btn"
-          disabled={isConfirming}
-          onClick={async () => {
-            setIsConfirming(true);
-            setStatus("");
-            const result = await onConfirmVerification(code);
-            setStatus(
-              result.success
-                ? "Email verified."
-                : result.error || "Failed to verify email.",
-            );
-            setIsConfirming(false);
-          }}
-        >
-          {isConfirming ? "Checking..." : "Verify"}
-        </button>
-      </div>
+      {showCodeEntry && (
+        <div className="li-displayname-row">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="li-displayname-input"
+            placeholder="Verification Code"
+          />
+          <button
+            className="li-action-btn li-displayname-btn"
+            disabled={isConfirming || code.trim().length === 0}
+            onClick={async () => {
+              setIsConfirming(true);
+              setStatus("");
+              setIsStatusOk(false);
+              const result = await onConfirmVerification(code);
+              setIsStatusOk(result.success);
+              setStatus(
+                result.success
+                  ? "Email verified."
+                  : result.error || "Failed to verify email.",
+              );
+              setIsConfirming(false);
+            }}
+          >
+            {isConfirming ? "Checking..." : "Verify"}
+          </button>
+        </div>
+      )}
       {status && (
         <div
-          className={`li-displayname-status${status === "Email verified." || status === "Verification code sent." ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
+          className={`li-displayname-status${isStatusOk ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
         >
           {status}
         </div>
       )}
-      <div className="li-displayname-help">
-        Once verified, this email becomes your password recovery address.
-      </div>
+      {!showCodeEntry && (
+        <div className="li-displayname-help">
+          Once verified, this becomes your password recovery address.
+        </div>
+      )}
     </div>
   );
 }
@@ -982,7 +1000,8 @@ export function LoggedInView({
     React.useState<string>("");
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
-  const [showEmailSetup, setShowEmailSetup] = React.useState(false);
+  const [emailVerificationNotice, setEmailVerificationNotice] =
+    React.useState("");
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1046,6 +1065,17 @@ export function LoggedInView({
   const isOffline = serverStats.status === "Offline";
   const hasGamePath = !!gamePath && gamePath.trim().length > 0;
   const hasWebShellContent = !isTauri && !!webShellContent;
+
+  const confirmEmailVerification = async (code: string) => {
+    const result = await onConfirmEmailVerification(code);
+    if (result.success) {
+      setEmailVerificationNotice(
+        "Email verified. You can now enter the realm.",
+      );
+    }
+
+    return result;
+  };
 
   return (
     <div className="li-layout">
@@ -1218,6 +1248,18 @@ export function LoggedInView({
                     onSave={onUpdateDisplayName}
                   />
                 </div>
+              ) : isEmailRecoveryUiEnabled &&
+                previewHome.requiresEmailVerification ? (
+                <div
+                  className="li-displayname-wrap li-email-verification-wrap"
+                  style={{ marginTop: "0.55rem" }}
+                >
+                  <EmailVerificationEditor
+                    maskedEmail={previewHome.maskedEmail}
+                    onStartVerification={onStartEmailVerification}
+                    onConfirmVerification={confirmEmailVerification}
+                  />
+                </div>
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
@@ -1240,35 +1282,21 @@ export function LoggedInView({
                       Proton setup and leave this launcher open.
                     </div>
                   )}
+                  {emailVerificationNotice && (
+                    <div
+                      className="li-inline-feedback li-displayname-status-ok"
+                      style={{
+                        maxWidth: "440px",
+                        margin: "0 auto 0.85rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      {emailVerificationNotice}
+                    </div>
+                  )}
                   <button className="li-action-btn" onClick={onPlayNow}>
                     Enter the Realm
                   </button>
-                  {isEmailRecoveryUiEnabled &&
-                    previewHome.requiresEmailVerification && (
-                      <>
-                        <button
-                          className="li-action-btn"
-                          style={{ marginTop: "0.65rem", fontSize: "0.74rem" }}
-                          onClick={() => setShowEmailSetup((prev) => !prev)}
-                        >
-                          {showEmailSetup
-                            ? "Hide Recovery Email Setup"
-                            : "Set Up Recovery Email"}
-                        </button>
-                        {showEmailSetup && (
-                          <div
-                            className="li-displayname-wrap"
-                            style={{ marginTop: "0.85rem" }}
-                          >
-                            <EmailVerificationEditor
-                              maskedEmail={previewHome.maskedEmail}
-                              onStartVerification={onStartEmailVerification}
-                              onConfirmVerification={onConfirmEmailVerification}
-                            />
-                          </div>
-                        )}
-                      </>
-                    )}
                 </>
               ) : (
                 <WebHamburgerMenuOptions />
@@ -1806,6 +1834,22 @@ function SettingsDisplayNameEditor({
 }
 
 const ICON_VERSION_KEY = "bt_icon_version";
+const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
+  enabled: false,
+  playerRange: 1800,
+  monsterRange: 4000,
+};
+const MIN_MONSTER_NAMEPLATE_RANGE = 1200;
+const MAX_MONSTER_NAMEPLATE_RANGE = 4000;
+
+function clampMonsterNameplateRange(value: number) {
+  if (!Number.isFinite(value))
+    return DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange;
+  return Math.min(
+    MAX_MONSTER_NAMEPLATE_RANGE,
+    Math.max(MIN_MONSTER_NAMEPLATE_RANGE, value),
+  );
+}
 
 export function SettingsPanel({
   config,
@@ -1837,6 +1881,17 @@ export function SettingsPanel({
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
+  const nameplateDistancePatch = {
+    ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
+    ...(config.uiOptions?.nameplateDistancePatch ?? {}),
+    playerRange: 1800,
+    monsterRange: clampMonsterNameplateRange(
+      config.uiOptions?.nameplateDistancePatch?.monsterRange ??
+        DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange,
+    ),
+  };
+  const [nameplateStatus, setNameplateStatus] = React.useState("");
+  const [nameplateIsError, setNameplateIsError] = React.useState(false);
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
 
@@ -1883,6 +1938,45 @@ export function SettingsPanel({
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
+  };
+  const setNameplateDistancePatch = (
+    nextPatch: typeof DEFAULT_NAMEPLATE_DISTANCE_PATCH,
+  ) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        nameplateDistancePatch: nextPatch,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const applyNameplateDistancePatch = async (
+    nextPatch = nameplateDistancePatch,
+  ) => {
+    setNameplateStatus("");
+    setNameplateIsError(false);
+    try {
+      const result = await invoke<{ status: string }>(
+        "apply_nameplate_distance_patch",
+        {
+          playerRange: 1800,
+          monsterRange: nextPatch.monsterRange,
+        },
+      );
+      setNameplateStatus(result.status || "Nameplate distance applied.");
+    } catch (error) {
+      setNameplateIsError(true);
+      setNameplateStatus(
+        typeof error === "string"
+          ? error
+          : "Failed to apply nameplate distance.",
+      );
+    }
   };
   return (
     <div className="settings-overlay">
@@ -2132,6 +2226,74 @@ export function SettingsPanel({
             <span className="settings-toggle-knob" />
           </span>
         </button>
+
+        <div className="settings-section-label">Nameplates</div>
+        <button
+          className="settings-toggle-row"
+          onClick={() => {
+            const nextPatch = {
+              ...nameplateDistancePatch,
+              enabled: !nameplateDistancePatch.enabled,
+            };
+            setNameplateDistancePatch(nextPatch);
+            if (nextPatch.enabled && isTauri) {
+              applyNameplateDistancePatch(nextPatch);
+            }
+          }}
+        >
+          <span className="settings-toggle-copy">
+            <span className="settings-toggle-title">Custom draw distance</span>
+            <span className="settings-toggle-desc">
+              Player names stay at 1800. Monster names use the range below.
+            </span>
+          </span>
+          <span
+            className={`settings-toggle ${nameplateDistancePatch.enabled ? "settings-toggle-on" : ""}`}
+          >
+            <span className="settings-toggle-knob" />
+          </span>
+        </button>
+        <div className="settings-slider-field">
+          <div className="settings-slider-header">
+            <span>Monster distance</span>
+            <span>{nameplateDistancePatch.monsterRange}</span>
+          </div>
+          <input
+            type="range"
+            min={MIN_MONSTER_NAMEPLATE_RANGE}
+            max={MAX_MONSTER_NAMEPLATE_RANGE}
+            step={100}
+            value={nameplateDistancePatch.monsterRange}
+            onChange={(event) => {
+              const monsterRange = clampMonsterNameplateRange(
+                Number(event.target.value),
+              );
+              setNameplateDistancePatch({
+                ...nameplateDistancePatch,
+                playerRange: 1800,
+                monsterRange,
+              });
+            }}
+          />
+          <div className="settings-slider-scale">
+            <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
+            <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+          </div>
+        </div>
+        <button
+          className="settings-mini-action-btn"
+          disabled={!nameplateDistancePatch.enabled || !isTauri}
+          onClick={() => applyNameplateDistancePatch()}
+        >
+          Apply Nameplate Distance
+        </button>
+        {nameplateStatus && (
+          <div
+            className={`settings-feedback ${nameplateIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+          >
+            {nameplateStatus}
+          </div>
+        )}
 
         <button
           className="settings-toggle-row"

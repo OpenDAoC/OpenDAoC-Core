@@ -16,6 +16,7 @@ export class SignalRService {
   private connectPromise: Promise<void> | null = null;
   private openWindows = new Set<string>();
   private token: string | undefined;
+  private connectAttempt = 0;
 
   async connect(token?: string): Promise<void> {
     if (token) {
@@ -23,6 +24,16 @@ export class SignalRService {
     } else if (!this.token) {
       this.token = await getBTToken();
     }
+
+    const existingState = this.connection?.state ?? "none";
+    const attempt = ++this.connectAttempt;
+    console.info("[SignalR] connect requested", {
+      attempt,
+      existingState,
+      hasToken: Boolean(this.token),
+      hasConnectPromise: Boolean(this.connectPromise),
+      openWindows: [...this.openWindows],
+    });
 
     if (
       this.connection &&
@@ -33,6 +44,10 @@ export class SignalRService {
       if (this.connectPromise) {
         await this.connectPromise;
       }
+      console.info("[SignalR] connect skipped; existing connection is active", {
+        attempt,
+        state: this.connection.state,
+      });
       return;
     }
 
@@ -42,7 +57,18 @@ export class SignalRService {
 
     this.connectPromise = this.connection
       .start()
+      .then(() => {
+        console.info("[SignalR] connected", {
+          attempt,
+          connectionId: this.connection?.connectionId,
+          state: this.connection?.state,
+        });
+      })
       .catch((error) => {
+        console.error("[SignalR] connect failed", {
+          attempt,
+          error,
+        });
         this.connection = null;
         throw error;
       })
@@ -56,6 +82,11 @@ export class SignalRService {
 
   async disconnect(): Promise<void> {
     const connection = this.connection;
+    console.info("[SignalR] disconnect requested", {
+      state: connection?.state ?? "none",
+      connectionId: connection?.connectionId,
+      openWindows: [...this.openWindows],
+    });
     this.connectPromise = null;
     this.connection = null;
 
@@ -110,6 +141,13 @@ export class SignalRService {
   }
 
   async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
+    console.info("[SignalR] setWindowOpen requested", {
+      windowName,
+      isOpen,
+      state: this.connection?.state ?? "none",
+      connectionId: this.connection?.connectionId,
+    });
+
     if (isOpen) {
       this.openWindows.add(windowName);
     } else {
@@ -125,6 +163,11 @@ export class SignalRService {
       WindowName: windowName,
       IsOpen: isOpen,
     });
+    console.info("[SignalR] setWindowOpen sent", {
+      windowName,
+      isOpen,
+      connectionId: this.connection?.connectionId,
+    });
   }
 
   private async resendOpenWindowStates(): Promise<void> {
@@ -137,10 +180,17 @@ export class SignalRService {
 
     await Promise.all(
       [...this.openWindows].map((windowName) =>
-        this.connection?.send("SetWindowOpen", {
-          WindowName: windowName,
-          IsOpen: true,
-        }),
+        this.connection
+          ?.send("SetWindowOpen", {
+            WindowName: windowName,
+            IsOpen: true,
+          })
+          .then(() => {
+            console.info("[SignalR] resent open window state", {
+              windowName,
+              connectionId: this.connection?.connectionId,
+            });
+          }),
       ),
     );
   }

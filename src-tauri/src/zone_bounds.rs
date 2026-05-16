@@ -24,8 +24,7 @@ impl ZoneBoundsCache {
     }
 
     pub fn load_from_file(&mut self, path: &Path) -> Result<(), String> {
-        let bytes = fs::read(path)
-            .map_err(|e| format!("Failed to read regions.dat: {}", e))?;
+        let bytes = fs::read(path).map_err(|e| format!("Failed to read regions.dat: {}", e))?;
         // File may be Windows-1252 encoded; convert lossily to UTF-8.
         let content = String::from_utf8_lossy(&bytes).into_owned();
         self.parse_dat(&content)?;
@@ -80,11 +79,7 @@ impl ZoneBoundsCache {
         Ok(())
     }
 
-    fn parse_zone_entry(
-        &self,
-        lines: &[&str],
-        idx: &mut usize,
-    ) -> Result<ZoneBounds, String> {
+    fn parse_zone_entry(&self, lines: &[&str], idx: &mut usize) -> Result<ZoneBounds, String> {
         let mut zone_id = None;
         let mut offset_x = None;
         let mut offset_y = None;
@@ -106,8 +101,8 @@ impl ZoneBoundsCache {
         // Pre-compute key strings once to avoid per-line allocations
         let key_offsetx = format!("{}offsetx=", zone_prefix);
         let key_offsety = format!("{}offsety=", zone_prefix);
-        let key_width   = format!("{}width=",   zone_prefix);
-        let key_height  = format!("{}height=",  zone_prefix);
+        let key_width = format!("{}width=", zone_prefix);
+        let key_height = format!("{}height=", zone_prefix);
 
         while *idx < lines.len() {
             let line = lines[*idx].trim();
@@ -118,7 +113,9 @@ impl ZoneBoundsCache {
             }
 
             // Stop at next section or next zone entry
-            if line.starts_with('[') || (line.starts_with("zone") && !line.starts_with(&*zone_prefix)) {
+            if line.starts_with('[')
+                || (line.starts_with("zone") && !line.starts_with(&*zone_prefix))
+            {
                 *idx -= 1;
                 break;
             }

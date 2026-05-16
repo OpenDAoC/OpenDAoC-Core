@@ -90,6 +90,17 @@ export function handleServerMessage(message: any): void {
     return;
   }
 
+  console.info("[Realtime] received server message", {
+    type: message.Type,
+    dataKeys:
+      message.Data && typeof message.Data === "object"
+        ? Object.keys(message.Data)
+        : [],
+    hasExtraData: Boolean(message.ExtraData),
+    path: window.location.pathname,
+    isTauri,
+  });
+
   emit("websocketmessage", message);
   console.log("[Realtime] Processing message type:", message.Type, message);
 

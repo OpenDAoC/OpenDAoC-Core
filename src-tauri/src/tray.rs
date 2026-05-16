@@ -89,7 +89,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 let mut list = OVERLAY_RESTORE_LIST.lock().unwrap();
                 list.drain(..).collect()
             };
-            log::info!("[Tray] Showing active windows, restore list: {:?}", to_restore);
+            log::info!(
+                "[Tray] Showing active windows, restore list: {:?}",
+                to_restore
+            );
 
             // Arm the debounce BEFORE the show loop. Each w.show() call is
             // synchronous (blocks on a cross-thread SendMessage). While blocked,
@@ -117,7 +120,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     // game instead of passing through.
                     #[cfg(windows)]
                     if let Ok(hwnd) = w.hwnd() {
-                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                        unsafe {
+                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                        }
                     }
                     any_restored = true;
                 }
@@ -140,7 +145,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     log::info!("[Tray] w.unminimize()+show() {}", l);
                     #[cfg(windows)]
                     if let Ok(hwnd) = w.hwnd() {
-                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                        unsafe {
+                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                        }
                     }
                     any_restored = true;
                 }
@@ -221,7 +228,10 @@ impl Tray {
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
                 //.text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
                 .text(TRAY_OPEN_DEVTOOLS_BUG_REPORT, "Open Devtools (Bugs window)")
-                .text(TRAY_OPEN_DEVTOOLS_SEQUENCES, "Open Devtools (Sequence window)")
+                .text(
+                    TRAY_OPEN_DEVTOOLS_SEQUENCES,
+                    "Open Devtools (Sequence window)",
+                )
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
                     "Open Devtools (Launcher window)",

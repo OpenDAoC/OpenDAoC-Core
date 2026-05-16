@@ -29,6 +29,11 @@ const DEFAULT_CONFIG: Config = {
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
+    nameplateDistancePatch: {
+      enabled: false,
+      playerRange: 1800,
+      monsterRange: 4000,
+    },
   },
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
@@ -207,6 +212,11 @@ export function useLoginConfig() {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
+          nameplateDistancePatch: {
+            enabled: false,
+            playerRange: 1800,
+            monsterRange: 4000,
+          },
         },
         keyBindings: DEFAULT_KEY_BINDINGS,
       });
@@ -224,6 +234,17 @@ export function useLoginConfig() {
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      nameplateDistancePatch: {
+        enabled: conf.uiOptions?.nameplateDistancePatch?.enabled ?? false,
+        playerRange: 1800,
+        monsterRange: Math.min(
+          4000,
+          Math.max(
+            1200,
+            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 4000,
+          ),
+        ),
+      },
     };
     const gamePath = await path.join(conf.gamePath);
 
@@ -247,6 +268,11 @@ export function useLoginConfig() {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
+        nameplateDistancePatch: {
+          enabled: false,
+          playerRange: 1800,
+          monsterRange: 4000,
+        },
       };
       await saveConfig(conf);
     }

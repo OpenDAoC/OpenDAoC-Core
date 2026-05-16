@@ -32,11 +32,7 @@ const LLKHF_INJECTED: u32 = 0x10;
 // LLMHF_INJECTED = bit 0 in MSLLHOOKSTRUCT.flags
 const LLMHF_INJECTED: u32 = 0x01;
 
-unsafe extern "system" fn keyboard_hook_proc(
-    code: i32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
+unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && DAOC_IS_FOREGROUND.load(Ordering::Relaxed) {
         let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
         if info.flags.0 & LLKHF_INJECTED != 0 {
@@ -46,11 +42,7 @@ unsafe extern "system" fn keyboard_hook_proc(
     CallNextHookEx(None, code, wparam, lparam)
 }
 
-unsafe extern "system" fn mouse_hook_proc(
-    code: i32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
+unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && DAOC_IS_FOREGROUND.load(Ordering::Relaxed) {
         let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
         if info.flags & LLMHF_INJECTED != 0 {
@@ -112,7 +104,8 @@ pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
             });
 
             // Install keyboard hook.
-            let kb_hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook_proc), None, 0) {
+            let kb_hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook_proc), None, 0)
+            {
                 Ok(h) => h,
                 Err(_) => {
                     let _ = tx.send(Err("failed to install keyboard hook"));
@@ -169,5 +162,6 @@ pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
         }
     });
 
-    rx.recv().map_err(|_| "hook thread terminated unexpectedly")?
+    rx.recv()
+        .map_err(|_| "hook thread terminated unexpectedly")?
 }

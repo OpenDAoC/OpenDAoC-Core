@@ -27,6 +27,11 @@ export class WebSocketService {
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
+      nameplateDistancePatch: {
+        enabled: false,
+        playerRange: 1800,
+        monsterRange: 4000,
+      },
     },
     keyBindings: {},
   };
@@ -34,22 +39,42 @@ export class WebSocketService {
   constructor() {}
 
   async checkConnected() {
+    console.info("[WS Svc] checkConnected requested", {
+      hasCachedToken: Boolean(this.token),
+      signalRConnected: signalRService.isConnected(),
+    });
+
     if (!this.token) {
       this.token = await getBTToken();
+      console.info("[WS Svc] checkConnected token lookup complete", {
+        hasToken: Boolean(this.token),
+      });
     }
 
     if (this.token) {
       await this.connect(this.token);
     }
 
-    return signalRService.isConnected();
+    const connected = signalRService.isConnected();
+    console.info("[WS Svc] checkConnected complete", {
+      connected,
+    });
+    return connected;
   }
 
   async connect(token: string): Promise<void> {
+    console.info("[WS Svc] connect requested", {
+      hadToken: Boolean(this.token),
+      listenerCount: this.eventUnlisteners.length,
+      signalRConnected: signalRService.isConnected(),
+    });
     this.token = token;
     this.cleanupEventListeners();
     this.setupMessageListener();
     await signalRService.connect(token);
+    console.info("[WS Svc] connect complete", {
+      signalRConnected: signalRService.isConnected(),
+    });
   }
 
   private cleanupEventListeners(): void {
@@ -67,6 +92,7 @@ export class WebSocketService {
     this.cleanupEventListeners();
 
     if (isTauri) {
+      console.info("[WS Svc] setting up Tauri event listeners");
       listen<string>("open-window", async (event) => {
         if (!this.pendingKeybind && !this.typing) {
           console.debug(`[WS Svc] got open window from rust ${event.payload}`);
@@ -89,6 +115,8 @@ export class WebSocketService {
           this.gotTyping = false;
         }, 2500);
       }).then((unlisten) => this.eventUnlisteners.push(unlisten));
+    } else {
+      console.info("[WS Svc] skipped Tauri event listeners outside Tauri");
     }
   }
 
@@ -115,6 +143,10 @@ export class WebSocketService {
   }
 
   disconnect(): void {
+    console.info("[WS Svc] disconnect requested", {
+      listenerCount: this.eventUnlisteners.length,
+      signalRConnected: signalRService.isConnected(),
+    });
     this.cleanupEventListeners();
     void signalRService.disconnect();
   }
