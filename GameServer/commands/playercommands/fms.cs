@@ -9,14 +9,14 @@ using System.Collections.Generic;
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
-		"&fms",
+		"&bttask",
 		ePrivLevel.Player,
 		"Displays Personal Task information and points")]
-	public class FmsCommandHandler : AbstractCommandHandler, ICommandHandler
+	public class BtTaskCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
 		{
-			if (IsSpammingCommand(client.Player, "fms"))
+			if (IsSpammingCommand(client.Player, "bttask"))
 				return;
 
 			if (client?.Player == null)

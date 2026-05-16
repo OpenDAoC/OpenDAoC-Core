@@ -77,9 +77,12 @@ namespace Blackthorn.GS.Tasks
                 }
             }
 
+            int taskParticipantCount = GetTaskParticipantCount(killer, victim);
+            ConColor requiredColor = GetRequiredConColor(taskParticipantCount);
+
             // Check con color based on highest attacker level
             ConColor color = (ConColor)GameObject.GetCharacterConLevel(highestAttackerLevel, victim.LevelToUse);
-            if (color < ConColor.BLUE) return;
+            if (color < requiredColor) return;
 
             // Check for AoE/DoT abuse
             if (victim.AoEDoTDamageReceivedPercent >= 0.6 && Util.Chance(80))
@@ -99,6 +102,46 @@ namespace Blackthorn.GS.Tasks
             ProcessNamedTask(killer, victim);
             ProcessGuardTask(killer, victim);
             ProcessGroupTask(killer, victim);
+        }
+
+        private static int GetTaskParticipantCount(GamePlayer killer, GameNPC victim)
+        {
+            if (killer.Group == null)
+            {
+                return 1;
+            }
+
+            if (victim.XPGainers == null)
+            {
+                return killer.IsWithinRadius(victim, 1800) ? 1 : 0;
+            }
+
+            int participantCount = 0;
+            foreach (GamePlayer groupMember in killer.Group.GetPlayersInTheGroup())
+            {
+                if (groupMember == null) continue;
+                if (!groupMember.IsWithinRadius(victim, 1800)) continue;
+                if (!victim.XPGainers.ContainsKey(groupMember)) continue;
+
+                participantCount++;
+            }
+
+            return Math.Max(1, participantCount);
+        }
+
+        private static ConColor GetRequiredConColor(int participantCount)
+        {
+            if (participantCount >= 5)
+            {
+                return ConColor.ORANGE;
+            }
+
+            if (participantCount >= 2)
+            {
+                return ConColor.YELLOW;
+            }
+
+            return ConColor.BLUE;
         }
 
         /// <summary>
@@ -319,7 +362,7 @@ namespace Blackthorn.GS.Tasks
             if (player is BTPlayer btPlayer)
             {
                 btPlayer.Settings.FrontierMonsterSlayingPoints += 1;
-                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /fms", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /bttask", eChatType.CT_System, eChatLoc.CL_ChatWindow);
             }
 
             // Notify player
