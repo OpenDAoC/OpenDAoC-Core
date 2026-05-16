@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DatePicker from "react-datepicker";
 import moment from "moment";
 import DAoCButton from "../components/DAoCButton";
@@ -127,6 +127,9 @@ const formatStartTime = (startTime?: string) => {
   });
 };
 
+const isAdminPlayer = (playerInfo?: PlayerInfo) =>
+  (playerInfo?.privLevel ?? 0) >= 10;
+
 function LFGCreateFlow({
   formData,
   setFormData,
@@ -138,6 +141,7 @@ function LFGCreateFlow({
   playerInfo,
 }: LFGCreateFlowProps) {
   const [step, setStep] = useState(0);
+  const canCreateServerEvents = isAdminPlayer(playerInfo);
   const selectedCharacter = playerInfo?.allCharactersInfo?.find(
     (character) => character.id === formData.characterId,
   );
@@ -146,6 +150,18 @@ function LFGCreateFlow({
     [formData.startTime],
   );
   const groupSize = sum(formData.neededRoles.map((role) => role.countNeeded));
+
+  useEffect(() => {
+    if (
+      !canCreateServerEvents &&
+      formData.activityType === eLFGActivityType.ServerEvent
+    ) {
+      setFormData({
+        ...formData,
+        activityType: eLFGActivityType.PvELeveling,
+      });
+    }
+  }, [canCreateServerEvents, formData, setFormData]);
 
   const setStartDate = (date?: Date) => {
     setFormData({
@@ -365,6 +381,11 @@ function LFGCreateFlow({
                         <option value={eLFGActivityType.DarknessFalls}>
                           Darkness Falls
                         </option>
+                        {canCreateServerEvents && (
+                          <option value={eLFGActivityType.ServerEvent}>
+                            Server Event
+                          </option>
+                        )}
                         <option value={eLFGActivityType.Any}>Any</option>
                       </select>
                     </div>

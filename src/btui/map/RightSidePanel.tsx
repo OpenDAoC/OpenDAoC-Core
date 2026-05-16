@@ -20,6 +20,8 @@ interface RightSidePanelProps {
   setSelectedMarker: (marker: MapMarker | undefined) => void;
   markerSearch: string;
   onMarkerSearchChange: (value: string) => void;
+  onTeleportToGuildKeep?: () => void | Promise<void>;
+  isTeleportingToGuildKeep?: boolean;
 }
 
 const RightSidePanel: React.FC<RightSidePanelProps> = ({
@@ -36,6 +38,8 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
   setSelectedMarker,
   markerSearch,
   onMarkerSearchChange,
+  onTeleportToGuildKeep,
+  isTeleportingToGuildKeep,
 }) => {
   const markerTypeOrder: MapMarkerType[] = [
     MapMarkerType.QuestAccept,
@@ -333,9 +337,12 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
         <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90 p-2">
           <SelectedMapMarker
             mapMarker={selectedMarker}
+            playerInfo={playerInfo}
             getInfluence={getInfluence}
             zoneName={getMarkerZoneName(selectedMarker)}
             regionName={getMarkerRegionName(selectedMarker)}
+            onTeleportToGuildKeep={onTeleportToGuildKeep}
+            isTeleportingToGuildKeep={isTeleportingToGuildKeep}
           />
         </div>
       </div>

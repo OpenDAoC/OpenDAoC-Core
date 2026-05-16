@@ -29,6 +29,8 @@ export interface PlayerSpecialisation {
 
 export class PlayerInfo {
   name?: string;
+  guildId?: string;
+  guildName?: string;
   level!: number;
   realm!: number;
   realmLevel?: number;
@@ -43,6 +45,7 @@ export class PlayerInfo {
   isGm?: boolean;
   craftSkillValue: number = 0;
   zoneId: number = 0;
+  inKeepArea?: boolean;
   thidParticipationEffort: number = 0;
   thidParticipationNextTick: number = 0;
   inRvr: boolean = false;
@@ -125,6 +128,14 @@ export const requestDynamicMapUpdate = async (includeMapObjects = false) => {
   return await httpPost(`map/request-dynamic`, {
     includeMapObjects,
   });
+};
+export const teleportToGuildKeep = async (): Promise<{
+  success: boolean;
+  error?: string;
+  keepId?: number;
+  keepName?: string;
+}> => {
+  return await httpPost(`map/teleport-guild-keep`, {});
 };
 export const getQuests = async () => {
   let data = await httpGet(`quests/get`);
