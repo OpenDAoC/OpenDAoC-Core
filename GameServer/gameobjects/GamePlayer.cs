@@ -566,16 +566,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the cast sequence auto upgrade flag for this player
-        /// (delegate to property in DBCharacter)
-        /// </summary>
-        public bool CastSequenceAutoUpgrade
-        {
-            get { return (DBCharacter != null ? DBCharacter.CastSequenceAutoUpgrade : true); }
-            set { if (DBCharacter != null) DBCharacter.CastSequenceAutoUpgrade = value; }
-        }
-
-        /// <summary>
         /// Gets or sets the hardcore flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -3228,7 +3218,6 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3240,7 +3229,6 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3256,7 +3244,6 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3277,7 +3264,6 @@ namespace DOL.GS
             if (!Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
             
-            castingComponent.ClearSequencesOnRespec();
             return any;
         }
 
@@ -3293,8 +3279,6 @@ namespace DOL.GS
                 ok = true;
             }
             
-            castingComponent.ClearSequencesOnRespec();
-
             return ok;
         }
 
@@ -3315,7 +3299,6 @@ namespace DOL.GS
             else
                 specLine.Level = 1;
 
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3341,9 +3324,6 @@ namespace DOL.GS
                 // sort by Level and ID to simulate "addition" order... (try to sort your DB if you want to change this !)
                 list = m_specialization.Select(item => item.Value).OrderBy(it => it.LevelRequired).ThenBy(it => it.ID).ToList();
             }
-
-            if (SequenceSpecialization.HasVisibleSequences(this))
-                list.Add(new SequenceSpecialization());
 
             return list;
         }
@@ -11510,7 +11490,6 @@ namespace DOL.GS
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
-            castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
 
             // Load ELO data
             if (Properties.ENABLE_ELO_RATING_SYSTEM)
@@ -12205,7 +12184,6 @@ namespace DOL.GS
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
 
                 styleComponent.OnPlayerSaveIntoDatabase();
-                castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);

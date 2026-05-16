@@ -49,7 +49,6 @@ namespace DOL.GS.Spells
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
 		protected virtual bool IsDualComponentSpell => false; // Dual component spells have a higher chance to be resisted.
-        public bool IsCastSequenceSpell = false;
 
 		protected Spell m_spell;
 		protected SpellLine m_spellLine;
@@ -1199,22 +1198,12 @@ namespace DOL.GS.Spells
 					else
 						CastState = eCastState.Cleanup;
 
-                    if (Caster is GamePlayer pl)
-                    {
-                        if (pl.castingComponent.IsUsingSequence && m_spell?.CastTime > 0)
-                            pl.castingComponent.SuccessfullyHardcastedSequenceSpell = true;
-                    }
-
 					break;
 				}
 			}
 
 			if (CastState is eCastState.Cleanup)
 			{
-				// Telchar: Added IsCastSequenceSpell check otherwise you could spam lots of instant stuff at once and non-sequence spells would remove the next sequence spells.
-				if (IsCastSequenceSpell && Caster.castingComponent.IsUsingSequence)
-					Caster.castingComponent.FinishCurrentSequenceCast();
-
 				if (Spell.CastTime <= 0)
 					return;
 

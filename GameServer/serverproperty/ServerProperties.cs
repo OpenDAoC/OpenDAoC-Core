@@ -3607,12 +3607,6 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
 		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
 
-        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /castsequence.", false)]
-        public static bool ALLOW_SPELL_SEQUENCES;
-
-        [ServerProperty("controls_automation", "clear_spell_sequences_on_respec", "If true, cast sequences will be automatically cleared whenever the player respecs.", false)]
-        public static bool CLEAR_SPELL_SEQUENCES_ON_RESPEC;
-
         #endregion
 
         #region AUTOMATION

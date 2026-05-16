@@ -24,8 +24,7 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler,
             GameLiving target,
-            GamePlayer losChecker,
-            bool isCastSequenceSpell = false)
+            GamePlayer losChecker)
         {
             if (losChecker == null)
                 return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null);
