@@ -13,8 +13,10 @@ namespace DOL.GS.Commands
         "/path create - creates a new temporary path, deleting any existing temporary path",
         "/path load <pathname> - loads a path from db",
         "/path add [speedlimit] [wait time in second] - adds a point at the end of the current path",
+        "/path insert <after step> [speedlimit] [wait time in second] - inserts a point after an existing pathpoint",
         "/path save <pathname> - saves a path to db",
         "/path travel - makes a target npc travel the current path",
+        "/path test - spawns a temporary NPC at the start of the current path and runs it once",
         "/path stop - clears the path for a targeted npc and tells npc to walk to spawn",
         "/path speed [speedlimit] - sets the speed of all path nodes",
         "/path assigntaxiroute <Destination> - sets the current path as taxiroute on stablemaster",
@@ -27,6 +29,7 @@ namespace DOL.GS.Commands
         protected string TEMP_PATH_FIRST = "TEMP_PATH_FIRST";
         protected string TEMP_PATH_LAST = "TEMP_PATH_LAST";
         protected string TEMP_PATH_OBJS = "TEMP_PATH_OBJS";
+        protected string TEMP_PATH_TEST_NPC = "TEMP_PATH_TEST_NPC";
 
         private void CreatePathPointObject(GameClient client, PathPoint pp, int id)
         {
@@ -56,9 +59,7 @@ namespace DOL.GS.Commands
             if (objs == null)
                 return;
 
-            // remove the markers
-            foreach (GameStaticItem obj in objs)
-                obj.Delete();
+            RemovePathPointObjects(client, objs);
 
             // clear the path point array
             objs.Clear();
@@ -67,6 +68,119 @@ namespace DOL.GS.Commands
             client.Player.TempProperties.SetProperty(TEMP_PATH_OBJS, null);
             client.Player.TempProperties.SetProperty(TEMP_PATH_FIRST, null);
             client.Player.TempProperties.SetProperty(TEMP_PATH_LAST, null);
+        }
+
+        private void RemovePathPointObjects(GameClient client)
+        {
+            ArrayList objs = client.Player.TempProperties.GetProperty<ArrayList>(TEMP_PATH_OBJS);
+            if (objs == null)
+                return;
+
+            RemovePathPointObjects(client, objs);
+            objs.Clear();
+            client.Player.TempProperties.SetProperty(TEMP_PATH_OBJS, null);
+        }
+
+        private void RemovePathPointObjects(GameClient client, ArrayList objs)
+        {
+            foreach (GameStaticItem obj in objs)
+                obj.Delete();
+        }
+
+        private int RecreatePathPointObjects(GameClient client, PathPoint first)
+        {
+            RemovePathPointObjects(client);
+
+            int len = 0;
+            PathPoint pathPoint = first;
+
+            while (pathPoint != null)
+            {
+                CreatePathPointObject(client, pathPoint, ++len);
+                pathPoint = pathPoint.Next;
+            }
+
+            return len;
+        }
+
+        private bool TryParseSpeedAndWait(GameClient client, string[] args, int speedArgIndex, out short speedlimit, out int waittime)
+        {
+            speedlimit = 1000;
+            waittime = 0;
+
+            if (args.Length <= speedArgIndex)
+                return true;
+
+            if (!short.TryParse(args[speedArgIndex], out speedlimit))
+            {
+                DisplayMessage(client, "No valid speedlimit '{0}'!", args[speedArgIndex]);
+                return false;
+            }
+
+            int waitArgIndex = speedArgIndex + 1;
+            if (args.Length <= waitArgIndex)
+                return true;
+
+            if (!int.TryParse(args[waitArgIndex], out waittime))
+            {
+                DisplayMessage(client, "No valid wait time '{0}'!", args[waitArgIndex]);
+                return false;
+            }
+
+            return true;
+        }
+
+        private PathPoint GetPathPointByStep(PathPoint first, int step)
+        {
+            int currentStep = 1;
+            PathPoint pathPoint = first;
+
+            while (pathPoint != null)
+            {
+                if (currentStep == step)
+                    return pathPoint;
+
+                currentStep++;
+                pathPoint = pathPoint.Next;
+            }
+
+            return null;
+        }
+
+        private PathPoint ClonePathForTest(PathPoint first, short testSpeed)
+        {
+            PathPoint firstClone = null;
+            PathPoint previousClone = null;
+            PathPoint pathPoint = first;
+
+            while (pathPoint != null)
+            {
+                PathPoint clone = new PathPoint(pathPoint.X, pathPoint.Y, pathPoint.Z, pathPoint.MaxSpeed <= 0 ? testSpeed : pathPoint.MaxSpeed, EPathType.Once)
+                {
+                    WaitTime = pathPoint.WaitTime
+                };
+
+                firstClone ??= clone;
+
+                if (previousClone != null)
+                {
+                    previousClone.Next = clone;
+                    clone.Prev = previousClone;
+                }
+
+                previousClone = clone;
+                pathPoint = pathPoint.Next;
+            }
+
+            return firstClone;
+        }
+
+        private ushort GetPathHeading(PathPoint first)
+        {
+            if (first?.Next == null)
+                return 0;
+
+            return (ushort)first.GetHeading(first.Next);
         }
 
         private void PathHide(GameClient client)
@@ -103,30 +217,8 @@ namespace DOL.GS.Commands
 
             short speedlimit = 1000;
             int waittime = 0;
-            if (args.Length > 2)
-            {
-                try
-                {
-                    speedlimit = short.Parse(args[2]);
-                }
-                catch
-                {
-                    DisplayMessage(client, "No valid speedlimit '{0}'!", args[2]);
-                    return;
-                }
-
-                if (args.Length > 3)
-                {
-                    try
-                    {
-                        waittime = int.Parse(args[3]);
-                    }
-                    catch
-                    {
-                        DisplayMessage(client, "No valid wait time '{0}'!", args[3]);
-                    }
-                }
-            }
+            if (!TryParseSpeedAndWait(client, args, 2, out speedlimit, out waittime))
+                return;
 
             PathPoint newpp = new PathPoint(client.Player.X, client.Player.Y, client.Player.Z, speedlimit, path.Type);
             newpp.WaitTime = waittime * 10;
@@ -143,6 +235,54 @@ namespace DOL.GS.Commands
             len += 2;
             CreatePathPointObject(client, newpp, len);
             DisplayMessage(client, "Pathpoint added. Current pathlength = {0}", len);
+        }
+
+        private void PathInsert(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplayMessage(client, "Usage: /path insert <after step> [speedlimit] [wait time in second]");
+                return;
+            }
+
+            PathPoint first = client.Player.TempProperties.GetProperty<PathPoint>(TEMP_PATH_FIRST);
+            PathPoint last = client.Player.TempProperties.GetProperty<PathPoint>(TEMP_PATH_LAST);
+            if (first == null || last == null)
+            {
+                DisplayMessage(client, "No path created yet! Use /path create or /path load first!");
+                return;
+            }
+
+            if (!int.TryParse(args[2], out int afterStep) || afterStep < 1)
+            {
+                DisplayMessage(client, "No valid path step '{0}'!", args[2]);
+                return;
+            }
+
+            if (!TryParseSpeedAndWait(client, args, 3, out short speedlimit, out int waittime))
+                return;
+
+            PathPoint after = GetPathPointByStep(first, afterStep);
+            if (after == null)
+            {
+                DisplayMessage(client, "Path step {0} does not exist!", afterStep);
+                return;
+            }
+
+            PathPoint next = after.Next;
+            PathPoint newpp = new PathPoint(client.Player.X, client.Player.Y, client.Player.Z, speedlimit, after.Type);
+            newpp.WaitTime = waittime * 10;
+            newpp.Prev = after;
+            newpp.Next = next;
+            after.Next = newpp;
+
+            if (next != null)
+                next.Prev = newpp;
+            else
+                client.Player.TempProperties.SetProperty(TEMP_PATH_LAST, newpp);
+
+            int len = RecreatePathPointObjects(client, first);
+            DisplayMessage(client, "Pathpoint inserted after step {0}. Current pathlength = {1}", afterStep, len);
         }
 
         private void PathSpeed(GameClient client, string[] args)
@@ -211,6 +351,56 @@ namespace DOL.GS.Commands
 
         }
 
+        private void PathTest(GameClient client)
+        {
+            PathPoint first = client.Player.TempProperties.GetProperty<PathPoint>(TEMP_PATH_FIRST);
+            if (first == null)
+            {
+                DisplayMessage(client, "No path created yet! Use /path create or /path load first!");
+                return;
+            }
+
+            PathTestNPC previousNpc = client.Player.TempProperties.GetProperty<PathTestNPC>(TEMP_PATH_TEST_NPC);
+            previousNpc?.Delete();
+
+            short testSpeed = 350;
+            PathPoint testPath = ClonePathForTest(first, testSpeed);
+            if (testPath == null)
+            {
+                DisplayMessage(client, "Current path has no pathpoints!");
+                return;
+            }
+
+            PathTestNPC npc = new PathTestNPC
+            {
+                Name = "Path Test Runner",
+                GuildName = "Temporary path test",
+                CurrentRegion = client.Player.CurrentRegion,
+                X = testPath.X,
+                Y = testPath.Y,
+                Z = testPath.Z,
+                Heading = GetPathHeading(testPath),
+                Realm = eRealm.None,
+                Level = 1,
+                Model = 408,
+                Size = 50,
+                Flags = GameNPC.eFlags.PEACE,
+                MaxSpeedBase = testSpeed,
+                RespawnInterval = 0,
+                CurrentPathPoint = testPath
+            };
+
+            if (!npc.AddToWorld())
+            {
+                DisplayMessage(client, "Failed to spawn path test NPC.");
+                return;
+            }
+
+            client.Player.TempProperties.SetProperty(TEMP_PATH_TEST_NPC, npc);
+            npc.StartPathTest(testSpeed);
+            DisplayMessage(client, "Path test NPC spawned at step 1. It will die 10 seconds after reaching the end.");
+        }
+
         private void PathStop(GameClient client)
         {
             if (client.Player.TargetObject == null || !(client.Player.TargetObject is GameNPC))
@@ -220,7 +410,7 @@ namespace DOL.GS.Commands
             }
 
             // clear any current path
-            GameNPC npcTarget = (GameNPC) client.Player.TargetObject;
+            GameNPC npcTarget = (GameNPC)client.Player.TargetObject;
             npcTarget.CurrentPathPoint = null;
             npcTarget.ReturnToSpawnPoint(npcTarget.MaxSpeed);
 
@@ -405,9 +595,19 @@ namespace DOL.GS.Commands
                     PathAdd(client, args);
                     break;
                 }
+                case "insert":
+                {
+                    PathInsert(client, args);
+                    break;
+                }
                 case "travel":
                 {
                     PathTravel(client);
+                    break;
+                }
+                case "test":
+                {
+                    PathTest(client);
                     break;
                 }
                 case "stop":
@@ -460,6 +660,46 @@ namespace DOL.GS.Commands
                     DisplaySyntax(client);
                     break;
                 }
+            }
+        }
+
+        private class PathTestNPC : GameNPC
+        {
+            private ECSGameTimer _pathEndCheckTimer;
+            private ECSGameTimer _deathTimer;
+
+            public void StartPathTest(short speed)
+            {
+                MoveOnPath(speed);
+                _pathEndCheckTimer = new ECSGameTimer(this, CheckPathEnd, 500);
+            }
+
+            public override void Delete()
+            {
+                _pathEndCheckTimer?.Stop();
+                _deathTimer?.Stop();
+                base.Delete();
+            }
+
+            private int CheckPathEnd(ECSGameTimer timer)
+            {
+                if (ObjectState != eObjectState.Active || !IsAlive)
+                    return 0;
+
+                if (IsMovingOnPath || CurrentPathPoint != null)
+                    return 500;
+
+                _deathTimer = new ECSGameTimer(this, KillPathTestNpc, 10000);
+                Say("Path test complete.");
+                return 0;
+            }
+
+            private int KillPathTestNpc(ECSGameTimer timer)
+            {
+                if (ObjectState == eObjectState.Active && IsAlive)
+                    Die(null);
+
+                return 0;
             }
         }
     }
