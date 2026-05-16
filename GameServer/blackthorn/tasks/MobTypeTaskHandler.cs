@@ -28,8 +28,8 @@ namespace Blackthorn.GS.Tasks
             if (killer == null || victim == null) return;
             if (victim.BTBodyTypes.Count == 0) return;
 
-            // Player must be within 1800 units of the dying mob
-            if (!killer.IsWithinRadius(victim, 1800)) return;
+            // Player must be within 3800 units of the dying mob
+            if (!killer.IsWithinRadius(victim, 3800)) return;
 
             // Tasks are now global - no zone restrictions
 
@@ -113,14 +113,14 @@ namespace Blackthorn.GS.Tasks
 
             if (victim.XPGainers == null)
             {
-                return killer.IsWithinRadius(victim, 1800) ? 1 : 0;
+                return killer.IsWithinRadius(victim, 3800) ? 1 : 0;
             }
 
             int participantCount = 0;
             foreach (GamePlayer groupMember in killer.Group.GetPlayersInTheGroup())
             {
                 if (groupMember == null) continue;
-                if (!groupMember.IsWithinRadius(victim, 1800)) continue;
+                if (!groupMember.IsWithinRadius(victim, 3800)) continue;
                 if (!victim.XPGainers.ContainsKey(groupMember)) continue;
 
                 participantCount++;
