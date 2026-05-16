@@ -17,20 +17,11 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
-import {
-  ChatInputTextAddress,
-  getChatInputTextAddress,
-  getChatInputTopY,
-  readChatInputText,
-} from "../../platform";
 
 type CraftTab = "Craft" | "Enhance";
 
 const Craft = lazy(() => import("."));
 const Enhance = lazy(() => import("../enhance"));
-const CHAT_INPUT_DEBUG_POLL_MS = 1000;
-const CHAT_INPUT_DEBUG_TIMEOUT_MS = 450;
-const CHAT_INPUT_DEBUG_MAX_FAILURES = 5;
 
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
@@ -50,29 +41,6 @@ const readSelectedTab = (): CraftTab => {
   return "Craft";
 };
 
-const withTimeout = async <T,>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  label: string,
-): Promise<T> => {
-  let timeoutId: number | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<T>((_resolve, reject) => {
-        timeoutId = window.setTimeout(
-          () => reject(new Error(`${label} timed out after ${timeoutMs}ms`)),
-          timeoutMs,
-        );
-      }),
-    ]);
-  } finally {
-    if (timeoutId !== undefined) {
-      window.clearTimeout(timeoutId);
-    }
-  }
-};
-
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
   const [loadedTabs, setLoadedTabs] = useState<Record<CraftTab, boolean>>(
@@ -81,8 +49,6 @@ function CraftContainer() {
       Enhance: readSelectedTab() === "Enhance",
     }),
   );
-  const [chatInputDebug, setChatInputDebug] = useState(". Y:?");
-
   const SIZE = {
     Width: 850,
     Height: 580,
@@ -146,100 +112,6 @@ function CraftContainer() {
           },
     );
   }, [selectedTab]);
-
-  useEffect(() => {
-    const debugChatInput =
-      localStorage.getItem("btuiDebugChatInput") !== "false";
-    if (!debugChatInput) {
-      console.info("[Craft Cont] chat input debug polling disabled");
-      if (isTauri) {
-        void info("[Craft Cont] chat input debug polling disabled");
-      }
-      return;
-    }
-
-    let cancelled = false;
-    let inFlight = false;
-    let failureCount = 0;
-    let textAddress: ChatInputTextAddress | null = null;
-    let topY: number | null = null;
-
-    const updateChatInputDebug = async () => {
-      if (inFlight || failureCount >= CHAT_INPUT_DEBUG_MAX_FAILURES) {
-        return;
-      }
-
-      inFlight = true;
-      try {
-        if (!textAddress) {
-          textAddress = await withTimeout(
-            getChatInputTextAddress(),
-            CHAT_INPUT_DEBUG_TIMEOUT_MS,
-            "getChatInputTextAddress",
-          );
-        }
-
-        if (topY === null) {
-          topY = await withTimeout(
-            getChatInputTopY(),
-            CHAT_INPUT_DEBUG_TIMEOUT_MS,
-            "getChatInputTopY",
-          );
-        }
-
-        const currentText = textAddress
-          ? await withTimeout(
-              readChatInputText(textAddress.address, textAddress.encoding, 256),
-              CHAT_INPUT_DEBUG_TIMEOUT_MS,
-              "readChatInputText",
-            )
-          : "";
-
-        failureCount = 0;
-
-        if (cancelled) {
-          return;
-        }
-
-        setChatInputDebug(`${currentText}. Y:${topY ?? "?"}`);
-      } catch (error) {
-        failureCount += 1;
-        console.warn("[Craft Cont] chat input debug poll failed", {
-          failureCount,
-          error,
-        });
-        if (isTauri) {
-          void info(
-            `[Craft Cont] chat input debug poll failed ${JSON.stringify({
-              failureCount,
-              error: String(error),
-            })}`,
-          );
-        }
-
-        if (!cancelled && failureCount >= CHAT_INPUT_DEBUG_MAX_FAILURES) {
-          setChatInputDebug("chat debug paused");
-          console.warn("[Craft Cont] chat input debug polling paused");
-          if (isTauri) {
-            void info("[Craft Cont] chat input debug polling paused");
-          }
-        }
-      } finally {
-        inFlight = false;
-      }
-    };
-
-    updateChatInputDebug();
-    const intervalId = window.setInterval(
-      updateChatInputDebug,
-      CHAT_INPUT_DEBUG_POLL_MS,
-    );
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(intervalId);
-    };
-  }, []);
 
   useEffect(() => {
     if (!playerInfo) return;
@@ -307,9 +179,6 @@ function CraftContainer() {
         style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       >
         {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-        <div className="pointer-events-none absolute left-[18px] right-[42px] top-[7px] z-50 h-[32px] truncate text-[28px] leading-[32px] text-[#f4e5b1] drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)]">
-          {chatInputDebug}
-        </div>
         {/* Content area: full height minus button bar */}
         <div
           className="absolute inset-x-0 top-[38px] pl-[11px] pr-[34px] overflow-hidden"
