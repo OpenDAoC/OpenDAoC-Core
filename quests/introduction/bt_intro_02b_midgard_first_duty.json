@@ -1,0 +1,107 @@
+{
+  "id": "bt_intro_02b_midgard_first_duty",
+  "questId": 889111,
+  "name": "Blackthorn Introduction II: Midgard's First Duty",
+  "storytext": "Midgard teaches its first outdoor lesson close to the walls: listen to the warning, go to the gate, and answer trouble where it actually stands. Blackthorn's progression begins in that movement from briefing to field work.",
+  "summary": "Take Gythja of Bragi's warning through Jordheim West Gate, clear the thugs at Tomte Camp, and return with proof that you can work outside the city.",
+  "acceptText": "Gythja of Bragi wants a newcomer to carry her warning through Jordheim West Gate and see whether the nearby tomte trouble is more than ordinary nuisance.",
+  "finishText": "You answered a local threat beyond the safety of Jordheim and learned the shape of Blackthorn's early field-work loop.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 5,
+  "moneyReward": 400,
+  "expReward": 700,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 2,
+  "startNpcNames": [
+    "Gythja of Bragi"
+  ],
+  "finishType": 1,
+  "startQuestOnFinish": 889101,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "First Field Duty",
+    "overarchingStory": "This chain introduces the practical systems that define everyday life on Blackthorn: support, training, field work, crafting, enhancement, rested progression, and the first step toward battleground RvR.",
+    "dbGrounding": "Production DB validates Gythja of Bragi and Audun in Jordheim, Jordheim West Gate and Tomte Camp as exploration areas in region 240, and tomte thug as a level 5 hostile cluster. The older tomte plunderer and pillager targets exist but are level 10 and 8, so this chapter now uses the lower-level camp target."
+  },
+  "steps": [
+    {
+      "stepId": "intro-02b-bragi",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Gythja of Bragi for your first duty beyond the city.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "phrase": "I will take the west road",
+      "prompt": "Then take the kind of lesson Midgard trusts. You have learned where the city keeps its help. Now you must learn how progress begins beyond the walls. Tomte thugs have been growing bolder beyond Jordheim West Gate, and the camp near the road has started to feel watched in the wrong way. If you are ready to take your first true duty, answer me with [I will take the west road].",
+      "response": "Go through Jordheim West Gate, find Tomte Camp, put down the thugs troubling the road there, and speak to Audun once the way is quieter.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "A lot of Blackthorn progression starts the same way: take a concrete task, go into the field, finish it efficiently, then return for the next lesson."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02b-west-gate",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Jordheim West Gate.",
+      "targetCount": 1,
+      "areaName": "Jordheim West Gate",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Named areas are often better anchors than whole zones when you are trying to work cleanly through local objectives."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02b-tomte-camp",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to Tomte Camp beyond the west gate.",
+      "targetCount": 1,
+      "areaName": "Tomte Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The named camp tells you where the real work is. Blackthorn often rewards players who tighten a broad warning into a precise local objective."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02b-plunderers",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat tomte thugs troubling the road out of Jordheim.",
+      "targetCount": 4,
+      "mobName": "tomte thug"
+    },
+    {
+      "stepId": "intro-02b-audun",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Report back to Audun.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A clean beginning. You listened, went where the trouble was, and came back with the work done. Keep that habit and the rest of Blackthorn will make more sense than it does to drifters."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "bt_intro_01_first_bearings",
+  "questId": 889100,
+  "name": "Blackthorn Introduction I: First Bearings",
+  "storytext": "A healer offers to orient you to the rhythms of Blackthorn. Before you wander too far, you should learn where guidance, training, and trade begin.",
+  "summary": "Speak with a healer, your trainer, and a craft master to learn how Blackthorn expects a new arrival to find their footing.",
+  "acceptText": "Find a healer in town and ask for your first bearings. They will point you toward the people every new adventurer should know.",
+  "finishText": "You have taken your first bearings in Blackthorn. You now know where to mend, where to train, and where the realm's work begins.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 1,
+  "moneyReward": 250,
+  "expReward": 250,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameHealer"
+  },
+  "finishType": 1,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Orientation",
+    "overarchingStory": "This chain introduces the practical systems that define everyday life on Blackthorn: support, training, crafting, enhancement, rested progression, and the first step toward battleground RvR.",
+    "dbGrounding": "Production DB validates realm healers and class trainers in the capital cities, plus live crafting masters implemented as DOL.GS.CraftNPC-derived classes such as WeaponCraftingMaster, ArmorCraftingMaster, TailoringMaster, SpellCraftingMaster, FletchingMaster, and AlchemistsMaster."
+  },
+  "steps": [
+    {
+      "stepId": "intro-01-healer",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask a healer for your first bearings in Blackthorn.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "phrase": "I am ready to learn",
+      "prompt": "Then listen well. In Blackthorn, wandering blindly wastes more than time. Learn your healer, your trainer, and your crafters early, and the realm's tools will never feel hidden from you. Speak to your trainer next, then answer me again with [I am ready to learn].",
+      "response": "Good. Blackthorn rewards players who learn where help lives. Go now and speak with the trainer responsible for your path.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Your journal and map are meant to guide you toward the people who matter. Get used to checking them often."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-01-trainer",
+      "order": 2,
+      "type": "talk_to_npc",
+      "description": "Speak with your class trainer.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameTrainer",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "You will not get far by ignoring your training. Blackthorn offers you many tools, but they matter most in the hands of someone who learns their craft and their class with intention."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Class trainers are part of your regular loop, not just a one-time stop."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-01-craft-master",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Speak with a craft master about the realm's trades.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.CraftNPC",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Crafting in Blackthorn is not an afterthought. It feeds your own progress, supports other players, and opens the road to enhancement work later."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You do not need to choose a craft this instant, but you should understand early that crafting matters here."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-01-return",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Return to a healer and confirm your first bearings.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameHealer",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then you have begun correctly. The realm is easier to read once you know where its lessons are kept."
+        },
+        {
+          "type": "give_quest_if_qualified",
+          "data": "889110"
+        },
+        {
+          "type": "give_quest_if_qualified",
+          "data": "889111"
+        },
+        {
+          "type": "give_quest_if_qualified",
+          "data": "889112"
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

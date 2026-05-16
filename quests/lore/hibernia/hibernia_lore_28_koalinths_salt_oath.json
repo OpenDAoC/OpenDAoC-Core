@@ -1,0 +1,120 @@
+{
+  "id": "hibernia_lore_28_koalinths_salt_oath",
+  "name": "Koalinth's Salt-Oath",
+  "storytext": "Aengus Osrithe says the Koalinth Caverns Entrance tastes of salt even in dry wind. The sea has many laws, and not all of them are hostile. The danger is that the koalinth below may be enforcing a salt-oath whose first half has been forgotten above ground.",
+  "summary": "Aengus sends you to Koalinth Caverns Entrance and into the caverns to learn what the salt-oath demands.",
+  "acceptText": "Aengus warns that water remembers trespass differently than land. He asks you to carry the charm and answer the entrance before descending.",
+  "finishText": "Aengus says the salt-oath asks for passage with return, not conquest. That is a useful warning for every cave and court still ahead.",
+  "minLevel": 26,
+  "maxLevel": 30,
+  "recommendedLevel": 28,
+  "moneyReward": 0,
+  "expReward": 2800000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_26_the_spraggon_door",
+  "startObject": {
+    "Name": "Aengus Osrithe",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "water threshold",
+    "dbAnchors": "Verified in production MariaDB: Aengus Osrithe Realm=3 Region=241; Koalinth Caverns Entrance is an exploration area controller Realm=0 Region=241; Koalinth Caverns zone Region=223 InGame=1; koalinth warden Realm=0 Region=223 level 19 count 16."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-28-aengus",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Aengus's salt-tested charm.",
+      "targetCount": 1,
+      "npcName": "Aengus Osrithe",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The Koalinth entrance tastes of salt where no wave reaches. Use this at the mouth of the caverns and remember: salt preserves, but it also stings."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-28-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Koalinth Caverns Entrance and taste the salt in the air.",
+      "targetCount": 1,
+      "areaName": "Koalinth Caverns Entrance",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The entrance smells faintly of tide pools and old metal. The salt here feels like a boundary drawn with a wet hand."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-28-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use the charm at Koalinth Caverns Entrance.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Koalinth Caverns Entrance",
+        "failMessage": "You must stand at Koalinth Caverns Entrance to test the salt-oath."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Salt beads on the charm and dries instantly. The entrance accepts passage only as a loan."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-28-zone",
+      "order": 4,
+      "type": "travel_to_zone",
+      "description": "Enter Koalinth Caverns and carry the salt-oath inward.",
+      "targetCount": 1,
+      "zoneName": "Koalinth Caverns",
+      "zoneId": 223,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The caverns answer with dripping echoes, each one a reminder that no passage here belongs entirely to the traveler."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-28-wardens",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat koalinth wardens enforcing the salt-oath by force.",
+      "targetCount": 3,
+      "mobName": "koalinth warden"
+    },
+    {
+      "stepId": "hib-lore-28-return",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Return to Aengus Osrithe with the salt-oath named.",
+      "targetCount": 1,
+      "npcName": "Aengus Osrithe",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Passage as a loan. That is old sea-wisdom. The Green Ledger keeps teaching the same thing in new tongues: enter, answer, leave rightly."
+        }
+      ]
+    }
+  ]
+}

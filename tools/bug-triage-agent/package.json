@@ -1,0 +1,18 @@
+{
+  "name": "blackthorn-bug-triage-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cursor SDK worker that triages Blackthorn bug reports and comments back on tickets.",
+  "scripts": {
+    "triage": "node src/triage-bugs.mjs",
+    "triage:dry-run": "BUG_TRIAGE_DRY_RUN=true node src/triage-bugs.mjs"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.0.10",
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

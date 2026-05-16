@@ -1,0 +1,142 @@
+{
+  "id": "midgard_lore_50_roads_that_answer_back",
+  "name": "Roads That Answer Back",
+  "storytext": "The Ashen Watch-Oath has been renewed, but Gythja of Bragi wants one final proof that the roads themselves can answer the Drakulv dark without being dragged back into silence. The last challenge is not to make the dead obey, but to show the renewed oath can withstand a final Drakulv push.",
+  "summary": "Gythja of Bragi sends you back to the Drakulv high places for the final proof that the renewed watch-oath can answer on its own terms.",
+  "acceptText": "Gythja of Bragi says renewal spoken in Jordheim must still stand under enemy pressure. A road-oath that cannot answer the dark in the field is only fine breath indoors.",
+  "finishText": "Gythja of Bragi says the roads have answered back. The chain is no longer merely remembered; it is awake, chosen, and strong enough to warn Midgard again.",
+  "minLevel": 49,
+  "maxLevel": 50,
+  "recommendedLevel": 50,
+  "moneyReward": 0,
+  "expReward": 8500000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_48_the_ashen_watch_renewed",
+  "startNpcNames": [
+    "Gythja of Bragi"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Final proof",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gythja of Bragi Realm=2 Region=101; Drakulv Stronghold, Drakulv Encampment, and Gjalpinulva's Lair area controllers Realm=0 Region=240; drakulv axehand, drakulv attendant, drakulv protector Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-50-bragi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gythja of Bragi why the renewed oath still needs a final proof.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "You renewed the oath with breath, grave, memory, and winter all standing witness. That is no small thing, but a spoken oath must learn to stand while enemy hands shove at it. The Drakulv will test the roads one more time because hunger hates a door that closes by choice. Go back to their high places and prove the renewed watch is not a fragile ceremony. Prove the dead can warn without being owned, and the living can answer without pretending mastery."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-50-stronghold",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Drakulv Stronghold and begin the final proof.",
+      "targetCount": 1,
+      "areaName": "Drakulv Stronghold",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Drakulv Stronghold, the renewed watch does not tremble. It waits for the dark to overreach."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-50-axehands",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv axehands pressing against the renewed watch.",
+      "targetCount": 6,
+      "mobName": "drakulv axehand"
+    },
+    {
+      "stepId": "mid-lore-50-encampment",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Carry the renewed answer to Drakulv Encampment.",
+      "targetCount": 1,
+      "areaName": "Drakulv Encampment",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Drakulv Encampment, the false invitation thins as the renewed road-answer presses outward."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-50-attendants",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv attendants trying to preserve the final false invitation.",
+      "targetCount": 4,
+      "mobName": "drakulv attendant"
+    },
+    {
+      "stepId": "mid-lore-50-lair",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Reach Gjalpinulva's Lair for the last pressure against the watch.",
+      "targetCount": 1,
+      "areaName": "Gjalpinulva's Lair",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Gjalpinulva's Lair, the renewed oath feels like a road under snow: buried at the edges, but still certain beneath your feet."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-50-protectors",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv protectors making the last claim against the watch.",
+      "targetCount": 3,
+      "mobName": "drakulv protector",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The final Drakulv pressure breaks. The renewed watch does not need to shout; the roads answer by remaining unclaimed."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-50-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Gythja of Bragi with the final proof.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the roads have answered back, and that is the ending we needed: not silence, not obedience, not a dead host dragged behind a living command, but kinship strong enough to speak when the dark leans close. Remember this chain when smaller warnings come. Midgard is not protected because its people are loud, or cruel, or certain they deserve survival. Midgard is protected when breath honors grave, grave warns breath, and neither side mistakes duty for a leash."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Ashen Watch-Oath has passed its final proof. Midgard's roads can answer the dark again."
+        }
+      ]
+    }
+  ]
+}

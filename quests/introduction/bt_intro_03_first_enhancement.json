@@ -1,0 +1,83 @@
+{
+  "id": "bt_intro_03_first_enhancement",
+  "questId": 889102,
+  "name": "Blackthorn Introduction IV: First Enhancement",
+  "storytext": "Your craft master gives you the next practical lesson: in Blackthorn, gear progression does not end when an item drops. Enhancement lets crafters keep shaping equipment after it is earned.",
+  "summary": "Use the enhancement command, improve one of your own items, and return to a craft master for the explanation of why enhancement matters.",
+  "acceptText": "Use /enhance, improve one of your own items, and return when you are ready to hear what makes the system important.",
+  "finishText": "You have completed your first enhancement lesson and learned that item growth is part of Blackthorn's crafting identity.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 5,
+  "moneyReward": 750,
+  "expReward": 750,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.CraftNPC"
+  },
+  "finishType": 1,
+  "startQuestOnFinish": 889103,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Enhancement Lesson",
+    "dbGrounding": "Production DB validates live realm crafting masters as DOL.GS.CraftNPC-derived classes, so this quest targets the shared craft NPC base for the enhancement briefing and review."
+  },
+  "steps": [
+    {
+      "stepId": "intro-03-briefing",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a craft master how enhancement begins.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.CraftNPC",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Blackthorn expects crafters to do more than produce fresh gear. Use /enhance and learn how your trade can keep a worthy item growing."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-03-open-window",
+      "order": 2,
+      "type": "use_command",
+      "description": "Use /enhance to open the enhancement window.",
+      "targetCount": 1,
+      "command": "enhance"
+    },
+    {
+      "stepId": "intro-03-enhance-self",
+      "order": 3,
+      "type": "enhance_item",
+      "description": "Enhance one of your own items.",
+      "targetCount": 1,
+      "requireSelf": true,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Enhancement lets crafting remain relevant after loot is earned. The item can continue improving as you use it."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-03-review",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Return to a craft master and review the lesson.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.CraftNPC",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is the heart of it. Blackthorn enhancement ties crafting, salvage, and long-term item growth together. It rewards players who keep working with what they earn."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

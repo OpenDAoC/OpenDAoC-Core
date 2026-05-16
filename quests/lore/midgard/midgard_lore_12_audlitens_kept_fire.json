@@ -1,0 +1,128 @@
+{
+  "id": "midgard_lore_12_audlitens_kept_fire",
+  "name": "Audliten's Kept Fire",
+  "storytext": "Arnleif has heard that Audliten's bind stone and lookout answer one another at dusk, but the answer has become all warning and no welcome. The hearth-rune ledger is spreading outward. Arnleif asks you to carry cider to the stone, stand the watch, and prove that a road can be guarded without closing.",
+  "summary": "Arnleif sends you through Audliten's bind stone and lookout to restore the balance between welcome and watch.",
+  "acceptText": "Arnleif says a village is not one oath, but two: come in honestly, and keep watch for those still outside.",
+  "finishText": "Arnleif says Audliten's fire has remembered its manners. The next breach will be less polite, because Blodfelag oaths like to kick doors before knocking.",
+  "minLevel": 10,
+  "maxLevel": 14,
+  "recommendedLevel": 12,
+  "moneyReward": 0,
+  "expReward": 7800,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_09_the_tower_that_kept_its_eye_open",
+  "startNpcNames": [
+    "Arnleif"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Second village witness",
+    "overarchingStory": "The oldest Midgard hearth-runes were a ledger of welcome, witness, guest-right, warning, and return, now being rewritten into harsher winter law.",
+    "dbAnchors": "Verified in production: Arnleif Realm=2 Region=240; Audliten Bind Stone and Audliten's Lookout Tower area controllers Realm=0 Region=240; apple_cider item template exists."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-12-arnleif",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Arnleif how Audliten's stones answer each other.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "phrase": "I will carry the kept fire",
+      "prompt": "At dusk the bind stone calls to the lookout and the lookout calls back. That is old village sense. But lately the first voice says bar the door, and the second says suspect the road. Take cider to the bind stone, then stand at the tower. If you will carry the kept fire between them, answer with [I will carry the kept fire].",
+      "response": "Good. Pour nothing. Waste nothing. Let the cider steam in your hand and let the stones remember that warmth is also a defense.",
+      "triggerResults": [
+        {
+          "type": "NPCEmote",
+          "data": "Nod"
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-12-cider",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Arnleif's cider.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "itemId": "apple_cider"
+    },
+    {
+      "stepId": "mid-hearth-12-bind",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to Audliten Bind Stone.",
+      "targetCount": 1,
+      "areaName": "Audliten Bind Stone",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stone answers the cider's warmth with a faint pulse, like a covered coal remembering flame."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-12-warm",
+      "order": 4,
+      "type": "use_item",
+      "description": "Warm the cider at Audliten Bind Stone.",
+      "targetCount": 1,
+      "itemId": "apple_cider",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Audliten Bind Stone",
+        "failMessage": "You must stand at Audliten Bind Stone to warm the kept fire."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Raise"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The cider steams once without cooling. The bind stone's warning softens into welcome."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-12-lookout",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Carry the kept fire to Audliten's Lookout Tower.",
+      "targetCount": 1,
+      "areaName": "Audliten's Lookout Tower",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "From the lookout, the village below no longer feels sealed away. It feels guarded for the sake of those returning."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-12-return",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Tell Arnleif that Audliten's stones remember each other.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A village that remembers both stones can survive more than weather. Remember this when you reach the Blodfelag fires. They know how to make an oath loud enough that fools mistake it for truth."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "midgard_lore_06_the_bind_stone_breath",
+  "name": "The Bind-Stone Breath",
+  "storytext": "Arnkatla says the Mularn Bind Stone has begun taking one breath too many when new warriors pass it. The old hearth-runes were meant to remember who came home, not decide who deserved to return. She asks you to listen at the stone and speak a small oath before the memory turns proud and cruel.",
+  "summary": "Arnkatla sends you to the Mularn Bind Stone to steady an old hearth-rune before it starts judging Midgard's young.",
+  "acceptText": "Arnkatla says every strong hall begins with a small door that opens properly. If the first remembered stone forgets welcome, greater oaths will follow it into ugliness.",
+  "finishText": "Arnkatla says the stone breathed like a hearth again. The next test will be a tower, because watchfulness also spoils when it forgets mercy.",
+  "minLevel": 5,
+  "maxLevel": 8,
+  "recommendedLevel": 6,
+  "moneyReward": 0,
+  "expReward": 1600,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "startNpcNames": [
+    "Arnkatla"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Opening hearth witness",
+    "overarchingStory": "The oldest Midgard hearth-runes were not carved to make warriors fiercer. They were a ledger of welcome, witness, guest-right, warning, and return. Something has begun rewriting that ledger so every kindness sounds like weakness and every threshold becomes a claim of ownership. This chain follows real Midgard stones, towers, camps, caves, circles, forests, fire-bridges, and swamps to restore the old order of welcome before winter law is turned into hunger.",
+    "dbAnchors": "Verified in production: Arnkatla Realm=2 Region=240; Mularn Bind Stone and Mularn's Lookout Tower area controllers Realm=0 Region=240; Black_Onyx_Focus_Charm item template exists."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-06-arnkatla",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Arnkatla why the Mularn Bind Stone troubles her.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "phrase": "I will keep welcome",
+      "prompt": "The bind stone remembers names, and that is good. But lately it remembers them with its teeth. A hearth-rune should say, here is one who may come home. It should not say, here is one who must prove the right to breathe. If you will keep welcome from turning into judgment, answer with [I will keep welcome].",
+      "response": "Then carry this focus charm to the stone. Do not wave it like a trophy. Hold it as though you are warming your hands above a small honest fire. If the stone softens, bring me the words it should remember: [welcome is first law].",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Arnkatla believes an old hearth-rune has begun confusing memory with judgment."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-06-charm",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Arnkatla's focus charm.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "itemId": "Black_Onyx_Focus_Charm"
+    },
+    {
+      "stepId": "mid-hearth-06-bind-stone",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to the Mularn Bind Stone.",
+      "targetCount": 1,
+      "areaName": "Mularn Bind Stone",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bind stone feels warm, but the warmth hesitates as if deciding whether you belong."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-06-use-charm",
+      "order": 4,
+      "type": "use_item",
+      "description": "Warm Arnkatla's charm at the Mularn Bind Stone.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Mularn Bind Stone",
+        "failMessage": "You must stand at the Mularn Bind Stone to warm the hearth-rune charm."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Warm"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stone exhales once, softer this time, and the charm grows briefly warm in your palm. Arnkatla's words come back to you: welcome is first law."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-06-whisper",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Speak Arnkatla's oath back to her.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "phrase": "welcome is first law",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Remember that. Midgard can be hard without becoming mean. A hall that forgets welcome will soon mistake every guest for a thief and every child for a debt."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "id": "darkness_falls_lore_40_the_ledger_of_stolen_names",
+  "name": "The Ledger of Stolen Names",
+  "storytext": "The portal toll-mark is an address. The stolen-name ledger is no poetic phrase: tempters defend its lie, cursed necyomancers maintain its script, and Lecherous Gress clutches one filthy page as if desire itself were legal proof. This chapter asks you to recover the page, read its claim, and bring the evidence back before the soultorn are reduced to examples.",
+  "summary": "Follow the portal toll-mark to the ledger, recover Gress's page, and learn how names become spendable.",
+  "acceptText": "A seal-keeper says the toll-mark has no banner because the ledger prefers blank ownership. Find the page that proves it.",
+  "finishText": "A Darkness Falls seal merchant says the stolen page points to the soultorn of all three realms. The ledger is not abstract; it is spending soldiers.",
+  "minLevel": 38,
+  "maxLevel": 43,
+  "recommendedLevel": 40,
+  "moneyReward": 0,
+  "expReward": 780000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_36_the_portal_that_takes_a_toll",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Ledger page recovered",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant for Albion, Midgard, and Hibernia; molochian tempter Realm=0 Region=249 level 1 and 39-49 count 252 overall, with level 40+ count 100; cursed necyomancer Realm=0 Region=249 level 40-56 count 34; Lecherous Gress Realm=0 Region=249 level 40 count 1."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-40-keeper",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a seal-keeper what the seals remember.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "We sell because soldiers need arms and armor, not because seals are clean things. Emerald, sapphire, diamond: three tiers of daemon currency, three ways to turn risk into gear. Listen to them long enough and you stop hearing metal. You hear names scraped thin. If you want lore instead of trade, follow the seal back toward the hands that first made it currency."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-40-show-toll-mark",
+      "type": "whisper_to_npc",
+      "description": "Name the blank mark before entering the ledger's reach.",
+      "targetCount": 1,
+      "phrase": "blank marks are still claims",
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. Blank marks are still claims. That is why the page matters. Bring back one page, not a pile of corpses. We need proof of the argument."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The portal toll-mark becomes evidence, and the quest narrows toward the ledger page."
+        }
+      ],
+      "order": 2
+    },
+    {
+      "stepId": "df-lore-40-tempters",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat molochian tempters whispering that seals are only prizes.",
+      "targetCount": 4,
+      "mobName": "molochian tempter",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-40-cursed",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat cursed necyomancers preserving the stolen-name ledger.",
+      "targetCount": 3,
+      "mobName": "cursed necyomancer",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-40-gress",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Lecherous Gress, keeper of one filthy page of the ledger.",
+      "targetCount": 1,
+      "mobName": "Lecherous Gress",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gress falls clutching a thought rather than a page: a seal is a name made portable, and portable things are easy to steal twice."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-40-page",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a stolen-name ledger page from Lecherous Gress.",
+      "targetCount": 1,
+      "mobName": "Lecherous Gress",
+      "regionId": 249,
+      "itemId": "DF_Stolen_Name_Page",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The page is foully ordinary: columns, marks, values. That ordinariness is why it is dangerous."
+        }
+      ],
+      "order": 6
+    },
+    {
+      "stepId": "df-lore-40-read-page",
+      "type": "use_item",
+      "description": "Read the stolen-name ledger page before returning it.",
+      "targetCount": 1,
+      "itemId": "DF_Stolen_Name_Page",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The stolen-name page only reveals its claim inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The page names no guilt, only usefulness. It does not say these souls deserved loss. It says they can be spent."
+        }
+      ],
+      "order": 7
+    },
+    {
+      "stepId": "df-lore-40-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give the stolen-name ledger page to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Useful, not guilty. That is the ledger's whole wickedness. Now you must face the soultorn, because the page is not theory. It is an inventory of oaths the dungeon intends to spend."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The page carries the story into the three-realm soultorn chapter."
+        }
+      ],
+      "itemId": "DF_Stolen_Name_Page"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Stolen_Name_Page",
+      "Name": "Stolen Name Ledger Page",
+      "Level": 40,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

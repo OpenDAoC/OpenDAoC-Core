@@ -1,0 +1,180 @@
+{
+  "id": "albion_lore_50_judgment_of_the_western_march",
+  "name": "Judgment of the Western March",
+  "storytext": "Brother Onoloth's reading of the drowned seal leaves Master Gerol with a final, difficult conclusion. Albion cannot end this chapter by commanding the west into silence. It must answer before witness: road, water, household, and holy memory all together. Laius' Spirit knows the wording the living have nearly forgotten, and Gerol will entrust the realm's written answer to your hands. What remains is to set those words before the western march and see whether Albion is merely defended by force, or still acknowledged by right.",
+  "summary": "Master Gerol and Laius' Spirit send you to bear Albion's final answer into Avalon and Lyonesse, where the western marches will judge whether the peace is still deserved.",
+  "acceptText": "Gerol says the realm has reached the point where pride would be the easiest mistake. The west has remembered too much for boasting. If Albion is to be answered at all, it must present itself with witness, humility, and courage in that order.",
+  "finishText": "Master Gerol says the west did not forgive Albion, but neither did it cast the realm away beyond recall. That is victory enough for now. The king's peace cannot live forever on command and ancestry alone. It must be renewed by conduct, and the west has made certain Albion will remember that lesson.",
+  "minLevel": 48,
+  "maxLevel": 50,
+  "recommendedLevel": 50,
+  "moneyReward": 0,
+  "expReward": 8500000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_45_seal_of_the_drowned_household",
+  "startNpcNames": [
+    "Master Gerol"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Culminating judgment",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-50-gerol",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Master Gerol how Albion must answer the western judgment.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCWalkToPlayer",
+          "data": "160"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Not with a threat. Not even with a mere apology. With witness. I will place the church's written answer in your hands, and Laius will teach you the living phrase the realm nearly let die. After that, the west may do as it pleases with us."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-letter",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Albion's written answer from Master Gerol.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "itemId": "quest_church_letter"
+    },
+    {
+      "stepId": "albion-lore-50-laius",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Ask Laius' Spirit for the living phrase that must accompany the letter.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The realm has asked too often as if right were inherited automatically. This time the living must answer otherwise. If you mean to bear that burden, answer me with [let the peace be deserved]."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-laius-whisper",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Speak Laius' final answer aloud.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "phrase": "let the peace be deserved",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Then do not go west like a victor. Go like a witness who hopes to be answered."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-standing-stones",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Reach the Avalonian Standing Stones and bring Albion's written answer before the oldest witnesses of the drowned road.",
+      "targetCount": 1,
+      "areaName": "Avalonian Standing Stones",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stones feel stern rather than hostile, as though they are waiting to see whether Albion has brought command or contrition."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-use-letter",
+      "order": 6,
+      "type": "use_item",
+      "description": "Use the church letter within the Avalonian Standing Stones and let the western witnesses hear Albion's answer.",
+      "targetCount": 1,
+      "itemId": "quest_church_letter",
+      "regionId": 239,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Avalonian Standing Stones",
+        "failMessage": "You must stand within the Avalonian Standing Stones to set Albion's written answer before the western witnesses."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "quest_church_letter"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The letter seems very small in your hand, but the silence after you set it forth feels deliberate. Albion has been heard."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-barracks",
+      "order": 7,
+      "type": "travel_to_area",
+      "description": "Carry that answer onward to the Ghostly Soldier Ruined Barracks in Lyonesse.",
+      "targetCount": 1,
+      "areaName": "Ghostly Soldier Ruined Barracks",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruined barracks no longer feel merely accusatory. They feel attentive, as if waiting to see what living courage does after speaking humble words."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-hounds",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat Gabriel hounds that still reject Albion's answer outright.",
+      "targetCount": 5,
+      "mobName": "gabriel hound"
+    },
+    {
+      "stepId": "albion-lore-50-footmen",
+      "order": 9,
+      "type": "kill_enemies",
+      "description": "Defeat footmen who would hold the western judgment in endless drill and never let it conclude.",
+      "targetCount": 4,
+      "mobName": "footman"
+    },
+    {
+      "stepId": "albion-lore-50-return-gerol",
+      "order": 10,
+      "type": "talk_to_npc",
+      "description": "Return to Master Gerol with the west's answer.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then that is enough. The west did not bow, but neither did it refuse to hear us. That means Albion still has a road back to its own better order, if we mean to walk it. The peace will not survive forever on ancestry and arms. It must be deserved, and now the whole realm has been reminded."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Master Gerol says Albion has not been absolved, but it has been granted a way to renew the peace by worthy conduct."
+        }
+      ]
+    }
+  ]
+}

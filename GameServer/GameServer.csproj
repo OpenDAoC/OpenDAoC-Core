@@ -68,6 +68,9 @@
         <EmbeddedResource Include=".\config\*" />
         <TranslationFiles Include=".\language\**\*.txt" />
         <APIDocs Include=".\API\docs\*" />
+        <GameServerQuestFiles Include=".\quests\**\*.json" />
+        <RootQuestFiles Include="..\quests\**\*.json" />
+        <BlackthornCommandCatalog Include=".\blackthorn\commands.json" />
         <Content Include="API\docs\index.css" />
         <Content Include="API\docs\index.html" />
         <Content Include="API\docs\oauth2-redirect.html" />
@@ -92,6 +95,9 @@
     <Target Name="CopyFiles" AfterTargets="AfterBuild">
         <Copy SourceFiles="@(TranslationFiles)" DestinationFiles="@(TranslationFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\languages\%(RecursiveDir)%(Filename)%(Extension)')" />
         <Copy SourceFiles="@(APIDocs)" DestinationFiles="@(APIDocs->'$(MSBuildProjectDirectory)\..\$(Configuration)\wwwroot\docs\%(RecursiveDir)%(Filename)%(Extension)')" />
+        <Copy SourceFiles="@(GameServerQuestFiles)" DestinationFiles="@(GameServerQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" />
+        <Copy SourceFiles="@(RootQuestFiles)" DestinationFiles="@(RootQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" />
+        <Copy SourceFiles="@(BlackthornCommandCatalog)" DestinationFiles="@(BlackthornCommandCatalog->'$(MSBuildProjectDirectory)\..\$(Configuration)\blackthorn\%(Filename)%(Extension)')" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

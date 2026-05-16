@@ -1,0 +1,118 @@
+{
+  "id": "midgard_lore_46_muspelheims_bridge_oath",
+  "name": "Muspelheim's Bridge-Oath",
+  "storytext": "Asdis says the hearth-rune ledger now points toward Muspelheim, where fire giants have begun burning bridge-oaths into demands. A bridge is a promise to cross and return, not a threat that everything on both sides already belongs to flame. You must reach the entrance, stand at the northern fire-giant bridge, and cool the oath with action.",
+  "summary": "Asdis sends you to Muspelheim's entrance and fire-giant bridge to stop bridge-oaths from becoming conquest claims.",
+  "acceptText": "Asdis says fire is honest when it warms and honest when it destroys. It becomes dangerous when it starts pretending destruction is hospitality.",
+  "finishText": "Asdis says the bridge-oath has cooled enough to bear feet instead of demands. The last mark waits in Jotun Swamp, where pride sinks slowly and calls it a throne.",
+  "minLevel": 44,
+  "maxLevel": 48,
+  "recommendedLevel": 46,
+  "moneyReward": 0,
+  "expReward": 72000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_42_myrkwoods_shadow_ledger",
+  "startNpcNames": [
+    "Asdis"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Bridge law purified by fire",
+    "overarchingStory": "The ledger's living customs must withstand open conquest, not only counterfeit and prophecy.",
+    "dbAnchors": "Verified in production: Asdis Realm=2 Region=240; Entrance to Muspelheim and Bridge of the Fire Giant North area controllers Realm=0 Region=240; fire giant lookout, fire giant scout, fire giant watchman, fire giant guard Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-46-asdis",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Asdis why Muspelheim threatens the ledger.",
+      "targetCount": 1,
+      "npcName": "Asdis",
+      "regionId": 240,
+      "phrase": "I will cool the bridge-oath",
+      "prompt": "A bridge is an agreement between two sides. The fire giants have heated that agreement until it says only one side may remain. If you will cool the bridge-oath, answer with [I will cool the bridge-oath].",
+      "response": "Begin at the entrance to Muspelheim. Let the heat tell you what pride sounds like when it has stopped listening."
+    },
+    {
+      "stepId": "mid-hearth-46-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to the Entrance to Muspelheim.",
+      "targetCount": 1,
+      "areaName": "Entrance to Muspelheim",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Heat rolls from Muspelheim like a boast too large for any hall."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-46-bridge",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach the Bridge of the Fire Giant North.",
+      "targetCount": 1,
+      "areaName": "Bridge of the Fire Giant North",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bridge hums with a single claim: what flame can touch, flame may keep."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-46-lookouts",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat fire giant lookouts watching for conquest rather than crossing.",
+      "targetCount": 4,
+      "mobName": "fire giant lookout"
+    },
+    {
+      "stepId": "mid-hearth-46-watchmen",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat fire giant watchmen keeping the bridge too hot for return.",
+      "targetCount": 4,
+      "mobName": "fire giant watchman"
+    },
+    {
+      "stepId": "mid-hearth-46-guards",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat fire giant guards enforcing the burning bridge-oath.",
+      "targetCount": 2,
+      "mobName": "fire giant guard",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bridge cools by a breath. It feels passable now, not possessive."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-46-return",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Tell Asdis the bridge-oath has cooled.",
+      "targetCount": 1,
+      "npcName": "Asdis",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Fire makes its argument quickly. Swamp takes longer, and that is why pride likes it there. It can sink for years and still call itself seated."
+        }
+      ]
+    }
+  ]
+}

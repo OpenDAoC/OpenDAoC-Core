@@ -1,0 +1,170 @@
+{
+  "id": "darkness_falls_lore_34_quills_for_the_black_ledger",
+  "name": "Quills for the Black Ledger",
+  "storytext": "The lesser court tally points to the clerks who make cruelty respectable. Avernal quasits and deamhanesses turn jokes into procedure, procedure into ledger marks, and ledger marks into SapphireSeal value. This chapter is not about killing clerks. It is about catching the moment where a dirty count is polished until it looks official.",
+  "summary": "Receive a SapphireSeal, test its colder record, recover a ledger quill, and disturb the clerks who prepare seal value.",
+  "acceptText": "The seal merchant says the tally is crude, but sapphire records are not. If the dungeon can make theft look tidy, mortals will call it trade.",
+  "finishText": "The seal merchant says the quill points back to the portal itself. The next question is not what seals buy, but what the portal trains realms to believe they own.",
+  "minLevel": 32,
+  "maxLevel": 36,
+  "recommendedLevel": 34,
+  "moneyReward": 0,
+  "expReward": 185000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_30_the_childrens_court",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Sapphire records prepared",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; avernal quasit Realm=0 Region=249 level 32-35 count 110; deamhaness Realm=0 Region=249 level 32-34 count 93; demoniac familiar Realm=0 Region=249 level 15-35 count 195."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-34-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant who prepares the black ledger.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Look for the quasits and deamhanesses. They are not impressive in the way a duke is impressive, but the dungeon does not run on impressiveness. It runs on procedure. They turn the lesser court's cruelty into marks a greater court can pretend are records."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-34-sapphire-seal",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive a SapphireSeal from a Darkness Falls seal merchant before disturbing the black ledger.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "itemId": "SapphireSeal",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take this SapphireSeal and look at how cleanly it stacks beside the emerald one. This tier buys stronger things, and stronger bargains need cleaner records. That is the danger. Procedure makes theft feel orderly."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You receive a SapphireSeal: higher item currency, colder record, and proof that the dungeon's ledger is learning your hand."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-34-test-sapphire",
+      "type": "use_item",
+      "description": "Hold the SapphireSeal against the lesser court tally's lesson.",
+      "targetCount": 1,
+      "itemId": "SapphireSeal",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The SapphireSeal only answers inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The SapphireSeal feels colder than emerald, less like a warning than a filed document. Somewhere nearby, clerks are making theft look tidy."
+        }
+      ],
+      "order": 3
+    },
+    {
+      "stepId": "df-lore-34-quasits",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat avernal quasits carrying marks for the black ledger.",
+      "targetCount": 4,
+      "mobName": "avernal quasit",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-34-quill",
+      "type": "recover_item_from_enemy",
+      "description": "Recover a sapphire ledger quill from an avernal quasit.",
+      "targetCount": 1,
+      "mobName": "avernal quasit",
+      "regionId": 249,
+      "itemId": "DF_Sapphire_Ledger_Quill",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The quill leaves blue-black marks in the air before they fade. It was made to write claims quickly, before mercy interrupts."
+        }
+      ],
+      "order": 5
+    },
+    {
+      "stepId": "df-lore-34-deamhanesses",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat deamhanesses binding those marks into accusation.",
+      "targetCount": 4,
+      "mobName": "deamhaness",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-34-familiars",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat demoniac familiars carrying scraps of the ledger back toward the threshold.",
+      "targetCount": 2,
+      "mobName": "demoniac familiar",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The black marks scatter before they can settle into record. For a moment, the dungeon's procedure looks like what it is: theft with handwriting."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-34-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give the sapphire ledger quill to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "This quill was not meant to record truth. It was meant to make a claim look old by writing it neatly. The portal is the next page. Go name what the passage itself demands."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The quill turns the chain from ledger work toward the portal toll."
+        }
+      ],
+      "itemId": "DF_Sapphire_Ledger_Quill"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Sapphire_Ledger_Quill",
+      "Name": "Sapphire Ledger Quill",
+      "Level": 34,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

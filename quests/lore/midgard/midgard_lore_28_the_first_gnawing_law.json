@@ -1,0 +1,137 @@
+{
+  "id": "midgard_lore_28_the_first_gnawing_law",
+  "name": "The First Gnawing Law",
+  "storytext": "The Cursed Tomb has named hunger wearing the mask of law. Ostaden believes the first living echo should be tested in the overland Vendo camps before anyone descends into the caverns, because bad law usually rehearses itself in public before it grows teeth underground.",
+  "summary": "Ostaden sends you through the Vendo camp cluster to test the first living echo of the false law.",
+  "acceptText": "Ostaden says the tomb gave warning, not comfort. If hunger has learned legal words, the caves are where those words first grow teeth.",
+  "finishText": "Ostaden says the first gnawing law has been proven. The Vendo are not its source, but they have given it shelter and practice.",
+  "minLevel": 26,
+  "maxLevel": 30,
+  "recommendedLevel": 28,
+  "moneyReward": 0,
+  "expReward": 36000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_24_below_the_cursed_tomb",
+  "startNpcNames": [
+    "Ostaden"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Cave-law threshold",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Ostaden Realm=2 Region=101; Vendo Camp, Vendo Lake Camp, and Vendo Camp Site area controllers Realm=0 Region=240; vendo warrior, vendo bone-collector, vendo frightener, and vendo flayer Realm=0 Region=240 near the Vendo camp cluster."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-28-ostaden",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Ostaden why the Cursed Tomb's warning leads to Vendo Caverns.",
+      "targetCount": 1,
+      "npcName": "Ostaden",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The tomb named hunger wearing a law-mask, but I do not want every answer dragged underground just because darkness makes a tidy story. The Vendo have camps above the caverns, and bad law often rehearses itself where many mouths can practice it. Go through their camp ground first. If the old watch-oath is being twisted into a claim, the warriors and bone-collectors outside will show us whether the lie is common habit before it becomes deeper doctrine."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-28-camp",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Vendo Camp and test the first public echo of cave-law.",
+      "targetCount": 1,
+      "areaName": "Vendo Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Vendo Camp, the tomb's warning becomes a rough public claim: what can be taken was supposedly owed."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-28-warriors",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Vendo warriors rehearsing the first gnawing law.",
+      "targetCount": 5,
+      "mobName": "vendo warrior"
+    },
+    {
+      "stepId": "mid-lore-28-lake",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Travel to Vendo Lake Camp and test the public claim through the camp cluster.",
+      "targetCount": 1,
+      "areaName": "Vendo Lake Camp",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Vendo Lake Camp, the claim sounds less like fear and more like a rule the camp has chosen to enjoy."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-28-bone",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Vendo bone-collectors making the claim into camp custom.",
+      "targetCount": 4,
+      "mobName": "vendo bone-collector"
+    },
+    {
+      "stepId": "mid-lore-28-site",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Travel to Vendo Camp Site and close the overland proof.",
+      "targetCount": 1,
+      "areaName": "Vendo Camp Site",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Vendo Camp Site, the false law has become practiced enough to need a deeper answer."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-28-frighteners",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat Vendo frighteners and flayers preserving the overland cave-claim.",
+      "targetCount": 4,
+      "mobName": "vendo frightener",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The overland Vendo claim breaks, and its echo points toward the caverns only now, after the public lie has been proven."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-28-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Ostaden with the first cave-law proof.",
+      "targetCount": 1,
+      "npcName": "Ostaden",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Borrowed, then, and made comfortable in the open before it was carried below. That is how bad law survives: not because the first liar was strong, but because lesser mouths discover the lie gives them permission to stop being ashamed. You have broken the camp version of the gnawing lesson, so the deeper cave now has a reason to matter. Miri should hear this before you return below. She understands when a small cruelty has grown large enough to need a name."
+        }
+      ]
+    }
+  ]
+}

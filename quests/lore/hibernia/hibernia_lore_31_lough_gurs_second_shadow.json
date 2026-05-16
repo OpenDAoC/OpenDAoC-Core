@@ -1,0 +1,105 @@
+{
+  "id": "hibernia_lore_31_lough_gurs_second_shadow",
+  "name": "Lough Gur's Second Shadow",
+  "storytext": "Aideen says Lough Gur Forest has begun casting shadows in two directions at dawn. One belongs to the trees. The other points toward choices not taken, bargains left half-spoken, and paths Hibernia might still refuse.",
+  "summary": "Aideen asks you to test the second shadow in Lough Gur Forest with a charm and a spoken refusal.",
+  "acceptText": "Aideen says not every shadow is evil. Some are choices asking whether they still have a name.",
+  "finishText": "Aideen says the second shadow was not an enemy. It was a warning that Hibernia must choose its bargains deliberately, not inherit them asleep.",
+  "minLevel": 29,
+  "maxLevel": 33,
+  "recommendedLevel": 31,
+  "moneyReward": 0,
+  "expReward": 8000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_28_koalinths_salt_oath",
+  "startObject": {
+    "Name": "Aideen",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "chosen refusal",
+    "dbAnchors": "Verified in production MariaDB: Aideen Realm=3 Region=241; Lough Gur Forest is an exploration area controller Realm=0 Region=241; mist wraith Realm=0 Region=241 level 27 count 103."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-31-aideen",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Aideen's charm for reading Lough Gur's second shadow.",
+      "targetCount": 1,
+      "npcName": "Aideen",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Carry this to Lough Gur Forest. Use it where the second shadow falls, and if the place asks what Hibernia chooses, answer with [we choose the whole bargain]."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-31-forest",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Lough Gur Forest and find the second shadow.",
+      "targetCount": 1,
+      "areaName": "Lough Gur Forest",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The trees cast one shadow from light and another from memory. The second one points where no sun can explain it."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-31-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Aideen's charm in Lough Gur Forest's second shadow.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Lough Gur Forest",
+        "failMessage": "You must stand in Lough Gur Forest before the second shadow can answer."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm warms, and the second shadow bends away from your feet. It is not chasing you. It is making room for a choice."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-31-wraiths",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Disperse mist wraiths gathering in the second shadow.",
+      "targetCount": 4,
+      "mobName": "mist wraith"
+    },
+    {
+      "stepId": "hib-lore-31-whisper",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Return to Aideen and speak the choice clearly.",
+      "targetCount": 1,
+      "npcName": "Aideen",
+      "regionId": 241,
+      "phrase": "we choose the whole bargain",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then let the ledger hear it. Hibernia is not bound because old powers say so. Hibernia is bound because we choose to remember the whole exchange."
+        }
+      ]
+    }
+  ]
+}

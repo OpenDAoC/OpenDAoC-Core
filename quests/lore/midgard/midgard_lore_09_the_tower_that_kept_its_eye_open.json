@@ -1,0 +1,98 @@
+{
+  "id": "midgard_lore_09_the_tower_that_kept_its_eye_open",
+  "name": "The Tower That Kept Its Eye Open",
+  "storytext": "The Mularn hearth-rune has settled, but Arnkatla says the nearby lookout has grown sleepless. Watchfulness is sacred in Midgard, yet an eye that never closes eventually sees enemies in every shadow. She asks you to climb to the tower, break the tomte mischief below it, and teach the old watch-word to rest.",
+  "summary": "Arnkatla sends you to Mularn's Lookout Tower to quiet sleepless watch-runes and clear tomte trouble from the ridge.",
+  "acceptText": "Arnkatla says a watchman who never blinks becomes less useful than a blind one. The tower needs proof that vigilance can breathe.",
+  "finishText": "Arnkatla says the tower's old eye has closed for one honest blink. That is enough to keep warning from turning into suspicion.",
+  "minLevel": 8,
+  "maxLevel": 11,
+  "recommendedLevel": 9,
+  "moneyReward": 0,
+  "expReward": 4200,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_06_the_bind_stone_breath",
+  "startNpcNames": [
+    "Arnkatla"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Watchfulness tempered",
+    "overarchingStory": "The oldest Midgard hearth-runes were not carved to make warriors fiercer. They were a ledger of welcome, witness, guest-right, warning, and return. Something has begun rewriting that ledger so every kindness sounds like weakness and every threshold becomes a claim of ownership.",
+    "dbAnchors": "Verified in production: Arnkatla Realm=2 Region=240; Mularn's Lookout Tower area controller Realm=0 Region=240; tomte skirmisher Realm=0 Region=240 level 7, tomte aggressor Realm=0 Region=240 level 9."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-09-arnkatla",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Arnkatla what the tower is watching.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The tower has kept its eye open too long. It watches children, carts, smoke, bootprints, and good dogs with the same cold suspicion. Tomte mischief below it has taught the old stones a bad habit: every movement is an invasion. Go to the lookout. Let the trouble see a shield, then bring me the tower's softer word: [watch and let rest]."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-09-tower",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Mularn's Lookout Tower.",
+      "targetCount": 1,
+      "areaName": "Mularn's Lookout Tower",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "From the tower, every harmless path looks briefly like a threat. The old watch-rune has been frightened into cruelty."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-09-skirmishers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat tomte skirmishers making sport of the tower's fear.",
+      "targetCount": 4,
+      "mobName": "tomte skirmisher"
+    },
+    {
+      "stepId": "mid-hearth-09-aggressors",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat tomte aggressors pressing the tower's panic into the road.",
+      "targetCount": 3,
+      "mobName": "tomte aggressor",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ridge quiets. For the first time since you arrived, the tower feels watchful rather than hungry for alarm. The softer word is clear: watch and let rest."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-09-oath",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Tell Arnkatla the tower's proper watch-word.",
+      "targetCount": 1,
+      "npcName": "Arnkatla",
+      "regionId": 240,
+      "phrase": "watch and let rest",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. Watch and let rest. The dead hate that phrase when they are being dramatic, which is how we know it is useful."
+        }
+      ]
+    }
+  ]
+}

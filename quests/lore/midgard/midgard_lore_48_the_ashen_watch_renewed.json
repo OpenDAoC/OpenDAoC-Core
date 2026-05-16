@@ -1,0 +1,140 @@
+{
+  "id": "midgard_lore_48_the_ashen_watch_renewed",
+  "name": "The Ashen Watch Renewed",
+  "storytext": "The wolf-law at Varulvhamn exposed the true danger: Drakulv voices are courting Midgard's dead watchers, urging them to abandon warning and become part of the devouring dark. Gythja of Skadi believes the watch-oath can still be renewed, but only if the living answer at the places where the false law has touched the realm.",
+  "summary": "Gythja of Skadi sends you through the Drakulv high places near Gjalpinulva's Lair to renew the watch-oath against the devouring dark.",
+  "acceptText": "Gythja of Skadi says winter is honest because it does not pretend warmth is weakness. The Drakulv lie worse: they tell the dead that warning the living is servitude. That lie must be broken in the cold.",
+  "finishText": "Gythja of Bragi says the watch has been renewed. The dead are not silent, but their silence is now chosen rather than starved, and when winter tests the roads again, Midgard will be warned by kin.",
+  "minLevel": 46,
+  "maxLevel": 50,
+  "recommendedLevel": 48,
+  "moneyReward": 0,
+  "expReward": 5200000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_44_the_hagbui_refusal",
+  "startNpcNames": [
+    "Gythja of Skadi"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Culminating renewal",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gythja of Skadi and Gythja of Bragi Realm=2 Region=101; Drakulv Stronghold and Gjalpinulva's Lair area controllers Realm=0 Region=240; drakulv armguard, drakulv sacrificer, and drakulv axehand Realm=0 Region=240 in the same Drakulv high-place cluster."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-48-skadi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gythja of Skadi how the watch-oath can be renewed.",
+      "targetCount": 1,
+      "npcName": "Gythja of Skadi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCWalkToPlayer",
+          "data": "160"
+        },
+        {
+          "type": "NPCSay",
+          "data": "The Drakulv have told the dead that kinship is a chain, and that is the oldest cowardice wearing a new hide. We will answer with a colder truth: duty chosen is strength, and memory freely kept is not servitude. Go to Drakulv Stronghold and break the lie where it sharpens its teeth. Do not promise the dead ease. Promise them that Midgard still knows the difference between a bond, a leash, and an oath freely carried through winter."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-48-stronghold",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Drakulv Stronghold and face the lie against the watch-oath.",
+      "targetCount": 1,
+      "areaName": "Drakulv Stronghold",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Drakulv Stronghold, the old watch-oath feels pressured from every side, but it does not give the dark an answer."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-48-armguards",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv armguards defending the false invitation.",
+      "targetCount": 6,
+      "mobName": "drakulv armguard"
+    },
+    {
+      "stepId": "mid-lore-48-sacrificers",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv sacrificers offering dead names to the devouring dark.",
+      "targetCount": 4,
+      "mobName": "drakulv sacrificer",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The sacrificed names scatter like sparks, but they rise toward the old road instead of the Drakulv dark."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-48-lair",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Carry the freed names to Gjalpinulva's Lair.",
+      "targetCount": 1,
+      "areaName": "Gjalpinulva's Lair",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lair's cold is enormous, but the freed names move through it like embers refusing to die."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-48-axehands",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat Drakulv axehands pressing the devouring lie at the lair.",
+      "targetCount": 3,
+      "mobName": "drakulv axehand",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Drakulv pressure breaks into a clean silence. For the first time, the oath feels chosen rather than demanded."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-48-bragi",
+      "order": 7,
+      "type": "dialog_choice_to_npc",
+      "description": "Return to Gythja of Bragi to speak Midgard's renewed answer.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "phrase": "breath and grave keep the road",
+      "prompt": "Then speak it plain. No mastery, no begging, no cleverness polished until it forgets to mean anything. The dead watched because we remembered; we remember because they watched. That is not a bargain for merchants or a command for jarls. It is kinship stretched across breath and grave, and tonight it must be said with a living voice that understands the cost. Answer with [breath and grave keep the road].",
+      "response": "So it is renewed. The dead are not servants and the living are not owners. Midgard has kin on both sides of winter, and tonight the road knows it again. Do not mistake this for peace made soft or easy. The dark will still press, wolves will still preach, and Drakulv hunger will still seek neglected names. But now the warning has a road back to us, and we have remembered how to answer without shame.",
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Salute"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Ashen Watch-Oath is renewed: the living remember the dead, and the dead keep warning with kinship rather than hunger."
+        }
+      ]
+    }
+  ]
+}

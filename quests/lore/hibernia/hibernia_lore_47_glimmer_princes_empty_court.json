@@ -1,0 +1,109 @@
+{
+  "id": "hibernia_lore_47_glimmer_princes_empty_court",
+  "name": "Glimmer Prince's Empty Court",
+  "storytext": "Aziliz says Glimmer Prince Ruins have begun arranging themselves like a court where no prince sits. Empty courts are dangerous because protocol continues after judgment has fled. The Green Ledger now asks whether ceremony without conscience is still ceremony.",
+  "summary": "Aziliz sends you to Glimmer Prince Ruins to test an empty court's protocol.",
+  "acceptText": "Aziliz gives you a charm and says to bow only once. Empty courts love repeated submission.",
+  "finishText": "Aziliz says the empty court tried to make ceremony stand in for judgment. That is exactly how the half-geas learned to sound lawful.",
+  "minLevel": 45,
+  "maxLevel": 49,
+  "recommendedLevel": 47,
+  "moneyReward": 0,
+  "expReward": 340000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_44_the_wayguard_wrong_road",
+  "startObject": {
+    "Name": "Aziliz",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "empty ceremony",
+    "dbAnchors": "Verified in production MariaDB: Aziliz Realm=3 Region=241; Glimmer Prince Ruins is an exploration area controller Realm=0 Region=241; glimmer griever Realm=0 Region=241 level 50-51 count 92."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-47-aziliz",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Aziliz's court-charm.",
+      "targetCount": 1,
+      "npcName": "Aziliz",
+      "regionId": 241,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "At Glimmer Prince Ruins, bow once. Use the charm. If the empty court demands another bow, refuse it with [judgment must sit where ceremony stands]."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-47-ruins",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Glimmer Prince Ruins and stand in the empty court.",
+      "targetCount": 1,
+      "areaName": "Glimmer Prince Ruins",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Bow"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruins arrange silence around you like courtiers awaiting permission to approve themselves."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-47-use",
+      "order": 3,
+      "type": "use_item",
+      "description": "Use Aziliz's charm in the empty court.",
+      "targetCount": 1,
+      "itemId": "Black_Onyx_Focus_Charm",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Glimmer Prince Ruins",
+        "failMessage": "You must stand in Glimmer Prince Ruins to test the empty court."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The charm flashes once, and the court's silent demand becomes obvious: kneel again, and let ceremony replace judgment."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-47-grievers",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat glimmer grievers defending the empty court's protocol.",
+      "targetCount": 4,
+      "mobName": "glimmer griever"
+    },
+    {
+      "stepId": "hib-lore-47-whisper",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Return to Aziliz and refuse the empty court's demand.",
+      "targetCount": 1,
+      "npcName": "Aziliz",
+      "regionId": 241,
+      "phrase": "judgment must sit where ceremony stands",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Exactly. Ceremony is a vessel. If judgment leaves it, cruelty moves in and calls itself tradition."
+        }
+      ]
+    }
+  ]
+}

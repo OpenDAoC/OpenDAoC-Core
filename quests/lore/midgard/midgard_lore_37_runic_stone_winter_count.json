@@ -1,0 +1,88 @@
+{
+  "id": "midgard_lore_37_runic_stone_winter_count",
+  "name": "Runic Stone Winter-Count",
+  "storytext": "Arnljot says the Runic Stone Formation has begun counting winters as victories over mercy. The ledger needs a truer count: fires shared, thresholds honored, work done, and roads kept open. You must stand among the stones, speak the count, and defeat the svartalf who profit when memory becomes arithmetic without kindness.",
+  "summary": "Arnljot sends you to the Runic Stone Formation to restore the winter-count and drive off svartalf corrupters.",
+  "acceptText": "Arnljot says Midgard counts winters survived, but fools count only enemies buried.",
+  "finishText": "Arnljot says the stones now count what kept the realm alive, not merely what the realm endured.",
+  "minLevel": 35,
+  "maxLevel": 39,
+  "recommendedLevel": 37,
+  "moneyReward": 0,
+  "expReward": 9000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_33_the_seithkona_unbraiding",
+  "startNpcNames": [
+    "Arnljot"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Memory count restored",
+    "overarchingStory": "The ledger must count the customs that preserve Midgard, not merely the violence that decorates its sagas.",
+    "dbAnchors": "Verified in production: Arnljot Realm=2 Region=240; Runic Stone Formation area controller Realm=0 Region=240; svartalf hunter, svartalf chanter, svartalf predator Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-37-arnljot",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Arnljot what the stones are counting wrongly.",
+      "targetCount": 1,
+      "npcName": "Arnljot",
+      "regionId": 240,
+      "phrase": "I will count what kept us",
+      "prompt": "The runic stones have begun counting winters by graves, scars, and enemies driven from doors. Those things matter, but they are not the whole count. Count fires shared. Count tools mended. Count strangers warmed until they became neighbors. If you will count what kept us, answer with [I will count what kept us].",
+      "response": "Then go to the Runic Stone Formation. Speak no grand poem. The stones have heard enough grand poems. Give them an honest count, then bring me the count in order: [fire threshold craft road return]."
+    },
+    {
+      "stepId": "mid-hearth-37-stones",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to the Runic Stone Formation.",
+      "targetCount": 1,
+      "areaName": "Runic Stone Formation",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The stones count cold victories under their breath, each number sharper than the last."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-37-hunters",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat svartalf hunters feeding the stones a cruel count.",
+      "targetCount": 5,
+      "mobName": "svartalf hunter"
+    },
+    {
+      "stepId": "mid-hearth-37-chanters",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat svartalf chanters turning the count into boast-song.",
+      "targetCount": 4,
+      "mobName": "svartalf chanter"
+    },
+    {
+      "stepId": "mid-hearth-37-count",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Speak the honest winter-count to Arnljot.",
+      "targetCount": 1,
+      "npcName": "Arnljot",
+      "regionId": 240,
+      "phrase": "fire threshold craft road return",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is a count a realm can live inside. Now Myrkwood will test whether the count survives in shadow, where old words are easiest to counterfeit."
+        }
+      ]
+    }
+  ]
+}

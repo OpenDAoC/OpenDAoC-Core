@@ -1,0 +1,120 @@
+{
+  "id": "albion_lore_45_seal_of_the_drowned_household",
+  "name": "Seal of the Drowned Household",
+  "storytext": "Sir Defi's public test suggests the west has not wholly rejected Albion's answer. That makes the next question harder: who, precisely, is still judging the realm from the drowned marches? Master Gerol suspects the answer lies with the dead households of Lyonesse, where duty, loss, and remembrance have had too long to curdle together. If a drowned family seal can still be recovered there, the accusation may finally speak with a household's own authority.",
+  "summary": "Master Gerol sends you into Lyonesse to recover proof that drowned households are still judging Albion's conduct.",
+  "acceptText": "Gerol says a road can complain, a grave can listen, and a border can refuse, but a household can accuse with painful clarity. If Lyonesse still keeps a house's token of judgment, the west will have named its grievance more plainly than ever before.",
+  "finishText": "Brother Onoloth says the drowned seal is not a call to vengeance so much as a refusal to forget obligation. The west is remembering what households were owed by any crown that claimed their faith and service.",
+  "minLevel": 43,
+  "maxLevel": 48,
+  "recommendedLevel": 45,
+  "moneyReward": 0,
+  "expReward": 4200000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_40_oath_of_the_north_road",
+  "startNpcNames": [
+    "Master Gerol"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Household accusation",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-45-gerol",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Master Gerol what still judges Albion from Lyonesse.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Not kings first. Houses. The drowned west remembers roofs, lineages, service, and the price of being asked to trust a peace that was not always tended. Go to the ruined barracks in Lyonesse. If a family seal still lies in that grief, bring it to Brother Onoloth."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-barracks",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach the Ghostly Soldier Ruined Barracks in Lyonesse.",
+      "targetCount": 1,
+      "areaName": "Ghostly Soldier Ruined Barracks",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ruined barracks feel like a place where duty ended without release, and where memory kept drilling long after command drowned."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-footmen",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat drowned footmen still holding to dead service.",
+      "targetCount": 4,
+      "mobName": "footman"
+    },
+    {
+      "stepId": "albion-lore-45-seal",
+      "order": 4,
+      "type": "recover_item_from_enemy",
+      "description": "Recover a drowned household seal from the footmen of Lyonesse.",
+      "targetCount": 1,
+      "mobName": "footman",
+      "itemId": "Bloodied_Avalonian_Family_Seal"
+    },
+    {
+      "stepId": "albion-lore-45-hounds",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Gabriel hounds guarding the old household claim.",
+      "targetCount": 4,
+      "mobName": "gabriel hound"
+    },
+    {
+      "stepId": "albion-lore-45-adribard",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Carry the seal to Adribard's Retreat Bind Stone and from there back to Brother Onoloth.",
+      "targetCount": 1,
+      "areaName": "Adribard's Retreat Bind Stone",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The march back from Lyonesse feels heavier with household grief than with simple spoils."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-45-onoloth",
+      "order": 7,
+      "type": "give_item_to_npc",
+      "description": "Give the drowned household seal to Brother Onoloth.",
+      "targetCount": 1,
+      "npcName": "Brother Onoloth",
+      "regionId": 239,
+      "itemId": "Bloodied_Avalonian_Family_Seal",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A house's mark, kept through ruin. Do you see it now? The west is not shrieking for revenge like a beast in pain. It is keeping account. It remembers what households entrusted to crown and church, and what crown and church failed to return in full."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Onoloth says the drowned west is keeping household account against Albion, not crying out blindly."
+        }
+      ]
+    }
+  ]
+}
