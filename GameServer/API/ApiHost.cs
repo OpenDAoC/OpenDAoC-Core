@@ -376,6 +376,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool canUseInLeftHand
+        {
+            get;
+            set;
+        }
         public int price
         {
             get;
@@ -626,7 +631,17 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public int procValue
+        {
+            get;
+            set;
+        }
         public string chargeType
+        {
+            get;
+            set;
+        }
+        public int chargeValue
         {
             get;
             set;
@@ -652,6 +667,7 @@ namespace DOL.GS.API
             this.object_type = item.Object_Type;
             this.item_type = item.Item_Type;
             this.hand = item.Hand;
+            this.canUseInLeftHand = item.Hand != 1;
             this.bonus1 = item.Bonus1;
             this.bonus2 = item.Bonus2;
             this.bonus3 = item.Bonus3;
@@ -720,8 +736,38 @@ namespace DOL.GS.API
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
             this.ownerLot = item.OwnerLot;
-             
-            // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
+
+            if (item.ProcSpellID > 0)
+            {
+                Spell procSpell = SkillBase.GetSpellByID(item.ProcSpellID);
+                if (procSpell != null)
+                {
+                    this.procType = SpellTypeFriendlyName(procSpell.SpellType.ToString());
+                    this.procValue = procSpell.Damage != 0 ? (int)procSpell.Damage : (int)procSpell.Value;
+                }
+            }
+            if (item.SpellID > 0)
+            {
+                Spell chargeSpell = SkillBase.GetSpellByID(item.SpellID);
+                if (chargeSpell != null)
+                {
+                    this.chargeType = SpellTypeFriendlyName(chargeSpell.SpellType.ToString());
+                    this.chargeValue = chargeSpell.Damage != 0 ? (int)chargeSpell.Damage : (int)chargeSpell.Value;
+                }
+            }
+        }
+
+        private static string SpellTypeFriendlyName(string typeName)
+        {
+            return typeName switch
+            {
+                "AblativeArmor" => "Ablative",
+                "DamageAdd" => "Damage Add",
+                "DamageOverTime" => "DoT",
+                "DirectDamage" => "DD",
+                "PowerHeal" => "Power Heal",
+                _ => typeName
+            };
         }
 
         public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
@@ -781,6 +827,10 @@ namespace DOL.GS.API
                 this.bonus9Type = 0;
                 this.bonus10Type = 0;
                 this.dps_af = 0;
+                this.procType = null;
+                this.procValue = 0;
+                this.chargeType = null;
+                this.chargeValue = 0;
             } else
             {
                 this.procType = template.ProcType;

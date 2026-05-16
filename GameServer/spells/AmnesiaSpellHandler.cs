@@ -68,15 +68,25 @@ namespace DOL.GS.Spells
         {
             // When the caster's group is more than twice the size of the target's group,
             // amnesia should not put the smaller group into combat (they keep their speed buffs).
-            if (Caster is GamePlayer casterPlayer && target is GamePlayer targetPlayer)
+            // Necromancer pets count as a group member of their owner for this calculation.
+            if (Caster is GamePlayer casterPlayer)
             {
-                int casterGroupSize = casterPlayer.Group?.MemberCount ?? 1;
-                int targetGroupSize = targetPlayer.Group?.MemberCount ?? 1;
+                GamePlayer targetPlayer = target as GamePlayer;
 
-                if (targetGroupSize < casterGroupSize / 2.0)
+                // If the target is a necromancer pet, treat its owner as the target player.
+                if (targetPlayer == null && target is NecromancerPet necroPet)
+                    targetPlayer = (necroPet.Brain as IControlledBrain)?.Owner as GamePlayer;
+
+                if (targetPlayer != null)
                 {
-                    OnDirectEffect(target);
-                    return;
+                    int casterGroupSize = casterPlayer.Group?.MemberCount ?? 1;
+                    int targetGroupSize = targetPlayer.Group?.MemberCount ?? 1;
+
+                    if (targetGroupSize < casterGroupSize / 2.0)
+                    {
+                        OnDirectEffect(target);
+                        return;
+                    }
                 }
             }
 

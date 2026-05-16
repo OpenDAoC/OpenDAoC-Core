@@ -1201,7 +1201,7 @@ namespace DOL.GS
         }
         public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
         {
-            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type))
+            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }

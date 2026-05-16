@@ -74,6 +74,8 @@ namespace DOL.GS
                     btBonus3Type = searchDto.btBonus3,
                     btBonus3Value = searchDto.btBonus3Value,
                     btUsableOnly = searchDto.useableOnly,
+                    btHandFilter = searchDto.handFilter,
+                    btUseableInLeftHandOnly = searchDto.useableInLeftHandOnly,
                     btDamageType = searchDto.typeDamage,
                     btZoneId = searchDto.zoneId,
                     unlockedItems = searchDto.unlockedItems,

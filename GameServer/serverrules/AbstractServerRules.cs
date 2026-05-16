@@ -1657,7 +1657,7 @@ namespace DOL.GS.ServerRules
             long CalculateNpcExperience()
             {
                 // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
-                if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
+                if (playerToAward != null && UsesBolsteredExperienceScaling(playerToAward) && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
                     int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
                     double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
@@ -1669,7 +1669,7 @@ namespace DOL.GS.ServerRules
             long CalculateNpcExperienceModifiedByGroupOrBattlegroup(EntityCountTotalDamagePair entityCountTotalDamagePair)
             {
                 // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
-                if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
+                if (playerToAward != null && UsesBolsteredExperienceScaling(playerToAward) && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
                     int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
                     double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
@@ -1703,22 +1703,11 @@ namespace DOL.GS.ServerRules
                 //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
 
 
-                ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
-
-                long mobExperienceValue = killedNpc.ExperienceValue;
-
-                if (highestLevelPlayer.Bolstered)
-                {
-                    var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-                    if (highestConLvl >= (int)ConColor.ORANGE)
-                    {
-                        highestConLvl = (int)ConColor.ORANGE;
-                    }
-                    int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
-                    conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
-
-                    mobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(lvlFromCon);
-                }
+                long mobExperienceValue = GetMobExperienceValueForGroupChallenge(
+                    highestLevelPlayer,
+                    playerToAward,
+                    killedNpc,
+                    out ConColor conColorForHighestLevelPlayerInGroup);
 
 
                 if (conColorForHighestLevelPlayerInGroup is ConColor.GREY)
@@ -1782,7 +1771,7 @@ namespace DOL.GS.ServerRules
                 if (playerToAward.XPLogState is eXPLogState.Verbose)
                     playerToAward.Out.SendMessage($"Base XP set to match the one of a level {level} NPC", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                if (playerToAward.Bolstered)
+                if (UsesBolsteredFallbackProtection(playerToAward))
                 {
                     //We really shouldn't go lower than here when bolstered, I don't think we will - i';m returning 1 xp just incase.
                     string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevelPlayer: {highestLevelPlayer.Name} level {highestLevelPlayer.Level}\n";
@@ -1930,6 +1919,43 @@ namespace DOL.GS.ServerRules
                         playerToAward.Out.SendMessage($"Outpost: {outpostBonus.ToString("N0", format)} | {outpostPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
+        }
+
+        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        {
+            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+            long mobExperienceValue = killedNpc.ExperienceValue;
+
+            if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
+                return mobExperienceValue;
+
+            if (highestLevelPlayer.BolsterType is EBolsterType.DownLevel)
+            {
+                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayer.LevelToUse;
+                int scaledLevel = Math.Max(0, playerToAward.Level + levelOffsetFromTemporaryLevel);
+                return killedNpc.GetExperienceValueForLevel(scaledLevel);
+            }
+
+            var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+            if (highestConLvl >= (int)ConColor.ORANGE)
+            {
+                highestConLvl = (int)ConColor.ORANGE;
+            }
+
+            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+
+            return killedNpc.GetExperienceValueForLevel(lvlFromCon);
+        }
+
+        public static bool UsesBolsteredExperienceScaling(GamePlayer player)
+        {
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.DownLevel or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
+        }
+
+        public static bool UsesBolsteredFallbackProtection(GamePlayer player)
+        {
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
         }
 
         /// <summary>

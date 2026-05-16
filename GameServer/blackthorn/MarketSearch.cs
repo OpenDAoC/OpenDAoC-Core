@@ -54,6 +54,16 @@ namespace DOL.GS
             get;
             set;
         }
+        public bool useableInLeftHandOnly
+        {
+            get;
+            set;
+        }
+        public int handFilter
+        {
+            get;
+            set;
+        }
         public int quality
         {
             get;
@@ -181,6 +191,8 @@ namespace DOL.GS
                 btBonus3Type = search.btBonus3,
                 btBonus3Value = search.btBonus3Value,
                 btUsableOnly = search.useableOnly,
+                btHandFilter = search.handFilter,
+                btUseableInLeftHandOnly = search.useableInLeftHandOnly,
                 btDamageType = search.typeDamage,
                 isBtSearch = true
 

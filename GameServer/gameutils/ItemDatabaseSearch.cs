@@ -118,7 +118,18 @@ namespace DOL.GS
             if (search.btObjectType > 0)
                 candidates = candidates.Where(item => item.Object_Type == search.btObjectType);
             if (search.btItemType > 0)
-                candidates = candidates.Where(item => item.Item_Type == search.btItemType);
+            {
+                if (search.btItemType == (int)eInventorySlot.LeftHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand != 1));
+                }
+                else
+                {
+                    candidates = candidates.Where(item => item.Item_Type == search.btItemType);
+                }
+            }
             if (search.btMinUtility > 0)
                 candidates = candidates.Where(item => item.Utility >= search.btMinUtility);
             if (search.btBonus1Type > 0 && search.btBonus1Value > 0) {
@@ -171,6 +182,20 @@ namespace DOL.GS
             if (search.btUsableOnly)
             {
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item));
+            }
+            int handFilter = search.btHandFilter;
+            if (handFilter == 0 && search.btUseableInLeftHandOnly)
+                handFilter = 1;
+
+            if (handFilter == 1)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand != 1);
+            }
+            else if (handFilter == 2)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1);
             }
             if (!string.IsNullOrEmpty(search.btProcType))
             {

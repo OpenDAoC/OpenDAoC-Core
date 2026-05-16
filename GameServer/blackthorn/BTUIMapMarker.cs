@@ -87,6 +87,9 @@ namespace Blackthorn.GS
         [StringValue("MainPlayer")]
         MainPlayer = 4,
 
+        [StringValue("GroupMember")]
+        GroupMember = 26,
+
         [StringValue("QuestCurrent")]
         QuestCurrent = 5,
 
