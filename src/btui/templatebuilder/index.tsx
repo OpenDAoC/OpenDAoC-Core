@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { InventoryItem } from "../auctionhouse";
+import { InventoryItem } from "../auctionhouse/types";
 import {
   eInventorySlot,
   eObjectType,

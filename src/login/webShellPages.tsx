@@ -1,32 +1,43 @@
-import { type ComponentType, type ReactNode } from "react";
-import AuctionHouse from "../btui/auctionhouse";
-import Bugs from "../btui/bugs";
-import CharacterCustomiser from "../btui/charactercustomiser";
-import CraftContainer from "../btui/craft/container";
-import Feedback from "../btui/feedback";
-import InventoryWindow from "../btui/inventory";
-import MerchantWindow from "../btui/merchant";
-import ItemDatabaseWindow from "../btui/itemdatabase";
-import MapPage from "../btui/map";
-import TemplateBuilderContainer from "../btui/templatebuilder/container";
-import LFGContainer from "../btui/lfg/container";
-import GuildFinderContainer from "../btui/guildfinder/container";
-import RealmWarContainer from "../btui/realmwar/container";
-import Chat from "../btui/chat";
-import BTFormWindow from "../btui/form";
-import GuildContainer from "../btui/guild/container";
-import Sequences, { Sequence } from "../btui/macros";
-import GmNpcWindow from "../btui/gmnpc";
-import LoyaltyWindow from "../btui/loyalty";
-import PatternsWindow from "../btui/patterns";
-import CommandCenter from "../btui/commandcenter";
-import KeyBindingsWindow from "../btui/keybindings";
-import KeepReforgeWindow from "../btui/keepreforge";
+import {
+  lazy,
+  Suspense,
+  type ComponentType,
+  type LazyExoticComponent,
+  type ReactNode,
+} from "react";
+
+const AuctionHouse = lazy(() => import("../btui/auctionhouse"));
+const Bugs = lazy(() => import("../btui/bugs"));
+const CharacterCustomiser = lazy(() => import("../btui/charactercustomiser"));
+const CraftContainer = lazy(() => import("../btui/craft/container"));
+const Feedback = lazy(() => import("../btui/feedback"));
+const InventoryWindow = lazy(() => import("../btui/inventory"));
+const MerchantWindow = lazy(() => import("../btui/merchant"));
+const ItemDatabaseWindow = lazy(() => import("../btui/itemdatabase"));
+const MapPage = lazy(() => import("../btui/map"));
+const TemplateBuilderContainer = lazy(
+  () => import("../btui/templatebuilder/container"),
+);
+const LFGContainer = lazy(() => import("../btui/lfg/container"));
+const GuildFinderContainer = lazy(
+  () => import("../btui/guildfinder/container"),
+);
+const RealmWarContainer = lazy(() => import("../btui/realmwar/container"));
+const Chat = lazy(() => import("../btui/chat"));
+const BTFormWindow = lazy(() => import("../btui/form"));
+const GuildContainer = lazy(() => import("../btui/guild/container"));
+const Sequences = lazy(() => import("../btui/macros"));
+const GmNpcWindow = lazy(() => import("../btui/gmnpc"));
+const LoyaltyWindow = lazy(() => import("../btui/loyalty"));
+const PatternsWindow = lazy(() => import("../btui/patterns"));
+const CommandCenter = lazy(() => import("../btui/commandcenter"));
+const KeyBindingsWindow = lazy(() => import("../btui/keybindings"));
+const KeepReforgeWindow = lazy(() => import("../btui/keepreforge"));
 
 export interface WebShellPageDefinition {
   label: string;
   path: string;
-  Component: ComponentType;
+  Component: ComponentType | LazyExoticComponent<ComponentType>;
 }
 
 export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
@@ -159,5 +170,9 @@ export function renderWebShellPage(pathname: string): ReactNode | null {
   }
 
   const PageComponent = page.Component;
-  return <PageComponent />;
+  return (
+    <Suspense fallback={null}>
+      <PageComponent />
+    </Suspense>
+  );
 }

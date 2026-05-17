@@ -7,7 +7,7 @@ import {
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
 import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
-import { getBTToken } from "../main";
+import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
 

@@ -3,7 +3,7 @@ import { MessageType } from "../websockets/MessageType";
 import { handleServerMessage } from "./serverMessageRouter";
 import { Config, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
-import { getBTToken } from "../main";
+import { getBTToken } from "../auth/token";
 import { signalRService } from "./signalRService";
 
 export class WebSocketService {
@@ -28,7 +28,7 @@ export class WebSocketService {
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       nameplateDistancePatch: {
-        enabled: false,
+        enabled: true,
         playerRange: 1800,
         monsterRange: 4000,
       },
