@@ -29,7 +29,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     nameplateDistancePatch: {
-      enabled: false,
+      enabled: true,
       playerRange: 1800,
       monsterRange: 4000,
     },

@@ -30,7 +30,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     nameplateDistancePatch: {
-      enabled: false,
+      enabled: true,
       playerRange: 1800,
       monsterRange: 4000,
     },
@@ -213,7 +213,7 @@ export function useLoginConfig() {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           nameplateDistancePatch: {
-            enabled: false,
+            enabled: true,
             playerRange: 1800,
             monsterRange: 4000,
           },
@@ -235,7 +235,7 @@ export function useLoginConfig() {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       nameplateDistancePatch: {
-        enabled: conf.uiOptions?.nameplateDistancePatch?.enabled ?? false,
+        enabled: true,
         playerRange: 1800,
         monsterRange: Math.min(
           4000,
@@ -269,7 +269,7 @@ export function useLoginConfig() {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         nameplateDistancePatch: {
-          enabled: false,
+          enabled: true,
           playerRange: 1800,
           monsterRange: 4000,
         },

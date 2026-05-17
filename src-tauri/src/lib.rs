@@ -297,7 +297,7 @@ struct NameplateDistancePatchOptions {
 impl Default for NameplateDistancePatchOptions {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             player_range: default_nameplate_player_range(),
             monster_range: default_nameplate_monster_range(),
         }

@@ -1115,24 +1115,22 @@ pub async fn run_command(
         #[cfg(target_os = "windows")]
         {
             let config = get_config(app.state::<ConfigState>());
-            if config.ui_options.nameplate_distance_patch.enabled {
-                let options = nameplate_patch::NameplateDistanceOptions {
-                    player_range: 1800.0,
-                    monster_range: config
-                        .ui_options
-                        .nameplate_distance_patch
-                        .monster_range
-                        .clamp(1200.0, 4000.0),
-                };
-                match nameplate_patch::apply_nameplate_distance_patch(p, options) {
-                    Ok(result) => log::info!(
-                        "[NameplatePatch] {} player_range={} monster_range={}",
-                        result.status,
-                        result.player_range,
-                        result.monster_range
-                    ),
-                    Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
-                }
+            let options = nameplate_patch::NameplateDistanceOptions {
+                player_range: 1800.0,
+                monster_range: config
+                    .ui_options
+                    .nameplate_distance_patch
+                    .monster_range
+                    .clamp(1200.0, 4000.0),
+            };
+            match nameplate_patch::apply_nameplate_distance_patch(p, options) {
+                Ok(result) => log::info!(
+                    "[NameplatePatch] {} player_range={} monster_range={}",
+                    result.status,
+                    result.player_range,
+                    result.monster_range
+                ),
+                Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
             }
         }
         log::info!(
@@ -1192,16 +1190,14 @@ pub async fn run_command(
     #[cfg(target_os = "windows")]
     {
         let config = get_config(app.state::<ConfigState>());
-        if config.ui_options.nameplate_distance_patch.enabled {
-            daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
-                player_range: 1800.0,
-                monster_range: config
-                    .ui_options
-                    .nameplate_distance_patch
-                    .monster_range
-                    .clamp(1200.0, 4000.0),
-            });
-        }
+        daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: config
+                .ui_options
+                .nameplate_distance_patch
+                .monster_range
+                .clamp(1200.0, 4000.0),
+        });
     }
 
     if args.len() > 5 {
@@ -1658,13 +1654,6 @@ pub fn apply_nameplate_distance_patch_for_client_state(
         }
 
         let config = get_config(config_state);
-        if !config.ui_options.nameplate_distance_patch.enabled {
-            log::debug!(
-                "[NameplatePatch] Skipping client state {} patch because the setting is disabled",
-                client_state
-            );
-            return Ok(None);
-        }
 
         let mut pid = get_daoc_pid(state.clone());
         if pid == 0 {

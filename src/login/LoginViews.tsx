@@ -1835,7 +1835,7 @@ function SettingsDisplayNameEditor({
 
 const ICON_VERSION_KEY = "bt_icon_version";
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
-  enabled: false,
+  enabled: true,
   playerRange: 1800,
   monsterRange: 4000,
 };
@@ -1884,6 +1884,7 @@ export function SettingsPanel({
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
+    enabled: true,
     playerRange: 1800,
     monsterRange: clampMonsterNameplateRange(
       config.uiOptions?.nameplateDistancePatch?.monsterRange ??
@@ -2228,31 +2229,17 @@ export function SettingsPanel({
         </button>
 
         <div className="settings-section-label">Nameplates</div>
-        <button
-          className="settings-toggle-row"
-          onClick={() => {
-            const nextPatch = {
-              ...nameplateDistancePatch,
-              enabled: !nameplateDistancePatch.enabled,
-            };
-            setNameplateDistancePatch(nextPatch);
-            if (nextPatch.enabled && isTauri) {
-              applyNameplateDistancePatch(nextPatch);
-            }
-          }}
-        >
+        <div className="settings-toggle-row settings-toggle-row-static">
           <span className="settings-toggle-copy">
             <span className="settings-toggle-title">Custom draw distance</span>
             <span className="settings-toggle-desc">
               Player names stay at 1800. Monster names use the range below.
             </span>
           </span>
-          <span
-            className={`settings-toggle ${nameplateDistancePatch.enabled ? "settings-toggle-on" : ""}`}
-          >
+          <span className="settings-toggle settings-toggle-on">
             <span className="settings-toggle-knob" />
           </span>
-        </button>
+        </div>
         <div className="settings-slider-field">
           <div className="settings-slider-header">
             <span>Monster distance</span>
@@ -2270,6 +2257,7 @@ export function SettingsPanel({
               );
               setNameplateDistancePatch({
                 ...nameplateDistancePatch,
+                enabled: true,
                 playerRange: 1800,
                 monsterRange,
               });
@@ -2282,7 +2270,7 @@ export function SettingsPanel({
         </div>
         <button
           className="settings-mini-action-btn"
-          disabled={!nameplateDistancePatch.enabled || !isTauri}
+          disabled={!isTauri}
           onClick={() => applyNameplateDistancePatch()}
         >
           Apply Nameplate Distance
