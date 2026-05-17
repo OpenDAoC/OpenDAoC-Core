@@ -4,6 +4,7 @@ pub mod game;
 pub mod game_dll;
 pub mod game_state;
 pub mod hwid;
+pub mod blackthorn;
 pub mod nameplate_patch;
 pub mod overlay_focus;
 mod patcher;

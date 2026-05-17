@@ -1,6 +1,7 @@
 //! src/main.rs
 use crate::commands::set_daoc_pid;
 
+use crate::win_help::blackthorn::BlackthornArgs;
 use crate::win_help::nameplate_patch::NameplateDistanceOptions;
 use crate::win_help::patcher;
 use crate::{DAOCProcessId, APP_HANDLE};
@@ -9,6 +10,7 @@ use anyhow::Result;
 
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::ffi::OsStr;
 
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -106,6 +108,9 @@ pub fn start_daoc(
         .chain(Some(0))
         .collect();
 
+    let env_ptr: Option<*const core::ffi::c_void> = None;
+    let create_flags = PROCESS_CREATION_FLAGS(0x0000_0004); // CREATE_SUSPENDED
+
     // 2. Create the process in a suspended state
     log::info!("🛡️ Starting DAOC...{}", game_args);
     unsafe {
@@ -115,8 +120,8 @@ pub fn start_daoc(
             None,
             None,
             false,
-            PROCESS_CREATION_FLAGS(0x00000004), // CREATE_SUSPENDED
-            None,
+            create_flags,
+            env_ptr,
             PCWSTR(working_dir_ws.as_ptr()),
             &si,
             &mut pi,
@@ -217,6 +222,23 @@ pub fn start_daoc(
     {
         log::error!("Failed to apply character select patches: {}", e);
     }
+
+    // Inject blackthorn.dll unconditionally.
+    // game1127.dll is now loaded (apply_char_select_patches waited for it),
+    // so the DLL's DllMain can immediately hook Winsock recv.
+    let blackthorn_args = BlackthornArgs {
+        dll_path: working_dir.join("blackthorn.dll"),
+    };
+    match crate::win_help::blackthorn::inject_dll(pi.dwProcessId, &blackthorn_args) {
+        Ok(result) => log::info!(
+            "[Blackthorn] {} pid={} dll=\"{}\"",
+            result.status,
+            result.process_id,
+            result.dll_path
+        ),
+        Err(err) => log::error!("[Blackthorn] Injection failed: {}", err),
+    }
+
     // 5. Wait for the game to exit and clean up handles
     log::info!("DAOC is running. Waiting for exit...");
     unsafe {
