@@ -84,8 +84,7 @@ namespace Blackthorn.GS
 
             if (fakeQuest.Metadata != null)
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(fakeQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                Zone = WorldMgr.GetZone((ushort)fakeQuest.Metadata.ZoneID);
             }
 
         }
@@ -129,8 +128,7 @@ namespace Blackthorn.GS
             /*
             if (fakeQuest.Metadata != null)
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(fakeQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                Zone = WorldMgr.GetZone((ushort)fakeQuest.Metadata.ZoneID);
             }*/
 
         }

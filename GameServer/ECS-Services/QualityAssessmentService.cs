@@ -13,12 +13,6 @@ namespace DOL.GS
     public static class QualityAssessmentService
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(typeof(QualityAssessmentService));
-        private const string EnhancementAwardsSkillPointsKey = "enhancementAwardsSkillPoints";
-        private const string EnhancementAwardsCompletionXpKey = "enhancementAwardsCompletionXp";
-        private const string CompletedEnhancementTypesMetadataKey = "completedEnhancementTypes";
-        private const string BaseEnhancementRewardsAppliedMetadataKey = "baseEnhancementRewardsApplied";
-        private const string AwardedEnhancementSkillPointsMetadataKey = "awardedEnhancementSkillPoints";
-
         /// <summary>
         /// Gets metadata for an item, creating default if none exists
         /// </summary>
@@ -70,8 +64,8 @@ namespace DOL.GS
             if (metadata?.AdditionalData == null)
                 return;
 
-            metadata.AdditionalData[EnhancementAwardsSkillPointsKey] = awardsSkillPoints ? 1 : 0;
-            metadata.AdditionalData[EnhancementAwardsCompletionXpKey] = awardsCompletionXp ? 1 : 0;
+            metadata.AdditionalData.EnhancementAwardsSkillPoints = awardsSkillPoints;
+            metadata.AdditionalData.EnhancementAwardsCompletionXp = awardsCompletionXp;
         }
 
         public static List<string> GetEnhancerNames(DbItemData itemData)
@@ -805,6 +799,7 @@ namespace DOL.GS
 
             // Award completion rewards
             AwardCompletionXP(player, item, itemData);
+            AwardDarknessFallsSealBonusRewards(player, item, itemData);
             RepairItemCondition(player, item);
             ApplyWeaponColor(player, item);
             AddPlayerLackingStat(player, item, itemData);
@@ -829,19 +824,18 @@ namespace DOL.GS
             if (!completedTypes.Contains((int)enhancementType))
             {
                 completedTypes.Add((int)enhancementType);
-                metadata.AdditionalData[CompletedEnhancementTypesMetadataKey] = completedTypes;
                 itemData.SetMetadata(metadata);
             }
         }
 
         private static List<int> GetCompletedEnhancementTypes(ItemMetadata metadata)
         {
-            return GetMetadataSkillList(metadata, CompletedEnhancementTypesMetadataKey);
+            return metadata?.AdditionalData?.CompletedEnhancementTypes ?? new List<int>();
         }
 
         private static bool HasEnhancementSkillPointsAwarded(ItemMetadata metadata, eCraftingSkill enhancementType)
         {
-            return GetMetadataSkillList(metadata, AwardedEnhancementSkillPointsMetadataKey).Contains((int)enhancementType);
+            return metadata?.AdditionalData?.AwardedEnhancementSkillPoints?.Contains((int)enhancementType) == true;
         }
 
         private static void AwardMissingCompletedEnhancementSkillPoints(GamePlayer player, DbInventoryItem item, DbItemData itemData)
@@ -862,7 +856,7 @@ namespace DOL.GS
             if (HasEnhancementSkillPointsAwarded(GetItemMetadata(item), enhancementType))
                 return;
 
-            AwardCompletedEnhancementSkillPointsIfMissing(player, item, itemData, enhancementType);
+            ApplyCompletedEnhancementSkillPointsIfNeeded(player, item, itemData, enhancementType);
         }
 
         private static void MarkEnhancementSkillPointsAwarded(DbItemData itemData, eCraftingSkill enhancementType)
@@ -871,39 +865,12 @@ namespace DOL.GS
                 return;
 
             ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
-            List<int> awardedTypes = GetMetadataSkillList(metadata, AwardedEnhancementSkillPointsMetadataKey);
+            List<int> awardedTypes = metadata.AdditionalData.AwardedEnhancementSkillPoints;
             if (!awardedTypes.Contains((int)enhancementType))
             {
                 awardedTypes.Add((int)enhancementType);
-                metadata.AdditionalData[AwardedEnhancementSkillPointsMetadataKey] = awardedTypes;
                 itemData.SetMetadata(metadata);
             }
-        }
-
-        private static List<int> GetMetadataSkillList(ItemMetadata metadata, string key)
-        {
-            List<int> completedTypes = new List<int>();
-            if (metadata?.AdditionalData == null || !metadata.AdditionalData.TryGetValue(key, out object rawValue) || rawValue == null)
-                return completedTypes;
-
-            if (rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
-                {
-                    if (element.TryGetInt32(out int value))
-                        completedTypes.Add(value);
-                }
-
-                return completedTypes;
-            }
-
-            if (rawValue is IEnumerable<object> values)
-            {
-                foreach (object value in values)
-                    completedTypes.Add(Convert.ToInt32(value));
-            }
-
-            return completedTypes;
         }
 
         /// <summary>
@@ -991,6 +958,38 @@ namespace DOL.GS
                     }
                 }
             }
+        }
+
+        public static void AwardDarknessFallsSealBonusRewards(BTPlayer player, DbInventoryItem item, DbItemData itemData)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            int multiplier = DarknessFallsSealEnhancementService.GetRewardMultiplier(item);
+            if (multiplier <= 1 || !itemData.QualityAssessmentCompleted)
+                return;
+
+            if (!DarknessFallsSealEnhancementService.CanClaimBonusRewards(item))
+                return;
+
+            int bonusPasses = multiplier - 1;
+            int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
+            for (int i = 0; i < bonusPasses; i++)
+            {
+                if (itemData.BaseEnhancementType > 0)
+                    AwardSkillPoints(player, item, totalTicks, (eCraftingSkill)itemData.BaseEnhancementType, true);
+                if (itemData.HasAlchemyEnhancement)
+                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.Alchemy, false);
+                if (itemData.HasSpellcraftEnhancement)
+                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.SpellCrafting, false);
+
+                AwardCompletionXP(player, item, itemData);
+            }
+
+            DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
+            DarknessFallsSealEnhancementService.ApplyVisuals(player, item);
+            player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
+                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>
@@ -1298,13 +1297,13 @@ namespace DOL.GS
                 return;
 
             ItemMetadata metadata = GetItemMetadata(item);
-            if (TryGetMetadataBool(metadata.AdditionalData, BaseEnhancementRewardsAppliedMetadataKey, out bool alreadyApplied) && alreadyApplied)
+            if (metadata.AdditionalData.BaseEnhancementRewardsApplied)
                 return;
 
             int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
             ApplyGradualEnhancementEffects(player, item, itemData, totalTicks, true);
             metadata = GetItemMetadata(item);
-            metadata.AdditionalData[BaseEnhancementRewardsAppliedMetadataKey] = true;
+            metadata.AdditionalData.BaseEnhancementRewardsApplied = true;
             UpdateItemMetadata(item, metadata);
         }
 
@@ -1575,49 +1574,12 @@ namespace DOL.GS
 
         private static bool AwardsSkillPoints(DbInventoryItem item)
         {
-            return TryGetRewardPolicyFlag(item, EnhancementAwardsSkillPointsKey, defaultValue: true);
+            return GetItemMetadata(item)?.AdditionalData?.EnhancementAwardsSkillPoints ?? true;
         }
 
         private static bool AwardsCompletionXp(DbInventoryItem item)
         {
-            return TryGetRewardPolicyFlag(item, EnhancementAwardsCompletionXpKey, defaultValue: true);
-        }
-
-        private static bool TryGetRewardPolicyFlag(DbInventoryItem item, string key, bool defaultValue)
-        {
-            ItemMetadata metadata = GetItemMetadata(item);
-            if (metadata?.AdditionalData == null)
-                return defaultValue;
-
-            return TryGetMetadataBool(metadata.AdditionalData, key, out bool value) ? value : defaultValue;
-        }
-
-        private static bool TryGetMetadataBool(Dictionary<string, object> additionalData, string key, out bool value)
-        {
-            value = false;
-            if (additionalData == null || !additionalData.TryGetValue(key, out object rawValue) || rawValue == null)
-                return false;
-
-            switch (rawValue)
-            {
-                case bool boolValue:
-                    value = boolValue;
-                    return true;
-                case int intValue:
-                    value = intValue != 0;
-                    return true;
-                case long longValue:
-                    value = longValue != 0;
-                    return true;
-                case string stringValue when bool.TryParse(stringValue, out bool parsedBool):
-                    value = parsedBool;
-                    return true;
-                case string stringValue when int.TryParse(stringValue, out int parsedInt):
-                    value = parsedInt != 0;
-                    return true;
-                default:
-                    return false;
-            }
+            return GetItemMetadata(item)?.AdditionalData?.EnhancementAwardsCompletionXp ?? true;
         }
 
         /// <summary>

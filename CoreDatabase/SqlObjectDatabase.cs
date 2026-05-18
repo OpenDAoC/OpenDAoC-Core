@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
@@ -136,7 +137,7 @@ namespace DOL.Database
                     obj.ObjectId = IdGenerator.GenerateID();
 
                 // Build Parameters
-                var parameters = objs.Select(obj => columns.Select(col => new QueryParameter(col.ParamName, col.Binding.GetValue(obj), col.Binding.ValueType)));
+                var parameters = objs.Select(obj => columns.Select(col => CreateQueryParameter(col.ParamName, col.Binding, obj)));
 
                 // Primary Key Auto Inc Handler
                 if (usePrimaryAutoInc)
@@ -272,8 +273,8 @@ namespace DOL.Database
                         cmd.CommandText = commandText;
 
                         // Add only the required parameters for this specific command.
-                        var dirtyParameters = dirtyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
-                        var primaryParameters = primaryKeyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
+                        var dirtyParameters = dirtyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
+                        var primaryParameters = primaryKeyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
 
                         FillSQLParameter(dirtyParameters.Concat(primaryParameters), cmd.Parameters);
 
@@ -350,7 +351,7 @@ namespace DOL.Database
                             string.Join(" AND ", primary.Select(col => string.Format("`{0}` = @{0}", col.ColumnName))));
 
                 var objs = dataObjects.ToArray();
-                var parameters = objs.Select(obj => primary.Select(pk => new QueryParameter(string.Format("@{0}", pk.ColumnName), pk.GetValue(obj), pk.ValueType)));
+                var parameters = objs.Select(obj => primary.Select(pk => CreateQueryParameter(string.Format("@{0}", pk.ColumnName), pk, obj)));
 
                 var affected = ExecuteNonQueryImpl(command, parameters);
                 var resultByObjects = affected.Select((result, index) => new { Result = result, DataObject = objs[index] });
@@ -574,7 +575,9 @@ namespace DOL.Database
 
             try
             {
-                if (bind.ValueType == typeof(bool))
+                if (bind.IsJson)
+                    bind.SetValue(obj, DeserializeJsonValue(Convert.ToString(value), bind.ValueType));
+                else if (bind.ValueType == typeof(bool))
                     bind.SetValue(obj, Convert.ToBoolean(value));
                 else if (bind.ValueType == typeof(char))
                     bind.SetValue(obj, Convert.ToChar(value));
@@ -623,6 +626,251 @@ namespace DOL.Database
             foreach(var param in parameter)
             {
                 dbParams.Add(ConvertToDBParameter(param));
+            }
+        }
+
+        private static QueryParameter CreateQueryParameter(string name, ElementBinding binding, DataObject obj)
+        {
+            object value = binding.GetValue(obj);
+            if (binding.IsJson)
+                return new QueryParameter(name, SerializeJsonValue(value), typeof(string));
+
+            return new QueryParameter(name, value, binding.ValueType);
+        }
+
+        private static string SerializeJsonValue(object value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is string stringValue)
+                return NormalizeJsonStorageValue(stringValue);
+
+            return JsonSerializer.Serialize(value, value.GetType());
+        }
+
+        private static object DeserializeJsonValue(string value, Type valueType)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            string json = NormalizeJsonStorageValue(value);
+            if (valueType == typeof(string))
+                return json;
+
+            if (valueType == typeof(ItemMetadata))
+                return ParseItemMetadataJson(json);
+
+            return JsonSerializer.Deserialize(json, valueType);
+        }
+
+        private static string NormalizeJsonStorageValue(string value)
+        {
+            string json = value.Trim();
+
+            for (int i = 0; i < 4; i++)
+            {
+                if (json.StartsWith("//"))
+                {
+                    json = json.Substring(2).TrimStart();
+                    continue;
+                }
+
+                if (!json.StartsWith("\"") || !json.EndsWith("\""))
+                    break;
+
+                try
+                {
+                    string decodedJson = JsonSerializer.Deserialize<string>(json);
+                    if (string.IsNullOrWhiteSpace(decodedJson) || decodedJson == json)
+                        break;
+
+                    json = decodedJson.Trim();
+                    continue;
+                }
+                catch
+                {
+                    json = json.Substring(1, json.Length - 2).Trim();
+                    if (json.Contains("\\\""))
+                        json = json.Replace("\\\"", "\"");
+                }
+            }
+
+            return json;
+        }
+
+        private static ItemMetadata ParseItemMetadataJson(string metadataJson)
+        {
+            using JsonDocument document = JsonDocument.Parse(metadataJson);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return new ItemMetadata();
+
+            var metadata = new ItemMetadata();
+
+            if (root.TryGetProperty(nameof(ItemMetadata.OriginalQuality), out JsonElement originalQuality) && originalQuality.TryGetInt32(out int originalQualityValue))
+                metadata.OriginalQuality = originalQualityValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.OriginalLevel), out JsonElement originalLevel) && originalLevel.TryGetInt32(out int originalLevelValue))
+                metadata.OriginalLevel = originalLevelValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.CurrentQuality), out JsonElement currentQuality) && currentQuality.TryGetInt32(out int currentQualityValue))
+                metadata.CurrentQuality = currentQualityValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.CurrentLevel), out JsonElement currentLevel) && currentLevel.TryGetInt32(out int currentLevelValue))
+                metadata.CurrentLevel = currentLevelValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.CraftedDate), out JsonElement craftedDate) && craftedDate.ValueKind == JsonValueKind.String && craftedDate.TryGetDateTime(out DateTime craftedDateValue))
+                metadata.CraftedDate = craftedDateValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.EnhancedDate), out JsonElement enhancedDate) && enhancedDate.ValueKind == JsonValueKind.String && enhancedDate.TryGetDateTime(out DateTime enhancedDateValue))
+                metadata.EnhancedDate = enhancedDateValue;
+
+            if (root.TryGetProperty(nameof(ItemMetadata.AdditionalData), out JsonElement additionalData) && additionalData.ValueKind == JsonValueKind.Object)
+            {
+                metadata.AdditionalData = new ItemMetadataAdditionalData();
+                foreach (JsonProperty property in additionalData.EnumerateObject())
+                    ApplyItemMetadataAdditionalDataProperty(metadata.AdditionalData, property.Name, property.Value);
+            }
+
+            return metadata;
+        }
+
+        private static void ApplyItemMetadataAdditionalDataProperty(ItemMetadataAdditionalData additionalData, string propertyName, JsonElement value)
+        {
+            switch (propertyName)
+            {
+                case "enhancementAwardsSkillPoints":
+                    if (TryGetJsonBool(value, out bool awardsSkillPoints))
+                        additionalData.EnhancementAwardsSkillPoints = awardsSkillPoints;
+                    break;
+                case "enhancementAwardsCompletionXp":
+                    if (TryGetJsonBool(value, out bool awardsCompletionXp))
+                        additionalData.EnhancementAwardsCompletionXp = awardsCompletionXp;
+                    break;
+                case "completedEnhancementTypes":
+                    additionalData.CompletedEnhancementTypes = ConvertJsonArrayToIntList(value);
+                    break;
+                case "baseEnhancementRewardsApplied":
+                    if (TryGetJsonBool(value, out bool baseRewardsApplied))
+                        additionalData.BaseEnhancementRewardsApplied = baseRewardsApplied;
+                    break;
+                case "awardedEnhancementSkillPoints":
+                    additionalData.AwardedEnhancementSkillPoints = ConvertJsonArrayToIntList(value);
+                    break;
+                case "spellcraftEnhancementTier":
+                    if (value.TryGetInt32(out int tier))
+                        additionalData.SpellcraftEnhancementTier = tier;
+                    break;
+                case "spellcraftEnhancementSpellSlot":
+                    if (value.TryGetInt32(out int spellSlot))
+                        additionalData.SpellcraftEnhancementSpellSlot = spellSlot;
+                    break;
+                case "spellcraftEnhancementPassive":
+                    additionalData.SpellcraftEnhancementPassive = value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
+                    break;
+                case "spellcraftEnhancementStatSlot":
+                    if (value.TryGetInt32(out int statSlot))
+                        additionalData.SpellcraftEnhancementStatSlot = statSlot;
+                    break;
+                case "spellcraftEnhancementStatProperty":
+                    if (value.TryGetInt32(out int statProperty))
+                        additionalData.SpellcraftEnhancementStatProperty = statProperty;
+                    break;
+                case "spellcraftEnhancementStatValue":
+                    if (value.TryGetInt32(out int statValue))
+                        additionalData.SpellcraftEnhancementStatValue = statValue;
+                    break;
+                case "darknessFallsSealRewardMultiplier":
+                    if (value.TryGetInt32(out int rewardMultiplier))
+                        additionalData.DarknessFallsSealRewardMultiplier = Math.Max(1, rewardMultiplier);
+                    break;
+                case "darknessFallsSealBonusRewardsClaimed":
+                    if (TryGetJsonBool(value, out bool bonusRewardsClaimed))
+                        additionalData.DarknessFallsSealBonusRewardsClaimed = bonusRewardsClaimed;
+                    break;
+            }
+        }
+
+        private static List<int> ConvertJsonArrayToIntList(JsonElement value)
+        {
+            List<int> values = new();
+            if (value.ValueKind != JsonValueKind.Array)
+                return values;
+
+            foreach (JsonElement element in value.EnumerateArray())
+            {
+                if (element.TryGetInt32(out int intValue))
+                    values.Add(intValue);
+            }
+
+            return values;
+        }
+
+        private static bool TryGetJsonBool(JsonElement value, out bool boolValue)
+        {
+            switch (value.ValueKind)
+            {
+                case JsonValueKind.True:
+                    boolValue = true;
+                    return true;
+                case JsonValueKind.False:
+                    boolValue = false;
+                    return true;
+                case JsonValueKind.Number when value.TryGetInt32(out int intValue):
+                    boolValue = intValue != 0;
+                    return true;
+                case JsonValueKind.String:
+                    string stringValue = value.GetString();
+                    if (bool.TryParse(stringValue, out bool parsedBool))
+                    {
+                        boolValue = parsedBool;
+                        return true;
+                    }
+                    if (int.TryParse(stringValue, out int parsedInt))
+                    {
+                        boolValue = parsedInt != 0;
+                        return true;
+                    }
+                    break;
+            }
+
+            boolValue = false;
+            return false;
+        }
+
+        private static object ConvertJsonElementToPlainValue(JsonElement element)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    Dictionary<string, object> values = new();
+                    foreach (JsonProperty property in element.EnumerateObject())
+                        values[property.Name] = ConvertJsonElementToPlainValue(property.Value);
+                    return values;
+                case JsonValueKind.Array:
+                    List<object> items = new();
+                    foreach (JsonElement item in element.EnumerateArray())
+                        items.Add(ConvertJsonElementToPlainValue(item));
+                    return items;
+                case JsonValueKind.String:
+                    return element.GetString();
+                case JsonValueKind.Number:
+                    if (element.TryGetInt32(out int intValue))
+                        return intValue;
+                    if (element.TryGetInt64(out long longValue))
+                        return longValue;
+                    if (element.TryGetDouble(out double doubleValue))
+                        return doubleValue;
+                    return element.GetRawText();
+                case JsonValueKind.True:
+                    return true;
+                case JsonValueKind.False:
+                    return false;
+                case JsonValueKind.Null:
+                case JsonValueKind.Undefined:
+                default:
+                    return null;
             }
         }
 

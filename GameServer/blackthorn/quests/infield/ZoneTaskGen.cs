@@ -315,7 +315,7 @@ namespace Blackthorn.GS
 
             try
             {
-                metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
+                metadata = quest.DBDataQuest.Metadata;
                 return metadata != null;
             }
             catch
@@ -867,7 +867,7 @@ namespace Blackthorn.GS
                 StartTime = createdAt,
                 EndTime = endTime,
                 LastTimeRowUpdated = createdAt,
-                Metadata = JsonConvert.SerializeObject(metadata),
+                Metadata = metadata,
                 UUID = Guid.NewGuid().ToString("N"),
                 NumberOfOptionalRewards = 0,
                 Creator = CreatorName,

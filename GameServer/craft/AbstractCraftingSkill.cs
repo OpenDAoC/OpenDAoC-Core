@@ -25,7 +25,6 @@ namespace DOL.GS
 		protected static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		private bool finishedCraft = false; 
-		private const string CompletedEnhancementTypesMetadataKey = "completedEnhancementTypes";
 		#region Declaration
 		/// <summary>
 		/// the maximum possible range within a player has to be to a forge , lathe ect to craft an item
@@ -986,7 +985,8 @@ namespace DOL.GS
 				};
             }
 			targetPlayer ??= player;
-			bool requiresMaterials = RequiresEnhancementMaterials(player, targetPlayer, eSkill);
+			bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(player, weapon, eSkill);
+			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(player, targetPlayer, eSkill);
 			bool grantsSkillRewards = GrantsEnhancementSkillRewards(player, eSkill);
             SalvageCalculator calc = new SalvageCalculator();
             SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
@@ -1127,8 +1127,33 @@ namespace DOL.GS
             response.Preview = preview;
             response.Skill = eSkill;
             response.CrafterName = crafterName;
+			ApplyDarknessFallsSealPreview(player, weapon, eSkill, response);
             return response;
         }
+
+		public static void ApplyDarknessFallsSealPreview(BTPlayer player, DbInventoryItem item, eCraftingSkill skill, EnhancementPreviewResponse response)
+		{
+			if (response == null || item == null)
+				return;
+
+			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill))
+				return;
+
+			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out _))
+				return;
+
+			int sealCount = player?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+				.Where(backpackItem => backpackItem != null && string.Equals(backpackItem.Id_nb, sealId, StringComparison.Ordinal))
+				.Sum(backpackItem => backpackItem.Count) ?? 0;
+
+			response.DarknessFallsSealEnhancement = true;
+			response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
+			response.RewardMultiplier = 2;
+			response.SealCostId = sealId;
+			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
+			response.SealCostCount = sealCost;
+			response.SealCount = sealCount;
+		}
 		public virtual bool HasItemCraftSkillCheck
 		{
 			get
@@ -1224,7 +1249,9 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.AlreadyHasProc);
 			}
 
-			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData))
+			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData)
+				&& !(DarknessFallsSealEnhancementService.CanApplySealRewards(item)
+					&& DarknessFallsSealEnhancementService.IsAvailable(player, item, eSkill)))
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
@@ -1323,28 +1350,7 @@ namespace DOL.GS
 
 		private static bool MetadataContainsEnhancementSkill(ItemMetadata metadata, eCraftingSkill skill)
 		{
-			if (metadata?.AdditionalData == null || !metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) || rawValue == null)
-				return false;
-
-			if (rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
-			{
-				foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
-				{
-					if (element.TryGetInt32(out int value) && value == (int)skill)
-						return true;
-				}
-			}
-
-			if (rawValue is IEnumerable<object> values)
-			{
-				foreach (object value in values)
-				{
-					if (Convert.ToInt32(value) == (int)skill)
-						return true;
-				}
-			}
-
-			return false;
+			return metadata?.AdditionalData?.CompletedEnhancementTypes?.Contains((int)skill) == true;
 		}
 
 
@@ -1433,7 +1439,8 @@ namespace DOL.GS
 			}
 
 			EnhancementPreview preview = previewResponse?.Preview ?? new EnhancementPreview();
-			bool requiresMaterials = RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
+			bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, weapon, eSkill);
+			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
 
 			// Calculate materials needed (2x salvage value)
             var salvageCalc = new DOL.GS.SalvageCalc.SalvageCalculator();
@@ -1467,10 +1474,10 @@ namespace DOL.GS
             }
 			DiscordGatewayService.SendMessage($"{enhancerPlayer.Name} enhanced {playerWithItemBeingEnhanced.Name}'s {weapon.Name}"); 
 
-			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null);
+			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
         }
 
-        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId)
+        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
         {
 			//TODO: Determine if/when this is actually called.
             try
@@ -1507,6 +1514,15 @@ namespace DOL.GS
                 {
                     return enhanceResult;
                 }
+
+				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, weapon, out string sealError))
+				{
+					return new EnhancementResult
+					{
+						Success = false,
+						Error = sealError
+					};
+				}
 
 				// Replace the live item only after the enhanced version is fully prepared.
 				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out liveItem, out liveItemError))
@@ -1562,6 +1578,11 @@ namespace DOL.GS
 				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem);
                 newItemData.Dirty = true; // Mark for periodic save
 				newItem.ItemData = newItemData;
+				if (usesDarknessFallsSeals)
+				{
+					DarknessFallsSealEnhancementService.MarkForDoubleRewards(newItem);
+					DarknessFallsSealEnhancementService.ApplyVisuals(playerWithItemBeingEnhanced, newItem);
+				}
 				GameServer.Database.AddObject(newItemData);
 				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
 				if (UsesItemCraftEnhancementSlot(eSkill))
@@ -1739,13 +1760,14 @@ namespace DOL.GS
 				AddCompletedEnhancementTypeToMetadata(md, eCraftingSkill.SpellCrafting);
 			}
 
-			if (eSkill == eCraftingSkill.SpellCrafting && !md.AdditionalData.ContainsKey("spellcraftEnhancementTier"))
+			if (eSkill == eCraftingSkill.SpellCrafting && md.AdditionalData.SpellcraftEnhancementTier <= 0)
 			{
-				md.AdditionalData["spellcraftEnhancementTier"] = SpellCrafting.GetEnhancementTierForLevel(itemData.ItemLevelPreEnhancement > 0 ? itemData.ItemLevelPreEnhancement : originalItem.Level);
-				md.AdditionalData["spellcraftEnhancementPassive"] = string.Empty;
-				md.AdditionalData["spellcraftEnhancementStatSlot"] = 0;
-				md.AdditionalData["spellcraftEnhancementStatProperty"] = 0;
-				md.AdditionalData["spellcraftEnhancementStatValue"] = 0;
+				md.AdditionalData.SpellcraftEnhancementTier = SpellCrafting.GetEnhancementTierForLevel(itemData.ItemLevelPreEnhancement > 0 ? itemData.ItemLevelPreEnhancement : originalItem.Level);
+				md.AdditionalData.SpellcraftEnhancementPassive = string.Empty;
+				md.AdditionalData.SpellcraftEnhancementSpellSlot = null;
+				md.AdditionalData.SpellcraftEnhancementStatSlot = 0;
+				md.AdditionalData.SpellcraftEnhancementStatProperty = 0;
+				md.AdditionalData.SpellcraftEnhancementStatValue = 0;
 			}
 			md.OriginalLevel = originalItem.Level;
 			md.OriginalQuality = originalItem.Quality;
@@ -1767,23 +1789,7 @@ namespace DOL.GS
 			if (metadata?.AdditionalData == null || skill == eCraftingSkill.NoCrafting || MetadataContainsEnhancementSkill(metadata, skill))
 				return;
 
-			List<int> completedTypes = new List<int>();
-			if (metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) && rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
-			{
-				foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
-				{
-					if (element.TryGetInt32(out int value))
-						completedTypes.Add(value);
-				}
-			}
-			else if (rawValue is IEnumerable<object> values)
-			{
-				foreach (object value in values)
-					completedTypes.Add(Convert.ToInt32(value));
-			}
-
-			completedTypes.Add((int)skill);
-			metadata.AdditionalData[CompletedEnhancementTypesMetadataKey] = completedTypes;
+			metadata.AdditionalData.CompletedEnhancementTypes.Add((int)skill);
 		}
 
         public virtual EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)

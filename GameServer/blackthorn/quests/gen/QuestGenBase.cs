@@ -349,7 +349,7 @@ namespace Blackthorn.GS
             dbQuest.UUID = uuid;
             string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, Realm, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.Realm}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
+            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.Realm}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(System.Text.Json.JsonSerializer.Serialize(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);

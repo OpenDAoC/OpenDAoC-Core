@@ -371,7 +371,7 @@ namespace Blackthorn.GS
 			int recommendedLevel = rawQuest.RecommendedLevel > 0
 				? rawQuest.RecommendedLevel
 				: (rawQuest.MinLevel + rawQuest.MaxLevel) / 2;
-			JObject metadata = BuildMetadata(rawQuest);
+			QuestMetadata metadata = BuildMetadata(rawQuest);
 
 			var quest = new DBRewardQuest
 			{
@@ -397,7 +397,7 @@ namespace Blackthorn.GS
 				FinishType = rawQuest.FinishType > 0 ? rawQuest.FinishType : (int)eQuestFinishType.Button,
 				EndTime = DateTime.UtcNow.AddYears(25),
 				Category = string.IsNullOrWhiteSpace(rawQuest.Category) ? "json" : rawQuest.Category.Trim(),
-				Metadata = metadata.HasValues ? metadata.ToString(Formatting.None) : null,
+				Metadata = metadata,
 				AllowAdd = true,
 			};
 
@@ -1846,7 +1846,7 @@ namespace Blackthorn.GS
 				.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
 		}
 
-		private static JObject BuildMetadata(JsonQuestFile rawQuest)
+		private static QuestMetadata BuildMetadata(JsonQuestFile rawQuest)
 		{
 			JObject metadata = rawQuest.Metadata != null
 				? new JObject(rawQuest.Metadata)
@@ -1862,7 +1862,7 @@ namespace Blackthorn.GS
 				metadata["Category"] = rawQuest.Category.Trim();
 			}
 
-			return metadata;
+			return metadata.HasValues ? metadata.ToObject<QuestMetadata>() : null;
 		}
 
 		private static string NormalizeOptionalText(string value)

@@ -372,8 +372,7 @@ namespace DOL.GS.Quests
             RefreshActiveGoals();
             if (dataQuest.Metadata != null)
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                Zone = WorldMgr.GetZone((ushort)dataQuest.Metadata.ZoneID);
             }
 
             /*

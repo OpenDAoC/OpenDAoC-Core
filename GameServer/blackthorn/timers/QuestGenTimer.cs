@@ -277,7 +277,7 @@ namespace Blackthorn.GS
             // Build metadata dictionary only for quests that have metadata
             Dictionary<int, QuestMetadata> questIdXMetadata = allDbQuests
                 .Where(q => q.Metadata != null)
-                .ToDictionary(q => q.ID, q => Newtonsoft.Json.JsonConvert.DeserializeObject<QuestMetadata>(q.Metadata.ToString()));
+                .ToDictionary(q => q.ID, q => q.Metadata);
 
             List<DbZonePoint> allZonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
             
@@ -725,7 +725,7 @@ namespace Blackthorn.GS
                 if (quest.Metadata == null) continue;
                 try
                 {
-                    QuestMetadata eemetadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
+                    QuestMetadata eemetadata = quest.Metadata;
                     if (eemetadata != null)
                     {
                         if (dict.ContainsKey(eemetadata.ZoneID))
