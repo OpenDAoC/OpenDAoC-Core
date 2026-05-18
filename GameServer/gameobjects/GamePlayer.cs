@@ -11503,6 +11503,7 @@ namespace DOL.GS
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
                     var characterDataQuests = task2.Result;
+                    RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
                     return characterDataQuests
                         .Select(characterQuest =>
                         {
@@ -11519,6 +11520,27 @@ namespace DOL.GS
                         .Where(quest => quest != null)
                         .ToArray();
                 });
+            }
+
+            void RemoveDuplicateActiveTaskmasterQuests(IList<DbCharacterXRewardQuest> characterDataQuests)
+            {
+                var activeTaskmasterQuests = characterDataQuests
+                    .Where(quest => quest.DataQuestID == TaskmasterQuest.TASKMASTER_QUEST_ID && quest.Step > 0)
+                    .OrderBy(quest => quest.ID)
+                    .ToList();
+
+                if (activeTaskmasterQuests.Count <= 1)
+                {
+                    return;
+                }
+
+                foreach (var duplicateQuest in activeTaskmasterQuests.Skip(1))
+                {
+                    GameServer.Database.DeleteObject(duplicateQuest);
+                    characterDataQuests.Remove(duplicateQuest);
+                }
+
+                log.Warn($"Removed {activeTaskmasterQuests.Count - 1} duplicate active Taskmaster quest rows for player {Name}");
             }
 
             void HandleWorldPosition()
