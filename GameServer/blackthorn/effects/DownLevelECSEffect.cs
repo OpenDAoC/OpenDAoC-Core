@@ -13,13 +13,10 @@ namespace DOL.GS
 {
     public class DownLevelECSEffect : ECSGameAbilityEffect
     {
-        public bool IsPvEAutoGroupEffect { get; private set; }
-
-        public DownLevelECSEffect(in ECSGameEffectInitParams initParams, bool isPvEAutoGroupEffect = false)
+        public DownLevelECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.DownLevel;
-            IsPvEAutoGroupEffect = isPvEAutoGroupEffect;
         }
 
         
@@ -283,19 +280,6 @@ namespace DOL.GS
 
             }
         } 
-        /*
-        public override bool End(bool playerCanceled = false)
-        {
-            // Prevent players from canceling PvE autogroup downlevel effects
-            if (playerCanceled && IsPvEAutoGroupEffect)
-            {
-                OwnerPlayer.Out.SendMessage("You cannot cancel this downlevel effect while in a PvE autogroup. Leave the group to restore your level.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            return base.End(playerCanceled);
-        }
-        */
         public override void OnStopEffect()
         {
             OwnerPlayer.DownLevelTo = 0;

@@ -2609,57 +2609,6 @@
       ]
     },
     {
-      "command": "autogroup",
-      "privilege_level": "Player",
-      "subcommands": [
-        {
-          "name": "queue",
-          "example": "/autogroup queue",
-          "parameters": []
-        },
-        {
-          "name": "leave",
-          "example": "/autogroup leave",
-          "parameters": []
-        },
-        {
-          "name": "help",
-          "example": "/autogroup help",
-          "parameters": []
-        },
-        {
-          "name": "leader",
-          "example": "/autogroup leader on",
-          "parameters": [
-            {
-              "name": "setting",
-              "type": "string"
-            }
-          ]
-        },
-        {
-          "name": "stealth",
-          "example": "/autogroup stealth off",
-          "parameters": [
-            {
-              "name": "setting",
-              "type": "string"
-            }
-          ]
-        },
-        {
-          "name": "size",
-          "example": "/autogroup size full",
-          "parameters": [
-            {
-              "name": "size_type",
-              "type": "string"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "command": "debug",
       "privilege_level": "GM",
       "subcommands": [

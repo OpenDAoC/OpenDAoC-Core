@@ -3295,12 +3295,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
         
-        [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
-        public static int AUTOGROUP_FORMATION_INTERVAL;
-
-        [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
-        public static int AUTOGROUP_MESSAGING_COOLDOWN;
-
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 

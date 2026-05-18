@@ -180,9 +180,6 @@ namespace Blackthorn.GS
                 case 5: // Autosplit Settings
                     HandleStep5_Autosplit(player, input, state);
                     break;
-                case 6: // Autogroup Enrollment
-                    HandleStep6_Autogroup(player, input, state);
-                    break;
                 default:
                     // Invalid step, reset
                     SayTo(player, "Something went wrong. Let's start over.");
@@ -343,17 +340,13 @@ namespace Blackthorn.GS
                 state.Config.AutosplitLoot = true;
             }
 
-            // Move to next step
-            state.Step = 6;
-            SayTo(player, "Would you like to enroll in the autogroup queue?\n" +
-                         "This will automatically match you with other players looking for similar activities.\n" +
-                         "[Yes] or [No]");
+            CreatePosting(player, state);
         }
 
         /// <summary>
-        /// Step 6: Autogroup Enrollment (Final Step)
+        /// Create the posting after the final configuration step.
         /// </summary>
-        private void HandleStep6_Autogroup(GamePlayer player, string input, NPCInteractionState state)
+        private void CreatePosting(GamePlayer player, NPCInteractionState state)
         { 
 
             // Create the posting

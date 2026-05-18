@@ -182,7 +182,6 @@ namespace DOL.GS
             AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
-            AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch

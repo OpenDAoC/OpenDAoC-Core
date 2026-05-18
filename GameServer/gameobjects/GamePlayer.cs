@@ -8823,7 +8823,6 @@ namespace DOL.GS
             if (CurrentRegion is BaseInstance instance)
                 instance.OnPlayerLeaveInstance(this);
             
-            AutoGroupService.DequeuePlayer(this);
 
             Duel?.Stop();
             ClientService.Instance.OnPlayerLeave(this);
