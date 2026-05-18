@@ -299,6 +299,13 @@ namespace DOL.GS
             set;
         }
         public int EnhancementMobsRequired { get;  set; }
+        public bool DarknessFallsSealEnhancement { get; set; }
+        public bool CompletedMasterpieceBonus { get; set; }
+        public int RewardMultiplier { get; set; }
+        public string SealCostId { get; set; }
+        public string SealCostName { get; set; }
+        public int SealCostCount { get; set; }
+        public int SealCount { get; set; }
     }
     public class EnhancementPreview
     {

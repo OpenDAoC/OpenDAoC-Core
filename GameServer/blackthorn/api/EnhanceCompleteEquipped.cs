@@ -135,7 +135,8 @@ namespace DOL.GS
                         continue;
 
                     EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill);
-                    if (choice == null || !string.IsNullOrEmpty(choice.Preview?.Error) || EnhanceComplete.TryGetMaterialError(choice.Preview, out _))
+                    bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
+                    if (choice == null || !string.IsNullOrEmpty(choice.Preview?.Error) || (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out _)))
                         continue;
 
                     requestedItems.Add(dbItem.Name);
@@ -234,7 +235,8 @@ namespace DOL.GS
                         continue;
                     }
 
-                    if (EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
+                    bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
+                    if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
                     {
                         results.Add(new BulkEnhanceItemResult
                         {
@@ -310,6 +312,17 @@ namespace DOL.GS
                 return null;
 
             GameInventoryItem previewItem = new GameInventoryItem(item);
+            if (DarknessFallsSealEnhancementService.CanApplySealRewards(previewItem)
+                && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, previewItem, selectedCraftSkill.eSkill))
+            {
+                return new EnhancementChoice(selectedCraftSkill, new EnhancementPreviewResponse
+                {
+                    Skill = selectedCraftSkill.eSkill,
+                    CrafterName = EnhancementManager.GetCrafterName(selectedCraftSkill.eSkill),
+                    Preview = new EnhancementPreview()
+                });
+            }
+
             EnhancementPreviewResponse preview = selectedCraftSkill.PreviewEnhancement(enhancerPlayer, previewItem, false, true, targetPlayer);
             if (preview != null)
                 return new EnhancementChoice(selectedCraftSkill, preview);

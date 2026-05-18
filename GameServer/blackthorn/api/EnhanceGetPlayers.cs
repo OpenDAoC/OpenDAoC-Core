@@ -157,6 +157,48 @@ namespace DOL.GS
             return selectedCraftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(item), true, true, targetPlayer);
         }
 
+        private static EnhancementPreviewResponse BuildDarknessFallsSealPreview(BTPlayer enhancerPlayer, DbInventoryItem item, eCraftingSkill craftSkill)
+        {
+            if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
+                return null;
+
+            var response = new EnhancementPreviewResponse
+            {
+                Skill = craftSkill,
+                CrafterName = EnhancementManager.GetCrafterName(craftSkill),
+                Preview = new EnhancementPreview
+                {
+                    EnhancerSkillPointsOnCompletion = QualityAssessmentService.GetEnhancerSkillPointsOnCompletion(enhancerPlayer, new GameInventoryItem(item), craftSkill),
+                    CrafterSkillPointsOnCompletion = QualityAssessmentService.GetCrafterSkillPointsOnCompletion(enhancerPlayer, new GameInventoryItem(item), craftSkill),
+                    Points = QualityAssessmentService.GetItemThresholds(QualityAssessmentService.GetOriginalItemLevel(item)).levelAndQuality
+                },
+                EnhancementMobsRequired = 0
+            };
+
+            if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out string sealError))
+            {
+                response.Error = sealError;
+                return response;
+            }
+
+            int sealCount = enhancerPlayer?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(backpackItem => backpackItem != null && string.Equals(backpackItem.Id_nb, sealId, System.StringComparison.Ordinal))
+                .Sum(backpackItem => backpackItem.Count) ?? 0;
+
+            response.DarknessFallsSealEnhancement = true;
+            response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
+            response.RewardMultiplier = 2;
+            response.SealCostId = sealId;
+            response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
+            response.SealCostCount = sealCost;
+            response.SealCount = sealCount;
+
+            if (!DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill, out string availabilityError))
+                response.Error = availabilityError;
+
+            return response;
+        }
+
         private static eCraftingSkill GetBaseEnhancementSkill(DbInventoryItem item)
         {
             if (item == null)
@@ -237,6 +279,19 @@ namespace DOL.GS
 
                 spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
                 alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
+            }
+            else if (DarknessFallsSealEnhancementService.CanApplySealRewards(item))
+            {
+                eCraftingSkill completedSkill = itemData?.BaseEnhancementType > 0
+                    ? (eCraftingSkill)itemData.BaseEnhancementType
+                    : selectedSkill;
+
+                if (completedSkill == eCraftingSkill.Alchemy)
+                    alchemyEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
+                else if (completedSkill == eCraftingSkill.SpellCrafting)
+                    spellcraftEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
+                else
+                    baseEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
             }
         }
 
