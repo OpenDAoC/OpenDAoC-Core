@@ -133,6 +133,25 @@ namespace DOL.GS.Commands
                 case "hello":
                     player.Say($"world");
                     break;
+                case "areacheat":
+                {
+                    ExplorationAreaControllerNPC nearestArea = ExplorationAreaControllerNPC.Areas
+                        .Where(area => area != null &&
+                                       area.ObjectState == GameObject.eObjectState.Active &&
+                                       area.CurrentRegionID == player.CurrentRegionID)
+                        .OrderBy(area => player.GetDistanceTo(area))
+                        .FirstOrDefault();
+
+                    if (nearestArea == null)
+                    {
+                        player.Out.SendMessage("No exploration NPC area found in your current region.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    bool spawned = LootChest.TryForceSpawnForArea(nearestArea, player, out string cheatMessage);
+                    player.Out.SendMessage(cheatMessage, spawned ? eChatType.CT_Important : eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    break;
+                }
                 case "genquest":
                     RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
                     break;
