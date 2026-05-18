@@ -35,6 +35,7 @@ const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
+const LootChestWindow = lazy(() => import("./btui/lootchest"));
 const Map = lazy(() => import("./btui/map"));
 const MerchantWindow = lazy(() => import("./btui/merchant"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
@@ -173,6 +174,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/loyalty",
     element: isTauri ? <LoyaltyWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/lootchest",
+    element: isTauri ? <LootChestWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

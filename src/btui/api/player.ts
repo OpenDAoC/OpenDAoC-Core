@@ -219,6 +219,12 @@ export const getLootRecommendations = async (zoneId: number) => {
   return data;
 };
 
+export const takeLootChestItem = async (chestId: string, itemId: string) => {
+  return await httpPost(`loot-chest/take`, {
+    chestId,
+    itemId,
+  });
+};
 export const getQuestMapMarkers = async (questId: number) => {
   let data = await httpPost(`map/map-markers`, {
     questId,
