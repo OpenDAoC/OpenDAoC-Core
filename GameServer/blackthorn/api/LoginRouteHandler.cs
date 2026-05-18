@@ -26,6 +26,7 @@ namespace DOL.GS.API.Routes
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const int MinimumVersion = 8002;
+        private const int LauncherOtpTtlSeconds = 3 * 60 * 60;
         private static readonly ConcurrentDictionary<string, object> AccountTokenLocks =
             new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
@@ -144,7 +145,7 @@ namespace DOL.GS.API.Routes
 
                 number = rand.Next(1000, 9999);
 
-                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
+                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
                 if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -359,7 +360,7 @@ namespace DOL.GS.API.Routes
             }
 
             int number = rand.Next(1000, 9999);
-            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
+            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
             RealmLoyaltyService.RecordDevice(username, hwid, ipAddress, version);
             log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
