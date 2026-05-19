@@ -12,7 +12,7 @@
   "identifier": "com.blackthorn",
   "bundle": {
     "active": true,
-    "targets": "nsis",
+    "targets": ["nsis", "msi"],
     "resources": {
       "data/craft_categories.json": "data/craft_categories.json"
     },
