@@ -112,6 +112,14 @@ function getFilterDescription(filter: SearchFilter): string {
     parts.push("Useable");
   }
 
+  const handFilter =
+    filter.handFilter ?? (filter.useableInLeftHandOnly ? 1 : 0);
+  if (handFilter === 1) {
+    parts.push("Left Hand");
+  } else if (handFilter === 2) {
+    parts.push("Two-Handed");
+  }
+
   const statCount = [filter.btBonus1, filter.btBonus2, filter.btBonus3].filter(
     (s) => s && s > 0,
   ).length;

@@ -4,7 +4,6 @@ import {
   readTextFile,
   exists,
   mkdir,
-  BaseDirectory,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -20,12 +19,22 @@ import {
   DEFAULT_KEY_BINDINGS,
   normalizeKeyBindings,
 } from "../hotkeys/hotkeyActions";
+import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
 
 const DEFAULT_CONFIG: Config = {
   gamePath: "",
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
-  uiOptions: { keepBtuiVisibleOnBlur: false },
+  uiOptions: {
+    keepBtuiVisibleOnBlur: false,
+    btuiWindowMode: "companion",
+    linuxGameLaunchMode: "manual",
+    nameplateDistancePatch: {
+      enabled: true,
+      playerRange: 1800,
+      monsterRange: 4000,
+    },
+  },
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
@@ -64,7 +73,7 @@ export function useLoginConfig() {
     if (!isTauri) return;
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
-    writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    writeTextFile("config.json", txt, { baseDir: launcherConfigBaseDir() });
     invoke("set_config", { val: conf }).catch((error) => {
       console.warn("Failed to update runtime config", error);
     });
@@ -185,13 +194,13 @@ export function useLoginConfig() {
     setExecutablePath(executableDirPath);
 
     // Ensure data directory exists
-    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
-      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+    if (!(await exists(`data`, { baseDir: launcherDataBaseDir() }))) {
+      await mkdir(`data`, { baseDir: launcherDataBaseDir() });
     }
 
     // Check if config exists
     const doesExist = await exists("config.json", {
-      baseDir: BaseDirectory.Resource,
+      baseDir: launcherConfigBaseDir(),
     });
     if (!doesExist) {
       console.info("No config file creating default");
@@ -199,14 +208,23 @@ export function useLoginConfig() {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
-        uiOptions: { keepBtuiVisibleOnBlur: false },
+        uiOptions: {
+          keepBtuiVisibleOnBlur: false,
+          btuiWindowMode: "companion",
+          linuxGameLaunchMode: "manual",
+          nameplateDistancePatch: {
+            enabled: true,
+            playerRange: 1800,
+            monsterRange: 4000,
+          },
+        },
         keyBindings: DEFAULT_KEY_BINDINGS,
       });
     }
 
     // Read and parse config
     const contents = await readTextFile("config.json", {
-      baseDir: BaseDirectory.Resource,
+      baseDir: launcherConfigBaseDir(),
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
@@ -214,6 +232,19 @@ export function useLoginConfig() {
     conf.uiOptions = {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+      btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
+      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      nameplateDistancePatch: {
+        enabled: true,
+        playerRange: 1800,
+        monsterRange: Math.min(
+          4000,
+          Math.max(
+            1200,
+            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 4000,
+          ),
+        ),
+      },
     };
     const gamePath = await path.join(conf.gamePath);
 
@@ -233,7 +264,16 @@ export function useLoginConfig() {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
       conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
-      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
+      conf.uiOptions = {
+        keepBtuiVisibleOnBlur: false,
+        btuiWindowMode: "companion",
+        linuxGameLaunchMode: "manual",
+        nameplateDistancePatch: {
+          enabled: true,
+          playerRange: 1800,
+          monsterRange: 4000,
+        },
+      };
       await saveConfig(conf);
     }
 

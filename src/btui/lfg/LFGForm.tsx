@@ -5,7 +5,7 @@ import { eCharacterClass } from "../../utils/eCharacterClass";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import moment from "moment";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export enum eLFGActivityType {
   Any = 0,
@@ -18,6 +18,7 @@ export enum eLFGActivityType {
   RelicRaid = 7,
   Questing = 8,
   Other = 9,
+  ServerEvent = 10,
 }
 
 export const eLFGClassRole = {
@@ -160,6 +161,9 @@ const formatStartTime = (startTime?: string) => {
   });
 };
 
+const isAdminPlayer = (playerInfo?: PlayerInfo) =>
+  (playerInfo?.privLevel ?? 0) >= 10;
+
 function LFGForm({
   formData,
   setFormData,
@@ -176,6 +180,20 @@ function LFGForm({
       formData.autosplitCoins !== true ||
       formData.autosplitLoot !== true,
   );
+  const canCreateServerEvents = isAdminPlayer(playerInfo);
+
+  useEffect(() => {
+    if (
+      !canCreateServerEvents &&
+      formData.activityType === eLFGActivityType.ServerEvent
+    ) {
+      setFormData({
+        ...formData,
+        activityType: eLFGActivityType.PvELeveling,
+      });
+    }
+  }, [canCreateServerEvents, formData, setFormData]);
+
   const toggleRole = (role: keyof typeof eLFGClassRole) => {
     const existingRole = formData.neededRoles.find(
       (entry) => entry.role === role,
@@ -371,6 +389,11 @@ function LFGForm({
                   <option value={eLFGActivityType.DarknessFalls}>
                     Darkness Falls
                   </option>
+                  {canCreateServerEvents && (
+                    <option value={eLFGActivityType.ServerEvent}>
+                      Server Event
+                    </option>
+                  )}
                   <option value={eLFGActivityType.Any}>Any</option>
                 </select>
               </div>

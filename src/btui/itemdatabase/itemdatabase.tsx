@@ -286,12 +286,10 @@ function ItemDatabase({
   let { playerInfo } = usePlayerInfo();
 
   useEffect(() => {
-    if (!playerInfo?.zoneName) return;
-
-    const realmId = playerInfo.realm.toString();
-    const builtMenus = buildMenusFromItemTypes(realmId);
+    if (!playerInfo?.realm) return;
+    const builtMenus = buildMenusFromItemTypes(playerInfo.realm.toString());
     setMenus(builtMenus);
-  }, [playerInfo]);
+  }, [playerInfo?.realm]);
 
   // Load saved filters from localStorage
   useEffect(() => {

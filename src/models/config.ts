@@ -31,6 +31,15 @@ export interface LoginOptions {
 
 export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
+  btuiWindowMode: "companion" | "x11Overlay";
+  linuxGameLaunchMode: "manual" | "auto";
+  nameplateDistancePatch: NameplateDistancePatchOptions;
+}
+
+export interface NameplateDistancePatchOptions {
+  enabled: boolean;
+  playerRange: number;
+  monsterRange: number;
 }
 
 export interface Config {

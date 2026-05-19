@@ -48,6 +48,7 @@ export class InventoryItem {
   object_type!: number;
   item_type!: number;
   hand!: number;
+  canUseInLeftHand?: boolean;
   dps_af!: number;
   spd_abs!: number;
   conditionPercent!: number;
@@ -102,6 +103,8 @@ export class InventoryItem {
 
   chargeType?: string;
   procType?: string;
+  chargeValue?: number;
+  procValue?: number;
 }
 
 export class SearchFilter {
@@ -120,6 +123,8 @@ export class SearchFilter {
   maxPrice!: number;
   effects!: boolean;
   useableOnly!: boolean;
+  handFilter?: number;
+  useableInLeftHandOnly?: boolean;
 
   btBonus1Value?: number;
   btBonus1?: number;
@@ -146,6 +151,8 @@ export const DefaultSearchFilter: SearchFilter = {
   maxPrice: 0,
   effects: false,
   useableOnly: false,
+  handFilter: 0,
+  useableInLeftHandOnly: false,
   sortBy: "level",
   sortByDirection: "desc",
   page: 1,

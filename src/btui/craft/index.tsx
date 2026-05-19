@@ -18,6 +18,12 @@ import { useInterval } from "../../hooks/useInterval";
 import { buyIngredients, craftItem, craftItemQueue } from "../api/inventory";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
+import spellcraftData from "../../data/crafting/craft_spellcraft.json";
+
+const SC_MODEL_MAP: Record<string, number> = {};
+for (const r of spellcraftData as any[]) {
+  if (r.id_nb) SC_MODEL_MAP[r.id_nb.toLowerCase()] = r.model;
+}
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { httpPost } from "../../http/http";
@@ -126,6 +132,8 @@ interface Props {
   playerInfo?: PlayerInfo;
   updatePlayerInfo: () => void;
   setChosenCraftSkill: (skill: eCraftingSkill) => void;
+  showOrdersPanel: boolean;
+  setShowOrdersPanel: (v: boolean) => void;
 }
 function Craft({
   chosenCraftSkill,
@@ -134,6 +142,8 @@ function Craft({
   refetchInventory,
   playerInfo,
   updatePlayerInfo,
+  showOrdersPanel,
+  setShowOrdersPanel,
 }: Props) {
   const { iconVersion } = useIconVersion();
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(
@@ -677,6 +687,181 @@ function Craft({
     setSearchItemsToShow(toShow);
   };
 
+  // ── Orders state ─────────────────────────────────────────────────────────
+  const [ordersButtonHovered, setOrdersButtonHovered] = useState(false);
+  // browse tab
+  const [ordersPlayers, setOrdersPlayers] = useState<any[]>([]);
+  const [ordersListLoading, setOrdersListLoading] = useState(false);
+  const [selectedOrdersPlayer, setSelectedOrdersPlayer] = useState<any | null>(
+    null,
+  );
+  // my-orders tab
+  const [myAssigned, setMyAssigned] = useState<any[]>([]);
+  const [myPlaced, setMyPlaced] = useState<any[]>([]);
+  const [myOrdersLoading, setMyOrdersLoading] = useState(false);
+  // action loading
+  const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [fulfillingId, setFulfillingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [priceRequestInputs, setPriceRequestInputs] = useState<
+    Record<string, string>
+  >({});
+  const [sendingRequestId, setSendingRequestId] = useState<string | null>(null);
+
+  const handleSendPriceRequest = async (orderId: string) => {
+    const goldStr = priceRequestInputs[orderId] ?? "";
+    const priceCopper = Math.round(parseFloat(goldStr) * 10000);
+    if (!goldStr || isNaN(priceCopper) || priceCopper <= 0) return;
+    setSendingRequestId(orderId);
+    try {
+      const res = await httpPost("craft/order/requestPrice", {
+        orderId,
+        priceCopper,
+      });
+      if (res?.success) {
+        setPriceRequestInputs((prev) => {
+          const n = { ...prev };
+          delete n[orderId];
+          return n;
+        });
+      } else alert(res?.error ?? "Failed to send price request");
+    } catch (e) {
+      console.error("[Craft] sendPriceRequest error", e);
+    } finally {
+      setSendingRequestId(null);
+    }
+  };
+  const [ordersTab, setOrdersTab] = useState<"browse" | "mine">("browse");
+  const [ordersSearch, setOrdersSearch] = useState("");
+
+  const fetchOrdersList = async () => {
+    if (!playerInfo) return;
+    setOrdersListLoading(true);
+    try {
+      const res = await httpPost("craft/order/list", {
+        realm: playerInfo.realm,
+      });
+      setOrdersPlayers(res?.players ?? []);
+    } catch (e) {
+      console.error("[Craft] fetchOrdersList error", e);
+    } finally {
+      setOrdersListLoading(false);
+    }
+  };
+
+  const fetchMyOrders = async () => {
+    if (!playerInfo) return;
+    setMyOrdersLoading(true);
+    try {
+      const res = await httpPost("craft/order/myOrders", {});
+      setMyAssigned(res?.assignedToMe ?? []);
+      setMyPlaced(res?.myOpenOrders ?? []);
+    } catch (e) {
+      console.error("[Craft] fetchMyOrders error", e);
+    } finally {
+      setMyOrdersLoading(false);
+    }
+  };
+
+  const handleAssign = async (orderId: string) => {
+    setAssigningId(orderId);
+    try {
+      const res = await httpPost("craft/order/assign", { orderId });
+      if (res?.success) {
+        await Promise.all([fetchOrdersList(), fetchMyOrders()]);
+      } else alert(res?.error ?? "Failed to assign order");
+    } catch (e) {
+      console.error("[Craft] assign error", e);
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
+  const handleFulfill = async (orderId: string) => {
+    setFulfillingId(orderId);
+    try {
+      const res = await httpPost("craft/order/fulfill", { orderId });
+      if (res?.success) {
+        refetchInventory();
+        await fetchMyOrders();
+      } else alert(res?.error ?? "Failed to fulfill order");
+    } catch (e) {
+      console.error("[Craft] fulfill error", e);
+    } finally {
+      setFulfillingId(null);
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    setCancellingId(orderId);
+    try {
+      const res = await httpPost("craft/order/cancel", { orderId });
+      if (res?.success) {
+        await fetchMyOrders();
+      } else alert(res?.error ?? "Failed to cancel order");
+    } catch (e) {
+      console.error("[Craft] cancel error", e);
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  const handleCraftOrder = (order: any) => {
+    const stats = resolveItemStats(order);
+    const targetIdNb: string =
+      stats?.armor?.itemIdNb ??
+      stats?.gems?.[0]?.itemIdNb ??
+      stats?.gems?.[0]?.item_id_nb ??
+      order.itemIdNb ??
+      order.item_id_nb ??
+      "";
+    if (!targetIdNb) {
+      setShowOrdersPanel(false);
+      return;
+    }
+    for (const parent of parentCraftCategories) {
+      for (const cat of parent.children) {
+        const recipe = cat.items.find(
+          (i: CraftRecipe) =>
+            i.id_nb.toLowerCase() === targetIdNb.toLowerCase(),
+        );
+        if (recipe) {
+          setSelectedItem(recipe);
+          setShowOrdersPanel(false);
+          return;
+        }
+      }
+    }
+    setShowOrdersPanel(false);
+  };
+
+  // Initial load + polling when panel is open
+  useEffect(() => {
+    if (!showOrdersPanel) return;
+    fetchOrdersList();
+    fetchMyOrders();
+    const id = setInterval(() => {
+      fetchOrdersList();
+      fetchMyOrders();
+    }, 12000);
+    return () => clearInterval(id);
+  }, [showOrdersPanel]);
+
+  // Safely resolve itemStats regardless of whether the server sends it
+  // as a parsed object, a JSON string, or under the snake_case key "item_stats".
+  const resolveItemStats = (order: any) => {
+    const raw = order.itemStats ?? order.item_stats ?? null;
+    if (!raw) return null;
+    if (typeof raw === "string") {
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+    return raw;
+  };
+
   if (!playerInfo) return <div></div>;
   if (parentCraftCategories?.length === 0) return <div></div>;
 
@@ -1003,183 +1188,521 @@ function Craft({
           </div>
 
           {/* RIGHT PANEL: Item details + ingredients + buttons */}
-          <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <div className="flex-1 min-h-0 p-3 pl-8 flex flex-col text-white overflow-hidden">
-              {craftQueue.length > 0 ? (
-                <div className="flex flex-col h-full">
-                  <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                    <div className="text-left mb-2 text-sm flex-shrink-0">
-                      Queue ({craftQueue.length}/10 items):
-                      {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
-                        <span className="select-text">
-                          {craftQueue.map((a) => a.item.id_nb).join(", ")}
-                        </span>
-                      )}
-                    </div>
-                    <DAoCButtonSmall
-                      onClick={() => clearQueue()}
-                      className="px-2 py-1 baseButton text-xs flex items-center justify-center"
-                      title="Clear Queue"
+          <div className="relative flex-1 flex flex-col h-full overflow-hidden">
+            {/* Orders toggle button — always top-left of right panel */}
+            <button
+              onClick={() => setShowOrdersPanel(!showOrdersPanel)}
+              onMouseEnter={() => setOrdersButtonHovered(true)}
+              onMouseLeave={() => setOrdersButtonHovered(false)}
+              className="absolute z-10 ysabeauBold font-bold"
+              style={{
+                width: "128px",
+                height: "27.6px",
+                left: "2px",
+                top: "4px",
+                lineHeight: "0px",
+                cursor: "pointer",
+                opacity: showOrdersPanel ? 0.8 : 0.5,
+                color:
+                  showOrdersPanel || ordersButtonHovered
+                    ? "#ff0000"
+                    : "rgb(192, 192, 192)",
+                background:
+                  showOrdersPanel || ordersButtonHovered
+                    ? "url(/client/charbutton_normalhighlightups.jpg) 0 0 / 100% 100%"
+                    : "url(/client/charbutton_normalups.jpg) 0 0 / 100% 100%",
+              }}
+            >
+              Orders
+            </button>
+            {/* ── Orders panel ─────────────────────────────────────────── */}
+            {showOrdersPanel && (
+              <div className="flex-1 flex flex-col h-full overflow-hidden w-full">
+                {/* ── Tab bar + refresh (always visible) ── */}
+                <div
+                  className="flex shrink-0 gap-1 pb-1"
+                  style={{
+                    paddingTop: "36px",
+                    paddingLeft: "4px",
+                    paddingRight: "4px",
+                  }}
+                >
+                  {ordersTab === "browse" && selectedOrdersPlayer ? (
+                    <button
+                      onClick={() => setSelectedOrdersPlayer(null)}
+                      className="text-xs px-3 py-1 border border-neutral-700 text-neutral-400 hover:text-neutral-200"
                     >
-                      Clear Queue
-                    </DAoCButtonSmall>
-                  </div>
-                  <div className="flex overflow-x-auto gap-2 pb-2">
-                    {craftQueue.map((queueItem, index) => (
-                      <div
-                        key={index}
-                        className="flex justify-start items-center text-white mb-2 flex-shrink-0"
+                      &larr; Back
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => {
+                          setOrdersTab("browse");
+                          setSelectedOrdersPlayer(null);
+                        }}
+                        className={`text-xs px-3 py-1 border ${ordersTab === "browse" ? "border-neutral-500 bg-neutral-700 text-white" : "border-neutral-700 text-neutral-400 hover:text-neutral-200"}`}
                       >
-                        <div className="text-xs w-4 text-center">
-                          {index + 1}.
+                        Browse
+                      </button>
+                      <button
+                        onClick={() => {
+                          setOrdersTab("mine");
+                          setSelectedOrdersPlayer(null);
+                        }}
+                        className={`text-xs px-3 py-1 border ${ordersTab === "mine" ? "border-neutral-500 bg-neutral-700 text-white" : "border-neutral-700 text-neutral-400 hover:text-neutral-200"}`}
+                      >
+                        Accepted
+                        {myAssigned.length > 0 ? ` (${myAssigned.length})` : ""}
+                      </button>
+                    </>
+                  )}
+                  <div className="flex-1" />
+                  <button
+                    onClick={() => {
+                      fetchOrdersList();
+                      fetchMyOrders();
+                    }}
+                    className="text-xs px-2 py-1 border border-neutral-700 text-neutral-400 hover:text-neutral-200"
+                  >
+                    &#8635;
+                  </button>
+                </div>
+
+                {/* ── Browse: player list ── */}
+                {ordersTab === "browse" && !selectedOrdersPlayer && (
+                  <div className="flex-1 flex flex-col overflow-hidden min-h-0 w-full">
+                    {/* Search bar */}
+                    <div className="pl-1 pr-1 pb-1 shrink-0">
+                      <input
+                        type="text"
+                        placeholder="Search player…"
+                        value={ordersSearch}
+                        onChange={(e) => setOrdersSearch(e.target.value)}
+                        className="w-full px-2 py-1 text-xs bg-neutral-800 border border-neutral-600 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-400"
+                      />
+                    </div>
+                    <div className="flex-1 overflow-y-auto min-h-0 px-1">
+                      {ordersListLoading && ordersPlayers.length === 0 && (
+                        <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                          Loading…
                         </div>
-                        <Tooltip
-                          classNames={{ root: "pop-in pointer-events-none" }}
-                          destroyTooltipOnHide={true}
-                          align={{ points: ["br", "bl"] }}
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo?.level || 1}
-                              showIcon={false}
-                              item={queueItem.item.item}
-                            />
-                          }
-                        >
+                      )}
+                      {!ordersListLoading &&
+                        ordersPlayers.filter(
+                          (p: any) => p.playerName !== playerInfo?.name,
+                        ).length === 0 && (
+                          <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                            No open orders for your realm.
+                          </div>
+                        )}
+                      {ordersPlayers
+                        .filter((p: any) => p.playerName !== playerInfo?.name)
+                        .filter(
+                          (p: any) =>
+                            !ordersSearch ||
+                            (p.playerName as string)
+                              .toLowerCase()
+                              .includes(ordersSearch.toLowerCase()),
+                        )
+                        .map((p: any) => {
+                          const armorCount = (p.orders as any[]).filter(
+                            (o: any) => resolveItemStats(o)?.armor,
+                          ).length;
+                          const scCount = (p.orders as any[]).reduce(
+                            (s: number, o: any) =>
+                              s + (resolveItemStats(o)?.gems?.length || 0),
+                            0,
+                          );
+                          const orderCount = (p.orders as any[]).length;
+                          return (
+                            <button
+                              key={p.playerName}
+                              className="w-full flex items-center px-3 py-2.5 border-b border-[#4b3d22] bg-black/35 hover:bg-black/60 text-left"
+                              onClick={() => setSelectedOrdersPlayer(p)}
+                            >
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm text-white font-semibold">
+                                  {p.playerName}
+                                </div>
+                                <div className="text-[10px] text-neutral-400 mt-0.5">
+                                  {orderCount} order
+                                  {orderCount !== 1 ? "s" : ""}
+                                  {armorCount > 0 && (
+                                    <span className="ml-1">
+                                      · {armorCount} Armor
+                                    </span>
+                                  )}
+                                  {scCount > 0 && (
+                                    <span className="ml-1">
+                                      · {scCount} Spellcrafting
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Browse: player detail (orders page) ── */}
+                {ordersTab === "browse" && selectedOrdersPlayer && (
+                  <div className="flex-1 overflow-y-auto min-h-0 pt-1">
+                    {(selectedOrdersPlayer.orders as any[]).map(
+                      (order: any) => {
+                        const stats = resolveItemStats(order);
+                        const gems: any[] = stats?.gems ?? [];
+                        const armor = stats?.armor;
+                        const displayName =
+                          armor?.itemName ??
+                          order.itemName ??
+                          order.item_name ??
+                          order.itemIdNb ??
+                          order.item_id_nb ??
+                          "";
+                        const minQ = armor?.minQuality ?? null;
+                        return (
                           <div
-                            style={{
-                              background: getItemImageUrl2(
-                                queueItem?.item?.item?.model,
-                                0.675,
-                                iconVersion,
-                              ),
-                            }}
-                            className="rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
-                          ></div>
-                        </Tooltip>
-                        <DAoCButtonSmall
-                          onClick={() => removeFromQueue(index)}
-                          className="text-red-400 hover:text-red-300 text-xs w-4 h-4 flex items-center justify-center"
-                          title="Remove from queue"
+                            key={order.id}
+                            className="mx-2 mb-2 border border-[#4b3d22] bg-black/35"
+                          >
+                            {/* Order header */}
+                            <div className="flex items-start justify-between px-3 pt-2.5 pb-1.5 border-b border-[#4b3d22]">
+                              <div className="flex-1 min-w-0 pr-2">
+                                <div className="text-sm font-semibold text-neutral-100">
+                                  {displayName}
+                                  {minQ ? (
+                                    <span className="ml-1 text-xs text-neutral-400 font-normal">
+                                      min {minQ}%
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </div>
+                            </div>
+                            {/* Gems */}
+                            {gems.length > 0 && (
+                              <div className="px-3 pt-1.5 pb-1 space-y-1">
+                                {gems.map((g: any, i: number) => {
+                                  const gemName =
+                                    g.itemName ??
+                                    g.item_name ??
+                                    g.name ??
+                                    `Gem ${i + 1}`;
+                                  const gemIdNb =
+                                    g.itemIdNb ?? g.item_id_nb ?? "";
+                                  const model =
+                                    SC_MODEL_MAP[gemIdNb.toLowerCase()];
+                                  return (
+                                    <div
+                                      key={i}
+                                      className="flex items-center gap-1.5"
+                                    >
+                                      {model ? (
+                                        <div
+                                          style={{
+                                            background: getItemImageUrl2(
+                                              model,
+                                              0.75,
+                                              iconVersion,
+                                            ),
+                                            flexShrink: 0,
+                                          }}
+                                          className="w-6 h-6"
+                                        />
+                                      ) : (
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          strokeWidth={1.5}
+                                          stroke="currentColor"
+                                          className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-50"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                          />
+                                        </svg>
+                                      )}
+                                      <div className="text-xs text-neutral-300">
+                                        {gemName}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {/* Send Price Request */}
+                            <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
+                              <img
+                                src="/client/gold.png"
+                                className="w-[14px] h-[10px] flex-shrink-0"
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                placeholder="Gold amount…"
+                                value={priceRequestInputs[order.id] ?? ""}
+                                onChange={(e) =>
+                                  setPriceRequestInputs((prev) => ({
+                                    ...prev,
+                                    [order.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-24 px-2 py-1 text-xs rounded border border-[#4b3d22] bg-black/40 text-amber-100 placeholder-[#7a6040] focus:outline-none focus:border-amber-600/60"
+                              />
+                              <DAoCButton
+                                type="ingame"
+                                size="sm"
+                                disabled={
+                                  sendingRequestId === order.id ||
+                                  !priceRequestInputs[order.id] ||
+                                  parseFloat(
+                                    priceRequestInputs[order.id] ?? "0",
+                                  ) <= 0
+                                }
+                                onClick={() => handleSendPriceRequest(order.id)}
+                              >
+                                {sendingRequestId === order.id
+                                  ? "Sending…"
+                                  : "Request"}
+                              </DAoCButton>
+                            </div>
+                          </div>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+
+                {/* ── Accepted Orders tab ── */}
+                {ordersTab === "mine" && (
+                  <div className="flex-1 overflow-y-auto min-h-0">
+                    {myOrdersLoading && myAssigned.length === 0 && (
+                      <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                        Loading…
+                      </div>
+                    )}
+                    {!myOrdersLoading && myAssigned.length === 0 && (
+                      <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                        No accepted orders.
+                      </div>
+                    )}
+                    {myAssigned.map((order: any) => {
+                      const stats = resolveItemStats(order);
+                      const gems: any[] = stats?.gems ?? [];
+                      const armor = stats?.armor;
+                      const displayName =
+                        armor?.itemName ??
+                        order.itemName ??
+                        order.item_name ??
+                        order.itemIdNb ??
+                        order.item_id_nb ??
+                        "";
+                      const minQ = armor?.minQuality ?? null;
+                      return (
+                        <div
+                          key={order.id}
+                          className="mx-1 mt-2 border border-[#4b3d22] bg-black/35"
                         >
-                          ×
+                          <div className="flex items-start justify-between px-3 pt-2.5 pb-1 border-b border-[#4b3d22]">
+                            <div className="flex-1 min-w-0 pr-2">
+                              <div className="text-sm font-semibold text-neutral-100">
+                                {displayName}
+                                {minQ ? (
+                                  <span className="ml-1 text-xs text-neutral-400 font-normal">
+                                    min {minQ}%
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="text-[10px] text-neutral-500 mt-0.5">
+                                for {order.ordererName ?? order.orderer_name}
+                              </div>
+                            </div>
+                            {(order.totalEscrowed ??
+                              order.total_escrowed ??
+                              0) > 0 && (
+                              <div className="flex flex-col items-end gap-0.5 shrink-0">
+                                <div className="text-[10px] text-neutral-500">
+                                  You earn
+                                </div>
+                                <DAoCGold
+                                  price={
+                                    order.totalEscrowed ?? order.total_escrowed
+                                  }
+                                />
+                              </div>
+                            )}
+                          </div>
+                          {gems.length > 0 && (
+                            <div className="px-3 pt-1.5 pb-1 space-y-1">
+                              {gems.map((g: any, i: number) => {
+                                const gemName =
+                                  g.itemName ??
+                                  g.item_name ??
+                                  g.name ??
+                                  `Gem ${i + 1}`;
+                                const gemIdNb =
+                                  g.itemIdNb ?? g.item_id_nb ?? "";
+                                const model =
+                                  SC_MODEL_MAP[gemIdNb.toLowerCase()];
+                                return (
+                                  <div
+                                    key={i}
+                                    className="flex items-center gap-1.5"
+                                  >
+                                    {model ? (
+                                      <div
+                                        style={{
+                                          background: getItemImageUrl2(
+                                            model,
+                                            0.75,
+                                            iconVersion,
+                                          ),
+                                          flexShrink: 0,
+                                        }}
+                                        className="w-6 h-6"
+                                      />
+                                    ) : (
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth={1.5}
+                                        stroke="currentColor"
+                                        className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-50"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                        />
+                                      </svg>
+                                    )}
+                                    <div className="text-xs text-neutral-300">
+                                      {gemName}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
+                              onClick={() => handleCraftOrder(order)}
+                            >
+                              Craft
+                            </DAoCButton>
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
+                              disabled={fulfillingId === order.id}
+                              onClick={() => handleFulfill(order.id)}
+                            >
+                              {fulfillingId === order.id
+                                ? "Fulfilling…"
+                                : "Fulfill"}
+                            </DAoCButton>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+            {/* ── Normal right-panel content ────────────────────────────── */}
+            {!showOrdersPanel && (
+              <>
+                <div className="flex-1 min-h-0 p-3 flex flex-col text-white overflow-hidden">
+                  {craftQueue.length > 0 ? (
+                    <div className="flex flex-col h-full">
+                      <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                        <div className="text-left mb-2 text-sm flex-shrink-0">
+                          Queue ({craftQueue.length}/10 items):
+                          {appConfig?.flags?.includes(
+                            AppConfigFlag.DebugCraft,
+                          ) && (
+                            <span className="select-text">
+                              {craftQueue.map((a) => a.item.id_nb).join(", ")}
+                            </span>
+                          )}
+                        </div>
+                        <DAoCButtonSmall
+                          onClick={() => clearQueue()}
+                          className="px-2 py-1 baseButton text-xs flex items-center justify-center"
+                          title="Clear Queue"
+                        >
+                          Clear Queue
                         </DAoCButtonSmall>
                       </div>
-                    ))}
-                  </div>
-                  <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                    <div className="text-left text-sm">Total Ingredients:</div>
-                    <DAoCGold
-                      price={calculateQueueIngredients.reduce(
-                        (total, ing) =>
-                          total +
-                          (ing.info?.price || 0) *
-                            Math.max(0, ing.needed - ing.currentCount),
-                        0,
-                      )}
-                    />
-                  </div>
-                  <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1 min-h-0">
-                    {calculateQueueIngredients.map((ingredient) => (
-                      <div
-                        key={ingredient.id_nb}
-                        className={`${getIngredientClassName(
-                          ingredient,
-                        )} flex justify-start items-center rounded-md h-[48px]`}
-                      >
-                        <div
-                          style={{
-                            background: getItemImageUrl2(
-                              ingredient?.info?.model || 1,
-                              1.5,
-                              iconVersion,
-                            ),
-                          }}
-                          className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
-                        ></div>
-
-                        <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
-                          <div className="ysabeauBold text-xs truncate w-full text-btgold">
-                            {ingredient.info?.name}
-                          </div>
-                          <div className="w-full flex justify-between items-center">
-                            <div
-                              className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
-                            >
-                              {ingredient.currentCount}/{ingredient.needed}
-                            </div>
-                            <DAoCGold
-                              price={
-                                (ingredient.info?.price || 0) *
-                                Math.max(
-                                  0,
-                                  ingredient.needed - ingredient.currentCount,
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                selectedItem && (
-                  <div className="flex flex-col h-full">
-                    {/* TOP HALF: crafted item display */}
-                    <div className="flex-1 flex flex-col items-center justify-end min-h-0 pb-16">
-                      {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
-                        <div className="text-xs text-neutral-500 select-text mb-1">
-                          {selectedItem.id_nb}
-                        </div>
-                      )}
-                      <Tooltip
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo?.level || 1}
-                            showIcon={false}
-                            item={selectedItem.item}
-                          />
-                        }
-                      >
-                        <div
-                          style={{
-                            background: getItemImageUrl2(
-                              selectedItem?.item?.model,
-                              2,
-                              iconVersion,
-                            ),
-                          }}
-                          className="rounded-lg cursor-pointer border border-neutral-600 w-[64px] h-[64px]"
-                        ></div>
-                      </Tooltip>
-                      <div className="relative text-lg w-full px-6 mt-3">
-                        <div className="relative bg-neutral-800/60 h-9 z-0 w-full rounded-md">
+                      <div className="flex overflow-x-auto gap-2 pb-2">
+                        {craftQueue.map((queueItem, index) => (
                           <div
-                            className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md"
-                            style={{ width: percentage + "%" }}
-                          ></div>
-                        </div>
-                        <div className="absolute inset-0 px-6 z-10 flex items-center justify-center ysabeauBold text-btgold">
-                          {countToCraft > 1 ? `${countToCraft}x ` : ""}
-                          {selectedItem.name}
-                        </div>
+                            key={index}
+                            className="flex justify-start items-center text-white mb-2 flex-shrink-0"
+                          >
+                            <div className="text-xs w-4 text-center">
+                              {index + 1}.
+                            </div>
+                            <Tooltip
+                              classNames={{
+                                root: "pop-in pointer-events-none",
+                              }}
+                              destroyTooltipOnHide={true}
+                              align={{ points: ["br", "bl"] }}
+                              trigger={["hover"]}
+                              overlay={
+                                <ItemTooltip
+                                  playerLevel={playerInfo?.level || 1}
+                                  showIcon={false}
+                                  item={queueItem.item.item}
+                                />
+                              }
+                            >
+                              <div
+                                style={{
+                                  background: getItemImageUrl2(
+                                    queueItem?.item?.item?.model,
+                                    0.675,
+                                    iconVersion,
+                                  ),
+                                }}
+                                className="rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
+                              ></div>
+                            </Tooltip>
+                            <DAoCButtonSmall
+                              onClick={() => removeFromQueue(index)}
+                              className="text-red-400 hover:text-red-300 text-xs w-4 h-4 flex items-center justify-center"
+                              title="Remove from queue"
+                            >
+                              ×
+                            </DAoCButtonSmall>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                    {/* BOTTOM HALF: ingredients */}
-                    <div className="flex-1 flex flex-col min-h-0 border-t border-neutral-800/50 pt-2">
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <div className="text-left text-sm text-btgold">
-                          Ingredients:
+                        <div className="text-left text-sm">
+                          Total Ingredients:
                         </div>
-                        <DAoCGold price={totalIngredientsPrice || 0} />
+                        <DAoCGold
+                          price={calculateQueueIngredients.reduce(
+                            (total, ing) =>
+                              total +
+                              (ing.info?.price || 0) *
+                                Math.max(0, ing.needed - ing.currentCount),
+                            0,
+                          )}
+                        />
                       </div>
-                      <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
-                        {selectedRecipe?.ingredients.map((ingredient) => (
+                      <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1 min-h-0">
+                        {calculateQueueIngredients.map((ingredient) => (
                           <div
                             key={ingredient.id_nb}
                             className={`${getIngredientClassName(
@@ -1210,8 +1733,11 @@ function Craft({
                                 <DAoCGold
                                   price={
                                     (ingredient.info?.price || 0) *
-                                    (ingredient.needed -
-                                      ingredient.currentCount)
+                                    Math.max(
+                                      0,
+                                      ingredient.needed -
+                                        ingredient.currentCount,
+                                    )
                                   }
                                 />
                               </div>
@@ -1219,7 +1745,107 @@ function Craft({
                           </div>
                         ))}
                       </div>
-                      {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
+                    </div>
+                  ) : (
+                    selectedItem && (
+                      <div className="flex flex-col h-full">
+                        {/* TOP HALF: crafted item display */}
+                        <div className="flex-1 flex flex-col items-center justify-end min-h-0 pb-16">
+                          {appConfig?.flags?.includes(
+                            AppConfigFlag.DebugCraft,
+                          ) && (
+                            <div className="text-xs text-neutral-500 select-text mb-1">
+                              {selectedItem.id_nb}
+                            </div>
+                          )}
+                          <Tooltip
+                            overlayClassName="pop-in pointer-events-none"
+                            destroyTooltipOnHide={true}
+                            placement="top"
+                            trigger={["hover"]}
+                            overlay={
+                              <ItemTooltip
+                                playerLevel={playerInfo?.level || 1}
+                                showIcon={false}
+                                item={selectedItem.item}
+                              />
+                            }
+                          >
+                            <div
+                              style={{
+                                background: getItemImageUrl2(
+                                  selectedItem?.item?.model,
+                                  2,
+                                  iconVersion,
+                                ),
+                              }}
+                              className="rounded-lg cursor-pointer border border-neutral-600 w-[64px] h-[64px]"
+                            ></div>
+                          </Tooltip>
+                          <div className="relative text-lg w-full px-6 mt-3">
+                            <div className="relative bg-neutral-800/60 h-9 z-0 w-full rounded-md">
+                              <div
+                                className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md"
+                                style={{ width: percentage + "%" }}
+                              ></div>
+                            </div>
+                            <div className="absolute inset-0 px-6 z-10 flex items-center justify-center ysabeauBold text-btgold">
+                              {countToCraft > 1 ? `${countToCraft}x ` : ""}
+                              {selectedItem.name}
+                            </div>
+                          </div>
+                        </div>
+                        {/* BOTTOM HALF: ingredients */}
+                        <div className="flex-1 flex flex-col min-h-0 border-t border-neutral-800/50 pt-2">
+                          <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                            <div className="text-left text-sm text-btgold">
+                              Ingredients:
+                            </div>
+                            <DAoCGold price={totalIngredientsPrice || 0} />
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
+                            {selectedRecipe?.ingredients.map((ingredient) => (
+                              <div
+                                key={ingredient.id_nb}
+                                className={`${getIngredientClassName(
+                                  ingredient,
+                                )} flex justify-start items-center rounded-md h-[48px]`}
+                              >
+                                <div
+                                  style={{
+                                    background: getItemImageUrl2(
+                                      ingredient?.info?.model || 1,
+                                      1.5,
+                                      iconVersion,
+                                    ),
+                                  }}
+                                  className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                                ></div>
+
+                                <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
+                                  <div className="ysabeauBold text-xs truncate w-full text-btgold">
+                                    {ingredient.info?.name}
+                                  </div>
+                                  <div className="w-full flex justify-between items-center">
+                                    <div
+                                      className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
+                                    >
+                                      {ingredient.currentCount}/
+                                      {ingredient.needed}
+                                    </div>
+                                    <DAoCGold
+                                      price={
+                                        (ingredient.info?.price || 0) *
+                                        (ingredient.needed -
+                                          ingredient.currentCount)
+                                      }
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
                       <div>Debug</div>
                       <br/>
                       craftQueueLength: {craftQueue.length}
@@ -1232,143 +1858,145 @@ function Craft({
                       <br/>
                       ingreds {JSON.stringify(selectedRecipe?.ingredients)}
                     </div>*/}
-                    </div>
-                    {/* end bottom half */}
-                  </div>
-                )
-              )}
-            </div>
-            <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
-              {buyError && (
-                <div
-                  onClick={() => {
-                    setBuyError("");
-                    setBuyErrorFading(false);
-                  }}
-                  style={{
-                    transition: "opacity 0.7s ease",
-                    opacity: buyErrorFading ? 0 : 1,
-                  }}
-                  className="absolute w-[300px] left-[80px] bottom-[65px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
-                >
-                  <div className="text-red-500">{buyError}</div>
+                        </div>
+                        {/* end bottom half */}
+                      </div>
+                    )
+                  )}
                 </div>
-              )}
-              <div className=" flex justify-start items-center">
-                <button
-                  className=""
-                  onClick={(e) =>
-                    setCountToCraft((a) =>
-                      Math.max(1, a - (e.shiftKey ? 10 : 1)),
-                    )
-                  }
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-6 h-6"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15.75 19.5 8.25 12l7.5-7.5"
+                <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
+                  {buyError && (
+                    <div
+                      onClick={() => {
+                        setBuyError("");
+                        setBuyErrorFading(false);
+                      }}
+                      style={{
+                        transition: "opacity 0.7s ease",
+                        opacity: buyErrorFading ? 0 : 1,
+                      }}
+                      className="absolute w-[300px] left-[80px] bottom-[65px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
+                    >
+                      <div className="text-red-500">{buyError}</div>
+                    </div>
+                  )}
+                  <div className=" flex justify-start items-center">
+                    <button
+                      className=""
+                      onClick={(e) =>
+                        setCountToCraft((a) =>
+                          Math.max(1, a - (e.shiftKey ? 10 : 1)),
+                        )
+                      }
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-6 h-6"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15.75 19.5 8.25 12l7.5-7.5"
+                        />
+                      </svg>
+                    </button>
+                    <input
+                      //onFocus={() => setWindowHasFocus(true)}
+                      //onBlur={() => setWindowHasFocus(false)}
+                      onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
+                      value={countToCraft}
+                      type="number"
+                      min={1}
+                      max={999}
+                      className="w-[40px] text-center text-btgold bg-neutral-600 border border-[#ac9f93] active:outline-none outline-none"
                     />
-                  </svg>
-                </button>
-                <input
-                  //onFocus={() => setWindowHasFocus(true)}
-                  //onBlur={() => setWindowHasFocus(false)}
-                  onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
-                  value={countToCraft}
-                  type="number"
-                  min={1}
-                  max={999}
-                  className="w-[40px] text-center text-btgold bg-neutral-600 border border-[#ac9f93] active:outline-none outline-none"
-                />
-                <button
-                  onClick={(e) =>
-                    setCountToCraft((a) =>
-                      Math.min(999, a + (e.shiftKey ? 10 : 1)),
-                    )
-                  }
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-6 h-6"
+                    <button
+                      onClick={(e) =>
+                        setCountToCraft((a) =>
+                          Math.min(999, a + (e.shiftKey ? 10 : 1)),
+                        )
+                      }
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-6 h-6"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={onClickMax}
+                      className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-btgold"
+                      title="Set to maximum craftable amount"
+                    >
+                      Max
+                    </button>
+                  </div>
+                  <div className="ml-4 flex flex-col gap-1">
+                    <button
+                      disabled={isBuyButtonDisabled}
+                      onClick={() =>
+                        onBuyIngredients(
+                          craftQueue,
+                          calculateQueueIngredients,
+                          buyIngredients,
+                          refetchInventory,
+                          setBuyError,
+                          selectedRecipe,
+                        )
+                      }
+                      className="px-4 py-1 baseButton text-xs text-btgold"
+                      title="Buy only what you are missing from your inventory"
+                    >
+                      Buy Missing
+                    </button>
+                    <button
+                      disabled={craftQueue.length === 0 && !selectedRecipe}
+                      onClick={() =>
+                        onBuyIngredients(
+                          craftQueue,
+                          calculateQueueIngredients,
+                          buyIngredients,
+                          refetchInventory,
+                          setBuyError,
+                          selectedRecipe,
+                          true,
+                        )
+                      }
+                      className="px-4 py-1 baseButton text-xs text-btgold"
+                      title="Buy the full required amount regardless of inventory"
+                    >
+                      Buy
+                    </button>
+                  </div>
+                  <DAoCButton
+                    disabled={!isBuyButtonDisabled}
+                    onClick={() => onClickCraft()}
+                    className="ml-4 w-32"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                    />
-                  </svg>
-                </button>
-                <button
-                  onClick={onClickMax}
-                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-btgold"
-                  title="Set to maximum craftable amount"
-                >
-                  Max
-                </button>
-              </div>
-              <div className="ml-4 flex flex-col gap-1">
-                <button
-                  disabled={isBuyButtonDisabled}
-                  onClick={() =>
-                    onBuyIngredients(
-                      craftQueue,
-                      calculateQueueIngredients,
-                      buyIngredients,
-                      refetchInventory,
-                      setBuyError,
-                      selectedRecipe,
-                    )
-                  }
-                  className="px-4 py-1 baseButton text-xs text-btgold"
-                  title="Buy only what you are missing from your inventory"
-                >
-                  Buy Missing
-                </button>
-                <button
-                  disabled={craftQueue.length === 0 && !selectedRecipe}
-                  onClick={() =>
-                    onBuyIngredients(
-                      craftQueue,
-                      calculateQueueIngredients,
-                      buyIngredients,
-                      refetchInventory,
-                      setBuyError,
-                      selectedRecipe,
-                      true,
-                    )
-                  }
-                  className="px-4 py-1 baseButton text-xs text-btgold"
-                  title="Buy the full required amount regardless of inventory"
-                >
-                  Buy
-                </button>
-              </div>
-              <DAoCButton
-                disabled={!isBuyButtonDisabled}
-                onClick={() => onClickCraft()}
-                className="ml-4 w-32"
-              >
-                {isProcessingQueue
-                  ? "Cancel Queue"
-                  : craftQueue.length > 0
-                    ? "Craft Queue"
-                    : craftingItem
-                      ? "Cancel"
-                      : "Craft"}
-              </DAoCButton>
-            </div>
+                    {isProcessingQueue
+                      ? "Cancel Queue"
+                      : craftQueue.length > 0
+                        ? "Craft Queue"
+                        : craftingItem
+                          ? "Cancel"
+                          : "Craft"}
+                  </DAoCButton>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

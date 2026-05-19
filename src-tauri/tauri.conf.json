@@ -7,12 +7,12 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.14.1",
+  "version": "0.14.5",
   "plugins": {},
   "identifier": "com.blackthorn",
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "msi"],
     "resources": {
       "data/craft_categories.json": "data/craft_categories.json"
     },

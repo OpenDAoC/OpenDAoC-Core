@@ -1,4 +1,9 @@
-use std::{ffi::c_void, ptr::null_mut, sync::atomic::{AtomicU64, Ordering}, time::{SystemTime, UNIX_EPOCH}};
+use std::{
+    ffi::c_void,
+    ptr::null_mut,
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use tauri::{AppHandle, Manager};
 use windows::{
@@ -12,9 +17,9 @@ use windows::{
             Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK},
             WindowsAndMessaging::{
                 DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetWindowTextW,
-                GetWindowThreadProcessId, IsWindowVisible, LockSetForegroundWindow, LSFW_LOCK,
-                LSFW_UNLOCK, SetForegroundWindow, SystemParametersInfoW, TranslateMessage,
-                EVENT_SYSTEM_FOREGROUND, MSG, SPI_SETFOREGROUNDLOCKTIMEOUT,
+                GetWindowThreadProcessId, IsWindowVisible, LockSetForegroundWindow,
+                SetForegroundWindow, SystemParametersInfoW, TranslateMessage,
+                EVENT_SYSTEM_FOREGROUND, LSFW_LOCK, LSFW_UNLOCK, MSG, SPI_SETFOREGROUNDLOCKTIMEOUT,
                 SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINEVENT_OUTOFCONTEXT,
             },
         },
@@ -110,12 +115,18 @@ pub fn set_foreground(process_id: u32) {
         .ok();
     }
     if let Some(hwnd) = enum_data.window_handle {
-        log::debug!("[set_foreground] Setting game window {:?} as foreground", hwnd);
+        log::debug!(
+            "[set_foreground] Setting game window {:?} as foreground",
+            hwnd
+        );
         if !unsafe { SetForegroundWindow(hwnd) }.as_bool() {
             log::warn!("[set_foreground] SetForegroundWindow returned false");
         }
     } else {
-        log::warn!("[set_foreground] No visible window found for PID {}", process_id);
+        log::warn!(
+            "[set_foreground] No visible window found for PID {}",
+            process_id
+        );
     }
 }
 
@@ -280,7 +291,9 @@ unsafe extern "system" fn event_callback(
         // They are always_on_top and would otherwise float on top of the
         // launcher, making it appear as if the launcher is not visible.
         if should_keep_btui_visible_on_blur() {
-            log::debug!("[Listener] Keeping BTUI overlay windows visible while launcher is focused");
+            log::debug!(
+                "[Listener] Keeping BTUI overlay windows visible while launcher is focused"
+            );
         } else {
             hide_show(HIDE_OVERLAYS_NAME, app_handle());
         }
@@ -308,7 +321,10 @@ unsafe extern "system" fn event_callback(
     }
     let elapsed = ms_since_overlays_shown();
     if elapsed < 500 {
-        log::debug!("[OtherFocus] Suppressing HIDE_OVERLAYS — only {}ms since last show", elapsed);
+        log::debug!(
+            "[OtherFocus] Suppressing HIDE_OVERLAYS — only {}ms since last show",
+            elapsed
+        );
         return;
     }
     if should_keep_btui_visible_on_blur() {

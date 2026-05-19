@@ -5,8 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "node ./scripts/run-env.mjs local web",
+    "dev:prod": "node ./scripts/run-env.mjs prod web",
     "build": "tsc && vite build",
-    "local": "node ./scripts/run-local.mjs",
+    "build:app:debug": "tauri build --debug --no-bundle --ci --ignore-version-mismatches",
+    "build:app": "tauri build --no-bundle --ci --ignore-version-mismatches",
+    "bundle:windows": "tauri build --bundles nsis --ci --ignore-version-mismatches",
+    "bundle:windows:all": "tauri build --bundles nsis msi --ci --ignore-version-mismatches",
+    "local": "node ./scripts/run-env.mjs local tauri",
+    "prod": "node ./scripts/run-env.mjs prod tauri",
     "preview": "vite preview",
     "tauri": "tauri",
     "deploy:launcher": "node ./scripts/deploy-launcher-from-tag.mjs",
@@ -50,8 +57,8 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
-    "@tauri-apps/api": "^2.9.0",
-    "@tauri-apps/cli": "^2.9.0",
+    "@tauri-apps/api": "^2.11.0",
+    "@tauri-apps/cli": "^2.11.1",
     "@types/d3-delaunay": "^6.0.4",
     "@types/react": "^19.1.12",
     "@types/react-datepicker": "^6.2.0",

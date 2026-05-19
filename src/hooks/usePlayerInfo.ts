@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getPlayerInfo, PlayerInfo } from "../btui/api/player";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { getBTToken } from "../main";
+import { getBTToken } from "../auth/token";
 
 //const key = `player_info`
 

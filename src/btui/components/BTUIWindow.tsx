@@ -6,9 +6,9 @@ import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
+import { info, warn } from "@tauri-apps/plugin-log";
 
 import * as fs from "@tauri-apps/plugin-fs";
-import { BaseDirectory } from "@tauri-apps/api/path";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -17,6 +17,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
+import { CONFIG } from "../../config";
+import { supportsWindowsOverlayFocus } from "../../platform";
+import { launcherDataBaseDir } from "../../storage";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
@@ -26,6 +29,8 @@ const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
 const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
+const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
+  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
@@ -134,6 +139,7 @@ export default function BTUIWindow({
   const [isIngame, setIsIngame] = useState<boolean>(true);
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
+  const windowsOverlayFocus = supportsWindowsOverlayFocus();
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
 
@@ -218,7 +224,7 @@ export default function BTUIWindow({
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
               JSON.stringify(windowSettings),
-              { baseDir: BaseDirectory.Resource },
+              { baseDir: launcherDataBaseDir() },
             );
           } catch (ex) {}
         });
@@ -340,6 +346,21 @@ export default function BTUIWindow({
   useEffect(() => {
     async function dstuff() {
       try {
+        const effectDetails = {
+          type: WindowType[type],
+          width,
+          height,
+          windowScale,
+          initialised,
+          isExecutable: isInExecutable(),
+          windowsOverlayFocus,
+        };
+        console.info("[BTUIWindow] sizing/show effect start", effectDetails);
+        if (isTauri) {
+          void info(
+            `[BTUIWindow] sizing/show effect start ${JSON.stringify(effectDetails)}`,
+          );
+        }
         const container = document.getElementById("mainBTUI");
         if (!container) {
           console.error(`autosize: Container not loaded yet?`);
@@ -404,19 +425,65 @@ export default function BTUIWindow({
           await getCurrentWebviewWindow().setSize(
             new LogicalSize(scaledWidth, scaledHeight),
           );
+          console.info("[BTUIWindow] setSize complete", {
+            type: WindowType[type],
+            scaledWidth,
+            scaledHeight,
+          });
+          if (isTauri) {
+            void info(
+              `[BTUIWindow] setSize complete ${JSON.stringify({
+                type: WindowType[type],
+                scaledWidth,
+                scaledHeight,
+              })}`,
+            );
+          }
           // Only show() on first open — skipping it during resize avoids an
           // extra round-trip IPC call on every drag frame.
           if (!initialised) {
             await getCurrentWebviewWindow().show();
+            console.info("[BTUIWindow] initial show complete", {
+              type: WindowType[type],
+            });
+            if (isTauri) {
+              void info(
+                `[BTUIWindow] initial show complete ${JSON.stringify({
+                  type: WindowType[type],
+                })}`,
+              );
+            }
           }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
           // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
           // After this, every click on the overlay reaches the webview normally
           // but never steals keyboard focus or audio priority from the game.
-          if (!noactivateAppliedRef.current) {
+          if (windowsOverlayFocus && !noactivateAppliedRef.current) {
             noactivateAppliedRef.current = true;
-            invoke("apply_btui_noactivate").catch(() => {});
+            invoke("apply_btui_noactivate")
+              .then(() => {
+                console.info("[BTUIWindow] noactivate applied", {
+                  type: WindowType[type],
+                });
+                void info(
+                  `[BTUIWindow] noactivate applied ${JSON.stringify({
+                    type: WindowType[type],
+                  })}`,
+                );
+              })
+              .catch((error) => {
+                console.warn("[BTUIWindow] noactivate failed", {
+                  type: WindowType[type],
+                  error,
+                });
+                void warn(
+                  `[BTUIWindow] noactivate failed ${JSON.stringify({
+                    type: WindowType[type],
+                    error: String(error),
+                  })}`,
+                );
+              });
           }
         }
       } catch (e) {
@@ -430,12 +497,12 @@ export default function BTUIWindow({
     } else {
       setInitialised(true);
     }
-  }, [windowScale, isResizing, parentSizes]);
+  }, [windowScale, isResizing, parentSizes, windowsOverlayFocus]);
 
   //This is handled with hiding a window
   useEffect(() => {
     try {
-      if (isInExecutable()) {
+      if (isInExecutable() && windowsOverlayFocus) {
         if (
           (!isGameWindowActive && !isBTUIWindowActive) ||
           isClosed ||
@@ -448,7 +515,13 @@ export default function BTUIWindow({
         }
       }
     } catch (e) {}
-  }, [isGameWindowActive, isBTUIWindowActive, isClosed, isIngame]);
+  }, [
+    isGameWindowActive,
+    isBTUIWindowActive,
+    isClosed,
+    isIngame,
+    windowsOverlayFocus,
+  ]);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -456,6 +529,10 @@ export default function BTUIWindow({
   } | null>(null);
 
   const onContextMenu = (e: React.MouseEvent) => {
+    if (USE_NATIVE_WEBVIEW_CONTEXT_MENU) {
+      return;
+    }
+
     e.preventDefault();
     setContextMenu({ x: e.clientX, y: e.clientY });
   };
@@ -493,7 +570,7 @@ export default function BTUIWindow({
       `data/window_${WindowType[type]}`,
       JSON.stringify(windowSettings),
       {
-        baseDir: BaseDirectory.Resource,
+        baseDir: launcherDataBaseDir(),
       },
     );
   };
@@ -654,7 +731,7 @@ export default function BTUIWindow({
     }
     return children;
   };
-  const alwaysShow = false;
+  const alwaysShow = !windowsOverlayFocus;
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {

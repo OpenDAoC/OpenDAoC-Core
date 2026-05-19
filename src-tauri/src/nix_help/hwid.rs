@@ -5,8 +5,6 @@ use std::fs::read_to_string;
 use std::{collections::HashMap, process::Command};
 
 pub fn get_hwid_id(key: String) -> Result<String> {
-    
-
     // CPU ID
     let mut hashed_cpuid = String::new();
     let mut hashed_ram = String::new();
@@ -28,21 +26,19 @@ pub fn get_hwid_id(key: String) -> Result<String> {
     //log::debug!("got cpu result: {:#?}", result);
     for mat in result {
         log::debug!("{:?}", mat.get(1).map_or("No CPU Model", |m| m.as_str()));
-        match hash_text(mat.get(1).map_or("No CPU Model",|m| m.as_str())) {
-        Ok(hashed) => {
-            for c in hashed.chars() {
-                // Insert a char at the end of string
-                hashed_cpuid.push(c);
-                // Insert a string at the end of string
+        match hash_text(mat.get(1).map_or("No CPU Model", |m| m.as_str())) {
+            Ok(hashed) => {
+                for c in hashed.chars() {
+                    // Insert a char at the end of string
+                    hashed_cpuid.push(c);
+                    // Insert a string at the end of string
+                }
+            }
+            Err(e) => {
+                log::debug!("Got hash error {:#?}", e);
             }
         }
-        Err(e) => {
-            log::debug!("Got hash error {:#?}", e);
-        }
     }
-    }
-
-    
 
     //RAM Part number -- using inxi -am
 
@@ -122,12 +118,12 @@ pub fn get_hwid_id(key: String) -> Result<String> {
         .output()
         .expect("failed to execute process");
 
-        log::debug!("{:?}", net_add_output.status.code());
-    
+    log::debug!("{:?}", net_add_output.status.code());
+
     let network_ids =
         String::from_utf8(net_add_output.stdout).expect("Our bytes should be valid utf8");
 
-            let regex = Regex::new(r"([0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2})").unwrap();
+    let regex = Regex::new(r"([0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2})").unwrap();
 
     let result = regex.captures_iter(&network_ids);
     //log::debug!("got cpu result: {:#?}", result);

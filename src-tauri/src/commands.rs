@@ -49,28 +49,275 @@ use crate::{
     DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState, APP_HANDLE,
 };
 
+fn linux_display_server() -> Option<&'static str> {
+    if env::var_os("WAYLAND_DISPLAY").is_some() {
+        return Some("wayland");
+    }
+
+    if env::var_os("DISPLAY").is_some() {
+        return Some("x11");
+    }
+
+    None
+}
+
+fn command_exists(command: &str) -> bool {
+    #[cfg(windows)]
+    let candidates = vec![command.to_string(), format!("{command}.exe")];
+    #[cfg(not(windows))]
+    let candidates = vec![command.to_string()];
+
+    if let Some(paths) = env::var_os("PATH") {
+        for path in env::split_paths(&paths) {
+            for candidate_name in &candidates {
+                if path.join(candidate_name).is_file() {
+                    return true;
+                }
+            }
+        }
+    }
+
+    false
+}
+
+const DAOC_PROCESS_NAME: &str = "game1127.dll";
+
+fn daoc_process_debug_enabled() -> bool {
+    env::var("BT_LAUNCHER_DAOC_PROCESS_DEBUG")
+        .map(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            matches!(value.as_str(), "1" | "true" | "yes" | "on")
+        })
+        .unwrap_or(false)
+}
+
+fn process_debug_summary(process: &Process) -> String {
+    let exe = process
+        .exe()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "<unknown>".to_string());
+    let cwd = process
+        .cwd()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "<unknown>".to_string());
+    let cmd = process
+        .cmd()
+        .iter()
+        .map(|arg| arg.to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    format!(
+        "name={} exe={} cwd={} cmd={}",
+        process.name().to_string_lossy(),
+        exe,
+        cwd,
+        if cmd.is_empty() { "<empty>" } else { &cmd }
+    )
+}
+
+fn daoc_process_match_reason(process: &Process) -> Option<&'static str> {
+    if process
+        .name()
+        .to_string_lossy()
+        .eq_ignore_ascii_case(DAOC_PROCESS_NAME)
+    {
+        return Some("process name matched game1127.dll");
+    }
+
+    if let Some(exe_name) = process.exe().and_then(|path| path.file_name()) {
+        if exe_name
+            .to_string_lossy()
+            .eq_ignore_ascii_case(DAOC_PROCESS_NAME)
+        {
+            return Some("process exe filename matched game1127.dll");
+        }
+    }
+
+    None
+}
+
+fn find_daoc_process_id(sys: &System) -> Option<u32> {
+    let debug_enabled = daoc_process_debug_enabled();
+    let mut scanned_processes = 0usize;
+
+    for (pid, process) in sys.processes() {
+        scanned_processes += 1;
+        if let Some(reason) = daoc_process_match_reason(process) {
+            log::info!(
+                "[ProcessDetector] DAoC process candidate matched pid={} reason={} {}",
+                pid.as_u32(),
+                reason,
+                process_debug_summary(process)
+            );
+            return Some(pid.as_u32());
+        }
+    }
+
+    if debug_enabled {
+        log::debug!(
+            "[ProcessDetector] No DAoC process found after scanning {} processes",
+            scanned_processes
+        );
+    }
+
+    None
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+#[cfg(target_os = "linux")]
+fn build_linux_manual_launch_command(args: &[String]) -> String {
+    let runner = env::var("BT_LAUNCHER_GAME_RUNNER")
+        .ok()
+        .filter(|runner| !runner.trim().is_empty())
+        .or_else(|| command_exists("umu-run").then(|| "umu-run".to_string()))
+        .or_else(|| command_exists("wine").then(|| "wine".to_string()))
+        .unwrap_or_else(|| "<umu-run-or-wine>".to_string());
+
+    let mut parts = vec![runner];
+    parts.extend(args.iter().map(|arg| shell_quote(arg)));
+    parts.join(" ")
+}
+
+#[cfg(target_os = "linux")]
+fn wait_for_manual_game_pid(
+    daoc_state: State<DAOCProcessId>,
+    timeout: Duration,
+) -> Result<u32, String> {
+    let started_at = std::time::Instant::now();
+    let mut sys = System::new_all();
+
+    while started_at.elapsed() < timeout {
+        sys.refresh_all();
+        if let Some(pid) = find_daoc_process_id(&sys) {
+            set_daoc_pid(daoc_state.clone(), pid);
+            return Ok(pid);
+        }
+
+        thread::sleep(Duration::from_millis(500));
+    }
+
+    Err(format!(
+        "Timed out after {}s waiting for game1127.dll to start.",
+        timeout.as_secs()
+    ))
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinuxRuntimeStatus {
+    is_linux: bool,
+    display_server: Option<String>,
+    x11_available: bool,
+    wayland_detected: bool,
+    umu_run_available: bool,
+    wine_available: bool,
+    selected_game_runner: Option<String>,
+}
+
+#[tauri::command]
+pub fn get_linux_runtime_status() -> LinuxRuntimeStatus {
+    #[cfg(target_os = "linux")]
+    {
+        let display_server = linux_display_server().map(str::to_string);
+        return LinuxRuntimeStatus {
+            is_linux: true,
+            display_server,
+            x11_available: env::var_os("DISPLAY").is_some(),
+            wayland_detected: env::var_os("WAYLAND_DISPLAY").is_some(),
+            umu_run_available: command_exists("umu-run"),
+            wine_available: command_exists("wine"),
+            selected_game_runner: env::var("BT_LAUNCHER_GAME_RUNNER")
+                .ok()
+                .filter(|runner| !runner.trim().is_empty()),
+        };
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        LinuxRuntimeStatus {
+            is_linux: false,
+            display_server: None,
+            x11_available: false,
+            wayland_detected: false,
+            umu_run_available: false,
+            wine_available: false,
+            selected_game_runner: None,
+        }
+    }
+}
+
 #[cfg(windows)]
 use crate::win_help::{
     game,
     game_dll::{start_daoc, DaocArgs},
     game_state,
     hwid::get_hwid_id,
+    nameplate_patch,
     window_listener::{set_foreground, set_foreground_hook},
 };
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use crate::nix_help::{
     game_dll::{start_daoc, DaocArgs},
     hwid::get_hwid_id,
     window_listener::{set_foreground, set_foreground_hook},
 };
 
+#[cfg(windows)]
+fn install_foreground_hook() {
+    set_foreground_hook();
+}
+
+#[cfg(target_os = "linux")]
+fn install_foreground_hook() {
+    if let Err(err) = set_foreground_hook() {
+        log::error!(
+            "[Commands] Failed to install Linux foreground hook: {}",
+            err
+        );
+    }
+}
+
+#[cfg(windows)]
+fn focus_game_window(pid: u32) {
+    set_foreground(pid);
+}
+
+#[cfg(target_os = "linux")]
+fn focus_game_window(pid: u32) {
+    if let Err(err) = set_foreground(pid) {
+        log::warn!("[Commands] Failed to focus DAoC window: {}", err);
+    }
+}
+
+fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
+    thread::spawn(move || {
+        let started_at = std::time::Instant::now();
+        let mut daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        while daoc_pid == 0 {
+            if started_at.elapsed() > timeout {
+                log::warn!(
+                    "[Commands] Timed out waiting for DAoC PID before installing foreground hook"
+                );
+                return;
+            }
+            thread::sleep(Duration::from_millis(500));
+            daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        }
+        install_foreground_hook();
+    });
+}
+
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
     let exe_dir = crate::launcher_working_directory()
         .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     let updater = exe_dir.join("BTLauncherUpdater");
     #[cfg(windows)]
     let updater = exe_dir.join("BTLauncherUpdater.exe");
@@ -385,6 +632,13 @@ pub async fn open_webview_window(
             width = 548.0;
             height = 704.0;
         }
+        "LootChest" => {
+            url = "/btui/lootchest".to_string();
+            type_str = "LootChest";
+            width = 486.0;
+            height = 560.0;
+            window_name_label = "LootChest".to_string();
+        }
         "Craft" | "Enhance" => {
             url = "/btui/craft".to_string();
             width = 650.0;
@@ -455,6 +709,13 @@ pub async fn open_webview_window(
             height = 650.0;
             type_str = "KeyBindings";
             window_name_label = "KeyBindings".to_string();
+        }
+        "KeepReforge" | "Reforge" => {
+            url = "/btui/keepreforge".to_string();
+            width = 890.0;
+            height = 620.0;
+            type_str = "KeepReforge";
+            window_name_label = "KeepReforge".to_string();
         }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
@@ -580,9 +841,7 @@ pub async fn open_webview_window(
             set_current_window(app.state::<CurrentWindow>(), 0);
 
             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-            unsafe {
-                set_foreground(pid);
-            }
+            focus_game_window(pid);
             return;
         }
 
@@ -682,9 +941,7 @@ pub async fn open_webview_window(
         // Return keyboard focus to the game.  The WinEvent hook will usually
         // have already done this, but call it again here to be safe.
         let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-        unsafe {
-            set_foreground(pid);
-        }
+        focus_game_window(pid);
 
         return;
     }
@@ -696,10 +953,13 @@ pub async fn open_webview_window(
         windowScale: 1.0,
     };
 
-    if let Ok(resource_dir) = app.path().resource_dir() {
-        let file_path = resource_dir
-            .join("data")
-            .join(format!("window_{}", type_str));
+    #[cfg(target_os = "linux")]
+    let window_state_data_dir = app.path().app_local_data_dir();
+    #[cfg(not(target_os = "linux"))]
+    let window_state_data_dir = app.path().resource_dir();
+
+    if let Ok(data_dir) = window_state_data_dir {
+        let file_path = data_dir.join("data").join(format!("window_{}", type_str));
         if file_path.exists() {
             if let Ok(content) = std::fs::read_to_string(file_path) {
                 if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
@@ -731,16 +991,55 @@ pub async fn open_webview_window(
         tauri::WebviewUrl::App(url_with_param.into()),
     )
     .title(format!("BTUI - {}", window_name_label))
-    .always_on_top(true)
-    .skip_taskbar(true)
     .inner_size(final_width, final_height)
     .position(pos.x, pos.y)
-    .transparent(true)
-    .decorations(false)
-    .resizable(false)
     .visible(false) // Start HIDDEN to configure before showing
-    .shadow(false)
     .disable_drag_drop_handler(); // Required: allows HTML5 drag-and-drop within the webview on Windows
+
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .transparent(true)
+            .decorations(false)
+            .resizable(false)
+            .shadow(false);
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        let experimental_x11_overlay = config.ui_options.btui_window_mode == "x11Overlay"
+            && linux_display_server() == Some("x11");
+
+        if experimental_x11_overlay {
+            log::info!(
+                "[WindowHandler] Using experimental Linux X11 overlay mode for {}",
+                window_name_label
+            );
+            builder = builder
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .transparent(true)
+                .decorations(false)
+                .resizable(false)
+                .shadow(false);
+        } else {
+            if config.ui_options.btui_window_mode == "x11Overlay" {
+                log::warn!(
+                    "[WindowHandler] Linux X11 overlay mode requested but X11 is unavailable; falling back to companion window mode"
+                );
+            }
+            builder = builder
+                .always_on_top(false)
+                .skip_taskbar(false)
+                .transparent(false)
+                .decorations(true)
+                .resizable(true)
+                .shadow(true);
+        }
+    }
 
     if !init_script.is_empty() {
         builder = builder.initialization_script(&init_script);
@@ -788,9 +1087,7 @@ pub async fn open_webview_window(
 
             // Hand focus back to the game once the window has been created.
             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-            unsafe {
-                set_foreground(pid);
-            }
+            focus_game_window(pid);
         }
         Err(e) => {
             log::error!(
@@ -809,23 +1106,93 @@ pub async fn run_command(
     args: Vec<String>,
     char_select_combos: Vec<String>,
     class_buttons: Vec<String>,
-) -> String {
+) -> Result<String, String> {
+    let _ = &command;
     let app = window.app_handle();
+    if args.len() < 4 {
+        return Err(format!(
+            "Invalid DAoC launch arguments: expected at least 4 values, got {}",
+            args.len()
+        ));
+    }
 
-    // Check if game1127.dll is already open (DAOC is running)
     // Check if game1127.dll is already open (DAOC is running)
     let mut sys = System::new_all();
     sys.refresh_all();
-    for (pid, process) in sys.processes() {
-        if process.name() == "game1127.dll" {
-            let p: u32 = pid.as_u32();
-            set_daoc_pid(app.state::<DAOCProcessId>(), p);
+    if let Some(p) = find_daoc_process_id(&sys) {
+        set_daoc_pid(app.state::<DAOCProcessId>(), p);
+        #[cfg(target_os = "windows")]
+        {
+            let config = get_config(app.state::<ConfigState>());
+            let options = nameplate_patch::NameplateDistanceOptions {
+                player_range: 1800.0,
+                monster_range: config
+                    .ui_options
+                    .nameplate_distance_patch
+                    .monster_range
+                    .clamp(1200.0, 4000.0),
+            };
+            match nameplate_patch::apply_nameplate_distance_patch(p, options) {
+                Ok(result) => log::info!(
+                    "[NameplatePatch] {} player_range={} monster_range={}",
+                    result.status,
+                    result.player_range,
+                    result.monster_range
+                ),
+                Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
+            }
+            if let Some(game_dir) = std::path::Path::new(&args[0]).parent() {
+                let blackthorn_args = crate::win_help::blackthorn::BlackthornArgs {
+                    dll_path: game_dir.join("blackthorn.dll"),
+                };
+                match crate::win_help::blackthorn::inject_dll(p, &blackthorn_args) {
+                    Ok(result) => log::info!("[Blackthorn] {}", result.status),
+                    Err(err) => log::error!("[Blackthorn] {}", err),
+                }
+            }
+            if let Some(game_dir) = std::path::Path::new(&args[0]).parent() {
+                let blackthorn_args = crate::win_help::blackthorn::BlackthornArgs {
+                    dll_path: game_dir.join("blackthorn.dll"),
+                };
+                match crate::win_help::blackthorn::inject_dll(p, &blackthorn_args) {
+                    Ok(result) => log::info!("[Blackthorn] {}", result.status),
+                    Err(err) => log::error!("[Blackthorn] {}", err),
+                }
+            }
+        }
+        log::info!(
+            "[Commands] Game is already running with PID {}, ignoring launch request",
+            p
+        );
+        spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
+        return Ok("Game already running".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        if config.ui_options.linux_game_launch_mode == "manual" {
+            let manual_command = build_linux_manual_launch_command(&args);
             log::info!(
-                "[Commands] Game is already running with PID {}, ignoring launch request",
-                p
+                "[Commands] Linux manual launch mode is enabled. Waiting for user-started game. Suggested command: {}",
+                manual_command
             );
-            set_foreground_hook();
-            return "Game already running".to_string();
+
+            let daoc_state = app.state::<DAOCProcessId>();
+            match wait_for_manual_game_pid(daoc_state, Duration::from_secs(300)) {
+                Ok(pid) => {
+                    log::info!("[Commands] Detected manually started DAoC PID {}", pid);
+                    let _ = window.clone().minimize();
+                    spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
+                    return Ok("Game detected".to_string());
+                }
+                Err(err) => {
+                    return Err(format!(
+                        "{} Start DAoC manually with: {}",
+                        err, manual_command
+                    ));
+                }
+            }
         }
     }
 
@@ -844,24 +1211,40 @@ pub async fn run_command(
         realm: None,
         char_patch: char_select_combos,
         button_patch: class_buttons,
+        nameplate_distance_patch: None,
     };
+
+    #[cfg(target_os = "windows")]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: config
+                .ui_options
+                .nameplate_distance_patch
+                .monster_range
+                .clamp(1200.0, 4000.0),
+        });
+    }
 
     if args.len() > 5 {
         daoc_args.character = Some(args[4].clone());
         daoc_args.realm = Some(args[5].clone());
     }
     let daoc_state = app.state::<DAOCProcessId>();
-    let app_clone = app.clone();
-    thread::spawn(move || {
-        let mut daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
-        while (daoc_pid == 0) {
-            thread::sleep(Duration::from_millis(500));
-            daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
-        }
-        set_foreground_hook();
-    });
+    spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(60));
 
-    let daoc = start_daoc(daoc_args, daoc_state).map_err(|e| log::error!("{:#?}", e));
+    if let Err(err) = start_daoc(daoc_args, daoc_state) {
+        let message = format!("Failed to start DAoC: {}", err);
+        log::error!("[Commands] {}", message);
+        set_daoc_pid(app.state::<DAOCProcessId>(), 0);
+        if let Some(launcher) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
+            let _ = launcher.unminimize();
+            let _ = launcher.show();
+            let _ = launcher.set_focus();
+        }
+        return Err(message);
+    }
 
     // let cwd = env::current_dir().unwrap();
     // println!("Current working directory: {}", cwd.display());
@@ -900,7 +1283,7 @@ pub async fn run_command(
     log::info!("[Commands] Game exited");
     set_daoc_pid(app.state::<DAOCProcessId>(), 0);
     hide_show(LAUNCHER_WINDOW_NAME, &app);
-    "Done".to_string()
+    Ok("Done".to_string())
 }
 
 #[tauri::command]
@@ -960,8 +1343,9 @@ async fn download_files_from_patchlist(
     let version_text = reqwest::get(version_url).await?.text().await?;
 
     // Check if version.txt exists and matches the remote version
-    let version_path = format!("{}\\version.txt", game_path);
-    println!("version_path: {}", version_path);
+    let game_dir = PathBuf::from(&game_path);
+    let version_path = game_dir.join("version.txt");
+    println!("version_path: {}", version_path.display());
     if let Ok(local_version) = std::fs::read_to_string(&version_path) {
         println!("Local version file contents: {}", local_version);
         if local_version.trim() == version_text.trim() {
@@ -996,11 +1380,10 @@ async fn download_files_from_patchlist(
         app.emit("downloadprogress", Some(json!(serialized_data)))
             .unwrap();
 
-        //let filename = "D:\\games\\opendaoc_june\\".to_owned() + parts[0];
-        let filename = game_path.to_owned() + "\\" + parts[0];
+        let filename = game_dir.join(parts[0]);
         let url = "https://blackthorn.b-cdn.net/".to_string() + parts[0];
         println!("Downloading: {}", url);
-        download_file(url, filename.to_string()).await?;
+        download_file(url, filename).await?;
     }
 
     println!("All files downloaded successfully!");
@@ -1018,12 +1401,12 @@ async fn download_files_from_patchlist(
 
 async fn download_file(
     url: String,
-    path: String,
+    path: PathBuf,
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     // Extracting filename from URL
     let _filename = url.split('/').last().unwrap_or("file");
 
-    if let Some(parent_dir) = std::path::Path::new(&path).parent() {
+    if let Some(parent_dir) = path.parent() {
         if !parent_dir.exists() {
             if let Err(err) = create_dir_all(parent_dir) {
                 eprintln!("Error creating directories: {}", err);
@@ -1034,10 +1417,10 @@ async fn download_file(
             println!("Directories already exist: {:?}", parent_dir);
         }
     } else {
-        eprintln!("Invalid path specified: {}", path);
+        eprintln!("Invalid path specified: {}", path.display());
     }
 
-    println!("filename issss {}", &path);
+    println!("filename issss {}", path.display());
 
     // Creating a new file to write the downloaded content
     let mut file = File::create(&path)?;
@@ -1056,25 +1439,27 @@ async fn download_file(
         //\frontiers/NIFS/archive.zip
         let pathc = path.clone();
 
-        if pathc.contains("zip") {
+        if pathc.extension().and_then(|extension| extension.to_str()) == Some("zip") {
             println!("unzipping");
 
-            let dest_path = &pathc.replace("/archive.zip", "").to_string();
-            let zip_path = PathBuf::from(pathc.clone());
-            let dest_dir = PathBuf::from(dest_path.clone());
-            println!("unzipping to {}", dest_path);
+            let dest_dir = pathc.parent().map(PathBuf::from).unwrap_or_default();
+            println!("unzipping to {}", dest_dir.display());
             //_ = zip_extract(&zip_path, &dest_dir);
 
             // let target_path = path.replace("/archive.zip", "/josh");
-            println!("unzipped to {}", dest_path);
+            println!("unzipped to {}", dest_dir.display());
             // let mut archive = zip::ZipArchive::new(file)?;
             // archive.extract(&target_path)?;
         }
-        println!("Downloaded: {}", path);
+        println!("Downloaded: {}", path.display());
     } else {
         println!("fail");
         // If the request was not successful, print an error message
-        eprintln!("Failed to download {}: {}", path, response.status());
+        eprintln!(
+            "Failed to download {}: {}",
+            path.display(),
+            response.status()
+        );
     }
 
     Ok(())
@@ -1241,6 +1626,202 @@ pub fn get_daoc_pid(state: State<DAOCProcessId>) -> u32 {
     state.0.load(Relaxed)
 }
 
+#[tauri::command]
+pub fn apply_nameplate_distance_patch(
+    state: State<DAOCProcessId>,
+    player_range: Option<f32>,
+    monster_range: Option<f32>,
+) -> Result<serde_json::Value, String> {
+    let _ = player_range;
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, monster_range);
+        Err("Nameplate distance memory patching is only supported on Windows".to_string())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state.clone());
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+            if pid != 0 {
+                set_daoc_pid(state, pid);
+            }
+        }
+
+        let options = nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: monster_range.unwrap_or(4000.0).clamp(1200.0, 4000.0),
+        };
+
+        let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
+        serde_json::to_value(result).map_err(|err| err.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn apply_nameplate_distance_patch_for_client_state(
+    state: State<DAOCProcessId>,
+    config_state: State<ConfigState>,
+    client_state: u32,
+) -> Result<Option<serde_json::Value>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, config_state, client_state);
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if !matches!(client_state, 2 | 3) {
+            return Ok(None);
+        }
+
+        let config = get_config(config_state);
+
+        let mut pid = get_daoc_pid(state.clone());
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+            if pid != 0 {
+                set_daoc_pid(state, pid);
+            }
+        }
+
+        if pid == 0 {
+            return Err(format!(
+                "Could not find DAoC process while applying nameplate patch for client state {}",
+                client_state
+            ));
+        }
+
+        let options = nameplate_patch::NameplateDistanceOptions {
+            player_range: 1800.0,
+            monster_range: config
+                .ui_options
+                .nameplate_distance_patch
+                .monster_range
+                .clamp(1200.0, 4000.0),
+        };
+
+        log::info!(
+            "[NameplatePatch] Applying patch for client state {} to PID {}",
+            client_state,
+            pid
+        );
+        let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
+        serde_json::to_value(result)
+            .map(Some)
+            .map_err(|err| err.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::read_chat_input_top_y(pid)
+    }
+}
+
+#[tauri::command]
+pub fn find_chat_input_text_address(
+    state: State<DAOCProcessId>,
+    probe: String,
+) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, probe);
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let probe = probe.trim();
+        if probe.is_empty() {
+            return Ok(None);
+        }
+
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::find_chat_input_text_address(pid, probe)
+    }
+}
+
+#[tauri::command]
+pub fn get_chat_input_text_address(
+    state: State<DAOCProcessId>,
+) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        Ok(None)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        crate::win_help::chat_input::get_chat_input_text_address(pid)
+    }
+}
+
+#[tauri::command]
+pub fn read_chat_input_text(
+    state: State<DAOCProcessId>,
+    address: u64,
+    encoding: String,
+    max_chars: Option<usize>,
+) -> Result<String, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (state, address, encoding, max_chars);
+        Ok(String::new())
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut pid = get_daoc_pid(state);
+        if pid == 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            pid = find_daoc_process_id(&sys).unwrap_or(0);
+        }
+
+        let encoding = crate::win_help::chat_input::ChatInputTextEncoding::from_label(&encoding)
+            .ok_or_else(|| format!("Unsupported chat text encoding: {encoding}"))?;
+
+        crate::win_help::chat_input::read_chat_input_text(pid, address, encoding, max_chars)
+    }
+}
+
 #[derive(Clone, serde::Serialize)]
 #[serde(
     rename_all = "camelCase",
@@ -1256,15 +1837,28 @@ pub enum MajorEvents {
 #[tauri::command]
 pub fn close_splashscreen(window: WebviewWindow) {
     let app: &AppHandle = window.app_handle();
+    log::info!(
+        "[Commands] close_splashscreen invoked by window '{}'",
+        window.label()
+    );
     if let Some(splash) = app.get_webview_window("splashscreen") {
+        log::info!("[Commands] Hiding splashscreen");
         let _ = splash.hide();
+    } else {
+        log::info!("[Commands] Splashscreen already gone before hide");
     }
     if let Some(launcher) = app.get_webview_window("launcher") {
+        log::info!("[Commands] Showing launcher from close_splashscreen");
         let _ = launcher.show();
         let _ = launcher.set_focus();
+    } else {
+        log::warn!("[Commands] Launcher window missing in close_splashscreen");
     }
     if let Some(splash) = app.get_webview_window("splashscreen") {
+        log::info!("[Commands] Closing splashscreen");
         let _ = splash.close();
+    } else {
+        log::info!("[Commands] Splashscreen already gone before close");
     }
 }
 
@@ -1343,7 +1937,7 @@ pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<D
                     //    released in step 3, so SetForegroundWindow now succeeds.
                     //    event_callback will see "Dark Age of Camelot" and clear
                     //    the FOCUS_RESTORE flag via finish_focus_restore().
-                    set_foreground(pid);
+                    focus_game_window(pid);
                 }
             }
         }
@@ -1373,9 +1967,7 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
     // Set DAOC to focused
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
     log::info!("[Commands] Setting DAOC (PID: {}) to focused", pid);
-    unsafe {
-        set_foreground(pid);
-    }
+    focus_game_window(pid);
 }
 #[tauri::command]
 pub fn show_open_window(window: WebviewWindow, label: String) {
@@ -1405,9 +1997,7 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
         use windows::Win32::UI::WindowsAndMessaging::{LockSetForegroundWindow, LSFW_UNLOCK};
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);
     }
-    unsafe {
-        set_foreground(pid);
-    }
+    focus_game_window(pid);
 }
 
 #[tauri::command]
@@ -1532,9 +2122,7 @@ pub fn send_chat_to_game(
         }
 
         _set_chatbox_used(chat_state, true, APP_HANDLE.get().unwrap());
-        unsafe {
-            set_foreground(pid);
-        }
+        focus_game_window(pid);
         thread::sleep(Duration::from_millis(75));
 
         let enter = [key_input(VK_RETURN, false), key_input(VK_RETURN, true)];
@@ -1658,9 +2246,8 @@ pub async fn test_mem_read(win: WebviewWindow) {
 #[tauri::command]
 pub fn get_client_version(game_path: String) -> String {
     log::debug!("[Commands] getting client version");
-    //get_hwid();
-    let version_path = format!("{}\\version.txt", game_path);
-    if std::fs::exists(&version_path).unwrap() {
+    let version_path = PathBuf::from(game_path).join("version.txt");
+    if version_path.exists() {
         let version_text = std::fs::read_to_string(&version_path).unwrap();
         version_text
     } else {
@@ -1782,39 +2369,58 @@ pub fn handle_spec_swap_ini(
     let previous_slot_ini =
         blackthorn_path.join(format!("{character_name}-5-{previous_spec_swap_id}.ini"));
     let new_slot_ini = blackthorn_path.join(format!("{character_name}-5-{new_spec_swap_id}.ini"));
-    let default_slot_ini = blackthorn_path.join(format!("{character_name}-5-1.ini"));
     log::info!(
-        "[SpecSwapINI] Paths resolved current={} previousSlot={} newSlot={} defaultSlot={}",
+        "[SpecSwapINI] Paths resolved current={} previousSlot={} newSlot={}",
         current_ini.display(),
         previous_slot_ini.display(),
-        new_slot_ini.display(),
-        default_slot_ini.display()
+        new_slot_ini.display()
     );
 
-    // First-time swap: no existing target slot file, so initialize slot 1 from current.
+    // First-time swap: save the outgoing active INI, then let the client create
+    // a fresh current INI for the target spec on next login.
     if !new_slot_ini.exists() {
         log::info!(
             "[SpecSwapINI] First-time path detected (new slot file missing): {}",
             new_slot_ini.display()
         );
-        std::fs::copy(&current_ini, &default_slot_ini).map_err(|e| {
+
+        if previous_slot_ini.exists() {
+            log::info!(
+                "[SpecSwapINI] Removing existing previous slot INI before first-time rename: {}",
+                previous_slot_ini.display()
+            );
+            std::fs::remove_file(&previous_slot_ini).map_err(|e| {
+                log::error!(
+                    "[SpecSwapINI] Failed removing previous slot INI {}: {}",
+                    previous_slot_ini.display(),
+                    e
+                );
+                format!(
+                    "Failed to remove existing previous slot file {}: {}",
+                    previous_slot_ini.display(),
+                    e
+                )
+            })?;
+        }
+
+        std::fs::rename(&current_ini, &previous_slot_ini).map_err(|e| {
             log::error!(
-                "[SpecSwapINI] Failed first-time copy from {} to {}: {}",
+                "[SpecSwapINI] Failed first-time rename from {} to {}: {}",
                 current_ini.display(),
-                default_slot_ini.display(),
+                previous_slot_ini.display(),
                 e
             );
             format!(
-                "Failed to create first-time slot file {} from {}: {}",
-                default_slot_ini.display(),
+                "Failed to save first-time slot file {} from {}: {}",
+                previous_slot_ini.display(),
                 current_ini.display(),
                 e
             )
         })?;
         log::info!(
-            "[SpecSwapINI] First-time copy succeeded from {} to {}",
+            "[SpecSwapINI] First-time rename succeeded from {} to {}",
             current_ini.display(),
-            default_slot_ini.display()
+            previous_slot_ini.display()
         );
 
         return Ok(json!({
@@ -1824,7 +2430,7 @@ pub fn handle_spec_swap_ini(
             "previousSpecSwapId": previous_spec_swap_id,
             "newSpecSwapId": new_spec_swap_id,
             "currentIni": current_ini.display().to_string(),
-            "createdSlotIni": default_slot_ini.display().to_string()
+            "previousSlotIni": previous_slot_ini.display().to_string()
         }));
     }
 
@@ -1916,7 +2522,37 @@ pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result
         return Ok(());
     }
 
-    Ok(())
+    #[cfg(target_os = "windows")]
+    {
+        let webview = app
+            .get_webview_window(&label)
+            .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
+
+        // Get the platform window handle (raw-window-handle 0.6)
+        let handle = webview
+            .window_handle()
+            .map_err(|e| format!("window_handle() failed: {e:?}"))?;
+
+        let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+            return Err("Not a Win32 window handle".into());
+        };
+
+        // win32.hwnd is NonZeroIsize
+        let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
+
+        unsafe {
+            let disable: i32 = 1;
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
+                &disable as *const _ as _,
+                std::mem::size_of::<i32>() as u32,
+            )
+            .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+        }
+
+        Ok(())
+    }
 }
 
 #[tauri::command]

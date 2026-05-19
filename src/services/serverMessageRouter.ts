@@ -90,6 +90,17 @@ export function handleServerMessage(message: any): void {
     return;
   }
 
+  console.info("[Realtime] received server message", {
+    type: message.Type,
+    dataKeys:
+      message.Data && typeof message.Data === "object"
+        ? Object.keys(message.Data)
+        : [],
+    hasExtraData: Boolean(message.ExtraData),
+    path: window.location.pathname,
+    isTauri,
+  });
+
   emit("websocketmessage", message);
   console.log("[Realtime] Processing message type:", message.Type, message);
 
@@ -112,7 +123,21 @@ export function handleServerMessage(message: any): void {
       console.debug(
         `[Realtime] client state update ${JSON.stringify(message)}`,
       );
-      emit("clientstateupdate", { payload: message.Data.state });
+      const state = message.Data.state ?? message.Data.State;
+      if (isTauri) {
+        const clientState = Number(state);
+        if ([2, 3].includes(clientState)) {
+          invoke("apply_nameplate_distance_patch_for_client_state", {
+            clientState,
+          }).catch((error) => {
+            console.warn(
+              "[Realtime] failed to apply nameplate patch for client state",
+              error,
+            );
+          });
+        }
+      }
+      emit("clientstateupdate", { payload: state });
       break;
     case MessageType.SpecSwap:
       if (!isTauri) {

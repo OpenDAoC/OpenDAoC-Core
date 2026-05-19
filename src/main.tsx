@@ -1,69 +1,58 @@
+import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import "./styles.css";
-import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
 import "./services/errorReportingService"; // Initialize error reporting service
-import Login from "./Login";
-import { invoke } from "@tauri-apps/api/core";
-import Sequences from "./btui/macros";
-import Journal from "./btui/journal";
-import Map from "./btui/map";
-import BTMenu from "./btui/menu";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import RealmHonorMenu from "./btui/realmhonor/menu";
-import CraftContainer from "./btui/craft/container";
-import Bugs from "./btui/bugs";
-import Chat from "./btui/chat";
-import MyTest from "./btui/mytest";
-import MiniMenu from "./btui/minimenu";
-import MyRefreshTest from "./btui/myrefreshtest";
-import DelveWindow from "./btui/delve-window";
-import LFGContainer from "./btui/lfg/container";
-import { getCookie } from "./util";
 import { isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
-import BadgesPage from "./btui/badges";
-import PlayerDashboard from "./btui/dashboard";
-import WSTestContainer from "./btui/wstest/container";
-import TemplateBuilderContainer from "./btui/templatebuilder/container";
-import ItemDatabaseWindow from "./btui/itemdatabase";
-import CharacterCustomiser from "./btui/charactercustomiser";
-import CharacterPage from "./btui/characterpage";
-import Feedback from "./btui/feedback";
-import InventoryWindow from "./btui/inventory";
-import MerchantWindow from "./btui/merchant";
 import { isWebShellPage } from "./login/webShellPages";
-import GuildFinderContainer from "./btui/guildfinder/container";
-import RealmWarContainer from "./btui/realmwar/container";
-import QuestLog from "./btui/questlog";
-import BTFormWindow from "./btui/form";
-import GuildContainer from "./btui/guild/container";
-import GmNpcWindow from "./btui/gmnpc";
-import LoyaltyWindow from "./btui/loyalty";
-import PatternsWindow from "./btui/patterns";
-import CommandCenter from "./btui/commandcenter";
-import KeyBindingsWindow from "./btui/keybindings";
+export { getBTToken } from "./auth/token";
+
+const AuctionHouse = lazy(() => import("./btui/auctionhouse"));
+const BadgesPage = lazy(() => import("./btui/badges"));
+const BTFormWindow = lazy(() => import("./btui/form"));
+const Bugs = lazy(() => import("./btui/bugs"));
+const CharacterCustomiser = lazy(() => import("./btui/charactercustomiser"));
+const CharacterPage = lazy(() => import("./btui/characterpage"));
+const Chat = lazy(() => import("./btui/chat"));
+const CommandCenter = lazy(() => import("./btui/commandcenter"));
+const CraftContainer = lazy(() => import("./btui/craft/container"));
+const DelveWindow = lazy(() => import("./btui/delve-window"));
+const Feedback = lazy(() => import("./btui/feedback"));
+const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
+const GuildContainer = lazy(() => import("./btui/guild/container"));
+const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
+const InventoryWindow = lazy(() => import("./btui/inventory"));
+const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
+const Journal = lazy(() => import("./btui/journal"));
+const KeepReforgeWindow = lazy(() => import("./btui/keepreforge"));
+const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
+const LFGContainer = lazy(() => import("./btui/lfg/container"));
+const Login = lazy(() => import("./Login"));
+const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
+const LootChestWindow = lazy(() => import("./btui/lootchest"));
+const Map = lazy(() => import("./btui/map"));
+const MerchantWindow = lazy(() => import("./btui/merchant"));
+const MiniMenu = lazy(() => import("./btui/minimenu"));
+const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
+const MyTest = lazy(() => import("./btui/mytest"));
+const PatternsWindow = lazy(() => import("./btui/patterns"));
+const PlayerDashboard = lazy(() => import("./btui/dashboard"));
+const QuestLog = lazy(() => import("./btui/questlog"));
+const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
+const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
+const Sequences = lazy(() => import("./btui/macros"));
+const TemplateBuilderContainer = lazy(
+  () => import("./btui/templatebuilder/container"),
+);
+const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
-
-export const getBTToken = async (): Promise<string | undefined> => {
-  const defaultToken =
-    " .eyJleHAiOjE3NjM0MTU2OTcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuOC4yIn0.g6-_UrS_b3nqmFUuquV2vmzguSbY2lHfShN3KrRJg32Nbig5XsQsXhLHSZce6SHBv3DyxF_XMdcGtgF7Z4IhSx_x8OjFx9HK5lj0_XlmndS7eoo2RAp2SAN2xmCm7n4ScIUZABk6U4lMEnbccacbUfcXNsToIJP7mVci_vpgmr_InU_Hn38QgTyLw5aEwyLzzfrEWrzr9kUFzL0D-4heXPsmJ0dpad7uqM7sYsuSnBHhjASqZPaMHDkU-Jg0cZDHamWAbkcmezC0SBZFHXSkHY_M3DrUcCgizBK8atNk0FgY7hZVVmsJdwxzZS7nWOK1H1gZpoy61a91LF3Z3fviJQ";
-
-  if (!isTauri) {
-    return getCookie("auth_token");
-  }
-
-  try {
-    return (await invoke("get_token")) || defaultToken;
-  } catch (e) {
-    return defaultToken;
-  }
-};
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([
@@ -188,6 +177,11 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/lootchest",
+    element: isTauri ? <LootChestWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/minimenu",
     element: <MiniMenu />,
     errorElement: <RouterErrorBoundary />,
@@ -233,6 +227,16 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/keepreforge",
+    element:
+      isTauri || window.location.search.includes("mock=1") ? (
+        <KeepReforgeWindow />
+      ) : (
+        <Login />
+      ),
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/merchant",
     element: isTauri ? <MerchantWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
@@ -257,7 +261,9 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <ErrorBoundary>
         <LauncherProvider />
         <BTUIProvider>
-          <RouterProvider router={router} />
+          <Suspense fallback={null}>
+            <RouterProvider router={router} />
+          </Suspense>
         </BTUIProvider>
       </ErrorBoundary>
     </PlayerInfoProvider>

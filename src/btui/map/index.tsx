@@ -219,6 +219,10 @@ function Map() {
     persistedMapView.showRealmOverview ?? false,
   );
   const [customRightSide, setCustomRightSide] = useState<string>("");
+  const [markerSearch, setMarkerSearch] = useState("");
+  useEffect(() => {
+    if (customRightSide !== "markers") setMarkerSearch("");
+  }, [customRightSide]);
   const [hoveredFogArea, setHoveredFogArea] = useState<{
     name: string;
     composition: {
@@ -489,6 +493,18 @@ function Map() {
         : mapMarkersToDraw,
     [mapMarkersToDraw, sharedLocationMarker],
   );
+
+  const searchFilteredMapMarkers = useMemo(() => {
+    const query = markerSearch.trim().toLowerCase();
+    if (!query || customRightSide !== "markers") return visibleMapMarkers;
+    return visibleMapMarkers.filter(
+      (m) =>
+        m.type === MapMarkerType.MainPlayer ||
+        m.type === MapMarkerType.GroupMember ||
+        m.name.toLowerCase().includes(query) ||
+        m.type.toLowerCase().includes(query),
+    );
+  }, [visibleMapMarkers, markerSearch, customRightSide]);
 
   const activeGroupsNeedingPlayers = useMemo(() => {
     const playerLevel = playerInfo?.level ?? 0;
@@ -783,7 +799,7 @@ function Map() {
                       playerInfo={playerInfo}
                       currentMap={currentMap}
                       allZones={allZones}
-                      mapMarkersToDraw={visibleMapMarkers}
+                      mapMarkersToDraw={searchFilteredMapMarkers}
                       mapTransform={mapTransform}
                       isDragging={isDragging}
                       onSelectMap={onSelectMap}
@@ -897,6 +913,8 @@ function Map() {
                       onFocusMarker={onFocusMarker}
                       setCustomRightSide={setCustomRightSide}
                       setSelectedMarker={setSelectedMarkerAndFocus}
+                      markerSearch={markerSearch}
+                      onMarkerSearchChange={setMarkerSearch}
                     />
                   </Suspense>
                 )}

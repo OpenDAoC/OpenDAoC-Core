@@ -5,7 +5,6 @@ import {
   readTextFile,
   exists,
   mkdir,
-  BaseDirectory,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -18,6 +17,7 @@ import { getApiUrl } from "../config";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
+import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
 
 interface UseLoginSetupParams {
   setState: React.Dispatch<React.SetStateAction<LoginState>>;
@@ -31,7 +31,16 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     gamePath: "",
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
-    uiOptions: { keepBtuiVisibleOnBlur: false },
+    uiOptions: {
+      keepBtuiVisibleOnBlur: false,
+      btuiWindowMode: "companion",
+      linuxGameLaunchMode: "manual",
+      nameplateDistancePatch: {
+        enabled: true,
+        playerRange: 1800,
+        monsterRange: 4000,
+      },
+    },
     keyBindings: {},
   });
   const [version, setVersion] = useState<string>(
@@ -65,7 +74,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     if (!isTauri) return;
     const txt = JSON.stringify(conf);
     console.log("Config saved", conf);
-    writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+    writeTextFile("config.json", txt, { baseDir: launcherConfigBaseDir() });
     invoke("set_config", { val: conf }).catch((error) => {
       console.warn("Failed to update runtime config", error);
     });
@@ -167,8 +176,8 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     setDetails({ username: last_username, password: "" });
     const appVersion = await getVersion();
     setVersion(appVersion);
-    if (!(await exists("data", { baseDir: BaseDirectory.Resource }))) {
-      await mkdir("data", { baseDir: BaseDirectory.Resource });
+    if (!(await exists("data", { baseDir: launcherDataBaseDir() }))) {
+      await mkdir("data", { baseDir: launcherDataBaseDir() });
     }
     const executableDirPath: string = await invoke("get_exe_path");
     console.debug("executable", executableDirPath);
@@ -177,7 +186,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       "",
     );
     const doesExist = await exists("config.json", {
-      baseDir: BaseDirectory.Resource,
+      baseDir: launcherConfigBaseDir(),
     });
     if (!doesExist) {
       console.info("No config file creating default");
@@ -185,19 +194,41 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         gamePath: await path.normalize("."),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
-        uiOptions: { keepBtuiVisibleOnBlur: false },
+        uiOptions: {
+          keepBtuiVisibleOnBlur: false,
+          btuiWindowMode: "companion",
+          linuxGameLaunchMode: "manual",
+          nameplateDistancePatch: {
+            enabled: true,
+            playerRange: 1800,
+            monsterRange: 4000,
+          },
+        },
         keyBindings: {},
       });
     }
     setExecutablePath(executableDirPath);
     const contents = await readTextFile("config.json", {
-      baseDir: BaseDirectory.Resource,
+      baseDir: launcherConfigBaseDir(),
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
     conf.uiOptions = {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+      btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
+      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      nameplateDistancePatch: {
+        enabled: true,
+        playerRange: 1800,
+        monsterRange: Math.min(
+          4000,
+          Math.max(
+            1200,
+            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 4000,
+          ),
+        ),
+      },
     };
     const dllGood = await getExeExists(await path.join(conf.gamePath));
     await getClientVersion(conf.gamePath);
@@ -210,7 +241,16 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
       conf.keyBindings = {};
-      conf.uiOptions = { keepBtuiVisibleOnBlur: false };
+      conf.uiOptions = {
+        keepBtuiVisibleOnBlur: false,
+        btuiWindowMode: "companion",
+        linuxGameLaunchMode: "manual",
+        nameplateDistancePatch: {
+          enabled: true,
+          playerRange: 1800,
+          monsterRange: 4000,
+        },
+      };
       await saveConfig(conf);
     }
     setConfig(conf);
