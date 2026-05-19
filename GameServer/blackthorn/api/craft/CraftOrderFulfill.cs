@@ -73,8 +73,6 @@ namespace DOL.GS
                             || !string.Equals(order.AssignedTo, crafterName2, StringComparison.OrdinalIgnoreCase))
                         {
                             await context.Response.WriteAsJsonAsync(new { success = false, error = "Order not found or not assigned to you" });
-                            tcs.SetResult();
-                            orderLock2.Release();
                             return;
                         }
 
@@ -110,8 +108,6 @@ namespace DOL.GS
                                 success = false,
                                 error = $"Item '{order.ItemIdNb}' not found in your backpack"
                             });
-                            tcs.SetResult();
-                            orderLock2.Release();
                             return;
                         }
 
@@ -141,8 +137,6 @@ namespace DOL.GS
                                 success = false,
                                 error = "Item found but stats do not match the order requirements"
                             });
-                            tcs.SetResult();
-                            orderLock2.Release();
                             return;
                         }
 
@@ -150,8 +144,6 @@ namespace DOL.GS
                         if (!crafter.Inventory.RemoveItemWithoutDbDeletion(matchedItem))
                         {
                             await context.Response.WriteAsJsonAsync(new { success = false, error = "Could not remove item from inventory" });
-                            tcs.SetResult();
-                            orderLock2.Release();
                             return;
                         }
 
@@ -174,14 +166,16 @@ namespace DOL.GS
                                 success = false,
                                 error = "Cannot deliver item: orderer's vault and inventory are full"
                             });
-                            tcs.SetResult();
-                            orderLock2.Release();
                             return;
                         }
 
-                        // ── Step 4: Transfer escrowed money to crafter ────────────────────
-                        crafter.AddMoney(EMoneySource.Trade, order.TotalEscrowed);
-                        InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, order.TotalEscrowed);
+                        // ── Step 4: Transfer escrowed money to crafter (if any) ──────────
+                        long payout = order.TotalEscrowed;
+                        if (payout > 0)
+                        {
+                            crafter.AddMoney(EMoneySource.Trade, payout);
+                            InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, payout);
+                        }
 
                         // ── Step 5: Mark order fulfilled ──────────────────────────────────
                         order.Status = "fulfilled";
@@ -191,7 +185,7 @@ namespace DOL.GS
                         await context.Response.WriteAsJsonAsync(new
                         {
                             success = true,
-                            copperEarned = order.TotalEscrowed,
+                            copperEarned = payout,
                         });
                     }
                     catch (Exception ex)

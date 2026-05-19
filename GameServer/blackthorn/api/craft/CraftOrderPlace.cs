@@ -48,8 +48,7 @@ namespace DOL.GS
 
             if (dto == null
                 || string.IsNullOrWhiteSpace(dto.itemIdNb)
-                || string.IsNullOrWhiteSpace(dto.itemName)
-                || dto.price <= 0)
+                || string.IsNullOrWhiteSpace(dto.itemName))
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing required fields" });
                 return;
@@ -58,11 +57,12 @@ namespace DOL.GS
             string trimmedIdNb = dto.itemIdNb.Trim();
             string trimmedName = dto.itemName.Trim();
             string itemStatsJson = JsonConvert.SerializeObject(dto.itemStats ?? new object());
+            string templateName = string.IsNullOrWhiteSpace(dto.templateName) ? null : dto.templateName.Trim();
             int realmId = (int)player.Realm;
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, p, tcs, idNb, name, statsJson, realmId2, price) = state;
+                var (context, p, tcs, idNb, name, statsJson, tmplName, realmId2) = state;
                 try
                 {
                     // Count open + assigned orders for this player.
@@ -78,20 +78,6 @@ namespace DOL.GS
                         return;
                     }
 
-                    if (p.GetCurrentMoney() < price)
-                    {
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Insufficient funds" });
-                        tcs.SetResult();
-                        return;
-                    }
-
-                    if (!p.RemoveMoney(price))
-                    {
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Insufficient funds" });
-                        tcs.SetResult();
-                        return;
-                    }
-
                     var now = DateTime.UtcNow;
                     var order = new DbCraftOrder
                     {
@@ -99,10 +85,11 @@ namespace DOL.GS
                         RealmId = realmId2,
                         ItemIdNb = idNb,
                         ItemName = name,
+                        TemplateName = tmplName,
                         ItemStats = statsJson,
                         Quantity = 1,
-                        PricePerUnit = price,
-                        TotalEscrowed = price,
+                        PricePerUnit = 0,
+                        TotalEscrowed = 0,
                         Status = "open",
                         AssignedTo = null,
                         AssignedAt = DateTime.MinValue,
@@ -123,7 +110,7 @@ namespace DOL.GS
                 {
                     tcs.SetResult();
                 }
-            }, (context: c, player, taskCompletionSource, trimmedIdNb, trimmedName, itemStatsJson, realmId, dto.price));
+            }, (context: c, player, taskCompletionSource, trimmedIdNb, trimmedName, itemStatsJson, templateName, realmId));
 
             await taskCompletionSource.Task;
         }
@@ -132,8 +119,8 @@ namespace DOL.GS
         {
             public string itemIdNb { get; set; }
             public string itemName { get; set; }
+            public string templateName { get; set; }
             public object itemStats { get; set; }
-            public long price { get; set; }
         }
     }
 }

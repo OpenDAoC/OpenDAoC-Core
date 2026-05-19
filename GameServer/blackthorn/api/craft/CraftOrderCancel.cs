@@ -88,8 +88,11 @@ namespace DOL.GS
                     var (context, p, tcs2, refund) = state;
                     try
                     {
-                        p.AddMoney(EMoneySource.Trade, refund);
-                        InventoryLogging.LogInventoryAction(p, p, eInventoryActionType.Other, refund);
+                        if (refund > 0)
+                        {
+                            p.AddMoney(EMoneySource.Trade, refund);
+                            InventoryLogging.LogInventoryAction(p, p, eInventoryActionType.Other, refund);
+                        }
                         await context.Response.WriteAsJsonAsync(new { success = true, copperRefunded = refund });
                     }
                     catch (Exception ex)

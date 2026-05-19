@@ -69,7 +69,6 @@ namespace DOL.GS
                     {
                         playerName = g.Key,
                         orderCount = g.Count(),
-                        totalOffered = g.Sum(o => o.TotalEscrowed),
                         orders = g.Select(o => new
                         {
                             id = o.ObjectId,
@@ -77,12 +76,10 @@ namespace DOL.GS
                             itemName = o.ItemName,
                             itemStats = DeserializeStats(o.ItemStats),
                             quantity = o.Quantity,
-                            pricePerUnit = o.PricePerUnit,
-                            totalEscrowed = o.TotalEscrowed,
                             createdAt = o.CreatedAt.ToString("o"),
                         }).ToList(),
                     })
-                    .OrderByDescending(g => g.totalOffered)
+                    .OrderByDescending(g => g.orderCount)
                     .ToList();
 
                 c.Response.ContentType = "application/json";

@@ -56,8 +56,6 @@ namespace DOL.GS
                     itemName = o.ItemName,
                     itemStats = DeserializeStats(o.ItemStats),
                     quantity = o.Quantity,
-                    pricePerUnit = o.PricePerUnit,
-                    totalEscrowed = o.TotalEscrowed,
                     assignedAt = o.AssignedAt == DateTime.MinValue ? null : o.AssignedAt.ToString("o"),
                 }).ToList();
 
@@ -71,13 +69,14 @@ namespace DOL.GS
                         id = o.ObjectId,
                         itemIdNb = o.ItemIdNb,
                         itemName = o.ItemName,
+                        templateName = o.TemplateName,
                         itemStats = DeserializeStats(o.ItemStats),
                         quantity = o.Quantity,
-                        pricePerUnit = o.PricePerUnit,
-                        totalEscrowed = o.TotalEscrowed,
                         status = o.Status,
                         assignedTo = o.AssignedTo,
                         createdAt = o.CreatedAt.ToString("o"),
+                        pendingPrice = o.PendingPrice > 0 ? (long?)o.PendingPrice : null,
+                        pendingPriceCrafterName = o.PendingPrice > 0 ? o.PendingPriceCrafterName : null,
                     }).ToList();
 
                 c.Response.ContentType = "application/json";

@@ -119,5 +119,39 @@ namespace DOL.Database
             get => m_updatedAt;
             set { Dirty = true; m_updatedAt = value; }
         }
+
+        private string m_templateName;
+        private long m_pendingPrice;
+        private string m_pendingPriceCrafterId;
+        private string m_pendingPriceCrafterName;
+
+        [DataElement(AllowDbNull = true, Varchar = 128)]
+        public string TemplateName
+        {
+            get => m_templateName;
+            set { Dirty = true; m_templateName = value; }
+        }
+
+        /// <summary>Pending price quote in copper. 0 means no active quote.</summary>
+        [DataElement(AllowDbNull = false)]
+        public long PendingPrice
+        {
+            get => m_pendingPrice;
+            set { Dirty = true; m_pendingPrice = value; }
+        }
+
+        [DataElement(AllowDbNull = true, Varchar = 128)]
+        public string PendingPriceCrafterId
+        {
+            get => m_pendingPriceCrafterId;
+            set { Dirty = true; m_pendingPriceCrafterId = value; }
+        }
+
+        [DataElement(AllowDbNull = true, Varchar = 64)]
+        public string PendingPriceCrafterName
+        {
+            get => m_pendingPriceCrafterName;
+            set { Dirty = true; m_pendingPriceCrafterName = value; }
+        }
     }
 }
