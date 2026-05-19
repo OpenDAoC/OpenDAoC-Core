@@ -34,7 +34,10 @@ export const CONFIG = {
   SERVER_WS_URL: trimTrailingSlash(serverWsUrl),
   DEV_SERVER_WS_URL: trimTrailingSlash(serverWsUrl),
   DEV_WS_SERVER_IP: trimTrailingSlash(serverWsUrl),
-  ENABLE_EMAIL_RECOVERY_UI: readBoolean(env.VITE_ENABLE_EMAIL_RECOVERY_UI),
+  ENABLE_EMAIL_RECOVERY_UI: readBoolean(
+    env.VITE_ENABLE_EMAIL_RECOVERY_UI,
+    true,
+  ),
 };
 
 export const getApiUrl = (path: string): string => {

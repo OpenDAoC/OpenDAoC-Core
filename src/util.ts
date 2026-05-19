@@ -98,6 +98,7 @@ export enum WindowType {
   CommandCenter,
   KeyBindings,
   KeepReforge,
+  LootChest,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
@@ -1217,6 +1218,21 @@ export enum eInventorySlot {
   Copper178 = 504,
   NewPlayerPaperDoll = 600,
   Max_Inv = 249,
+}
+
+export function getItemHandLabel(hand?: number | null) {
+  switch (hand) {
+    case 1:
+      return "Two-handed";
+    case 2:
+      return "Useable in Left Hand";
+    default:
+      return "Useable in Either Hand";
+  }
+}
+
+export function canUseItemInLeftHand(hand?: number | null) {
+  return hand !== 1;
 }
 
 export enum eCraftingSkill {

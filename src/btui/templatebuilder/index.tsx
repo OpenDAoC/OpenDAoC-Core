@@ -3,13 +3,14 @@ import { createPortal } from "react-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { InventoryItem } from "../auctionhouse";
+import { InventoryItem } from "../auctionhouse/types";
 import {
   eInventorySlot,
   eObjectType,
   eProperty,
   getItemImageUrl2,
   eCraftingSkill,
+  canUseItemInLeftHand,
   getItemConLevel,
   getPropertyName,
 } from "../../util";
@@ -2331,9 +2332,21 @@ function TemplateBuilder() {
     const expectedItemType = getItemTypeToFind(slot);
     const expectedObjectType = getObjectTypeToFind(slot);
 
-    // item_type on the item must match the slot's expected item_type
-    if (expectedItemType !== null && item.item_type !== expectedItemType)
+    if (slot === eInventorySlot.LeftHandWeapon) {
+      const isWeapon =
+        item.object_type >= eObjectType.GenericWeapon &&
+        item.object_type <= eObjectType.MaulerStaff;
+      if (
+        item.object_type !== eObjectType.Shield &&
+        (!isWeapon || !canUseItemInLeftHand(item.hand))
+      )
+        return false;
+    } else if (
+      expectedItemType !== null &&
+      item.item_type !== expectedItemType
+    ) {
       return false;
+    }
 
     // If we have a specific object_type requirement (e.g. Magical for jewelry),
     // the item must match it

@@ -23,9 +23,16 @@ const REPUTATION_TIERS: ReputationTier[] = [
 
 interface Props {
   mapMarker?: MapMarker;
+  playerInfo?: {
+    guildId?: string;
+    guildName?: string;
+    inKeepArea?: boolean;
+  };
   getInfluence?: (name: string) => EntityInfluence | undefined;
   zoneName?: string;
   regionName?: string;
+  onTeleportToGuildKeep?: () => void | Promise<void>;
+  isTeleportingToGuildKeep?: boolean;
 }
 
 const realmInfo = (realm?: number | string) => {
@@ -116,9 +123,12 @@ const formatLotCost = (value?: number | string) => {
 
 export default function SelectedMapMarker({
   mapMarker,
+  playerInfo,
   getInfluence,
   zoneName,
   regionName,
+  onTeleportToGuildKeep,
+  isTeleportingToGuildKeep = false,
 }: Props) {
   if (!mapMarker) {
     return null;
@@ -131,6 +141,11 @@ export default function SelectedMapMarker({
       const relics = Array.isArray(mapMarker.metadata?.relics)
         ? mapMarker.metadata.relics
         : [];
+      const canTeleportToThisKeep =
+        !!playerInfo?.inKeepArea &&
+        !!playerInfo?.guildId &&
+        playerInfo.guildId === mapMarker.metadata?.guildId &&
+        !mapMarker.metadata?.inCombat;
       return (
         <div className="border border-black bg-neutral-950">
           <div className="border-b border-neutral-800 bg-black p-3">
@@ -181,6 +196,12 @@ export default function SelectedMapMarker({
                   {mapMarker.metadata?.guildName || "No guild"}
                 </span>
               </div>
+              {mapMarker.metadata?.isPlayerGuildKeep && (
+                <div className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="text-neutral-500">Guild Keep</span>
+                  <span className="ysabeauBold text-amber-200">Yours</span>
+                </div>
+              )}
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-500">State</span>
                 <span
@@ -200,6 +221,18 @@ export default function SelectedMapMarker({
                 </span>
               </div>
             </div>
+
+            {canTeleportToThisKeep && (
+              <button
+                onClick={() => void onTeleportToGuildKeep?.()}
+                disabled={isTeleportingToGuildKeep}
+                className="mt-3 flex h-[38px] w-full items-center justify-center border border-amber-700 bg-amber-950/70 px-3 text-sm text-amber-100 transition hover:bg-amber-900/80 disabled:cursor-wait disabled:opacity-60"
+              >
+                {isTeleportingToGuildKeep
+                  ? "Teleporting..."
+                  : "Teleport to Guild Keep"}
+              </button>
+            )}
 
             {mapMarker.metadata?.isRelic && (
               <div className="mt-3 border border-yellow-900/80 bg-black/60 p-2">

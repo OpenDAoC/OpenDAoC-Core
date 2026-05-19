@@ -9,7 +9,7 @@ mod zone_bounds;
 #[cfg(windows)]
 mod win_help;
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 mod nix_help;
 
 use clap::{self, Parser};
@@ -60,8 +60,9 @@ pub struct ZoneBoundsState(Mutex<zone_bounds::ZoneBoundsCache>);
 pub struct RuntimeHotkeys(Mutex<HashMap<String, String>>);
 
 use crate::constants::{
-    BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-    INVENTORY_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+    BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME,
+    INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME,
+    MARKET_WINDOW_NAME,
 };
 use crate::{commands::*, tray::hide_show};
 
@@ -92,6 +93,80 @@ pub(crate) fn launcher_working_directory() -> io::Result<PathBuf> {
             "failed to resolve launcher working directory",
         )
     })
+}
+
+#[cfg(target_os = "linux")]
+fn linux_launcher_config_directory() -> io::Result<PathBuf> {
+    if let Some(config_home) = env::var_os("XDG_CONFIG_HOME") {
+        return Ok(PathBuf::from(config_home).join("com.blackthorn"));
+    }
+
+    if let Some(home) = env::var_os("HOME") {
+        return Ok(PathBuf::from(home).join(".config").join("com.blackthorn"));
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "HOME is not set; cannot resolve Linux launcher config directory",
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn linux_launcher_state_directory() -> io::Result<PathBuf> {
+    if let Some(state_home) = env::var_os("XDG_STATE_HOME") {
+        return Ok(PathBuf::from(state_home).join("com.blackthorn"));
+    }
+
+    if let Some(home) = env::var_os("HOME") {
+        return Ok(PathBuf::from(home)
+            .join(".local")
+            .join("state")
+            .join("com.blackthorn"));
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "HOME is not set; cannot resolve Linux launcher state directory",
+    ))
+}
+
+#[cfg(target_os = "linux")]
+fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+    let user_config_path = linux_launcher_config_directory()
+        .map(|dir| dir.join("config.json"))
+        .ok();
+
+    if let Some(path) = user_config_path {
+        if path.exists() {
+            return path;
+        }
+    }
+
+    let portable_path = exe_dir.join("config.json");
+    if portable_path.exists() {
+        return portable_path;
+    }
+
+    linux_launcher_config_directory()
+        .map(|dir| dir.join("config.json"))
+        .unwrap_or(portable_path)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+    exe_dir.join("config.json")
+}
+
+#[cfg(target_os = "linux")]
+fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
+    linux_launcher_state_directory()
+        .map(|dir| dir.join("logs"))
+        .unwrap_or_else(|_| exe_dir.join("logs"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
+    exe_dir.join("logs")
 }
 
 #[cfg(windows)]
@@ -189,14 +264,60 @@ struct LoginOptions {
 struct UiOptions {
     #[serde(default)]
     keep_btui_visible_on_blur: bool,
+    #[serde(default = "default_btui_window_mode")]
+    btui_window_mode: String,
+    #[serde(default = "default_linux_game_launch_mode")]
+    linux_game_launch_mode: String,
+    #[serde(default)]
+    nameplate_distance_patch: NameplateDistancePatchOptions,
 }
 
 impl Default for UiOptions {
     fn default() -> Self {
         Self {
             keep_btui_visible_on_blur: false,
+            btui_window_mode: default_btui_window_mode(),
+            linux_game_launch_mode: default_linux_game_launch_mode(),
+            nameplate_distance_patch: NameplateDistancePatchOptions::default(),
         }
     }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct NameplateDistancePatchOptions {
+    #[serde(default)]
+    enabled: bool,
+    #[serde(default = "default_nameplate_player_range")]
+    player_range: f32,
+    #[serde(default = "default_nameplate_monster_range")]
+    monster_range: f32,
+}
+
+impl Default for NameplateDistancePatchOptions {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            player_range: default_nameplate_player_range(),
+            monster_range: default_nameplate_monster_range(),
+        }
+    }
+}
+
+fn default_btui_window_mode() -> String {
+    "companion".to_string()
+}
+
+fn default_linux_game_launch_mode() -> String {
+    "manual".to_string()
+}
+
+fn default_nameplate_player_range() -> f32 {
+    1800.0
+}
+
+fn default_nameplate_monster_range() -> f32 {
+    4000.0
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -222,11 +343,15 @@ struct Output {
 
 #[tauri::command]
 fn set_runtime_hotkeys(bindings: HashMap<String, String>, state: State<RuntimeHotkeys>) {
-    log::info!("[Hotkeys] Updating runtime inputbot hotkeys: {:?}", bindings);
+    log::info!(
+        "[Hotkeys] Updating runtime inputbot hotkeys: {:?}",
+        bindings
+    );
     let mut hotkeys = state.0.lock().unwrap();
     *hotkeys = bindings;
 }
 
+#[cfg(windows)]
 fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
     let hotkeys = app.state::<RuntimeHotkeys>();
     let action_id = {
@@ -241,8 +366,7 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
         let daoc_active = get_daoc_active(app_state.clone());
         let btui_active = get_btui_active(app_state.clone());
         let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
-        let daoc_is_foreground =
-            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         log::info!(
             "[Hotkeys] inputbot key={} action={} using_chat={} daoc_active={} btui_active={} daoc_pid={} daoc_is_foreground={}",
             key,
@@ -280,6 +404,7 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
     }
 }
 
+#[cfg(windows)]
 fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
     keybd_key.bind(move || {
         emit_runtime_hotkey(&app, key);
@@ -287,19 +412,15 @@ fn bind_runtime_hotkey(app: AppHandle, key: &'static str, keybd_key: KeybdKey) {
     });
 }
 
+#[cfg(windows)]
 fn bind_chatbox_tracking(app: AppHandle) {
     let slash_app = app.clone();
     SlashKey.bind(move || {
         let daoc_pid = get_daoc_pid(slash_app.state::<DAOCProcessId>());
-        let daoc_is_foreground =
-            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         if daoc_is_foreground {
             log::info!("[Hotkeys] Slash detected while DAoC focused; enabling chatbox guard");
-            set_chatbox_used(
-                slash_app.state::<ChatBoxUsed>(),
-                true,
-                &slash_app,
-            );
+            set_chatbox_used(slash_app.state::<ChatBoxUsed>(), true, &slash_app);
         }
         thread::sleep(std::time::Duration::from_millis(80));
     });
@@ -307,8 +428,7 @@ fn bind_chatbox_tracking(app: AppHandle) {
     let right_bracket_app = app.clone();
     RBracketKey.bind(move || {
         let daoc_pid = get_daoc_pid(right_bracket_app.state::<DAOCProcessId>());
-        let daoc_is_foreground =
-            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         if daoc_is_foreground {
             log::info!("[Hotkeys] ] detected while DAoC focused; enabling chatbox guard");
             set_chatbox_used(
@@ -323,8 +443,7 @@ fn bind_chatbox_tracking(app: AppHandle) {
     let enter_app = app.clone();
     EnterKey.bind(move || {
         let daoc_pid = get_daoc_pid(enter_app.state::<DAOCProcessId>());
-        let daoc_is_foreground =
-            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         if daoc_is_foreground {
             let state = enter_app.state::<ChatBoxUsed>();
             let using_chat = get_chatbox_used(state.clone());
@@ -340,15 +459,12 @@ fn bind_chatbox_tracking(app: AppHandle) {
     let escape_app = app.clone();
     EscapeKey.bind(move || {
         let daoc_pid = get_daoc_pid(escape_app.state::<DAOCProcessId>());
-        let daoc_is_foreground =
-            crate::win_help::window_listener::is_process_foreground(daoc_pid);
+        let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         if daoc_is_foreground {
             let state = escape_app.state::<ChatBoxUsed>();
             let using_chat = get_chatbox_used(state.clone());
             if using_chat {
-                log::info!(
-                    "[Hotkeys] Escape detected while DAoC focused; clearing chatbox guard",
-                );
+                log::info!("[Hotkeys] Escape detected while DAoC focused; clearing chatbox guard",);
                 set_chatbox_used(state, false, &escape_app);
             }
         }
@@ -462,17 +578,35 @@ pub fn run() {
             let parent = e_path.parent();
             match parent {
                 Some(par_path) => {
-                    let config_string = fs::read_to_string(Path::join(&par_path, "config.json"));
-
-                    log_builder = log_builder.target(tauri_plugin_log::Target::new(
-                        tauri_plugin_log::TargetKind::Folder {
-                            path: Path::join(&par_path, "logs"),
-                            file_name: Some("btui".to_string()),
-                        },
-                    ));
+                    let config_path = launcher_config_path(par_path);
+                    let log_path = launcher_log_directory(par_path);
+                    if let Some(parent) = config_path.parent() {
+                        if let Err(err) = fs::create_dir_all(parent) {
+                            eprintln!(
+                                "[Setup] Failed to create config directory {}: {}",
+                                parent.display(),
+                                err
+                            );
+                        }
+                    }
+                    if let Err(err) = fs::create_dir_all(&log_path) {
+                        eprintln!(
+                            "[Setup] Failed to create log directory {}: {}",
+                            log_path.display(),
+                            err
+                        );
+                    } else {
+                        log_builder = log_builder.target(tauri_plugin_log::Target::new(
+                            tauri_plugin_log::TargetKind::Folder {
+                                path: log_path,
+                                file_name: Some("btui".to_string()),
+                            },
+                        ));
+                    }
+                    let config_string = fs::read_to_string(&config_path);
                     match config_string {
                         Ok(conf) => {
-                            println!("config file read: {}", conf);
+                            println!("config file read from {}: {}", config_path.display(), conf);
 
                             let parsed = serde_json::from_str(&conf);
                             match parsed {
@@ -532,7 +666,9 @@ pub fn run() {
         .manage(DAOCProcessId(AtomicU32::new(0)))
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .manage(ConfigState(Mutex::new(config)))
-        .manage(ZoneBoundsState(Mutex::new(zone_bounds::ZoneBoundsCache::new())))
+        .manage(ZoneBoundsState(Mutex::new(
+            zone_bounds::ZoneBoundsCache::new(),
+        )))
         .manage(RuntimeHotkeys(Mutex::new(HashMap::new())))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
@@ -555,8 +691,35 @@ pub fn run() {
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-            let _ = launcher.set_size(tauri::Size::Logical(tauri::LogicalSize { width: 1280.0, height: 760.0 }));
+            let _ = launcher.set_size(tauri::Size::Logical(tauri::LogicalSize {
+                width: 1280.0,
+                height: 760.0,
+            }));
             let _ = launcher.center();
+            let splash_fallback_app = app.handle().clone();
+            thread::spawn(move || {
+                thread::sleep(std::time::Duration::from_secs(6));
+                if splash_fallback_app
+                    .get_webview_window("splashscreen")
+                    .is_none()
+                {
+                    return;
+                }
+
+                log::warn!(
+                    "[Setup] Splashscreen still exists after fallback timeout; showing launcher"
+                );
+                if let Some(launcher) =
+                    splash_fallback_app.get_webview_window(LAUNCHER_WINDOW_NAME)
+                {
+                    let _ = launcher.show();
+                    let _ = launcher.set_focus();
+                }
+                if let Some(splash) = splash_fallback_app.get_webview_window("splashscreen") {
+                    let _ = splash.hide();
+                    let _ = splash.close();
+                }
+            });
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();
@@ -588,7 +751,10 @@ pub fn run() {
                     if process.name() == "game1127.dll" {
                         let p: u32 = pid.as_u32();
                         set_daoc_pid(app.state::<DAOCProcessId>(), p);
-                        log::info!("[Setup] Game already running with PID {}, installing foreground hook", p);
+                        log::info!(
+                            "[Setup] Game already running with PID {}, installing foreground hook",
+                            p
+                        );
                         thread::spawn(|| {
                             crate::win_help::window_listener::set_foreground_hook();
                         });
@@ -638,40 +804,51 @@ pub fn run() {
                 }
             }
             if !loaded {
-                log::warn!("[Setup] regions.dat not found in any search path: {:?}", search_paths);
+                log::warn!(
+                    "[Setup] regions.dat not found in any search path: {:?}",
+                    search_paths
+                );
             }
             drop(cache);
 
-            bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
-            bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
-            bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
-            bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
-            bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
-            bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
-            bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
-            bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
-            bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
-            bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
-            bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
-            bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
-            bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
-            bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
-            bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
-            bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
-            bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
-            bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
-            bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
-            bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
-            bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
-            bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
-            bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
-            bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
-            bind_chatbox_tracking(app_clone1.clone());
+            #[cfg(windows)]
+            {
+                bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
+                bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
+                bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
+                bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
+                bind_runtime_hotkey(app_clone1.clone(), "M", MKey);
+                bind_runtime_hotkey(app_clone1.clone(), "B", BKey);
+                bind_runtime_hotkey(app_clone1.clone(), "N", NKey);
+                bind_runtime_hotkey(app_clone1.clone(), "K", KKey);
+                bind_runtime_hotkey(app_clone1.clone(), "L", LKey);
+                bind_runtime_hotkey(app_clone1.clone(), "T", TKey);
+                bind_runtime_hotkey(app_clone1.clone(), "Y", YKey);
+                bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
+                bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
+                bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
+                bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
+                bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
+                bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
+                bind_runtime_hotkey(app_clone1.clone(), "4", Numrow4Key);
+                bind_runtime_hotkey(app_clone1.clone(), "5", Numrow5Key);
+                bind_runtime_hotkey(app_clone1.clone(), "6", Numrow6Key);
+                bind_runtime_hotkey(app_clone1.clone(), "7", Numrow7Key);
+                bind_runtime_hotkey(app_clone1.clone(), "8", Numrow8Key);
+                bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
+                bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
+                bind_chatbox_tracking(app_clone1.clone());
 
-            thread::spawn(move || {
-                log::info!("[Setup] Started inputbot handler");
-                inputbot::handle_input_events(false);
-            });
+                thread::spawn(move || {
+                    log::info!("[Setup] Started inputbot handler");
+                    inputbot::handle_input_events(false);
+                });
+            }
+
+            #[cfg(not(windows))]
+            {
+                log::info!("[Setup] Runtime inputbot hotkeys are disabled on this platform");
+            }
 
             // match get_hwid_id() {
             //     Ok(hwid) => log::debug!("{}", hwid),
@@ -708,13 +885,20 @@ pub fn run() {
             get_client_version,
             get_hwid,
             run_updater,
+            get_linux_runtime_status,
             disable_window_animations,
             handle_spec_swap_ini,
             delete_delve_file,
             get_zone_bounds,
             get_all_zone_bounds,
             set_window_geometry,
-            set_runtime_hotkeys
+            set_runtime_hotkeys,
+            apply_nameplate_distance_patch,
+            get_chat_input_top_y,
+            find_chat_input_text_address,
+            get_chat_input_text_address,
+            read_chat_input_text,
+            apply_nameplate_distance_patch_for_client_state
         ]);
     builder
         .build(tauri::generate_context!())

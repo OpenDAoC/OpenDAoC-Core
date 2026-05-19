@@ -12,6 +12,7 @@ import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
 import * as path from "@tauri-apps/api/path";
+import { isLinuxLauncher } from "../platform";
 
 export type LoginState =
   | ""
@@ -78,6 +79,11 @@ export interface LauncherAccountHome {
   activityFeed: LauncherFriendActivity[];
   characterPage?: number;
 }
+
+const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
+
+const buildManualLinuxCommand = (args: string[]) =>
+  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
 
 export interface RecoveryActionResponse {
   success: boolean;
@@ -367,6 +373,11 @@ export function useLoginActions({
         return;
       }
 
+      if (accountHome?.requiresEmailVerification) {
+        setError("Verify your recovery email before entering the realm.");
+        return;
+      }
+
       if (isTauri) {
         if (!pendingLaunch) {
           setError("Logged in, but missing launch info. Please log in again.");
@@ -440,20 +451,35 @@ export function useLoginActions({
             args.push(launchInfo.createdCharacter);
             args.push((launchInfo.createdCharacterRealm ?? 0).toString());
           }
+          if (
+            isLinuxLauncher() &&
+            (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+          ) {
+            setError(
+              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+            );
+          }
           await invoke("run_command", {
             command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
+          setError("");
           // Keep the user logged in after the game closes.
           // run_command blocks until the game process exits, so we land here
           // when the user has quit the game — not when they first launched it.
           setState("logged in");
         } catch (e: any) {
           console.error("Can't run command", e);
+          const message =
+            typeof e === "string"
+              ? e
+              : e?.message || "Failed to start the game.";
           setError(
-            "Failed to start the game. Run the launcher as administrator.",
+            message.includes("No Linux game runner found")
+              ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+              : message,
           );
         }
       } else {

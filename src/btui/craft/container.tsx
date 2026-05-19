@@ -10,6 +10,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { info } from "@tauri-apps/plugin-log";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -49,7 +50,6 @@ function CraftContainer() {
       Enhance: readSelectedTab() === "Enhance",
     }),
   );
-
   const SIZE = {
     Width: 850,
     Height: 580,
@@ -65,6 +65,17 @@ function CraftContainer() {
   );
 
   useEffect(() => {
+    const mountDetails = {
+      isTauri,
+      path: window.location.pathname,
+      search: window.location.search,
+      selectedTab,
+    };
+    console.info("[Craft Cont] mounted", mountDetails);
+    if (isTauri) {
+      void info(`[Craft Cont] mounted ${JSON.stringify(mountDetails)}`);
+    }
+
     if (!isTauri) {
       websocketService.checkConnected();
     }
@@ -123,10 +134,14 @@ function CraftContainer() {
 
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
-    console.log(
-      `[Craft Cont] Workaround received new message ${MessageType}`,
-      message,
-    );
+    console.info("[Craft Cont] received bt websocket message", {
+      type: message?.Type,
+      dataKeys:
+        message?.Data && typeof message.Data === "object"
+          ? Object.keys(message.Data)
+          : [],
+      hasPlayerInfo: Boolean(playerInfo),
+    });
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
       //getCurrentWebviewWindow().destroy();

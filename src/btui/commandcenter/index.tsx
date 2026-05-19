@@ -12,9 +12,21 @@ import { signalRService } from "../../services/signalRService";
 import "./../shared.css";
 
 const SIZE = {
-  Width: 595,
-  Height: 406,
+  Width: 640,
+  Height: 456,
 };
+
+const inputFrameClasses =
+  "border border-[#5a534b]/70 bg-black/45 shadow-[inset_0_1px_2px_rgba(0,0,0,0.85),0_1px_0_rgba(255,255,255,0.06)]";
+
+const rowBaseClasses =
+  "grid h-[34px] w-full grid-cols-[30px_minmax(0,1fr)_86px] items-center gap-[7px] px-[7px] text-left transition-colors";
+
+const rowSelectedClasses =
+  "bg-[#332c22]/85 text-[#f1d88a] shadow-[inset_0_0_0_1px_rgba(199,164,82,0.52)]";
+
+const rowIdleClasses =
+  "bg-black/20 text-neutral-200 hover:bg-[#2a2621]/70 hover:text-[#f1d88a]";
 
 interface CommandParameter {
   label: string;
@@ -303,6 +315,16 @@ export default function CommandCenter() {
   });
 
   useEffect(() => {
+    if (outputMessages.length === 0) return;
+
+    const timeout = window.setTimeout(() => {
+      setOutputMessages([]);
+    }, 3000);
+
+    return () => window.clearTimeout(timeout);
+  }, [outputMessages]);
+
+  useEffect(() => {
     if (!activeActionId) return;
     const stillExists = (selectedCommand?.actions ?? []).some(
       (action) => action.id === activeActionId,
@@ -535,19 +557,19 @@ export default function CommandCenter() {
 
     document.addEventListener("keydown", handleKeyDown, true);
     return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [hideCommandCenter]);
+  }, [activeActionId, hideCommandCenter, selectedCommandId]);
 
   return (
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       type={WindowType.CommandCenter}
       stickyInputFocus
     >
       <div
-        className="relative h-full w-full select-none overflow-hidden text-white"
+        className="ysabeau relative h-full w-full select-none overflow-hidden pl-[22px] pr-[30px] pt-[50px] pb-[22px] text-white"
         onMouseDown={(event) => {
           const target = event.target as HTMLElement | null;
           if (target?.closest("input, textarea, [contenteditable='true']")) {
@@ -558,19 +580,27 @@ export default function CommandCenter() {
           focusActiveInput();
         }}
       >
-        <div className="flex h-full w-full flex-col overflow-hidden border border-white/[0.10] bg-[#1f2026]/[0.98] shadow-[0_26px_80px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <button
+          data-tauri-drag-region
+          className="absolute left-[0px] top-0 h-[20px] w-[20px] cursor-move"
+        ></button>
+        <button
+          onClick={hideCommandCenter}
+          className="absolute right-[0px] top-0 h-[30px] w-[30px]"
+        ></button>
+        <div className="flex h-full w-full flex-col overflow-hidden border border-[#4a4540]/65 bg-black/30 shadow-[inset_0_0_18px_rgba(0,0,0,0.74)]">
           {!activeAction ? (
             <>
-              <div className="grid h-[52px] grid-cols-[36px_minmax(0,1fr)_auto] items-center border-b border-white/[0.08] px-[12px]">
+              <div className="grid h-[46px] grid-cols-[34px_minmax(0,1fr)_54px] items-center border-b border-[#4a4540]/65 bg-black/20 px-[10px]">
                 {selectedCommandId ? (
                   <button
                     onClick={closeCommand}
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] bg-white/[0.07] text-[16px] text-white/55 hover:bg-white/[0.10] hover:text-white/85"
+                    className="charCreationButton flex h-[24px] w-[28px] items-center justify-center text-[14px] font-bold text-[#c7bca1] hover:text-[#f1d88a]"
                   >
                     {"<"}
                   </button>
                 ) : (
-                  <div className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] bg-white/[0.07] text-[10px] font-semibold text-white/60">
+                  <div className="slot flex h-[28px] w-[28px] items-center justify-center text-[9px] font-bold text-[#f1d88a] outlineText">
                     CMD
                   </div>
                 )}
@@ -590,11 +620,11 @@ export default function CommandCenter() {
                   onKeyDown={handleSearchKeyDown}
                   onMouseDown={activateInputMode}
                   onFocus={activateInputMode}
-                  className="h-[50px] min-w-0 bg-transparent px-[2px] text-[20px] font-medium text-[#f4f4f5] outline-none placeholder:text-white/30"
+                  className={`h-[30px] min-w-0 px-[9px] text-[17px] font-semibold text-[#f4e5b1] outline-none placeholder:text-[#8c8172] ${inputFrameClasses}`}
                   placeholder={selectedCommand?.command.command ?? "/"}
                   spellCheck={false}
                 />
-                <div className="flex items-center gap-[6px] text-[12px] text-white/35">
+                <div className="flex min-w-0 items-center justify-end gap-[6px] pl-[8px] text-[12px] text-[#a69a86]">
                   <span>
                     {selectedCommandId && selectedCommand
                       ? selectedCommand.command.command
@@ -603,57 +633,55 @@ export default function CommandCenter() {
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-hidden px-[8px] py-[8px]">
+              <div className="min-h-0 flex-1 overflow-y-auto px-[8px] py-[8px]">
                 {isLoading ? (
-                  <div className="flex h-full items-center justify-center text-[14px] text-white/35">
+                  <div className="flex h-full items-center justify-center text-[14px] text-[#a69a86]">
                     Loading
                   </div>
                 ) : rowCount === 0 ? (
-                  <div className="flex h-full items-center justify-center text-[14px] text-white/35">
+                  <div className="flex h-full items-center justify-center text-[14px] text-[#a69a86]">
                     No Results
                   </div>
                 ) : !selectedCommandId ? (
-                  commandGroups.slice(0, 7).map((command, index) => {
+                  commandGroups.map((command, index) => {
                     const selectedRow = index === selectedIndex;
                     return (
                       <button
                         key={command.id}
                         onMouseEnter={() => setSelectedIndex(index)}
                         onClick={() => openCommand(command)}
-                        className={`grid h-[40px] w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-[8px] rounded-[8px] px-[8px] text-left ${
-                          selectedRow
-                            ? "bg-[#3b82f6] text-white"
-                            : "bg-transparent text-white/85 hover:bg-white/[0.06]"
+                        className={`${rowBaseClasses} ${
+                          selectedRow ? rowSelectedClasses : rowIdleClasses
                         }`}
                       >
                         <span
-                          className={`flex h-[26px] w-[26px] items-center justify-center rounded-[6px] text-[11px] font-semibold ${
-                            selectedRow
-                              ? "bg-white/20 text-white"
-                              : "bg-white/[0.08] text-white/70"
+                          className={`slot flex h-[24px] w-[24px] items-center justify-center text-[9px] font-semibold outlineText ${
+                            selectedRow ? "text-[#f1d88a]" : "text-[#c7bca1]"
                           }`}
                         >
                           {command.command.command.slice(1, 3).toUpperCase()}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[14px] font-medium leading-[18px]">
+                          <span className="ysabeauBold block truncate text-[13px] leading-[16px]">
                             {command.title}
                           </span>
                           <span
-                            className={`block truncate text-[12px] leading-[16px] ${
-                              selectedRow ? "text-white/70" : "text-white/38"
+                            className={`block truncate text-[11px] leading-[14px] ${
+                              selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
                             }`}
                           >
                             {command.subtitle}
                           </span>
                         </span>
                         <span
-                          className={`flex items-center gap-[7px] text-[12px] ${
-                            selectedRow ? "text-white/80" : "text-white/34"
+                          className={`flex min-w-0 items-center justify-end gap-[6px] text-[11px] ${
+                            selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
                           }`}
                         >
-                          <span>{command.actions.length} Actions</span>
-                          <span className="rounded-[5px] bg-black/20 px-[6px] py-[2px]">
+                          <span className="truncate">
+                            {command.actions.length} Actions
+                          </span>
+                          <span className="border border-[#4a4540]/70 bg-black/35 px-[6px] py-[1px] text-[10px]">
                             Enter
                           </span>
                         </span>
@@ -661,49 +689,47 @@ export default function CommandCenter() {
                     );
                   })
                 ) : (
-                  actions.slice(0, 7).map((action, index) => {
+                  actions.map((action, index) => {
                     const selectedRow = index === selectedIndex;
                     return (
                       <button
                         key={action.id}
                         onMouseEnter={() => setSelectedIndex(index)}
                         onClick={() => openAction(action)}
-                        className={`grid h-[40px] w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-[8px] rounded-[8px] px-[8px] text-left ${
-                          selectedRow
-                            ? "bg-[#3b82f6] text-white"
-                            : "bg-transparent text-white/85 hover:bg-white/[0.06]"
+                        className={`${rowBaseClasses} ${
+                          selectedRow ? rowSelectedClasses : rowIdleClasses
                         }`}
                       >
                         <span
-                          className={`flex h-[26px] w-[26px] items-center justify-center rounded-[6px] text-[11px] font-semibold ${
-                            selectedRow
-                              ? "bg-white/20 text-white"
-                              : "bg-white/[0.08] text-white/70"
+                          className={`slot flex h-[24px] w-[24px] items-center justify-center text-[9px] font-semibold outlineText ${
+                            selectedRow ? "text-[#f1d88a]" : "text-[#c7bca1]"
                           }`}
                         >
                           {getActionTitle(action).slice(0, 2).toUpperCase()}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[14px] font-medium leading-[18px]">
+                          <span className="ysabeauBold block truncate text-[13px] leading-[16px]">
                             {getActionTitle(action)}
                           </span>
                           <span
-                            className={`block truncate font-mono text-[12px] leading-[16px] ${
-                              selectedRow ? "text-white/70" : "text-white/38"
+                            className={`block truncate font-mono text-[11px] leading-[14px] ${
+                              selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
                             }`}
                           >
                             {action.commandText}
                           </span>
                         </span>
                         <span
-                          className={`flex items-center gap-[7px] text-[12px] ${
-                            selectedRow ? "text-white/80" : "text-white/34"
+                          className={`flex min-w-0 items-center justify-end gap-[6px] text-[11px] ${
+                            selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
                           }`}
                         >
                           {action.parameters.length > 0 && (
-                            <span>{action.parameters.length} Arg</span>
+                            <span className="truncate">
+                              {action.parameters.length} Arg
+                            </span>
                           )}
-                          <span className="rounded-[5px] bg-black/20 px-[6px] py-[2px]">
+                          <span className="border border-[#4a4540]/70 bg-black/35 px-[6px] py-[1px] text-[10px]">
                             Enter
                           </span>
                         </span>
@@ -714,7 +740,7 @@ export default function CommandCenter() {
               </div>
 
               {outputMessages.length > 0 && (
-                <div className="mx-[16px] mb-[10px] max-h-[96px] overflow-hidden rounded-[9px] border border-white/[0.08] bg-black/[0.18] px-[12px] py-[8px]">
+                <div className="mx-[16px] mb-[10px] max-h-[96px] overflow-hidden border border-[#4a4540]/70 bg-black/35 px-[12px] py-[8px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
                   {outputMessages.map((message) => (
                     <div
                       key={message.id}
@@ -723,7 +749,7 @@ export default function CommandCenter() {
                           ? "text-red-300"
                           : message.severity === "warning"
                             ? "text-amber-200"
-                            : "text-white/68"
+                            : "text-[#d7c7a3]"
                       }`}
                     >
                       {message.message}
@@ -732,48 +758,48 @@ export default function CommandCenter() {
                 </div>
               )}
 
-              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-white/[0.08] px-[12px] text-[11px] text-white/36">
+              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-[#4a4540]/65 bg-black/20 px-[12px] text-[11px] text-[#8c8172]">
                 <span className="truncate">
                   {status ||
                     `${commandCount} commands - ${actionCount} actions`}
                 </span>
-                <span className="truncate font-mono text-white/42">
+                <span className="truncate font-mono text-[#b9a783]">
                   {previewCommand}
                 </span>
               </div>
             </>
           ) : (
             <>
-              <div className="grid h-[52px] grid-cols-[30px_minmax(0,1fr)_auto] items-center border-b border-white/[0.08] px-[12px]">
+              <div className="grid h-[46px] grid-cols-[30px_minmax(0,1fr)_auto] items-center border-b border-[#4a4540]/65 bg-black/20 px-[12px]">
                 <button
                   onClick={closeAction}
-                  className="flex h-[24px] w-[24px] items-center justify-center rounded-[6px] text-[15px] text-white/48 hover:bg-white/[0.07] hover:text-white/80"
+                  className="charCreationButton flex h-[24px] w-[28px] items-center justify-center text-[14px] font-bold text-[#c7bca1] hover:text-[#f1d88a]"
                 >
                   {"<"}
                 </button>
                 <div className="min-w-0">
-                  <div className="truncate text-[17px] font-semibold text-white/95">
+                  <div className="ysabeauBold truncate text-[17px] text-[#f1d88a] outlineText">
                     {getActionTitle(activeAction)}
                   </div>
-                  <div className="truncate text-[12px] text-white/38">
+                  <div className="truncate text-[12px] text-[#9c907b]">
                     {activeAction.subtitle}
                   </div>
                 </div>
                 <button
                   onClick={runAction}
-                  className="h-[26px] rounded-[7px] bg-[#3b82f6] px-[10px] text-[12px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                  className="charCreationButton h-[26px] w-[86px] text-[12px] font-bold text-[#f1d88a]"
                 >
                   Send
                 </button>
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto px-[16px] py-[14px]">
-                <div className="mb-[14px] rounded-[9px] border border-white/[0.08] bg-black/[0.18] px-[10px] py-[8px] font-mono text-[12px] text-white/58">
+                <div className="mb-[14px] border border-[#4a4540]/70 bg-black/35 px-[10px] py-[8px] font-mono text-[12px] text-[#b9a783] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
                   {activeAction.commandText}
                 </div>
 
                 {activeAction.parameters.length === 0 ? (
-                  <div className="pt-[106px] text-center text-[14px] text-white/34">
+                  <div className="pt-[106px] text-center text-[14px] text-[#8c8172]">
                     Ready
                   </div>
                 ) : (
@@ -783,7 +809,7 @@ export default function CommandCenter() {
                         key={`${parameter.label}:${index}`}
                         className="block"
                       >
-                        <span className="mb-[7px] flex h-[16px] items-center justify-between text-[12px] text-white/45">
+                        <span className="mb-[7px] flex h-[16px] items-center justify-between text-[12px] text-[#a69a86]">
                           <span>{parameter.label}</span>
                           <span>
                             {parameter.optional ? "Optional" : "Required"}
@@ -794,19 +820,20 @@ export default function CommandCenter() {
                             parameterRefs.current[index] = element;
                           }}
                           value={parameterValues[index] ?? ""}
-                          onChange={(event) =>
+                          onChange={(event) => {
+                            const value = event.currentTarget.value;
                             setParameterValues((current) => {
                               const next = [...current];
-                              next[index] = event.currentTarget.value;
+                              next[index] = value;
                               return next;
-                            })
-                          }
+                            });
+                          }}
                           onKeyDown={(event) =>
                             handleParameterKeyDown(event, index)
                           }
                           onMouseDown={activateInputMode}
                           onFocus={activateInputMode}
-                          className="h-[34px] w-full rounded-[8px] border border-white/[0.10] bg-white/[0.055] px-[10px] text-[13px] text-white outline-none placeholder:text-white/24 focus:border-[#3b82f6] focus:bg-white/[0.075]"
+                          className={`h-[34px] w-full px-[10px] text-[13px] text-[#f4e5b1] outline-none placeholder:text-[#7e7465] focus:border-[#c7a452] ${inputFrameClasses}`}
                           placeholder={parameter.label}
                           spellCheck={false}
                         />
@@ -816,8 +843,8 @@ export default function CommandCenter() {
                 )}
               </div>
 
-              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-white/[0.08] px-[12px] text-[11px] text-white/38">
-                <span className="truncate font-mono text-white/55">
+              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-[#4a4540]/65 bg-black/20 px-[12px] text-[11px] text-[#8c8172]">
+                <span className="truncate font-mono text-[#b9a783]">
                   {previewCommand}
                 </span>
                 <span>{status || "Command Center"}</span>

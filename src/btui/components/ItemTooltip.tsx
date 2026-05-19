@@ -1,6 +1,7 @@
 import {
   eDamageType,
   eObjectType,
+  getItemHandLabel,
   getItemConLevel,
   getItemImageUrl2,
   getPropertyLineText,
@@ -169,7 +170,7 @@ export default function ItemTooltip({
             </div>
           )}
           {itemInfo.isWeapon && item.dps_af > 0 && (
-            <div className="flex items-center gap-3 text-neutral-400 leading-tight">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0 text-neutral-400 leading-tight">
               <span>
                 DPS{" "}
                 <span className="text-btgold">
@@ -185,6 +186,7 @@ export default function ItemTooltip({
               {itemInfo.damageType && (
                 <span className="text-neutral-400">{itemInfo.damageType}</span>
               )}
+              <span className="text-btgold">{getItemHandLabel(item.hand)}</span>
             </div>
           )}
           {item.object_type === eObjectType.Shield && (

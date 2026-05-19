@@ -1,5 +1,5 @@
 import { getApiUrl } from "../config";
-import { getBTToken } from "../main";
+import { getBTToken } from "../auth/token";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 
 export const httpGet = async (url: string) => {

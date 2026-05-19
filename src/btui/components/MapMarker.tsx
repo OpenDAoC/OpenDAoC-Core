@@ -284,7 +284,7 @@ export default function UIMapMarker({
             key={marker.id}
             className="absolute text-sm"
             style={{
-              zIndex: 30,
+              zIndex: 31,
               left: 0,
               top: 0,
               width: `${markerSize}px`,

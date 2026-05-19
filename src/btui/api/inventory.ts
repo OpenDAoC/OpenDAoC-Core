@@ -1,4 +1,4 @@
-import { getBTToken } from "../../main";
+import { getBTToken } from "../../auth/token";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 import { CraftQueueEntry } from "../utils/craftUtils";

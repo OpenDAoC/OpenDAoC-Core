@@ -94,6 +94,19 @@ interface Props {
   authStatus: AuthStatus;
 }
 
+const readPostingIdFromWindowExtraData = () => {
+  try {
+    const raw = localStorage.getItem("WindowExtraData");
+    if (!raw) return "";
+
+    const parsed = JSON.parse(raw);
+    const source = parsed?.payload ?? parsed;
+    return typeof source?.postingId === "string" ? source.postingId : "";
+  } catch {
+    return "";
+  }
+};
+
 const getAgeColorClass = (color: string) => {
   switch (color.toLowerCase()) {
     case "green":
@@ -115,6 +128,14 @@ const getRealmLabel = (realm: number) => {
   const label = getRealmName(realm);
   return label && label.toLowerCase() !== "unknown" ? label : null;
 };
+
+const isServerEventPosting = (posting: ActivePosting) =>
+  posting.activityType?.toLowerCase() === "serverevent" ||
+  posting.activityType?.toLowerCase() === "server event" ||
+  posting.groupSize?.toLowerCase() === "server gathering";
+
+const getActivityLabel = (posting: ActivePosting) =>
+  isServerEventPosting(posting) ? "Server Event" : posting.activityType;
 
 const getRoleLabel = (role: keyof typeof eLFGClassRole) => {
   switch (role) {
@@ -741,7 +762,7 @@ function PostingListCard({
         <div>
           <div className="font-bold text-white">{posting.creatorName}</div>
           <div className="text-xs text-neutral-400">
-            {posting.activityType} • {posting.groupSize}
+            {getActivityLabel(posting)} - {posting.groupSize}
           </div>
         </div>
         <div className="text-right">
@@ -764,6 +785,9 @@ function PostingListCard({
       )}
 
       <div className="flex flex-wrap gap-1 mt-3">
+        {isServerEventPosting(posting) && (
+          <span className="lfg-chip lfg-chip-highlight">Server Event</span>
+        )}
         {posting.neededRoles.map((role) => (
           <span key={role.dbRole.id} className="lfg-chip">
             {role.dbRole.countNeeded > 1 ? `${role.dbRole.countNeeded}x ` : ""}
@@ -813,7 +837,7 @@ function ListingBoardRow({
           {posting.creatorName}'s Group
         </div>
         <div className="text-[12px] text-neutral-300 mt-1">
-          {posting.activityType} • {posting.groupSize}
+          {getActivityLabel(posting)} - {posting.groupSize}
         </div>
         {posting.objective && (
           <div className="text-[11px] text-neutral-400 mt-1 line-clamp-1">
@@ -842,7 +866,11 @@ function ListingBoardRow({
       </div>
 
       <div className="lfg-reference-action-cell">
-        {scheduled ? "Reserve" : "Join"}
+        {isServerEventPosting(posting)
+          ? "Event"
+          : scheduled
+            ? "Reserve"
+            : "Join"}
       </div>
     </button>
   );
@@ -860,7 +888,7 @@ function UpcomingPostingCard({
       <div className="lfg-upcoming-time">
         {formatCompactStartTime(posting.startTime)}
       </div>
-      <div className="lfg-upcoming-title">{posting.activityType}</div>
+      <div className="lfg-upcoming-title">{getActivityLabel(posting)}</div>
       <div className="lfg-upcoming-meta">
         {posting.creatorName} • {calculatePostingAcceptedGroupSize(posting)}/
         {calculatePostingMaxSize(posting)}
@@ -995,7 +1023,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(false);
   const [selectedPostingId, setSelectedPostingId] = useState(
-    searchParams.get("posting") || "",
+    searchParams.get("posting") || readPostingIdFromWindowExtraData(),
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [activityFilter, setActivityFilter] = useState("All");
@@ -1043,6 +1071,32 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     }
     return () => document.removeEventListener("click", handleClickOutside);
   }, [activeMemberMenuId]);
+
+  useEffect(() => {
+    const applyWindowExtraData = (event?: Event) => {
+      const eventPostingId =
+        event instanceof CustomEvent &&
+        typeof event.detail?.postingId === "string"
+          ? event.detail.postingId
+          : event instanceof CustomEvent &&
+              typeof event.detail?.payload?.postingId === "string"
+            ? event.detail.payload.postingId
+            : "";
+      const postingId = eventPostingId || readPostingIdFromWindowExtraData();
+      if (postingId) {
+        setShowForm(false);
+        setSelectedPostingId(postingId);
+      }
+    };
+
+    applyWindowExtraData();
+    window.addEventListener("btui-window-extra-data", applyWindowExtraData);
+    return () =>
+      window.removeEventListener(
+        "btui-window-extra-data",
+        applyWindowExtraData,
+      );
+  }, []);
 
   useEffect(() => {
     if (selectedPostingId) {
@@ -1102,18 +1156,6 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         postings: previewPostings,
       }
     : activePostings;
-
-  useEffect(() => {
-    if (
-      selectedPostingId &&
-      displayPostings &&
-      !displayPostings.postings.some(
-        (posting) => posting.postingId === selectedPostingId,
-      )
-    ) {
-      setSelectedPostingId("");
-    }
-  }, [displayPostings, selectedPostingId]);
 
   const activePostingsOnly = useMemo(
     () =>
@@ -1656,7 +1698,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                         <div className="flex items-start justify-between gap-4">
                           <div className="text-left">
                             <div className="lfg-kicker">
-                              {selectedPosting.activityType} party
+                              {getActivityLabel(selectedPosting)} party
                             </div>
                             <div className="flex items-center gap-2">
                               <div className="text-2xl ysabeauBold text-white">
@@ -1667,9 +1709,14 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                   Your Posting
                                 </span>
                               )}
+                              {isServerEventPosting(selectedPosting) && (
+                                <span className="lfg-chip lfg-chip-highlight">
+                                  Server Event
+                                </span>
+                              )}
                             </div>
                             <div className="text-sm text-neutral-400 mt-1">
-                              {selectedPosting.activityType} •{" "}
+                              {getActivityLabel(selectedPosting)} -{" "}
                               {selectedPosting.groupSize}
                             </div>
                             {selectedPosting.objective && (

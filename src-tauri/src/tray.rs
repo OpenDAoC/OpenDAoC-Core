@@ -24,10 +24,22 @@ use crate::{
 #[cfg(windows)]
 use crate::win_help::window_listener::set_foreground;
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use crate::nix_help::window_listener::set_foreground;
 
 use crate::TrayMenu;
+
+#[cfg(windows)]
+fn focus_game_window(pid: u32) {
+    set_foreground(pid);
+}
+
+#[cfg(target_os = "linux")]
+fn focus_game_window(pid: u32) {
+    if let Err(err) = set_foreground(pid) {
+        log::warn!("[Tray] Failed to focus DAoC window: {}", err);
+    }
+}
 
 pub struct Tray;
 
@@ -77,7 +89,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 let mut list = OVERLAY_RESTORE_LIST.lock().unwrap();
                 list.drain(..).collect()
             };
-            log::info!("[Tray] Showing active windows, restore list: {:?}", to_restore);
+            log::info!(
+                "[Tray] Showing active windows, restore list: {:?}",
+                to_restore
+            );
 
             // Arm the debounce BEFORE the show loop. Each w.show() call is
             // synchronous (blocks on a cross-thread SendMessage). While blocked,
@@ -105,7 +120,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     // game instead of passing through.
                     #[cfg(windows)]
                     if let Ok(hwnd) = w.hwnd() {
-                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                        unsafe {
+                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                        }
                     }
                     any_restored = true;
                 }
@@ -128,7 +145,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     log::info!("[Tray] w.unminimize()+show() {}", l);
                     #[cfg(windows)]
                     if let Ok(hwnd) = w.hwnd() {
-                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                        unsafe {
+                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                        }
                     }
                     any_restored = true;
                 }
@@ -144,7 +163,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 #[cfg(windows)]
                 crate::win_help::window_listener::note_overlays_shown();
                 let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-                unsafe { set_foreground(pid) };
+                focus_game_window(pid);
             }
         }
         CRAFTING_WINDOW_NAME => {
@@ -209,7 +228,10 @@ impl Tray {
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
                 //.text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
                 .text(TRAY_OPEN_DEVTOOLS_BUG_REPORT, "Open Devtools (Bugs window)")
-                .text(TRAY_OPEN_DEVTOOLS_SEQUENCES, "Open Devtools (Sequence window)")
+                .text(
+                    TRAY_OPEN_DEVTOOLS_SEQUENCES,
+                    "Open Devtools (Sequence window)",
+                )
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
                     "Open Devtools (Launcher window)",
@@ -435,5 +457,5 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
         }
     }
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-    unsafe { set_foreground(pid) };
+    focus_game_window(pid);
 }

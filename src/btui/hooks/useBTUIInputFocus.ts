@@ -19,6 +19,7 @@
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../http/http";
+import { supportsWindowsOverlayFocus } from "../../platform";
 
 const BLUR_DEBOUNCE_MS = 0;
 
@@ -69,7 +70,7 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
   const blurTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isTauri) return;
+    if (!isTauri || !supportsWindowsOverlayFocus()) return;
 
     const clearBlurTimer = () => {
       if (blurTimerRef.current !== null) {
