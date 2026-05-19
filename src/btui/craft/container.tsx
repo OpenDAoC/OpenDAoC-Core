@@ -43,6 +43,7 @@ const readSelectedTab = (): CraftTab => {
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
+  const [showOrdersPanel, setShowOrdersPanel] = useState(false);
   const [loadedTabs, setLoadedTabs] = useState<Record<CraftTab, boolean>>(
     () => ({
       Craft: true,
@@ -181,7 +182,7 @@ function CraftContainer() {
         {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
         {/* Content area: full height minus button bar */}
         <div
-          className="absolute inset-x-0 top-[38px] pl-[11px] pr-[34px] overflow-hidden"
+          className="absolute inset-x-0 top-0 pl-[11px] pr-[8px] overflow-hidden"
           style={{ bottom: `${BUTTON_BAR_H}px` }}
         >
           <Suspense fallback={renderLoadingState()}>
@@ -196,6 +197,8 @@ function CraftContainer() {
                   setChosenCraftSkill={setChosenCraftSkill}
                   inventoryItems={inventoryItems}
                   refetchInventory={refetchInventory}
+                  showOrdersPanel={showOrdersPanel}
+                  setShowOrdersPanel={setShowOrdersPanel}
                 />
               </div>
             ) : null}

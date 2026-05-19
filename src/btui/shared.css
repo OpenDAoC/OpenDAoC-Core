@@ -138,8 +138,7 @@ input[type="number"] {
   @apply cursor-pointer;
   line-height: 0px;
   aspect-ratio: 4.636 / 1;
-  background: url(/client/charbutton_normalups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_normalups.jpg) 0 0 / 100% 100%;
   color: rgb(192, 192, 192);
 
   .text {
@@ -150,19 +149,16 @@ input[type="number"] {
 
 .charCreationButton.current {
   color: rgb(255, 192, 0);
-  background: url(/client/charbutton_pressedups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_pressedups.jpg) 0 0 / 100% 100%;
 }
 
 .charCreationButton:hover {
   color: #ff0000;
-  background: url(/client/charbutton_normalhighlightups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_normalhighlightups.jpg) 0 0 / 100% 100%;
 }
 
 .charCreationButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
-  background-size: cover;
+  background: url(/client/charbutton_disabledups.jpg) 0 0 / 100% 100%;
   color: rgb(128, 128, 128);
 }
 
@@ -3967,6 +3963,29 @@ button.guild-stat.is-active {
   background-size: 108px 103px;
   width: 99px;
   height: 30px;
+  @apply text-yellow-500;
+}
+
+.daocbutton-normal-sm {
+  background: url("/client/buttons.png") no-repeat 58.84% 48.85%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  border-radius: 4px;
+  @apply text-neutral-400;
+}
+.daocbutton-normal-sm:hover {
+  background: url("/client/buttons.png") no-repeat 58.84% 1.985%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  @apply text-neutral-200;
+}
+.daocbutton-normal-sm:active {
+  background: url("/client/buttons.png") no-repeat 58.84% 97.48%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
   @apply text-yellow-500;
 }
 

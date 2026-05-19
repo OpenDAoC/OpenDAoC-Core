@@ -12,6 +12,7 @@ import {
   eCraftingSkill,
   canUseItemInLeftHand,
   getItemConLevel,
+  getPropertyName,
 } from "../../util";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -273,7 +274,8 @@ type ViewState =
   | "load_template"
   | "browse_by_class"
   | "builder"
-  | "favourites";
+  | "favourites"
+  | "my_orders";
 
 // Craft effect type
 interface CraftEffect {
@@ -1062,8 +1064,10 @@ function TemplateBuilder() {
   const [makeOrderSelected, setMakeOrderSelected] = useState<Set<string>>(
     new Set(),
   );
+  const [makeOrderPrice, setMakeOrderPrice] = useState("");
+  const [makeOrderLoading, setMakeOrderLoading] = useState(false);
   const [gemActionState, setGemActionState] = useState<
-    Record<string, "idle" | "buying" | "crafting" | "ordering">
+    Record<string, "idle" | "buying" | "crafting">
   >({});
   // Ingredient prices fetched from the API (id_nb lowercase -> price in copper)
   const [craftIngredientPrices, setCraftIngredientPrices] = useState<
@@ -1155,6 +1159,13 @@ function TemplateBuilder() {
   useEffect(() => {
     if (view === "favourites") {
       handleLoadFavouriteTemplates();
+    }
+  }, [view]);
+
+  // Load my orders when entering my_orders view
+  useEffect(() => {
+    if (view === "my_orders") {
+      fetchMyPlacedOrders();
     }
   }, [view]);
 
@@ -2935,12 +2946,86 @@ function TemplateBuilder() {
     setView("browse_by_class");
   };
 
+  // ── My Orders state (placed craft orders) ────────────────────────────────────────
+  const [myPlacedOrders, setMyPlacedOrders] = useState<any[]>([]);
+  const [myPlacedOrdersLoading, setMyPlacedOrdersLoading] = useState(false);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
+    null,
+  );
+  const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(
+    null,
+  );
+  const [decliningRequestId, setDecliningRequestId] = useState<string | null>(
+    null,
+  );
+
+  const handleAcceptPriceRequest = async (orderId: string) => {
+    setAcceptingRequestId(orderId);
+    try {
+      const res = await httpPost("craft/order/acceptPrice", { orderId });
+      if (res?.success) {
+        await fetchMyPlacedOrders();
+      } else alert(res?.error ?? "Failed to accept price");
+    } catch (e) {
+      console.error("[TemplateBuilder] acceptPrice error", e);
+    } finally {
+      setAcceptingRequestId(null);
+    }
+  };
+
+  const handleDeclinePriceRequest = async (orderId: string) => {
+    setDecliningRequestId(orderId);
+    try {
+      const res = await httpPost("craft/order/declinePrice", { orderId });
+      if (res?.success) {
+        await fetchMyPlacedOrders();
+      } else alert(res?.error ?? "Failed to decline price");
+    } catch (e) {
+      console.error("[TemplateBuilder] declinePrice error", e);
+    } finally {
+      setDecliningRequestId(null);
+    }
+  };
+
+  const fetchMyPlacedOrders = async () => {
+    setMyPlacedOrdersLoading(true);
+    try {
+      const res = await httpPost("craft/order/myOrders", {});
+      setMyPlacedOrders(res?.myOpenOrders ?? []);
+    } catch (e) {
+      console.error("[TemplateBuilder] fetchMyPlacedOrders error", e);
+    } finally {
+      setMyPlacedOrdersLoading(false);
+    }
+  };
+
+  const handleCancelPlacedOrder = async (orderId: string) => {
+    setCancellingOrderId(orderId);
+    try {
+      const res = await httpPost("craft/order/cancel", { orderId });
+      if (res?.success) {
+        await fetchMyPlacedOrders();
+      } else alert(res?.error ?? "Failed to cancel order");
+    } catch (e) {
+      console.error("[TemplateBuilder] cancel order error", e);
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyPlacedOrders();
+  }, []);
+  // ── End My Orders ──────────────────────────────────────────────────────────────────
+
   // --- Views ---
 
   if (view === "landing") {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 relative">
-        <h1 className="text-3xl font-bold text-white mb-6">Template Builder</h1>
+      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-6 relative">
+        <h1 className="text-3xl font-bold text-white">Template Builder</h1>
+
+        {/* Top row: main actions */}
         <div className="flex gap-6">
           {/* Create Template */}
           <button
@@ -3043,11 +3128,17 @@ function TemplateBuilder() {
               View community builds
             </span>
           </button>
+        </div>
 
+        {/* Horizontal divider */}
+        <div className="w-full border-t border-neutral-600/60" />
+
+        {/* Bottom section: Favourites + My Orders */}
+        <div className="flex gap-6 w-full items-start justify-center">
           {/* Favourites */}
           <button
             onClick={() => setView("favourites")}
-            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
           >
             <img
               src="/client/frameminimal2.png"
@@ -3073,6 +3164,44 @@ function TemplateBuilder() {
             <span className="text-xs text-neutral-400 mt-1 z-10">
               Your saved builds
             </span>
+          </button>
+
+          {/* My Orders */}
+          <button
+            onClick={() => setView("my_orders")}
+            className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
+          >
+            <img
+              src="/client/frameminimal2.png"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            />
+            <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-amber-400 transition-colors z-10">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-12 h-12"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z"
+                />
+              </svg>
+            </div>
+            <span className="text-base font-semibold text-white z-10">
+              My Orders
+            </span>
+            <span className="text-xs text-neutral-400 mt-1 z-10">
+              Your craft requests
+            </span>
+            {myPlacedOrders.some(
+              (o: any) => (o.pendingPrice ?? o.pending_price ?? null) != null,
+            ) && (
+              <span className="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-amber-400 z-20" />
+            )}
           </button>
         </div>
       </div>
@@ -3329,6 +3458,254 @@ function TemplateBuilder() {
         onCloneTemplate={handleCloneTemplate}
         onToggleFavourite={handleToggleFavourite}
       />
+    );
+  }
+
+  if (view === "my_orders") {
+    return (
+      <div className="w-full h-full flex flex-col relative overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center gap-3 px-6 py-4 shrink-0">
+          <button
+            onClick={() => setView("landing")}
+            className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-5 h-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+              />
+            </svg>
+            Back
+          </button>
+          <h1 className="text-xl font-bold text-white flex-1">My Orders</h1>
+          <button
+            onClick={fetchMyPlacedOrders}
+            className="text-neutral-400 hover:text-white transition-colors px-2 py-1 text-sm"
+          >
+            &#8635; Refresh
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto min-h-0 px-6 py-4">
+          {myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
+            <div className="flex items-center justify-center h-32 text-neutral-500 text-sm">
+              Loading…
+            </div>
+          )}
+          {!myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
+            <div className="flex items-center justify-center h-32 text-neutral-500 text-sm">
+              You have no open orders.
+            </div>
+          )}
+          <div className="flex flex-col gap-3 max-w-xl mx-auto">
+            {myPlacedOrders.map((order: any) => {
+              const pendingPrice =
+                order.pendingPrice ?? order.pending_price ?? null;
+              const crafterName =
+                order.pendingPriceCrafterName ??
+                order.pending_price_crafter_name ??
+                null;
+              const tplName = order.templateName ?? order.template_name ?? null;
+              const stats = order.itemStats ?? order.item_stats ?? null;
+              const slotName = stats?.slotName ?? null;
+              const armor = stats?.armor ?? null;
+              const gems: any[] = stats?.gems ?? [];
+              const hasPending = pendingPrice != null && pendingPrice > 0;
+
+              const tooltipOverlay = (
+                <div
+                  className="pointer-events-none text-[11px] text-neutral-100"
+                  style={{
+                    background: "rgba(10,10,10,0.97)",
+                    border: "1px solid rgba(76,72,68,0.72)",
+                    boxShadow: "0 8px 18px rgba(0,0,0,0.75)",
+                    minWidth: 180,
+                    maxWidth: 260,
+                  }}
+                >
+                  {/* Header: item / template name */}
+                  <div className="px-2 py-[5px] border-b border-[#4a4540]/50 text-[12px] font-semibold leading-tight text-white">
+                    {tplName ?? order.itemName}
+                  </div>
+                  <div
+                    className="px-2 pt-1 pb-1 flex flex-col"
+                    style={{ gap: "1px" }}
+                  >
+                    {slotName && (
+                      <div className="text-neutral-400 leading-tight">
+                        {slotName}
+                      </div>
+                    )}
+                    {armor && (
+                      <>
+                        <div className="text-neutral-400 leading-tight">
+                          {armor.itemName}
+                        </div>
+                        {armor.level && (
+                          <div className="text-neutral-400 leading-tight">
+                            Level{" "}
+                            <span className="text-btgold">{armor.level}</span>
+                            {armor.af ? (
+                              <>
+                                {" "}
+                                · AF{" "}
+                                <span className="text-btgold">{armor.af}</span>
+                              </>
+                            ) : null}
+                          </div>
+                        )}
+                        {armor.minQuality && (
+                          <div className="text-neutral-400 leading-tight">
+                            Min quality:{" "}
+                            <span className="text-btgold">
+                              {armor.minQuality}%
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {gems.length > 0 && (
+                    <div
+                      className="px-2 pb-2 border-t border-neutral-800/70 pt-1"
+                      style={{ gap: "1px" }}
+                    >
+                      {gems.map((g: any, i: number) => {
+                        const bType: number = g.bonusType ?? g.bonus_type ?? 0;
+                        const bVal: number = g.bonusValue ?? g.bonus_value ?? 0;
+                        const isResist =
+                          bType >= eProperty.Resist_First &&
+                          bType <= eProperty.Resist_Last;
+                        const statName = bType
+                          ? getPropertyName(bType)
+                          : (g.itemName ?? g.item_name ?? `Gem ${i + 1}`);
+                        return (
+                          <div
+                            key={i}
+                            className="flex items-center justify-between gap-3 leading-tight py-[1px]"
+                          >
+                            <span className="text-neutral-300">{statName}</span>
+                            <span className="font-bold text-white whitespace-nowrap">
+                              {bVal}
+                              {isResist ? "%" : " pts"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+
+              return (
+                <div
+                  key={order.id}
+                  className="bg-neutral-900 border border-[#5c3a18]/60 shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
+                >
+                  {/* Single row: template name left | item name centered | button right */}
+                  <div className="relative px-4 py-2 flex items-center justify-center">
+                    {tplName && (
+                      <div className="absolute left-4">
+                        <span className="text-sm font-bold text-neutral-400 truncate">
+                          {tplName}
+                        </span>
+                      </div>
+                    )}
+                    <Tooltip
+                      overlayClassName="pop-in pointer-events-none"
+                      destroyTooltipOnHide
+                      placement="right"
+                      trigger={["hover"]}
+                      overlay={tooltipOverlay}
+                    >
+                      <div className="text-center cursor-default">
+                        <div className="text-sm text-neutral-300">
+                          {order.itemName}
+                        </div>
+                        {slotName && (
+                          <div className="text-xs text-neutral-500 mt-0.5">
+                            {slotName}
+                          </div>
+                        )}
+                        {order.status === "assigned" && !hasPending && (
+                          <div className="text-xs text-amber-400 mt-1">
+                            Assigned to crafter
+                          </div>
+                        )}
+                      </div>
+                    </Tooltip>
+                    {order.status === "open" && !hasPending && (
+                      <div className="absolute right-4">
+                        <DAoCButton
+                          type="ingame"
+                          size="sm"
+                          disabled={cancellingOrderId === order.id}
+                          onClick={() => handleCancelPlacedOrder(order.id)}
+                        >
+                          {cancellingOrderId === order.id ? "…" : "Cancel"}
+                        </DAoCButton>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Price request card */}
+                  {hasPending && (
+                    <div className="mx-4 mb-3 border border-[#5c3a18] bg-black/60">
+                      {/* Crafter name + gold on same row */}
+                      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#5c3a18]">
+                        <div>
+                          <span className="text-sm font-bold text-btgold">
+                            {crafterName ?? "A crafter"}
+                          </span>
+                          <span className="text-xs text-neutral-400 ml-1">
+                            sent a price request
+                          </span>
+                        </div>
+                        <DAoCGold price={pendingPrice} />
+                      </div>
+                      {/* Accept / Decline */}
+                      <div className="flex items-center justify-end gap-2 px-4 py-2.5">
+                        <DAoCButton
+                          type="ingame"
+                          size="sm"
+                          disabled={
+                            acceptingRequestId === order.id ||
+                            decliningRequestId === order.id
+                          }
+                          onClick={() => handleDeclinePriceRequest(order.id)}
+                        >
+                          {decliningRequestId === order.id ? "…" : "Decline"}
+                        </DAoCButton>
+                        <DAoCButton
+                          type="ingame"
+                          size="sm"
+                          disabled={
+                            acceptingRequestId === order.id ||
+                            decliningRequestId === order.id
+                          }
+                          onClick={() => handleAcceptPriceRequest(order.id)}
+                        >
+                          {acceptingRequestId === order.id ? "…" : "Accept"}
+                        </DAoCButton>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -6021,20 +6398,6 @@ function TemplateBuilder() {
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
                   <div className="flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="w-4 h-4 text-amber-400 flex-shrink-0"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                      />
-                    </svg>
                     <span className="text-sm font-semibold text-amber-100 ysabeau">
                       Craft — {inventorySlotToName(selectedDollSlot)}
                     </span>
@@ -6114,36 +6477,32 @@ function TemplateBuilder() {
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <button
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
                               disabled={
                                 gemActionState[ARMOR_KEY] !== undefined &&
                                 gemActionState[ARMOR_KEY] !== "idle"
                               }
                               onClick={buyArmorPiece}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
-                              style={{
-                                backgroundColor:
-                                  gemActionState[ARMOR_KEY] === "buying"
-                                    ? "#4a3a22"
-                                    : "#705837",
-                              }}
                             >
                               {gemActionState[ARMOR_KEY] === "buying"
                                 ? "…"
                                 : "Buy"}
-                            </button>
-                            <button
+                            </DAoCButton>
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
                               disabled={
                                 gemActionState[ARMOR_KEY] !== undefined &&
                                 gemActionState[ARMOR_KEY] !== "idle"
                               }
                               onClick={craftArmorPiece}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded border border-[#4b3d22] transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-black/40 hover:bg-black/60 text-amber-100"
                             >
                               {gemActionState[ARMOR_KEY] === "crafting"
                                 ? "…"
                                 : "Craft"}
-                            </button>
+                            </DAoCButton>
                           </div>
                         </div>
                         {/* Ingredients */}
@@ -6278,26 +6637,22 @@ function TemplateBuilder() {
                                 })()}
                               </div>
                               <div className="flex items-center gap-1.5 flex-shrink-0">
-                                <button
+                                <DAoCButton
+                                  type="ingame"
+                                  size="sm"
                                   disabled={actionState !== "idle"}
                                   onClick={() => buyGem(sg)}
-                                  className="px-2.5 py-1 text-[11px] font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
-                                  style={{
-                                    backgroundColor:
-                                      actionState === "buying"
-                                        ? "#4a3a22"
-                                        : "#705837",
-                                  }}
                                 >
                                   {actionState === "buying" ? "…" : "Buy"}
-                                </button>
-                                <button
+                                </DAoCButton>
+                                <DAoCButton
+                                  type="ingame"
+                                  size="sm"
                                   disabled={actionState !== "idle"}
                                   onClick={() => craftGem(sg)}
-                                  className="px-2.5 py-1 text-[11px] font-semibold rounded border border-[#4b3d22] transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-black/40 hover:bg-black/60 text-amber-100"
                                 >
                                   {actionState === "crafting" ? "…" : "Craft"}
-                                </button>
+                                </DAoCButton>
                               </div>
                             </div>
                           );
@@ -6353,12 +6708,13 @@ function TemplateBuilder() {
                       );
                     })()}
                   </div>
-                  <button
+                  <DAoCButton
+                    type="ingame"
+                    size="sm"
                     onClick={() => setShowSlotGemsModal(false)}
-                    className="px-3 py-1 text-xs rounded border border-[#4b3d22] bg-black/30 text-[#a08050] hover:text-amber-100 hover:bg-black/50 transition-colors"
                   >
                     Close
-                  </button>
+                  </DAoCButton>
                 </div>
               </div>
             </div>,
@@ -6417,41 +6773,61 @@ function TemplateBuilder() {
             });
           };
 
-          const isAnyOrdering = Object.values(gemActionState).some(
-            (s) => s === "ordering",
-          );
-
           const placeOrderAll = async () => {
-            const tasks: Promise<void>[] = [];
-            if (makeOrderSelected.has(ARMOR_ORDER_KEY) && armorRecipe) {
-              const k = ARMOR_ORDER_KEY;
-              setGemActionState((s) => ({ ...s, [k]: "ordering" }));
-              tasks.push(
-                httpPost("market/placeOrder", {
-                  idNb: armorRecipe.id_nb,
-                  name: armorRecipe.name,
-                  quantity: 1,
-                }).finally(() =>
-                  setGemActionState((s) => ({ ...s, [k]: "idle" })),
-                ),
-              );
-            }
-            for (const sg of slotGems) {
-              if (makeOrderSelected.has(sg.gem.Id_nb)) {
-                const k = sg.gem.Id_nb;
-                setGemActionState((s) => ({ ...s, [k]: "ordering" }));
-                tasks.push(
-                  httpPost("market/placeOrder", {
-                    idNb: sg.gem.Id_nb,
-                    name: sg.gem.NAME,
-                    quantity: 1,
-                  }).finally(() =>
-                    setGemActionState((s) => ({ ...s, [k]: "idle" })),
-                  ),
-                );
+            const selectedGems = slotGems
+              .filter((sg) => makeOrderSelected.has(sg.gem.Id_nb))
+              .map((sg) => ({
+                itemIdNb: sg.gem.Id_nb,
+                itemName: sg.gem.NAME,
+                bonusType: sg.bonusType,
+                bonusValue: sg.bonusValue,
+                imbue: sg.imbue,
+              }));
+
+            const includeArmor =
+              makeOrderSelected.has(ARMOR_ORDER_KEY) && !!armorRecipe;
+            if (!includeArmor && selectedGems.length === 0) return;
+
+            const totalImbue = slotGems.reduce((s, g) => s + g.imbue, 0);
+            const minQ = includeArmor
+              ? getMinCraftQuality(totalImbue, armorRecipe!.item?.level ?? 51)
+              : null;
+
+            const slotLabel = inventorySlotToName(selectedDollSlot!);
+
+            setMakeOrderLoading(true);
+            try {
+              const res = await httpPost("craft/order/place", {
+                itemIdNb: includeArmor
+                  ? armorRecipe!.id_nb
+                  : selectedGems[0].itemIdNb,
+                itemName: includeArmor ? armorRecipe!.name : slotLabel,
+                templateName: templateName.trim() || undefined,
+                itemStats: {
+                  slotName: slotLabel,
+                  armor: includeArmor
+                    ? {
+                        itemIdNb: armorRecipe!.id_nb,
+                        itemName: armorRecipe!.name,
+                        level: armorRecipe!.item?.level,
+                        af: armorRecipe!.item?.dps_af,
+                        minQuality: minQ,
+                      }
+                    : null,
+                  gems: selectedGems,
+                },
+              });
+              if (res?.success) {
+                setShowMakeOrderModal(false);
+                setMakeOrderSelected(new Set());
+              } else {
+                alert(res?.error ?? "Failed to place order");
               }
+            } catch (e) {
+              console.error("[TemplateBuilder] placeOrder error", e);
+            } finally {
+              setMakeOrderLoading(false);
             }
-            await Promise.all(tasks);
           };
 
           const selectedGemsImbue = slotGems
@@ -6472,20 +6848,6 @@ function TemplateBuilder() {
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
                   <div className="flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="w-4 h-4 text-amber-400 flex-shrink-0"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-                      />
-                    </svg>
                     <span className="text-sm font-semibold text-amber-100 ysabeau">
                       Make Order — {inventorySlotToName(selectedDollSlot)}
                     </span>
@@ -6588,15 +6950,42 @@ function TemplateBuilder() {
                               · Skill {armorRecipe.skill}
                             </div>
                           </div>
-                          {gemActionState[ARMOR_ORDER_KEY] === "ordering" && (
-                            <span className="text-[10px] text-amber-400 flex-shrink-0">
-                              ordering…
-                            </span>
-                          )}
                         </label>
                       </div>
                     </div>
                   )}
+
+                  {/* ── No armor type hint ───────────────────────────── */}
+                  {!armorRecipe &&
+                    [
+                      eInventorySlot.HeadArmor,
+                      eInventorySlot.TorsoArmor,
+                      eInventorySlot.ArmsArmor,
+                      eInventorySlot.HandsArmor,
+                      eInventorySlot.LegsArmor,
+                      eInventorySlot.FeetArmor,
+                    ].includes(selectedDollSlot!) && (
+                      <div className="flex items-center gap-2 border border-[#4b3d22] bg-black/30 rounded px-3 py-2.5 text-xs text-amber-300">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.8}
+                          stroke="currentColor"
+                          className="w-3.5 h-3.5 flex-shrink-0 text-amber-400"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+                          />
+                        </svg>
+                        <span>
+                          To order the armor piece too, select an item type in
+                          the slot editor first.
+                        </span>
+                      </div>
+                    )}
 
                   {/* ── SC Gems ───────────────────────────────────────── */}
                   <div>
@@ -6682,11 +7071,6 @@ function TemplateBuilder() {
                                   {PROPERTY_LABEL[sg.bonusType] ?? sg.bonusType}
                                 </div>
                               </div>
-                              {actionState === "ordering" && (
-                                <span className="text-[10px] text-amber-400 flex-shrink-0">
-                                  ordering…
-                                </span>
-                              )}
                             </label>
                           );
                         })}
@@ -6696,12 +7080,14 @@ function TemplateBuilder() {
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
-                  <div className="flex items-center gap-4">
-                    <span className="text-[11px] text-[#a08050]">
+                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center gap-3 flex-shrink-0">
+                  {/* Left: selected count + total cost */}
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="text-[11px] text-[#a08050] whitespace-nowrap">
                       {makeOrderSelected.size} selected
                     </span>
                     {(() => {
+                      if (makeOrderSelected.size === 0) return null;
                       let total = 0;
                       if (
                         makeOrderSelected.has(ARMOR_ORDER_KEY) &&
@@ -6729,33 +7115,33 @@ function TemplateBuilder() {
                           0,
                         );
                       }
-                      if (makeOrderSelected.size === 0) return null;
                       return (
-                        <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
-                          Total: <DAoCGold price={total} small />
+                        <span className="flex items-center gap-1 text-[11px] text-[#a08050] whitespace-nowrap">
+                          Cost: <DAoCGold price={total} small />
                         </span>
                       );
                     })()}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
+
+                  {/* Right: buttons */}
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <DAoCButton
+                      type="ingame"
+                      size="sm"
                       onClick={() => setShowMakeOrderModal(false)}
-                      className="px-3 py-1.5 text-xs rounded border border-[#4b3d22] bg-black/30 text-[#a08050] hover:text-amber-100 hover:bg-black/50 transition-colors"
                     >
                       Close
-                    </button>
-                    <button
-                      disabled={makeOrderSelected.size === 0 || isAnyOrdering}
+                    </DAoCButton>
+                    <DAoCButton
+                      type="ingame"
+                      size="sm"
+                      disabled={
+                        makeOrderSelected.size === 0 || makeOrderLoading
+                      }
                       onClick={placeOrderAll}
-                      className="px-4 py-1.5 text-xs font-semibold rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed text-white"
-                      style={{
-                        backgroundColor: isAnyOrdering ? "#4a3a22" : "#705837",
-                      }}
                     >
-                      {isAnyOrdering
-                        ? "Ordering…"
-                        : `Make Order (${makeOrderSelected.size})`}
-                    </button>
+                      {makeOrderLoading ? "Ordering…" : "Make Order"}
+                    </DAoCButton>
                   </div>
                 </div>
               </div>

@@ -1330,7 +1330,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         </div>
       </div>
       <section
-        className="h-full overflow-hidden border border-neutral-600 bg-[linear-gradient(180deg,rgba(22,22,22,0.98),rgba(11,11,11,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px] enhance-shell"
+        className="h-[503px] overflow-hidden border border-neutral-600 bg-[linear-gradient(180deg,rgba(22,22,22,0.98),rgba(11,11,11,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), url('/client/card.jpg')",
