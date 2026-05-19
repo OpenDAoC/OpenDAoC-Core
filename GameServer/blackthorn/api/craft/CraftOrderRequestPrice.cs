@@ -83,16 +83,18 @@ namespace DOL.GS
                 // Best-effort in-game notification to the order owner.
                 string ordererName = order.OrdererName;
                 string itemName = order.ItemName;
+                string templateName = order.TemplateName;
                 GameLoopService.Instance.Post(static async state =>
                 {
-                    var (orderer, crafter, item, price) = state;
+                    var (orderer, crafter, item, tmplName, price) = state;
                     try
                     {
                         GamePlayer ordererPlayer = ClientService.Instance.GetPlayerByExactName(orderer);
                         if (ordererPlayer != null)
                         {
+                            string orderLabel = string.IsNullOrWhiteSpace(tmplName) ? item : $"{item} ({tmplName})";
                             ordererPlayer.Out.SendMessage(
-                                $"[Craft Orders] {crafter} has quoted {Money.GetString(price)} for your order: {item}. Open the craft window to accept or decline.",
+                                $"[Craft Orders] {crafter} has quoted {Money.GetString(price)} for your order: {orderLabel}. Accept/Decline in my orders in the template builder.",
                                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                     }
@@ -100,7 +102,7 @@ namespace DOL.GS
                     {
                         log.Error("CraftOrderRequestPrice notification error", ex);
                     }
-                }, (ordererName, crafterName, itemName, priceCopper));
+                }, (ordererName, crafterName, itemName, templateName, priceCopper));
 
                 await c.Response.WriteAsJsonAsync(new { success = true });
             }
