@@ -3727,6 +3727,29 @@ button.guild-stat.is-active {
   @apply text-yellow-500;
 }
 
+.daocbutton-normal-sm {
+  background: url("/client/buttons.png") no-repeat 58.84% 48.85%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  border-radius: 4px;
+  @apply text-neutral-400;
+}
+.daocbutton-normal-sm:hover {
+  background: url("/client/buttons.png") no-repeat 58.84% 1.985%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  @apply text-neutral-200;
+}
+.daocbutton-normal-sm:active {
+  background: url("/client/buttons.png") no-repeat 58.84% 97.48%;
+  background-size: 92px 88px;
+  width: 84px;
+  height: 26px;
+  @apply text-yellow-500;
+}
+
 .char-k {
   width: 16px;
   height: 16px;

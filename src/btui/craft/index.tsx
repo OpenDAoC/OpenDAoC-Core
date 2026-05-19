@@ -703,6 +703,34 @@ function Craft({
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [priceRequestInputs, setPriceRequestInputs] = useState<
+    Record<string, string>
+  >({});
+  const [sendingRequestId, setSendingRequestId] = useState<string | null>(null);
+
+  const handleSendPriceRequest = async (orderId: string) => {
+    const goldStr = priceRequestInputs[orderId] ?? "";
+    const priceCopper = Math.round(parseFloat(goldStr) * 10000);
+    if (!goldStr || isNaN(priceCopper) || priceCopper <= 0) return;
+    setSendingRequestId(orderId);
+    try {
+      const res = await httpPost("craft/order/requestPrice", {
+        orderId,
+        priceCopper,
+      });
+      if (res?.success) {
+        setPriceRequestInputs((prev) => {
+          const n = { ...prev };
+          delete n[orderId];
+          return n;
+        });
+      } else alert(res?.error ?? "Failed to send price request");
+    } catch (e) {
+      console.error("[Craft] sendPriceRequest error", e);
+    } finally {
+      setSendingRequestId(null);
+    }
+  };
   const [ordersTab, setOrdersTab] = useState<"browse" | "mine">("browse");
   const [ordersSearch, setOrdersSearch] = useState("");
 
@@ -776,6 +804,35 @@ function Craft({
     } finally {
       setCancellingId(null);
     }
+  };
+
+  const handleCraftOrder = (order: any) => {
+    const stats = resolveItemStats(order);
+    const targetIdNb: string =
+      stats?.armor?.itemIdNb ??
+      stats?.gems?.[0]?.itemIdNb ??
+      stats?.gems?.[0]?.item_id_nb ??
+      order.itemIdNb ??
+      order.item_id_nb ??
+      "";
+    if (!targetIdNb) {
+      setShowOrdersPanel(false);
+      return;
+    }
+    for (const parent of parentCraftCategories) {
+      for (const cat of parent.children) {
+        const recipe = cat.items.find(
+          (i: CraftRecipe) =>
+            i.id_nb.toLowerCase() === targetIdNb.toLowerCase(),
+        );
+        if (recipe) {
+          setSelectedItem(recipe);
+          setShowOrdersPanel(false);
+          return;
+        }
+      }
+    }
+    setShowOrdersPanel(false);
   };
 
   // Initial load + polling when panel is open
@@ -1283,7 +1340,6 @@ function Craft({
                                   )}
                                 </div>
                               </div>
-                              <DAoCGold price={p.totalOffered} />
                             </button>
                           );
                         })}
@@ -1324,14 +1380,6 @@ function Craft({
                                   ) : null}
                                 </div>
                               </div>
-                              <DAoCGold
-                                price={
-                                  order.pricePerUnit ??
-                                  order.price_per_unit ??
-                                  order.totalEscrowed ??
-                                  order.total_escrowed
-                                }
-                              />
                             </div>
                             {/* Gems */}
                             {gems.length > 0 && (
@@ -1387,17 +1435,42 @@ function Craft({
                                 })}
                               </div>
                             )}
-                            {/* Assign */}
-                            <div className="px-3 pb-2 pt-1 flex justify-end">
-                              <button
-                                disabled={assigningId === order.id}
-                                onClick={() => handleAssign(order.id)}
-                                className="text-xs px-3 py-1 baseButton disabled:opacity-40"
+                            {/* Send Price Request */}
+                            <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
+                              <img
+                                src="/client/gold.png"
+                                className="w-[14px] h-[10px] flex-shrink-0"
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                placeholder="Gold amount…"
+                                value={priceRequestInputs[order.id] ?? ""}
+                                onChange={(e) =>
+                                  setPriceRequestInputs((prev) => ({
+                                    ...prev,
+                                    [order.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-24 px-2 py-1 text-xs rounded border border-[#4b3d22] bg-black/40 text-amber-100 placeholder-[#7a6040] focus:outline-none focus:border-amber-600/60"
+                              />
+                              <DAoCButton
+                                type="ingame"
+                                size="sm"
+                                disabled={
+                                  sendingRequestId === order.id ||
+                                  !priceRequestInputs[order.id] ||
+                                  parseFloat(
+                                    priceRequestInputs[order.id] ?? "0",
+                                  ) <= 0
+                                }
+                                onClick={() => handleSendPriceRequest(order.id)}
                               >
-                                {assigningId === order.id
-                                  ? "Accepting…"
-                                  : "Accept Order"}
-                              </button>
+                                {sendingRequestId === order.id
+                                  ? "Sending…"
+                                  : "Request"}
+                              </DAoCButton>
                             </div>
                           </div>
                         );
@@ -1450,11 +1523,20 @@ function Craft({
                                 for {order.ordererName ?? order.orderer_name}
                               </div>
                             </div>
-                            <DAoCGold
-                              price={
-                                order.totalEscrowed ?? order.total_escrowed
-                              }
-                            />
+                            {(order.totalEscrowed ??
+                              order.total_escrowed ??
+                              0) > 0 && (
+                              <div className="flex flex-col items-end gap-0.5 shrink-0">
+                                <div className="text-[10px] text-neutral-500">
+                                  You earn
+                                </div>
+                                <DAoCGold
+                                  price={
+                                    order.totalEscrowed ?? order.total_escrowed
+                                  }
+                                />
+                              </div>
+                            )}
                           </div>
                           {gems.length > 0 && (
                             <div className="px-3 pt-1.5 pb-1 space-y-1">
@@ -1509,16 +1591,24 @@ function Craft({
                               })}
                             </div>
                           )}
-                          <div className="px-3 pb-2 pt-1 flex justify-end">
-                            <button
+                          <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
+                              onClick={() => handleCraftOrder(order)}
+                            >
+                              Craft
+                            </DAoCButton>
+                            <DAoCButton
+                              type="ingame"
+                              size="sm"
                               disabled={fulfillingId === order.id}
                               onClick={() => handleFulfill(order.id)}
-                              className="text-xs px-3 py-1 baseButton disabled:opacity-40"
                             >
                               {fulfillingId === order.id
                                 ? "Fulfilling…"
                                 : "Fulfill"}
-                            </button>
+                            </DAoCButton>
                           </div>
                         </div>
                       );
