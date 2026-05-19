@@ -135,6 +135,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/player-info"] = new EndpointRateLimit(30, 60); // 30 requests per minute
                 options.EndpointLimits["/enhance"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/craft"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/craft/order/place"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
