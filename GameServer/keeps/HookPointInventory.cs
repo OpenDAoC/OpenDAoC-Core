@@ -221,18 +221,27 @@ namespace DOL.GS.Keeps
 				player.Out.SendMessage("The hookpoint is already used!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				return;
 			}
-			//1=or 2=BP 3=GuildBP 4=contract
-			//todo enum
+
+			// Validate object type before charging the player
+			GameLiving hookPointObj = CreateHPInstance(this.GameObjectType);
+			if (hookPointObj == null)
+			{
+				player.Out.SendMessage("This item cannot be placed at the hookpoint!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			//1=gold 2=BP 3=GuildBP 4=contract
 			switch (payType)
 			{
 				case 1:
 					{
 						if (!player.RemoveMoney(Gold * 100 * 100, "You buy " + this.GetName(1, false) + "."))
 						{
-                            InventoryLogging.LogInventoryAction(player, "(keep)", eInventoryActionType.Merchant, Gold * 10000);
 							player.Out.SendMessage("You dont have enough money!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 							return;
 						}
+						InventoryLogging.LogInventoryAction(player, "(keep)", eInventoryActionType.Merchant, Gold * 10000);
+						player.Out.SendMessage("You buy " + this.GetName(1, false) + ".", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 					} break;
 				case 2:
 					{
@@ -262,8 +271,6 @@ namespace DOL.GS.Keeps
 
 			}
 
-			GameLiving hookPointObj = CreateHPInstance(this.GameObjectType);
-			if (hookPointObj == null) return;
 			//use default value so no need to load
 			//hookPointObj.LoadFromDatabase(this.ObjectTemplate);
 			hookPointObj.CurrentRegion = player.CurrentRegion;
@@ -291,7 +298,27 @@ namespace DOL.GS.Keeps
 			{
 				((GameNPC)hookPointObj).RespawnInterval = -1;//do not respawn
 			}
-			hookPointObj.AddToWorld();
+			if (!hookPointObj.AddToWorld())
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"HookPoint Invoke: AddToWorld failed for {this.GameObjectType} at hookpoint {hookpoint.ID} in region {hookPointObj.CurrentRegion?.ID}");
+				switch (payType)
+				{
+					case 1:
+						player.AddMoney(EMoneySource.Unknown, (long)Gold * 100 * 100);
+						InventoryLogging.LogInventoryAction("(keep)", player, eInventoryActionType.Merchant, Gold * 10000);
+						break;
+					case 2:
+						player.GainBountyPoints(Gold);
+						break;
+					case 3:
+						if (player.Guild != null)
+							player.Guild.BountyPoints += Gold;
+						break;
+				}
+				player.Out.SendMessage("Failed to place the object at the hookpoint!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				return;
+			}
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
@@ -344,7 +371,12 @@ namespace DOL.GS.Keeps
 			{
 				((GameNPC)hookPointObj).RespawnInterval = -1;//do not respawn
 			}
-			hookPointObj.AddToWorld();
+			if (!hookPointObj.AddToWorld())
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"HookPoint Invoke: AddToWorld failed for {objectType} at hookpoint {hookpoint.ID} in region {hookPointObj.CurrentRegion?.ID}");
+				return;
+			}
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
