@@ -33,7 +33,19 @@ namespace DOL.GS
 
         public DbItemTemplate keyItem = null;
         public LootChestController controller = null;
-        public string KeyItemId => $"treasure_{InternalID}_key";
+        public string KeyItemId
+        {
+            get
+            {
+                string keySourceId = IsHiddenExplorationChest && !string.IsNullOrWhiteSpace(HiddenExploreKeySourceAreaId)
+                    ? HiddenExploreKeySourceAreaId
+                    : InternalID;
+
+                return $"treasure_{keySourceId}_key";
+            }
+        }
+
+        private string KeyItemName => $"{Name?.Replace(" Treasure Chest", "")}'s Key";
         public bool IsHiddenExplorationChest { get; private set; }
         public string HiddenExploreKeySourceAreaId { get; private set; }
         public string HiddenExploreKeySourceAreaName { get; private set; }
@@ -46,12 +58,75 @@ namespace DOL.GS
 
         public bool HasKey(BTPlayer player)
         {
-            return player?.Inventory?.AllItems?.Any(item => item?.Id_nb == KeyItemId) == true;
+            return FindPlayerKey(player) != null;
+        }
+
+        private IEnumerable<DbInventoryItem> GetPlayerInventoryItems(BTPlayer player)
+        {
+            if (player?.Inventory == null)
+            {
+                yield break;
+            }
+
+            HashSet<DbInventoryItem> seen = new();
+
+            foreach (DbInventoryItem item in player.Inventory.AllItems ?? Enumerable.Empty<DbInventoryItem>())
+            {
+                if (item != null && seen.Add(item))
+                {
+                    yield return item;
+                }
+            }
+
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item != null && seen.Add(item))
+                {
+                    yield return item;
+                }
+            }
+        }
+
+        private bool IsMatchingKey(DbInventoryItem item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            if (string.Equals(item.Id_nb, KeyItemId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.Id_nb, keyItem?.Id_nb, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            string expectedName = keyItem?.Name ?? KeyItemName;
+            if (string.IsNullOrWhiteSpace(expectedName) ||
+                !string.Equals(item.Name, expectedName, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return string.Equals(item.PackageID, "Treasure_chest_keys", StringComparison.OrdinalIgnoreCase) ||
+                   (item.Id_nb?.StartsWith("treasure_", StringComparison.OrdinalIgnoreCase) == true &&
+                    item.Id_nb.EndsWith("_key", StringComparison.OrdinalIgnoreCase));
         }
 
         private DbInventoryItem FindPlayerKey(BTPlayer player)
         {
-            return player?.Inventory?.AllItems?.FirstOrDefault(item => item?.Id_nb == KeyItemId);
+            return GetPlayerInventoryItems(player).FirstOrDefault(IsMatchingKey);
+        }
+
+        private string DescribePlayerKeyCandidates(BTPlayer player)
+        {
+            List<string> candidates = GetPlayerInventoryItems(player)
+                .Where(item => item.Id_nb?.Contains("treasure_", StringComparison.OrdinalIgnoreCase) == true ||
+                               item.Name?.Contains("Key", StringComparison.OrdinalIgnoreCase) == true)
+                .Take(8)
+                .Select(item => $"{item.Name ?? "<no name>"} [{item.Id_nb ?? "<no id>"}] package={item.PackageID ?? "<no package>"}")
+                .ToList();
+
+            return candidates.Count == 0 ? "none" : string.Join("; ", candidates);
         }
 
         private void MarkLooted(BTPlayer player)
@@ -336,8 +411,16 @@ namespace DOL.GS
                 return false;
             }
 
-            LootChestLog.Info($"[LootChestDebug] OpenLootWindow start chest='{Name}' internalId='{InternalID}' player='{player.Name}' objectState={ObjectState} choices={LootChoices?.Count ?? 0} keyItem='{keyItem?.Id_nb}' hasKey={HasKey(player)} websocketNull={player.WebSocket == null}");
-            player.Out.SendMessage($"[LootChestDebug] Opening chest '{Name}' ({InternalID}). choices={LootChoices?.Count ?? 0}, hasKey={HasKey(player)}, websocketNull={player.WebSocket == null}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            bool hasKey = HasKey(player);
+            LootChestLog.Info($"[LootChestDebug] OpenLootWindow start chest='{Name}' internalId='{InternalID}' player='{player.Name}' objectState={ObjectState} choices={LootChoices?.Count ?? 0} keyItem='{keyItem?.Id_nb}' expectedKeyId='{KeyItemId}' expectedKeyName='{keyItem?.Name ?? KeyItemName}' hasKey={hasKey} websocketNull={player.WebSocket == null}");
+            player.Out.SendMessage($"[LootChestDebug] Opening chest '{Name}' ({InternalID}). choices={LootChoices?.Count ?? 0}, hasKey={hasKey}, websocketNull={player.WebSocket == null}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (!hasKey)
+            {
+                string candidates = DescribePlayerKeyCandidates(player);
+                LootChestLog.Info($"[LootChestDebug] Chest key missing player='{player.Name}' chest='{InternalID}' expectedKeyId='{KeyItemId}' expectedKeyName='{keyItem?.Name ?? KeyItemName}' keyCandidates='{candidates}'.");
+                player.Out.SendMessage($"[LootChestDebug] Expected key: {keyItem?.Name ?? KeyItemName} [{KeyItemId}]. Key candidates: {candidates}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             if (HasBeenLootedBy(player))
             {
