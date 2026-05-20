@@ -222,3 +222,63 @@ export const getStatImportancePresentation = (
     badgeClass: "",
   };
 };
+
+// ─── Mana-stat mapping ────────────────────────────────────────────────────────
+// Maps class ID → the eProperty that is that class's casting (mana) stat.
+// Classes with no mana stat are omitted.
+// Source: DOL playerclass definitions.
+export const CLASS_MANA_STAT: Readonly<Partial<Record<number, eProperty>>> = {
+  // Albion
+  1: eProperty.Piety, // Paladin
+  3: eProperty.Dexterity, // Scout       (Acuity-excluded)
+  4: eProperty.Charisma, // Minstrel
+  5: eProperty.Intelligence, // Theurgist
+  6: eProperty.Piety, // Cleric
+  7: eProperty.Intelligence, // Wizard
+  8: eProperty.Intelligence, // Sorcerer
+  10: eProperty.Piety, // Friar
+  12: eProperty.Intelligence, // Necromancer
+  13: eProperty.Intelligence, // Cabalist
+  19: eProperty.Piety, // Reaver
+  34: eProperty.Piety, // Heretic
+  60: eProperty.Strength, // MaulerAlb
+  // Midgard
+  21: eProperty.Piety, // Thane
+  24: eProperty.Charisma, // Skald
+  25: eProperty.Dexterity, // Hunter      (Acuity-excluded)
+  26: eProperty.Piety, // Healer
+  27: eProperty.Piety, // Spiritmaster
+  28: eProperty.Piety, // Shaman
+  29: eProperty.Piety, // Runemaster
+  30: eProperty.Piety, // Bonedancer
+  33: eProperty.Piety, // Valkyrie
+  59: eProperty.Piety, // Warlock
+  61: eProperty.Strength, // MaulerMid
+  // Hibernia
+  40: eProperty.Intelligence, // Eldritch
+  41: eProperty.Intelligence, // Enchanter
+  42: eProperty.Intelligence, // Mentalist
+  45: eProperty.Intelligence, // Champion
+  46: eProperty.Empathy, // Warden
+  47: eProperty.Empathy, // Druid
+  48: eProperty.Charisma, // Bard
+  49: eProperty.Dexterity, // Nightshade  (Acuity-excluded)
+  50: eProperty.Dexterity, // Ranger      (Acuity-excluded)
+  55: eProperty.Intelligence, // Animist
+  56: eProperty.Intelligence, // Valewalker
+  62: eProperty.Strength, // MaulerHib
+  63: eProperty.Intelligence, // Bainshee
+  // Vampiir (64) intentionally omitted — no mana stat, no Acuity alias
+};
+
+// Classes whose mana stat is Dexterity but whose DEX score must NOT receive
+// the Acuity item bonus (Scout, Hunter, Ranger, Nightshade).
+export const ACUITY_EXCLUDED_CLASS_IDS = new Set<number>([3, 25, 49, 50]);
+
+/**
+ * Returns the eProperty for the given class's mana stat, or null if the class
+ * has no mana stat (pure melee, Vampiir, unknown class).
+ */
+export function getClassManaStat(classId: number): eProperty | null {
+  return CLASS_MANA_STAT[classId] ?? null;
+}

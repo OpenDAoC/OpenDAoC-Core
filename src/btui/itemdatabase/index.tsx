@@ -384,6 +384,7 @@ function ItemDatabaseWindow() {
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.ItemDatabase}
+      showDefaultCloseButton={false}
       containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       style={{ width: SIZE.Width, height: SIZE.Height }}
     >

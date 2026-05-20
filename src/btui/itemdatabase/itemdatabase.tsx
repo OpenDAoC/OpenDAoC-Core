@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -29,19 +29,29 @@ import SearchResultsPanel from "../auctionhouse/SearchResultsPanel";
 import { SearchFilter, DefaultSearchFilter, Menu } from "../auctionhouse/types";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import DAoCCheckbox from "../components/DAoCCheckbox";
+import zoneCatalog from "../../data/zone_data.json";
 
 interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
   defaultMenuName?: string;
+  templateRealm?: number;
 }
+
+type ItemDbZone = {
+  id: number;
+  name: string;
+  realm: number;
+  unlocked: boolean;
+};
 
 function ItemDatabase({
   onItemSelect,
   itemTypeToFind,
   objectTypeToFind,
   defaultMenuName,
+  templateRealm,
 }: Props) {
   const [menus, setMenus] = useState<Menu[]>([]);
 
@@ -77,69 +87,8 @@ function ItemDatabase({
   >([]);
   const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
 
-  const [zoneData, setZoneData] = useState<
-    { id: number; name: string; realm: number; unlocked: boolean }[]
-  >([]);
-
-  useEffect(() => {
-    if (menus.length === 0) return;
-    console.log("bababa itemTypeToFind", itemTypeToFind);
-    console.log("bababa objectTypeToFind", objectTypeToFind);
-    console.log("bababa menus", menus);
-    if (itemTypeToFind) {
-      let newMenu: Menu | null = null;
-      for (let menu of menus) {
-        if (
-          menu.searchData?.objectType == objectTypeToFind &&
-          menu.searchData?.itemType == itemTypeToFind
-        ) {
-          newMenu = menu;
-          break;
-        }
-        if (menu.children) {
-          for (let subMenu of menu.children) {
-            if (
-              subMenu.searchData?.objectType == objectTypeToFind &&
-              subMenu.searchData?.itemType == itemTypeToFind
-            ) {
-              newMenu = subMenu;
-              break;
-            }
-
-            if (subMenu.children) {
-              for (let subSubMenu of subMenu.children) {
-                if (
-                  subSubMenu.searchData?.objectType == objectTypeToFind &&
-                  subSubMenu.searchData?.itemType == itemTypeToFind
-                ) {
-                  newMenu = subSubMenu;
-                  break;
-                }
-              }
-            }
-          }
-        }
-      }
-      console.log("bababa newMenu", newMenu);
-      if (newMenu) {
-        setSelectedMenu(newMenu);
-        setToggledType(newMenu.key);
-        search(1, undefined, newMenu);
-      } else if (defaultMenuName) {
-        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
-        const fallback = menus.find((m) => m.name === defaultMenuName);
-        if (fallback) {
-          const overrideSearchData = itemTypeToFind
-            ? { ...fallback.searchData, itemType: itemTypeToFind }
-            : fallback.searchData;
-          const overrideMenu = { ...fallback, searchData: overrideSearchData };
-          setSelectedMenu(fallback);
-          setToggledType(fallback.key);
-          search(1, undefined, overrideMenu);
-        }
-      }
-    }
-  }, [itemTypeToFind, objectTypeToFind, menus]);
+  const [zoneData, setZoneData] = useState<ItemDbZone[]>([]);
+  const { playerInfo } = usePlayerInfo();
 
   // When opened as a standalone window from Template Builder, listen for filter
   // instructions and emit selected items back.
@@ -150,34 +99,282 @@ function ItemDatabase({
     useState<eInventorySlot | null>(null);
   const [storedObjectTypeToFind, setStoredObjectTypeToFind] =
     useState<eObjectType | null>(null);
+  const [storedDefaultMenuName, setStoredDefaultMenuName] = useState<
+    string | undefined
+  >(undefined);
+  const [storedTemplateRealm, setStoredTemplateRealm] = useState<number | null>(
+    null,
+  );
 
   // Effective filter values — props win for embedded use, stored state for standalone
   const effectiveItemTypeToFind = itemTypeToFind ?? storedItemTypeToFind;
   const effectiveObjectTypeToFind = objectTypeToFind ?? storedObjectTypeToFind;
+  const effectiveDefaultMenuName = defaultMenuName ?? storedDefaultMenuName;
+  const normalizeRealm = (value: unknown): number => {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      if (value >= 1 && value <= 3) return value;
+      return 0;
+    }
 
-  // Always-current ref so the warm-start handler always has fresh menus.
-  const menusRef = useRef<Menu[]>([]);
-  menusRef.current = menus;
-  // Always-current ref to search so applyFilterFromStorage can call it even
-  // though it is defined before search in the component body.
-  const searchRef = useRef<any>(null);
+    if (typeof value === "string") {
+      const v = value.trim().toLowerCase();
+      if (!v) return 0;
+      if (v === "1" || v === "albion" || v === "alb") return 1;
+      if (v === "2" || v === "midgard" || v === "mid") return 2;
+      if (v === "3" || v === "hibernia" || v === "hib") return 3;
+      const parsed = Number(v);
+      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
+        return parsed;
+      }
+    }
+
+    return 0;
+  };
+
+  const normalizeZoneName = (value: unknown): string => {
+    if (typeof value !== "string") return "";
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  };
+
+  const getRealmScopedZones = (zones: ItemDbZone[], realm: number) => {
+    if (!zones.length || !realm || realm <= 0) return zones;
+
+    const strict = zones.filter((zone) => normalizeRealm(zone.realm) === realm);
+    if (strict.length > 0) return strict;
+
+    const withNeutral = zones.filter((zone) => {
+      const normalized = normalizeRealm(zone.realm);
+      return normalized === realm || normalized === 0;
+    });
+    if (withNeutral.length > 0) return withNeutral;
+
+    return zones;
+  };
+
+  const resolvedTemplateRealm =
+    (normalizeRealm(templateRealm) > 0
+      ? normalizeRealm(templateRealm)
+      : null) ??
+    (normalizeRealm(storedTemplateRealm) > 0
+      ? normalizeRealm(storedTemplateRealm)
+      : null);
+  const effectiveRealm = resolvedTemplateRealm ?? playerInfo?.realm ?? 0;
+
+  const canonicalZoneRealmById = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const zone of zoneCatalog as any[]) {
+      const id = Number(zone?.ZoneID);
+      if (!Number.isFinite(id)) continue;
+      map.set(id, normalizeRealm(zone?.Realm));
+    }
+    return map;
+  }, []);
+
+  const canonicalZoneRealmByName = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const zone of zoneCatalog as any[]) {
+      const key = normalizeZoneName(zone?.ZoneName);
+      if (!key) continue;
+      const realm = normalizeRealm(zone?.Realm);
+      const existing = map.get(key);
+      // Prefer specific realm over neutral (0) when duplicates exist.
+      if (existing === undefined || existing === 0) {
+        map.set(key, realm);
+      }
+    }
+    return map;
+  }, []);
+
+  /**
+   * If `value` looks like a tome-unlock string (e.g. "Required Tome of Llyn Barfog"),
+   * returns the normalized canonical zone name found in it (e.g. "llyn barfog").
+   * Returns undefined when the string is not a tome entry or no zone could be matched.
+   */
+  const extractTomeZoneName = (value: unknown): string | undefined => {
+    if (typeof value !== "string") return undefined;
+    const normalized = normalizeZoneName(value);
+    if (
+      !normalized.includes("tome of") &&
+      !normalized.includes("tomes of") &&
+      !normalized.includes("required tome") &&
+      !normalized.includes("required tomes")
+    ) {
+      return undefined;
+    }
+
+    // Find the longest canonical zone name that appears verbatim in the normalized text.
+    let bestName: string | undefined;
+    for (const [knownName] of canonicalZoneRealmByName.entries()) {
+      if (knownName.length >= 3 && normalized.includes(knownName)) {
+        if (!bestName || knownName.length > bestName.length) {
+          bestName = knownName;
+        }
+      }
+    }
+    return bestName;
+  };
+
+  const isTomeText = (value: unknown): boolean => {
+    if (typeof value !== "string") return false;
+    const normalized = normalizeZoneName(value);
+    return (
+      normalized.includes("tome of") ||
+      normalized.includes("tomes of") ||
+      normalized.includes("required tome") ||
+      normalized.includes("required tomes")
+    );
+  };
+
+  const canonicalRealmZones = useMemo<ItemDbZone[]>(() => {
+    if (!effectiveRealm || effectiveRealm <= 0) return [];
+
+    const zones: ItemDbZone[] = [];
+    for (const zone of zoneCatalog as any[]) {
+      const id = Number(zone?.ZoneID);
+      const name = String(zone?.ZoneName ?? "");
+      const zoneRealm = normalizeRealm(zone?.Realm);
+      if (!Number.isFinite(id) || !name) continue;
+      if (zoneRealm !== effectiveRealm && zoneRealm !== 0) continue;
+      zones.push({
+        id,
+        name,
+        realm: zoneRealm,
+        unlocked: false,
+      });
+    }
+
+    zones.sort((a, b) => a.name.localeCompare(b.name));
+    return zones;
+  }, [effectiveRealm]);
+
+  const realmScopedZones = useMemo(() => {
+    if (resolvedTemplateRealm) {
+      const mergedById = new Map<number, ItemDbZone>();
+      for (const zone of canonicalRealmZones) {
+        mergedById.set(zone.id, zone);
+      }
+
+      for (const zone of zoneData) {
+        const normalizedRealm = normalizeRealm(zone.realm);
+        if (normalizedRealm !== effectiveRealm && normalizedRealm !== 0) {
+          continue;
+        }
+
+        const existing = mergedById.get(zone.id);
+        if (existing) {
+          mergedById.set(zone.id, {
+            ...existing,
+            unlocked: existing.unlocked || zone.unlocked,
+          });
+          continue;
+        }
+
+        mergedById.set(zone.id, {
+          ...zone,
+          realm: normalizedRealm,
+        });
+      }
+
+      return Array.from(mergedById.values()).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
+    }
+
+    if (!zoneData?.length) return [] as ItemDbZone[];
+    return getRealmScopedZones(zoneData, effectiveRealm);
+  }, [zoneData, effectiveRealm, resolvedTemplateRealm, canonicalRealmZones]);
+
+  useEffect(() => {
+    if (menus.length === 0) return;
+    if (effectiveItemTypeToFind) {
+      let newMenu: Menu | null = null;
+      for (let menu of menus) {
+        if (
+          menu.searchData?.objectType == effectiveObjectTypeToFind &&
+          menu.searchData?.itemType == effectiveItemTypeToFind
+        ) {
+          newMenu = menu;
+          break;
+        }
+        if (menu.children) {
+          for (let subMenu of menu.children) {
+            if (
+              subMenu.searchData?.objectType == effectiveObjectTypeToFind &&
+              subMenu.searchData?.itemType == effectiveItemTypeToFind
+            ) {
+              newMenu = subMenu;
+              break;
+            }
+
+            if (subMenu.children) {
+              for (let subSubMenu of subMenu.children) {
+                if (
+                  subSubMenu.searchData?.objectType ==
+                    effectiveObjectTypeToFind &&
+                  subSubMenu.searchData?.itemType == effectiveItemTypeToFind
+                ) {
+                  newMenu = subSubMenu;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (newMenu) {
+        setSelectedMenu(newMenu);
+        setToggledType(newMenu.key);
+        search(1, undefined, newMenu);
+      } else if (effectiveDefaultMenuName) {
+        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
+        const fallback = menus.find((m) => m.name === effectiveDefaultMenuName);
+        if (fallback) {
+          const overrideSearchData = effectiveItemTypeToFind
+            ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
+            : fallback.searchData;
+          const overrideMenu = { ...fallback, searchData: overrideSearchData };
+          setSelectedMenu(fallback);
+          setToggledType(fallback.key);
+          search(1, undefined, overrideMenu);
+        }
+      }
+    }
+  }, [
+    effectiveItemTypeToFind,
+    effectiveObjectTypeToFind,
+    effectiveDefaultMenuName,
+    menus,
+  ]);
 
   // Read the filter written by Rust into localStorage ('WindowExtraData') and apply it.
-  // Called both on cold start (menus just loaded) and warm start (event fired).
-  const applyFilterFromStorage = (currentMenus: Menu[]) => {
+  // Called on cold start and warm-start event.
+  const applyFilterFromStorage = () => {
     try {
       const stored = localStorage.getItem("WindowExtraData");
       if (!stored) {
-        setOpenedByTemplateBuilder(false);
+        // No new payload available; keep current template context until explicitly replaced.
         return;
       }
       const filter = JSON.parse(stored) as {
+        openedFromTemplateBuilder?: boolean;
         itemTypeToFind: eInventorySlot | null;
         objectTypeToFind: eObjectType | null;
         defaultMenuName: string | undefined;
+        templateRealm?: number;
       };
-      if (!filter?.itemTypeToFind) {
+      localStorage.removeItem("WindowExtraData");
+      if (
+        !filter?.openedFromTemplateBuilder ||
+        filter?.itemTypeToFind == null
+      ) {
         setOpenedByTemplateBuilder(false);
+        setStoredItemTypeToFind(null);
+        setStoredObjectTypeToFind(null);
+        setStoredDefaultMenuName(undefined);
+        setStoredTemplateRealm(null);
         return;
       }
       setOpenedByTemplateBuilder(true);
@@ -185,72 +382,38 @@ function ItemDatabase({
         itemTypeToFind: itf,
         objectTypeToFind: otf,
         defaultMenuName: dmn,
+        templateRealm: tr,
       } = filter;
+      searchCacheRef.current.clear();
+      setResults(null);
+      setCurrentPage(1);
+      setIsLastPage(false);
       setStoredItemTypeToFind(itf);
       setStoredObjectTypeToFind(otf);
-      let found: Menu | null = null;
-      for (const menu of currentMenus) {
-        if (
-          menu.searchData?.objectType == otf &&
-          menu.searchData?.itemType == itf
-        ) {
-          found = menu;
-          break;
-        }
-        for (const sub of menu.children ?? []) {
-          if (
-            sub.searchData?.objectType == otf &&
-            sub.searchData?.itemType == itf
-          ) {
-            found = sub;
-            break;
-          }
-          for (const subsub of sub.children ?? []) {
-            if (
-              subsub.searchData?.objectType == otf &&
-              subsub.searchData?.itemType == itf
-            ) {
-              found = subsub;
-              break;
-            }
-          }
-          if (found) break;
-        }
-        if (found) break;
-      }
-      if (found) {
-        setSelectedMenu(found);
-        setToggledType(found.key);
-        searchRef.current?.(1, undefined, found);
-      } else if (dmn) {
-        const fallback = currentMenus.find((m) => m.name === dmn);
-        if (fallback) {
-          const overrideMenu = {
-            ...fallback,
-            searchData: { ...fallback.searchData, itemType: itf },
-          };
-          setSelectedMenu(fallback);
-          setToggledType(fallback.key);
-          searchRef.current?.(1, undefined, overrideMenu);
-        }
-      }
+      setStoredDefaultMenuName(dmn);
+      const parsedTemplateRealm = normalizeRealm(tr);
+      setStoredTemplateRealm(
+        parsedTemplateRealm > 0 ? parsedTemplateRealm : null,
+      );
+      setSearchFilter((prev) => ({
+        ...prev,
+        unlockedItems: false,
+      }));
     } catch {}
   };
 
   // Cold start: init script wrote filter to localStorage before React mounted.
-  // Apply it as soon as menus are available.
   useEffect(() => {
-    if (!isStandalone || !menus.length) return;
-    applyFilterFromStorage(menus);
+    if (!isStandalone) return;
+    applyFilterFromStorage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStandalone, menus]);
+  }, [isStandalone]);
 
   // Warm start: Rust calls win.eval() which writes to localStorage AND fires
   // btui-window-extra-data synchronously in this window — before force_show.
-  // Menus are already loaded for a warm window so we can apply immediately.
   useEffect(() => {
     if (!isStandalone) return;
-    const handler = () => applyFilterFromStorage(menusRef.current);
+    const handler = () => applyFilterFromStorage();
     window.addEventListener("btui-window-extra-data", handler);
     return () => window.removeEventListener("btui-window-extra-data", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -283,13 +446,11 @@ function ItemDatabase({
     }
   };
 
-  let { playerInfo } = usePlayerInfo();
-
   useEffect(() => {
-    if (!playerInfo?.realm) return;
-    const builtMenus = buildMenusFromItemTypes(playerInfo.realm.toString());
+    if (!effectiveRealm) return;
+    const builtMenus = buildMenusFromItemTypes(effectiveRealm.toString());
     setMenus(builtMenus);
-  }, [playerInfo?.realm]);
+  }, [effectiveRealm]);
 
   // Load saved filters from localStorage
   useEffect(() => {
@@ -392,20 +553,27 @@ function ItemDatabase({
     overrideFilter?: SearchFilter,
     overrideMenu?: Menu,
   ) => {
-    console.log("bababa  [ItemDB] search", {
-      searchFilter,
-      page,
-      selectedMenu,
-    });
     setShowAdvancedFilters(false);
 
     // Build search params with current filter values
     const paramsToUse = overrideFilter || searchFilter;
+    const hasValidZoneForRealm =
+      !paramsToUse.zoneId ||
+      realmScopedZones.some((zone) => zone.id === paramsToUse.zoneId);
+
+    const sanitizedFilter: SearchFilter = hasValidZoneForRealm
+      ? paramsToUse
+      : {
+          ...paramsToUse,
+          zoneId: undefined,
+          zoneName: undefined,
+        };
 
     const searchParams = {
-      searchTerm: paramsToUse.searchTerm,
+      searchTerm: sanitizedFilter.searchTerm,
       ...(overrideMenu?.searchData || selectedMenu?.searchData),
-      ...paramsToUse,
+      ...sanitizedFilter,
+      realm: effectiveRealm,
       btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
       btBonus1: stat1TypeRef.current?.value || 0,
       btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
@@ -445,19 +613,105 @@ function ItemDatabase({
       return;
     }
 
+    const normalizedZoneData: ItemDbZone[] = Array.isArray(response.zoneData)
+      ? response.zoneData.map((zone: any) => ({
+          id: Number(zone.id),
+          name: String(zone.name ?? ""),
+          realm: normalizeRealm(zone.realm),
+          unlocked: Boolean(zone.unlocked),
+        }))
+      : [];
+
+    const scopedZonesForRealm = getRealmScopedZones(
+      normalizedZoneData,
+      effectiveRealm,
+    );
+
+    const allowedZoneIds = new Set(scopedZonesForRealm.map((zone) => zone.id));
+
+    // Pre-compute the selected zone's normalized name for tome matching.
+    const activeZoneNorm = sanitizedFilter.zoneId
+      ? normalizeZoneName(
+          (zoneCatalog as any[]).find(
+            (z: any) => Number(z.ZoneID) === sanitizedFilter.zoneId,
+          )?.ZoneName ?? "",
+        )
+      : null;
+
+    // In template-driven mode, hard-gate results to the template realm.
+    // When a zone filter is active, tomes are additionally constrained to that zone.
+    const realmScopedItems = resolvedTemplateRealm
+      ? (response.items as InventoryItem[]).filter((item) => {
+          // ── Tome-gated items ─────────────────────────────────────────────────
+          const tomeZoneName =
+            extractTomeZoneName((item as any).unlockMessage) ??
+            extractTomeZoneName((item as any).name);
+
+          if (tomeZoneName !== undefined) {
+            const tomeRealm = canonicalZoneRealmByName.get(tomeZoneName);
+
+            // Reject tomes from a different specific realm.
+            if (
+              typeof tomeRealm === "number" &&
+              tomeRealm !== 0 &&
+              tomeRealm !== resolvedTemplateRealm
+            ) {
+              return false;
+            }
+
+            // When a zone filter is active, the tome must belong to that zone.
+            if (activeZoneNorm) {
+              return tomeZoneName === activeZoneNorm;
+            }
+
+            return true;
+          }
+
+          // Tome text detected but zone couldn't be resolved → fail closed.
+          if (
+            isTomeText((item as any).unlockMessage) ||
+            isTomeText((item as any).name)
+          ) {
+            return false;
+          }
+
+          // ── Regular items ────────────────────────────────────────────────────
+          const itemRealm = normalizeRealm(
+            (item as any).realm ?? (item as any).realmId ?? (item as any).Realm,
+          );
+          if (itemRealm > 0) {
+            return itemRealm === resolvedTemplateRealm;
+          }
+
+          const drops = item.mobsThatDrop;
+          if (!Array.isArray(drops) || drops.length === 0) {
+            // No realm or drop data available — keep the item.
+            return true;
+          }
+
+          return drops.some((mob) => {
+            const zoneId = Number(mob.zoneID);
+            const zoneRealm = canonicalZoneRealmById.get(zoneId);
+            if (typeof zoneRealm === "number") {
+              return zoneRealm === resolvedTemplateRealm || zoneRealm === 0;
+            }
+            return allowedZoneIds.has(zoneId);
+          });
+        })
+      : (response.items as InventoryItem[]);
+
     // Store in cache
     searchCacheRef.current.set(cacheKey, {
-      items: response.items,
+      items: realmScopedItems,
       timestamp: Date.now(),
     });
 
-    setResults(response.items);
-    setZoneData(response.zoneData);
+    setResults(realmScopedItems);
+    setZoneData(normalizedZoneData);
     setCurrentPage(page);
     // If we get less than 100 results, we're on the last page
-    setIsLastPage(response.items.length < RESULTS_PER_PAGE);
+    setIsLastPage(realmScopedItems.length < RESULTS_PER_PAGE);
   };
-  searchRef.current = search;
 
   const reset = () => {
     setResults(null);
@@ -785,7 +1039,7 @@ function ItemDatabase({
                 setSelectedMenu={setSelectedMenu}
               />
 
-              {zoneData.length > 0 && (
+              {realmScopedZones.length > 0 && (
                 <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
                   <div className="text-xs text-neutral-400 mb-1">
                     Zone Filter
@@ -797,7 +1051,9 @@ function ItemDatabase({
                         ? parseInt(e.target.value)
                         : undefined;
                       if (zoneId) {
-                        const zone = zoneData.find((z) => z.id === zoneId);
+                        const zone = realmScopedZones.find(
+                          (z) => z.id === zoneId,
+                        );
                         if (zone) {
                           handleZoneClick(zone.id, zone.name);
                         }
@@ -819,27 +1075,23 @@ function ItemDatabase({
                     >
                       All Zones
                     </option>
-                    {zoneData
-                      .filter(
-                        (a) => a.realm === playerInfo?.realm || a.realm === 0,
-                      )
-                      .map((zone) => (
-                        <option
-                          key={zone.id}
-                          value={zone.id}
-                          className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
-                        >
-                          {zone.name}
-                        </option>
-                      ))}
+                    {realmScopedZones.map((zone) => (
+                      <option
+                        key={zone.id}
+                        value={zone.id}
+                        className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
+                      >
+                        {zone.name}
+                      </option>
+                    ))}
                   </select>
                   <DAoCCheckbox
                     containerClassName="mt-2"
-                    defaultValue={searchFilter.unlockedItems}
-                    onToggled={() => {
+                    checked={Boolean(searchFilter.unlockedItems)}
+                    onToggled={(toggled) => {
                       const updatedFilter = {
                         ...searchFilter,
-                        unlockedItems: !searchFilter.unlockedItems,
+                        unlockedItems: toggled,
                       };
                       setSearchFilter(updatedFilter);
                       setTimeout(() => {
@@ -870,6 +1122,7 @@ function ItemDatabase({
               stat2TypeRef={stat2TypeRef}
               stat3Ref={stat3Ref}
               stat3TypeRef={stat3TypeRef}
+              realm={effectiveRealm}
             />
             <ItemDBSearchResultsPanel
               visible={!showAdvancedFilters}
