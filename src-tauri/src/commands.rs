@@ -23,7 +23,7 @@ use tauri::{
 
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use inputbot::KeybdKey::*;
-use sysinfo::System;
+use sysinfo::{Process, System};
 use tokio;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -34,7 +34,7 @@ use windows::{
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
-use crate::win_help::windows_patcher::setup_daoc_base_client;
+use crate::win_help::windows_client_patcher::setup_daoc_base_client;
 
 //use zip_extensions::zip_extract;
 

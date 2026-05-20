@@ -16,7 +16,6 @@ use tauri::ipc::Channel;
 use tauri::State;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-
 #[derive(Deserialize, Debug, Clone)]
 struct FileHashInfo {
     path: String,
@@ -59,7 +58,7 @@ async fn receive_and_verify_file(
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(String, bool)> {
     let (mut send, mut recv) = stream;
-
+    log::debug!("got stream for download");
     let mut len_buf = [0u8; 8];
     recv.read_exact(&mut len_buf).await?;
     let path_len = u64::from_be_bytes(len_buf) as usize;
@@ -123,8 +122,8 @@ pub async fn start_client_update(
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
-    let domain = "patch.blackthorn-daoc.com"; // Replace with your domain
-    let http_url = format!("https://{}/btclient.json", domain);
+    let domain = "client.blackthorn-daoc.com"; // Replace with your domain
+    let http_url = format!("https://{}/client.json", domain);
     log::info!("Fetching file hash list from {}", http_url);
     let response = reqwest::get(&http_url).await?;
     if !response.status().is_success() {
@@ -199,7 +198,7 @@ pub async fn start_client_update(
 
         let mut endpoint = quinn::Endpoint::client("[::]:0".parse()?)?;
         endpoint.set_default_client_config(client_config);
-        let mut sockAddy = "patch.blackthorn-daoc.com:8443".to_socket_addrs().unwrap();
+        let mut sockAddy = "client.blackthorn-daoc.com:443".to_socket_addrs().unwrap();
         let remote_addr = sockAddy.next().unwrap();
         let connection = endpoint.connect(remote_addr, domain)?.await?;
         log::info!(
