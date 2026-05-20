@@ -1,10 +1,9 @@
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using System.IO;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -20,33 +19,37 @@ namespace DOL.GS
                 return;
             }
 
-            using var reader = new StreamReader(c.Request.Body);
-            string body = await reader.ReadToEndAsync();
-            TakeLootChestItemDto dto = JsonConvert.DeserializeObject<TakeLootChestItemDto>(body);
-
-            if (dto == null || string.IsNullOrWhiteSpace(dto.chestId) || string.IsNullOrWhiteSpace(dto.itemId))
+            try
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Invalid loot chest request" });
-                return;
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                TakeLootChestItemDto dto = JsonConvert.DeserializeObject<TakeLootChestItemDto>(body);
+
+                if (dto == null || string.IsNullOrWhiteSpace(dto.chestId) || string.IsNullOrWhiteSpace(dto.itemId))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Invalid loot chest request" });
+                    return;
+                }
+
+                LootChest chest = LootChest.FindChestForPlayer(player, dto.chestId, 5000);
+                if (chest == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Chest not found" });
+                    return;
+                }
+
+                if (!chest.TryTakeLoot(player, dto.itemId, out string error))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error });
+                    return;
+                }
+
+                await c.Response.WriteAsJsonAsync(new { success = true });
             }
-
-            LootChest chest = player.GetItemsInRadius(5000)
-                .OfType<LootChest>()
-                .FirstOrDefault(candidate => candidate.InternalID == dto.chestId);
-
-            if (chest == null)
+            catch (System.Exception ex)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Chest not found" });
-                return;
+                await c.Response.WriteAsJsonAsync(new { success = false, error = $"Could not take loot: {ex.Message}" });
             }
-
-            if (!chest.TryTakeLoot(player, dto.itemId, out string error))
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error });
-                return;
-            }
-
-            await c.Response.WriteAsJsonAsync(new { success = true });
         }
     }
 

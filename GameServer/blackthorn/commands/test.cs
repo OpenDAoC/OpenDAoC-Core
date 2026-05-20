@@ -148,8 +148,25 @@ namespace DOL.GS.Commands
                         return;
                     }
 
-                    bool spawned = LootChest.TryForceSpawnForArea(nearestArea, player, out string cheatMessage);
+                    bool spawned = LootChest.TryForceSpawnForArea(nearestArea, player, out LootChest chest, out string cheatMessage);
                     player.Out.SendMessage(cheatMessage, spawned ? eChatType.CT_Important : eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    if (spawned && chest != null)
+                    {
+                        player.MoveTo(chest.CurrentRegionID, chest.X, chest.Y, chest.Z, chest.Heading);
+                    }
+                    break;
+                }
+                case "chestkey":
+                {
+                    LootChest chest = LootChest.FindNearestChest(player, 5000);
+                    if (chest == null)
+                    {
+                        player.Out.SendMessage("No loot chest found within 5000 range.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    bool gaveKey = chest.TryGiveKey(player, out string keyMessage);
+                    player.Out.SendMessage(keyMessage, gaveKey ? eChatType.CT_Important : eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                     break;
                 }
                 case "genquest":
