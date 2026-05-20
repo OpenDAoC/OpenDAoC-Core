@@ -17,6 +17,7 @@ namespace DOL.GS.Commands
         "/path loadtarget - loads the path currently used by the selected NPC",
         "/path add [speedlimit] [wait time in second] - adds a point at the end of the current path",
         "/path insert <after step> [speedlimit] [wait time in second] - inserts a point after an existing pathpoint",
+        "/path discardpoint - removes the targeted pathpoint from the current path",
         "/path save [pathname] - saves a path to db, using the loaded path name when omitted",
         "/path travel - makes a target npc travel the current path",
         "/path test - spawns a temporary NPC at the start of the current path and runs it once",
@@ -34,6 +35,7 @@ namespace DOL.GS.Commands
         protected string TEMP_PATH_OBJS = "TEMP_PATH_OBJS";
         protected string TEMP_PATH_NAME = "TEMP_PATH_NAME";
         protected string TEMP_PATH_TEST_NPC = "TEMP_PATH_TEST_NPC";
+        protected string TEMP_PATH_VISUALIZATION_NPC = "TEMP_PATH_VISUALIZATION_NPC";
 
         private void CreatePathPointObject(GameClient client, PathPoint pp, int id)
         {
@@ -71,6 +73,7 @@ namespace DOL.GS.Commands
             client.Player.TempProperties.SetProperty(TEMP_PATH_FIRST, null);
             client.Player.TempProperties.SetProperty(TEMP_PATH_LAST, null);
             client.Player.TempProperties.SetProperty(TEMP_PATH_NAME, null);
+            client.Player.TempProperties.SetProperty(TEMP_PATH_VISUALIZATION_NPC, null);
         }
 
         private void RemovePathPointObjects(GameClient client)
@@ -165,6 +168,21 @@ namespace DOL.GS.Commands
             }
 
             return null;
+        }
+
+        private int GetTargetedPathPointStep(GameClient client)
+        {
+            ArrayList objs = client.Player.TempProperties.GetProperty<ArrayList>(TEMP_PATH_OBJS);
+            if (objs == null || client.Player.TargetObject == null)
+                return 0;
+
+            for (int i = 0; i < objs.Count; i++)
+            {
+                if (ReferenceEquals(objs[i], client.Player.TargetObject))
+                    return i + 1;
+            }
+
+            return 0;
         }
 
         private ushort GetPathHeading(PathPoint first)
@@ -304,6 +322,61 @@ namespace DOL.GS.Commands
 
             int len = RecreatePathPointObjects(client, first);
             DisplayMessage(client, "Pathpoint inserted after step {0}. Current pathlength = {1}", afterStep, len);
+            RefreshPathVisualization(client);
+        }
+
+        private void PathDiscardPoint(GameClient client)
+        {
+            PathPoint first = client.Player.TempProperties.GetProperty<PathPoint>(TEMP_PATH_FIRST);
+            PathPoint last = client.Player.TempProperties.GetProperty<PathPoint>(TEMP_PATH_LAST);
+            if (first == null || last == null)
+            {
+                DisplayMessage(client, "No path created yet! Use /path create or /path load first!");
+                return;
+            }
+
+            int step = GetTargetedPathPointStep(client);
+            if (step < 1)
+            {
+                DisplayMessage(client, "You need to target one of the current pathpoint markers first!");
+                return;
+            }
+
+            PathPoint discarded = GetPathPointByStep(first, step);
+            if (discarded == null)
+            {
+                DisplayMessage(client, "Targeted pathpoint marker no longer matches the current path.");
+                return;
+            }
+
+            PathPoint previous = discarded.Prev;
+            PathPoint next = discarded.Next;
+
+            if (previous != null)
+                previous.Next = next;
+            else
+                first = next;
+
+            if (next != null)
+                next.Prev = previous;
+            else
+                last = previous;
+
+            discarded.Prev = null;
+            discarded.Next = null;
+
+            client.Player.TempProperties.SetProperty(TEMP_PATH_FIRST, first);
+            client.Player.TempProperties.SetProperty(TEMP_PATH_LAST, last);
+
+            if (first == null)
+            {
+                RemovePathPointObjects(client);
+                DisplayMessage(client, "Pathpoint {0} discarded. Current path is empty.", step);
+                return;
+            }
+
+            int len = RecreatePathPointObjects(client, first);
+            DisplayMessage(client, "Pathpoint {0} discarded. Current pathlength = {1}", step, len);
             RefreshPathVisualization(client);
         }
 
@@ -685,6 +758,7 @@ namespace DOL.GS.Commands
             if (npc == null)
                 return;
 
+            client.Player.TempProperties.SetProperty(TEMP_PATH_VISUALIZATION_NPC, npc);
             npc.movementComponent.TogglePathVisualization();
             if (client.Player.TargetObject == npc)
                 DisplayMessage(client, "Toggling path visualization for {0} ({1})", npc.Name, npc.ObjectID);
@@ -708,7 +782,7 @@ namespace DOL.GS.Commands
         private GameNPC GetPathVisualizationNpc(GameClient client)
         {
             if (client.Player.TargetObject is not GameNPC npc)
-                return null;
+                return client.Player.TempProperties.GetProperty<GameNPC>(TEMP_PATH_VISUALIZATION_NPC);
 
             if (npc.Brain is RelicSquadGuardBrain squadBrain && squadBrain.Leader != null)
                 return squadBrain.Leader;
@@ -739,6 +813,11 @@ namespace DOL.GS.Commands
                 case "insert":
                 {
                     PathInsert(client, args);
+                    break;
+                }
+                case "discardpoint":
+                {
+                    PathDiscardPoint(client);
                     break;
                 }
                 case "travel":
