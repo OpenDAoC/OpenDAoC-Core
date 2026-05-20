@@ -399,6 +399,17 @@ namespace DOL.GS.Keeps
 				}
 			}
 
+			// [BT] Guards and siege bought on hookpoints are cleared on server restart
+			log.Info("Clearing HookPoint items (guards/siege despawn on server restart)");
+
+			IList<DbKeepHookPointItem> items = GameServer.Database.SelectAllObjects<DbKeepHookPointItem>();
+			if (items.Count > 0)
+			{
+				GameServer.Database.DeleteObject(items);
+				log.Info($"Deleted {items.Count} stale HookPoint item(s) from database.");
+			}
+
+			/*
 			log.Info("Loading HookPoint items");
 
 			//fill existing hookpoints with objects
@@ -416,6 +427,7 @@ namespace DOL.GS.Keeps
 					}
 				}
 			}
+			*/
 		}
 
 		public virtual void RegisterKeep(int keepID, AbstractGameKeep keep)
