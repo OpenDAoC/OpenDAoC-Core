@@ -57,7 +57,7 @@ namespace DOL.GS.Commands
                 client.Account.CustomParams = extended;
             }
 
-            BlackthornWebSocket.PushAccountHomeUpdate(client.Account.Name);
+            AccountFriendService.PushAccountHomeUpdate(client.Account.Name);
 
             client.Out.SendMessage(
                 $"Character page set to {page}. When you log out and return to character selection, you will see page {page} characters.",
