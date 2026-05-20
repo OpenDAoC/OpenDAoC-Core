@@ -43,12 +43,20 @@ namespace DOL.GS.Commands
 
         private static void Broadcast(GamePlayer player, string message)
         {
+            string senderInfo = $"{player.Name} ({player.Level}, {player.CharacterClass.Name})";
+            string realmTag = GetRealmString(player.Realm);
+
             foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersForRealmWideChatMessage(player))
             {
                 if (otherPlayer.IgnoreList.Contains(player.Name))
                     continue;
 
-                otherPlayer.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.LFG.Message", $"{player.Name} ({player.Level}, {player.CharacterClass.Name})", message), eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
+                // Admins (PrivLevel > 1) always see a realm-tagged prefix so they can identify the source realm
+                string formattedMsg = otherPlayer.Client.Account.PrivLevel > 1
+                    ? $"[LFG {realmTag}] {senderInfo}: {message}"
+                    : LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.LFG.Message", senderInfo, message);
+
+                otherPlayer.Out.SendMessage(formattedMsg, eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
             }
 
             if (Properties.DISCORD_ACTIVE)
@@ -56,6 +64,17 @@ namespace DOL.GS.Commands
 
             if (player.Client.Account.PrivLevel == 1)
                 player.Client.Player.TempProperties.SetProperty(LFG_TIMEOUT_KEY, GameLoop.GameLoopTime);
+        }
+
+        private static string GetRealmString(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "ALB",
+                eRealm.Midgard => "MID",
+                eRealm.Hibernia => "HIB",
+                _ => "NONE",
+            };
         }
     }
 }

@@ -1177,7 +1177,7 @@ namespace DOL.GS
 			}
 		}
 
-		public static void PushAccountHomeUpdate(string accountName)
+		private static void PushAccountHomeUpdate(string accountName)
 		{
 			InvalidateAccountHome(accountName);
 			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
