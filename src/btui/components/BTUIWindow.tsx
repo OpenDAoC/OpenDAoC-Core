@@ -733,7 +733,9 @@ export default function BTUIWindow({
     }
     return children;
   };
-  const alwaysShow = !windowsOverlayFocus;
+  const alwaysShow =
+    new URLSearchParams(window.location.search).get("mock") === "1" ||
+    !windowsOverlayFocus;
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
