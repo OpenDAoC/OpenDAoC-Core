@@ -59,7 +59,7 @@ namespace DOL.GS
 				{
 					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
-					spell.CastTime = 2;
+					spell.CastTime = 0;
 					spell.ClientEffect = 2209; //2209? 5909? 7086? 7091?
 					spell.Damage = 1000;
 					spell.DamageType = (int)eDamageType.Heat;

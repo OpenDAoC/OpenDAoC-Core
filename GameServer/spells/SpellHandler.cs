@@ -49,6 +49,8 @@ namespace DOL.GS.Spells
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
 		protected virtual bool IsDualComponentSpell => false; // Dual component spells have a higher chance to be resisted.
+		/// <summary>When true, the Z-floor filter for keep AoE ground-target spells is bypassed.</summary>
+		protected virtual bool SkipAreaZFilter => false;
 
 		protected Spell m_spell;
 		protected SpellLine m_spellLine;
@@ -1980,6 +1982,8 @@ namespace DOL.GS.Spells
 
             bool IsAoEZRadiusAllowed_GTAE(GameLiving targetToHit, Point3D groundtarget)
             {
+                if (SkipAreaZFilter)
+                    return true;
                 if (Caster.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
