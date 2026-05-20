@@ -12,6 +12,8 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/templates/delete", "Delete a gear template")]
     public class DeleteTemplate : InGameRouteHandler
     {
+        public override bool RequiresPlayerInGame => false;
+
         public class DeleteTemplateRequest
         {
             public string TemplateId { get; set; }
@@ -21,7 +23,7 @@ namespace DOL.GS
         {
             base.HandleRequest(c, taskCompletionSource);
 
-            if (Player == null) return;
+            if (string.IsNullOrEmpty(AccountName)) return;
 
             try
             {
@@ -43,7 +45,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (!string.Equals(template.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(template.AccountName, AccountName, StringComparison.OrdinalIgnoreCase))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
                     return;

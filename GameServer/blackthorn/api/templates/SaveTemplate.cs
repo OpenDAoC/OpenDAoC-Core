@@ -15,6 +15,8 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/templates/save", "Save a gear template")]
     public class SaveTemplate : InGameRouteHandler
     {
+        public override bool RequiresPlayerInGame => false;
+
         public class SaveTemplateRequest
         {
             public string id
@@ -37,8 +39,7 @@ namespace DOL.GS
             string text = await reader.ReadToEndAsync();
             var request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
 
-            if (Player == null) return;
-             
+            if (string.IsNullOrEmpty(AccountName)) return;
 
             try
             {
@@ -129,7 +130,7 @@ namespace DOL.GS
                     template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
                     if (template != null)
                     {
-                        if (!string.Equals(template.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase))
+                        if (!string.Equals(template.AccountName, AccountName, StringComparison.OrdinalIgnoreCase))
                         {
                             await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
                             return;
