@@ -6120,7 +6120,7 @@ function TemplateBuilder() {
                     {/* Quality */}
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
-                        Quality
+                        Min Quality
                       </span>
                       {isCurrentItemCrafted ? (
                         <span
