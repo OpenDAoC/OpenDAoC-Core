@@ -13,13 +13,11 @@ namespace DOL.GS
     [APIRoute(APIMethod.GET, "/templates/get", "Get player gear templates")]
     public class GetTemplates : InGameRouteHandler
     {
-        public override bool RequiresPlayerInGame => false;
-
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             base.HandleRequest(c, taskCompletionSource);
 
-            if (string.IsNullOrEmpty(AccountName)) return;
+            if (Player == null) return;
 
             try
             {
@@ -63,7 +61,7 @@ namespace DOL.GS
                 }
 
                 
-                var myAccountName = AccountName;
+                var myAccountName = Player.Client.Account.Name;
                 var favourites = GameServer.Database.SelectObjects<DBTemplateFavourite>(DB.Column(nameof(DBTemplateFavourite.AccountName)).IsEqualTo(myAccountName));
                 var favouriteIds = new HashSet<string>();
                 foreach (var fav in favourites) favouriteIds.Add(fav.TemplateId);
@@ -215,7 +213,7 @@ namespace DOL.GS
                         classId = t.ClassID,
                         level = t.Level,
                         accountName = t.AccountName,
-                        isOwner = string.Equals(t.AccountName, AccountName, StringComparison.OrdinalIgnoreCase),
+                        isOwner = string.Equals(t.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase),
                         isFavourite = favouriteIds.Contains(t.ObjectId),
                         lastTimeRowUpdated = t.LastTimeRowUpdated.ToString("o"),
                         items = loadedItems

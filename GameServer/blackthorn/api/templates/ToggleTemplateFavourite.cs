@@ -11,8 +11,6 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/templates/favourite/toggle", "Toggle template favourite status")]
     public class ToggleTemplateFavourite : InGameRouteHandler
     {
-        public override bool RequiresPlayerInGame => false;
-
         public class ToggleRequest
         {
             public string TemplateId { get; set; }
@@ -22,7 +20,7 @@ namespace DOL.GS
         {
             base.HandleRequest(c, taskCompletionSource);
 
-            if (string.IsNullOrEmpty(AccountName)) return;
+            if (Player == null) return;
 
             try
             {
@@ -36,7 +34,7 @@ namespace DOL.GS
                     return;
                 }
 
-                var accountName = AccountName;
+                var accountName = Player.Client.Account.Name;
 
                 // Check if already favourite
                 var fav = GameServer.Database.SelectObject<DBTemplateFavourite>(

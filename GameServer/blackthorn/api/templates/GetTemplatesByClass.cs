@@ -14,8 +14,6 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/templates/get-by-class", "Get all templates for a specific class")]
     public class GetTemplatesByClass : InGameRouteHandler
     {
-        public override bool RequiresPlayerInGame => false;
-
         public class GetTemplatesByClassRequest
         {
             public int ClassId { get; set; }
@@ -29,7 +27,7 @@ namespace DOL.GS
             string text = await reader.ReadToEndAsync();
             var request = JsonConvert.DeserializeObject<GetTemplatesByClassRequest>(text);
 
-            if (string.IsNullOrEmpty(AccountName)) return;
+            if (Player == null) return;
 
                 
             try 
