@@ -1555,6 +1555,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOAD_HOOKPOINTS;
 
 		/// <summary>
+		/// Cooldown in seconds between keep hookpoint purchases per player.
+		/// </summary>
+		[ServerProperty("keeps", "hookpoint_buy_cooldown_seconds", "Cooldown in seconds between keep hookpoint purchases per player. Set to 0 to disable.", 120)]
+		public static int HOOKPOINT_BUY_COOLDOWN_SECONDS;
+
+		/// <summary>
 		/// Load Keeps
 		/// </summary>
 		[ServerProperty("keeps", "load_keeps", "Load keeps", true)]

@@ -158,6 +158,8 @@ namespace DOL.GS.Keeps
 	}
 	public class HookPointItem
 	{
+		private const string HookpointBuyNextAllowedTickProp = "HOOKPOINT_BUY_NEXT_ALLOWED_TICK";
+
 		public HookPointItem()
 		{
 		}
@@ -216,6 +218,23 @@ namespace DOL.GS.Keeps
 
 		public void Invoke(GamePlayer player, int payType, GameKeepHookPoint hookpoint, GameKeepComponent component)
 		{
+			int cooldownSeconds = ServerProperties.Properties.HOOKPOINT_BUY_COOLDOWN_SECONDS;
+
+			if (cooldownSeconds > 0)
+			{
+				long nextAllowedTick = player.TempProperties.GetProperty<long>(HookpointBuyNextAllowedTickProp);
+				long now = GameLoop.GameLoopTime;
+
+				if (nextAllowedTick > now)
+				{
+					player.Out.SendMessage(
+						$"You must wait {FormatCooldown(nextAllowedTick - now)} before buying another hookpoint item.",
+						eChatType.CT_System,
+						eChatLoc.CL_SystemWindow);
+					return;
+				}
+			}
+
 			if (!hookpoint.IsFree)
 			{
 				player.Out.SendMessage("The hookpoint is already used!", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
@@ -329,6 +348,24 @@ namespace DOL.GS.Keeps
 			//create the db entry
 			Database.DbKeepHookPointItem item = new Database.DbKeepHookPointItem(component.Keep.KeepID, component.ID, hookpoint.ID, GameObjectType);
 			GameServer.Database.AddObject(item);
+
+			if (cooldownSeconds > 0)
+				player.TempProperties.SetProperty(HookpointBuyNextAllowedTickProp, GameLoop.GameLoopTime + cooldownSeconds * 1000L);
+		}
+
+		private static string FormatCooldown(long remainingMs)
+		{
+			long totalSeconds = (remainingMs + 999) / 1000;
+			long minutes = totalSeconds / 60;
+			long seconds = totalSeconds % 60;
+
+			if (minutes > 0 && seconds > 0)
+				return $"{minutes}m {seconds}s";
+
+			if (minutes > 0)
+				return $"{minutes}m";
+
+			return $"{seconds}s";
 		}
 
 		public static void Invoke(GameKeepHookPoint hookpoint, string objectType)
