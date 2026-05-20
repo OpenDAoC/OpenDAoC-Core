@@ -734,13 +734,24 @@ function Craft({
   const [ordersTab, setOrdersTab] = useState<"browse" | "mine">("browse");
   const [ordersSearch, setOrdersSearch] = useState("");
 
+  // Browse list with own orders stripped out (by ID, handles multi-char accounts)
+  const browsePlayers = useMemo(() => {
+    const myOrderIds = new Set(myPlaced.map((o: any) => String(o.id)));
+    return ordersPlayers
+      .map((p: any) => ({
+        ...p,
+        orders: (p.orders as any[]).filter(
+          (o: any) => !myOrderIds.has(String(o.id)),
+        ),
+      }))
+      .filter((p: any) => (p.orders as any[]).length > 0);
+  }, [ordersPlayers, myPlaced]);
+
   const fetchOrdersList = async () => {
     if (!playerInfo) return;
     setOrdersListLoading(true);
     try {
-      const res = await httpPost("craft/order/list", {
-        realm: playerInfo.realm,
-      });
+      const res = await httpPost("craft/order/list", {});
       setOrdersPlayers(res?.players ?? []);
     } catch (e) {
       console.error("[Craft] fetchOrdersList error", e);
@@ -1288,16 +1299,12 @@ function Craft({
                           Loading…
                         </div>
                       )}
-                      {!ordersListLoading &&
-                        ordersPlayers.filter(
-                          (p: any) => p.playerName !== playerInfo?.name,
-                        ).length === 0 && (
-                          <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
-                            No open orders for your realm.
-                          </div>
-                        )}
-                      {ordersPlayers
-                        .filter((p: any) => p.playerName !== playerInfo?.name)
+                      {!ordersListLoading && browsePlayers.length === 0 && (
+                        <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                          No open orders for your realm.
+                        </div>
+                      )}
+                      {browsePlayers
                         .filter(
                           (p: any) =>
                             !ordersSearch ||
