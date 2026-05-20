@@ -385,35 +385,30 @@ export const CLASS_SKILLS: Record<number, number[]> = {
   48: [
     eProperty.Skill_Music,
     eProperty.Skill_Nurture,
+    eProperty.Skill_Regrowth,
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
-    eProperty.Skill_Celtic_Dual,
   ], // Bard
   49: [
+    eProperty.Skill_Stealth,
     eProperty.Skill_Blades,
     eProperty.Skill_Piercing,
-    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Critical_Strike,
-    eProperty.Skill_Nightshade,
-    eProperty.Skill_Stealth,
+    eProperty.Skill_Envenom,
+    eProperty.Skill_Celtic_Dual,
   ], // Nightshade
   50: [
+    eProperty.Skill_Stealth,
     eProperty.Skill_Blades,
     eProperty.Skill_Piercing,
-    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_RecurvedBow,
     eProperty.Skill_Pathfinding,
-    eProperty.Skill_Stealth,
+    eProperty.Skill_Celtic_Dual,
   ], // Ranger
   55: [
     eProperty.Skill_Creeping,
     eProperty.Skill_Verdant,
     eProperty.Skill_Arboreal,
   ], // Animist
-  56: [
-    eProperty.Skill_Scythe,
-    eProperty.Skill_Nature,
-    eProperty.Skill_Verdant,
-    eProperty.Skill_Arboreal,
-  ], // Valewalker
+  56: [eProperty.Skill_Arboreal, eProperty.Skill_Parry, eProperty.Skill_Scythe], // Valewalker
 };

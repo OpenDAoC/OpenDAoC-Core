@@ -311,12 +311,12 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
     case "Stats":
       return [
         { value: eProperty.Strength, label: "Strength" },
-        { value: eProperty.Dexterity, label: "Dexterity" },
         { value: eProperty.Constitution, label: "Constitution" },
+        { value: eProperty.Dexterity, label: "Dexterity" },
         { value: eProperty.Quickness, label: "Quickness" },
         { value: eProperty.Intelligence, label: "Intelligence" },
-        { value: eProperty.Piety, label: "Piety" },
         { value: eProperty.Empathy, label: "Empathy" },
+        { value: eProperty.Piety, label: "Piety" },
         { value: eProperty.Charisma, label: "Charisma" },
         { value: eProperty.Acuity, label: "Acuity" },
       ];
@@ -326,15 +326,15 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       return [{ value: eProperty.MaxMana, label: "Power" }];
     case "Resists":
       return [
-        { value: eProperty.Resist_Body, label: "Body" },
-        { value: eProperty.Resist_Cold, label: "Cold" },
-        { value: eProperty.Resist_Crush, label: "Crush" },
-        { value: eProperty.Resist_Energy, label: "Energy" },
-        { value: eProperty.Resist_Heat, label: "Heat" },
-        { value: eProperty.Resist_Matter, label: "Matter" },
-        { value: eProperty.Resist_Slash, label: "Slash" },
-        { value: eProperty.Resist_Spirit, label: "Spirit" },
         { value: eProperty.Resist_Thrust, label: "Thrust" },
+        { value: eProperty.Resist_Crush, label: "Crush" },
+        { value: eProperty.Resist_Slash, label: "Slash" },
+        { value: eProperty.Resist_Heat, label: "Heat" },
+        { value: eProperty.Resist_Cold, label: "Cold" },
+        { value: eProperty.Resist_Matter, label: "Matter" },
+        { value: eProperty.Resist_Energy, label: "Energy" },
+        { value: eProperty.Resist_Spirit, label: "Spirit" },
+        { value: eProperty.Resist_Body, label: "Body" },
       ];
     case "Skills":
       return [
@@ -1037,7 +1037,7 @@ function TemplateBuilder() {
       }
       if (effects.length === 0)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (effects.length < 10)
+      else if (effects.length < 4)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(item.object_type || 0);
       setCraftProcType(item.procType || "");
@@ -1082,7 +1082,13 @@ function TemplateBuilder() {
   };
   const [activeWeaponSet, setActiveWeaponSet] = useState<
     "dual" | "twohand" | "ranged"
-  >("dual");
+  >(() => {
+    const stored = localStorage.getItem("templateBuilder_activeWeaponSet");
+    if (stored === "dual" || stored === "twohand" || stored === "ranged") {
+      return stored;
+    }
+    return "dual";
+  });
   const [templateLevel, setTemplateLevel] = useState<number>(50);
   const [levelInputStr, setLevelInputStr] = useState<string>("50");
 
@@ -1997,7 +2003,7 @@ function TemplateBuilder() {
       }
       if (newEffects.length === 0)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (newEffects.length < 10)
+      else if (newEffects.length < 4)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftEffects(newEffects);
     }
@@ -2031,7 +2037,7 @@ function TemplateBuilder() {
       }
       if (newEffects.length === 0)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (newEffects.length < 10)
+      else if (newEffects.length < 4)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftEffects(newEffects);
     }
@@ -2075,7 +2081,7 @@ function TemplateBuilder() {
         }
         if (newEffects.length === 0)
           newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-        else if (newEffects.length < 10)
+        else if (newEffects.length < 4)
           newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
         setCraftEffects(newEffects);
       }
@@ -2242,7 +2248,7 @@ function TemplateBuilder() {
       }
       if (existingEffects.length === 0)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (existingEffects.length < 10)
+      else if (existingEffects.length < 4)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(existingItem.object_type || 0);
       setCraftProcType(existingItem.procType || "");
@@ -2312,7 +2318,7 @@ function TemplateBuilder() {
     // Don't add if already have a trailing empty row
     const lastEffect = craftEffects[craftEffects.length - 1];
     if (lastEffect && !lastEffect.type) return;
-    if (craftEffects.length < 10) {
+    if (craftEffects.length < 4) {
       setCraftEffects([
         ...craftEffects,
         { id: Date.now(), type: "", effect: 0, value: 0 },
@@ -3671,14 +3677,28 @@ function TemplateBuilder() {
   }
 
   if (view === "browse_by_class") {
-    const handleCloneTemplate = (template: Template) => {
+    const handleCloneTemplate = async (template: Template) => {
+      const cloneName = template.name + " (Clone)";
       setItems(template.items);
       setBuilderClassId(template.classId);
       setLoadedTemplateId(null);
       setIsTemplateOwner(true);
-      setTemplateName(template.name + " (Clone)");
+      setTemplateName(cloneName);
       setView("builder");
-      toast.success(`Cloned template: ${template.name}`);
+      try {
+        const result = await saveTemplate(
+          cloneName,
+          template.items,
+          template.classId,
+          undefined,
+          template.level,
+        );
+        if (result.success && result.templateId) {
+          setLoadedTemplateId(result.templateId);
+        }
+      } catch (e) {
+        console.error(e);
+      }
     };
 
     return (
@@ -4057,14 +4077,28 @@ function TemplateBuilder() {
                       {!t.isOwner && (
                         <div onClick={(e) => e.stopPropagation()}>
                           <DAoCButton
-                            onClick={() => {
+                            onClick={async () => {
+                              const cloneName = t.name + " (Clone)";
                               setItems(t.items);
                               setBuilderClassId(t.classId);
                               setLoadedTemplateId(null);
                               setIsTemplateOwner(true);
-                              setTemplateName(t.name + " (Clone)");
+                              setTemplateName(cloneName);
                               setView("builder");
-                              toast.success(`Cloned template: ${t.name}`);
+                              try {
+                                const result = await saveTemplate(
+                                  cloneName,
+                                  t.items,
+                                  t.classId,
+                                  undefined,
+                                  t.level,
+                                );
+                                if (result.success && result.templateId) {
+                                  setLoadedTemplateId(result.templateId);
+                                }
+                              } catch (e) {
+                                console.error(e);
+                              }
                             }}
                             className="px-4 py-3 text-xs"
                           >
@@ -4454,11 +4488,11 @@ function TemplateBuilder() {
                 {/* Effects Header */}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-                    Bonuses ({craftEffects.length}/10)
+                    Bonuses ({craftEffects.length}/4)
                   </span>
                   <button
                     onClick={handleAddEffect}
-                    disabled={craftEffects.length >= 10}
+                    disabled={craftEffects.length >= 4}
                     className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                   >
                     <svg
@@ -4547,15 +4581,21 @@ function TemplateBuilder() {
                           <option value={0} className="bg-neutral-900">
                             Select Effect
                           </option>
-                          {getEffectsForCurrentRealm(effect.type).map((e) => (
-                            <option
-                              key={e.value}
-                              value={e.value}
-                              className="bg-neutral-900"
-                            >
-                              {e.label}
-                            </option>
-                          ))}
+                          {getEffectsForCurrentRealm(effect.type)
+                            .filter(
+                              (e) =>
+                                e.value !== eProperty.Acuity ||
+                                effect.effect === eProperty.Acuity,
+                            )
+                            .map((e) => (
+                              <option
+                                key={e.value}
+                                value={e.value}
+                                className="bg-neutral-900"
+                              >
+                                {e.label}
+                              </option>
+                            ))}
                         </select>
 
                         {/* Duplicate warning */}
@@ -5185,7 +5225,21 @@ function TemplateBuilder() {
                       const hoveredContrib =
                         hoveredDollSlot !== null
                           ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                              ?.value ?? 0)
+                              ?.value ?? 0) +
+                            (MAGIC_SKILLS.has(skill.property)
+                              ? ((
+                                  bonusBreakdown[eProperty.AllMagicSkills] ?? []
+                                ).find((b) => b.slot === hoveredDollSlot)
+                                  ?.value ?? 0)
+                              : 0) +
+                            (MELEE_WEAPON_SKILLS.has(skill.property)
+                              ? ((
+                                  bonusBreakdown[
+                                    eProperty.AllMeleeWeaponSkills
+                                  ] ?? []
+                                ).find((b) => b.slot === hoveredDollSlot)
+                                  ?.value ?? 0)
+                              : 0)
                           : 0;
 
                       return (
@@ -5804,14 +5858,15 @@ function TemplateBuilder() {
                         <>
                           {(() => {
                             const _item = items[selectedDollSlot];
-                            const armorCraftName = _item
-                              ? getBestArmorCraftName(
-                                  _item.object_type ?? 0,
-                                  selectedDollSlot,
-                                  templateLevel,
-                                  getRealmForClass(builderClassId),
-                                )
-                              : null;
+                            const armorCraftName =
+                              craftArmorType > 0 && _item
+                                ? getBestArmorCraftName(
+                                    craftArmorType,
+                                    selectedDollSlot,
+                                    templateLevel,
+                                    getRealmForClass(builderClassId),
+                                  )
+                                : null;
                             return armorCraftName ? (
                               <div className="px-3 py-1 text-[10px] text-neutral-400 text-center truncate">
                                 {armorCraftName}
@@ -6415,7 +6470,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("dual")}
+                onClick={() => {
+                  setActiveWeaponSet("dual");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "dual",
+                  );
+                }}
                 title="Right Hand + Left Hand"
               >
                 1H
@@ -6426,7 +6487,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("twohand")}
+                onClick={() => {
+                  setActiveWeaponSet("twohand");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "twohand",
+                  );
+                }}
                 title="Two Handed Weapon"
               >
                 2H
@@ -6437,7 +6504,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("ranged")}
+                onClick={() => {
+                  setActiveWeaponSet("ranged");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "ranged",
+                  );
+                }}
                 title="Ranged Weapon"
               >
                 Ranged
@@ -6585,12 +6658,15 @@ function TemplateBuilder() {
             }
           };
 
-          const armorRecipe = getBestArmorCraftRecipe(
-            craftArmorType || (item.object_type ?? 0),
-            selectedDollSlot,
-            templateLevel,
-            realm,
-          );
+          const armorRecipe =
+            (craftArmorType || (item.object_type ?? 0)) > 0
+              ? getBestArmorCraftRecipe(
+                  craftArmorType || (item.object_type ?? 0),
+                  selectedDollSlot,
+                  templateLevel,
+                  realm,
+                )
+              : null;
 
           const ARMOR_KEY = "__armor__";
 
@@ -6633,7 +6709,7 @@ function TemplateBuilder() {
               onClick={() => setShowSlotGemsModal(false)}
             >
               <div
-                className="border border-[#4b3d22] rounded w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
+                className="border border-[#4b3d22] rounded w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
                 style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -6690,31 +6766,26 @@ function TemplateBuilder() {
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
                               {armorRecipe.name}
-                              {(() => {
-                                const totalImbue = totalImbueCost(
-                                  slotGems.map((g) => g.imbue),
-                                );
-                                const minQ = getMinCraftQuality(
-                                  totalImbue,
-                                  armorRecipe.item?.level ?? 51,
-                                );
-                                return minQ !== null ? (
-                                  <span className="text-[#a08050] font-normal">
-                                    {" "}
-                                    (Min Quality: {minQ}%)
-                                  </span>
-                                ) : null;
-                              })()}
                             </div>
+                            {(() => {
+                              const totalImbue = totalImbueCost(
+                                slotGems.map((g) => g.imbue),
+                              );
+                              const minQ = getMinCraftQuality(
+                                totalImbue,
+                                armorRecipe.item?.level ?? 51,
+                              );
+                              return minQ !== null ? (
+                                <div className="text-[10px] text-[#a08050]">
+                                  Min Quality: {minQ}%
+                                </div>
+                              ) : null;
+                            })()}
                             <div className="text-[10px] text-[#a08050]">
-                              {ARMOR_TYPE_NAMES[
-                                armorRecipe.item?.object_type as number
-                              ] ?? ""}{" "}
-                              · Level {armorRecipe.item?.level}
                               {armorRecipe.item?.dps_af
-                                ? ` · AF ${armorRecipe.item.dps_af}`
-                                : ""}{" "}
-                              · Skill {armorRecipe.skill}
+                                ? `AF ${armorRecipe.item.dps_af} · `
+                                : ""}
+                              Skill {armorRecipe.skill}
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -6997,12 +7068,15 @@ function TemplateBuilder() {
               });
           }
 
-          const armorRecipe = getBestArmorCraftRecipe(
-            craftArmorType || (item.object_type ?? 0),
-            selectedDollSlot,
-            templateLevel,
-            realm,
-          );
+          const armorRecipe =
+            (craftArmorType || (item.object_type ?? 0)) > 0
+              ? getBestArmorCraftRecipe(
+                  craftArmorType || (item.object_type ?? 0),
+                  selectedDollSlot,
+                  templateLevel,
+                  realm,
+                )
+              : null;
           const ARMOR_ORDER_KEY = "__armor__";
 
           const toggleSelected = (key: string) => {
@@ -7159,32 +7233,21 @@ function TemplateBuilder() {
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
                               {armorRecipe.name}
-                              {(() => {
-                                const totalImbue = totalImbueCost(
-                                  slotGems.map((g) => g.imbue),
-                                );
-                                const minQ = getMinCraftQuality(
-                                  totalImbue,
-                                  armorRecipe.item?.level ?? 51,
-                                );
-                                return minQ !== null ? (
-                                  <span className="text-[#a08050] font-normal">
-                                    {" "}
-                                    (Min Quality: {minQ}%)
-                                  </span>
-                                ) : null;
-                              })()}
                             </div>
-                            <div className="text-[10px] text-[#a08050]">
-                              {ARMOR_TYPE_NAMES[
-                                armorRecipe.item?.object_type as number
-                              ] ?? ""}{" "}
-                              · Level {armorRecipe.item?.level}
-                              {armorRecipe.item?.dps_af
-                                ? ` · AF ${armorRecipe.item.dps_af}`
-                                : ""}{" "}
-                              · Skill {armorRecipe.skill}
-                            </div>
+                            {(() => {
+                              const totalImbue = totalImbueCost(
+                                slotGems.map((g) => g.imbue),
+                              );
+                              const minQ = getMinCraftQuality(
+                                totalImbue,
+                                armorRecipe.item?.level ?? 51,
+                              );
+                              return minQ !== null ? (
+                                <div className="text-[10px] text-[#a08050]">
+                                  Min Quality: {minQ}%
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
                         </label>
                       </div>
@@ -7454,6 +7517,32 @@ function TemplateBuilder() {
                   </>
                 )}
               </button>
+              {items[slotContextMenu.slot] && (
+                <button
+                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-700 transition-colors flex items-center gap-2"
+                  onClick={() => {
+                    const s = slotContextMenu.slot;
+                    setItemsWithHistory((prev) => ({ ...prev, [s]: null }));
+                    if (selectedDollSlot === s) setSelectedDollSlot(null);
+                    setSlotContextMenu(null);
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4 text-neutral-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                  <span className="text-neutral-300">Clear Slot</span>
+                </button>
+              )}
             </div>
           </>,
           document.body,
