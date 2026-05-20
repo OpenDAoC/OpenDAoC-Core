@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
@@ -78,6 +79,7 @@ namespace DOL.GS
 
                         long price = order.PendingPrice;
                         string crafterName = order.PendingPriceCrafterName;
+                        string crafterObjectId = order.PendingPriceCrafterId;
 
                         if (owner.GetCurrentMoney() < price)
                         {
@@ -104,14 +106,22 @@ namespace DOL.GS
                         order.UpdatedAt = now;
                         GameServer.Database.SaveObject(order);
 
-                        // Notify crafter if online.
+                        // Notify crafter if online, otherwise queue for delivery on login.
+                        string crafterMsg = $"[Craft Orders] Your price quote for '{order.ItemName}' was accepted! Please craft and deliver the item.";
                         GamePlayer crafterPlayer = ClientService.Instance.GetPlayerByExactName(crafterName);
                         if (crafterPlayer != null)
                         {
-                            crafterPlayer.Out.SendMessage(
-                                $"[Craft Orders] Your price quote for '{order.ItemName}' was accepted! Please craft and deliver the item.",
-                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            crafterPlayer.Out.SendMessage(crafterMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
+                        else if (!string.IsNullOrEmpty(crafterObjectId))
+                        {
+                            BugCommentNotificationService.QueueOfflineNotification(crafterObjectId, crafterMsg);
+                        }
+
+                        // Confirm to the orderer that their acceptance went through
+                        owner.Out.SendMessage(
+                            $"[Craft Orders] You accepted {crafterName}'s quote of {Money.GetString(price)} for '{order.ItemName}'. {crafterName} will now craft and deliver the item.",
+                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                         await context.Response.WriteAsJsonAsync(new { success = true });
                     }

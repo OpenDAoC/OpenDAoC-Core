@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
@@ -84,17 +85,33 @@ namespace DOL.GS
                 string ordererName = order.OrdererName;
                 string itemName = order.ItemName;
                 string templateName = order.TemplateName;
+                // Resolve orderer ObjectId on the API thread so the game-loop lambda needs no DB call.
+                string ordererObjectId = GameServer.Database.SelectObject<DbCoreCharacter>(
+                    DB.Column("Name").IsEqualTo(ordererName))?.ObjectId;
                 GameLoopService.Instance.Post(static async state =>
                 {
-                    var (orderer, crafter, item, tmplName, price) = state;
+                    var (orderer, crafter, item, tmplName, price, ordererObjId) = state;
                     try
                     {
+                        string orderLabel = string.IsNullOrWhiteSpace(tmplName) ? item : $"{item} ({tmplName})";
+
+                        string ordererMsg = $"[Craft Orders] {crafter} has quoted {Money.GetString(price)} for your order: {orderLabel}. Accept/Decline in my orders in the template builder.";
                         GamePlayer ordererPlayer = ClientService.Instance.GetPlayerByExactName(orderer);
                         if (ordererPlayer != null)
                         {
-                            string orderLabel = string.IsNullOrWhiteSpace(tmplName) ? item : $"{item} ({tmplName})";
-                            ordererPlayer.Out.SendMessage(
-                                $"[Craft Orders] {crafter} has quoted {Money.GetString(price)} for your order: {orderLabel}. Accept/Decline in my orders in the template builder.",
+                            ordererPlayer.Out.SendMessage(ordererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else if (!string.IsNullOrEmpty(ordererObjId))
+                        {
+                            BugCommentNotificationService.QueueOfflineNotification(ordererObjId, ordererMsg);
+                        }
+
+                        // Confirm to the crafter that their quote was sent
+                        GamePlayer crafterPlayer = ClientService.Instance.GetPlayerByExactName(crafter);
+                        if (crafterPlayer != null)
+                        {
+                            crafterPlayer.Out.SendMessage(
+                                $"[Craft Orders] Your price quote of {Money.GetString(price)} for '{orderLabel}' has been sent to {orderer}.",
                                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                     }
@@ -102,7 +119,7 @@ namespace DOL.GS
                     {
                         log.Error("CraftOrderRequestPrice notification error", ex);
                     }
-                }, (ordererName, crafterName, itemName, templateName, priceCopper));
+                }, (ordererName, crafterName, itemName, templateName, priceCopper, ordererObjectId));
 
                 await c.Response.WriteAsJsonAsync(new { success = true });
             }
