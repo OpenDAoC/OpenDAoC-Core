@@ -47,12 +47,24 @@ import {
   MIDGARD_CLASSES,
   HIBERNIA_CLASSES,
   getRealmForClass,
+  CLASS_SKILLS,
+  MELEE_WEAPON_SKILLS,
+  MAGIC_SKILLS,
+  DUAL_WIELDING_SKILLS,
+  ARCHERY_SKILLS,
+  SKILL_EXTRA_LABELS,
 } from "./ClassData";
 import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
-import { TEMPLATE_STAT_DEFINITIONS } from "./shared";
+import {
+  TEMPLATE_STAT_DEFINITIONS,
+  getClassManaStat,
+  ACUITY_EXCLUDED_CLASS_IDS,
+} from "./shared";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { isTauri, httpPost } from "../../http/http";
+import { invoke } from "@tauri-apps/api/core";
+import propertyData from "../../data/property_data.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
 import leathercraftingData from "../../data/crafting/craft_leathercrafting.json";
@@ -301,13 +313,14 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
     case "Stats":
       return [
         { value: eProperty.Strength, label: "Strength" },
-        { value: eProperty.Dexterity, label: "Dexterity" },
         { value: eProperty.Constitution, label: "Constitution" },
+        { value: eProperty.Dexterity, label: "Dexterity" },
         { value: eProperty.Quickness, label: "Quickness" },
         { value: eProperty.Intelligence, label: "Intelligence" },
-        { value: eProperty.Piety, label: "Piety" },
         { value: eProperty.Empathy, label: "Empathy" },
+        { value: eProperty.Piety, label: "Piety" },
         { value: eProperty.Charisma, label: "Charisma" },
+        { value: eProperty.Acuity, label: "Acuity" },
       ];
     case "Hits":
       return [{ value: eProperty.MaxHealth, label: "Hits" }];
@@ -315,15 +328,15 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       return [{ value: eProperty.MaxMana, label: "Power" }];
     case "Resists":
       return [
-        { value: eProperty.Resist_Body, label: "Body" },
-        { value: eProperty.Resist_Cold, label: "Cold" },
-        { value: eProperty.Resist_Crush, label: "Crush" },
-        { value: eProperty.Resist_Energy, label: "Energy" },
-        { value: eProperty.Resist_Heat, label: "Heat" },
-        { value: eProperty.Resist_Matter, label: "Matter" },
-        { value: eProperty.Resist_Slash, label: "Slash" },
-        { value: eProperty.Resist_Spirit, label: "Spirit" },
         { value: eProperty.Resist_Thrust, label: "Thrust" },
+        { value: eProperty.Resist_Crush, label: "Crush" },
+        { value: eProperty.Resist_Slash, label: "Slash" },
+        { value: eProperty.Resist_Heat, label: "Heat" },
+        { value: eProperty.Resist_Cold, label: "Cold" },
+        { value: eProperty.Resist_Matter, label: "Matter" },
+        { value: eProperty.Resist_Energy, label: "Energy" },
+        { value: eProperty.Resist_Spirit, label: "Spirit" },
+        { value: eProperty.Resist_Body, label: "Body" },
       ];
     case "Skills":
       return [
@@ -438,6 +451,15 @@ for (const type of ["Stats", "Hits", "Power", "Resists", "Skills", "Focus"]) {
   for (const e of getEffectsByType(type)) PROPERTY_LABEL[e.value] = e.label;
 }
 
+// The four mana stats that "compete" — at most one applies per class.
+// Used to hide the irrelevant three from the stats overview and craft dropdown.
+const COMPETING_MANA_STATS = new Set<number>([
+  eProperty.Intelligence,
+  eProperty.Piety,
+  eProperty.Empathy,
+  eProperty.Charisma,
+]);
+
 // Get value options based on effect type
 const getValueOptions = (effectType: number): number[] => {
   if (effectType >= eProperty.Stat_First && effectType <= eProperty.Stat_Last) {
@@ -481,13 +503,88 @@ const getValueOptions = (effectType: number): number[] => {
 };
 
 // Max imbue points based on item level (default to level 51)
-const MAX_IMBUE_POINTS = 37.5;
+// Banker's rounding (round half to even) — matches .NET Math.Round default.
+const bankersRound = (x: number): number => {
+  const floor = Math.floor(x);
+  const diff = x - floor;
+  if (diff !== 0.5) return Math.round(x);
+  // Exactly halfway — round to nearest even
+  return floor % 2 === 0 ? floor : floor + 1;
+};
 
-// Calculate gem imbue points based on bonus type and value.
-// Formulas derived from in-game SC tables:
-//   Stats:   floor((v+2)(v+14)/45)  → 1,2,4,6,9,12,15,19,23,28 for tiers +1…+28
-//   Resists: max(1, 2*(v-1))        → 1,2,4,6,8,10,12,14,16,18,20 for +1…+11
-//   Skills:  v*1.5 + 0.5            → 2,3.5,5,…,17 for +1…+11
+/**
+ * Per-gem imbue cost, matching server-side C# behavior.
+ * All integer arithmetic — truncate toward zero.
+ */
+const gemCost = (bonusType: number, bonusValue: number): number => {
+  let cost: number;
+  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) {
+    // Stats: ((v-1)*2/3) + 1  e.g. +25 → 17
+    cost = Math.trunc(((bonusValue - 1) * 2) / 3) + 1;
+  } else if (bonusType === eProperty.MaxMana) {
+    // Power pool: (v*2) - 2  e.g. +1 → 0 (clamped), +5 → 8
+    cost = bonusValue * 2 - 2;
+  } else if (bonusType === eProperty.MaxHealth) {
+    // Hits: v/4  e.g. +60 → 15
+    cost = Math.trunc(bonusValue / 4);
+  } else if (
+    bonusType >= eProperty.Resist_First &&
+    bonusType <= eProperty.Resist_Last
+  ) {
+    // Resists: (v*2) - 2  e.g. +9 → 16
+    cost = bonusValue * 2 - 2;
+  } else if (
+    bonusType >= eProperty.Skill_First &&
+    bonusType <= eProperty.Skill_Last
+  ) {
+    // Skills: (v-1)*5  e.g. +11 → 50
+    cost = (bonusValue - 1) * 5;
+  } else {
+    cost = 1;
+  }
+  return cost < 1 ? 1 : cost;
+};
+
+/**
+ * Total imbue for a set of gem costs.
+ *
+ * Rules:
+ * - The most expensive gem counts fully.
+ * - All other gems count at half value.
+ *
+ * Equivalent to: (sum(costs) + max(costs)) / 2
+ */
+const totalImbueCost = (costs: number[]): number => {
+  if (costs.length === 0) return 0;
+  const sum = costs.reduce((a, b) => a + b, 0);
+  const max = Math.max(...costs);
+  return (sum + max) / 2;
+};
+
+/** Formats imbue values without rounding away decimal precision. */
+const formatImbueValue = (value: number): string => {
+  const normalized = Object.is(value, -0) ? 0 : value;
+  return normalized.toString();
+};
+
+/**
+ * Maximum imbue capacity for an item of the given level and quality.
+ * Uses banker's rounding to match .NET behavior.
+ */
+const maxImbue = (itemLevel: number, itemQuality: number): number => {
+  if (itemLevel < 1) return 0;
+  let multiplier: number;
+  if (itemQuality >= 100) multiplier = 0.625;
+  else if (itemQuality >= 99) multiplier = 0.55;
+  else if (itemQuality >= 98) multiplier = 0.475;
+  else if (itemQuality >= 97) multiplier = 0.42;
+  else if (itemQuality >= 96) multiplier = 0.353;
+  else if (itemQuality >= 95) multiplier = 0.295;
+  else multiplier = 0.2;
+  return bankersRound(multiplier * itemLevel);
+};
+
+// Kept for backward compatibility with calculateBonusTypeUtility (utility display, not gem cost)
 const calculateBonusTypeUtility = (
   bonusType: number,
   value: number,
@@ -511,33 +608,8 @@ const calculateBonusTypeUtility = (
   return 0;
 };
 
-const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
-  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) {
-    // Stats: +1→1, +13→9, +25→17, +28→19 — formula: (2v+1)/3
-    return Math.floor((2 * bonusValue + 1) / 3);
-  } else if (bonusType === eProperty.MaxHealth) {
-    // Hits gems: 4,12,20…76 HP per tier — each tier costs roughly 0.5 IP
-    return (bonusValue + 4) / 16;
-  } else if (bonusType === eProperty.MaxMana) {
-    // Power pool: approximately 0.5 IP per point
-    return bonusValue / 2;
-  } else if (
-    bonusType >= eProperty.Resist_First &&
-    bonusType <= eProperty.Resist_Last
-  ) {
-    // Resists: confirmed +1→1, +9→16, +17→32
-    return Math.max(1, 2 * (bonusValue - 1));
-  } else if (
-    bonusType >= eProperty.Skill_First &&
-    bonusType <= eProperty.Skill_Last
-  ) {
-    // Skills: 1.5v + 0.5 → 2, 3.5, 5, … 17 for +1…+11
-    return bonusValue * 1.5 + 0.5;
-  } else {
-    // Focus, All Skills bonuses, etc.
-    return 1;
-  }
-};
+// Alias kept so call sites referencing the old name continue to work.
+const getGemImbuePoints = gemCost;
 
 // ─── Class dropdown for the paper doll silhouette ───────────────────────────
 function ClassDropdown({
@@ -766,27 +838,22 @@ function CraftSelect({
 
 // Quality multipliers for DAoC crafted items — ordered lowest→highest so
 // getMinCraftQuality returns the MINIMUM quality tier that can hold the imbue.
-const CRAFT_QUALITY_MULTIPLIERS: [number, number][] = [
-  [94, 0.2],
-  [95, 0.295],
-  [96, 0.353],
-  [97, 0.42],
-  [98, 0.475],
-  [99, 0.55],
-  [100, 0.625],
-];
 const CRAFT_OVERCHARGE_MAX = 5.5;
+// Max imbue points for a level 51 quality-100 item including full overcharge (32 + 5.5 = 37.5).
+const MAX_IMBUE_POINTS = maxImbue(51, 100) + CRAFT_OVERCHARGE_MAX;
 
 /**
  * Returns the minimum quality (94–100) needed to fit totalImbue points
  * at the given itemLevel (accounting for overcharging), or null if impossible.
+ * Uses banker's rounding to match server-side .NET behavior.
  */
 const getMinCraftQuality = (
   totalImbue: number,
   itemLevel: number,
 ): number | null => {
-  for (const [quality, multiplier] of CRAFT_QUALITY_MULTIPLIERS) {
-    const baseMax = Math.round(multiplier * itemLevel);
+  const qualities = [94, 95, 96, 97, 98, 99, 100];
+  for (const quality of qualities) {
+    const baseMax = maxImbue(itemLevel, quality);
     if (totalImbue <= baseMax + CRAFT_OVERCHARGE_MAX) return quality;
   }
   return null;
@@ -795,14 +862,13 @@ const getMinCraftQuality = (
 /**
  * Returns the minimum item level (1–51) needed to fit totalImbue points
  * at the given quality tier (accounting for overcharging).
+ * Uses banker's rounding to match server-side .NET behavior.
  */
 const getMinCraftLevel = (totalImbue: number, quality: number): number => {
-  const multiplier =
-    CRAFT_QUALITY_MULTIPLIERS.find(([q]) => q === quality)?.[1] ?? 0.625;
   const needed = totalImbue - CRAFT_OVERCHARGE_MAX;
   if (needed <= 0) return 1;
   for (let l = 1; l <= 51; l++) {
-    if (Math.round(multiplier * l) >= needed) return l;
+    if (maxImbue(l, quality) >= needed) return l;
   }
   return 51;
 };
@@ -923,6 +989,7 @@ function TemplateBuilder() {
   const itemsHistoryRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const itemsFutureRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const suppressAutoApplyRef = useRef(false);
+  const urlLoadCancelledRef = useRef(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
@@ -972,7 +1039,7 @@ function TemplateBuilder() {
       }
       if (effects.length === 0)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (effects.length < 10)
+      else if (effects.length < 4)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(item.object_type || 0);
       setCraftProcType(item.procType || "");
@@ -1017,7 +1084,13 @@ function TemplateBuilder() {
   };
   const [activeWeaponSet, setActiveWeaponSet] = useState<
     "dual" | "twohand" | "ranged"
-  >("dual");
+  >(() => {
+    const stored = localStorage.getItem("templateBuilder_activeWeaponSet");
+    if (stored === "dual" || stored === "twohand" || stored === "ranged") {
+      return stored;
+    }
+    return "dual";
+  });
   const [templateLevel, setTemplateLevel] = useState<number>(50);
   const [levelInputStr, setLevelInputStr] = useState<string>("50");
 
@@ -1085,7 +1158,14 @@ function TemplateBuilder() {
     itemTypeToFind: eInventorySlot | null;
     objectTypeToFind: eObjectType | null;
     defaultMenuName: string | undefined;
+    templateRealm?: number;
   } | null>(null);
+
+  // Chatlog import
+  const [chatlogImportState, setChatlogImportState] = useState<
+    "idle" | "waiting" | "error"
+  >("idle");
+  const [chatlogImportError, setChatlogImportError] = useState<string>("");
 
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
@@ -1124,8 +1204,10 @@ function TemplateBuilder() {
       if (templateId) {
         try {
           const result = await getTemplateById(templateId);
+          // If the user started creating a new template while this was in flight, abort
+          if (urlLoadCancelledRef.current) return;
           if (result.success && result.template) {
-            loadTemplate(result.template);
+            applyTemplate(result.template);
           } else {
             toast.error("Template not found or could not be loaded");
           }
@@ -1236,6 +1318,8 @@ function TemplateBuilder() {
 
   useEffect(() => {
     if (!autoSave) return;
+    // Save immediately when auto-save is turned on, then every 30 s
+    void autoSaveCallbackRef.current?.();
     const interval = setInterval(() => {
       void autoSaveCallbackRef.current?.();
     }, 30_000);
@@ -1518,6 +1602,13 @@ function TemplateBuilder() {
       window.history.replaceState({}, "", url.toString());
     }
 
+    // If the slot editor is open, refresh it with the new template's data
+    // for that slot so stale craft state from the previous template is replaced.
+    if (selectedDollSlot !== null) {
+      setCraftSlot(selectedDollSlot);
+      syncEditorFromSlot(selectedDollSlot, template.items);
+    }
+
     toast.success(`Loaded template: ${template.name}`);
     setView("builder");
   };
@@ -1585,8 +1676,17 @@ function TemplateBuilder() {
         | undefined;
       if (bType && bVal) result[bType] = (result[bType] ?? 0) + bVal;
     }
+    // Fold Acuity into the class mana stat — mirrors getBonus so the correct
+    // stat bar lights up when hovering an item with an Acuity bonus.
+    const manaStat = getClassManaStat(builderClassId);
+    if (manaStat !== null && !ACUITY_EXCLUDED_CLASS_IDS.has(builderClassId)) {
+      const acuityVal = result[eProperty.Acuity] ?? 0;
+      if (acuityVal > 0) {
+        result[manaStat] = (result[manaStat] ?? 0) + acuityVal;
+      }
+    }
     return result;
-  }, [hoveredPreviewItem]);
+  }, [hoveredPreviewItem, builderClassId]);
 
   // Calculate bonus breakdown - which items contribute to each property
   const bonusBreakdown = useMemo(() => {
@@ -1642,24 +1742,82 @@ function TemplateBuilder() {
       }
     });
 
+    // Fold Acuity breakdown entries into the class mana stat so hoveredContrib
+    // highlights the correct stat bar when an item has an Acuity bonus.
+    const manaStat = getClassManaStat(builderClassId);
+    if (
+      manaStat !== null &&
+      !ACUITY_EXCLUDED_CLASS_IDS.has(builderClassId) &&
+      breakdown[eProperty.Acuity]
+    ) {
+      if (!breakdown[manaStat]) breakdown[manaStat] = [];
+      for (const entry of breakdown[eProperty.Acuity]) {
+        breakdown[manaStat].push(entry);
+      }
+    }
+
     return breakdown;
-  }, [items, activeWeaponSet, disabledSlots]);
+  }, [items, activeWeaponSet, disabledSlots, builderClassId]);
 
   // Get skill bonuses from items
   const skillBonuses = useMemo(() => {
-    const skills: Array<{ property: number; name: string; value: number }> = [];
+    const allMeleeBonus = bonuses[eProperty.AllMeleeWeaponSkills] ?? 0;
+    const allMagicBonus = bonuses[eProperty.AllMagicSkills] ?? 0;
+    const allDualBonus = bonuses[eProperty.AllDualWieldingSkills] ?? 0;
+    const allArcheryBonus = bonuses[eProperty.AllArcherySkills] ?? 0;
+    const allSkillsBonus = bonuses[eProperty.AllSkills] ?? 0;
 
-    // Check for skill bonuses in the bonuses object
+    const getEffectiveValue = (prop: number): number => {
+      const direct = bonuses[prop] ?? 0;
+      let bonus = allSkillsBonus;
+      if (MELEE_WEAPON_SKILLS.has(prop)) bonus += allMeleeBonus;
+      if (DUAL_WIELDING_SKILLS.has(prop)) bonus += allDualBonus;
+      if (ARCHERY_SKILLS.has(prop)) bonus += allArcheryBonus;
+      if (MAGIC_SKILLS.has(prop)) bonus += allMagicBonus;
+      return direct + bonus;
+    };
+
     const skillEffects = getEffectsByType("Skills");
-    skillEffects.forEach((skill) => {
-      const value = bonuses[skill.value] || 0;
-      if (value > 0) {
-        skills.push({ property: skill.value, name: skill.label, value });
-      }
-    });
+    const labelMap = new Map(skillEffects.map((e) => [e.value, e.label]));
 
-    return skills.sort((a, b) => b.value - a.value);
-  }, [bonuses]);
+    // AllX properties are folded into individual skill values, not shown separately
+    const ALLX_PROPS = new Set([
+      eProperty.AllMeleeWeaponSkills,
+      eProperty.AllMagicSkills,
+      eProperty.AllDualWieldingSkills,
+      eProperty.AllArcherySkills,
+      eProperty.AllSkills,
+    ]);
+
+    const result: Array<{ property: number; name: string; value: number }> = [];
+
+    if (builderClassId) {
+      // Always show all skills for the selected class (even at 0), filtered to that class only
+      const classSkillProps = CLASS_SKILLS[builderClassId] ?? [];
+      for (const prop of classSkillProps) {
+        const label =
+          labelMap.get(prop) ?? SKILL_EXTRA_LABELS.get(prop) ?? String(prop);
+        result.push({
+          property: prop,
+          name: label,
+          value: getEffectiveValue(prop),
+        });
+      }
+    } else {
+      // No class selected: show any skill with value > 0 (except AllX which are folded in)
+      for (const skill of skillEffects) {
+        if (ALLX_PROPS.has(skill.value)) continue;
+        const val = getEffectiveValue(skill.value);
+        if (val > 0) {
+          result.push({ property: skill.value, name: skill.label, value: val });
+        }
+      }
+    }
+
+    return result.sort(
+      (a, b) => b.value - a.value || a.name.localeCompare(b.name),
+    );
+  }, [bonuses, builderClassId]);
 
   // Get focus bonuses from items
   const focusBonuses = useMemo(() => {
@@ -1776,21 +1934,232 @@ function TemplateBuilder() {
     return Object.values(gemCounts);
   }, [items, builderClassId]);
 
-  // Get bonus value for a specific property
+  // Get bonus value for a specific property.
+  // For the current class's mana stat, adds the Acuity item bonus on top
+  // (unless the class is one of the four Acuity-excluded archer/rogue classes).
   const getBonus = (property: eProperty) => {
     let val = bonuses[property] || 0;
-    if (property === eProperty.Piety) {
+    const manaStat = getClassManaStat(builderClassId);
+    if (
+      manaStat !== null &&
+      property === manaStat &&
+      !ACUITY_EXCLUDED_CLASS_IDS.has(builderClassId)
+    ) {
       val += bonuses[eProperty.Acuity] || 0;
     }
     return val;
   };
 
+  // Returns false for a competing mana stat that doesn't match the current class,
+  // so the stats overview and craft dropdowns only show the relevant mana stat.
+  const isStatVisible = (property: eProperty): boolean => {
+    if (!COMPETING_MANA_STATS.has(property)) return true;
+    if (builderClassId === 0) return true;
+    return property === getClassManaStat(builderClassId);
+  };
+
   // Keep a ref to selectedSlot so the useListen callback always sees the latest value
   const selectedSlotRef = useRef<eInventorySlot | null>(null);
+
+  // ─── Chatlog import ──────────────────────────────────────────────────────────
+
+  const parseChatlogBlock = (block: string): InventoryItem | null => {
+    // Strip [HH:MM:SS] timestamps and trim each line
+    const lines = block
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\[\d{2}:\d{2}:\d{2}\]\s*/, "").trim())
+      .filter((l) => l.length > 0);
+
+    // Item name
+    const beginLine = lines.find((l) => l.startsWith("<Begin Info:"));
+    if (!beginLine) return null;
+    const nameMatch = beginLine.match(/<Begin Info:\s*(.+?)>/);
+    if (!nameMatch) return null;
+    const itemName = nameMatch[1].trim();
+
+    // Build a reverse map: lowercase display name → array of property ids
+    const propByName = new Map<string, number[]>();
+    for (const entry of propertyData as Array<{
+      name: number;
+      value: string;
+    }>) {
+      const key = entry.value.toLowerCase();
+      const existing = propByName.get(key) ?? [];
+      existing.push(entry.name);
+      propByName.set(key, existing);
+    }
+
+    const lookupProp = (name: string, unit: string): number | null => {
+      const candidates = propByName.get(name.toLowerCase()) ?? [];
+      if (candidates.length === 0) return null;
+      if (candidates.length === 1) return candidates[0];
+      // Disambiguate by unit
+      if (unit === "%") {
+        const r = candidates.find((n) => n >= 11 && n <= 19);
+        if (r !== undefined) return r;
+      }
+      if (unit === "pts") {
+        const s = candidates.find((n) => n >= 1 && n <= 10);
+        if (s !== undefined) return s;
+        const sk = candidates.find((n) => n >= 20 && n <= 115);
+        if (sk !== undefined) return sk;
+      }
+      if (unit === "lvls") {
+        const f = candidates.find((n) => n >= 120);
+        if (f !== undefined) return f;
+        const sk = candidates.find((n) => n >= 20 && n <= 115);
+        if (sk !== undefined) return sk;
+      }
+      return candidates[0];
+    };
+
+    const bonuses: Array<{ type: number; value: number }> = [];
+    let section: "none" | "magical" | "focus" | "damage" = "none";
+    let baseDps = 0;
+    let weaponSpeed = 0;
+    let quality = 100;
+    let condition = 100;
+
+    for (const line of lines) {
+      if (line === "Magical Bonuses:") {
+        section = "magical";
+        continue;
+      }
+      if (line === "Focus Bonuses:") {
+        section = "focus";
+        continue;
+      }
+      if (line === "Damage Modifiers:") {
+        section = "damage";
+        continue;
+      }
+      if (
+        line === "Effective Damage:" ||
+        line.startsWith("<End Info>") ||
+        line.startsWith("Kill monsters") ||
+        line.startsWith("Total utility:")
+      ) {
+        section = "none";
+        continue;
+      }
+
+      if (section === "magical") {
+        // "6.00 | Dexterity: 9 pts"  or  "8.00 | Crush: 4 %"
+        const m = line.match(/^[\d.]+\s*\|\s*(.+?):\s*([\d.]+)\s*(%|pts)$/);
+        if (m) {
+          const propId = lookupProp(m[1].trim(), m[3].trim());
+          const val = Math.round(parseFloat(m[2]));
+          if (propId !== null && val > 0)
+            bonuses.push({ type: propId, value: val });
+        }
+      } else if (section === "focus") {
+        // "- ALL Spell Lines: 31 lvls"
+        const m = line.match(/^-\s*(.+?):\s*(\d+)\s*lvls$/);
+        if (m) {
+          const propId = lookupProp(m[1].trim(), "lvls");
+          const val = parseInt(m[2], 10);
+          if (propId !== null && val > 0)
+            bonuses.push({ type: propId, value: val });
+        }
+      } else if (section === "damage") {
+        const dpsM = line.match(/^-\s*([\d.]+)\s+Base DPS$/);
+        if (dpsM) baseDps = parseFloat(dpsM[1]);
+        const spdM = line.match(/^-\s*([\d.]+)\s+Weapon Speed$/);
+        if (spdM) weaponSpeed = parseFloat(spdM[1]);
+        const qualM = line.match(/^-\s*(\d+)%\s+Quality$/);
+        if (qualM) quality = parseInt(qualM[1], 10);
+        const condM = line.match(/^-\s*(\d+)%\s+Condition$/);
+        if (condM) condition = parseInt(condM[1], 10);
+      }
+    }
+
+    const item = new InventoryItem();
+    item.id_nb = `chatlog_${Date.now()}`;
+    item.objectId = `chatlog_${Date.now()}`;
+    item.name = itemName;
+    item.level = 51;
+    item.quality = quality;
+    item.conditionPercent = condition;
+    item.price = 0;
+    item.secondsSinceList = 0;
+    item.count = 1;
+    item.isTradable = false;
+    item.hand = 0;
+    item.dps_af = baseDps > 0 ? Math.round(baseDps * 10) : 0;
+    item.spd_abs = weaponSpeed > 0 ? Math.round(weaponSpeed * 10) : 0;
+    item.craftedBy = "Chatlog Import";
+
+    bonuses.slice(0, 10).forEach((b, i) => {
+      (item as any)[`bonus${i + 1}Type`] = b.type;
+      (item as any)[`bonus${i + 1}`] = b.value;
+    });
+
+    item.utility = bonuses.reduce(
+      (sum, b) => sum + calculateBonusTypeUtility(b.type, b.value),
+      0,
+    );
+
+    return item;
+  };
+
+  const handleChatlogImport = async (slot: eInventorySlot) => {
+    if (!isTauri) return;
+    setChatlogImportState("waiting");
+    setChatlogImportError("");
+    try {
+      const block = await invoke<string>("watch_chat_log_for_item");
+      const item = parseChatlogBlock(block);
+      if (!item) {
+        setChatlogImportState("error");
+        setChatlogImportError("Could not parse item from chatlog");
+        return;
+      }
+      setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
+      if (slot === selectedDollSlot) {
+        setIsEditingDropItem(true);
+        setCraftItemName(item.name || "");
+        const newEffects: CraftEffect[] = [];
+        for (let i = 1; i <= 10; i++) {
+          const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+          const bVal = (item as any)[`bonus${i}`] as number | undefined;
+          if (bType && bVal) {
+            newEffects.push({
+              id: Date.now() + i,
+              type: getEffectTypeFromBonusType(bType),
+              effect: bType,
+              value: bVal,
+            });
+          }
+        }
+        if (newEffects.length === 0)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        else if (newEffects.length < 4)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        setCraftEffects(newEffects);
+      }
+      setChatlogImportState("idle");
+    } catch (e: any) {
+      const msg = typeof e === "string" ? e : (e?.message ?? "Unknown error");
+      if (msg === "Cancelled") {
+        setChatlogImportState("idle");
+      } else {
+        setChatlogImportState("error");
+        setChatlogImportError(msg);
+      }
+    }
+  };
+
+  const handleCancelChatlogImport = () => {
+    invoke("cancel_chat_log_watch").catch(() => {});
+    setChatlogImportState("idle");
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────────
 
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
     selectedSlotRef.current = slot;
+    const templateRealm = getRealmForClass(builderClassId);
     // Pass filter as extraData — Rust writes it to localStorage via init script (cold)
     // or win.eval + btui-window-extra-data event (warm), before the window is shown.
     if (!isTauri) {
@@ -1799,14 +2168,17 @@ function TemplateBuilder() {
         itemTypeToFind: getItemTypeToFind(slot),
         objectTypeToFind: getObjectTypeToFind(slot),
         defaultMenuName: getDefaultMenuName(slot),
+        templateRealm,
       });
       setShowInlineItemDB(true);
       return;
     }
     openWindow({ WindowName: "Items" } as any, {
+      openedFromTemplateBuilder: true,
       itemTypeToFind: getItemTypeToFind(slot),
       objectTypeToFind: getObjectTypeToFind(slot),
       defaultMenuName: getDefaultMenuName(slot),
+      templateRealm,
     });
   };
 
@@ -1834,7 +2206,7 @@ function TemplateBuilder() {
       }
       if (newEffects.length === 0)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (newEffects.length < 10)
+      else if (newEffects.length < 4)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftEffects(newEffects);
     }
@@ -1868,7 +2240,7 @@ function TemplateBuilder() {
       }
       if (newEffects.length === 0)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (newEffects.length < 10)
+      else if (newEffects.length < 4)
         newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftEffects(newEffects);
     }
@@ -1912,7 +2284,7 @@ function TemplateBuilder() {
         }
         if (newEffects.length === 0)
           newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-        else if (newEffects.length < 10)
+        else if (newEffects.length < 4)
           newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
         setCraftEffects(newEffects);
       }
@@ -1941,6 +2313,7 @@ function TemplateBuilder() {
       bonusType === eProperty.AllSkills
     )
       return "Skills";
+    if (bonusType === eProperty.Acuity) return "Stats";
     if (bonusType >= 120) return "Focus";
     return "";
   };
@@ -1952,12 +2325,34 @@ function TemplateBuilder() {
       return;
     }
     if (!selectedDollSlot || !craftSlot) return;
-    // Don't overwrite a DB drop item with a crafted one
-    if (isEditingDropItem) return;
-    // Require at least one stat effect OR a proc/charge to be set before saving
+    // For drop items, patch the existing item's bonus fields so the stats overview
+    // stays in sync, but don't replace it with a crafted_ item.
+    if (isEditingDropItem) {
+      setItemsWithHistory((prev) => {
+        const existing = prev[craftSlot];
+        if (!existing) return prev;
+        const updated: any = { ...existing };
+        for (let i = 1; i <= 10; i++) {
+          delete updated[`bonus${i}Type`];
+          delete updated[`bonus${i}`];
+        }
+        let idx = 1;
+        for (const e of craftEffects) {
+          if (e.effect && e.value) {
+            updated[`bonus${idx}Type`] = e.effect;
+            updated[`bonus${idx}`] = e.value;
+            idx++;
+          }
+        }
+        return { ...prev, [craftSlot]: updated };
+      });
+      return;
+    }
+    // Clear the slot only when there is truly nothing — no name, no effects, no proc/charge
     const hasAnyEffect = craftEffects.some((e) => e.effect && e.value);
     const hasAnyProc = !!(craftProcType || craftChargeType);
-    if (!hasAnyEffect && !hasAnyProc) {
+    const hasName = !!craftItemName.trim();
+    if (!hasAnyEffect && !hasAnyProc && !hasName) {
       // Nothing set — clear the crafted item from the slot
       setItemsWithHistory((prev) => {
         const existing = prev[craftSlot];
@@ -1976,11 +2371,10 @@ function TemplateBuilder() {
     craftedItem.slot = craftSlot;
     craftedItem.model = getDefaultSlotModel(craftSlot);
     craftedItem.level = 51;
-    const effectImbue = craftEffects.reduce(
-      (sum, e) =>
-        e.effect && e.value ? sum + getGemImbuePoints(e.effect, e.value) : sum,
-      0,
-    );
+    const effectCosts = craftEffects
+      .filter((e) => e.effect && e.value)
+      .map((e) => gemCost(e.effect, e.value));
+    const effectImbue = totalImbueCost(effectCosts);
     craftedItem.quality = getMinCraftQuality(effectImbue, 51) ?? 100;
     craftedItem.price = 0;
     craftedItem.secondsSinceList = 0;
@@ -2057,7 +2451,7 @@ function TemplateBuilder() {
       }
       if (existingEffects.length === 0)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (existingEffects.length < 10)
+      else if (existingEffects.length < 4)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       setCraftArmorType(existingItem.object_type || 0);
       setCraftProcType(existingItem.procType || "");
@@ -2127,7 +2521,7 @@ function TemplateBuilder() {
     // Don't add if already have a trailing empty row
     const lastEffect = craftEffects[craftEffects.length - 1];
     if (lastEffect && !lastEffect.type) return;
-    if (craftEffects.length < 10) {
+    if (craftEffects.length < 4) {
       setCraftEffects([
         ...craftEffects,
         { id: Date.now(), type: "", effect: 0, value: 0 },
@@ -2174,20 +2568,45 @@ function TemplateBuilder() {
     }, 0);
   }, [craftEffects]);
 
-  // Calculate total imbue points for craft effects
+  // Calculate total imbue points for craft effects using server's (sum+max)/2 formula
   const craftTotalImbue = useMemo(() => {
-    return craftEffects.reduce((total, effect) => {
-      if (effect.effect && effect.value) {
-        return total + getGemImbuePoints(effect.effect, effect.value);
+    const costs = craftEffects
+      .filter((e) => e.effect && e.value)
+      .map((e) => gemCost(e.effect, e.value));
+    return totalImbueCost(costs);
+  }, [craftEffects]);
+
+  // Per-effect contribution display follows the same weighting as total imbue:
+  // one highest-cost effect at full value, all others at half value.
+  const craftImbueByEffectId = useMemo(() => {
+    const entries = craftEffects
+      .filter((e) => e.effect && e.value)
+      .map((e) => ({ id: e.id, cost: gemCost(e.effect, e.value) }));
+
+    const contributions = new Map<number, number>();
+    if (entries.length === 0) return contributions;
+
+    let maxIndex = 0;
+    for (let i = 1; i < entries.length; i++) {
+      if (entries[i].cost > entries[maxIndex].cost) {
+        maxIndex = i;
       }
-      return total;
-    }, 0);
+    }
+
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      contributions.set(entry.id, i === maxIndex ? entry.cost : entry.cost / 2);
+    }
+
+    return contributions;
   }, [craftEffects]);
 
   // Check if craft form is valid
   const isCraftValid = useMemo(() => {
     if (!craftItemName.trim()) return false;
-    if (craftTotalImbue > MAX_IMBUE_POINTS) return false;
+    // Level 51, quality 100 — the only grade used for crafted items here
+    const capacity = maxImbue(51, 100) + CRAFT_OVERCHARGE_MAX;
+    if (craftTotalImbue > capacity) return false;
     return craftEffects.every((e) => e.type && e.effect && e.value > 0);
   }, [craftItemName, craftEffects, craftTotalImbue]);
 
@@ -2396,6 +2815,12 @@ function TemplateBuilder() {
     type: string,
   ): { value: number; label: string }[] => {
     const effects = getEffectsByType(type);
+    if (type === "Stats" && builderClassId !== 0) {
+      const manaStat = getClassManaStat(builderClassId);
+      return effects.filter(
+        (e) => !COMPETING_MANA_STATS.has(e.value) || e.value === manaStat,
+      );
+    }
     if (type !== "Skills") return effects;
     const realm = getRealmForClass(builderClassId);
     if (realm === 0) return effects;
@@ -2516,8 +2941,8 @@ function TemplateBuilder() {
         }}
         className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border ${isDisabled ? "border-red-900/50" : "border-neutral-700"} hover:bg-neutral-700 transition-colors ${opacityClass}`}
       >
-        <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
-          {item ? (
+        <div className="relative w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
+          {item && !item.id_nb?.startsWith("chatlog_") ? (
             <div
               style={{
                 background: getItemImageUrl2(item?.model, 0.75, iconVersion),
@@ -2533,9 +2958,18 @@ function TemplateBuilder() {
                   iconVersion,
                 ),
                 filter: "grayscale(100%)",
-                opacity: 0.3,
+                opacity: item?.id_nb?.startsWith("chatlog_") ? 0.45 : 0.3,
               }}
               className="cursor-pointer w-[24px] h-[24px]"
+            />
+          )}
+          {item?.id_nb?.startsWith("chatlog_") && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(168,85,247,0.45), rgba(168,85,247,0.20))",
+              }}
             />
           )}
         </div>
@@ -2770,6 +3204,7 @@ function TemplateBuilder() {
   ) => {
     const item = items[slot];
     const isCrafted = item?.id_nb?.startsWith("crafted_");
+    const isFromChatlog = item?.id_nb?.startsWith("chatlog_");
     const active = !inactive;
 
     // Compute imbue fill for crafted slots
@@ -2777,15 +3212,20 @@ function TemplateBuilder() {
     let imbueAtMax = false;
     let imbueOverMax = false;
     if (isCrafted && item) {
-      let total = 0;
+      const slotCosts: number[] = [];
       for (let i = 1; i <= 10; i++) {
         const bType = (item as any)[`bonus${i}Type`] as number | undefined;
         const bVal = (item as any)[`bonus${i}`] as number | undefined;
-        if (bType && bVal) total += getGemImbuePoints(bType, bVal);
+        if (bType && bVal) slotCosts.push(gemCost(bType, bVal));
       }
-      imbuePct = Math.min((total / MAX_IMBUE_POINTS) * 100, 100);
-      imbueAtMax = total > 35 && total <= MAX_IMBUE_POINTS;
-      imbueOverMax = total > MAX_IMBUE_POINTS;
+      const total = totalImbueCost(slotCosts);
+      const slotMax = maxImbue(item.level ?? 51, item.quality ?? 100);
+      imbuePct = Math.min(
+        (total / (slotMax + CRAFT_OVERCHARGE_MAX)) * 100,
+        100,
+      );
+      imbueAtMax = total >= slotMax && total <= slotMax + CRAFT_OVERCHARGE_MAX;
+      imbueOverMax = total > slotMax + CRAFT_OVERCHARGE_MAX;
     }
 
     const isDisabled = disabledSlots.has(slot);
@@ -2864,7 +3304,17 @@ function TemplateBuilder() {
               }}
             />
           )}
-          {item && !isCrafted ? (
+          {/* Purple overlay for chatlog-imported items */}
+          {isFromChatlog && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
+              }}
+            />
+          )}
+          {item && !isCrafted && !isFromChatlog ? (
             <div
               style={{
                 background: getItemImageUrl2(item.model, 1.125, iconVersion),
@@ -2882,7 +3332,13 @@ function TemplateBuilder() {
                 ),
                 backgroundRepeat: "no-repeat",
               }}
-              className={`w-9 h-9 grayscale opacity-25 ${!isCrafted ? "group-hover:opacity-40 transition-opacity" : ""}`}
+              className={`w-9 h-9 grayscale ${
+                isFromChatlog
+                  ? "opacity-40"
+                  : isCrafted
+                    ? "opacity-25"
+                    : "opacity-25 group-hover:opacity-40 transition-opacity"
+              }`}
             />
           )}
           {hoveredStatProperty !== null &&
@@ -2911,6 +3367,7 @@ function TemplateBuilder() {
   };
 
   const startNewTemplate = async (classId: number, name: string) => {
+    urlLoadCancelledRef.current = true; // cancel any in-flight URL-based template load
     setBuilderClassId(classId);
     setItems({});
     setLoadedTemplateId(null);
@@ -2925,6 +3382,19 @@ function TemplateBuilder() {
       if (result.success && result.templateId) {
         setLoadedTemplateId(result.templateId);
         saveLocalMeta(result.templateId, classId, 50);
+        // Mark as clean so the UI shows the correct save time immediately
+        lastSavedItemsRef.current = JSON.stringify({
+          items: {},
+          classId,
+          level: 50,
+        });
+        if (result.lastTimeRowUpdated) {
+          try {
+            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+          } catch {
+            /* ignore */
+          }
+        }
         // Update URL with template ID
         const url = new URL(window.location.href);
         url.searchParams.set("templateId", result.templateId);
@@ -3436,14 +3906,28 @@ function TemplateBuilder() {
   }
 
   if (view === "browse_by_class") {
-    const handleCloneTemplate = (template: Template) => {
+    const handleCloneTemplate = async (template: Template) => {
+      const cloneName = template.name + " (Clone)";
       setItems(template.items);
       setBuilderClassId(template.classId);
       setLoadedTemplateId(null);
       setIsTemplateOwner(true);
-      setTemplateName(template.name + " (Clone)");
+      setTemplateName(cloneName);
       setView("builder");
-      toast.success(`Cloned template: ${template.name}`);
+      try {
+        const result = await saveTemplate(
+          cloneName,
+          template.items,
+          template.classId,
+          undefined,
+          template.level,
+        );
+        if (result.success && result.templateId) {
+          setLoadedTemplateId(result.templateId);
+        }
+      } catch (e) {
+        console.error(e);
+      }
     };
 
     return (
@@ -3822,14 +4306,28 @@ function TemplateBuilder() {
                       {!t.isOwner && (
                         <div onClick={(e) => e.stopPropagation()}>
                           <DAoCButton
-                            onClick={() => {
+                            onClick={async () => {
+                              const cloneName = t.name + " (Clone)";
                               setItems(t.items);
                               setBuilderClassId(t.classId);
                               setLoadedTemplateId(null);
                               setIsTemplateOwner(true);
-                              setTemplateName(t.name + " (Clone)");
+                              setTemplateName(cloneName);
                               setView("builder");
-                              toast.success(`Cloned template: ${t.name}`);
+                              try {
+                                const result = await saveTemplate(
+                                  cloneName,
+                                  t.items,
+                                  t.classId,
+                                  undefined,
+                                  t.level,
+                                );
+                                if (result.success && result.templateId) {
+                                  setLoadedTemplateId(result.templateId);
+                                }
+                              } catch (e) {
+                                console.error(e);
+                              }
                             }}
                             className="px-4 py-3 text-xs"
                           >
@@ -3982,6 +4480,7 @@ function TemplateBuilder() {
                   itemTypeToFind={inlineItemDBFilter.itemTypeToFind}
                   objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
                   defaultMenuName={inlineItemDBFilter.defaultMenuName}
+                  templateRealm={inlineItemDBFilter.templateRealm}
                 />
               </div>
             </div>
@@ -4210,7 +4709,7 @@ function TemplateBuilder() {
                               : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
                       }`}
                     >
-                      {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
+                      {formatImbueValue(craftTotalImbue)} / {MAX_IMBUE_POINTS}
                     </div>
                   </div>
                 </div>
@@ -4218,11 +4717,11 @@ function TemplateBuilder() {
                 {/* Effects Header */}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-                    Bonuses ({craftEffects.length}/10)
+                    Bonuses ({craftEffects.length}/4)
                   </span>
                   <button
                     onClick={handleAddEffect}
-                    disabled={craftEffects.length >= 10}
+                    disabled={craftEffects.length >= 4}
                     className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                   >
                     <svg
@@ -4250,6 +4749,8 @@ function TemplateBuilder() {
                       effect.effect > 0 &&
                       craftEffects.filter((e) => e.effect === effect.effect)
                         .length > 1;
+                    const effectImbue =
+                      craftImbueByEffectId.get(effect.id) ?? 0;
                     return (
                       <div
                         key={effect.id}
@@ -4309,15 +4810,21 @@ function TemplateBuilder() {
                           <option value={0} className="bg-neutral-900">
                             Select Effect
                           </option>
-                          {getEffectsForCurrentRealm(effect.type).map((e) => (
-                            <option
-                              key={e.value}
-                              value={e.value}
-                              className="bg-neutral-900"
-                            >
-                              {e.label}
-                            </option>
-                          ))}
+                          {getEffectsForCurrentRealm(effect.type)
+                            .filter(
+                              (e) =>
+                                e.value !== eProperty.Acuity ||
+                                effect.effect === eProperty.Acuity,
+                            )
+                            .map((e) => (
+                              <option
+                                key={e.value}
+                                value={e.value}
+                                className="bg-neutral-900"
+                              >
+                                {e.label}
+                              </option>
+                            ))}
                         </select>
 
                         {/* Duplicate warning */}
@@ -4386,7 +4893,7 @@ function TemplateBuilder() {
                         {/* Imbue cost badge */}
                         {effect.effect > 0 && effect.value > 0 && (
                           <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
-                            +{getGemImbuePoints(effect.effect, effect.value)}
+                            +{formatImbueValue(effectImbue)}
                           </span>
                         )}
 
@@ -4771,9 +5278,11 @@ function TemplateBuilder() {
                       {[
                         ...TEMPLATE_STAT_DEFINITIONS.left,
                         ...TEMPLATE_STAT_DEFINITIONS.right,
-                      ].map((stat) =>
-                        renderStat(stat, getBonus(stat.property)),
-                      )}
+                      ]
+                        .filter((s) => isStatVisible(s.property))
+                        .map((stat) =>
+                          renderStat(stat, getBonus(stat.property)),
+                        )}
                     </div>
                   );
                 }
@@ -4784,8 +5293,12 @@ function TemplateBuilder() {
                       return (
                         <div key={stat.name} className="contents">
                           {renderStat(stat, getBonus(stat.property))}
-                          {rightStat &&
-                            renderStat(rightStat, getBonus(rightStat.property))}
+                          {rightStat && isStatVisible(rightStat.property)
+                            ? renderStat(
+                                rightStat,
+                                getBonus(rightStat.property),
+                              )
+                            : null}
                         </div>
                       );
                     })}
@@ -4941,7 +5454,21 @@ function TemplateBuilder() {
                       const hoveredContrib =
                         hoveredDollSlot !== null
                           ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                              ?.value ?? 0)
+                              ?.value ?? 0) +
+                            (MAGIC_SKILLS.has(skill.property)
+                              ? ((
+                                  bonusBreakdown[eProperty.AllMagicSkills] ?? []
+                                ).find((b) => b.slot === hoveredDollSlot)
+                                  ?.value ?? 0)
+                              : 0) +
+                            (MELEE_WEAPON_SKILLS.has(skill.property)
+                              ? ((
+                                  bonusBreakdown[
+                                    eProperty.AllMeleeWeaponSkills
+                                  ] ?? []
+                                ).find((b) => b.slot === hoveredDollSlot)
+                                  ?.value ?? 0)
+                              : 0)
                           : 0;
 
                       return (
@@ -5224,7 +5751,7 @@ function TemplateBuilder() {
                                   : "text-neutral-500"
                           }`}
                         >
-                          {craftTotalImbue.toFixed(1)}&nbsp;/&nbsp;
+                          {formatImbueValue(craftTotalImbue)}&nbsp;/&nbsp;
                           {MAX_IMBUE_POINTS}
                         </span>
                       )}
@@ -5249,6 +5776,65 @@ function TemplateBuilder() {
                           />
                         </svg>
                       </button>
+                      {/* Import from Chatlog */}
+                      {isTauri && (
+                        <>
+                          {chatlogImportState === "waiting" ? (
+                            <button
+                              onClick={handleCancelChatlogImport}
+                              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-colors"
+                              title="Waiting for chatlog — click to cancel"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                className="w-3 h-3 animate-spin"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                                />
+                              </svg>
+                              <span>Waiting…</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() =>
+                                handleChatlogImport(selectedDollSlot)
+                              }
+                              className={`p-1 transition-colors ${
+                                chatlogImportState === "error"
+                                  ? "text-red-400 hover:text-red-300"
+                                  : "text-neutral-500 hover:text-amber-400"
+                              }`}
+                              title={
+                                chatlogImportState === "error"
+                                  ? `Chatlog error: ${chatlogImportError} — click to retry`
+                                  : "Import from Chatlog — type /chatlog in-game then inspect an item"
+                              }
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="w-3.5 h-3.5"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
+                                />
+                              </svg>
+                            </button>
+                          )}
+                        </>
+                      )}
                       {/* Clear slot */}
                       {items[selectedDollSlot] && (
                         <button
@@ -5311,6 +5897,8 @@ function TemplateBuilder() {
                           effect.effect > 0 &&
                           craftEffects.filter((e) => e.effect === effect.effect)
                             .length > 1;
+                        const effectImbue =
+                          craftImbueByEffectId.get(effect.id) ?? 0;
                         return (
                           <Fragment key={effect.id}>
                             <div
@@ -5502,11 +6090,7 @@ function TemplateBuilder() {
                                 effect.effect > 0 &&
                                 effect.value > 0 ? (
                                   <span className="pl-1 text-[10px] text-amber-500/70 font-mono">
-                                    +
-                                    {getGemImbuePoints(
-                                      effect.effect,
-                                      effect.value,
-                                    )}
+                                    +{formatImbueValue(effectImbue)}
                                   </span>
                                 ) : null}
                               </div>
@@ -5562,14 +6146,15 @@ function TemplateBuilder() {
                         <>
                           {(() => {
                             const _item = items[selectedDollSlot];
-                            const armorCraftName = _item
-                              ? getBestArmorCraftName(
-                                  _item.object_type ?? 0,
-                                  selectedDollSlot,
-                                  templateLevel,
-                                  getRealmForClass(builderClassId),
-                                )
-                              : null;
+                            const armorCraftName =
+                              craftArmorType > 0 && _item
+                                ? getBestArmorCraftName(
+                                    craftArmorType,
+                                    selectedDollSlot,
+                                    templateLevel,
+                                    getRealmForClass(builderClassId),
+                                  )
+                                : null;
                             return armorCraftName ? (
                               <div className="px-3 py-1 text-[10px] text-neutral-400 text-center truncate">
                                 {armorCraftName}
@@ -5823,7 +6408,7 @@ function TemplateBuilder() {
                     {/* Quality */}
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
-                        Quality
+                        Min Quality
                       </span>
                       {isCurrentItemCrafted ? (
                         <span
@@ -6173,7 +6758,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("dual")}
+                onClick={() => {
+                  setActiveWeaponSet("dual");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "dual",
+                  );
+                }}
                 title="Right Hand + Left Hand"
               >
                 1H
@@ -6184,7 +6775,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("twohand")}
+                onClick={() => {
+                  setActiveWeaponSet("twohand");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "twohand",
+                  );
+                }}
                 title="Two Handed Weapon"
               >
                 2H
@@ -6195,7 +6792,13 @@ function TemplateBuilder() {
                     ? "bg-neutral-600 text-white"
                     : "text-neutral-500 hover:bg-neutral-800"
                 }`}
-                onClick={() => setActiveWeaponSet("ranged")}
+                onClick={() => {
+                  setActiveWeaponSet("ranged");
+                  localStorage.setItem(
+                    "templateBuilder_activeWeaponSet",
+                    "ranged",
+                  );
+                }}
                 title="Ranged Weapon"
               >
                 Ranged
@@ -6343,12 +6946,15 @@ function TemplateBuilder() {
             }
           };
 
-          const armorRecipe = getBestArmorCraftRecipe(
-            craftArmorType || (item.object_type ?? 0),
-            selectedDollSlot,
-            templateLevel,
-            realm,
-          );
+          const armorRecipe =
+            (craftArmorType || (item.object_type ?? 0)) > 0
+              ? getBestArmorCraftRecipe(
+                  craftArmorType || (item.object_type ?? 0),
+                  selectedDollSlot,
+                  templateLevel,
+                  realm,
+                )
+              : null;
 
           const ARMOR_KEY = "__armor__";
 
@@ -6391,7 +6997,7 @@ function TemplateBuilder() {
               onClick={() => setShowSlotGemsModal(false)}
             >
               <div
-                className="border border-[#4b3d22] rounded w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
+                className="border border-[#4b3d22] rounded w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
                 style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -6448,32 +7054,26 @@ function TemplateBuilder() {
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
                               {armorRecipe.name}
-                              {(() => {
-                                const totalImbue = slotGems.reduce(
-                                  (s, g) => s + g.imbue,
-                                  0,
-                                );
-                                const minQ = getMinCraftQuality(
-                                  totalImbue,
-                                  armorRecipe.item?.level ?? 51,
-                                );
-                                return minQ !== null ? (
-                                  <span className="text-[#a08050] font-normal">
-                                    {" "}
-                                    (Min Quality: {minQ}%)
-                                  </span>
-                                ) : null;
-                              })()}
                             </div>
+                            {(() => {
+                              const totalImbue = totalImbueCost(
+                                slotGems.map((g) => g.imbue),
+                              );
+                              const minQ = getMinCraftQuality(
+                                totalImbue,
+                                armorRecipe.item?.level ?? 51,
+                              );
+                              return minQ !== null ? (
+                                <div className="text-[10px] text-[#a08050]">
+                                  Min Quality: {minQ}%
+                                </div>
+                              ) : null;
+                            })()}
                             <div className="text-[10px] text-[#a08050]">
-                              {ARMOR_TYPE_NAMES[
-                                armorRecipe.item?.object_type as number
-                              ] ?? ""}{" "}
-                              · Level {armorRecipe.item?.level}
                               {armorRecipe.item?.dps_af
-                                ? ` · AF ${armorRecipe.item.dps_af}`
-                                : ""}{" "}
-                              · Skill {armorRecipe.skill}
+                                ? `AF ${armorRecipe.item.dps_af} · `
+                                : ""}
+                              Skill {armorRecipe.skill}
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -6756,12 +7356,15 @@ function TemplateBuilder() {
               });
           }
 
-          const armorRecipe = getBestArmorCraftRecipe(
-            craftArmorType || (item.object_type ?? 0),
-            selectedDollSlot,
-            templateLevel,
-            realm,
-          );
+          const armorRecipe =
+            (craftArmorType || (item.object_type ?? 0)) > 0
+              ? getBestArmorCraftRecipe(
+                  craftArmorType || (item.object_type ?? 0),
+                  selectedDollSlot,
+                  templateLevel,
+                  realm,
+                )
+              : null;
           const ARMOR_ORDER_KEY = "__armor__";
 
           const toggleSelected = (key: string) => {
@@ -6788,7 +7391,7 @@ function TemplateBuilder() {
               makeOrderSelected.has(ARMOR_ORDER_KEY) && !!armorRecipe;
             if (!includeArmor && selectedGems.length === 0) return;
 
-            const totalImbue = slotGems.reduce((s, g) => s + g.imbue, 0);
+            const totalImbue = totalImbueCost(slotGems.map((g) => g.imbue));
             const minQ = includeArmor
               ? getMinCraftQuality(totalImbue, armorRecipe!.item?.level ?? 51)
               : null;
@@ -6829,10 +7432,6 @@ function TemplateBuilder() {
               setMakeOrderLoading(false);
             }
           };
-
-          const selectedGemsImbue = slotGems
-            .filter((g) => makeOrderSelected.has(g.gem.Id_nb))
-            .reduce((s, g) => s + g.imbue, 0);
 
           return createPortal(
             <div
@@ -6922,33 +7521,21 @@ function TemplateBuilder() {
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
                               {armorRecipe.name}
-                              {(() => {
-                                const totalImbue = slotGems.reduce(
-                                  (s, g) => s + g.imbue,
-                                  0,
-                                );
-                                const minQ = getMinCraftQuality(
-                                  totalImbue,
-                                  armorRecipe.item?.level ?? 51,
-                                );
-                                return minQ !== null ? (
-                                  <span className="text-[#a08050] font-normal">
-                                    {" "}
-                                    (Min Quality: {minQ}%)
-                                  </span>
-                                ) : null;
-                              })()}
                             </div>
-                            <div className="text-[10px] text-[#a08050]">
-                              {ARMOR_TYPE_NAMES[
-                                armorRecipe.item?.object_type as number
-                              ] ?? ""}{" "}
-                              · Level {armorRecipe.item?.level}
-                              {armorRecipe.item?.dps_af
-                                ? ` · AF ${armorRecipe.item.dps_af}`
-                                : ""}{" "}
-                              · Skill {armorRecipe.skill}
-                            </div>
+                            {(() => {
+                              const totalImbue = totalImbueCost(
+                                slotGems.map((g) => g.imbue),
+                              );
+                              const minQ = getMinCraftQuality(
+                                totalImbue,
+                                armorRecipe.item?.level ?? 51,
+                              );
+                              return minQ !== null ? (
+                                <div className="text-[10px] text-[#a08050]">
+                                  Min Quality: {minQ}%
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
                         </label>
                       </div>
@@ -7218,6 +7805,32 @@ function TemplateBuilder() {
                   </>
                 )}
               </button>
+              {items[slotContextMenu.slot] && (
+                <button
+                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-neutral-700 transition-colors flex items-center gap-2"
+                  onClick={() => {
+                    const s = slotContextMenu.slot;
+                    setItemsWithHistory((prev) => ({ ...prev, [s]: null }));
+                    if (selectedDollSlot === s) setSelectedDollSlot(null);
+                    setSlotContextMenu(null);
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4 text-neutral-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                  <span className="text-neutral-300">Clear Slot</span>
+                </button>
+              )}
             </div>
           </>,
           document.body,

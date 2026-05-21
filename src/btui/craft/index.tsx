@@ -38,6 +38,7 @@ import {
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
+import OrderCraftModal from "./OrderCraftModal";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
 const CraftItemButton = React.memo(
@@ -146,6 +147,7 @@ function Craft({
   setShowOrdersPanel,
 }: Props) {
   const { iconVersion } = useIconVersion();
+  const [craftOrderModal, setCraftOrderModal] = useState<any | null>(null);
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(
     undefined,
   ); //craftData[0]);
@@ -707,6 +709,30 @@ function Craft({
     Record<string, string>
   >({});
   const [sendingRequestId, setSendingRequestId] = useState<string | null>(null);
+  const [requestedOrderIds, setRequestedOrderIds] = useState<Set<string>>(
+    () => {
+      try {
+        const saved = localStorage.getItem("craft_requestedOrderIds");
+        if (saved) return new Set<string>(JSON.parse(saved));
+      } catch {}
+      return new Set<string>();
+    },
+  );
+
+  const updateRequestedOrderIds = (
+    updater: (prev: Set<string>) => Set<string>,
+  ) => {
+    setRequestedOrderIds((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(
+          "craft_requestedOrderIds",
+          JSON.stringify([...next]),
+        );
+      } catch {}
+      return next;
+    });
+  };
 
   const handleSendPriceRequest = async (orderId: string) => {
     const goldStr = priceRequestInputs[orderId] ?? "";
@@ -724,6 +750,7 @@ function Craft({
           delete n[orderId];
           return n;
         });
+        updateRequestedOrderIds((prev) => new Set(prev).add(orderId));
       } else alert(res?.error ?? "Failed to send price request");
     } catch (e) {
       console.error("[Craft] sendPriceRequest error", e);
@@ -734,14 +761,46 @@ function Craft({
   const [ordersTab, setOrdersTab] = useState<"browse" | "mine">("browse");
   const [ordersSearch, setOrdersSearch] = useState("");
 
+  // Browse list with own orders stripped out (by ID, handles multi-char accounts)
+  const browsePlayers = useMemo(() => {
+    const myOrderIds = new Set(myPlaced.map((o: any) => String(o.id)));
+    return ordersPlayers
+      .map((p: any) => ({
+        ...p,
+        orders: (p.orders as any[]).filter(
+          (o: any) => !myOrderIds.has(String(o.id)),
+        ),
+      }))
+      .filter((p: any) => (p.orders as any[]).length > 0);
+  }, [ordersPlayers, myPlaced]);
+
   const fetchOrdersList = async () => {
     if (!playerInfo) return;
     setOrdersListLoading(true);
     try {
-      const res = await httpPost("craft/order/list", {
-        realm: playerInfo.realm,
+      const res = await httpPost("craft/order/list", {});
+      const players: any[] = res?.players ?? [];
+      setOrdersPlayers(players);
+      // Keep selectedOrdersPlayer in sync with fresh data
+      setSelectedOrdersPlayer((prev: any) => {
+        if (!prev) return prev;
+        const fresh = players.find(
+          (p: any) => p.playerName === prev.playerName,
+        );
+        if (!fresh) return null;
+        // Clear "Requested" state for orders no longer in the fresh list
+        const freshIds = new Set(
+          (fresh.orders as any[]).map((o: any) => String(o.id)),
+        );
+        updateRequestedOrderIds((ids) => {
+          const next = new Set(ids);
+          for (const id of ids) {
+            if (!freshIds.has(id)) next.delete(id);
+          }
+          return next;
+        });
+        return fresh;
       });
-      setOrdersPlayers(res?.players ?? []);
     } catch (e) {
       console.error("[Craft] fetchOrdersList error", e);
     } finally {
@@ -808,31 +867,7 @@ function Craft({
 
   const handleCraftOrder = (order: any) => {
     const stats = resolveItemStats(order);
-    const targetIdNb: string =
-      stats?.armor?.itemIdNb ??
-      stats?.gems?.[0]?.itemIdNb ??
-      stats?.gems?.[0]?.item_id_nb ??
-      order.itemIdNb ??
-      order.item_id_nb ??
-      "";
-    if (!targetIdNb) {
-      setShowOrdersPanel(false);
-      return;
-    }
-    for (const parent of parentCraftCategories) {
-      for (const cat of parent.children) {
-        const recipe = cat.items.find(
-          (i: CraftRecipe) =>
-            i.id_nb.toLowerCase() === targetIdNb.toLowerCase(),
-        );
-        if (recipe) {
-          setSelectedItem(recipe);
-          setShowOrdersPanel(false);
-          return;
-        }
-      }
-    }
-    setShowOrdersPanel(false);
+    setCraftOrderModal({ order, stats: stats ?? {} });
   };
 
   // Initial load + polling when panel is open
@@ -1288,16 +1323,12 @@ function Craft({
                           Loading…
                         </div>
                       )}
-                      {!ordersListLoading &&
-                        ordersPlayers.filter(
-                          (p: any) => p.playerName !== playerInfo?.name,
-                        ).length === 0 && (
-                          <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
-                            No open orders for your realm.
-                          </div>
-                        )}
-                      {ordersPlayers
-                        .filter((p: any) => p.playerName !== playerInfo?.name)
+                      {!ordersListLoading && browsePlayers.length === 0 && (
+                        <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                          No open orders for your realm.
+                        </div>
+                      )}
+                      {browsePlayers
                         .filter(
                           (p: any) =>
                             !ordersSearch ||
@@ -1437,40 +1468,66 @@ function Craft({
                             )}
                             {/* Send Price Request */}
                             <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
-                              <img
-                                src="/client/gold.png"
-                                className="w-[14px] h-[10px] flex-shrink-0"
-                              />
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                placeholder="Gold amount…"
-                                value={priceRequestInputs[order.id] ?? ""}
-                                onChange={(e) =>
-                                  setPriceRequestInputs((prev) => ({
-                                    ...prev,
-                                    [order.id]: e.target.value,
-                                  }))
-                                }
-                                className="w-24 px-2 py-1 text-xs rounded border border-[#4b3d22] bg-black/40 text-amber-100 placeholder-[#7a6040] focus:outline-none focus:border-amber-600/60"
-                              />
-                              <DAoCButton
-                                type="ingame"
-                                size="sm"
-                                disabled={
-                                  sendingRequestId === order.id ||
-                                  !priceRequestInputs[order.id] ||
-                                  parseFloat(
-                                    priceRequestInputs[order.id] ?? "0",
-                                  ) <= 0
-                                }
-                                onClick={() => handleSendPriceRequest(order.id)}
-                              >
-                                {sendingRequestId === order.id
-                                  ? "Sending…"
-                                  : "Request"}
-                              </DAoCButton>
+                              {requestedOrderIds.has(order.id) ? (
+                                <div className="flex items-center gap-1.5 text-emerald-400">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={2.5}
+                                    stroke="currentColor"
+                                    className="w-4 h-4 flex-shrink-0"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                  <span className="text-xs font-medium">
+                                    Requested
+                                  </span>
+                                </div>
+                              ) : (
+                                <>
+                                  <img
+                                    src="/client/gold.png"
+                                    className="w-[14px] h-[10px] flex-shrink-0"
+                                  />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Gold amount…"
+                                    value={priceRequestInputs[order.id] ?? ""}
+                                    onChange={(e) =>
+                                      setPriceRequestInputs((prev) => ({
+                                        ...prev,
+                                        [order.id]: e.target.value,
+                                      }))
+                                    }
+                                    className="w-24 px-2 py-1 text-xs rounded border border-[#4b3d22] bg-black/40 text-amber-100 placeholder-[#7a6040] focus:outline-none focus:border-amber-600/60"
+                                  />
+                                  <DAoCButton
+                                    type="ingame"
+                                    size="sm"
+                                    disabled={
+                                      sendingRequestId === order.id ||
+                                      !priceRequestInputs[order.id] ||
+                                      parseFloat(
+                                        priceRequestInputs[order.id] ?? "0",
+                                      ) <= 0
+                                    }
+                                    onClick={() =>
+                                      handleSendPriceRequest(order.id)
+                                    }
+                                  >
+                                    {sendingRequestId === order.id
+                                      ? "Sending…"
+                                      : "Request"}
+                                  </DAoCButton>
+                                </>
+                              )}
                             </div>
                           </div>
                         );
@@ -1999,6 +2056,17 @@ function Craft({
             )}
           </div>
         </div>
+      )}
+
+      {/* ── Order Craft Modal ─────────────────────────────────────────── */}
+      {craftOrderModal && (
+        <OrderCraftModal
+          order={craftOrderModal.order}
+          stats={craftOrderModal.stats}
+          realm={playerInfo?.realm ?? 0}
+          iconVersion={iconVersion}
+          onClose={() => setCraftOrderModal(null)}
+        />
       )}
     </div>
   );

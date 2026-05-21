@@ -56,6 +56,13 @@ function isTextInput(target: EventTarget | null): boolean {
   return false;
 }
 
+/** Best-effort conversion of an event target to a concrete Element node. */
+function asElement(target: EventTarget | null): Element | null {
+  if (target instanceof Element) return target;
+  if (target instanceof Node) return target.parentElement;
+  return null;
+}
+
 /**
  * Mount this hook in every BTUI overlay window (via BTUIWindow) to
  * seamlessly hand keyboard focus to the overlay while the user is typing
@@ -68,6 +75,11 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
   const inputActiveRef = useRef(false);
   // Pending timeout id for the blur debounce.
   const blurTimerRef = useRef<number | null>(null);
+  // True while a drag-region mousedown is in progress. During this window we
+  // suppress focusout-driven deactivation so native window dragging cannot
+  // trigger the SW_HIDE/SW_SHOWNA cycle in Rust.
+  const dragSuppressRef = useRef(false);
+  const dragMouseUpHandlerRef = useRef<((e: MouseEvent) => void) | null>(null);
 
   useEffect(() => {
     if (!isTauri || !supportsWindowsOverlayFocus()) return;
@@ -77,6 +89,41 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
         clearTimeout(blurTimerRef.current);
         blurTimerRef.current = null;
       }
+    };
+
+    const clearDragMouseUpHandler = () => {
+      if (dragMouseUpHandlerRef.current) {
+        document.removeEventListener(
+          "mouseup",
+          dragMouseUpHandlerRef.current,
+          true,
+        );
+        dragMouseUpHandlerRef.current = null;
+      }
+    };
+
+    const deactivateInput = (errorLabel: string) => {
+      clearBlurTimer();
+      if (!inputActiveRef.current) return;
+
+      inputActiveRef.current = false;
+      invoke("set_btui_input_focus", { focused: false }).catch((err) => {
+        console.error(errorLabel, err);
+      });
+    };
+
+    const finishDragSuppression = () => {
+      const wasSuppressed = dragSuppressRef.current;
+      dragSuppressRef.current = false;
+      clearDragMouseUpHandler();
+      if (!wasSuppressed) return;
+      if (options.stickyWithinWindow) return;
+      if (!inputActiveRef.current) return;
+
+      // If a text input is still focused after drag end, keep input mode on.
+      if (isTextInput(document.activeElement)) return;
+
+      deactivateInput("[BTUIInputFocus] deactivate-after-drag failed:");
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -98,7 +145,21 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
     const onFocusOut = (e: FocusEvent) => {
       if (!isTextInput(e.target)) return;
 
+      // Dragging a native title region can blur the input transiently. Do not
+      // deactivate during that transition.
+      if (dragSuppressRef.current) {
+        return;
+      }
+
       if (options.stickyWithinWindow) {
+        return;
+      }
+
+      // Blur to "nowhere" (relatedTarget=null) commonly happens when clicking
+      // non-focusable UI like title bars. In that case onMouseDown handles
+      // deactivation more reliably; skipping here avoids duplicate/conflicting
+      // deactivate calls during drag starts.
+      if (!e.relatedTarget) {
         return;
       }
 
@@ -107,12 +168,7 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       clearBlurTimer();
       blurTimerRef.current = window.setTimeout(() => {
         blurTimerRef.current = null;
-        if (inputActiveRef.current) {
-          inputActiveRef.current = false;
-          invoke("set_btui_input_focus", { focused: false }).catch((err) => {
-            console.error("[BTUIInputFocus] deactivate failed:", err);
-          });
-        }
+        deactivateInput("[BTUIInputFocus] deactivate failed:");
       }, BLUR_DEBOUNCE_MS);
     };
 
@@ -120,15 +176,34 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
     // field while input mode is active we deactivate immediately (cancel the
     // pending focusout timer) to avoid two back-to-back IPCs.
     const onMouseDown = (e: MouseEvent) => {
+      const target = asElement(e.target);
+      const isDragRegionClick = Boolean(
+        target?.closest("[data-tauri-drag-region]"),
+      );
+
+      if (
+        isDragRegionClick &&
+        inputActiveRef.current &&
+        !options.stickyWithinWindow
+      ) {
+        // Mark drag transition so focusout does not deactivate input mode
+        // mid-drag, then reconcile on mouseup.
+        clearBlurTimer();
+        dragSuppressRef.current = true;
+        clearDragMouseUpHandler();
+        const onMouseUpCapture = () => {
+          finishDragSuppression();
+        };
+        dragMouseUpHandlerRef.current = onMouseUpCapture;
+        document.addEventListener("mouseup", onMouseUpCapture, true);
+        return;
+      }
+
       if (isTextInput(e.target)) return;
       if (!inputActiveRef.current) return;
       if (options.stickyWithinWindow) return;
 
-      clearBlurTimer();
-      inputActiveRef.current = false;
-      invoke("set_btui_input_focus", { focused: false }).catch((err) => {
-        console.error("[BTUIInputFocus] deactivate-on-click failed:", err);
-      });
+      deactivateInput("[BTUIInputFocus] deactivate-on-click failed:");
     };
 
     // Use the bubbling focusin/focusout events so a single listener on
@@ -142,12 +217,13 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       clearBlurTimer();
+      dragSuppressRef.current = false;
+      clearDragMouseUpHandler();
 
       // If unmounting while an input is active, restore game focus
       // so the game is never permanently stuck without keyboard.
       if (inputActiveRef.current) {
-        inputActiveRef.current = false;
-        invoke("set_btui_input_focus", { focused: false }).catch(() => {});
+        deactivateInput("[BTUIInputFocus] deactivate-on-unmount failed:");
       }
     };
   }, [options.stickyWithinWindow]);

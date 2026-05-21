@@ -53,6 +53,8 @@ const TemplateBuilderContainer = lazy(
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
+const CAN_OPEN_BTUI_WEB_PREVIEW =
+  isTauri || import.meta.env.DEV || window.location.search.includes("mock=1");
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([
@@ -178,7 +180,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/lootchest",
-    element: isTauri ? <LootChestWindow /> : <Login />,
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <LootChestWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

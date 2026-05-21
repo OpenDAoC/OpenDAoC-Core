@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
   children: React.ReactElement;
@@ -7,18 +7,30 @@ interface Props {
   containerClassName?: string;
   disabled?: boolean;
   defaultValue?: boolean;
+  checked?: boolean;
 }
 
 export default function DAoCCheckbox({
   defaultValue,
+  checked,
   onToggled,
   className,
   containerClassName,
   children,
 }: Props) {
   const [toggled, setToggled] = useState<boolean>(
-    defaultValue ? defaultValue : false,
+    typeof checked === "boolean"
+      ? checked
+      : defaultValue
+        ? defaultValue
+        : false,
   );
+
+  useEffect(() => {
+    if (typeof checked === "boolean") {
+      setToggled(checked);
+    }
+  }, [checked]);
 
   return (
     <button

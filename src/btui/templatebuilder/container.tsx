@@ -46,6 +46,7 @@ function TemplateBuilderContainer() {
         {/* Drag region / title */}
         <div
           data-tauri-drag-region
+          onMouseDown={(e) => e.preventDefault()}
           className="h-[35px] leading-[35px] absolute top-0 left-0 w-full text-center text-sm font-bold ysabeau"
         >
           Template Builder

@@ -110,6 +110,7 @@ interface Props {
   width?: number;
   height?: number;
   stickyInputFocus?: boolean;
+  showDefaultCloseButton?: boolean;
 }
 
 interface ActiveWindowState {
@@ -130,6 +131,7 @@ export default function BTUIWindow({
   children,
   onBeforeClose,
   stickyInputFocus = false,
+  showDefaultCloseButton = true,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -731,7 +733,9 @@ export default function BTUIWindow({
     }
     return children;
   };
-  const alwaysShow = !windowsOverlayFocus;
+  const alwaysShow =
+    new URLSearchParams(window.location.search).get("mock") === "1" ||
+    !windowsOverlayFocus;
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
@@ -830,27 +834,29 @@ export default function BTUIWindow({
           onKeyDown={stopKeyDown}
           className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
         ></button>
-        <button
-          tabIndex={-1}
-          onClick={async () => {
-            await onBeforeClose?.();
-            if (!isTauri) {
-              navigate("/", { replace: true });
-              return;
-            }
+        {showDefaultCloseButton && (
+          <button
+            tabIndex={-1}
+            onClick={async () => {
+              await onBeforeClose?.();
+              if (!isTauri) {
+                navigate("/", { replace: true });
+                return;
+              }
 
-            try {
-              /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
-              const currentWindow = getCurrentWebviewWindow();
-              // currentWindow.close();
-              //currentWindow.setIgnoreCursorEvents(true);
-              const label = currentWindow.label;
-              invoke("hide_btui_window", { label });
-              //setIsClosed(true);
-            } catch (err) {}
-          }}
-          className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
-        ></button>
+              try {
+                /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
+                const currentWindow = getCurrentWebviewWindow();
+                // currentWindow.close();
+                //currentWindow.setIgnoreCursorEvents(true);
+                const label = currentWindow.label;
+                invoke("hide_btui_window", { label });
+                //setIsClosed(true);
+              } catch (err) {}
+            }}
+            className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
+          ></button>
+        )}
         <div className="h-full">{renderContent()}</div>
       </main>
 
