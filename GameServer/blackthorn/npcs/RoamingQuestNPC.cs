@@ -114,7 +114,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                player.GiveQuest(questTemplate.ID, isSilent: true);
+                player.GiveQuest(questTemplate, isSilent: true);
 
                 DQRewardQ grantedQuest = player.QuestList.Keys
                     .OfType<DQRewardQ>()
