@@ -3,6 +3,7 @@ using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Styles;
 using DOL.Language;
 
 namespace DOL.GS
@@ -102,7 +103,8 @@ namespace DOL.GS
 						break;
 				}
 
-			// Choose a melee weapon
+			// Choose a melee weapon — only from the three families that have matching DB styles:
+			//   eObjectType.Sword=11, eObjectType.Hammer=12, eObjectType.Axe=13
 			switch (CommanderType)
 			{
 				case eCommanderType.DreadGuardian:
@@ -112,12 +114,17 @@ namespace DOL.GS
 				default:
 					bool oneHand = CanUseWeaponSlot(eActiveWeaponSlot.Standard);
 					bool twoHand = CanUseWeaponSlot(eActiveWeaponSlot.TwoHanded);
-					if (oneHand && twoHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.OneHandAxe, (int)eWeaponType.TwoHandSword));
-					else if (oneHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.OneHandAxe, (int)eWeaponType.OneHandSword));
-					else if (twoHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.TwoHandAxe, (int)eWeaponType.TwoHandSword));
+					if (oneHand || twoHand)
+					{
+						// Separate decisions: which family (axe/hammer/sword), then which hand
+						bool use2H = twoHand && (!oneHand || Util.Chance(50));
+						CommanderSwitchWeapon(Util.Random(0, 2) switch
+						{
+							0 => use2H ? eWeaponType.TwoHandAxe    : eWeaponType.OneHandAxe,
+							1 => use2H ? eWeaponType.TwoHandHammer : eWeaponType.OneHandHammer,
+							_ => use2H ? eWeaponType.TwoHandSword  : eWeaponType.OneHandSword,
+						});
+					}
 					break;
 			}
 
@@ -125,6 +132,12 @@ namespace DOL.GS
 			if (CanUseWeaponSlot(eActiveWeaponSlot.Distance))
 				CommanderSwitchWeapon(eWeaponType.Bow);
 		}
+
+		// Style IDs in the DB: axe=231 (back/bleed), hammer=229 (side/snare), sword=230 (side/aspd), all ClassId=0
+		// Pre-built at startup so no heap allocation occurs during weapon switches or subpet spawns.
+		private static readonly List<Style> _axeStyleList;
+		private static readonly List<Style> _hammerStyleList;
+		private static readonly List<Style> _swordStyleList;
 
 		static CommanderPet()
 		{
@@ -145,6 +158,19 @@ namespace DOL.GS
 
 				WEAPON_TEMPLATES.Add(itemTemp);
 			}
+
+			// Load melee styles from DB (ClassId=0 = no-class style) and build per-family lists once.
+			Style axeStyle    = SkillBase.GetStyleByID(231, 0);
+			Style hammerStyle = SkillBase.GetStyleByID(229, 0);
+			Style swordStyle  = SkillBase.GetStyleByID(230, 0);
+
+			if (axeStyle    == null) log.Error("CommanderPet: could not load axe style (ID=231, ClassID=0) — check DB.");
+			if (hammerStyle == null) log.Error("CommanderPet: could not load hammer style (ID=229, ClassID=0) — check DB.");
+			if (swordStyle  == null) log.Error("CommanderPet: could not load sword style (ID=230, ClassID=0) — check DB.");
+
+			if (axeStyle    != null) _axeStyleList    = new List<Style>(1) { axeStyle };
+			if (hammerStyle != null) _hammerStyleList = new List<Style>(1) { hammerStyle };
+			if (swordStyle  != null) _swordStyleList  = new List<Style>(1) { swordStyle };
 		}
 
 		/// <summary>
@@ -467,6 +493,54 @@ namespace DOL.GS
 
 		private static readonly List<DbItemTemplate> WEAPON_TEMPLATES = new List<DbItemTemplate>((int)eWeaponType.MAX);
 
+		/// <summary>The melee weapon type the commander currently has equipped (axe/hammer/sword family).</summary>
+		public eWeaponType CurrentMeleeWeaponType { get; private set; } = eWeaponType.OneHandAxe;
+
+		/// <summary>Returns the pre-built style list for <paramref name="weaponType"/>, or null for non-melee types.</summary>
+		private static List<Style> GetStyleListForWeapon(eWeaponType weaponType)
+		{
+			switch (weaponType)
+			{
+				case eWeaponType.OneHandAxe:
+				case eWeaponType.TwoHandAxe:
+					return _axeStyleList;
+				case eWeaponType.OneHandHammer:
+				case eWeaponType.TwoHandHammer:
+					return _hammerStyleList;
+				case eWeaponType.OneHandSword:
+				case eWeaponType.TwoHandSword:
+					return _swordStyleList;
+				default:
+					return null;
+			}
+		}
+
+		/// <summary>
+		/// Assigns the correct weapon-matching style to the commander and all currently active melee subpets.
+		/// Each pet receives its own independent list so mutations on one never affect another.
+		/// </summary>
+		private void ApplyWeaponStyles()
+		{
+			List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
+
+			// Commander gets its own copy
+			Styles = master != null ? new List<Style>(master) : null;
+
+			// Apply weapon + styles to all active melee subpets under the list lock
+			lock (ControlledNpcListLock)
+			{
+				if (ControlledNpcList == null) return;
+				foreach (IControlledBrain brain in ControlledNpcList)
+				{
+					if (brain?.Body is BdMeleeSubPet subPet)
+					{
+						subPet.MinionGetWeapon(CurrentMeleeWeaponType);
+						subPet.Styles = master != null ? new List<Style>(master) : null;
+					}
+				}
+			}
+		}
+
 		/// <summary>
 		/// Get the item template for a BD pet
 		/// </summary>
@@ -713,6 +787,13 @@ namespace DOL.GS
 					BroadcastLivingEquipmentUpdate();
 				else
 					SwitchWeapon((eActiveWeaponSlot)weapon.Hand);
+
+				// Track weapon type and push matching styles only when the weapon was actually equipped
+				if (weaponType != eWeaponType.Bow && weaponType != eWeaponType.Staff)
+				{
+					CurrentMeleeWeaponType = weaponType;
+					ApplyWeaponStyles();
+				}
 			}
 		}
 		#endregion
@@ -848,6 +929,14 @@ namespace DOL.GS
 
 						if (Brain is IControlledBrain commanderBrain)
 							controlledBrain.SetAggressionState(commanderBrain.AggressionState);
+
+						// Give the new melee subpet the matching weapon and its own independent style list
+						if (controlledBrain.Body is BdMeleeSubPet meleeSubPet)
+						{
+							meleeSubPet.MinionGetWeapon(CurrentMeleeWeaponType);
+							List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
+							meleeSubPet.Styles = master != null ? new List<Style>(master) : null;
+						}
 
 						UpdatePetCount(controlledBrain.Body as GameSummonedPet, true);
 						break;
