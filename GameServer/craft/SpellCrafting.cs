@@ -270,7 +270,7 @@ namespace DOL.GS
 			if (item == null || player == null)
 				return;
 
-			if (player.CurrentZone?.IsRvR == true)
+			if (IsPlayerInRvR(player))
 				return;
 
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
@@ -294,7 +294,7 @@ namespace DOL.GS
 			if (player?.Inventory?.EquippedItems == null)
 				return;
 
-			if (player.CurrentZone?.IsRvR == true)
+			if (IsPlayerInRvR(player))
 			{
 				RemoveActiveSpellcraftEnhancementBuffs(player);
 				return;
@@ -349,8 +349,8 @@ namespace DOL.GS
 			if (player == null)
 				return;
 
-			bool wasRvR = oldZone?.IsRvR == true;
-			bool isRvR = newZone?.IsRvR == true;
+			bool wasRvR = oldZone?.IsRvR == true || oldZone?.ZoneRegion?.IsRvR == true;
+			bool isRvR = newZone?.IsRvR == true || newZone?.ZoneRegion?.IsRvR == true;
 
 			if (wasRvR == isRvR)
 				return;
@@ -434,6 +434,9 @@ namespace DOL.GS
 			if (player == null || tier < 1)
 				return;
 
+			if (IsPlayerInRvR(player))
+				return;
+
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 			if (spellLine == null)
 				return;
@@ -504,6 +507,11 @@ namespace DOL.GS
 
 				effect.End();
 			}
+		}
+
+		private static bool IsPlayerInRvR(GamePlayer player)
+		{
+			return player?.CurrentZone?.IsRvR == true || player?.CurrentRegion?.IsRvR == true;
 		}
 
 		public static int GetAppliedSpellcraftStatSlot(DbInventoryItem item)

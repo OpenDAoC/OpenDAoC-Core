@@ -16,6 +16,12 @@ namespace DOL.GS.Spells
 
 		public override void ApplyEffectOnTarget(GameLiving target)
 		{
+			if (target is GamePlayer rvrPlayer && IsInRvRZone(rvrPlayer))
+			{
+				MessageToLiving(rvrPlayer, "You cannot use this item in an RvR zone.", eChatType.CT_SpellResisted);
+				return;
+			}
+
 			if (target is GamePlayer player && HasNearbyMonsterWithAggroOn(player))
 			{
 				MessageToLiving(player, "You cannot use that while nearby monsters are still hunting you!", eChatType.CT_SpellResisted);
@@ -40,6 +46,11 @@ namespace DOL.GS.Spells
 				or eSpellType.SpeedGem
 				or eSpellType.SpeedOfTheRealm
 				or eSpellType.SpellcraftSpeedEnhancement;
+		}
+
+		internal static bool IsInRvRZone(GamePlayer player)
+		{
+			return player?.CurrentZone?.IsRvR == true || player?.CurrentRegion?.IsRvR == true;
 		}
 
 		internal static bool HasNearbyMonsterWithAggroOn(GamePlayer player)
@@ -83,6 +94,9 @@ namespace DOL.GS.Spells
 
 		public override bool Enable()
 		{
+			if (Owner is GamePlayer rvrPlayer && SpellcraftSpeedEnhancementSpellHandler.IsInRvRZone(rvrPlayer))
+				return false;
+
 			if (Owner is GamePlayer player && SpellcraftSpeedEnhancementSpellHandler.HasNearbyMonsterWithAggroOn(player))
 				return false;
 
