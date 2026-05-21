@@ -877,7 +877,7 @@ namespace DOL.GS
                                 continue;
                             }
 
-                            this.GiveQuest(questTemplate.ID, isSilent: true);
+                            this.GiveQuest(questTemplate, isSilent: true);
 
                             DQRewardQ grantedQuest = this.QuestList.Keys
                                 .OfType<DQRewardQ>()
