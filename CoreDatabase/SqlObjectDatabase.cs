@@ -6,6 +6,7 @@ using System.Data;
 using System.Data.Common;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
@@ -22,6 +23,7 @@ namespace DOL.Database
     {
         private static readonly Lock _lock = new();
         private static ConcurrentDictionary<Type, Func<DataObject>> _dataObjectConstructorCache = new();
+        private static readonly JsonSerializerOptions s_jsonOptions = CreateJsonSerializerOptions();
 
         /// <summary>
         /// Create a new instance of <see cref="SqlObjectDatabase"/>
@@ -646,7 +648,7 @@ namespace DOL.Database
             if (value is string stringValue)
                 return NormalizeJsonStorageValue(stringValue);
 
-            return JsonSerializer.Serialize(value, value.GetType());
+            return JsonSerializer.Serialize(value, value.GetType(), s_jsonOptions);
         }
 
         private static object DeserializeJsonValue(string value, Type valueType)
@@ -658,10 +660,7 @@ namespace DOL.Database
             if (valueType == typeof(string))
                 return json;
 
-            if (valueType == typeof(ItemMetadata))
-                return ParseItemMetadataJson(json);
-
-            return JsonSerializer.Deserialize(json, valueType);
+            return JsonSerializer.Deserialize(json, valueType, s_jsonOptions);
         }
 
         private static string NormalizeJsonStorageValue(string value)
@@ -681,7 +680,7 @@ namespace DOL.Database
 
                 try
                 {
-                    string decodedJson = JsonSerializer.Deserialize<string>(json);
+                    string decodedJson = JsonSerializer.Deserialize<string>(json, s_jsonOptions);
                     if (string.IsNullOrWhiteSpace(decodedJson) || decodedJson == json)
                         break;
 
@@ -699,178 +698,145 @@ namespace DOL.Database
             return json;
         }
 
-        private static ItemMetadata ParseItemMetadataJson(string metadataJson)
+        private static JsonSerializerOptions CreateJsonSerializerOptions()
         {
-            using JsonDocument document = JsonDocument.Parse(metadataJson);
-            JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-                return new ItemMetadata();
-
-            var metadata = new ItemMetadata();
-
-            if (root.TryGetProperty(nameof(ItemMetadata.OriginalQuality), out JsonElement originalQuality) && originalQuality.TryGetInt32(out int originalQualityValue))
-                metadata.OriginalQuality = originalQualityValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.OriginalLevel), out JsonElement originalLevel) && originalLevel.TryGetInt32(out int originalLevelValue))
-                metadata.OriginalLevel = originalLevelValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.CurrentQuality), out JsonElement currentQuality) && currentQuality.TryGetInt32(out int currentQualityValue))
-                metadata.CurrentQuality = currentQualityValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.CurrentLevel), out JsonElement currentLevel) && currentLevel.TryGetInt32(out int currentLevelValue))
-                metadata.CurrentLevel = currentLevelValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.CraftedDate), out JsonElement craftedDate) && craftedDate.ValueKind == JsonValueKind.String && craftedDate.TryGetDateTime(out DateTime craftedDateValue))
-                metadata.CraftedDate = craftedDateValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.EnhancedDate), out JsonElement enhancedDate) && enhancedDate.ValueKind == JsonValueKind.String && enhancedDate.TryGetDateTime(out DateTime enhancedDateValue))
-                metadata.EnhancedDate = enhancedDateValue;
-
-            if (root.TryGetProperty(nameof(ItemMetadata.AdditionalData), out JsonElement additionalData) && additionalData.ValueKind == JsonValueKind.Object)
-            {
-                metadata.AdditionalData = new ItemMetadataAdditionalData();
-                foreach (JsonProperty property in additionalData.EnumerateObject())
-                    ApplyItemMetadataAdditionalDataProperty(metadata.AdditionalData, property.Name, property.Value);
-            }
-
-            return metadata;
+            var options = new JsonSerializerOptions();
+            options.Converters.Add(new LenientBoolJsonConverter());
+            options.Converters.Add(new LenientInt32JsonConverter());
+            options.Converters.Add(new LenientNullableInt32JsonConverter());
+            options.Converters.Add(new LenientInt32ListJsonConverter());
+            return options;
         }
 
-        private static void ApplyItemMetadataAdditionalDataProperty(ItemMetadataAdditionalData additionalData, string propertyName, JsonElement value)
+        private static bool TryReadInt32(ref Utf8JsonReader reader, out int value)
         {
-            switch (propertyName)
+            switch (reader.TokenType)
             {
-                case "enhancementAwardsSkillPoints":
-                    if (TryGetJsonBool(value, out bool awardsSkillPoints))
-                        additionalData.EnhancementAwardsSkillPoints = awardsSkillPoints;
-                    break;
-                case "enhancementAwardsCompletionXp":
-                    if (TryGetJsonBool(value, out bool awardsCompletionXp))
-                        additionalData.EnhancementAwardsCompletionXp = awardsCompletionXp;
-                    break;
-                case "completedEnhancementTypes":
-                    additionalData.CompletedEnhancementTypes = ConvertJsonArrayToIntList(value);
-                    break;
-                case "baseEnhancementRewardsApplied":
-                    if (TryGetJsonBool(value, out bool baseRewardsApplied))
-                        additionalData.BaseEnhancementRewardsApplied = baseRewardsApplied;
-                    break;
-                case "awardedEnhancementSkillPoints":
-                    additionalData.AwardedEnhancementSkillPoints = ConvertJsonArrayToIntList(value);
-                    break;
-                case "spellcraftEnhancementTier":
-                    if (value.TryGetInt32(out int tier))
-                        additionalData.SpellcraftEnhancementTier = tier;
-                    break;
-                case "spellcraftEnhancementSpellSlot":
-                    if (value.TryGetInt32(out int spellSlot))
-                        additionalData.SpellcraftEnhancementSpellSlot = spellSlot;
-                    break;
-                case "spellcraftEnhancementPassive":
-                    additionalData.SpellcraftEnhancementPassive = value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
-                    break;
-                case "spellcraftEnhancementStatSlot":
-                    if (value.TryGetInt32(out int statSlot))
-                        additionalData.SpellcraftEnhancementStatSlot = statSlot;
-                    break;
-                case "spellcraftEnhancementStatProperty":
-                    if (value.TryGetInt32(out int statProperty))
-                        additionalData.SpellcraftEnhancementStatProperty = statProperty;
-                    break;
-                case "spellcraftEnhancementStatValue":
-                    if (value.TryGetInt32(out int statValue))
-                        additionalData.SpellcraftEnhancementStatValue = statValue;
-                    break;
-                case "darknessFallsSealRewardMultiplier":
-                    if (value.TryGetInt32(out int rewardMultiplier))
-                        additionalData.DarknessFallsSealRewardMultiplier = Math.Max(1, rewardMultiplier);
-                    break;
-                case "darknessFallsSealBonusRewardsClaimed":
-                    if (TryGetJsonBool(value, out bool bonusRewardsClaimed))
-                        additionalData.DarknessFallsSealBonusRewardsClaimed = bonusRewardsClaimed;
-                    break;
-            }
-        }
-
-        private static List<int> ConvertJsonArrayToIntList(JsonElement value)
-        {
-            List<int> values = new();
-            if (value.ValueKind != JsonValueKind.Array)
-                return values;
-
-            foreach (JsonElement element in value.EnumerateArray())
-            {
-                if (element.TryGetInt32(out int intValue))
-                    values.Add(intValue);
-            }
-
-            return values;
-        }
-
-        private static bool TryGetJsonBool(JsonElement value, out bool boolValue)
-        {
-            switch (value.ValueKind)
-            {
-                case JsonValueKind.True:
-                    boolValue = true;
-                    return true;
-                case JsonValueKind.False:
-                    boolValue = false;
-                    return true;
-                case JsonValueKind.Number when value.TryGetInt32(out int intValue):
-                    boolValue = intValue != 0;
-                    return true;
-                case JsonValueKind.String:
-                    string stringValue = value.GetString();
-                    if (bool.TryParse(stringValue, out bool parsedBool))
-                    {
-                        boolValue = parsedBool;
-                        return true;
-                    }
-                    if (int.TryParse(stringValue, out int parsedInt))
-                    {
-                        boolValue = parsedInt != 0;
-                        return true;
-                    }
-                    break;
-            }
-
-            boolValue = false;
-            return false;
-        }
-
-        private static object ConvertJsonElementToPlainValue(JsonElement element)
-        {
-            switch (element.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    Dictionary<string, object> values = new();
-                    foreach (JsonProperty property in element.EnumerateObject())
-                        values[property.Name] = ConvertJsonElementToPlainValue(property.Value);
-                    return values;
-                case JsonValueKind.Array:
-                    List<object> items = new();
-                    foreach (JsonElement item in element.EnumerateArray())
-                        items.Add(ConvertJsonElementToPlainValue(item));
-                    return items;
-                case JsonValueKind.String:
-                    return element.GetString();
-                case JsonValueKind.Number:
-                    if (element.TryGetInt32(out int intValue))
-                        return intValue;
-                    if (element.TryGetInt64(out long longValue))
-                        return longValue;
-                    if (element.TryGetDouble(out double doubleValue))
-                        return doubleValue;
-                    return element.GetRawText();
-                case JsonValueKind.True:
-                    return true;
-                case JsonValueKind.False:
-                    return false;
-                case JsonValueKind.Null:
-                case JsonValueKind.Undefined:
+                case JsonTokenType.Number:
+                    return reader.TryGetInt32(out value);
+                case JsonTokenType.String:
+                    return int.TryParse(reader.GetString(), out value);
                 default:
+                    value = 0;
+                    return false;
+            }
+        }
+
+        private sealed class LenientBoolJsonConverter : JsonConverter<bool>
+        {
+            public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.True:
+                        return true;
+                    case JsonTokenType.False:
+                    case JsonTokenType.Null:
+                        return false;
+                    case JsonTokenType.Number when TryReadInt32(ref reader, out int intValue):
+                        return intValue != 0;
+                    case JsonTokenType.String:
+                        string stringValue = reader.GetString();
+                        if (bool.TryParse(stringValue, out bool parsedBool))
+                            return parsedBool;
+                        if (int.TryParse(stringValue, out int parsedInt))
+                            return parsedInt != 0;
+                        return false;
+                    default:
+                        reader.Skip();
+                        return false;
+                }
+            }
+
+            public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+            {
+                writer.WriteBooleanValue(value);
+            }
+        }
+
+        private sealed class LenientInt32JsonConverter : JsonConverter<int>
+        {
+            public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                if (reader.TokenType is not JsonTokenType.Null)
+                    reader.Skip();
+
+                return 0;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options)
+            {
+                writer.WriteNumberValue(value);
+            }
+        }
+
+        private sealed class LenientNullableInt32JsonConverter : JsonConverter<int?>
+        {
+            public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
                     return null;
+
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                reader.Skip();
+                return null;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+            {
+                if (value.HasValue)
+                    writer.WriteNumberValue(value.Value);
+                else
+                    writer.WriteNullValue();
+            }
+        }
+
+        private sealed class LenientInt32ListJsonConverter : JsonConverter<List<int>>
+        {
+            public override List<int> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    return null;
+
+                List<int> values = new();
+                if (reader.TokenType != JsonTokenType.StartArray)
+                {
+                    reader.Skip();
+                    return values;
+                }
+
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    if (TryReadInt32(ref reader, out int value))
+                    {
+                        values.Add(value);
+                        continue;
+                    }
+
+                    if (reader.TokenType is not JsonTokenType.Null)
+                        reader.Skip();
+                }
+
+                return values;
+            }
+
+            public override void Write(Utf8JsonWriter writer, List<int> value, JsonSerializerOptions options)
+            {
+                if (value == null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                writer.WriteStartArray();
+                foreach (int item in value)
+                    writer.WriteNumberValue(item);
+                writer.WriteEndArray();
             }
         }
 
