@@ -1720,8 +1720,6 @@ pub fn apply_nameplate_distance_patch_for_client_state(
     }
 }
 
-<<<<<<< HEAD
-=======
 // ─── Chat Log Item Watcher ───────────────────────────────────────────────────
 
 use crate::ChatLogWatchActive;
@@ -1822,9 +1820,6 @@ pub fn cancel_chat_log_watch(watch_active: State<'_, ChatLogWatchActive>) {
     watch_active.0.store(false, Relaxed);
 }
 
-
-
->>>>>>> origin/main
 #[tauri::command]
 pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, String> {
     #[cfg(not(target_os = "windows"))]
@@ -2760,15 +2755,23 @@ pub fn set_window_geometry(
 }
 
 #[tauri::command]
+pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn client_update(
     app: tauri::AppHandle,
-    window: tauri::Window,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
     let config_state = app.state::<ConfigState>();
-    let daoc_update = setup_daoc_base_client(config_state.clone()).await;
-
-    let clientUpdate = start_client_update(config_state.clone(), on_event).await;
-
-    Ok(())
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())?;
+    start_client_update(config_state.clone(), on_event)
+        .await
+        .map_err(|e| e.to_string())
 }

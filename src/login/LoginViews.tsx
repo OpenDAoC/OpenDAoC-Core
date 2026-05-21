@@ -1,4 +1,5 @@
 import React from "react";
+import { ClientUpdateState } from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -494,6 +495,7 @@ interface LoggedInViewProps {
   version: string;
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
+  clientUpdateState?: ClientUpdateState;
   onPlayNow: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -525,7 +527,10 @@ interface LoggedInViewProps {
   ) => Promise<{ success: boolean; error?: string }>;
   serverStats: { status?: string; loaded?: boolean };
   gamePath: string;
+  dllGood: boolean;
+  installStatus?: string | null;
   onOpenSetGamePath: () => void;
+  onInstallGame: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   onMinimize: () => void;
@@ -966,6 +971,7 @@ export function LoggedInView({
   version,
   webShellContent,
   showLinuxManualLaunchNotice = false,
+  clientUpdateState,
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
@@ -980,6 +986,9 @@ export function LoggedInView({
   gamePath,
   onOpenSetGamePath,
   onOpenSettings,
+  dllGood,
+  installStatus,
+  onInstallGame,
   onLogout,
   onMinimize,
   onClose,
@@ -1002,6 +1011,12 @@ export function LoggedInView({
     React.useState<LauncherFriendSummary | null>(null);
   const [emailVerificationNotice, setEmailVerificationNotice] =
     React.useState("");
+  const [debugPatchState, setDebugPatchState] =
+    React.useState<ClientUpdateState | null>(null);
+  const activeUpdateState =
+    import.meta.env.DEV && debugPatchState
+      ? debugPatchState
+      : clientUpdateState;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1263,7 +1278,20 @@ export function LoggedInView({
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
-                    Set Game Path
+                    Set Game Directory
+                  </button>
+                </>
+              ) : isTauri && !dllGood ? (
+                <>
+                  <button
+                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
+                    onClick={installStatus ? undefined : onInstallGame}
+                  >
+                    {installStatus === "downloading"
+                      ? "Downloading..."
+                      : installStatus === "launching"
+                        ? "Installing..."
+                        : "Install Game"}
                   </button>
                 </>
               ) : isTauri ? (
@@ -1294,9 +1322,78 @@ export function LoggedInView({
                       {emailVerificationNotice}
                     </div>
                   )}
-                  <button className="li-action-btn" onClick={onPlayNow}>
-                    Enter the Realm
-                  </button>
+                  <div
+                    className="flex flex-col items-center justify-center"
+                    style={{ height: "72px", overflow: "hidden" }}
+                  >
+                    {activeUpdateState?.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking...
+                      </button>
+                    ) : activeUpdateState?.status === "patching" ? (
+                      <div className="li-patch-bar-wrap">
+                        <div className="li-patch-bar-track">
+                          <div
+                            className="li-patch-bar-fill"
+                            style={{
+                              width: `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
+                            }}
+                          />
+                          <div className="li-patch-bar-label">
+                            Patching{" "}
+                            {isNaN(activeUpdateState.percent)
+                              ? 0
+                              : activeUpdateState.percent}
+                            %
+                          </div>
+                        </div>
+                        <div className="li-patch-file-name">
+                          {activeUpdateState.currentFile || "Preparing…"}
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="li-action-btn" onClick={onPlayNow}>
+                        Enter the Realm
+                      </button>
+                    )}
+                  </div>
+                  {import.meta.env.DEV && (
+                    <div className="mt-2 flex justify-center gap-2 opacity-25 transition-opacity duration-200 hover:opacity-100">
+                      {(
+                        [
+                          { label: "idle", s: null },
+                          {
+                            label: "checking",
+                            s: {
+                              status: "checking" as const,
+                              percent: 0,
+                              currentFile: "",
+                              fileNumber: 0,
+                              total: 0,
+                            },
+                          },
+                          {
+                            label: "patching",
+                            s: {
+                              status: "patching" as const,
+                              percent: 57,
+                              currentFile: "frontiers/zones/zone299/sounds.dat",
+                              fileNumber: 28,
+                              total: 50,
+                            },
+                          },
+                        ] as const
+                      ).map(({ label, s }) => (
+                        <button
+                          key={label}
+                          onClick={() => setDebugPatchState(s)}
+                          className="rounded border border-white/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-white/25 hover:text-white/60"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <WebHamburgerMenuOptions />

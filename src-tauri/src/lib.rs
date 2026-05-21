@@ -896,6 +896,7 @@ pub fn run() {
             get_all_zone_bounds,
             set_window_geometry,
             set_runtime_hotkeys,
+            install_game,
             client_update,
             apply_nameplate_distance_patch,
             get_chat_input_top_y,

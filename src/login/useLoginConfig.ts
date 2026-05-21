@@ -80,13 +80,13 @@ export function useLoginConfig() {
   };
 
   const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for game1127.dll`);
+    console.debug(`[Login] checking "${selectedPath}" for game.dll`);
     let gameDllExists = false;
     if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "game1127.dll");
+      const gamePath = await path.join(selectedPath, "game.dll");
       console.debug("[Login] selected game path ", gamePath);
       gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] gamedll exists ${gameDllExists}`);
+      console.debug(`[Login] game.dll exists ${gameDllExists}`);
     }
     return gameDllExists;
   };
@@ -138,24 +138,6 @@ export function useLoginConfig() {
     });
 
     if (selectedPath) {
-      // Run both checks in parallel
-      const [exeExists, versionValid] = await Promise.all([
-        getExeExists(selectedPath),
-        getClientVersion(selectedPath),
-      ]);
-
-      if (!exeExists) {
-        setPathError("Please select a valid Blackthorn directory");
-        return;
-      }
-
-      if (!versionValid) {
-        setPathError(
-          "Please select a valid Blackthorn directory with the latest client version",
-        );
-        return;
-      }
-
       const conf = {
         ...config,
         gamePath: await path.join(selectedPath),

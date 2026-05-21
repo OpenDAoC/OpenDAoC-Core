@@ -15,6 +15,7 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::time::timeout;
 
 #[derive(Deserialize, Debug, Clone)]
 struct FileHashInfo {
@@ -118,9 +119,8 @@ pub async fn start_client_update(
     state: State<'_, ConfigState>,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<()> {
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .expect("Failed to install rustls crypto provider");
+    // Ignore error if already installed (e.g. user plays again in same session)
+    let _ = rustls::crypto::ring::default_provider().install_default();
 
     let domain = "client.blackthorn-daoc.com"; // Replace with your domain
     let http_url = format!("https://{}/client.json", domain);
@@ -132,7 +132,8 @@ pub async fn start_client_update(
             response.status()
         ));
     }
-    let server_hashes: Vec<FileHashInfo> = response.json().await?;
+    let json_bytes = response.bytes().await?;
+    let server_hashes: Vec<FileHashInfo> = serde_json::from_slice(&json_bytes)?;
     let server_files_map = Arc::new(
         server_hashes
             .into_iter()
@@ -146,9 +147,21 @@ pub async fn start_client_update(
     );
 
     fs::create_dir_all(conf.game_path.clone())?;
+
+    // Save client.json from the HTTP response directly — it self-references its own hash
+    // so it can never pass QUIC verification. Write the authoritative HTTP copy to disk.
+    let client_json_path = PathBuf::from(&conf.game_path).join("client.json");
+    match fs::write(&client_json_path, &json_bytes) {
+        Ok(_) => log::info!("[Updater] Saved client.json to {:?}", client_json_path),
+        Err(e) => log::error!("[Updater] Failed to save client.json to {:?}: {}", client_json_path, e),
+    }
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
     let mut file_count = 0;
     for (path_str, info) in server_files_map.iter() {
+        // Skip client.json — already written from the HTTP response above
+        if path_str == "client.json" {
+            continue;
+        }
         let local_path = PathBuf::from(conf.game_path.clone()).join(path_str);
         if local_path.exists() {
             match hash_file(&local_path) {
@@ -200,9 +213,26 @@ pub async fn start_client_update(
         endpoint.set_default_client_config(client_config);
         let mut sockAddy = "client.blackthorn-daoc.com:443".to_socket_addrs().unwrap();
         let remote_addr = sockAddy.next().unwrap();
-        let connection = endpoint.connect(remote_addr, domain)?.await?;
+        let connecting = match endpoint.connect(remote_addr, domain) {
+            Ok(c) => c,
+            Err(e) => {
+                log::error!("[Updater] QUIC connect error (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                break;
+            }
+        };
+        let connection = match timeout(std::time::Duration::from_secs(8), connecting).await {
+            Ok(Ok(conn)) => conn,
+            Ok(Err(e)) => {
+                log::error!("[Updater] QUIC handshake failed (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                break;
+            }
+            Err(_) => {
+                log::error!("[Updater] QUIC connection timed out after 8s (attempt {}/{})", i + 1, MAX_RETRIES + 1);
+                break;
+            }
+        };
         log::info!(
-            "QUIC connection established to {} via {} ",
+            "QUIC connection established to {} via {}",
             domain,
             remote_addr,
         );
