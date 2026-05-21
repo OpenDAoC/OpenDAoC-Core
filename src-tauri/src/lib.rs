@@ -59,6 +59,8 @@ pub struct ZoneBoundsState(Mutex<zone_bounds::ZoneBoundsCache>);
 
 pub struct RuntimeHotkeys(Mutex<HashMap<String, String>>);
 
+pub struct ChatLogWatchActive(AtomicBool);
+
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME,
     INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME,
@@ -670,6 +672,7 @@ pub fn run() {
             zone_bounds::ZoneBoundsCache::new(),
         )))
         .manage(RuntimeHotkeys(Mutex::new(HashMap::new())))
+        .manage(ChatLogWatchActive(AtomicBool::new(false)))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -898,7 +901,9 @@ pub fn run() {
             find_chat_input_text_address,
             get_chat_input_text_address,
             read_chat_input_text,
-            apply_nameplate_distance_patch_for_client_state
+            apply_nameplate_distance_patch_for_client_state,
+            watch_chat_log_for_item,
+            cancel_chat_log_watch
         ]);
     builder
         .build(tauri::generate_context!())

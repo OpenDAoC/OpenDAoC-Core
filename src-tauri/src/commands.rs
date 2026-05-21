@@ -1718,6 +1718,106 @@ pub fn apply_nameplate_distance_patch_for_client_state(
     }
 }
 
+// ─── Chat Log Item Watcher ───────────────────────────────────────────────────
+
+use crate::ChatLogWatchActive;
+
+fn get_daoc_chat_log_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let doc_dir = app
+        .path()
+        .document_dir()
+        .map_err(|e| format!("Could not resolve Documents folder: {}", e))?;
+    Ok(doc_dir
+        .join("Electronic Arts")
+        .join("Dark Age of Camelot")
+        .join("chat.log"))
+}
+
+fn read_file_tail(path: &std::path::Path, from_offset: u64) -> Result<String, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file =
+        std::fs::File::open(path).map_err(|e| format!("Failed to open chat.log: {}", e))?;
+    let file_len = file
+        .seek(SeekFrom::End(0))
+        .map_err(|e| format!("Seek error: {}", e))?;
+    if file_len <= from_offset {
+        return Ok(String::new());
+    }
+    file.seek(SeekFrom::Start(from_offset))
+        .map_err(|e| format!("Seek error: {}", e))?;
+    let mut buf = Vec::new();
+    file.read_to_end(&mut buf)
+        .map_err(|e| format!("Read error: {}", e))?;
+    // DAoC chat.log is typically latin-1 / windows-1252 — lossy-convert to UTF-8
+    Ok(String::from_utf8_lossy(&buf).into_owned())
+}
+
+fn extract_item_block(content: &str) -> Option<String> {
+    let begin_marker = "<Begin Info:";
+    let end_marker = "<End Info>";
+    let begin_pos = content.find(begin_marker)?;
+    let after_begin = &content[begin_pos..];
+    let end_relative = after_begin.find(end_marker)?;
+    let block = &after_begin[..end_relative + end_marker.len()];
+    Some(block.to_string())
+}
+
+/// Watch the DAoC chat.log for the next item info block (written by `/chatlog`).
+/// Returns the raw block text when found, or an error on timeout / cancellation.
+#[tauri::command]
+pub async fn watch_chat_log_for_item(
+    app: AppHandle,
+    watch_active: State<'_, ChatLogWatchActive>,
+) -> Result<String, String> {
+    watch_active.0.store(true, Relaxed);
+
+    let chat_log_path = get_daoc_chat_log_path(&app)?;
+
+    // Record where the file currently ends so we only watch new content
+    let initial_offset = if chat_log_path.exists() {
+        std::fs::metadata(&chat_log_path)
+            .map(|m| m.len())
+            .unwrap_or(0)
+    } else {
+        0u64
+    };
+
+    let start = std::time::Instant::now();
+    let timeout = Duration::from_secs(60);
+
+    loop {
+        if !watch_active.0.load(Relaxed) {
+            return Err("Cancelled".to_string());
+        }
+        if start.elapsed() >= timeout {
+            watch_active.0.store(false, Relaxed);
+            return Err("Timeout: no item found within 60 seconds. Make sure /chatlog is active and inspect an item in-game.".to_string());
+        }
+
+        tokio::time::sleep(Duration::from_millis(400)).await;
+
+        if !chat_log_path.exists() {
+            continue;
+        }
+
+        let new_content = match read_file_tail(&chat_log_path, initial_offset) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+
+        if let Some(block) = extract_item_block(&new_content) {
+            watch_active.0.store(false, Relaxed);
+            return Ok(block);
+        }
+    }
+}
+
+/// Cancel an in-progress chat log watch.
+#[tauri::command]
+pub fn cancel_chat_log_watch(watch_active: State<'_, ChatLogWatchActive>) {
+    watch_active.0.store(false, Relaxed);
+}
+
 
 
 #[tauri::command]

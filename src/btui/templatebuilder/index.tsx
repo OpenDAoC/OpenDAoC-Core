@@ -63,6 +63,8 @@ import {
 } from "./shared";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { isTauri, httpPost } from "../../http/http";
+import { invoke } from "@tauri-apps/api/core";
+import propertyData from "../../data/property_data.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
 import leathercraftingData from "../../data/crafting/craft_leathercrafting.json";
@@ -1159,6 +1161,12 @@ function TemplateBuilder() {
     templateRealm?: number;
   } | null>(null);
 
+  // Chatlog import
+  const [chatlogImportState, setChatlogImportState] = useState<
+    "idle" | "waiting" | "error"
+  >("idle");
+  const [chatlogImportError, setChatlogImportError] = useState<string>("");
+
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
     useState<eInventorySlot | null>(null);
@@ -1953,6 +1961,201 @@ function TemplateBuilder() {
   // Keep a ref to selectedSlot so the useListen callback always sees the latest value
   const selectedSlotRef = useRef<eInventorySlot | null>(null);
 
+  // ─── Chatlog import ──────────────────────────────────────────────────────────
+
+  const parseChatlogBlock = (block: string): InventoryItem | null => {
+    // Strip [HH:MM:SS] timestamps and trim each line
+    const lines = block
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\[\d{2}:\d{2}:\d{2}\]\s*/, "").trim())
+      .filter((l) => l.length > 0);
+
+    // Item name
+    const beginLine = lines.find((l) => l.startsWith("<Begin Info:"));
+    if (!beginLine) return null;
+    const nameMatch = beginLine.match(/<Begin Info:\s*(.+?)>/);
+    if (!nameMatch) return null;
+    const itemName = nameMatch[1].trim();
+
+    // Build a reverse map: lowercase display name → array of property ids
+    const propByName = new Map<string, number[]>();
+    for (const entry of propertyData as Array<{
+      name: number;
+      value: string;
+    }>) {
+      const key = entry.value.toLowerCase();
+      const existing = propByName.get(key) ?? [];
+      existing.push(entry.name);
+      propByName.set(key, existing);
+    }
+
+    const lookupProp = (name: string, unit: string): number | null => {
+      const candidates = propByName.get(name.toLowerCase()) ?? [];
+      if (candidates.length === 0) return null;
+      if (candidates.length === 1) return candidates[0];
+      // Disambiguate by unit
+      if (unit === "%") {
+        const r = candidates.find((n) => n >= 11 && n <= 19);
+        if (r !== undefined) return r;
+      }
+      if (unit === "pts") {
+        const s = candidates.find((n) => n >= 1 && n <= 10);
+        if (s !== undefined) return s;
+        const sk = candidates.find((n) => n >= 20 && n <= 115);
+        if (sk !== undefined) return sk;
+      }
+      if (unit === "lvls") {
+        const f = candidates.find((n) => n >= 120);
+        if (f !== undefined) return f;
+        const sk = candidates.find((n) => n >= 20 && n <= 115);
+        if (sk !== undefined) return sk;
+      }
+      return candidates[0];
+    };
+
+    const bonuses: Array<{ type: number; value: number }> = [];
+    let section: "none" | "magical" | "focus" | "damage" = "none";
+    let baseDps = 0;
+    let weaponSpeed = 0;
+    let quality = 100;
+    let condition = 100;
+
+    for (const line of lines) {
+      if (line === "Magical Bonuses:") {
+        section = "magical";
+        continue;
+      }
+      if (line === "Focus Bonuses:") {
+        section = "focus";
+        continue;
+      }
+      if (line === "Damage Modifiers:") {
+        section = "damage";
+        continue;
+      }
+      if (
+        line === "Effective Damage:" ||
+        line.startsWith("<End Info>") ||
+        line.startsWith("Kill monsters") ||
+        line.startsWith("Total utility:")
+      ) {
+        section = "none";
+        continue;
+      }
+
+      if (section === "magical") {
+        // "6.00 | Dexterity: 9 pts"  or  "8.00 | Crush: 4 %"
+        const m = line.match(/^[\d.]+\s*\|\s*(.+?):\s*([\d.]+)\s*(%|pts)$/);
+        if (m) {
+          const propId = lookupProp(m[1].trim(), m[3].trim());
+          const val = Math.round(parseFloat(m[2]));
+          if (propId !== null && val > 0)
+            bonuses.push({ type: propId, value: val });
+        }
+      } else if (section === "focus") {
+        // "- ALL Spell Lines: 31 lvls"
+        const m = line.match(/^-\s*(.+?):\s*(\d+)\s*lvls$/);
+        if (m) {
+          const propId = lookupProp(m[1].trim(), "lvls");
+          const val = parseInt(m[2], 10);
+          if (propId !== null && val > 0)
+            bonuses.push({ type: propId, value: val });
+        }
+      } else if (section === "damage") {
+        const dpsM = line.match(/^-\s*([\d.]+)\s+Base DPS$/);
+        if (dpsM) baseDps = parseFloat(dpsM[1]);
+        const spdM = line.match(/^-\s*([\d.]+)\s+Weapon Speed$/);
+        if (spdM) weaponSpeed = parseFloat(spdM[1]);
+        const qualM = line.match(/^-\s*(\d+)%\s+Quality$/);
+        if (qualM) quality = parseInt(qualM[1], 10);
+        const condM = line.match(/^-\s*(\d+)%\s+Condition$/);
+        if (condM) condition = parseInt(condM[1], 10);
+      }
+    }
+
+    const item = new InventoryItem();
+    item.id_nb = `chatlog_${Date.now()}`;
+    item.objectId = `chatlog_${Date.now()}`;
+    item.name = itemName;
+    item.level = 51;
+    item.quality = quality;
+    item.conditionPercent = condition;
+    item.price = 0;
+    item.secondsSinceList = 0;
+    item.count = 1;
+    item.isTradable = false;
+    item.hand = 0;
+    item.dps_af = baseDps > 0 ? Math.round(baseDps * 10) : 0;
+    item.spd_abs = weaponSpeed > 0 ? Math.round(weaponSpeed * 10) : 0;
+    item.craftedBy = "Chatlog Import";
+
+    bonuses.slice(0, 10).forEach((b, i) => {
+      (item as any)[`bonus${i + 1}Type`] = b.type;
+      (item as any)[`bonus${i + 1}`] = b.value;
+    });
+
+    item.utility = bonuses.reduce(
+      (sum, b) => sum + calculateBonusTypeUtility(b.type, b.value),
+      0,
+    );
+
+    return item;
+  };
+
+  const handleChatlogImport = async (slot: eInventorySlot) => {
+    if (!isTauri) return;
+    setChatlogImportState("waiting");
+    setChatlogImportError("");
+    try {
+      const block = await invoke<string>("watch_chat_log_for_item");
+      const item = parseChatlogBlock(block);
+      if (!item) {
+        setChatlogImportState("error");
+        setChatlogImportError("Could not parse item from chatlog");
+        return;
+      }
+      setItemsWithHistory((prev) => ({ ...prev, [slot]: item }));
+      if (slot === selectedDollSlot) {
+        setIsEditingDropItem(true);
+        setCraftItemName(item.name || "");
+        const newEffects: CraftEffect[] = [];
+        for (let i = 1; i <= 10; i++) {
+          const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+          const bVal = (item as any)[`bonus${i}`] as number | undefined;
+          if (bType && bVal) {
+            newEffects.push({
+              id: Date.now() + i,
+              type: getEffectTypeFromBonusType(bType),
+              effect: bType,
+              value: bVal,
+            });
+          }
+        }
+        if (newEffects.length === 0)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        else if (newEffects.length < 4)
+          newEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+        setCraftEffects(newEffects);
+      }
+      setChatlogImportState("idle");
+    } catch (e: any) {
+      const msg = typeof e === "string" ? e : (e?.message ?? "Unknown error");
+      if (msg === "Cancelled") {
+        setChatlogImportState("idle");
+      } else {
+        setChatlogImportState("error");
+        setChatlogImportError(msg);
+      }
+    }
+  };
+
+  const handleCancelChatlogImport = () => {
+    invoke("cancel_chat_log_watch").catch(() => {});
+    setChatlogImportState("idle");
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────────
+
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
     selectedSlotRef.current = slot;
@@ -2738,8 +2941,8 @@ function TemplateBuilder() {
         }}
         className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border ${isDisabled ? "border-red-900/50" : "border-neutral-700"} hover:bg-neutral-700 transition-colors ${opacityClass}`}
       >
-        <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
-          {item ? (
+        <div className="relative w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
+          {item && !item.id_nb?.startsWith("chatlog_") ? (
             <div
               style={{
                 background: getItemImageUrl2(item?.model, 0.75, iconVersion),
@@ -2755,9 +2958,18 @@ function TemplateBuilder() {
                   iconVersion,
                 ),
                 filter: "grayscale(100%)",
-                opacity: 0.3,
+                opacity: item?.id_nb?.startsWith("chatlog_") ? 0.45 : 0.3,
               }}
               className="cursor-pointer w-[24px] h-[24px]"
+            />
+          )}
+          {item?.id_nb?.startsWith("chatlog_") && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(168,85,247,0.45), rgba(168,85,247,0.20))",
+              }}
             />
           )}
         </div>
@@ -2992,6 +3204,7 @@ function TemplateBuilder() {
   ) => {
     const item = items[slot];
     const isCrafted = item?.id_nb?.startsWith("crafted_");
+    const isFromChatlog = item?.id_nb?.startsWith("chatlog_");
     const active = !inactive;
 
     // Compute imbue fill for crafted slots
@@ -3091,7 +3304,17 @@ function TemplateBuilder() {
               }}
             />
           )}
-          {item && !isCrafted ? (
+          {/* Purple overlay for chatlog-imported items */}
+          {isFromChatlog && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
+              }}
+            />
+          )}
+          {item && !isCrafted && !isFromChatlog ? (
             <div
               style={{
                 background: getItemImageUrl2(item.model, 1.125, iconVersion),
@@ -3109,7 +3332,13 @@ function TemplateBuilder() {
                 ),
                 backgroundRepeat: "no-repeat",
               }}
-              className={`w-9 h-9 grayscale opacity-25 ${!isCrafted ? "group-hover:opacity-40 transition-opacity" : ""}`}
+              className={`w-9 h-9 grayscale ${
+                isFromChatlog
+                  ? "opacity-40"
+                  : isCrafted
+                    ? "opacity-25"
+                    : "opacity-25 group-hover:opacity-40 transition-opacity"
+              }`}
             />
           )}
           {hoveredStatProperty !== null &&
@@ -5547,6 +5776,65 @@ function TemplateBuilder() {
                           />
                         </svg>
                       </button>
+                      {/* Import from Chatlog */}
+                      {isTauri && (
+                        <>
+                          {chatlogImportState === "waiting" ? (
+                            <button
+                              onClick={handleCancelChatlogImport}
+                              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-colors"
+                              title="Waiting for chatlog — click to cancel"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                className="w-3 h-3 animate-spin"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                                />
+                              </svg>
+                              <span>Waiting…</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() =>
+                                handleChatlogImport(selectedDollSlot)
+                              }
+                              className={`p-1 transition-colors ${
+                                chatlogImportState === "error"
+                                  ? "text-red-400 hover:text-red-300"
+                                  : "text-neutral-500 hover:text-amber-400"
+                              }`}
+                              title={
+                                chatlogImportState === "error"
+                                  ? `Chatlog error: ${chatlogImportError} — click to retry`
+                                  : "Import from Chatlog — type /chatlog in-game then inspect an item"
+                              }
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="w-3.5 h-3.5"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
+                                />
+                              </svg>
+                            </button>
+                          )}
+                        </>
+                      )}
                       {/* Clear slot */}
                       {items[selectedDollSlot] && (
                         <button
