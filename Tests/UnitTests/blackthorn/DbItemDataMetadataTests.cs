@@ -6,7 +6,7 @@ namespace Blackthorn.UnitTests;
 
 public class DbItemDataMetadataTests
 {
-    private const string SampleMetadataJson = "{\"OriginalQuality\":95,\"OriginalLevel\":2,\"CurrentQuality\":98,\"CurrentLevel\":5,\"CraftedDate\":\"2026-05-03T13:25:32.3729873Z\",\"EnhancedDate\":null,\"AdditionalData\":{\"enhancementAwardsSkillPoints\":0,\"enhancementAwardsCompletionXp\":0,\"spellcraftEnhancementTier\":1,\"spellcraftEnhancementPassive\":\"damage_add\",\"spellcraftEnhancementStatSlot\":0,\"spellcraftEnhancementStatProperty\":0,\"spellcraftEnhancementStatValue\":0,\"completedEnhancementTypes\":[2,4,13],\"awardedEnhancementSkillPoints\":[2]}}";
+    private const string SampleMetadataJson = "{\"OriginalQuality\":95,\"OriginalLevel\":2,\"CurrentQuality\":98,\"CurrentLevel\":5,\"CraftedDate\":\"2026-05-03T13:25:32.3729873Z\",\"EnhancedDate\":null,\"AdditionalData\":{\"enhancementAwardsSkillPoints\":0,\"enhancementAwardsCompletionXp\":0,\"spellcraftEnhancementTier\":1,\"spellcraftEnhancementSpellSlot\":null,\"spellcraftEnhancementPassive\":\"damage_add\",\"spellcraftEnhancementStatSlot\":0,\"spellcraftEnhancementStatProperty\":0,\"spellcraftEnhancementStatValue\":0,\"completedEnhancementTypes\":[2,4,13],\"awardedEnhancementSkillPoints\":[2]}}";
 
     [Fact]
     public void Metadata_IsNativeJsonDataElement()
@@ -56,6 +56,7 @@ public class DbItemDataMetadataTests
         Assert.Null(metadata.EnhancedDate);
         Assert.Equal("damage_add", metadata.AdditionalData.SpellcraftEnhancementPassive);
         Assert.Equal(1, metadata.AdditionalData.SpellcraftEnhancementTier);
+        Assert.Null(metadata.AdditionalData.SpellcraftEnhancementSpellSlot);
         Assert.False(metadata.AdditionalData.EnhancementAwardsSkillPoints);
         Assert.False(metadata.AdditionalData.EnhancementAwardsCompletionXp);
         Assert.Equal(new[] { 2, 4, 13 }, metadata.AdditionalData.CompletedEnhancementTypes);

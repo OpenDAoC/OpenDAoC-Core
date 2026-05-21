@@ -819,12 +819,16 @@ namespace DOL.GS
             return base.WhisperReceive(source, text);
         }
 
+        public override bool IsAttackable => false;
         public override bool IsVisibleToPlayers => base.IsVisibleToPlayers;
 
         public override bool AddToWorld()
         {
 
-            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS |
+                    GameNPC.eFlags.CANTTARGET |
+                    GameNPC.eFlags.DONTSHOWNAME |
+                    GameNPC.eFlags.PEACE;
             return base.AddToWorld();
         }
     }
