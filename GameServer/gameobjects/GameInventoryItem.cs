@@ -757,6 +757,8 @@ namespace DOL.GS
                 output.Add(" ");
                 output.Insert(oldCount, LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MagicBonus"));
                 output.Insert(oldCount, " ");
+                output.Insert(oldCount, "Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
+                output.Insert(oldCount, " ");
             }
 
             oldCount = output.Count;
@@ -1055,10 +1057,6 @@ namespace DOL.GS
                     }
                 }
                 #endregion
-                
-                output.Add("Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
-                output.Add(" ");
-                
             }
         }
         
