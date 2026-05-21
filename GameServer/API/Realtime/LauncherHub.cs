@@ -157,6 +157,22 @@ namespace DOL.GS.API.Realtime
             return Task.CompletedTask;
         }
 
+        public Task NotifyNameplateDistanceApplied(NameplateDistanceAppliedRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null)
+            {
+                log.Warn($"SignalR nameplate distance applied notification rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            player.PlayerObjectCache.Clear();
+            log.Info($"SignalR nameplate distance applied: player='{player.Name}', monsterRange={request?.MonsterRange}");
+            return Task.CompletedTask;
+        }
+
         private string ResolveToken()
         {
             var httpContext = Context.GetHttpContext();
@@ -210,5 +226,10 @@ namespace DOL.GS.API.Realtime
         public int X { get; set; }
         public int Y { get; set; }
         public int Z { get; set; }
+    }
+
+    public sealed class NameplateDistanceAppliedRequest
+    {
+        public int MonsterRange { get; set; }
     }
 }
