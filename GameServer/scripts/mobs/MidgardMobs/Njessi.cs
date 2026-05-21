@@ -14,6 +14,7 @@ namespace DOL.GS
 	{
         public const int VenomSpellId = 11934;
         public const int EncounterBolsterRadius = 1200;
+        public const bool EncounterBolsterEnabled = false;
 
 		public Njessi() : base() { }
 
@@ -30,7 +31,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			bool added = base.AddToWorld();
 
-            if (added)
+            if (added && EncounterBolsterEnabled)
                 EnsureEncounterBolsterArea();
 
 			return added;
@@ -178,7 +179,7 @@ namespace DOL.GS
 
         public override bool CanEnterArea(BTPlayer player)
         {
-            return player != null && player.IsAlive && base.CanEnterArea(player);
+            return Njessi.EncounterBolsterEnabled && player != null && player.IsAlive && base.CanEnterArea(player);
         }
 
         public override void SaveIntoDatabase()
