@@ -29,7 +29,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			if (args.Length >= 3 && args[2] == "loot")
+			if (args.Length >= 2 && string.Equals(args[1], "loot", StringComparison.OrdinalIgnoreCase))
             {
                 bool turnedOn = btPlayer.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
 				btPlayer.TempProperties.SetProperty("FMS_SEE_LOOT", !turnedOn);
@@ -42,6 +42,8 @@ namespace DOL.GS.Commands
                     btPlayer.Out.SendMessage($"You will no longer see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
                 }
+
+				btPlayer.OnDoAction(EPlayerAction.BtTaskLootToggled, EventArgs.Empty);
 
             }
 

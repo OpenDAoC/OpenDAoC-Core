@@ -121,6 +121,12 @@ namespace DOL.GS
 
         [StringValue("RealmRankUp")]
         RealmRankUp = 32,
+
+        [StringValue("BtTaskCompleted")]
+        BtTaskCompleted = 33,
+
+        [StringValue("BtTaskLootToggled")]
+        BtTaskLootToggled = 34,
     }
     public enum BTPlayerType : int
     {
