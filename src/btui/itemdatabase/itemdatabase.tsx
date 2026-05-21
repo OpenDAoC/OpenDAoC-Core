@@ -31,6 +31,45 @@ import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import zoneCatalog from "../../data/zone_data.json";
 
+// Zone names excluded from the item database zone filter
+const EXCLUDED_ZONE_NAMES = new Set([
+  // Albion
+  "Caerwent",
+  "Old Sarum",
+  "Rilan",
+  "Dalton",
+  "Brisworthy",
+  "Aylesbury",
+  "Chiltern",
+  "Sherborne",
+  "Stoneleigh",
+  "Camelot",
+  // Midgard
+  "Erikstaad",
+  "Arothi",
+  "Carlingford",
+  "Wyndham",
+  "Frisia",
+  "Kaupang",
+  "Holmestrand",
+  "Nittedal",
+  "Stavgaard",
+  "Jordheim",
+  // Hibernia
+  "Meath",
+  "Dunshire",
+  "Torrylin",
+  "Kilcullen",
+  "Saeranthal",
+  "Aberillan",
+  "Tullamore",
+  "Moycullen",
+  "Broughshane",
+  "Tir na Nog",
+
+  "Thidranki",
+]);
+
 interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
@@ -278,13 +317,15 @@ function ItemDatabase({
         });
       }
 
-      return Array.from(mergedById.values()).sort((a, b) =>
-        a.name.localeCompare(b.name),
-      );
+      return Array.from(mergedById.values())
+        .filter((z) => !EXCLUDED_ZONE_NAMES.has(z.name))
+        .sort((a, b) => a.name.localeCompare(b.name));
     }
 
     if (!zoneData?.length) return [] as ItemDbZone[];
-    return getRealmScopedZones(zoneData, effectiveRealm);
+    return getRealmScopedZones(zoneData, effectiveRealm).filter(
+      (z) => !EXCLUDED_ZONE_NAMES.has(z.name),
+    );
   }, [zoneData, effectiveRealm, resolvedTemplateRealm, canonicalRealmZones]);
 
   useEffect(() => {
