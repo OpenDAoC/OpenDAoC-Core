@@ -114,6 +114,20 @@ namespace DOL.GS.Commands
             relicInfo.Add(hibStr);
             relicInfo.Add(hibPwr);
             relicInfo.Add("");
+            relicInfo.Add("Blackthorn Relic Rules:");
+            relicInfo.Add($"- Holding any mounted relic grants +{RelicMgr.AnyRelicEconomyBonusPercent}% XP, RP, BP, and gold, plus +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed.");
+            relicInfo.Add($"- Holding an enemy Strength relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% melee damage.");
+            relicInfo.Add($"- Holding an enemy Magic relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% spell damage and healing.");
+            relicInfo.Add($"- Enemy relic power decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day after capture.");
+            relicInfo.Add("- Enemy relics are meant to be defended inside captured keeps in their own frontier.");
+            relicInfo.Add("- A keep holding an enemy relic completes Keep Reforge work twice as fast.");
+            relicInfo.Add("");
+            relicInfo.Add($"{GlobalConstants.RealmToName(client.Player.Realm)} active bonuses:");
+            relicInfo.Add($"- Economy: +{RelicMgr.GetRealmEconomyBonusPercent(client.Player.Realm)}%");
+            relicInfo.Add($"- Craft speed: +{RelicMgr.GetRealmCraftSpeedBonusPercent(client.Player.Realm)}%");
+            relicInfo.Add($"- Strength relic damage: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Strength)}%");
+            relicInfo.Add($"- Magic relic damage/healing: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Magic)}%");
+            relicInfo.Add("");
             relicInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.UseRealmCommand"));
 
             client.Out.SendCustomTextWindow(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Title"), relicInfo);

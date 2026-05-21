@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Events;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using DOL.Logging;
@@ -26,15 +27,24 @@ namespace DOL.GS
 
         public override eRealm Realm
         {
-            get => Emblem switch
+            get
+            {
+                AbstractGameKeep controllingKeep = GetControllingKeep();
+                if (controllingKeep != null)
+                    return controllingKeep.Realm;
+
+                return StaticRealm;
+            }
+            set => base.Realm = value;
+        }
+
+        public eRealm StaticRealm => Emblem switch
             {
                 1 or 11 => eRealm.Albion,
                 2 or 12 => eRealm.Midgard,
                 3 or 13 => eRealm.Hibernia,
                 _ => eRealm.None,
             };
-            set => base.Realm = value;
-        }
 
         public virtual eRelicType PadType => Emblem switch
         {
@@ -59,6 +69,12 @@ namespace DOL.GS
             }
 
             return success;
+        }
+
+        public AbstractGameKeep GetControllingKeep()
+        {
+            AbstractGameKeep keep = GameServer.KeepManager?.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, RelicMgr.KeepReforgeRelicRadius);
+            return keep != null && !keep.IsRelic ? keep : null;
         }
 
         public override bool RemoveFromWorld()
@@ -169,6 +185,11 @@ namespace DOL.GS
                 }
 
                 relic.LastCaptureDate = DateTime.Now;
+                string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding a relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
+
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+                    otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
                 Notify(RelicPadEvent.RelicMounted, this, new RelicPadEventArgs(relic.CurrentCarrier, relic));
             }
             else

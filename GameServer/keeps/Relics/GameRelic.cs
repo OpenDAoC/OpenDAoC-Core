@@ -73,6 +73,19 @@ namespace DOL.GS
 
             if (IsMounted)
             {
+                DOL.GS.Keeps.AbstractGameKeep controllingKeep = CurrentRelicPad?.GetControllingKeep();
+                if (controllingKeep != null && player.Realm != controllingKeep.Realm)
+                {
+                    player.Out.SendMessage($"The relic flares with hostile power. {controllingKeep.Name} must fly your realm's banner before you can claim {GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                if (controllingKeep != null && player.Realm != OriginalRealm)
+                {
+                    player.Out.SendMessage($"You cannot pick up {GetName(0, false)}. Once secured in a captured keep, only its home realm can reclaim it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
                 if (player.Realm == Realm)
                 {
                     player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. It is owned by your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -146,6 +159,14 @@ namespace DOL.GS
         {
             IList messages = base.GetExamineMessages(player);
             messages.Add(IsMounted ? $"It is owned by {(player.Realm == Realm ? "your realm" : GlobalConstants.RealmToName(Realm))}." : "It is without owner, take it!");
+            messages.Add($"Home realm: {GlobalConstants.RealmToName(OriginalRealm)}. Type: {RelicType}.");
+            messages.Add(RelicMgr.GetRelicStatusText(this));
+
+            if (Realm != eRealm.None && Realm != OriginalRealm)
+                messages.Add("Enemy relics must be held within captured keeps in their own frontier. Their power fades by 1% each day.");
+            else
+                messages.Add("Holding any mounted relic grants realm XP, RP, BP, gold, and crafting bonuses.");
+
             return messages;
         }
 
@@ -335,17 +356,17 @@ namespace DOL.GS
         {
             Update();
 
-            // Disabled for OF.
-            /*if (!GameServer.KeepManager.FrontierRegionsList.Contains(CurrentRegionID) == false)
+            if (!RelicMgr.IsInOriginalFrontier(this))
             {
                 if (log.IsDebugEnabled)
-                    log.Debug($"{Name} taken out of frontiers, relic returned to previous pad.");
+                    log.Debug($"{Name} taken out of its original frontier, relic returned to previous pad.");
 
+                CurrentCarrier?.Out.SendMessage($"{Name} cannot leave its own frontier. It returns to its previous shrine.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 RelicPadTakesOver(_returnRelicPad, true);
                 SaveIntoDatabase();
                 AddToWorld();
                 return 0;
-            }*/
+            }
 
             if (CurrentCarrier != null && CurrentCarrier.Inventory.GetFirstItemByID(_item.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == null)
             {

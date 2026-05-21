@@ -810,7 +810,7 @@ namespace DOL.GS
 				craftingTime = (int)(craftingTime / 1.5);
 			}
 
-			craftingTime = (int)(craftingTime * (1 - (.05 * RelicMgr.GetRelicCount(player.Realm))));
+			craftingTime = (int)(craftingTime / RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm));
 
 			//keep bonuses reduction in crafting time
 			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))

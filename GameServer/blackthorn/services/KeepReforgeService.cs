@@ -49,6 +49,8 @@ namespace DOL.GS
         public int capturedCount { get; set; }
         public int completionSoonCount { get; set; }
         public int nextCompletionSeconds { get; set; }
+        public bool enemyRelicEmpowered { get; set; }
+        public double speedMultiplier { get; set; } = 1.0;
     }
 
     public static class KeepReforgeService
@@ -445,10 +447,15 @@ namespace DOL.GS
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
             order.StartedAt = DateTime.UtcNow;
-            order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours);
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            double reforgeSpeedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep);
+            order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours / reforgeSpeedMultiplier);
             GameServer.Database.SaveObject(order);
 
-            player.Out.SendMessage($"You bind the local materials into {order.ItemName}. The keep forge will finish the work in {ReforgeHours} hours if the keep holds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            string relicSpeedText = reforgeSpeedMultiplier > 1.0
+                ? " An enemy relic empowers this keep, doubling the forge speed."
+                : string.Empty;
+            player.Out.SendMessage($"You bind the local materials into {order.ItemName}. The keep forge will finish the work in {(ReforgeHours / reforgeSpeedMultiplier):0.#} hours if the keep holds.{relicSpeedText}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return true;
         }
 
@@ -545,6 +552,8 @@ namespace DOL.GS
                 capturedCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Captured),
                 completionSoonCount = inProgress.Count(order => order.CompletesAt > now && order.CompletesAt <= soonCutoff),
                 nextCompletionSeconds = nextCompletion == DateTime.MinValue ? 0 : Math.Max(0, (int)(nextCompletion - now).TotalSeconds),
+                enemyRelicEmpowered = RelicMgr.KeepHoldsEnemyRelic(keep),
+                speedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep),
             };
         }
 

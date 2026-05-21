@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Keeps;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -11,6 +12,11 @@ namespace DOL.GS
     public class RelicMgr
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const int AnyRelicEconomyBonusPercent = 5;
+        public const int AnyRelicCraftSpeedBonusPercent = 10;
+        public const int EnemyRelicPowerBonusPercent = 5;
+        public const int EnemyRelicDailyDecayPercent = 1;
+        public const int KeepReforgeRelicRadius = 4500;
 
         // Relics are not expected to be modified after initialization.
         private static readonly Dictionary<int, GameRelic> _relicsMap = [];
@@ -132,6 +138,111 @@ namespace DOL.GS
             return daysPassed.Days;
         }
 
+        public static int GetDecayedEnemyRelicBonusPercent(GameRelic relic)
+        {
+            if (relic == null || !relic.IsMounted || relic.Realm == relic.OriginalRealm)
+                return 0;
+
+            return Math.Max(0, EnemyRelicPowerBonusPercent - GetDaysSinceCapture(relic) * EnemyRelicDailyDecayPercent);
+        }
+
+        public static int GetRealmEconomyBonusPercent(eRealm realm)
+        {
+            return RealmHoldsAnyMountedRelic(realm) ? AnyRelicEconomyBonusPercent : 0;
+        }
+
+        public static int GetRealmCraftSpeedBonusPercent(eRealm realm)
+        {
+            return RealmHoldsAnyMountedRelic(realm) ? AnyRelicCraftSpeedBonusPercent : 0;
+        }
+
+        public static double GetRealmRewardMultiplier(eRealm realm)
+        {
+            return 1.0 + GetRealmEconomyBonusPercent(realm) * 0.01;
+        }
+
+        public static double GetRealmCraftSpeedMultiplier(eRealm realm)
+        {
+            return 1.0 + GetRealmCraftSpeedBonusPercent(realm) * 0.01;
+        }
+
+        public static int GetEnemyRelicBonusPercent(eRealm realm, eRelicType type)
+        {
+            int bonus = 0;
+            GameRelic[] snapshot = _relicsArray;
+
+            for (int i = 0; i < snapshot.Length; i++)
+            {
+                GameRelic relic = snapshot[i];
+
+                if (relic.Realm == realm && relic.RelicType == type && relic.IsMounted && relic.Realm != relic.OriginalRealm)
+                    bonus = Math.Max(bonus, GetDecayedEnemyRelicBonusPercent(relic));
+            }
+
+            return bonus;
+        }
+
+        public static double GetKeepReforgeSpeedMultiplier(AbstractGameKeep keep)
+        {
+            return KeepHoldsEnemyRelic(keep) ? 2.0 : 1.0;
+        }
+
+        public static bool KeepHoldsEnemyRelic(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return false;
+
+            GameRelic[] snapshot = _relicsArray;
+
+            for (int i = 0; i < snapshot.Length; i++)
+            {
+                GameRelic relic = snapshot[i];
+
+                if (!relic.IsMounted || relic.Realm == relic.OriginalRealm || relic.Realm != keep.Realm)
+                    continue;
+
+                if (relic.CurrentRegionID != keep.DBKeep.Region)
+                    continue;
+
+                long xdiff = relic.X - keep.DBKeep.X;
+                long ydiff = relic.Y - keep.DBKeep.Y;
+
+                if (xdiff * xdiff + ydiff * ydiff <= KeepReforgeRelicRadius * KeepReforgeRelicRadius)
+                    return true;
+            }
+
+            return false;
+        }
+
+        public static bool IsInOriginalFrontier(GameRelic relic)
+        {
+            if (relic == null)
+                return false;
+
+            return relic.OriginalRealm switch
+            {
+                eRealm.Albion => relic.CurrentRegionID == (ushort)ERegion.AlbionMainland,
+                eRealm.Midgard => relic.CurrentRegionID == (ushort)ERegion.MidgardMainland,
+                eRealm.Hibernia => relic.CurrentRegionID == (ushort)ERegion.HiberniaMainland,
+                _ => false,
+            };
+        }
+
+        public static string GetRelicStatusText(GameRelic relic)
+        {
+            if (relic == null)
+                return "Unknown relic";
+
+            string owner = relic.Realm == eRealm.None ? "No realm" : GlobalConstants.RealmToName(relic.Realm);
+            string location = relic.IsMounted ? "mounted" : "loose";
+            int enemyBonus = GetDecayedEnemyRelicBonusPercent(relic);
+            string bonus = enemyBonus > 0
+                ? $"Enemy {relic.RelicType} bonus: +{enemyBonus}% ({GetDaysSinceCapture(relic)}d since capture)"
+                : "No enemy power bonus";
+
+            return $"{relic.Name}: {owner}, {location}. {bonus}.";
+        }
+
         public static void AddRelicPad(GameRelicPad pad)
         {
             lock (_relicPadsLock)
@@ -193,30 +304,28 @@ namespace DOL.GS
 
         public static double GetRelicBonusModifier(GameLiving living, eRelicType type)
         {
-            double modifier = 1.0;
-
             if (!living.BenefitsFromRelics)
-                return modifier;
+                return 1.0;
 
-            bool owningSelf = false;
-            eRealm realm = living.Realm;
+            return 1.0 + GetEnemyRelicBonusPercent(living.Realm, type) * 0.01;
+        }
+
+        private static bool RealmHoldsAnyMountedRelic(eRealm realm)
+        {
+            if (realm is eRealm.None)
+                return false;
+
             GameRelic[] snapshot = _relicsArray;
 
             for (int i = 0; i < snapshot.Length; i++)
             {
                 GameRelic relic = snapshot[i];
 
-                if (relic.Realm == realm && relic.RelicType == type && relic.IsMounted)
-                {
-                    if (relic.Realm == relic.OriginalRealm)
-                        owningSelf = true;
-                    else
-                        modifier += ServerProperties.Properties.RELIC_OWNING_BONUS * 0.01;
-                }
+                if (relic.Realm == realm && relic.IsMounted)
+                    return true;
             }
 
-            // Bonus applies only if owning original relic.
-            return owningSelf ? modifier : 1.0;
+            return false;
         }
 
         public static bool CanPickupRelicFromShrine(GamePlayer player, GameRelic relic)
