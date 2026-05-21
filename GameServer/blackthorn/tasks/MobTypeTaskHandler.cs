@@ -91,17 +91,63 @@ namespace Blackthorn.GS.Tasks
                 return;
             }
 
-            // Process each body type
-            foreach (var bodyType in victim.BTBodyTypes)
-            {
-                ProcessTaskProgress(killer, bodyType);
-            }
+            ProcessTutorialTask(killer);
+
+            string mobType = SelectMobTypeTaskToProgress(killer.MobTypeTaskProgressItems, victim.BTBodyTypes);
+            if (!string.IsNullOrWhiteSpace(mobType))
+                ProcessTaskProgress(killer, mobType);
 
             // Process additional task types
             ProcessDungeonTask(killer, victim);
             ProcessNamedTask(killer, victim);
             ProcessGuardTask(killer, victim);
             ProcessGroupTask(killer, victim);
+        }
+
+        public static void GrantTutorialContract(GamePlayer player)
+        {
+            if (player == null) return;
+
+            const string tutorialTaskType = "training creatures";
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, tutorialTaskType);
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = tutorialTaskType,
+                    Current = 0,
+                    Max = 3,
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.tutorial
+                };
+                player.MobTypeTaskProgressItems.Add(item);
+            }
+            else
+            {
+                item.Current = 0;
+                item.Max = 3;
+                item.Tier = Math.Max(1, item.Tier);
+                item.Category = EBlackthornDailyTaskCategory.tutorial;
+            }
+
+            player.MarkMobTypeTaskProgressDirty();
+        }
+
+        private static void ProcessTutorialTask(GamePlayer player)
+        {
+            const string tutorialTaskType = "training creatures";
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, tutorialTaskType);
+            if (item == null || item.Category != EBlackthornDailyTaskCategory.tutorial) return;
+
+            item.Current++;
+            player.Out.SendMessage($"Training Task: {item.Current}/{item.Max} eligible creatures", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(player, item);
+            }
+
+            player.MarkMobTypeTaskProgressDirty();
         }
 
         private static int GetTaskParticipantCount(GamePlayer killer, GameNPC victim)
@@ -142,6 +188,36 @@ namespace Blackthorn.GS.Tasks
             }
 
             return ConColor.BLUE;
+        }
+
+        public static string SelectMobTypeTaskToProgress(IList<TaskCurrentTypeProgressItem> progressItems, IEnumerable<string> mobTypes)
+        {
+            if (mobTypes == null) return null;
+
+            string selectedType = null;
+            TaskCurrentTypeProgressItem selectedProgress = null;
+
+            foreach (string mobType in mobTypes)
+            {
+                if (string.IsNullOrWhiteSpace(mobType)) continue;
+
+                TaskCurrentTypeProgressItem progress = progressItems?
+                    .FirstOrDefault(item => string.Equals(item.Type, mobType, StringComparison.OrdinalIgnoreCase));
+                int tier = progress?.Tier ?? 1;
+                int current = progress?.Current ?? 0;
+                int selectedTier = selectedProgress?.Tier ?? 1;
+                int selectedCurrent = selectedProgress?.Current ?? 0;
+
+                if (selectedType == null ||
+                    tier < selectedTier ||
+                    (tier == selectedTier && current > 0 && selectedCurrent == 0))
+                {
+                    selectedType = mobType;
+                    selectedProgress = progress;
+                }
+            }
+
+            return selectedType;
         }
 
         /// <summary>
@@ -349,6 +425,8 @@ namespace Blackthorn.GS.Tasks
         /// </summary>
         private static void CompleteTier(GamePlayer player, TaskCurrentTypeProgressItem item)
         {
+            int completedTier = item.Tier;
+
             // Award XP (reduced to 50% of original)
             long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(player.Level) * 7.5);
             player.GainExperience(eXPSource.Quest, xpReward);
@@ -363,6 +441,7 @@ namespace Blackthorn.GS.Tasks
             {
                 btPlayer.Settings.FrontierMonsterSlayingPoints += 1;
                 player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /bttask", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                btPlayer.OnDoAction(EPlayerAction.BtTaskCompleted, new BtTaskEventArgs(item.Type, item.Category, completedTier, 1));
             }
 
             // Notify player

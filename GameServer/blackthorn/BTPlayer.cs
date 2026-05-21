@@ -121,6 +121,12 @@ namespace DOL.GS
 
         [StringValue("RealmRankUp")]
         RealmRankUp = 32,
+
+        [StringValue("BtTaskCompleted")]
+        BtTaskCompleted = 33,
+
+        [StringValue("BtTaskLootToggled")]
+        BtTaskLootToggled = 34,
     }
     public enum BTPlayerType : int
     {
@@ -877,7 +883,7 @@ namespace DOL.GS
                                 continue;
                             }
 
-                            this.GiveQuest(questTemplate.ID, isSilent: true);
+                            this.GiveQuest(questTemplate, isSilent: true);
 
                             DQRewardQ grantedQuest = this.QuestList.Keys
                                 .OfType<DQRewardQ>()

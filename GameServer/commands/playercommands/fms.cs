@@ -29,22 +29,6 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			if (args.Length >= 3 && args[2] == "loot")
-            {
-                bool turnedOn = btPlayer.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
-				btPlayer.TempProperties.SetProperty("FMS_SEE_LOOT", !turnedOn);
-				bool newValue = !turnedOn;
-				if (newValue)
-				{
-					btPlayer.Out.SendMessage($"You will now see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-				} else
-                {
-                    btPlayer.Out.SendMessage($"You will no longer see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-
-                }
-
-            }
-
 			List<string> msgs = new List<string>()
 			{
 				"=== Personal Tasks ==="
@@ -68,7 +52,6 @@ namespace DOL.GS.Commands
 			msgs.Add(" ");
 			msgs.Add($"Total Personal Task Points: {points}");
 			msgs.Add($"Gain 1 point for each task you complete");
-			msgs.Add($"Points can be exchanged for rewards at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon.");
 			
 			// Calculate time until next tier reset (4:00 AM UTC)
 			DateTime now = DateTime.UtcNow;
