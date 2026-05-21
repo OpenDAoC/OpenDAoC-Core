@@ -37,7 +37,8 @@ namespace DOL.GS
 		public override bool AddToWorld()
 		{
 			if (!base.AddToWorld()) return false;
-			SetGroundTarget(X, Y, Component.Keep.Z);
+			Point2D forward = GetPointFromHeading(Heading, 10);
+			SetGroundTarget(forward.X, forward.Y, Component.Keep.Z);
 			return true;
 		}
 

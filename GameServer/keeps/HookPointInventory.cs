@@ -53,12 +53,12 @@ namespace DOL.GS.Keeps
 				HookPointInventory.YellowHPInventory.AddFirstFreeSlot(new HookPointItem("Boiling Oil", 70, 0x0A40, "DOL.GS.GameSiegeCauldron", 0x2800));
 
 				
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Healer", 10, 0x0A40, "DOL.GS.GameHealer", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Hastener", 10, 0x0A40, "DOL.GS.GameHastener", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("BlackSmith", 1, 0x0A40, "DOL.GS.Blacksmith", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Dye Master", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Arrow Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
-				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Poison Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Healer", 10, 0x0A40, "DOL.GS.Keeps.GuardHealer", 0));
+				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Hastener", 10, 0x0A40, "DOL.GS.Keeps.FrontierHastener", 0));
+				HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("BlackSmith", 1, 0x0A40, "DOL.GS.Keeps.Artisan", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Dye Master", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Arrow Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
+				//HookPointInventory.BlueHPInventory.AddFirstFreeSlot(new HookPointItem("Poison Merchant", 1, 0x0A40, "DOL.GS.GameKeepGuard", 0));
 				
 			}
 		}
@@ -220,7 +220,7 @@ namespace DOL.GS.Keeps
 		{
 			int cooldownSeconds = ServerProperties.Properties.HOOKPOINT_BUY_COOLDOWN_SECONDS;
 
-			if (cooldownSeconds > 0)
+			if (cooldownSeconds > 0 && player.Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
 			{
 				long nextAllowedTick = player.TempProperties.GetProperty<long>(HookpointBuyNextAllowedTickProp);
 				long now = GameLoop.GameLoopTime;
@@ -341,7 +341,7 @@ namespace DOL.GS.Keeps
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
-				guard.RespawnInterval = Util.Random(10, 30) * 60 * 1000;
+				guard.RespawnInterval = -1;
 			}
 			hookpoint.Object = hookPointObj;
 
@@ -417,7 +417,7 @@ namespace DOL.GS.Keeps
 			if (hookPointObj is GameKeepGuard guard)
 			{
 				guard.Component.Keep.Guards.Add(hookPointObj.ObjectID.ToString(), guard);
-				guard.RespawnInterval = Util.Random(10, 30) * 60 * 1000;
+				guard.RespawnInterval = -1;//do not respawn
 			}
 			hookpoint.Object = hookPointObj;
 		}
