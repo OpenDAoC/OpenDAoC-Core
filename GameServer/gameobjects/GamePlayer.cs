@@ -5126,10 +5126,11 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
 
@@ -5182,9 +5183,10 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
             // save player to database

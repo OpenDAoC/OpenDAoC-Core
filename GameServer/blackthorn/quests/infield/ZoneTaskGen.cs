@@ -832,12 +832,18 @@ namespace Blackthorn.GS
             }
 
             Zone questZone = WorldMgr.GetZone(questZoneId);
+            eRealm questRealm = ResolveQuestRealm(zone, objective.Target);
+            if (questRealm == eRealm.None)
+            {
+                log.Warn($"ZoneTaskGen skipping task due to unresolved realm. zone={zone.Description} ({zone.ID}), region={zone.ZoneRegion?.ID}, target={objective.Target?.Name}, targetRegion={objective.Target?.CurrentRegionID}");
+                return false;
+            }
 
             string startObjectJson = $"{{\"InternalID\": \"{questGiver.InternalID}\"}}";
             QuestMetadata metadata = new QuestMetadata
             {
                 ZoneID = questZoneId,
-                Realm = (byte)questGiver.Realm,
+                Realm = (byte)questRealm,
                 GiverName = questGiver.Name,
                 GiverZone = questZone?.Description ?? zone.Description,
                 MobType = objective.DisplayName,
@@ -858,7 +864,7 @@ namespace Blackthorn.GS
                 MinLevel = (byte)Math.Max(1, recommendedLevel - 3),
                 MaxLevel = (byte)Math.Min(65, recommendedLevel + 4),
                 RecommendedLevel = (byte)Math.Min(65, recommendedLevel),
-                Realm = zone.IsRvR ? (byte)questGiver.Realm : (byte)0,
+                Realm = (byte)questRealm,
                 RewardMoney = rewardMoney,
                 RewardXP = rewardXp,
                 FinishType = (int)eQuestFinishType.Button,
@@ -970,6 +976,17 @@ namespace Blackthorn.GS
 
             questGiver.LoadDataQuests(null);
             return true;
+        }
+
+        private static eRealm ResolveQuestRealm(Zone zone, GameNPC target)
+        {
+            eRealm realm = BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
+            if (realm != eRealm.None)
+            {
+                return realm;
+            }
+
+            return BTUtils.GetRealmFromRegionId(target?.CurrentRegionID ?? 0);
         }
 
         private static DBRewardQuestStep BuildKillStep(ZoneQuestObjective objective)
