@@ -13,9 +13,10 @@ namespace DOL.GS.Scripts
         private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
 
         private const ushort THIDRANKI_REGION = 238;
-        private const int RELIC_X = 550356;
-        private const int RELIC_Y = 620129;
-        private const int RELIC_Z = 4961;
+        // Global locs
+        private const int RELIC_X = 549635;
+        private const int RELIC_Y = 620996;
+        private const int RELIC_Z = 5304;
         private const ushort RELIC_HEADING = 0;
 
         [GameServerStartedEvent]
