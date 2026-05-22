@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { eCraftingSkill, getItemImageUrl2 } from "../../util";
@@ -9,6 +9,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { InventoryItem } from "../auctionhouse";
 import { getSpellcraftableArmor } from "../api/inventory";
 import { PlayerInfo } from "../api/player";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -72,9 +73,28 @@ function SpellCrafting({ playerInfo }: Props) {
     console.debug("SpellCrafting Updated State", config);
   }, [config]);
 
-  useEffect(() => {
-    fetchSpellcraftableArmor();
+  const fetchSpellcraftableArmor = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await getSpellcraftableArmor();
+      if (response.success) {
+        setSpellcraftableArmor(response.items || []);
+      }
+    } catch (error) {
+      console.error("Error fetching spellcraftable armor:", error);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchSpellcraftableArmor();
+  }, [fetchSpellcraftableArmor]);
+
+  // Reload spellcraftable armor when character changes
+  useCharacterChange(() => {
+    void fetchSpellcraftableArmor();
+  });
 
   useEffect(() => {
     let ss = [];
@@ -97,20 +117,6 @@ function SpellCrafting({ playerInfo }: Props) {
       }
     };
   }, [clickTimeout]);
-
-  const fetchSpellcraftableArmor = async () => {
-    try {
-      setLoading(true);
-      const response = await getSpellcraftableArmor();
-      if (response.success) {
-        setSpellcraftableArmor(response.items || []);
-      }
-    } catch (error) {
-      console.error("Error fetching spellcraftable armor:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const onSelectItem = (item: SpellcraftableArmorItem) => {
     if (selectedItemIds.includes(item.objectId)) {

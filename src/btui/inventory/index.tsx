@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
@@ -6,6 +6,7 @@ import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -62,6 +63,11 @@ function InventoryWindow() {
   const [sortSubmenuOpen, setSortSubmenuOpen] = useState(false);
   const [sellReward, setSellReward] = useState<SellRewardState | null>(null);
   const [sellError, setSellError] = useState<SellErrorState | null>(null);
+
+  // Reload inventory when character changes
+  useCharacterChange(() => {
+    void refetchInventory();
+  });
 
   const selectedItems = useMemo(
     () => inventoryItems.filter((item) => selectedIds.includes(item.objectId)),

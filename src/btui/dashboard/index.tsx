@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -18,16 +19,21 @@ function PlayerDashboard() {
     "craft",
   );
 
-  useEffect(() => {
-    fetchInventory();
-  }, []);
-
-  const fetchInventory = async () => {
+  const fetchInventory = useCallback(async () => {
     const { items } = await getInventoryItems();
     if (items) {
       setInventoryItems(items);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void fetchInventory();
+  }, [fetchInventory]);
+
+  // Reload inventory when character changes
+  useCharacterChange(() => {
+    void fetchInventory();
+  });
 
   const handleTabClick = (tab: "craft" | "map" | "itemdb") => {
     setActiveTab(tab);

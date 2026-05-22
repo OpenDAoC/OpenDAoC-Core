@@ -1,4 +1,10 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 
@@ -24,6 +30,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import ConfirmDialog from "../components/ConfirmDialog";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import {
   getSequenceEditorData,
   SequenceEditorCharge,
@@ -616,36 +623,8 @@ function Sequences() {
     );
   });
 
-  useEffect(() => {
-    void loadData();
-  }, []);
-
-  useEffect(() => {
-    setActiveSlotIndex(0);
-    const filledCount = currentSequence
-      ? getSequenceLines(currentSequence.command).length
-      : 0;
-    setVisibleSlotCount(Math.max(3, filledCount));
-  }, [selectedSequenceId]);
-
-  // Trim trailing empty slots that aren't the currently active slot
-  useEffect(() => {
-    if (!currentSequence) return;
-    const slots = getEditableSequenceSlots(currentSequence.command);
-    setVisibleSlotCount((count) => {
-      let newCount = count;
-      while (
-        newCount > 3 &&
-        newCount - 1 !== activeSlotIndex &&
-        !slots[newCount - 1]
-      ) {
-        newCount--;
-      }
-      return newCount;
-    });
-  }, [activeSlotIndex, currentSequence]);
-
-  const loadData = async () => {
+  // Wrap loadData to use it in callbacks
+  const loadData = useCallback(async () => {
     setIsLoading(true);
 
     try {
@@ -686,7 +665,42 @@ function Sequences() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  // Load data on mount
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  // Reload data when character changes
+  useCharacterChange(() => {
+    void loadData();
+  });
+
+  useEffect(() => {
+    setActiveSlotIndex(0);
+    const filledCount = currentSequence
+      ? getSequenceLines(currentSequence.command).length
+      : 0;
+    setVisibleSlotCount(Math.max(3, filledCount));
+  }, [selectedSequenceId]);
+
+  // Trim trailing empty slots that aren't the currently active slot
+  useEffect(() => {
+    if (!currentSequence) return;
+    const slots = getEditableSequenceSlots(currentSequence.command);
+    setVisibleSlotCount((count) => {
+      let newCount = count;
+      while (
+        newCount > 3 &&
+        newCount - 1 !== activeSlotIndex &&
+        !slots[newCount - 1]
+      ) {
+        newCount--;
+      }
+      return newCount;
+    });
+  }, [activeSlotIndex, currentSequence]);
 
   const updateSequence = (
     sequenceId: string | undefined,
