@@ -306,6 +306,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (area.CurrentRegion.IsFrontier)
+            {
+                message = "Hidden loot chests do not spawn in Frontiers zones.";
+                return false;
+            }
+
             if (!force && !Util.Chance(HiddenChestSpawnChance))
             {
                 message = "The hidden chest spawn roll failed.";
