@@ -32,15 +32,17 @@ import { isLinuxLauncher } from "./platform";
 
 const isdev = true;
 
-const BG_IMAGES = [
-  "/test/newbackground/cotswoldvillage.webp",
-  "/test/newbackground/alb_prydwen.webp",
-  "/test/newbackground/mularn.webp",
-  "/test/newbackground/mid_galplen.webp",
-  "/test/newbackground/magmell.webp",
-  "/test/newbackground/keep_hib.webp",
+const BG_CLIPS = [
+  "/test/newbackground/cotswoldvillage.webm",
+  "/test/newbackground/alb_prydwen.webm",
+  "/test/newbackground/mularn.webm",
+  "/test/newbackground/mid_galplen.webm",
+  "/test/newbackground/magmell.webm",
+  "/test/newbackground/keep_hib.webm",
 ];
-const BG_HOLD_MS = 6000;
+// Clips are 11 s — start the crossfade 1.2 s before the end so the
+// transition finishes exactly as the clip loops back to frame 0.
+const BG_HOLD_MS = 9800;
 const BG_FADE_MS = 1200;
 
 function Login() {
@@ -58,7 +60,7 @@ function Login() {
     current: 0,
   });
 
-  // Background crossfade — only 2 images in DOM at once to minimise GPU layers
+  // Background crossfade — one stable <video> per clip, only opacity changes
   const [bgCurrent, setBgCurrent] = useState(0);
   const [bgNext, setBgNext] = useState(1);
   const [bgFading, setBgFading] = useState(false);
@@ -68,7 +70,7 @@ function Login() {
       setBgFading(true);
       const fade = setTimeout(() => {
         setBgCurrent(bgNext);
-        setBgNext((bgNext + 1) % BG_IMAGES.length);
+        setBgNext((bgNext + 1) % BG_CLIPS.length);
         setBgFading(false);
       }, BG_FADE_MS);
       return () => clearTimeout(fade);
@@ -380,8 +382,7 @@ function Login() {
               webShellContent={webShellContent}
               showLinuxManualLaunchNotice={
                 isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "manual") ===
-                  "manual"
+                (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
@@ -534,30 +535,36 @@ function Login() {
       )}
       {/* Solid base — prevents transparent window between fades */}
       <div className="login-bg-base" />
-      {/* Next image sits below, preloaded and invisible until crossfade starts */}
-      <img
-        src={BG_IMAGES[bgNext]}
-        className="login-bg-img"
-        style={{
-          opacity: bgFading ? 1 : 0,
-          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
-        }}
-        decoding="async"
-        loading="lazy"
-        alt=""
-      />
-      {/* Current image — always visible, fades out during transition */}
-      <img
-        src={BG_IMAGES[bgCurrent]}
-        className="login-bg-img"
-        style={{
-          opacity: bgFading ? 0 : 1,
-          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
-        }}
-        decoding="async"
-        fetchPriority="high"
-        alt=""
-      />
+      {/* One stable video element per clip — only opacity changes, no src swaps */}
+      {BG_CLIPS.map((src, i) => {
+        const isCurrent = i === bgCurrent;
+        const isNext = i === bgNext;
+        const opacity = isCurrent
+          ? bgFading
+            ? 0
+            : 1
+          : isNext
+            ? bgFading
+              ? 1
+              : 0
+            : 0;
+        const animate = (isCurrent || isNext) && bgFading;
+        return (
+          <video
+            key={src}
+            src={src}
+            className="login-bg-img"
+            style={{
+              opacity,
+              transition: animate ? `opacity ${BG_FADE_MS}ms ease` : "none",
+            }}
+            autoPlay
+            muted
+            loop
+            playsInline
+          />
+        );
+      })}
       <div className="login-bg-gradient" />
 
       {RenderState(state)}
