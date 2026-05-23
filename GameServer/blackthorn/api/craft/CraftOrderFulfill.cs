@@ -77,50 +77,53 @@ namespace DOL.GS
                         }
 
                         // ── Step 1: Find matching item in crafter's backpack ──────────────
-                        // Match by id_nb first, then verify armor/gem stats (order-independent).
-                        var backpackItems = crafter.Inventory
-                            .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                            .OrderBy(i => i.SlotPosition)
-                            .Where(i => i != null)
-                            .ToList();
-
                         // Crafted unique items have id_nb = "{templateId}#{uniqueSuffix}".
-                        // Match either exact equality OR the prefix before '#'.
+                        // Match either exact equality or the prefix before '#'.
                         static bool IdNbMatches(string itemIdNb, string orderIdNb)
                         {
                             if (string.Equals(itemIdNb, orderIdNb, StringComparison.OrdinalIgnoreCase))
                                 return true;
-                            int hash = itemIdNb.IndexOf('#');
-                            if (hash < 0) return false;
-                            return string.Equals(itemIdNb.Substring(0, hash), orderIdNb, StringComparison.OrdinalIgnoreCase);
+                            int h = itemIdNb.IndexOf('#');
+                            return h > 0 && string.Equals(itemIdNb[..h], orderIdNb, StringComparison.OrdinalIgnoreCase);
                         }
 
-                        DbInventoryItem byIdNb = backpackItems
-                            .FirstOrDefault(i => IdNbMatches(i.Id_nb, order.ItemIdNb));
+                        // Single pass: find the first id_nb match and the first stats match.
+                        DbInventoryItem byIdNb = null;
+                        DbInventoryItem matchedItem = null;
+
+                        foreach (DbInventoryItem candidate in crafter.Inventory
+                            .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                        {
+                            if (!IdNbMatches(candidate.Id_nb, order.ItemIdNb))
+                                continue;
+
+                            byIdNb ??= candidate;
+
+                            if (CraftOrderHelper.ItemMatchesOrderStats(candidate, order.ItemStats))
+                            {
+                                matchedItem = candidate;
+                                break;
+                            }
+                        }
 
                         if (byIdNb == null)
                         {
                             log.WarnFormat("CraftOrderFulfill: id_nb '{0}' not found in backpack of '{1}'. Backpack id_nbs: [{2}]",
                                 order.ItemIdNb, crafterName2,
-                                string.Join(", ", backpackItems.Select(i => i.Id_nb)));
-                            await context.Response.WriteAsJsonAsync(new
-                            {
-                                success = false,
-                                error = $"Item '{order.ItemIdNb}' not found in your backpack"
-                            });
+                                string.Join(", ", crafter.Inventory
+                                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                                    .Select(i => i.Id_nb)));
+                            await context.Response.WriteAsJsonAsync(new { success = false, error = $"Item '{order.ItemIdNb}' not found in your backpack" });
                             return;
                         }
-
-                        DbInventoryItem matchedItem = backpackItems
-                            .Where(i => IdNbMatches(i.Id_nb, order.ItemIdNb))
-                            .FirstOrDefault(i => CraftOrderHelper.ItemMatchesOrderStats(i, order.ItemStats));
 
                         if (matchedItem == null)
                         {
                             log.WarnFormat("CraftOrderFulfill: id_nb '{0}' found but stats do not match for crafter '{1}'. Item DPS_AF={2} Quality={3} Level={4} Bonuses=[{5}]",
                                 order.ItemIdNb, crafterName2,
                                 byIdNb.DPS_AF, byIdNb.Quality, byIdNb.Level,
-                                string.Join(",", new[] {
+                                string.Join(",", new[]
+                                {
                                     $"({byIdNb.Bonus1Type},{byIdNb.Bonus1})",
                                     $"({byIdNb.Bonus2Type},{byIdNb.Bonus2})",
                                     $"({byIdNb.Bonus3Type},{byIdNb.Bonus3})",
@@ -132,11 +135,7 @@ namespace DOL.GS
                                     $"({byIdNb.Bonus9Type},{byIdNb.Bonus9})",
                                     $"({byIdNb.Bonus10Type},{byIdNb.Bonus10})",
                                 }));
-                            await context.Response.WriteAsJsonAsync(new
-                            {
-                                success = false,
-                                error = "Item found but stats do not match the order requirements"
-                            });
+                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Item found but stats do not match the order requirements" });
                             return;
                         }
 
@@ -148,24 +147,37 @@ namespace DOL.GS
                         }
 
                         // ── Step 3: Deliver item to orderer ───────────────────────────────
-                        bool delivered = TryDeliverItem(matchedItem, order);
+                        GamePlayer onlineOrderer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
+                        bool delivered = TryDeliverItem(matchedItem, order, onlineOrderer);
 
                         if (!delivered)
                         {
-                            // Compensate: give item back to crafter.
+                            // Restore item to crafter. We just freed a slot so this must succeed.
                             eInventorySlot restoreSlot = crafter.Inventory.FindFirstEmptySlot(
                                 eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
                             if (restoreSlot != eInventorySlot.Invalid)
-                                crafter.Inventory.AddItem(restoreSlot, matchedItem);
-                            else
-                                GameServer.Database.SaveObject(matchedItem); // at least persist
-
-                            await context.Response.WriteAsJsonAsync(new
                             {
-                                success = false,
-                                error = "Cannot deliver item: orderer's vault and inventory are full"
-                            });
+                                crafter.Inventory.AddItem(restoreSlot, matchedItem);
+                            }
+                            else
+                            {
+                                // Should be unreachable: we just freed a slot by removing the item.
+                                log.ErrorFormat("CraftOrderFulfill: cannot restore '{0}' to '{1}' — backpack full after removal.", matchedItem.Id_nb, crafter.Name);
+                                matchedItem.OwnerID = crafter.InternalID;
+                                matchedItem.Dirty = true;
+                                if (matchedItem.IsPersisted)
+                                    GameServer.Database.SaveObject(matchedItem);
+                                else
+                                    GameServer.Database.AddObject(matchedItem);
+                            }
+
+                            const string fullError = "Cannot deliver item: orderer's vault and inventory are full.";
+                            crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            onlineOrderer?.Out.SendMessage(
+                                $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.",
+                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            await context.Response.WriteAsJsonAsync(new { success = false, error = fullError });
                             return;
                         }
 
@@ -182,11 +194,7 @@ namespace DOL.GS
                         order.UpdatedAt = DateTime.UtcNow;
                         GameServer.Database.SaveObject(order);
 
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = true,
-                            copperEarned = payout,
-                        });
+                        await context.Response.WriteAsJsonAsync(new { success = true, copperEarned = payout });
                     }
                     catch (Exception ex)
                     {
@@ -211,42 +219,65 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Attempts to place <paramref name="item"/> into the orderer's account vault
-        /// (all pages) then backpack.  Writes the item directly to the database so
-        /// delivery works even when the orderer is offline.
-        /// Returns <c>true</c> on success.
+        /// Attempts to place the item into the orderer's account vault (pages 0–1) then backpack.
+        /// Online orderers use live inventory data to avoid DB calls and keep server state consistent.
+        /// Offline orderers are served via direct DB writes.
+        /// Returns true on success.
         /// </summary>
-        private static bool TryDeliverItem(DbInventoryItem item, DbCraftOrder order)
+        private static bool TryDeliverItem(DbInventoryItem item, DbCraftOrder order, GamePlayer onlineOrderer)
         {
-            // Look up orderer's character for accountName / internalId.
-            DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
-                DB.Column("Name").IsEqualTo(order.OrdererName));
+            string vaultOwnerId;
+            string offlineBackpackOwnerId = null; // Only populated for offline orderers.
 
-            if (character == null)
+            if (onlineOrderer != null)
             {
-                log.WarnFormat("CraftOrderFulfill: cannot find character '{0}' to deliver item", order.OrdererName);
-                return false;
+                // Use live player data — no DB call needed.
+                vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
             }
-            // ── Try account vault (slots 2500–2699) ──────────────────────────
-            string vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
+            else
+            {
+                DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
+                    DB.Column("Name").IsEqualTo(order.OrdererName));
 
+                if (character == null)
+                {
+                    log.WarnFormat("CraftOrderFulfill: cannot find character '{0}' to deliver item.", order.OrdererName);
+                    return false;
+                }
+
+                vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
+                offlineBackpackOwnerId = character.ObjectId;
+            }
+
+            // ── Try account vault (slots 2500–2699) ──────────────────────────
             int? freeVaultSlot = FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, AccountVaultLastSlot);
             if (freeVaultSlot.HasValue)
             {
-                PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value);
+                if (!PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value))
+                    return false;
+
+                if (onlineOrderer != null)
+                    RefreshOnlineVaultDelivery(onlineOrderer, item);
+
                 return true;
             }
 
             // ── Try backpack (slots 40–79) ────────────────────────────────────
-            int? freeBackpackSlot = FindFreeSlot(character.ObjectId, BackpackFirstSlot, BackpackLastSlot);
-            if (freeBackpackSlot.HasValue)
+            if (onlineOrderer != null)
             {
-                PlaceItemInSlot(item, character.ObjectId, freeBackpackSlot.Value);
+                // Use live inventory: no DB round-trip and keeps server-side m_items consistent.
+                eInventorySlot freeSlot = onlineOrderer.Inventory.FindFirstEmptySlot(
+                    eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
-                // Notify online orderer of backpack delivery.
-                GamePlayer ordererPlayer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
-                ordererPlayer?.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
-                return true;
+                if (freeSlot != eInventorySlot.Invalid && onlineOrderer.Inventory.AddItem(freeSlot, item))
+                    return true;
+            }
+            else
+            {
+                int? freeBackpackSlot = FindFreeSlot(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot);
+
+                if (freeBackpackSlot.HasValue && PlaceItemInSlot(item, offlineBackpackOwnerId, freeBackpackSlot.Value))
+                    return true;
             }
 
             return false;
@@ -271,13 +302,48 @@ namespace DOL.GS
             return null;
         }
 
-        private static void PlaceItemInSlot(DbInventoryItem item, string ownerId, int slot)
+        /// <summary>
+        /// Updates the item's owner and slot, then persists it to the database.
+        /// Uses AddObject (INSERT) when the item has not yet been written (IsPersisted == false),
+        /// otherwise SaveObject (UPDATE). Returns false if the database operation fails.
+        /// </summary>
+        private static bool PlaceItemInSlot(DbInventoryItem item, string ownerId, int slot)
         {
-            item.OwnerID = ownerId;
+            item.OwnerID      = ownerId;
             item.SlotPosition = slot;
-            item.OwnerLot = 0;
-            item.Dirty = true;
-            GameServer.Database.SaveObject(item);
+            item.OwnerLot     = 0;
+            item.Dirty        = true;
+
+            return item.IsPersisted
+                ? GameServer.Database.SaveObject(item)
+                : GameServer.Database.AddObject(item);
+        }
+
+        /// <summary>
+        /// Invalidates the vault cache for the delivered slot so it reloads from DB on next access,
+        /// then sends a live packet if the orderer is currently viewing that vault page.
+        /// </summary>
+        private static void RefreshOnlineVaultDelivery(GamePlayer ordererPlayer, DbInventoryItem item)
+        {
+            int pageIndex = (item.SlotPosition - AccountVaultFirstSlot) / 100;
+            if (pageIndex is < 0 or > 1)
+                return;
+
+            // Invalidate the cache so it reloads from DB on next access.
+            // OnAddItem cannot be used here because PlaceItemInSlot already persisted the item —
+            // ValidateCacheInternal would load it during cache rebuild, then TryAdd would fail
+            // on the duplicate slot.
+            int pageFirstDbSlot = AccountVaultFirstSlot + pageIndex * 100;
+            string cacheOwnerId = ordererPlayer.AccountVault.GetOwner(null);
+            VaultItemCacheManager.GetCache(new VaultItemCacheManager.VaultItemCacheKey(cacheOwnerId, pageFirstDbSlot))?.TryInjectItem(item);
+
+            // Push a live refresh if the player is currently viewing this vault page.
+            if (ordererPlayer.ActiveInventoryObject is GameVault activeVault
+                && item.SlotPosition >= activeVault.FirstDbSlot
+                && item.SlotPosition <= activeVault.LastDbSlot)
+            {
+                ordererPlayer.Out.SendInventoryItemsUpdate(activeVault.GetClientInventory(ordererPlayer), eInventoryWindowType.HouseVault);
+            }
         }
 
         public sealed class CraftOrderFulfillDto
