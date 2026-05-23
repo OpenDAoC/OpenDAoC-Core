@@ -305,8 +305,19 @@ namespace DOL.GS
 			m_cachedFireTarget = new Point3D(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
 
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
-            Heading = GetHeading( GroundTarget );
-			PreAction();
+
+			bool isFixedSiege = HookPoint != null || !EnableToMove;
+
+			if (isFixedSiege)
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(false);
+			}
+			else
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(true);
+			}
 			if (Owner != null)
 			{
 				Owner.Out.SendMessage(GetName(0, true) + " is turning to your target. (" + (GetActionDelay(SiegeTimer.eAction.Aiming) / 1000).ToString("N") + "s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -594,7 +605,7 @@ namespace DOL.GS
 			return true;
 		}
 
-		public void PreAction()
+		public void PreAction(bool broadcastAnimation = true)
 		{
 			if (SiegeWeaponTimer.IsAlive)
 			{
@@ -615,7 +626,8 @@ namespace DOL.GS
 				Owner.Out.SendSiegeWeaponInterface(this, actionDelay);
 			}
 
-			BroadcastAnimation();
+			if (broadcastAnimation)
+				BroadcastAnimation();
 		}
 
 		private void StartControlRangeCheck()

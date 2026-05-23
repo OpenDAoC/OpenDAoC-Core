@@ -106,8 +106,19 @@ namespace DOL.GS
 			m_cachedFireTarget = new Point3D(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
 
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
-            Heading = GetHeading( GroundTarget );
-			PreAction();
+
+			bool isFixedSiege = HookPoint != null || !EnableToMove;
+
+			if (isFixedSiege)
+			{
+				TurnTo(newGroundTarget.X, newGroundTarget.Y);
+				PreAction(false);
+			}
+			else
+			{
+				TurnTo(newGroundTarget.X, newGroundTarget.Y);
+				PreAction(true);
+			}
 			if (Owner != null)
 			{
 				Owner.Out.SendMessage(GetName(0, true) + " is turning to your target. (" + (GetActionDelay(SiegeTimer.eAction.Aiming) / 1000).ToString("N") + "s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
