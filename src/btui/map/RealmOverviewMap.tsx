@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -29,6 +29,10 @@ interface RealmOverviewMapProps {
   setMapTransform: React.Dispatch<
     React.SetStateAction<{ x: number; y: number; scale: number }>
   >;
+  animateMapTo?: (target: { x: number; y: number; scale: number }) => void;
+  /** Ref forwarded to the inner transform div. When provided, the parent hook
+   *  writes drag transforms directly to the DOM, bypassing React re-renders. */
+  innerTransformRef?: React.RefObject<HTMLDivElement>;
   onPingToGroup?: (ping: {
     zoneId: number;
     x: number;
@@ -59,75 +63,97 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   handleWheel,
   focusedMarkerId,
   setMapTransform,
+  animateMapTo,
+  innerTransformRef,
   onPingToGroup,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
 
+  // ── Zone layout (memoized — only recomputes when realm/zones change, not on
+  //    every mapTransform update). allZones already carries Realm from JSON so
+  //    we no longer mutate regionData on every render.
+  const { zonesToShow, minX, minY, baseScale, zoneLayouts } = useMemo(() => {
+    const baseScale = 588 / 8;
+
+    const realmToShow = playerInfo?.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) ||
+        playerInfo?.realm ||
+        1
+      : playerInfo?.realm || 1;
+
+    const playerRegion =
+      regionData[realmToShow.toString() as keyof typeof regionData];
+
+    // Build playerRegionData with Realm tag — immutable, no side-effects on
+    // imported data (the old mutation loop caused bugs + wasted every render).
+    const playerRegionData: any[] = playerRegion
+      ? playerRegion.Zones.map((zone: any) => ({ ...zone, Realm: realmToShow }))
+      : [];
+
+    const zonesToShow: any[] = showingFrontiers ? allZones : playerRegionData;
+
+    const minX = zonesToShow.length
+      ? Math.min(...zonesToShow.map((z) => z.OffsetX))
+      : 0;
+    const minY = zonesToShow.length
+      ? Math.min(...zonesToShow.map((z) => z.OffsetY))
+      : 0;
+
+    const computePos = (zone: any) => {
+      let x = (zone.OffsetX - minX) * baseScale;
+      let y = (zone.OffsetY - minY) * baseScale;
+      if (showingFrontiers && zone.Realm === 1) x -= 100;
+      if (showingFrontiers && zone.Realm === 2) {
+        x += 200;
+        y -= 4000;
+      }
+      if (showingFrontiers && zone.Realm === 3) x += 3200;
+      if (showingFrontiers && zone.ZoneName === "Thidranki") {
+        x -= 700;
+        y -= 3500;
+      }
+      return { x, y };
+    };
+
+    const zoneLayouts = zonesToShow.map((zone: any) => {
+      const { x, y } = computePos(zone);
+      const idStr = String(zone.ZoneID).padStart(3, "0");
+      return {
+        zone,
+        x,
+        y,
+        imageUrl: `https://blackthorn-daoc.com/maps/zone${idStr}_2048.webp`,
+      };
+    });
+
+    return { zonesToShow, minX, minY, baseScale, zoneLayouts };
+  }, [allZones, showingFrontiers, playerInfo?.realm, playerInfo?.regionName]);
+
   if (!playerInfo?.realm) {
     return <div>You are realm 0, no map found</div>;
   }
 
-  // Use regionName (what the player sees in the top-left button) as the source
-  // of truth. Deriving from zone data is unreliable because frontier/RvR zones
-  // have Realm=0, which causes the fallback to the player's home realm.
-  const realmToShow = playerInfo.regionName
-    ? Number(
-        Object.keys(regionData).find(
-          (key) =>
-            (regionData[key as keyof typeof regionData] as any).RegionName ===
-            playerInfo.regionName,
-        ),
-      ) || playerInfo.realm
-    : playerInfo.realm;
-
-  const playerRegion =
-    regionData[realmToShow.toString() as keyof typeof regionData];
-
-  const playerRegionData = playerRegion.Zones;
-  for (let key of Object.keys(regionData)) {
-    for (
-      let i = 0;
-      i < regionData[key as keyof typeof regionData].Zones.length;
-      i++
-    ) {
-      const rr: any = regionData[key as keyof typeof regionData].Zones[i];
-      rr.Realm = parseInt(key);
-    }
-  }
-  const zonesToShow = showingFrontiers ? allZones : playerRegionData;
-
-  const minX = Math.min(...zonesToShow.map((zone) => zone.OffsetX));
-  const maxX = Math.max(...zonesToShow.map((zone) => zone.OffsetX));
-  const minY = Math.min(...zonesToShow.map((zone) => zone.OffsetY));
-  const maxY = Math.max(...zonesToShow.map((zone) => zone.OffsetY));
-
-  console.log(
-    `minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`,
-    mapTransform,
-  );
-  const padding = 0;
-  const baseScale = 588 / 8;
-
-  const transformX = (x: number) => padding + (x - minX) * baseScale;
-  const transformY = (y: number) => padding + (y - minY) * baseScale;
-
+  // transform() is only used in event-handler helpers (getCursorLocFromOverviewPixel).
+  // It's cheap to recreate and needs fresh minX/minY from the memo above.
   const transform = (zone: any) => {
-    let x = transformX(zone.OffsetX);
-    let y = transformY(zone.OffsetY);
-    if (showingFrontiers && zone.Realm === 1) {
-      x = x - 100;
-    }
+    let x = (zone.OffsetX - minX) * baseScale;
+    let y = (zone.OffsetY - minY) * baseScale;
+    if (showingFrontiers && zone.Realm === 1) x -= 100;
     if (showingFrontiers && zone.Realm === 2) {
-      x = x + 200;
-      y = y - 4000;
+      x += 200;
+      y -= 4000;
     }
-    if (showingFrontiers && zone.Realm === 3) {
-      x = x + 3200;
-    }
+    if (showingFrontiers && zone.Realm === 3) x += 3200;
     if (showingFrontiers && zone.ZoneName === "Thidranki") {
-      x = x - 700;
-      y = y - 3500;
+      x -= 700;
+      y -= 3500;
     }
     return { x, y };
   };
@@ -226,32 +252,22 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
       onContextMenuCapture={handleMapContextMenu}
     >
       <div
+        ref={innerTransformRef}
         className="absolute bg-transparent"
         style={{
           width: "100%",
           height: "100%",
-          transform: `translate(${mapTransform.x}px, ${mapTransform.y}px) scale(${mapTransform.scale})`,
+          transform: `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
-          transition: isDragging ? "none" : "transform 0.1s ease-out",
+          willChange: "transform",
           cursor: isDragging ? "grabbing" : "grab",
+          pointerEvents: isDragging ? "none" : undefined,
         }}
       >
-        {zonesToShow.map((zone: any) => {
+        {zoneLayouts.map(({ zone, x, y, imageUrl }) => {
           if (showingFrontiers && !zone.IsFrontiers) {
             return null;
           }
-          let transformZone = transform(zone);
-          let x = transformZone.x;
-          let y = transformZone.y;
-
-          let zoneIdStr = zone.ZoneID.toString();
-          if (zone.ZoneID < 10) {
-            zoneIdStr = "00" + zoneIdStr;
-          } else if (zone.ZoneID < 100) {
-            zoneIdStr = "0" + zoneIdStr;
-          }
-          const zoneImageUrl = `https://blackthorn-daoc.com/maps/zone${zoneIdStr}_2048.webp`; ///client/maps/zone${zoneIdStr}_2048.jpg`;
-
           const zoneSize = 588;
           return (
             <div
@@ -273,7 +289,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                 if (dragDistance < 5) {
                   onSelectMap({
                     ZoneID: zone.ZoneID,
-                    RegionID: playerRegion.RegionID,
+                    RegionID: zone.RegionID,
                     ZoneName: zone.ZoneName,
                     Realm: playerInfo?.realm || 0,
                     color: "#FFFFFF",
@@ -288,7 +304,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
               onContextMenuCapture={handleMapContextMenu}
             >
               <LazyZoneImage
-                zoneImageUrl={zoneImageUrl}
+                zoneImageUrl={imageUrl}
                 zoneName={zone.ZoneName}
                 className="w-full h-full"
                 style={{
@@ -303,18 +319,19 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
 
         {mapMarkersToDraw
           .filter((marker) => {
-            const zone = allZones.find((zone) => zone.ZoneID === marker.zoneId);
-            if (
-              (showingFrontiers || currentMap?.ZoneName === "Frontiers") &&
-              !zone?.IsFrontiers
-            ) {
-              //return null;
+            const zone = zonesToShow.find(
+              (zone) => zone.ZoneID === marker.zoneId,
+            );
+            if (showingFrontiers && !zone?.IsFrontiers) {
+              return false;
             }
 
             return zone !== undefined;
           })
           .map((marker) => {
-            const zone = allZones.find((zone) => zone.ZoneID === marker.zoneId);
+            const zone = zonesToShow.find(
+              (zone) => zone.ZoneID === marker.zoneId,
+            );
             if (!zone) {
               return null;
             }
@@ -373,32 +390,67 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
           })}
       </div>
 
-      <div className="absolute bottom-4 right-4 flex flex-col space-y-2 z-20">
+      <div className="absolute bottom-3 right-3 flex flex-col gap-[3px] z-20">
         <button
-          className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
-          onClick={() =>
-            setMapTransform((prev) => ({
-              ...prev,
-              scale: Math.min(5, prev.scale * 1.2),
-            }))
-          }
+          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
+          onClick={() => {
+            const zoom = (prev: { x: number; y: number; scale: number }) => {
+              const VIEW = 588;
+              const cx = VIEW / 2;
+              const cy = VIEW / 2;
+              const newScale = Math.min(5, prev.scale * 1.3);
+              const ratio = newScale / prev.scale;
+              return {
+                scale: newScale,
+                x: cx - (cx - prev.x) * ratio,
+                y: cy - (cy - prev.y) * ratio,
+              };
+            };
+            if (animateMapTo) {
+              animateMapTo(zoom(mapTransform));
+            } else {
+              setMapTransform(zoom);
+            }
+          }}
+          title="Zoom In"
         >
           +
         </button>
         <button
-          className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
-          onClick={() =>
-            setMapTransform((prev) => ({
-              ...prev,
-              scale: Math.max(0.5, prev.scale / 1.2),
-            }))
-          }
+          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
+          onClick={() => {
+            const zoom = (prev: { x: number; y: number; scale: number }) => {
+              const VIEW = 588;
+              const cx = VIEW / 2;
+              const cy = VIEW / 2;
+              const newScale = Math.max(0.05, prev.scale / 1.3);
+              const ratio = newScale / prev.scale;
+              return {
+                scale: newScale,
+                x: cx - (cx - prev.x) * ratio,
+                y: cy - (cy - prev.y) * ratio,
+              };
+            };
+            if (animateMapTo) {
+              animateMapTo(zoom(mapTransform));
+            } else {
+              setMapTransform(zoom);
+            }
+          }}
+          title="Zoom Out"
         >
-          -
+          −
         </button>
         <button
-          className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
-          onClick={() => setMapTransform({ x: 0, y: 0, scale: 1.5 })}
+          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-300 text-[13px] flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none mt-[2px]"
+          onClick={() => {
+            const reset = { x: -413, y: 262, scale: 0.176 };
+            if (animateMapTo) {
+              animateMapTo(reset);
+            } else {
+              setMapTransform(reset);
+            }
+          }}
           title="Reset View"
         >
           ↺

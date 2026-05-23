@@ -7,7 +7,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useQuery } from "@tanstack/react-query";
 import BTUIWindow from "../components/BTUIWindow";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
@@ -45,6 +45,7 @@ import {
   MAP_MARKER_VISIBILITY_STORAGE_KEY,
   MarkerVisibilitySettings,
   readMarkerVisibilitySettings,
+  configurableMarkerTypes,
 } from "./markerSettings";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
@@ -352,9 +353,11 @@ function Map() {
   });
 
   // Use pan/zoom hook
+  const innerTransformRef = useRef<HTMLDivElement>(null);
   const {
     mapTransform,
     setMapTransform,
+    animateMapTo,
     isDragging,
     dragDistance,
     handleMouseDown,
@@ -371,6 +374,7 @@ function Map() {
     stateMarkers,
     allZones,
     initialTransform: persistedMapView.mapTransform,
+    dragElementRef: innerTransformRef,
   });
 
   useEffect(() => {
@@ -470,6 +474,19 @@ function Map() {
 
   const [allmapobjects] = useLocalStorage("allmapobjects", null);
 
+  // On the realm overview / frontiers map, only show Towns and Keeps to keep
+  // rendering fast. The user's personal settings are preserved in `markerVisibility`
+  // and restore automatically when they select a zone.
+  const effectiveMarkerVisibility = useMemo<MarkerVisibilitySettings>(() => {
+    if (!showRealmOverview && !showingFrontiers) return markerVisibility;
+    const overviewOnly: MarkerVisibilitySettings = {};
+    for (const type of configurableMarkerTypes) {
+      overviewOnly[type] =
+        type === MapMarkerType.Town || type === MapMarkerType.Keep;
+    }
+    return overviewOnly;
+  }, [showRealmOverview, showingFrontiers, markerVisibility]);
+
   const { mapMarkersToDraw, markerBrowserMarkers } = useMapMarkers({
     quests,
     visibleQuests,
@@ -482,7 +499,7 @@ function Map() {
     allmapobjects,
     lootRecommendationsMapMarkers,
     focusedMarkerId,
-    markerVisibility,
+    markerVisibility: effectiveMarkerVisibility,
     playerLevel: playerInfo?.level,
   });
 
@@ -811,6 +828,8 @@ function Map() {
                       handleMouseLeave={handleMouseLeave}
                       handleWheel={handleWheel}
                       setMapTransform={setMapTransform}
+                      animateMapTo={animateMapTo}
+                      innerTransformRef={innerTransformRef}
                       showAreaRegions={showAreaRegions}
                       showAreaLabels={showAreaLabels}
                       quests={quests}

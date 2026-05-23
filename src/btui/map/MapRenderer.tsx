@@ -23,6 +23,8 @@ interface MapRendererProps {
   setMapTransform: React.Dispatch<
     React.SetStateAction<{ x: number; y: number; scale: number }>
   >;
+  animateMapTo?: (target: { x: number; y: number; scale: number }) => void;
+  innerTransformRef?: React.RefObject<HTMLDivElement>;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
   quests: any;
@@ -65,6 +67,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   handleMouseLeave,
   handleWheel,
   setMapTransform,
+  animateMapTo,
+  innerTransformRef,
   showAreaRegions,
   showAreaLabels,
   quests,
@@ -93,6 +97,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         handleMouseLeave={handleMouseLeave}
         handleWheel={handleWheel}
         setMapTransform={setMapTransform}
+        animateMapTo={animateMapTo}
+        innerTransformRef={innerTransformRef}
         focusedMarkerId={focusedMarkerId}
         onPingToGroup={onPingToGroup}
       />

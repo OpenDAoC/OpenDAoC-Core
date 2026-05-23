@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -88,9 +88,12 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     [allZones, stateMarkers],
   );
 
+  const innerTransformRef = useRef<HTMLDivElement>(null);
+
   const {
     mapTransform,
     setMapTransform,
+    animateMapTo,
     isDragging,
     dragDistance,
     handleMouseDown,
@@ -104,6 +107,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     playerInfo: mapPlayerInfo,
     stateMarkers,
     allZones,
+    dragElementRef: innerTransformRef,
   });
 
   useEffect(() => {
@@ -163,6 +167,8 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
         handleMouseLeave={handleMouseLeave}
         handleWheel={handleWheel}
         setMapTransform={setMapTransform}
+        animateMapTo={animateMapTo}
+        innerTransformRef={innerTransformRef}
         onPingToGroup={showMapPingContextMenu}
       />
       {mapPingContextMenu && (

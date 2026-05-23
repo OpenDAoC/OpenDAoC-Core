@@ -5,6 +5,9 @@ import { MapMarker } from "../../models/Quest";
 
 const MIN_MAP_SCALE = 0.1;
 const MAX_MAP_SCALE = 5;
+const VIEW = 588;
+// Minimum pixels of content that must remain visible at each viewport edge.
+const PAN_MIN_VISIBLE = 150;
 
 interface UseMapPanZoomProps {
   showRealmOverview: boolean;
@@ -13,6 +16,10 @@ interface UseMapPanZoomProps {
   stateMarkers: MapMarker[];
   allZones: any[];
   initialTransform?: { x: number; y: number; scale: number };
+  /** Ref to the inner transform div inside RealmOverviewMap. When provided,
+   *  drag updates write directly to the DOM element's style instead of going
+   *  through React state, eliminating per-frame re-renders during drag. */
+  dragElementRef?: React.RefObject<HTMLElement | null>;
 }
 
 export const useMapPanZoom = ({
@@ -22,7 +29,57 @@ export const useMapPanZoom = ({
   stateMarkers,
   allZones,
   initialTransform,
+  dragElementRef,
 }: UseMapPanZoomProps) => {
+  // ── Content bounds for pan clamping ─────────────────────────────────────
+  const contentBounds = useMemo(() => {
+    const baseScale = VIEW / 8;
+    const realmToShow = playerInfo?.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) || playerInfo?.realm
+      : playerInfo?.realm;
+    const playerRegion = realmToShow
+      ? regionData[realmToShow.toString() as keyof typeof regionData]
+      : null;
+    const zonesToUse: any[] = showingFrontiers
+      ? allZones
+      : (playerRegion?.Zones ?? []);
+    if (!zonesToUse.length) return null;
+    const minOX = Math.min(...zonesToUse.map((z: any) => z.OffsetX));
+    const maxOX = Math.max(...zonesToUse.map((z: any) => z.OffsetX));
+    const minOY = Math.min(...zonesToUse.map((z: any) => z.OffsetY));
+    const maxOY = Math.max(...zonesToUse.map((z: any) => z.OffsetY));
+    return {
+      worldWidth: (maxOX - minOX) * baseScale + VIEW,
+      worldHeight: (maxOY - minOY) * baseScale + VIEW,
+    };
+  }, [allZones, showingFrontiers, playerInfo?.realm, playerInfo?.regionName]);
+
+  const clampPan = (
+    x: number,
+    y: number,
+    scale: number,
+  ): { x: number; y: number } => {
+    if (!contentBounds) return { x, y };
+    const contentW = contentBounds.worldWidth * scale;
+    const contentH = contentBounds.worldHeight * scale;
+    return {
+      x: Math.min(
+        VIEW - PAN_MIN_VISIBLE,
+        Math.max(PAN_MIN_VISIBLE - contentW, x),
+      ),
+      y: Math.min(
+        VIEW - PAN_MIN_VISIBLE,
+        Math.max(PAN_MIN_VISIBLE - contentH, y),
+      ),
+    };
+  };
+
   const defaultTransform = useMemo(
     () =>
       showRealmOverview || showingFrontiers
@@ -34,71 +91,290 @@ export const useMapPanZoom = ({
     initialTransform ?? defaultTransform,
   );
   const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragDistance, setDragDistance] = useState(0);
   const prevShowRealmOverviewRef = useRef(false);
   const restoredInitialTransformRef = useRef(!!initialTransform);
 
+  // ── Smooth animation refs ─────────────────────────────────────────────────
+  // isDraggingRef avoids stale-closure issues in mousemove handlers.
+  const isDraggingRef = useRef(false);
+  // dragStartRef tracks the last mouse position so dx/dy are always current.
+  const dragStartRef = useRef({ x: 0, y: 0 });
+  // When dragElementRef is provided, dragTransformRef tracks the live position
+  // during drag so we can sync it back to React state on release.
+  const dragTransformRef = useRef({
+    ...(initialTransform ?? defaultTransform),
+  });
+  // Accumulated drag distance (for click-vs-drag detection), synced to state on release.
+  const dragDistanceAccRef = useRef(0);
+  // zoomTargetRef is the accumulated *destination* for zoom animations.
+  // Wheel events write here; the lerp loop reads from it each frame.
+  const zoomTargetRef = useRef(initialTransform ?? defaultTransform);
+  const zoomRafRef = useRef<number | null>(null);
+  const momentumRafRef = useRef<number | null>(null);
+  // Recent drag deltas used to compute throw-velocity on release.
+  const velSamplesRef = useRef<Array<{ dx: number; dy: number; t: number }>>(
+    [],
+  );
+  // Pending drag delta — accumulated from raw mousemove, flushed once per RAF frame.
+  const pendingDragRef = useRef({ dx: 0, dy: 0, dist: 0 });
+  const dragRafRef = useRef<number | null>(null);
+
+  // Cancel all running animations on unmount.
+  useEffect(() => {
+    return () => {
+      if (zoomRafRef.current !== null) cancelAnimationFrame(zoomRafRef.current);
+      if (momentumRafRef.current !== null)
+        cancelAnimationFrame(momentumRafRef.current);
+      if (dragRafRef.current !== null) cancelAnimationFrame(dragRafRef.current);
+    };
+  }, []);
+
+  // Sync dragTransformRef from React state when no animation is running.
+  // This keeps it current for zoom/momentum that start without a prior drag.
+  useEffect(() => {
+    if (
+      zoomRafRef.current === null &&
+      momentumRafRef.current === null &&
+      !isDraggingRef.current
+    ) {
+      dragTransformRef.current = { ...mapTransform };
+      zoomTargetRef.current = { ...mapTransform };
+    }
+  }, [mapTransform]);
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  /** Write transform directly to the DOM element, bypassing React entirely. */
+  const applyTransformToDom = (t: { x: number; y: number; scale: number }) => {
+    if (dragElementRef?.current) {
+      dragElementRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+    }
+  };
+
+  const stopMomentum = () => {
+    if (momentumRafRef.current !== null) {
+      cancelAnimationFrame(momentumRafRef.current);
+      momentumRafRef.current = null;
+    }
+  };
+
+  /** Start the lerp loop that smoothly moves mapTransform toward zoomTargetRef. */
+  const startZoomLerp = () => {
+    if (zoomRafRef.current !== null) return; // already running
+    const LERP = 0.16;
+    const loop = () => {
+      const tgt = zoomTargetRef.current;
+      const curr = dragTransformRef.current;
+      const next = {
+        x: curr.x + (tgt.x - curr.x) * LERP,
+        y: curr.y + (tgt.y - curr.y) * LERP,
+        scale: curr.scale + (tgt.scale - curr.scale) * LERP,
+      };
+      const done =
+        Math.abs(next.x - tgt.x) < 0.05 &&
+        Math.abs(next.y - tgt.y) < 0.05 &&
+        Math.abs(next.scale - tgt.scale) < 0.0002;
+      if (done) {
+        dragTransformRef.current = { ...tgt };
+        applyTransformToDom(tgt);
+        setMapTransform({ ...tgt }); // single React sync at end
+        zoomRafRef.current = null;
+        return;
+      }
+      dragTransformRef.current = next;
+      applyTransformToDom(next);
+      zoomRafRef.current = requestAnimationFrame(loop);
+    };
+    zoomRafRef.current = requestAnimationFrame(loop);
+  };
+
+  /** Smoothly animate the map to an explicit target transform. */
+  const animateMapTo = (target: { x: number; y: number; scale: number }) => {
+    zoomTargetRef.current = target;
+    startZoomLerp();
+  };
+
+  /** Compute throw velocity from recent drag samples and kick off momentum. */
+  const startMomentum = () => {
+    const samples = velSamplesRef.current;
+    velSamplesRef.current = [];
+    if (samples.length < 2) return;
+    const now = performance.now();
+    const recent = samples.filter((s) => now - s.t < 120);
+    if (recent.length < 2) return;
+    const span = recent[recent.length - 1].t - recent[0].t;
+    if (span < 8) return;
+    const totalDx = recent.reduce((s, v) => s + v.dx, 0);
+    const totalDy = recent.reduce((s, v) => s + v.dy, 0);
+    const FRAME_MS = 16.67;
+    const MAX_VEL = 40;
+    let vx = Math.max(-MAX_VEL, Math.min(MAX_VEL, (totalDx / span) * FRAME_MS));
+    let vy = Math.max(-MAX_VEL, Math.min(MAX_VEL, (totalDy / span) * FRAME_MS));
+    const FRICTION = 0.91;
+    const MIN_VEL = 0.25;
+    const applyMomentum = () => {
+      vx *= FRICTION;
+      vy *= FRICTION;
+      if (Math.abs(vx) < MIN_VEL && Math.abs(vy) < MIN_VEL) {
+        // Sync final position to React state once at end of momentum.
+        setMapTransform({ ...dragTransformRef.current });
+        momentumRafRef.current = null;
+        return;
+      }
+      dragTransformRef.current.x += vx;
+      dragTransformRef.current.y += vy;
+      const clampedMomentum = clampPan(
+        dragTransformRef.current.x,
+        dragTransformRef.current.y,
+        dragTransformRef.current.scale,
+      );
+      if (clampedMomentum.x !== dragTransformRef.current.x) vx = 0;
+      if (clampedMomentum.y !== dragTransformRef.current.y) vy = 0;
+      dragTransformRef.current.x = clampedMomentum.x;
+      dragTransformRef.current.y = clampedMomentum.y;
+      applyTransformToDom(dragTransformRef.current);
+      momentumRafRef.current = requestAnimationFrame(applyMomentum);
+    };
+    momentumRafRef.current = requestAnimationFrame(applyMomentum);
+  };
+
+  // ── Event handlers ────────────────────────────────────────────────────────
+
   const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX, y: e.clientY });
-    setDragDistance(0);
+    stopMomentum();
+    // Cancel any running zoom animation so drag starts from the current
+    // visual position (dragTransformRef already reflects it via the lerp loop).
+    if (zoomRafRef.current !== null) {
+      cancelAnimationFrame(zoomRafRef.current);
+      zoomRafRef.current = null;
+    }
+    isDraggingRef.current = true;
+    // Do NOT call setIsDragging(true) here — that triggers a React re-render
+    // which would write the stale mapTransform to el.style.transform, snapping
+    // the map back to the pre-drag position and overriding our direct DOM writes.
+    // Cursor is managed via document.body to avoid any React re-render.
+    document.body.style.cursor = "grabbing";
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    dragDistanceAccRef.current = 0;
+    velSamplesRef.current = [];
+    pendingDragRef.current = { dx: 0, dy: 0, dist: 0 };
+    // Snapshot current live position (may be mid-animation) as the drag start.
+    // dragTransformRef.current is already current because:
+    //  - the sync useEffect keeps it in sync when no anim is running
+    //  - zoom/momentum loops keep it updated if they were running
+    if (dragRafRef.current !== null) {
+      cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
+    if (!isDraggingRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    // Accumulate velocity samples on every raw event for accurate throw detection.
+    velSamplesRef.current.push({ dx, dy, t: performance.now() });
+    if (velSamplesRef.current.length > 8) velSamplesRef.current.shift();
 
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
+    if (dragElementRef?.current) {
+      // ── Fast path: write directly to the DOM, zero React re-renders ──────
+      dragTransformRef.current.x += dx;
+      dragTransformRef.current.y += dy;
+      const clamped = clampPan(
+        dragTransformRef.current.x,
+        dragTransformRef.current.y,
+        dragTransformRef.current.scale,
+      );
+      dragTransformRef.current.x = clamped.x;
+      dragTransformRef.current.y = clamped.y;
+      dragDistanceAccRef.current += Math.sqrt(dx * dx + dy * dy);
+      const t = dragTransformRef.current;
+      dragElementRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+      // Keep zoomTargetRef in sync so wheel zoom after drag is correct.
+      zoomTargetRef.current = { ...t };
+    } else {
+      // ── Fallback: batch to RAF, then flush via React state ────────────────
+      pendingDragRef.current.dx += dx;
+      pendingDragRef.current.dy += dy;
+      pendingDragRef.current.dist += Math.sqrt(dx * dx + dy * dy);
+      if (dragRafRef.current !== null) return;
+      dragRafRef.current = requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        const { dx: pdx, dy: pdy, dist } = pendingDragRef.current;
+        pendingDragRef.current = { dx: 0, dy: 0, dist: 0 };
+        if (pdx !== 0 || pdy !== 0) {
+          setMapTransform((prev) => ({
+            ...prev,
+            x: prev.x + pdx,
+            y: prev.y + pdy,
+          }));
+        }
+        if (dist > 0) {
+          setDragDistance((prev) => prev + dist);
+        }
+      });
+    }
+  };
 
-    setDragDistance((prev) => prev + Math.sqrt(dx * dx + dy * dy));
-
-    setMapTransform((prev) => ({
-      ...prev,
-      x: prev.x + dx,
-      y: prev.y + dy,
-    }));
-
-    setDragStart({ x: e.clientX, y: e.clientY });
+  const syncDragToState = () => {
+    if (dragElementRef?.current) {
+      // Commit the direct-DOM position back into React state once.
+      // Both setMapTransform and setIsDragging are batched into one re-render.
+      const t = dragTransformRef.current;
+      setMapTransform({ ...t });
+      setIsDragging(false);
+      zoomTargetRef.current = { ...t };
+      setDragDistance(dragDistanceAccRef.current);
+    } else {
+      setIsDragging(false);
+    }
+    document.body.style.cursor = "";
   };
 
   const handleMouseUp = () => {
-    setIsDragging(false);
+    isDraggingRef.current = false;
+    syncDragToState();
+    startMomentum();
   };
 
   const handleMouseLeave = () => {
-    setIsDragging(false);
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      syncDragToState();
+      startMomentum();
+    }
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (!e.shiftKey || (!showRealmOverview && !showingFrontiers)) {
-      return;
-    }
-
+    if (!showRealmOverview && !showingFrontiers) return;
     e.preventDefault();
-
+    stopMomentum();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (!rect) return;
-
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
-
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-
+    // Use a slightly larger factor so rapid scrolling feels responsive
+    // despite the lerp softening individual steps.
+    const zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;
+    // Accumulate into the target, not the rendered position, so fast
+    // scroll events compound correctly even during mid-animation.
+    const tgt = zoomTargetRef.current;
     const newScale = Math.max(
       MIN_MAP_SCALE,
-      Math.min(MAX_MAP_SCALE, mapTransform.scale * zoomFactor),
+      Math.min(MAX_MAP_SCALE, tgt.scale * zoomFactor),
     );
-
-    const scaleChange = newScale / mapTransform.scale;
-    const newX = mouseX - (mouseX - mapTransform.x) * scaleChange;
-    const newY = mouseY - (mouseY - mapTransform.y) * scaleChange;
-
-    setMapTransform({
-      x: newX,
-      y: newY,
+    const ratio = newScale / tgt.scale;
+    const zoomX = mouseX - (mouseX - tgt.x) * ratio;
+    const zoomY = mouseY - (mouseY - tgt.y) * ratio;
+    const clampedZoom = clampPan(zoomX, zoomY, newScale);
+    zoomTargetRef.current = {
+      x: clampedZoom.x,
+      y: clampedZoom.y,
       scale: newScale,
-    });
+    };
+    startZoomLerp();
   };
 
   const centerOverviewOnPlayer = () => {
@@ -272,6 +548,7 @@ export const useMapPanZoom = ({
   return {
     mapTransform,
     setMapTransform,
+    animateMapTo,
     isDragging,
     dragDistance,
     handleMouseDown,
