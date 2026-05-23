@@ -171,9 +171,9 @@ namespace DOL.GS
 			}
 
 			// Load melee styles from DB (ClassId=0 = no-class style) and build per-family lists once.
-			Style axeStyle    = SkillBase.GetStyleByID(231, 0);
-			Style hammerStyle = SkillBase.GetStyleByID(229, 0);
-			Style swordStyle  = SkillBase.GetStyleByID(230, 0);
+			Style axeStyle    = SkillBase.GetStyleByID(402, 0);
+			Style hammerStyle = SkillBase.GetStyleByID(400, 0);
+			Style swordStyle  = SkillBase.GetStyleByID(401, 0);
 
 			if (axeStyle    == null) log.Error("CommanderPet: could not load axe style (ID=231, ClassID=0) — check DB.");
 			if (hammerStyle == null) log.Error("CommanderPet: could not load hammer style (ID=229, ClassID=0) — check DB.");
