@@ -47,6 +47,43 @@ namespace DOL.GS
 			//m_spellHandler.StartSpell(player);
 			base.DoDamage(); //anim mut be called after damage
 			CastSpell(OilSpell, SiegeSpellLine);
+			CastSpell(SlowSpell, SiegeSpellLine);
+
+			// Apply oil debuffs to siege weapons in the splash area
+			var gt = GroundTarget;
+			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, gt.X, gt.Y, gt.Z, (ushort)OilSpell.Radius))
+			{
+				if (npc is GameSiegeRam ram)
+					ram.ProtectionDisabled = true;
+				if (npc is GameSiegeWeapon siege)
+					siege.ApplyOilVulnerability(180_000); // 3 minutes
+			}
+		}
+
+		private static Spell m_SlowSpell;
+
+		public static Spell SlowSpell
+		{
+			get
+			{
+				if (m_SlowSpell == null)
+				{
+					DbSpell spell = new DbSpell();
+					spell.AllowAdd = false;
+					spell.CastTime = 0;
+					spell.ClientEffect = 2209;
+					spell.Value = 50; // 50% movement speed reduction
+					spell.Duration = 10; // 10 seconds
+					spell.Name = "Boiling Snare";
+					spell.Radius = 350;
+					spell.Range = WorldMgr.VISIBILITY_DISTANCE;
+					spell.SpellID = 50006;
+					spell.Target = eSpellTarget.AREA.ToString();
+					spell.Type = eSpellType.UnbreakableSpeedDecrease.ToString();
+					m_SlowSpell = new Spell(spell, 50);
+				}
+				return m_SlowSpell;
+			}
 		}
 
 		private static Spell m_OilSpell;

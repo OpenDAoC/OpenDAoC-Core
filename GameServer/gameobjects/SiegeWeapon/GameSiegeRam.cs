@@ -26,7 +26,11 @@ namespace DOL.GS
 				1100//fireing
 			};//en ms
 		}
-
+		/// <summary>
+		/// When true the ram's passenger damage-protection is permanently stripped (e.g. by boiling oil).
+		/// Resets only when a new ram instance is created.
+		/// </summary>
+		public bool ProtectionDisabled { get; set; } = false;
 		//Set the maxium rams allowed to attack a target at the same time.
 		private const int MAX_RAMS_ATTACKING_TARGET = 2;
 		public override ushort Type()

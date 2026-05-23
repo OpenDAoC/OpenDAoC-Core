@@ -5663,8 +5663,8 @@ namespace DOL.GS
 
         public override void ModifyAttack(AttackData attackData)
         {
-            // Apply damage reduction when mounted on a ram
-            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            // Apply damage reduction when mounted on a ram (disabled permanently if the ram was hit by boiling oil)
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram && !ram.ProtectionDisabled)
             {
                 int reductionPercent = ram.Level switch
                 {
