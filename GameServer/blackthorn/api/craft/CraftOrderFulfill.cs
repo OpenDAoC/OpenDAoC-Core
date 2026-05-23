@@ -1,5 +1,6 @@
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.Services;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
@@ -148,7 +149,7 @@ namespace DOL.GS
 
                         // ── Step 3: Deliver item to orderer ───────────────────────────────
                         GamePlayer onlineOrderer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
-                        bool delivered = TryDeliverItem(matchedItem, order, onlineOrderer);
+                        bool delivered = TryDeliverItem(matchedItem, order, onlineOrderer, out string offlineOrdererObjectId, out string deliveryLocation);
 
                         if (!delivered)
                         {
@@ -194,6 +195,22 @@ namespace DOL.GS
                         order.UpdatedAt = DateTime.UtcNow;
                         GameServer.Database.SaveObject(order);
 
+                        // ── Step 6: Notify crafter and orderer ───────────────────────────
+                        string itemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
+                            ? order.ItemName
+                            : $"{order.ItemName} ({order.TemplateName})";
+
+                        crafter.Out.SendMessage(
+                            $"[Craft Orders] '{itemLabel}' delivered to {order.OrdererName}'s {deliveryLocation}." +
+                            (payout > 0 ? $" You received {Money.GetString(payout)}." : ""),
+                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                        string ordererMsg = $"[Craft Orders] Your order for '{itemLabel}' from {crafter.Name} has been fulfilled! The item is in your {deliveryLocation}.";
+                        if (onlineOrderer != null)
+                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
+                            BugCommentNotificationService.QueueOfflineNotification(offlineOrdererObjectId, ordererMsg);
+
                         await context.Response.WriteAsJsonAsync(new { success = true, copperEarned = payout });
                     }
                     catch (Exception ex)
@@ -224,8 +241,11 @@ namespace DOL.GS
         /// Offline orderers are served via direct DB writes.
         /// Returns true on success.
         /// </summary>
-        private static bool TryDeliverItem(DbInventoryItem item, DbCraftOrder order, GamePlayer onlineOrderer)
+        private static bool TryDeliverItem(DbInventoryItem item, DbCraftOrder order, GamePlayer onlineOrderer,
+            out string offlineOrdererObjectId, out string deliveryLocation)
         {
+            offlineOrdererObjectId = null;
+            deliveryLocation = null;
             string vaultOwnerId;
             string offlineBackpackOwnerId = null; // Only populated for offline orderers.
 
@@ -247,6 +267,7 @@ namespace DOL.GS
 
                 vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
                 offlineBackpackOwnerId = character.ObjectId;
+                offlineOrdererObjectId = character.ObjectId;
             }
 
             // ── Try account vault (slots 2500–2699) ──────────────────────────
@@ -259,6 +280,7 @@ namespace DOL.GS
                 if (onlineOrderer != null)
                     RefreshOnlineVaultDelivery(onlineOrderer, item);
 
+                deliveryLocation = "account vault";
                 return true;
             }
 
@@ -270,14 +292,20 @@ namespace DOL.GS
                     eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
                 if (freeSlot != eInventorySlot.Invalid && onlineOrderer.Inventory.AddItem(freeSlot, item))
+                {
+                    deliveryLocation = "backpack";
                     return true;
+                }
             }
             else
             {
                 int? freeBackpackSlot = FindFreeSlot(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot);
 
                 if (freeBackpackSlot.HasValue && PlaceItemInSlot(item, offlineBackpackOwnerId, freeBackpackSlot.Value))
+                {
+                    deliveryLocation = "backpack";
                     return true;
+                }
             }
 
             return false;
