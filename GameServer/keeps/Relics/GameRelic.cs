@@ -38,6 +38,20 @@ namespace DOL.GS
         public bool IsMounted => CurrentRelicPad != null;
         public static int ReturnRelicInterval => Properties.RELIC_RETURN_TIME * 1000;
 
+        public int GetReturnTimeLeftSeconds()
+        {
+            if (_returnRelicTimer == null || !_returnRelicTimer.IsAlive)
+                return 0;
+
+            long elapsedMs = GameLoop.GameLoopTime - _timeRelicOnGround;
+            long remainingMs = ReturnRelicInterval - elapsedMs;
+
+            if (remainingMs <= 0)
+                return 0;
+
+            return (int) Math.Ceiling(remainingMs / 1000.0);
+        }
+
         public GameRelic() : base()
         {
             m_saveInDB = true;
