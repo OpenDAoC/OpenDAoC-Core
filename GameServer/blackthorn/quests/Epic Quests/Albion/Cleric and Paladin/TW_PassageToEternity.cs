@@ -599,7 +599,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Travel to the Stonehenge Barrows. Locate the Templars near Vigilant Souls that seek to defile the tomb of Uther and slay them all! ({Current}/{Target})";
+                return $"Enter Stonehenge Barrows and slay the fallen warriors ({Current}/{Target})";
             }
         }
 
@@ -608,16 +608,17 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            if (args.Target.Name.ToLower().Contains("templar"))
+            if ((args.Target.Name.ToLower().Contains("corrupted templar") || args.Target.Name.ToLower().Contains("fallen warrior")) && args.Target.CurrentZone.ID == 19)
             {
                 Current++;
-                
+                player.Out.SendQuestListUpdate();
                 if (!templarsSpawned && Current == 1)
                 {
                     player.Out.SendMessage("As the Templar falls, two more emerge from the shadows!",
                                           eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     SpawnAdditionalTemplars(args.Target as GameNPC, player);
                     templarsSpawned = true;
+
                 }
                 else if (Current >= Target)
                 {
@@ -689,7 +690,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target.Name.ToLower().Contains("templar") && target is GameNPC;
+            return (target.Name.ToLower().Contains("fallen warrior")) && target.Name.ToLower().Contains("corrupted templar") && target is GameNPC;
         }
     }
 
