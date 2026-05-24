@@ -17,10 +17,19 @@ namespace Blackthorn.GS
     public static class GroupTaskQuestManager
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static CreatureTypeRuleCache _creatureTypeRules = CreatureTypeRuleCache.Empty;
         
         static GroupTaskQuestManager()
         {
             // Initialize the quest in database on first access
+        }
+
+        public static void InitializeCreatureTypeRuleCache(IList<DbMobCreatureTypeRule> rules)
+        {
+            _creatureTypeRules = CreatureTypeRuleCache.Build(rules);
+
+            if (log.IsInfoEnabled)
+                log.Info($"Loaded {_creatureTypeRules.RuleCount} mob creature type rules.");
         }
 
         static bool IsEnabledForPlayer(Group group)
@@ -35,7 +44,7 @@ namespace Blackthorn.GS
 
             return allowedAccounts.Contains(group.Leader.Client.Account.Name.ToLower());
         }
-
+        
         /// <summary>
         /// Handle group task quest when a member joins
         /// </summary>
@@ -281,232 +290,200 @@ namespace Blackthorn.GS
         /// </summary>
         public static List<string> GetCreatureTypeNames(GameNPC mob)
         { 
-            
+            if (mob == null)
+                return new List<string>();
+
+            List<string> customTypes = _creatureTypeRules.GetMatches(mob);
+            if (customTypes.Count > 0)
+                return customTypes;
+
             string bodyType = ((NpcTemplateMgr.eBodyType)mob.BodyType).ToString().ToLower();
-            List<string> names = new List<string>()
+            return mob.BodyType > 0
+                ? new List<string> { bodyType }
+                : new List<string>();
+        }
+
+        private sealed class CreatureTypeRuleCache
+        {
+            public static readonly CreatureTypeRuleCache Empty = new CreatureTypeRuleCache(Array.Empty<CreatureTypeRule>());
+
+            private readonly CreatureTypeRule[] _rules;
+
+            public int RuleCount { get; }
+
+            private CreatureTypeRuleCache(CreatureTypeRule[] rules)
             {
-            };
-            if (mob.Name.StartsWith("tomte"))
-            {
-                names.Add("tomte");
+                _rules = rules;
+                RuleCount = rules.Length;
             }
-            if (mob.Name.Contains("goblin") || mob.Model == 579)
+
+            public static CreatureTypeRuleCache Build(IList<DbMobCreatureTypeRule> rules)
             {
-                names.Add("goblin");
+                if (rules == null || rules.Count == 0)
+                    return Empty;
+
+                var validRules = rules
+                    .Where(rule => rule.Enabled)
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.CreatureType))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchField))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchOperator))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.MatchValue))
+                    .OrderBy(rule => rule.Priority)
+                    .ThenBy(rule => rule.CreatureType)
+                    .ToList();
+
+                var parsedRules = new List<CreatureTypeRule>();
+
+                foreach (DbMobCreatureTypeRule rule in validRules)
+                {
+                    string field = rule.MatchField.Trim();
+                    string op = rule.MatchOperator.Trim();
+                    string value = rule.MatchValue.Trim();
+                    string creatureType = rule.CreatureType.Trim().ToLowerInvariant();
+
+                    if (field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Contains", StringComparison.OrdinalIgnoreCase))
+                    {
+                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, value.ToLowerInvariant()));
+                        continue;
+                    }
+
+                    if (field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("StartsWith", StringComparison.OrdinalIgnoreCase))
+                    {
+                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, value.ToLowerInvariant()));
+                        continue;
+                    }
+
+                    if (field.Equals("Model", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Equals", StringComparison.OrdinalIgnoreCase) &&
+                        ushort.TryParse(value, out ushort model))
+                    {
+                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, model));
+                        continue;
+                    }
+
+                    if (field.Equals("Flags", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("HasFlag", StringComparison.OrdinalIgnoreCase) &&
+                        TryParseNpcFlag(value, out uint flag))
+                    {
+                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, flag));
+                        continue;
+                    }
+
+                    if (field.Equals("BodyType", StringComparison.OrdinalIgnoreCase) &&
+                        op.Equals("Equals", StringComparison.OrdinalIgnoreCase) &&
+                        TryParseBodyType(value, out ushort bodyType))
+                    {
+                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, bodyType));
+                    }
+                }
+
+                return new CreatureTypeRuleCache(parsedRules
+                    .OrderBy(rule => rule.Priority)
+                    .ThenBy(rule => rule.CreatureType)
+                    .ToArray());
             }
-            if (mob.Name.Contains("bandit"))
+
+            public List<string> GetMatches(GameNPC mob)
             {
-                names.Add("bandit");
+                var matches = new List<string>();
+
+                foreach (CreatureTypeRule rule in _rules)
+                {
+                    if (rule.IsMatch(mob) && !matches.Contains(rule.CreatureType, StringComparer.OrdinalIgnoreCase))
+                        matches.Add(rule.CreatureType);
+                }
+
+                return matches;
             }
-            if (mob.Name.Contains("zombie"))
+
+            private static bool TryParseNpcFlag(string value, out uint flag)
             {
-                names.Add("zombie");
+                if (uint.TryParse(value, out flag))
+                    return true;
+
+                if (Enum.TryParse(value, true, out GameNPC.eFlags parsedFlag))
+                {
+                    flag = (uint)parsedFlag;
+                    return true;
+                }
+
+                flag = 0;
+                return false;
             }
-            if (mob.Name.Contains("troll"))
+
+            private static bool TryParseBodyType(string value, out ushort bodyType)
             {
-                names.Add("troll");
+                if (ushort.TryParse(value, out bodyType))
+                    return true;
+
+                if (Enum.TryParse(value, true, out NpcTemplateMgr.eBodyType parsedBodyType))
+                {
+                    bodyType = (ushort)parsedBodyType;
+                    return true;
+                }
+
+                bodyType = 0;
+                return false;
             }
-            if (mob.Name.Contains(" lich"))
+        }
+
+        private readonly struct CreatureTypeRule
+        {
+            private readonly object _matchValue;
+            private readonly string _field;
+            private readonly string _operator;
+
+            public CreatureTypeRule(int priority, string creatureType, string field, string op, object matchValue)
             {
-                names.Add("lich");
+                Priority = priority;
+                CreatureType = creatureType;
+                _field = field;
+                _operator = op;
+                _matchValue = matchValue;
             }
-            if (mob.Name.Contains("skeleton") || mob.Name.Contains("skeletal"))
+
+            public int Priority { get; }
+            public string CreatureType { get; }
+
+            public bool IsMatch(GameNPC mob)
             {
-                names.Add("skeleton");
+                if (_field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                    _operator.Equals("Contains", StringComparison.OrdinalIgnoreCase))
+                {
+                    string name = mob.Name?.ToLowerInvariant() ?? string.Empty;
+                    return name.Contains((string)_matchValue);
+                }
+
+                if (_field.Equals("Name", StringComparison.OrdinalIgnoreCase) &&
+                    _operator.Equals("StartsWith", StringComparison.OrdinalIgnoreCase))
+                {
+                    string name = mob.Name?.ToLowerInvariant() ?? string.Empty;
+                    return name.StartsWith((string)_matchValue);
+                }
+
+                if (_field.Equals("Model", StringComparison.OrdinalIgnoreCase) &&
+                    _operator.Equals("Equals", StringComparison.OrdinalIgnoreCase))
+                {
+                    return mob.Model == (ushort)_matchValue;
+                }
+
+                if (_field.Equals("Flags", StringComparison.OrdinalIgnoreCase) &&
+                    _operator.Equals("HasFlag", StringComparison.OrdinalIgnoreCase))
+                {
+                    uint flag = (uint)_matchValue;
+                    return (((uint)mob.Flags) & flag) == flag;
+                }
+
+                if (_field.Equals("BodyType", StringComparison.OrdinalIgnoreCase) &&
+                    _operator.Equals("Equals", StringComparison.OrdinalIgnoreCase))
+                {
+                    return mob.BodyType == (ushort)_matchValue;
+                }
+
+                return false;
             }
-            if (mob.Name.Contains(" frog"))
-            {
-                names.Add("frog");
-            }
-            if (mob.Name.Contains(" beetle"))
-            {
-                names.Add("beetle");
-            }
-            if (mob.Name.Contains(" sprite"))
-            {
-                names.Add("sprite");
-            }
-            if (mob.Name.Contains(" initiate"))
-            {
-                names.Add("initiate");
-            }
-            if (mob.Name.Contains(" fanatic"))
-            {
-                names.Add("fanatic");
-            }
-            if (mob.Name.Contains(" spider"))
-            {
-                names.Add("spider");
-            }
-            if (mob.Name.Contains(" telamon") || mob.Name.Contains("telamon "))
-            {
-                names.Add("telamon");
-            }
-            if (mob.Name.Contains(" necyomancer"))
-            {
-                names.Add("necyomancer");
-            }
-            if (mob.Name.Contains("svartalf"))
-            {
-                names.Add("svartalf");
-            }
-            if (mob.Name.Contains("arachite") || mob.Model == 405 || mob.Model == 406)
-            {
-                names.Add("arachite");
-            }
-            if (mob.Name.Contains("leprechaun"))
-            {
-                names.Add("leprechaun");
-            }
-            if (mob.Name.Contains("wolf"))
-            {
-                names.Add("wolve");
-            }
-            if (mob.Name.Contains("boar"))
-            {
-                names.Add("boar");
-            }
-            if (mob.Name.Contains("hound") || mob.Name.Contains(" dog") || mob.Name.Contains("dog "))
-            {
-                names.Add("hound");
-            }
-            if (mob.Flags.HasFlag(GameNPC.eFlags.GHOST))
-            {
-                names.Add("ghost");
-            }
-            if (mob.Flags.HasFlag(GameNPC.eFlags.FLYING) || mob.Model == 644)
-            {
-                names.Add("flying creature");
-            }
-            switch (mob.Model)
-            {
-                case 110:
-                    names.Add("zombie");
-                    break;
-                case 24:
-                    names.Add("skeleton");
-                    break;
-                case 587:
-                    names.Add("ant");
-                    break;
-                case 577:
-                case 470:
-                case 591:
-                    names.Add("crab");
-                    break;
-                case 105:
-                    names.Add("lizard");
-                    break;
-                case 657:
-                    names.Add("fiend");
-                    break;
-                case 567:
-                case 568:
-                    names.Add("rat");
-                    break;
-                case 1704:
-                case 98:
-                    names.Add("tree");
-                    break;
-                case 25:
-                    names.Add("skeleton");
-                    break;
-                case 135:
-                    names.Add("lynx");
-                    break;
-                case 465:
-                case 134:
-                case 100:
-                    names.Add("cat");
-                    break;
-                case 626:
-                    names.Add("hound");
-                    break;
-                case 117:
-                case 59:
-                case 641:
-                    names.Add("spider");
-                    break;
-                case 441:
-                    names.Add("ghost");
-                    break;
-                case 101:
-                case 569:
-                case 96:
-                    names.Add("bear");
-                    break;
-                case 29:
-                case 30:
-                    names.Add("snake");
-                    break;
-                case 391:
-                    names.Add("vendo");
-                    break;
-                case 99:
-                    names.Add("boar");
-                    break;
-                case 966:
-                    names.Add("wisp");
-                    break;
-                case 913:
-                    names.Add("cloud");
-                    break;
-                case 47:
-                    names.Add("wolve");
-                    break;
-                case 2039:
-                case 603:
-                    names.Add("fairie");
-                    break;
-                case 103:
-                    names.Add("pig");
-                    break;
-                case 2171:
-                    names.Add("worm");
-                    break;
-                case 318:
-                    names.Add("leprechaun");
-                    break;
-            }
-           
-            if (mob.BodyType > 0)
-            {
-                names.Add(bodyType);
-            }
-            return names;
-            /*
-            if (mob.Name.StartsWith("tomte"))
-            {
-                return "tomte";
-            }
-            if (mob.Name.Contains("goblin"))
-            {
-                return "goblin";
-            }
-            if (mob.Name.Contains("hound"))
-            {
-                return "goblin";
-            }
-            switch (mob.Model)
-            {
-                case 117:
-                    return "spider";
-                case 441:
-                    return "ghost";
-                case 101:
-                case 569:
-                case 96:
-                    return "bear";
-                case 29:
-                    return "snake";
-                case 391:
-                    return "vendo";
-                case 99:
-                    return "boar";
-                case 966:
-                    return "wisp";
-            }
-            return "";*/
         }
 
         /// <summary>

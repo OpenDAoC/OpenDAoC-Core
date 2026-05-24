@@ -17,6 +17,7 @@
  *
  */
 using System;
+using System.Collections;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 
@@ -52,6 +53,16 @@ namespace DOL.GS
 		}
 
 		public override int MaxHealth => Properties.SIEGE_HEALTH_TREBUCHET;
+
+		/// Trebuchets skip players entirely — no damage, no interruption.
+		protected override IList SelectTargets()
+		{
+			IList list = base.SelectTargets();
+			for (int i = list.Count - 1; i >= 0; i--)
+				if (list[i] is GamePlayer)
+					list.RemoveAt(i);
+			return list;
+		}
 
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)

@@ -127,7 +127,12 @@ namespace DOL.GS
 
             if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
             {
-                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(dbItem), false, true, playerWithItemBeingEnhanced);
+                GameInventoryItem requestItem = new GameInventoryItem(dbItem);
+                bool existingDfSealReward = DarknessFallsSealEnhancementService.CanApplySealRewards(requestItem)
+                    && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, requestItem, craftSkill.eSkill, out _);
+                EnhancementPreviewResponse preview = existingDfSealReward
+                    ? new EnhancementPreviewResponse()
+                    : craftSkill.PreviewEnhancement(enhancerPlayer, requestItem, false, true, playerWithItemBeingEnhanced);
                 if (!string.IsNullOrEmpty(preview?.Error))
                 {
                     await c.Response.WriteAsJsonAsync(new EnhancementResult
@@ -138,7 +143,8 @@ namespace DOL.GS
                     return;
                 }
 
-                if (TryGetMaterialError(preview, out string materialError))
+                bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, requestItem, craftSkill.eSkill);
+                if (!usesDarknessFallsSeals && TryGetMaterialError(preview, out string materialError))
                 {
                     await c.Response.WriteAsJsonAsync(new EnhancementResult
                     {
@@ -172,7 +178,11 @@ namespace DOL.GS
             {
                 var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill) = state;
                 GameInventoryItem item = new GameInventoryItem(dbItem);
-                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerWithItemBeingEnhanced);
+                bool existingDfSealReward = DarknessFallsSealEnhancementService.CanApplySealRewards(item)
+                    && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill, out _);
+                EnhancementPreviewResponse preview = existingDfSealReward
+                    ? new EnhancementPreviewResponse()
+                    : craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerWithItemBeingEnhanced);
                 if (!string.IsNullOrEmpty(preview?.Error))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult
@@ -184,7 +194,8 @@ namespace DOL.GS
                     return;
                 }
 
-                if (TryGetMaterialError(preview, out string materialError))
+                bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
+                if (!usesDarknessFallsSeals && TryGetMaterialError(preview, out string materialError))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult
                     {
@@ -283,6 +294,42 @@ namespace DOL.GS
             }
 
             item = new GameInventoryItem(liveDbItem);
+            string dfError = null;
+            if (DarknessFallsSealEnhancementService.CanApplySealRewards(item)
+                && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill, out dfError))
+            {
+                if (!DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, item, out string sealError))
+                {
+                    scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = sealError
+                    });
+                    return 0;
+                }
+
+                DarknessFallsSealEnhancementService.MarkForDoubleRewards(item);
+                DarknessFallsSealEnhancementService.ApplyVisuals(targetPlayer, item);
+                if (DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item))
+                    QualityAssessmentService.AwardDarknessFallsSealBonusRewards(targetPlayer, item, item.ItemData);
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = true
+                });
+                return 0;
+            }
+            else if (DarknessFallsSealEnhancementService.CanApplySealRewards(item)
+                && enhancerPlayer.CurrentRegionID == DarknessFallsSealEnhancementService.DarknessFallsRegionId
+                && !string.IsNullOrEmpty(dfError))
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = dfError
+                });
+                return 0;
+            }
+
             EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer);
             if (!string.IsNullOrEmpty(preview?.Error))
             {
@@ -294,7 +341,8 @@ namespace DOL.GS
                 return 0;
             }
 
-            if (TryGetMaterialError(preview, out string materialError, ReferenceEquals(enhancerPlayer, targetPlayer) ? null : enhancerPlayer.Name))
+            bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
+            if (!usesDarknessFallsSeals && TryGetMaterialError(preview, out string materialError, ReferenceEquals(enhancerPlayer, targetPlayer) ? null : enhancerPlayer.Name))
             {
                 scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
                 {

@@ -1,0 +1,170 @@
+{
+  "id": "darkness_falls_lore_48_the_seal_that_refuses_masters",
+  "name": "The Seal That Refuses Masters",
+  "storytext": "The three-oath shard points below sapphire records into diamond ownership. The seal merchant gives you a DiamondSeal not as payment, but as evidence of the court's most polished lie: what is valuable enough to spend must be owned. Condemned necyomancers and naburite drinkers tend the writ that would make that lie look eternal. Caisha keeps the signature.",
+  "summary": "Receive and test a DiamondSeal, disrupt the ownership writ, and recover Caisha's signed claim.",
+  "acceptText": "A seal-keeper says diamond is where the court stops pretending to count and starts pretending to own. The three-oath shard brought you here; the writ below must be refused.",
+  "finishText": "The seal-keeper says Caisha's writ will draw an officer of the court. Director Kobil will defend the doctrine directly.",
+  "minLevel": 46,
+  "maxLevel": 50,
+  "recommendedLevel": 48,
+  "moneyReward": 0,
+  "expReward": 4300000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "questDependency": "darkness_falls_lore_45_the_three_broken_oaths",
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Diamond writ refused",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant for Albion, Midgard, and Hibernia; Darkness Falls zone 249 InGame=1; condemned necyomancer Realm=0 Region=249 level 48-53 count 44; naburite drinker Realm=0 Region=249 level 50 count 91; Caisha Realm=0 Region=249 level 50 count 1."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-48-keeper",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a seal-keeper about the deeper seal.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The soultorn still remember enough to accuse us. That is why the court hates them. There is a deeper seal where condemned necyomancers scrape away the last banner, oath, and song from a soul, while naburites drink what leaks out. Break that work. Do not let the dungeon make ownerless things out of people who were once sworn, loved, feared, and named."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-48-diamond-seal",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive a DiamondSeal from a Darkness Falls seal merchant before confronting the deeper seal.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "itemId": "DiamondSeal",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take this DiamondSeal. Emerald taught notice, sapphire taught record, and diamond teaches ownership. This tier buys the finest things from the merchants because the court wants value to feel like proof. The court below loves any count hard enough to look eternal."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You receive a DiamondSeal, the hard bright lie of ownership made portable."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-48-test-diamond",
+      "type": "use_item",
+      "description": "Hold the DiamondSeal against the three-oath lesson.",
+      "targetCount": 1,
+      "itemId": "DiamondSeal",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The DiamondSeal only answers inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The DiamondSeal feels almost lawful. That is its danger. It wants value to harden into ownership before anyone asks who was valued."
+        }
+      ],
+      "order": 3
+    },
+    {
+      "stepId": "df-lore-48-condemned",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat condemned necyomancers scraping names from the deeper seal.",
+      "targetCount": 4,
+      "mobName": "condemned necyomancer",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-48-drinkers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat naburite drinkers feeding on what the seal strips away.",
+      "targetCount": 5,
+      "mobName": "naburite drinker",
+      "regionId": 249
+    },
+    {
+      "stepId": "df-lore-48-caisha",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat Caisha before the seal's argument can be completed.",
+      "targetCount": 1,
+      "mobName": "Caisha",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Caisha's fall leaves no triumph, only a refusal: no soul becomes ownerless because a demon learned to write a cleaner ledger."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-48-writ",
+      "type": "recover_item_from_enemy",
+      "description": "Recover Caisha's diamond ownership writ.",
+      "targetCount": 1,
+      "mobName": "Caisha",
+      "regionId": 249,
+      "itemId": "DF_Diamond_Ownership_Writ",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The writ is signed in pressure rather than ink. It does not argue that the lost consented. It argues that nobody objected loudly enough."
+        }
+      ],
+      "order": 7
+    },
+    {
+      "stepId": "df-lore-48-return",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Give Caisha's diamond ownership writ to a seal-keeper.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "This is the court's favored sentence: nobody objected loudly enough. Good. Now we object where its director can hear us. Kobil will call this naive. Let him."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The ownership writ summons the final argument: Kobil's doctrine beneath the seal."
+        }
+      ],
+      "itemId": "DF_Diamond_Ownership_Writ"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Diamond_Ownership_Writ",
+      "Name": "Diamond Ownership Writ",
+      "Level": 48,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

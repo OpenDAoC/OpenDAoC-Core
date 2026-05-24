@@ -1,0 +1,75 @@
+{
+  "id": "hibernia_lore_23_amargeins_unwritten_song",
+  "name": "Amargein's Unwritten Song",
+  "storytext": "Amargein refuses to write down a song he has not yet earned. He says the Green Ledger is not asking for a scholar. It is asking for someone who can hear a place and leave it less lonely. His hut, oddly enough, has begun humming before he does.",
+  "summary": "Amargein asks you to visit his hut, learn the silence around it, and return with the line he refuses to write too soon.",
+  "acceptText": "Amargein says a song written too early becomes a cage. He sends you to listen before he lets ink near the matter.",
+  "finishText": "Amargein says the line is plain enough to hurt: a song is owed to the place that kept the singer alive.",
+  "minLevel": 21,
+  "maxLevel": 25,
+  "recommendedLevel": 23,
+  "moneyReward": 0,
+  "expReward": 650000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_21_dergan_ruins_by_moon",
+  "startObject": {
+    "Name": "Amargein",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "poetic witness",
+    "dbAnchors": "Verified in production MariaDB: Amargein Realm=3 Region=241; Amargein's Hut is an exploration area controller Realm=0 Region=241."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-23-amargein",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Amargein why his hut has begun humming.",
+      "targetCount": 1,
+      "npcName": "Amargein",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A hut that hums before its singer is either lonely or impatient. Mine is both, I think. Go stand at Amargein's Hut and do not compose. Listen. If the silence offers a line, bring it back as breath, not ink."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-23-hut",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Listen at Amargein's Hut without trying to force a song.",
+      "targetCount": 1,
+      "areaName": "Amargein's Hut",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hut hums in the wood and rushes, not a melody yet, but the patience before one."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-23-whisper",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Return to Amargein with the line the hut allowed.",
+      "targetCount": 1,
+      "npcName": "Amargein",
+      "regionId": 241,
+      "phrase": "the singer owes the shelter a verse",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "There it is. Not grand, not clever, and therefore probably true. The singer owes the shelter a verse. The Green Ledger is teaching reciprocity in very small handwriting."
+        }
+      ]
+    }
+  ]
+}

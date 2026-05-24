@@ -1,0 +1,119 @@
+{
+  "id": "albion_fun_lore_10_the_boar_who_witnessed_too_much",
+  "name": "The Boar Who Witnessed Too Much",
+  "storytext": "Gamel Platfoot has discovered that the muddy turnip grievance was witnessed by a boar, or at least by men willing to claim a boar nodded at the correct legal moment. The matter has reached the dreadful stage where everyone involved is using the word precedent.",
+  "summary": "Gamel Platfoot sends you to test the absurd claim that a boar served as lawful witness to the turnip petition.",
+  "acceptText": "Gamel says the first rule of sane law is that no animal should become important simply because several fools pointed at it while speaking loudly.",
+  "finishText": "Barkeep Broec hears the tale and says any ceremony that can be improved by a sober witness can be ruined by an ambitious boar. He thinks the next abuse will happen where stories are easiest to inflate.",
+  "minLevel": 9,
+  "maxLevel": 13,
+  "recommendedLevel": 10,
+  "moneyReward": 0,
+  "expReward": 12000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_fun_lore_05_the_turnip_that_filed_a_grievance",
+  "startNpcNames": [
+    "Gamel Platfoot"
+  ],
+  "metadata": {
+    "chain": "The Most Noble Order of the Suspicious Turnip",
+    "chapterRole": "First proof of spreading absurdity",
+    "overarchingStory": "Albion's law of oath, witness, and courtesy has been pranked by something small, muddy, and alarmingly good at exploiting ceremony. Each chapter proves that the king's peace needs humility as much as grandeur, because a realm that cannot laugh at its own procedures may eventually be ruled by a root vegetable."
+  },
+  "steps": [
+    {
+      "stepId": "alb-fun-10-gamel",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gamel Platfoot why a boar matters to the turnip case.",
+      "targetCount": 1,
+      "npcName": "Gamel Platfoot",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The muddy petitioner has acquired a witness. Please enjoy that sentence responsibly. According to three bandits and one man who should never be allowed near parchment again, a boar stood present when the turnip grievance was raised and thereby confirmed the complaint by snorting. Albion does allow simple folk to witness simple truths, but it does not allow every wet-nosed woodland nuisance to become a pillar of civic order. Go to Brownie Rock, where the tale has already grown antlers, and answer me with [No snout shall seal the law]."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-10-oath",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Gamel the anti-boar-witness answer.",
+      "targetCount": 1,
+      "npcName": "Gamel Platfoot",
+      "regionId": 10,
+      "phrase": "No snout shall seal the law",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is the first sensible sentence this affair has produced, and even it sounds like something carved over a privy. Take it with pride. At Brownie Rock, do not argue with every prankster you meet. Albion wins nothing by debating creatures who think a seal is improved by gravy. Break up the false witnessing, recover whatever token they are using to dignify the boar's alleged testimony, and bring the matter to Barkeep Broec. A barkeep hears lies before they become legends."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-10-brownie-rock",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach Brownie Rock, where the turnip's supposed witness has become local entertainment.",
+      "targetCount": 1,
+      "areaName": "Brownie Rock",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brownie Rock feels delighted by the possibility that Albion might accidentally knight a farm animal."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-10-brownies",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat brownie grassrunners spreading the boar-witness story.",
+      "targetCount": 5,
+      "mobName": "brownie grassrunner",
+      "regionId": 239
+    },
+    {
+      "stepId": "alb-fun-10-wild-boars",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Drive off wild boars before anyone mistakes snorting for sworn testimony.",
+      "targetCount": 4,
+      "mobName": "wild boar",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The boars depart with no stated legal opinion, which is the healthiest possible outcome."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-10-broec",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Tell Barkeep Broec that the boar-witness has been dismissed.",
+      "targetCount": 1,
+      "npcName": "Barkeep Broec",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A boar as witness? I have served ale to knights with less composure, but that is not the same as legal fitness. You have found the clever part of the prank: it makes serious people choose between laughing too soon and honoring nonsense too long. In a tavern, that becomes a story. In a court, it becomes a disaster with chairs. If the tale has reached Brownie Rock, then next it will be sung, bragged, or wagered upon. Watch the roads near Prydwen, because men love a foolish custom most when they can charge admission."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Broec says the turnip affair is moving from false witness into public performance."
+        }
+      ]
+    }
+  ]
+}

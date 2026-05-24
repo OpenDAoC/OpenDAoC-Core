@@ -13,10 +13,6 @@ namespace DOL.GS
     public static class QualityAssessmentService
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(typeof(QualityAssessmentService));
-        private const string EnhancementAwardsSkillPointsKey = "enhancementAwardsSkillPoints";
-        private const string EnhancementAwardsCompletionXpKey = "enhancementAwardsCompletionXp";
-        private const string CompletedEnhancementTypesMetadataKey = "completedEnhancementTypes";
-
         /// <summary>
         /// Gets metadata for an item, creating default if none exists
         /// </summary>
@@ -68,8 +64,38 @@ namespace DOL.GS
             if (metadata?.AdditionalData == null)
                 return;
 
-            metadata.AdditionalData[EnhancementAwardsSkillPointsKey] = awardsSkillPoints ? 1 : 0;
-            metadata.AdditionalData[EnhancementAwardsCompletionXpKey] = awardsCompletionXp ? 1 : 0;
+            metadata.AdditionalData.EnhancementAwardsSkillPoints = awardsSkillPoints;
+            metadata.AdditionalData.EnhancementAwardsCompletionXp = awardsCompletionXp;
+        }
+
+        public static List<string> GetEnhancerNames(DbItemData itemData)
+        {
+            var names = new List<string>();
+            if (itemData == null)
+                return names;
+
+            AddUniqueName(names, itemData.EnhancedBy);
+            AddUniqueName(names, itemData.AlchemyEnhancedBy);
+            AddUniqueName(names, itemData.SpellcraftEnhancedBy);
+            return names;
+        }
+
+        public static string GetEnhancerDisplayText(DbItemData itemData)
+        {
+            var names = GetEnhancerNames(itemData);
+            if (names.Count == 0)
+                return string.Empty;
+
+            return string.Join(", ", names);
+        }
+
+        private static void AddUniqueName(List<string> names, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+
+            if (!names.Contains(value))
+                names.Add(value);
         }
 
         /// <summary>
@@ -285,17 +311,15 @@ namespace DOL.GS
                             enhancedItems.Add(item);
                         }
                         // check secondary enhancement
-                        else if (singleSelfEnhanceDropAdded == false && item.ItemData.AccountSecondaryEnhancedBy == player.AccountName)
+                        else if (singleSelfEnhanceDropAdded == false && WasSpecialEnhancedByAccount(item.ItemData, player.AccountName))
                         {
                             //singleSelfEnhanceDropAdded = true;
                             enhancedItems.Add(item);
                         }
                         // now add the item drops enhanced by other players, checking the primary and then secondary enhancement
-                        else if (item.ItemData.EnhancementType > 0 && item.ItemData.QualityAssessmentCompleted == false && item.ItemData.AccountEnhancedBy != player.AccountName)
-                        {
-                            enhancedItems.Add(item);
-                        }
-                        else if (item.ItemData.SecondaryEnhancementType > 0 && item.ItemData.SecondaryQualityAssessmentCompleted == false && item.ItemData.AccountSecondaryEnhancedBy != player.AccountName)
+                        else if (HasAnyEnhancement(item.ItemData) && item.ItemData.QualityAssessmentCompleted == false
+                            && item.ItemData.AccountEnhancedBy != player.AccountName
+                            && !WasSpecialEnhancedByAccount(item.ItemData, player.AccountName))
                         {
                             enhancedItems.Add(item);
                         }
@@ -314,13 +338,7 @@ namespace DOL.GS
             if (item.ItemData == null)
                 return false;
 
-            if (item.ItemData.EnhancementType > 0 && item.ItemData.QualityAssessmentCompleted == false)
-                return true;
-
-            if (item.ItemData.SecondaryEnhancementType > 0 && item.ItemData.SecondaryQualityAssessmentCompleted == false)
-                return true;
-
-            return false;
+            return HasAnyEnhancement(item.ItemData) && !IsSharedQualityAssessmentCompleted(item.ItemData);
         }
 
         /// <summary>
@@ -328,76 +346,101 @@ namespace DOL.GS
         /// </summary>
         private static void UpdateQualityAssessmentXP(GamePlayer player, DbInventoryItem item, double xpValue)
         {
-            if (item.ItemData == null || (item.ItemData.EnhancementType == 0 && item.ItemData.SecondaryEnhancementType == 0))
+            if (item.ItemData == null || !HasAnyEnhancement(item.ItemData))
                 return;
 
             var itemData = item.ItemData;
-            bool appliedXp = false;
 
-            // Handle primary enhancement quality assessment
-            if (itemData.EnhancementType > 0 && !itemData.QualityAssessmentCompleted)
+            if (!HasAnyEnhancement(itemData) || IsSharedQualityAssessmentCompleted(itemData))
+                return;
+
+            // Items that are red or purple to the player should not gain QA experience.
+            ConColor itemConColor = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
+            if (itemConColor >= ConColor.RED)
+                return;
+
+            bool awardAsPrimary = itemData.BaseEnhancementType > 0 || !HasSpecialEffectEnhancement(itemData);
+
+            double oldExp = GetSharedQualityAssessmentXP(itemData) / 100.0;
+            long pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100L;
+            long newScaled = GetSharedQualityAssessmentXP(itemData) + (long)(xpValue * 100);
+            if (newScaled > pointsNeeded)
+                newScaled = pointsNeeded;
+
+            SetSharedQualityAssessmentXP(itemData, newScaled);
+
+            CheckAndAwardSkillPoints(player, item, itemData, oldExp, awardAsPrimary);
+            if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
+                SetSharedQualityAssessmentXP(itemData, pointsNeeded);
+
+            if (GetSharedQualityAssessmentXP(itemData) >= pointsNeeded)
             {
-                // Items that are red or purple to the player should not gain QA experience.
-                ConColor itemConColor = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-                if (itemConColor >= ConColor.RED)
-                    return;
-
-                // Store old exp value for skill point calculation
-                double oldExp = itemData.QualityAssessmentXP / 100.0;
-
-                // Add XP (stored as integer with 2 decimal precision)
-                long deltaScaled = (long)(xpValue * 100);
-                long newScaled = itemData.QualityAssessmentXP + deltaScaled;
-
-                // Cap at the points needed for completion
-                long pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100L;
-                if (newScaled > pointsNeeded)
-                    newScaled = pointsNeeded;
-
-                itemData.QualityAssessmentXP = newScaled;
-
-                // Check if quality assessment is completed
-                CheckAndAwardSkillPoints(player, item, itemData, oldExp, true); // true = primary
-                if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
-                {
-                    itemData.QualityAssessmentXP = pointsNeeded; // auto complete if hitting 49
-                }
-
-                if (itemData.QualityAssessmentXP >= pointsNeeded)
-                {
-                    CompleteQualityAssessment(player as BTPlayer, item, itemData, true); // true = primary
-                }
-
-                appliedXp = true;
-            }
-
-            // Handle secondary enhancement quality assessment
-            // Check appliedXp because we are only applying xp to one enhancement type at a time, so if primary used the xp, then secondary doesn't get it.
-            if (itemData.SecondaryEnhancementType > 0 && !itemData.SecondaryQualityAssessmentCompleted && !appliedXp)
-            {
-                // Store old exp value for skill point calculation
-                double oldSecondaryExp = itemData.SecondaryQualityAssessmentXP / 100.0;
-
-                // Add XP (halved if item has both enhancements)
-                itemData.SecondaryQualityAssessmentXP += (long)(xpValue * 100); // Store as integer with 2 decimal precision
-
-                // Get the threshold for this item level
-                int pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100; // Convert to same scale
-
-                CheckAndAwardSkillPoints(player, item, itemData, oldSecondaryExp, false); // false = secondary
-                if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
-                {
-                    itemData.SecondaryQualityAssessmentXP = pointsNeeded; // auto complete if hitting 49
-                }
-
-                // Check if secondary quality assessment is completed
-                if (itemData.SecondaryQualityAssessmentXP >= pointsNeeded)
-                {
-                    CompleteQualityAssessment(player as BTPlayer, item, itemData, false); // false = secondary
-                } 
+                CompleteQualityAssessment(player as BTPlayer, item, itemData, awardAsPrimary);
             }
             
             itemData.Dirty = true;
+        }
+
+        public static bool HasAnyEnhancement(DbItemData itemData)
+        {
+            return itemData != null && (itemData.BaseEnhancementType > 0 || itemData.HasAlchemyEnhancement || itemData.HasSpellcraftEnhancement);
+        }
+
+        public static bool HasSpecialEffectEnhancement(DbItemData itemData)
+        {
+            return itemData != null && (itemData.HasAlchemyEnhancement || itemData.HasSpellcraftEnhancement);
+        }
+
+        private static bool WasSpecialEnhancedByAccount(DbItemData itemData, string accountName)
+        {
+            if (itemData == null || string.IsNullOrEmpty(accountName))
+                return false;
+
+            return (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy) && itemData.AccountAlchemyEnhancedBy == accountName)
+                || (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy) && itemData.AccountSpellcraftEnhancedBy == accountName);
+        }
+
+        public static long GetSharedQualityAssessmentXP(DbItemData itemData)
+        {
+            if (itemData == null)
+                return 0;
+
+            return itemData.QualityAssessmentXP;
+        }
+
+        public static bool IsSharedQualityAssessmentCompleted(DbItemData itemData)
+        {
+            if (itemData == null || !HasAnyEnhancement(itemData))
+                return false;
+
+            return itemData.QualityAssessmentCompleted;
+        }
+
+        public static void SyncSharedQualityAssessment(DbItemData itemData)
+        {
+            if (itemData == null)
+                return;
+
+            long sharedXp = GetSharedQualityAssessmentXP(itemData);
+            bool completed = IsSharedQualityAssessmentCompleted(itemData);
+            SetSharedQualityAssessmentXP(itemData, sharedXp);
+            SetSharedQualityAssessmentCompleted(itemData, completed);
+        }
+
+        public static void SetSharedQualityAssessmentCompleted(DbItemData itemData, bool completed)
+        {
+            if (itemData == null)
+                return;
+
+            itemData.QualityAssessmentCompleted = completed;
+        }
+
+        private static void SetSharedQualityAssessmentXP(DbItemData itemData, long xp)
+        {
+            if (itemData == null)
+                return;
+
+            itemData.QualityAssessmentXP = xp;
         }
 
         /// <summary>
@@ -414,8 +457,6 @@ namespace DOL.GS
         /// </summary>
         private static void ApplyGradualEnhancementEffects(GamePlayer player, DbInventoryItem item, DbItemData itemData, int rewardsToGive, bool isPrimary)
         {
-            eCraftingSkill enhancementType = isPrimary ? (eCraftingSkill)itemData.EnhancementType : (eCraftingSkill)itemData.SecondaryEnhancementType;
-            
             // Use metadata to get the original item level for consistent calculations
             int preEnhancementLevel = GetOriginalItemLevel(item);
             (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds = GetItemThresholds(preEnhancementLevel);
@@ -423,8 +464,9 @@ namespace DOL.GS
 
             var metadata = GetItemMetadata(item);
 
-			if (isPrimary && itemData.EnhancementType > 0 && UsesLevelBasedPrimaryEnhancement(enhancementType))
+			if (isPrimary && itemData.BaseEnhancementType > 0 && UsesLevelBasedPrimaryEnhancement((eCraftingSkill)itemData.BaseEnhancementType))
             {
+                eCraftingSkill enhancementType = (eCraftingSkill)itemData.BaseEnhancementType;
                 // Apply gradual level increases for primary enhancements
                 int totalLevelsToAdd = itemThresholds.levelQualityIncrease;
                 int levelsPerReward = Math.Max(1, totalLevelsToAdd / totalRewards);
@@ -459,14 +501,13 @@ namespace DOL.GS
                     ApplyGradualStaffFocusBonus(player, item, rewardsToGive, totalRewards, preEnhancementLevel, enhancementType, itemThresholds);
                 }
             }
-            else if ((isPrimary && itemData.EnhancementType > 0 && UsesSpecialEffectPrimaryEnhancement(enhancementType))
-                || (!isPrimary && itemData.SecondaryEnhancementType > 0))
+            else if (!isPrimary && HasSpecialEffectEnhancement(itemData))
             {
-                // Apply gradual quality increases for special-effect enhancements too
-                ApplyGradualQualityIncrease(enhancementType, player, item, rewardsToGive, totalRewards, itemThresholds);
-                
-                // Apply gradual special enhancement effects
-                ApplyGradualSecondaryEnhancementEffects(player, item, enhancementType, rewardsToGive, totalRewards, preEnhancementLevel);
+                if (itemData.HasAlchemyEnhancement)
+                    ApplyGradualSecondaryEnhancementEffects(player, item, eCraftingSkill.Alchemy, rewardsToGive, totalRewards, preEnhancementLevel);
+
+                if (itemData.HasSpellcraftEnhancement)
+                    ApplyGradualSecondaryEnhancementEffects(player, item, eCraftingSkill.SpellCrafting, rewardsToGive, totalRewards, preEnhancementLevel);
             }
 
             // Update the item in the player's inventory
@@ -729,24 +770,36 @@ namespace DOL.GS
             if (player == null)
                 return;
 
-            if (isPrimary && itemData.QualityAssessmentCompleted)
-                return;
-                
-            if (!isPrimary && itemData.SecondaryQualityAssessmentCompleted)
+            if (IsSharedQualityAssessmentCompleted(itemData))
                 return;
 
             // Mark as completed
-            if (isPrimary)
-                itemData.QualityAssessmentCompleted = true;
-            else
-                itemData.SecondaryQualityAssessmentCompleted = true;
+            SetSharedQualityAssessmentCompleted(itemData, true);
 
             // Apply enhancement effects (this is when the actual enhancement happens!)
             ApplyEnhancementEffects(player, item, itemData, isPrimary);
-            MarkEnhancementTypeCompleted(itemData, isPrimary ? (eCraftingSkill)itemData.EnhancementType : (eCraftingSkill)itemData.SecondaryEnhancementType);
+            if (itemData.BaseEnhancementType > 0)
+                MarkEnhancementTypeCompleted(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
+            if (itemData.HasAlchemyEnhancement)
+                MarkEnhancementTypeCompleted(itemData, eCraftingSkill.Alchemy);
+            if (itemData.HasSpellcraftEnhancement)
+                MarkEnhancementTypeCompleted(itemData, eCraftingSkill.SpellCrafting);
+            if (isPrimary)
+            {
+                MarkEnhancementSkillPointsAwarded(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
+            }
+            else
+            {
+                if (itemData.HasAlchemyEnhancement)
+                    MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.Alchemy);
+                if (itemData.HasSpellcraftEnhancement)
+                    MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.SpellCrafting);
+            }
+            AwardMissingCompletedEnhancementSkillPoints(player, item, itemData);
 
             // Award completion rewards
             AwardCompletionXP(player, item, itemData);
+            AwardDarknessFallsSealBonusRewards(player, item, itemData);
             RepairItemCondition(player, item);
             ApplyWeaponColor(player, item);
             AddPlayerLackingStat(player, item, itemData);
@@ -771,35 +824,53 @@ namespace DOL.GS
             if (!completedTypes.Contains((int)enhancementType))
             {
                 completedTypes.Add((int)enhancementType);
-                metadata.AdditionalData[CompletedEnhancementTypesMetadataKey] = completedTypes;
                 itemData.SetMetadata(metadata);
             }
         }
 
         private static List<int> GetCompletedEnhancementTypes(ItemMetadata metadata)
         {
-            List<int> completedTypes = new List<int>();
-            if (metadata?.AdditionalData == null || !metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) || rawValue == null)
-                return completedTypes;
+            return metadata?.AdditionalData?.CompletedEnhancementTypes ?? new List<int>();
+        }
 
-            if (rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+        private static bool HasEnhancementSkillPointsAwarded(ItemMetadata metadata, eCraftingSkill enhancementType)
+        {
+            return metadata?.AdditionalData?.AwardedEnhancementSkillPoints?.Contains((int)enhancementType) == true;
+        }
+
+        private static void AwardMissingCompletedEnhancementSkillPoints(GamePlayer player, DbInventoryItem item, DbItemData itemData)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            if (itemData.BaseEnhancementType > 0)
+                AwardCompletedEnhancementSkillPointsIfMissing(player, item, itemData, (eCraftingSkill)itemData.BaseEnhancementType);
+            if (itemData.HasAlchemyEnhancement)
+                AwardCompletedEnhancementSkillPointsIfMissing(player, item, itemData, eCraftingSkill.Alchemy);
+            if (itemData.HasSpellcraftEnhancement)
+                AwardCompletedEnhancementSkillPointsIfMissing(player, item, itemData, eCraftingSkill.SpellCrafting);
+        }
+
+        private static void AwardCompletedEnhancementSkillPointsIfMissing(GamePlayer player, DbInventoryItem item, DbItemData itemData, eCraftingSkill enhancementType)
+        {
+            if (HasEnhancementSkillPointsAwarded(GetItemMetadata(item), enhancementType))
+                return;
+
+            ApplyCompletedEnhancementSkillPointsIfNeeded(player, item, itemData, enhancementType);
+        }
+
+        private static void MarkEnhancementSkillPointsAwarded(DbItemData itemData, eCraftingSkill enhancementType)
+        {
+            if (itemData == null || enhancementType == eCraftingSkill.NoCrafting)
+                return;
+
+            ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
+            List<int> awardedTypes = metadata.AdditionalData.AwardedEnhancementSkillPoints;
+            if (!awardedTypes.Contains((int)enhancementType))
             {
-                foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
-                {
-                    if (element.TryGetInt32(out int value))
-                        completedTypes.Add(value);
-                }
-
-                return completedTypes;
+                awardedTypes.Add((int)enhancementType);
+                itemData.SetMetadata(metadata);
             }
-
-            if (rawValue is IEnumerable<object> values)
-            {
-                foreach (object value in values)
-                    completedTypes.Add(Convert.ToInt32(value));
-            }
-
-            return completedTypes;
         }
 
         /// <summary>
@@ -828,9 +899,17 @@ namespace DOL.GS
             // Add enhancer if exists
             if (!string.IsNullOrEmpty(itemData.EnhancedBy))
                 playersToReward.Add(itemData.EnhancedBy);
+            if (!string.IsNullOrEmpty(itemData.AlchemyEnhancedBy))
+                playersToReward.Add(itemData.AlchemyEnhancedBy);
+            if (!string.IsNullOrEmpty(itemData.SpellcraftEnhancedBy))
+                playersToReward.Add(itemData.SpellcraftEnhancedBy);
 
             if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
                 AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
+            if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
+                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
+            if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
+                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
 
             // Award XP to each unique player
             foreach (string playerName in playersToReward)
@@ -879,6 +958,38 @@ namespace DOL.GS
                     }
                 }
             }
+        }
+
+        public static void AwardDarknessFallsSealBonusRewards(BTPlayer player, DbInventoryItem item, DbItemData itemData)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            int multiplier = DarknessFallsSealEnhancementService.GetRewardMultiplier(item);
+            if (multiplier <= 1 || !itemData.QualityAssessmentCompleted)
+                return;
+
+            if (!DarknessFallsSealEnhancementService.CanClaimBonusRewards(item))
+                return;
+
+            int bonusPasses = multiplier - 1;
+            int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
+            for (int i = 0; i < bonusPasses; i++)
+            {
+                if (itemData.BaseEnhancementType > 0)
+                    AwardSkillPoints(player, item, totalTicks, (eCraftingSkill)itemData.BaseEnhancementType, true);
+                if (itemData.HasAlchemyEnhancement)
+                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.Alchemy, false);
+                if (itemData.HasSpellcraftEnhancement)
+                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.SpellCrafting, false);
+
+                AwardCompletionXP(player, item, itemData);
+            }
+
+            DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
+            DarknessFallsSealEnhancementService.ApplyVisuals(player, item);
+            player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
+                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>
@@ -932,10 +1043,7 @@ namespace DOL.GS
         /// </summary>
         private static void AddPlayerLackingStat(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
-            bool primarySpellcraftComplete = itemData.EnhancementType == (int)eCraftingSkill.SpellCrafting && itemData.QualityAssessmentCompleted;
-            bool legacySecondarySpellcraftComplete = itemData.SecondaryEnhancementType == (int)eCraftingSkill.SpellCrafting && itemData.SecondaryQualityAssessmentCompleted;
-
-            if (!primarySpellcraftComplete && !legacySecondarySpellcraftComplete)
+            if (!itemData.HasSpellcraftEnhancement || !itemData.QualityAssessmentCompleted)
                 return;
 
             bool noEmptySlot = !HasEmptyBonusSlotForEnhancement(item);
@@ -1146,19 +1254,7 @@ namespace DOL.GS
         {
             int rewardEvery = GetItemThresholds(itemData.ItemLevelPreEnhancement).rewardEvery;
             
-            double newExp;
-            eCraftingSkill enhancementType;
-            
-            if (isPrimary)
-            {
-                newExp = itemData.QualityAssessmentXP / 100.0; // Convert from stored integer
-                enhancementType = (eCraftingSkill)itemData.EnhancementType;
-            }
-            else
-            {
-                newExp = itemData.SecondaryQualityAssessmentXP / 100.0; // Convert from stored integer
-                enhancementType = (eCraftingSkill)itemData.SecondaryEnhancementType;
-            }
+            double newExp = itemData.QualityAssessmentXP / 100.0; // Convert from stored integer
 
             // Calculate how many rewards were already given based on old exp
             int oldRewards = (int)(oldExp / rewardEvery);
@@ -1171,7 +1267,18 @@ namespace DOL.GS
             
             if (rewardsToGive > 0)
             {
-                AwardSkillPoints(player, item, rewardsToGive, enhancementType, isPrimary);
+                if (isPrimary)
+                {
+                    AwardSkillPoints(player, item, rewardsToGive, (eCraftingSkill)itemData.BaseEnhancementType, true);
+                }
+                else
+                {
+                    if (itemData.HasAlchemyEnhancement)
+                        AwardSkillPoints(player, item, rewardsToGive, eCraftingSkill.Alchemy, false);
+
+                    if (itemData.HasSpellcraftEnhancement)
+                        AwardSkillPoints(player, item, rewardsToGive, eCraftingSkill.SpellCrafting, false);
+                }
                 
                 // Award town reputation at craft skill tick rate (same rate as skill points)
                 AwardTownReputation(player as BTPlayer, item, itemData);
@@ -1179,6 +1286,43 @@ namespace DOL.GS
                 // Apply gradual enhancement effects
                 ApplyGradualEnhancementEffects(player, item, itemData, rewardsToGive, isPrimary);
             }
+        }
+
+        public static void ApplyCompletedBaseEnhancementIfNeeded(GamePlayer player, DbInventoryItem item, DbItemData itemData)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            if (itemData.BaseEnhancementType <= 0 || !itemData.QualityAssessmentCompleted)
+                return;
+
+            ItemMetadata metadata = GetItemMetadata(item);
+            if (metadata.AdditionalData.BaseEnhancementRewardsApplied)
+                return;
+
+            int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
+            ApplyGradualEnhancementEffects(player, item, itemData, totalTicks, true);
+            metadata = GetItemMetadata(item);
+            metadata.AdditionalData.BaseEnhancementRewardsApplied = true;
+            UpdateItemMetadata(item, metadata);
+        }
+
+        public static void ApplyCompletedEnhancementSkillPointsIfNeeded(GamePlayer player, DbInventoryItem item, DbItemData itemData, eCraftingSkill enhancementType)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            if (enhancementType == eCraftingSkill.NoCrafting || !itemData.QualityAssessmentCompleted)
+                return;
+
+            ItemMetadata metadata = GetItemMetadata(item);
+            if (HasEnhancementSkillPointsAwarded(metadata, enhancementType))
+                return;
+
+            int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
+            bool isBaseEnhancement = itemData.BaseEnhancementType == (int)enhancementType;
+            AwardSkillPoints(player, item, totalTicks, enhancementType, isBaseEnhancement);
+            MarkEnhancementSkillPointsAwarded(itemData, enhancementType);
         }
 
         /// <summary>
@@ -1195,19 +1339,8 @@ namespace DOL.GS
 
             string enhancementTypeName = GetEnhancementTypeName(enhancementType);
             var secondarySkills = GetSecondarySkills(enhancementType); 
-            string accountTargetEnhancer;
-            string playerTargetEnhancer;
-            if (isPrimary)
-            {
-                accountTargetEnhancer = itemData.AccountEnhancedBy;
-                playerTargetEnhancer = itemData.EnhancedBy;
-            }
-            else
-            {
-                accountTargetEnhancer = itemData.AccountSecondaryEnhancedBy;
-                playerTargetEnhancer = itemData.SecondaryEnhancedBy;
-            }
-            string enhancementStage = isPrimary ? "enhanced" : "secondary enhanced";
+            (string accountTargetEnhancer, string playerTargetEnhancer) = GetEnhancerForSkill(itemData, enhancementType);
+            string enhancementStage = isPrimary ? "enhanced" : $"{enhancementTypeName} enhanced";
 
             // Check if crafter and enhancer are the same person
             bool samePerson = !string.IsNullOrEmpty(accountTargetEnhancer) && !string.IsNullOrEmpty(itemData.AccountCraftedBy) && accountTargetEnhancer == itemData.AccountCraftedBy;
@@ -1220,9 +1353,9 @@ namespace DOL.GS
                 var enhancer = FindPlayerByName(playerTargetEnhancer);
 
                 // If enhancer is not online, check to see if we can find them on another character
-                if (enhancer == null && (isPrimary && string.IsNullOrEmpty(item.ItemData?.AccountEnhancedBy) == false) || (isPrimary == false && string.IsNullOrEmpty(item.ItemData?.AccountSecondaryEnhancedBy) == false))
+                if (enhancer == null && !string.IsNullOrEmpty(accountTargetEnhancer))
                 {
-                    var enhancerClient = ClientService.Instance.GetClientFromAccountName(isPrimary ? item.ItemData.AccountEnhancedBy : item.ItemData?.AccountSecondaryEnhancedBy);
+                    var enhancerClient = ClientService.Instance.GetClientFromAccountName(accountTargetEnhancer);
                     if (enhancerClient != null && enhancerClient.IsPlaying && enhancerClient.Player != null && enhancerClient.Player.Realm == currentPlayer.Realm)
                     {
                         enhancer = enhancerClient.Player;
@@ -1425,51 +1558,28 @@ namespace DOL.GS
             }
         }
 
+        private static (string accountName, string playerName) GetEnhancerForSkill(DbItemData itemData, eCraftingSkill enhancementType)
+        {
+            if (itemData == null)
+                return (string.Empty, string.Empty);
+
+            if (enhancementType == eCraftingSkill.Alchemy)
+                return (itemData.AccountAlchemyEnhancedBy, itemData.AlchemyEnhancedBy);
+
+            if (enhancementType == eCraftingSkill.SpellCrafting)
+                return (itemData.AccountSpellcraftEnhancedBy, itemData.SpellcraftEnhancedBy);
+
+            return (itemData.AccountEnhancedBy, itemData.EnhancedBy);
+        }
+
         private static bool AwardsSkillPoints(DbInventoryItem item)
         {
-            return TryGetRewardPolicyFlag(item, EnhancementAwardsSkillPointsKey, defaultValue: true);
+            return GetItemMetadata(item)?.AdditionalData?.EnhancementAwardsSkillPoints ?? true;
         }
 
         private static bool AwardsCompletionXp(DbInventoryItem item)
         {
-            return TryGetRewardPolicyFlag(item, EnhancementAwardsCompletionXpKey, defaultValue: true);
-        }
-
-        private static bool TryGetRewardPolicyFlag(DbInventoryItem item, string key, bool defaultValue)
-        {
-            ItemMetadata metadata = GetItemMetadata(item);
-            if (metadata?.AdditionalData == null)
-                return defaultValue;
-
-            return TryGetMetadataBool(metadata.AdditionalData, key, out bool value) ? value : defaultValue;
-        }
-
-        private static bool TryGetMetadataBool(Dictionary<string, object> additionalData, string key, out bool value)
-        {
-            value = false;
-            if (additionalData == null || !additionalData.TryGetValue(key, out object rawValue) || rawValue == null)
-                return false;
-
-            switch (rawValue)
-            {
-                case bool boolValue:
-                    value = boolValue;
-                    return true;
-                case int intValue:
-                    value = intValue != 0;
-                    return true;
-                case long longValue:
-                    value = longValue != 0;
-                    return true;
-                case string stringValue when bool.TryParse(stringValue, out bool parsedBool):
-                    value = parsedBool;
-                    return true;
-                case string stringValue when int.TryParse(stringValue, out int parsedInt):
-                    value = parsedInt != 0;
-                    return true;
-                default:
-                    return false;
-            }
+            return GetItemMetadata(item)?.AdditionalData?.EnhancementAwardsCompletionXp ?? true;
         }
 
         /// <summary>
@@ -1537,7 +1647,7 @@ namespace DOL.GS
         public static void GetQualityAssessmentProgress(GamePlayer player, GameInventoryItem item)
         {
             var itemData = item.ItemData;
-            if (itemData == null || (itemData.EnhancementType == 0 && itemData.SecondaryEnhancementType == 0))
+            if (itemData == null || !HasAnyEnhancement(itemData))
             {
                 player.Out.SendMessage("This item has no quality assessment progress.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -1567,7 +1677,7 @@ namespace DOL.GS
             }
 
             // Show primary enhancement progress
-            if (itemData.EnhancementType > 0)
+            if (itemData.BaseEnhancementType > 0)
             {
                 if (itemData.QualityAssessmentCompleted)
                 {
@@ -1577,7 +1687,7 @@ namespace DOL.GS
                 {
                     double progressXP = itemData.QualityAssessmentXP / 100.0; // Convert back from stored integer
                     int totalNeeded = GetPointsNeededForCompletion(originalLevel); // Use original level for thresholds
-                    string enhancementTypeName = GetEnhancementTypeName((eCraftingSkill)itemData.EnhancementType);
+                    string enhancementTypeName = GetEnhancementTypeName((eCraftingSkill)itemData.BaseEnhancementType);
 
                     player.Out.SendMessage($"Primary Enhancement ({enhancementTypeName}):", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage($"Progress: {progressXP:F2}/{totalNeeded} points (need {totalNeeded - progressXP:F2} more points)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1585,21 +1695,12 @@ namespace DOL.GS
             }
 
             // Show secondary enhancement progress
-            if (itemData.SecondaryEnhancementType > 0)
+            if (itemData.HasAlchemyEnhancement || itemData.HasSpellcraftEnhancement)
             {
-                if (itemData.SecondaryQualityAssessmentCompleted)
-                {
-                    player.Out.SendMessage($"Secondary quality assessment is completed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    double secondaryProgressXP = itemData.SecondaryQualityAssessmentXP / 100.0; // Convert back from stored integer
-                    int totalNeeded = GetPointsNeededForCompletion(originalLevel); // Use original level for thresholds
-                    string secondaryEnhancementTypeName = GetEnhancementTypeName((eCraftingSkill)itemData.SecondaryEnhancementType);
-
-                    player.Out.SendMessage($"Secondary Enhancement ({secondaryEnhancementTypeName}):", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.Out.SendMessage($"Progress: {secondaryProgressXP:F2}/{totalNeeded} points (need {totalNeeded - secondaryProgressXP:F2} more points)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                if (itemData.HasAlchemyEnhancement)
+                    player.Out.SendMessage($"Alchemy Enhancement: Applied", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (itemData.HasSpellcraftEnhancement)
+                    player.Out.SendMessage($"Spellcraft Enhancement: Applied", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             player.Out.SendMessage($"Yellow mobs give 1 point, other mobs give points based on their experience value", eChatType.CT_System, eChatLoc.CL_SystemWindow);

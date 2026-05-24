@@ -62,7 +62,7 @@ namespace DOL.GS.Keeps
 					Y = (int)(component.Y - Math.Cos(angle) * dbhookPoint.X - Math.Sin(angle) * dbhookPoint.Y);
 					break;
 			}
-			this.Z = component.Z + dbhookPoint.Z;
+			this.Z = component.Keep.Z + dbhookPoint.Z;
 			this.Heading = (ushort)(component.Heading + dbhookPoint.Heading);
 			this.m_index = dbhookPoint.HookPointID;
 			this.Component = component;

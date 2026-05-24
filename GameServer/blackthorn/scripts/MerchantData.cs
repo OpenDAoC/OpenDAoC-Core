@@ -25,12 +25,29 @@ namespace DOL.GS.GameEvents
     public static class MerchantData
     {
 
-        static List<string> merchantItemIdnbs = new List<string>();
+        private static HashSet<string> merchantItemIdnbs = new(StringComparer.OrdinalIgnoreCase);
         public static bool IsSoldOnMerchant(GameInventoryItem item)
         {
-            //this might be weirdly slow? hmm
-            return merchantItemIdnbs.Contains(item.Id_nb) || merchantItemIdnbs.Contains(item.ITemplate_Id);
+            if (item == null)
+            {
+                return false;
+            }
+
+            return (!string.IsNullOrEmpty(item.Id_nb) && merchantItemIdnbs.Contains(item.Id_nb))
+                || (!string.IsNullOrEmpty(item.ITemplate_Id) && merchantItemIdnbs.Contains(item.ITemplate_Id));
         }
+
+        public static bool IsSoldOnMerchant(DbInventoryItem item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            return (!string.IsNullOrEmpty(item.Id_nb) && merchantItemIdnbs.Contains(item.Id_nb))
+                || (!string.IsNullOrEmpty(item.ITemplate_Id) && merchantItemIdnbs.Contains(item.ITemplate_Id));
+        }
+
         /// <summary>
         /// Declare a logger for this class.
         /// </summary>
@@ -42,7 +59,10 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Generating MerchantData");
 
-            merchantItemIdnbs = GameServer.Database.SelectAllObjects<DbMerchantItem>().Select(a => a.ItemTemplateID).ToList();
+            merchantItemIdnbs = GameServer.Database.SelectAllObjects<DbMerchantItem>()
+                .Select(a => a.ItemTemplateID)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         }
     }

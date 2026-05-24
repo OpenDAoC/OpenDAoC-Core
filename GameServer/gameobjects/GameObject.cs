@@ -785,7 +785,7 @@ namespace DOL.GS
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year <= 1)
+				if (quest.EndTime.Year > 1 && DateTime.UtcNow >= quest.EndTime)
 				{
 					continue;
 				}

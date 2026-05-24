@@ -59,6 +59,9 @@ namespace DOL.GS
                 try
                 {
                     // Get the character data from database
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for requesting character. account={0} postingId={1} roleId={2} characterId={3}", accountName, dto.PostingId, dto.RoleId, dto.CharacterId);
+
                     var character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(dto.CharacterId);
                     if (character == null)
                     {
@@ -93,6 +96,9 @@ namespace DOL.GS
                         taskCompletionSource.SetResult();
                         return;
                     }
+                    if (log.IsWarnEnabled)
+                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} characterId={2}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId);
+
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     
                     if (posting.DBPosting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
@@ -110,6 +116,19 @@ namespace DOL.GS
                     {
                         foreach (var request in role.JoinRequests)
                         {
+                            if (request.AccountName == accountName && (request.IsPending || request.IsAccepted))
+                            {
+                                await context.Response.WriteAsJsonAsync(new
+                                {
+                                    success = false,
+                                    error = request.IsAccepted
+                                        ? $"You have already been accepted into this posting on {request.CharacterName}!"
+                                        : $"You already have a pending request for this posting on {request.CharacterName}!"
+                                });
+                                taskCompletionSource.SetResult();
+                                return;
+                            }
+
                             if (role.DBRole.ObjectId == dto.RoleId && request.CharacterId == dto.CharacterId && request.IsPending)
                             {
 

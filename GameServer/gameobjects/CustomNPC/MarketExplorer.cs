@@ -47,7 +47,23 @@ namespace DOL.GS
         public virtual bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
         {
             item = null;
-            return false;
+
+            if (player == null)
+                return false;
+
+            if (slot < (int)FirstClientSlot || slot > (int)LastClientSlot)
+                return false;
+
+            List<DbInventoryItem> list = player.TempProperties.GetProperty<List<DbInventoryItem>>(EXPLORER_ITEM_LIST);
+            if (list == null)
+                return false;
+
+            int itemIndex = slot - (int)FirstClientSlot;
+            if (itemIndex < 0 || itemIndex >= list.Count)
+                return false;
+
+            item = list[itemIndex];
+            return item != null;
         }
 
         /// <summary>

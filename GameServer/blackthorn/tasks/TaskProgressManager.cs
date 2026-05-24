@@ -29,6 +29,8 @@ namespace Blackthorn.GS.Tasks
         nameds = 4,
         dungeon = 5,
         group = 6,
+        tutorial = 7,
+        rvrzone = 8,
     }
     public class TaskProgressManager 
     {

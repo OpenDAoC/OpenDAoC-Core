@@ -24,8 +24,6 @@ namespace DOL.GS
         private ConcurrentDictionary<int, ConcurrentDictionary<int, long>> _tooltipRequestTimes = new();
         private readonly Lock _disconnectLock = new();
 
-        public int LastMacroToolTipID { get; internal set; } // [BT] Macro stuff
-
         public DbAccount Account
         {
             get;
@@ -188,6 +186,9 @@ namespace DOL.GS
                     break;
                 ActiveCharIndex++;
             }
+
+            if (log.IsWarnEnabled)
+                log.WarnFormat("[DBTRACE_CONTEXT] Character enter-world load: FillObjectRelations<DbCoreCharacter> for character={0} account={1}; this loads DOLCharactersXCustomParam and other character relations.", dolChar.Name, Account?.Name);
 
             await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));

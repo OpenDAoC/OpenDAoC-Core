@@ -177,6 +177,8 @@ namespace DOL.AI.Brain
             {
                 foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
                 {
+                    if (player.Level == 50) continue;
+
                     var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
                     if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
                     {
@@ -205,6 +207,11 @@ namespace DOL.AI.Brain
                                 ushort heading = player.GetHeading(this.Body);
                                 //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
                                 string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                if (!ZoneTaskGen.TryReserveObjectiveAlert(player))
+                                {
+                                    continue;
+                                }
+
                                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                                 player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                             }
@@ -490,6 +497,9 @@ namespace DOL.AI.Brain
                 return false;
 
             if (npc.Realm == eRealm.None)
+                return false;
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
                 return false;
 
             if (npc is NPCArea or GameTaxi or GameTrainingDummy)
@@ -1105,7 +1115,7 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
-            if (ad != null && ad.IsHit && ad.Damage + ad.CriticalDamage > 0)
+            if (ad != null && ((ad.IsHit && ad.Damage + ad.CriticalDamage > 0) || (ad.CausesCombat && ad.IsSpellResisted)))
                 _lastDamagedTick = GameLoop.GameLoopTime;
 
             if (IsUnderForcedReturnImmunity)
@@ -1132,7 +1142,7 @@ namespace DOL.AI.Brain
             if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
                 return false;
 
-            long referenceTick = Math.Max(_aggroStartTick, _lastDamagedTick);
+            long referenceTick = Math.Max(Math.Max(_aggroStartTick, _lastDamagedTick), Body.LastAttackTick);
             return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
         }
 

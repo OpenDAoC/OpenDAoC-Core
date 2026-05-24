@@ -96,6 +96,7 @@ namespace DOL.GS
                 // Fetch comments from Typesense
                 var comments = await GetCommentsFromTypesense(bugId);
                 DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
+                DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
                 // Return the bug data with comments and vote count
                 await c.Response.WriteAsJsonAsync(
                     new
@@ -111,7 +112,8 @@ namespace DOL.GS
                             hasVoted = hasVoted,
                             voteCount = voteCount,
                             comments = comments,
-                            isOwner = bug.OwnerID == player?.InternalID
+                            isOwner = bug.OwnerID == player?.InternalID,
+                            screenshots = metadata?.Screenshots ?? new List<string>()
                         }
                     }
                 );

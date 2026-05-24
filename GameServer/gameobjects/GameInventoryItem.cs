@@ -1,6 +1,7 @@
 using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
 using DOL.GS.Spells;
 using DOL.Language;
 using System;
@@ -381,6 +382,35 @@ namespace DOL.GS
         {
             return false;
         }
+
+        public static bool CanPlayerUseMagicalProperties(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null)
+                return false;
+
+            if (IsPotion(item))
+                return item.LevelRequirement <= 0 || player.LevelToUse >= item.LevelRequirement;
+
+            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
+            return itemConLevel < ConColor.PURPLE || player.LevelToUse >= 36;
+        }
+
+        public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null || CanPlayerUseMagicalProperties(player, item))
+                return null;
+
+            if (IsPotion(item) && item.LevelRequirement > 0)
+                return $"Magical effects require you to be level {item.LevelRequirement} to use this potion.";
+
+            return "Magical effects require this item to be lower than purple con to you.";
+        }
+
+        private static bool IsPotion(DbInventoryItem item)
+        {
+            return item.Object_Type == (int)eObjectType.Magical &&
+                   (item.Item_Type == (int)eInventorySlot.FirstBackpack || item.Item_Type == 41);
+        }
          
         /// <summary>
         /// Delve this item
@@ -428,19 +458,35 @@ namespace DOL.GS
                 if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
                 {
                     string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
-                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                    string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
+                    if (!string.IsNullOrEmpty(enhancerDisplay))
                     {
-                        msg += $", Enhanced by {ItemData.EnhancedBy}";
+                        msg += $", Enhanced by {enhancerDisplay}";
                     }
                     delve.Add(msg);
                 }
 
                 // Enhance delve top:
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy))
                 {
-                    double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
+                    double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
                 }
+            }
+            if ((ItemData == null || !QualityAssessmentService.HasAnyEnhancement(ItemData))
+                && (GlobalConstants.IsArmor(Object_Type) || GlobalConstants.IsWeapon(Object_Type) || GlobalConstants.IsInstrument(Object_Type))
+                && Level > 0
+                && Level < ServerProperties.Properties.ENHANCE_ITEM_LEVEL_MAX
+                && (Description == null || !Description.Contains("Cannot Be Upgraded")))
+            {
+                var salvageCalc = new SalvageCalculator();
+                SalvageReturn salvage = salvageCalc.GetSalvage(player, this, true);
+                string salvageFamily = salvage?.Material ?? "matching salvage materials";
+                string baseCraft = CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(this));
+                delve.Add($"Eligible for enhancement: {baseCraft} base refinement. Salvage family: {salvageFamily}.");
+                delve.Add("Special enhancement routes: Alchemy or Spellcrafting may also be applied when eligible.");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -470,15 +516,18 @@ namespace DOL.GS
 
             // Enhance delve bottom
             if (ItemData != null && 
-                ((!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false)))
+                ((!string.IsNullOrEmpty(ItemData.EnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.AlchemyEnhancedBy)
+                    || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy)) && ItemData.QualityAssessmentCompleted == false))
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
                 delve.Add($"Kill monsters or players to fully enhance this item!");
                 double rewardPercent = 100 / thresholds.totalTicks;
-                eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+                bool hasOnlySpecialEnhancements = ItemData.BaseEnhancementType <= 0 &&
+                    (ItemData.HasAlchemyEnhancement || ItemData.HasSpellcraftEnhancement);
 
-                if (skill == eCraftingSkill.SpellCrafting || skill == eCraftingSkill.Alchemy)
+                if (hasOnlySpecialEnhancements)
                 {
                     delve.Add($"Your item will receive extra quality and its magical enhancement will grow stronger every {rewardPercent}%.");
                 }
@@ -493,7 +542,7 @@ namespace DOL.GS
 
                 // Check if current player is involved
                 bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
-                bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
+                bool isPlayerEnhancer = QualityAssessmentService.GetEnhancerNames(ItemData).Contains(player.Name);
 
                 if (isPlayerCrafter || isPlayerEnhancer)
                 {
@@ -501,17 +550,19 @@ namespace DOL.GS
                 }
                 experiencePlayers.Add("you");
 
-                // Add EnhancedBy if different from player
-                if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
+                foreach (string enhancerName in QualityAssessmentService.GetEnhancerNames(ItemData))
                 {
-                    rewardPlayers.Add(ItemData.EnhancedBy);
-                    experiencePlayers.Add(ItemData.EnhancedBy);
+                    if (enhancerName == player.Name)
+                        continue;
+
+                    rewardPlayers.Add(enhancerName);
+                    experiencePlayers.Add(enhancerName);
                 }
 
                 // Add CraftedBy if different from player and different from EnhancedBy
                 if (!string.IsNullOrEmpty(ItemData.CraftedBy) &&
                     ItemData.CraftedBy != player.Name &&
-                    ItemData.CraftedBy != ItemData.EnhancedBy)
+                    !QualityAssessmentService.GetEnhancerNames(ItemData).Contains(ItemData.CraftedBy))
                 {
                     rewardPlayers.Add(ItemData.CraftedBy);
                     experiencePlayers.Add(ItemData.CraftedBy);
@@ -526,7 +577,14 @@ namespace DOL.GS
                         int lastComma = playersText.LastIndexOf(", ");
                         playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} point every {rewardPercent}%.");
+                    string skillText = ItemData.BaseEnhancementType > 0
+                        ? CraftingMgr.GetSkillFriendlyName((eCraftingSkill)ItemData.BaseEnhancementType)
+                        : string.Join("/", Array.FindAll(new[]
+                        {
+                            ItemData.HasAlchemyEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.Alchemy) : null,
+                            ItemData.HasSpellcraftEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting) : null
+                        }, name => !string.IsNullOrEmpty(name)));
+                    delve.Add($"{playersText} will also gain a {skillText} point every {rewardPercent}%.");
                 }
 
                 // Show experience rewards
@@ -642,11 +700,12 @@ namespace DOL.GS
             if (IsIndestructible)
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
-            /*if (BonusLevel > 0)
+            string magicalRequirementMessage = GetMagicalPropertiesRequirementMessage(player, this);
+            if (!string.IsNullOrEmpty(magicalRequirementMessage))
             {
                 delve.Add(" ");
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", BonusLevel));
-            }*/
+                delve.Add(magicalRequirementMessage);
+            }
 
             //Add admin info
             if (player.Client.Account.PrivLevel > 1)
@@ -697,6 +756,8 @@ namespace DOL.GS
             {
                 output.Add(" ");
                 output.Insert(oldCount, LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MagicBonus"));
+                output.Insert(oldCount, " ");
+                output.Insert(oldCount, "Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
                 output.Insert(oldCount, " ");
             }
 
@@ -996,10 +1057,6 @@ namespace DOL.GS
                     }
                 }
                 #endregion
-                
-                output.Add("Total utility: " + String.Format("{0:0.00}", GetTotalUtility()));
-                output.Add(" ");
-                
             }
         }
         

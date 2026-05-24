@@ -67,6 +67,7 @@ public class ExplorationAreaControllerNPC : NPCArea
             GameServer.Database.AddObject(dbEntity);
             player.ExploreList.Add(this.InternalID);
             player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
+            LootChest.TrySpawnForDiscoveredArea(this, player);
 
 
             int mult = 1; ;

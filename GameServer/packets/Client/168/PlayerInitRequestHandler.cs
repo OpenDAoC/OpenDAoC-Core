@@ -44,7 +44,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                 checkInstanceLogin = true;
             }
             else
+            {
                 player.Notify(GamePlayerEvent.RegionChanged, player);
+
+                if (player.isInBG)
+                {
+                    BattleGroup bg = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                    bg?.OnMemberEnteredRegion(player);
+                }
+            }
 
             if (player.TempProperties.GetProperty<bool>(GamePlayer.RELEASING_PROPERTY))
             {

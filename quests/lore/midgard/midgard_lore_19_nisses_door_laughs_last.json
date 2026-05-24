@@ -1,0 +1,117 @@
+{
+  "id": "midgard_lore_19_nisses_door_laughs_last",
+  "name": "Nisse's Door Laughs Last",
+  "storytext": "Arnleif says the ledger's next mark points to Nisse's Lair, where tomte have learned to turn welcome into a trap. Doors in old stories laugh because they know who knocks honestly. This door is laughing at everyone. You must listen at the entrance, enter the lair, and humble the false keepers of the threshold.",
+  "summary": "Arnleif sends you through Nisse's Lair Entrance and into the lair to break tomte threshold-magic.",
+  "acceptText": "Arnleif says a door with no manners is worse than a bandit. At least a bandit knows he is robbing you.",
+  "finishText": "Arnleif says Nisse's door laughed properly at last: not to mock the guest, but to warn the thief.",
+  "minLevel": 17,
+  "maxLevel": 21,
+  "recommendedLevel": 19,
+  "moneyReward": 0,
+  "expReward": 36000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_16_the_campfire_witness",
+  "startNpcNames": [
+    "Arnleif"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Threshold law tested underground",
+    "overarchingStory": "The hearth-rune ledger is being rewritten from welcome into ownership; thresholds now need to remember who may enter and who is trying to steal entry.",
+    "dbAnchors": "Verified in production: Arnleif Realm=2 Region=240; Nisse's Lair Entrance area controller Realm=0 Region=240; Nisse's Lair zone Region=129 InGame=1; tomte sentinel, tomte seer, tomte warlord, Nisse Realm=0 Region=129."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-19-arnleif",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Arnleif why Nisse's Lair matters to the ledger.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "phrase": "I will knock honestly",
+      "prompt": "A good threshold knows two things: who is invited, and who is lying. Nisse's door has begun laughing at both, which means the tomte below have taught it bad manners. If you will knock honestly, answer with [I will knock honestly].",
+      "response": "Then go. If the door laughs, let it. Some old things need to hear themselves before they remember why they were made."
+    },
+    {
+      "stepId": "mid-hearth-19-entrance",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Nisse's Lair Entrance.",
+      "targetCount": 1,
+      "areaName": "Nisse's Lair Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The entrance gives a dry little laugh, not welcoming and not warning. It sounds confused."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-19-zone",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Enter Nisse's Lair.",
+      "targetCount": 1,
+      "zoneName": "Nisse's Lair",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Inside the lair, threshold-runes have been scratched into jokes sharp enough to draw blood."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-19-sentinels",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat tomte sentinels guarding the false threshold.",
+      "targetCount": 5,
+      "mobName": "tomte sentinel"
+    },
+    {
+      "stepId": "mid-hearth-19-seers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat tomte seers who misread the door-runes.",
+      "targetCount": 3,
+      "mobName": "tomte seer"
+    },
+    {
+      "stepId": "mid-hearth-19-nisse",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat Nisse, keeper of the lair's crooked laugh.",
+      "targetCount": 1,
+      "mobName": "Nisse",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lair's laugh changes. For a moment it sounds like a door delighted to catch a thief."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-19-return",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Tell Arnleif the threshold has remembered itself.",
+      "targetCount": 1,
+      "npcName": "Arnleif",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. The living teach doors by how they enter them. The dead teach doors by who they refuse to follow. That lesson will matter at the Cursed Tomb."
+        }
+      ]
+    }
+  ]
+}

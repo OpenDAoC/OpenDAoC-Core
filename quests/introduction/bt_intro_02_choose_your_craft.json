@@ -1,0 +1,74 @@
+{
+  "id": "bt_intro_02_choose_your_craft",
+  "questId": 889101,
+  "name": "Blackthorn Introduction III: Choose Your Craft",
+  "storytext": "A craft master now asks you to decide whether one of the realm's trades will be part of your path. In Blackthorn, that choice carries more weight than a passing convenience.",
+  "summary": "Visit a craft master, review Blackthorn's trades, and choose your primary craft.",
+  "acceptText": "Return to a craft master and choose the work you want to learn first.",
+  "finishText": "You have chosen a primary craft and opened one of Blackthorn's long-term progression paths.",
+  "minLevel": 1,
+  "maxLevel": 50,
+  "recommendedLevel": 5,
+  "moneyReward": 500,
+  "expReward": 500,
+  "repeatable": false,
+  "category": "Introduction",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.CraftNPC"
+  },
+  "finishType": 1,
+  "startQuestOnFinish": 889102,
+  "metadata": {
+    "chain": "Blackthorn Introduction",
+    "chapterRole": "Craft Choice",
+    "dbGrounding": "Production DB validates live realm crafting masters as DOL.GS.CraftNPC-derived classes rather than DOL.GS.MasterCraftNPC rows, so this quest targets the shared craft NPC base."
+  },
+  "steps": [
+    {
+      "stepId": "intro-02-craft-master",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Speak with a craft master about choosing a primary trade.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.CraftNPC",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Choose carefully. Your primary craft shapes the work you can do for yourself and for others. Weaponsmiths, armorsmiths, tailors, fletchers, alchemists, and spellcrafters all serve the realm in different ways."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02-choose",
+      "order": 2,
+      "type": "choose_primary_craft",
+      "description": "Choose your primary craft.",
+      "targetCount": 1,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Your primary craft has been chosen. The next lesson will show you how Blackthorn turns crafting into item progression."
+        }
+      ]
+    },
+    {
+      "stepId": "intro-02-finish",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Report your decision to a craft master.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.CraftNPC",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. A craft choice is not merely a profession here. It is a promise that you will be able to improve equipment, support allies, and invest in your own progress."
+        },
+        {
+          "type": "FinishQuestAtNPC"
+        }
+      ]
+    }
+  ]
+}

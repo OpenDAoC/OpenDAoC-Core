@@ -213,6 +213,126 @@ namespace DOL.GS.Keeps
 			return false;
 		}
 
+		/*public virtual bool ShowAllHookPointsForDebug { get; private set; }
+
+		public virtual void ReloadHookPointsFromDatabase(out int removedHookPointCount, out int loadedHookPointCount, out int loadedHookPointItemCount)
+		{
+			removedHookPointCount = 0;
+			loadedHookPointCount = 0;
+			loadedHookPointItemCount = 0;
+
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					foreach (GameKeepHookPoint hookPoint in component.HookPoints.Values)
+					{
+						if (hookPoint.Object == null)
+							continue;
+
+						if (hookPoint.Object is GameSiegeWeapon siegeWeapon)
+							siegeWeapon.ReleaseControl();
+
+						if (hookPoint.Object.ObjectState != GameObject.eObjectState.Deleted)
+							hookPoint.Object.Delete();
+					}
+
+					removedHookPointCount += component.HookPoints.Count;
+					component.HookPoints.Clear();
+				}
+			}
+
+			LoadHookPoints();
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					loadedHookPointCount += component.HookPoints.Count;
+					loadedHookPointItemCount += component.HookPoints.Values.Count(hp => hp.Object != null);
+				}
+			}
+		}
+
+		public virtual void SetShowAllHookPointsForDebug(bool enabled, out int addedCount, out int removedCount, out int skippedOccupiedCount)
+		{
+			ShowAllHookPointsForDebug = enabled;
+			addedCount = 0;
+			removedCount = 0;
+			skippedOccupiedCount = 0;
+
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			if (enabled)
+			{
+				foreach (AbstractGameKeep keep in m_keepList.Values)
+				{
+					foreach (GameKeepComponent component in keep.KeepComponents)
+					{
+						for (int type = 0; type <= 5; type++)
+						{
+							for (int index = 1; index <= 31; index++)
+							{
+								int hookpointId = (type << 5) | index;
+								if (component.HookPoints.ContainsKey(hookpointId))
+									continue;
+
+								component.HookPoints[hookpointId] = new GameKeepHookPoint(hookpointId, component);
+								addedCount++;
+							}
+						}
+					}
+				}
+
+				return;
+			}
+
+			HashSet<string> dbHookpointKeys = new HashSet<string>();
+			foreach (DbKeepHookPoint dbHookPoint in GameServer.Database.SelectAllObjects<DbKeepHookPoint>())
+			{
+				dbHookpointKeys.Add($"{dbHookPoint.KeepComponentSkinID}:{dbHookPoint.Height}:{dbHookPoint.HookPointID}");
+			}
+
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					foreach (int hookpointId in component.HookPoints.Keys.ToList())
+					{
+						if (!IsShowAllHookPointId(hookpointId))
+							continue;
+
+						if (dbHookpointKeys.Contains($"{component.Skin}:{component.Height}:{hookpointId}"))
+							continue;
+
+						GameKeepHookPoint hookPoint = component.HookPoints[hookpointId];
+						if (hookPoint.Object != null)
+						{
+							skippedOccupiedCount++;
+							continue;
+						}
+
+						component.HookPoints.Remove(hookpointId);
+						removedCount++;
+					}
+				}
+			}
+		}
+
+		private static bool IsShowAllHookPointId(int hookpointId)
+		{
+			if (hookpointId <= 0)
+				return false;
+
+			int type = hookpointId >> 5;
+			int index = hookpointId & 0x1F;
+
+			return type <= 5 && index >= 1 && index <= 31;
+		}*/
 
 		protected virtual void LoadHookPoints()
 		{
@@ -258,15 +378,38 @@ namespace DOL.GS.Keeps
 					}
 
 					//add this to keep hookpoint system until DB is not full
-					for (int i = 0; i < 38; i++)
-						component.HookPoints.Add(i, new GameKeepHookPoint(i, component));
+					//for (int i = 0; i < 38; i++)
+					//	component.HookPoints.Add(i, new GameKeepHookPoint(i, component));
 
-					component.HookPoints.Add(65, new GameKeepHookPoint(0x41, component));
-					component.HookPoints.Add(97, new GameKeepHookPoint(0x61, component));
-					component.HookPoints.Add(129, new GameKeepHookPoint(0x81, component));
+					//component.HookPoints.Add(65, new GameKeepHookPoint(0x41, component));
+					//component.HookPoints.Add(97, new GameKeepHookPoint(0x61, component));
+					//component.HookPoints.Add(129, new GameKeepHookPoint(0x81, component));
+
+					/*if (ShowAllHookPointsForDebug)
+					{
+						for (int type = 0; type <= 5; type++)
+						{
+							for (int index = 1; index <= 31; index++)
+							{
+								int hookpointId = (type << 5) | index;
+								component.HookPoints[hookpointId] = new GameKeepHookPoint(hookpointId, component);
+							}
+						}
+					}*/
 				}
 			}
 
+			// [BT] Guards and siege bought on hookpoints are cleared on server restart
+			log.Info("Clearing HookPoint items (guards/siege despawn on server restart)");
+
+			IList<DbKeepHookPointItem> items = GameServer.Database.SelectAllObjects<DbKeepHookPointItem>();
+			if (items.Count > 0)
+			{
+				GameServer.Database.DeleteObject(items);
+				log.Info($"Deleted {items.Count} stale HookPoint item(s) from database.");
+			}
+
+			/*
 			log.Info("Loading HookPoint items");
 
 			//fill existing hookpoints with objects
@@ -284,6 +427,7 @@ namespace DOL.GS.Keeps
 					}
 				}
 			}
+			*/
 		}
 
 		public virtual void RegisterKeep(int keepID, AbstractGameKeep keep)

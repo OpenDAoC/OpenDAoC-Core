@@ -353,8 +353,8 @@ namespace DOL.Database
             set;
         }
 
-        [DataElement(AllowDbNull = true)]
-        public object Metadata
+        [DataElement(AllowDbNull = true, Json = true)]
+        public QuestMetadata Metadata
         {
             get;
             set;

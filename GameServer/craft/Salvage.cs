@@ -151,6 +151,12 @@ namespace DOL.GS
                 // for every 1 tier below the item skill, reduce the salvage yield by 30%
                 float penalizedAmount = returnCount * (1 - tiersBelowItemSkill * Properties.CRAFTING_SALVAGE_TIER_PENALTY_PERCENT);
                 returnCount = (int)Math.Floor(penalizedAmount);
+                if (salvageCount > 0 && penalizedAmount > 0)
+                {
+                    // Keep a non-zero salvage result when the player is still eligible and the penalty
+                    // only rounded a fractional remainder below 1.
+                    returnCount = Math.Max(returnCount, 1);
+                }
                 returnCount = Math.Max(returnCount, 0);
 
                 if (player.Client.Account.PrivLevel != 1)

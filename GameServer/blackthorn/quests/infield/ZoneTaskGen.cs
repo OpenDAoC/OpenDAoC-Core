@@ -1,6 +1,7 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using log4net;
@@ -27,9 +28,28 @@ namespace Blackthorn.GS
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
+        private const int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * 2;
+        private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
+
+        public static bool TryReserveObjectiveAlert(GamePlayer player)
+        {
+            if (player == null)
+            {
+                return false;
+            }
+
+            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
+            if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertGlobalCooldownMilliseconds)
+            {
+                return false;
+            }
+
+            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, GameLoop.GameLoopTime);
+            return true;
+        }
 
         public static void Tick()
         {
@@ -295,7 +315,7 @@ namespace Blackthorn.GS
 
             try
             {
-                metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
+                metadata = quest.DBDataQuest.Metadata;
                 return metadata != null;
             }
             catch
@@ -746,7 +766,7 @@ namespace Blackthorn.GS
             return new ZoneQuestNarrative(resultName, resultStory);
         }
 
-        private static string CleanupGeneratedQuestName(string value)
+        public static string CleanupGeneratedQuestName(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -755,6 +775,13 @@ namespace Blackthorn.GS
 
             string cleaned = Regex.Replace(value, "\\becho(?:es)?\\b", "", RegexOptions.IgnoreCase);
             cleaned = Regex.Replace(cleaned, "\\s+", " ").Trim();
+            cleaned = cleaned.Trim('-', ':', '.', ' ');
+            cleaned = Regex.Replace(cleaned, "^(?:of|for|from|against|with|to|in|at|by)\\s+(?=(?:the|a|an)\\b)", "", RegexOptions.IgnoreCase).Trim();
+            cleaned = Regex.Replace(cleaned, "^(?:of|for|from|against|with|to|in|at|by)\\s+", "", RegexOptions.IgnoreCase).Trim();
+            cleaned = Regex.Replace(cleaned, "^(?:the|a|an)\\s+", "").Trim();
+            cleaned = Regex.Replace(cleaned, "\\bOf The\\b", "of the");
+            cleaned = Regex.Replace(cleaned, "\\bOf A\\b", "of a");
+            cleaned = Regex.Replace(cleaned, "\\bOf An\\b", "of an");
             cleaned = cleaned.Trim('-', ':', '.', ' ');
             return cleaned;
         }
@@ -805,12 +832,18 @@ namespace Blackthorn.GS
             }
 
             Zone questZone = WorldMgr.GetZone(questZoneId);
+            eRealm questRealm = ResolveQuestRealm(zone, objective.Target);
+            if (questRealm == eRealm.None)
+            {
+                log.Warn($"ZoneTaskGen skipping task due to unresolved realm. zone={zone.Description} ({zone.ID}), region={zone.ZoneRegion?.ID}, target={objective.Target?.Name}, targetRegion={objective.Target?.CurrentRegionID}");
+                return false;
+            }
 
             string startObjectJson = $"{{\"InternalID\": \"{questGiver.InternalID}\"}}";
             QuestMetadata metadata = new QuestMetadata
             {
                 ZoneID = questZoneId,
-                Realm = (byte)questGiver.Realm,
+                Realm = (byte)questRealm,
                 GiverName = questGiver.Name,
                 GiverZone = questZone?.Description ?? zone.Description,
                 MobType = objective.DisplayName,
@@ -831,7 +864,7 @@ namespace Blackthorn.GS
                 MinLevel = (byte)Math.Max(1, recommendedLevel - 3),
                 MaxLevel = (byte)Math.Min(65, recommendedLevel + 4),
                 RecommendedLevel = (byte)Math.Min(65, recommendedLevel),
-                Realm = zone.IsRvR ? (byte)questGiver.Realm : (byte)0,
+                Realm = (byte)questRealm,
                 RewardMoney = rewardMoney,
                 RewardXP = rewardXp,
                 FinishType = (int)eQuestFinishType.Button,
@@ -840,7 +873,7 @@ namespace Blackthorn.GS
                 StartTime = createdAt,
                 EndTime = endTime,
                 LastTimeRowUpdated = createdAt,
-                Metadata = JsonConvert.SerializeObject(metadata),
+                Metadata = metadata,
                 UUID = Guid.NewGuid().ToString("N"),
                 NumberOfOptionalRewards = 0,
                 Creator = CreatorName,
@@ -943,6 +976,17 @@ namespace Blackthorn.GS
 
             questGiver.LoadDataQuests(null);
             return true;
+        }
+
+        private static eRealm ResolveQuestRealm(Zone zone, GameNPC target)
+        {
+            eRealm realm = BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
+            if (realm != eRealm.None)
+            {
+                return realm;
+            }
+
+            return BTUtils.GetRealmFromRegionId(target?.CurrentRegionID ?? 0);
         }
 
         private static DBRewardQuestStep BuildKillStep(ZoneQuestObjective objective)
@@ -1199,12 +1243,17 @@ namespace Blackthorn.GS
         }
         public static void SendNPCDialog(GameNPC npc)
         {
-            if (npc.Brain is ControlledMobBrain) return;
-
+            if (npc.Brain is ControlledMobBrain) return; 
             if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
             {
-                foreach (BTPlayer player in npc.GetPlayersInRadius(500))
+                foreach (BTPlayer player in npc.GetPlayersInRadius(300))
                 {
+                    if (player.Level == 50) continue;
+                    if (player.Realm != npc.Realm) continue;
+                    if (!npc.IsVisibleTo(player)) continue;
+                    if (npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) continue;
+                    if (npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME)) continue;
+                    if (npc is GameKeepGuard) continue;
                     bool sentToPlayer = false;
 
                     foreach (DQRewardQ quest in ZoneTaskGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
@@ -1245,6 +1294,11 @@ namespace Blackthorn.GS
 
                                 ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
                                 string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading);
+                                if (!TryReserveObjectiveAlert(player))
+                                {
+                                    break;
+                                }
+
                                 player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
                                 player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                                 sentToPlayer = true;

@@ -67,7 +67,7 @@ namespace DOL.GS.Services
             }
         }
 
-        private static void QueueOfflineNotification(string ownerId, string message)
+        public static void QueueOfflineNotification(string ownerId, string message)
         {
             try
             {

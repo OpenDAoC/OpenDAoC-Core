@@ -1,0 +1,121 @@
+{
+  "id": "midgard_lore_44_the_hagbui_refusal",
+  "name": "The Hagbui Refusal",
+  "storytext": "The werewolves of Varulvhamn revealed that the Drakulv are courting dead watchers. Gythja of Skadi believes the living need proof that not every dead voice can be lured by the devouring dark. The hagbui settlements may show what refusal sounds like when the dead are not gentle.",
+  "summary": "Gythja of Skadi sends you to Hagbui Settlement to hear how old dead refuse the Drakulv invitation.",
+  "acceptText": "Gythja of Skadi says Midgard needs a hard answer before the final Drakulv challenge. The dead are not all tempted, and their refusal may be fierce enough to guide the living.",
+  "finishText": "Gythja of Skadi says the hagbui refusal gives Midgard a colder strength: the dead can choose duty without becoming soft, obedient, or owned.",
+  "minLevel": 42,
+  "maxLevel": 46,
+  "recommendedLevel": 44,
+  "moneyReward": 0,
+  "expReward": 1400000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_40_wolf_law_at_varulvhamn",
+  "startNpcNames": [
+    "Gythja of Skadi"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Dead refusal before renewal",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gythja of Skadi Realm=2 Region=101; Hagbui Settlement and Hagbui Lookout area controllers Realm=0 Region=240; hagbui shaman, hagbui runemaster, hagbui spiritmaster Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-44-skadi",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Gythja of Skadi why the chain turns to the hagbui before the Drakulv.",
+      "targetCount": 1,
+      "npcName": "Gythja of Skadi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The wolves showed us the Drakulv invitation, but we should not enter the final cold carrying only fear of betrayal. Some dead are harsh, some are proud, and some would sooner break every tooth in their skull than let hunger rename duty as servitude. The hagbui settlements are not gentle places, and I do not ask you to make friends there. I ask you to learn refusal from dead who have no interest in being owned by the dark or comforted by the living."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-44-settlement",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Hagbui Settlement and test the dead refusal.",
+      "targetCount": 1,
+      "areaName": "Hagbui Settlement",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Hagbui Settlement, the dead answer the Drakulv invitation with contempt rather than comfort."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-44-shamans",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat hagbui shamans whose fury guards the refusal.",
+      "targetCount": 5,
+      "mobName": "hagbui shaman"
+    },
+    {
+      "stepId": "mid-lore-44-runemasters",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat hagbui runemasters holding the old refusal.",
+      "targetCount": 4,
+      "mobName": "hagbui runemaster"
+    },
+    {
+      "stepId": "mid-lore-44-lookout",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Reach Hagbui Lookout and carry the refusal higher.",
+      "targetCount": 1,
+      "areaName": "Hagbui Lookout",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Hagbui Lookout, the refusal feels less like rage and more like a hard choice that survived death."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-44-spiritmasters",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat hagbui spiritmasters who force the refusal into clear meaning.",
+      "targetCount": 3,
+      "mobName": "hagbui spiritmaster",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hagbui refusal is clear: duty chosen is not a leash, and memory kept is not surrender."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-44-return",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Return to Gythja of Skadi with the hagbui refusal.",
+      "targetCount": 1,
+      "npcName": "Gythja of Skadi",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Let the Drakulv choke on that answer. The dead can be savage and still choose rightly; they can refuse the living and still refuse the dark more fiercely. That is the strength we needed before the final road. We will not beg the watchers to serve, and we will not flatter them into obedience. We will answer the Drakulv lie with the hagbui truth: an oath carried by choice is colder, harder, and freer than any hunger pretending to offer release."
+        }
+      ]
+    }
+  ]
+}

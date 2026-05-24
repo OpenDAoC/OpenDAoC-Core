@@ -531,6 +531,18 @@ namespace DOL.GS.ServerProperties
 		public static int BATTLEGROUP_MAX_MEMBER;
 
 		/// <summary>
+		/// Enable the BG leader icon shown on the minimap for all BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the minimap.", false)]
+		public static bool BATTLEGROUP_LEADER_ICON_ENABLED;
+
+		/// <summary>
+		/// Enable the /bg beam command that puts a coloured beam on BG members.
+		/// </summary>
+		[ServerProperty("server", "battlegroup_beam_enabled", "Enable /bg beam command.", false)]
+		public static bool BATTLEGROUP_BEAM_ENABLED;
+
+		/// <summary>
 		///  This specifies the max amount of people in one group.
 		/// </summary>
 		[ServerProperty("server", "group_max_member", "Max number of members allowed in a group.", 8)]
@@ -1541,6 +1553,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "load_hookpoints", "Load keep hookpoints", true)]
 		public static bool LOAD_HOOKPOINTS;
+
+		/// <summary>
+		/// Cooldown in seconds between keep hookpoint purchases per player.
+		/// </summary>
+		[ServerProperty("keeps", "hookpoint_buy_cooldown_seconds", "Cooldown in seconds between keep hookpoint purchases per player. Set to 0 to disable.", 120)]
+		public static int HOOKPOINT_BUY_COOLDOWN_SECONDS;
 
 		/// <summary>
 		/// Load Keeps
@@ -3232,6 +3250,21 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
         public static string BTAPI_KEY;
 
+        [ServerProperty("blackthorn", "cloudflare_email_account_id", "Cloudflare account ID for Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_ACCOUNT_ID;
+
+        [ServerProperty("blackthorn", "cloudflare_email_api_token", "Cloudflare API token with Email Sending permission", "")]
+        public static string CLOUDFLARE_EMAIL_API_TOKEN;
+
+        [ServerProperty("blackthorn", "cloudflare_email_from_email", "Verified From email address for Cloudflare Email Sending", "")]
+        public static string CLOUDFLARE_EMAIL_FROM_EMAIL;
+
+        [ServerProperty("blackthorn", "cloudflare_email_from_name", "Display name used for Cloudflare Email Sending emails", "Blackthorn")]
+        public static string CLOUDFLARE_EMAIL_FROM_NAME;
+
+        [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
+        public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
@@ -3268,12 +3301,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
         
-        [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
-        public static int AUTOGROUP_FORMATION_INTERVAL;
-
-        [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
-        public static int AUTOGROUP_MESSAGING_COOLDOWN;
-
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 
@@ -3461,6 +3488,17 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
+        [ServerProperty("blackthorn", "enable_realm_loyalty", "Enable the realm loyalty system and related restrictions.", false)]
+        public static bool ENABLE_REALM_LOYALTY;
+
+        // BTChat uses launcher/game realtime relay paths that still need targeted load and latency testing.
+        // Keep this disabled by default until performance has been validated under realistic player concurrency.
+        [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
+        public static bool ENABLE_BTCHAT;
+
+        [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
+        public static bool ENABLE_KEEP_REFORGE;
+
         // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;
@@ -3568,12 +3606,6 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
 		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
-
-        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /castsequence.", false)]
-        public static bool ALLOW_SPELL_SEQUENCES;
-
-        [ServerProperty("controls_automation", "clear_spell_sequences_on_respec", "If true, cast sequences will be automatically cleared whenever the player respecs.", false)]
-        public static bool CLEAR_SPELL_SEQUENCES_ON_RESPEC;
 
         #endregion
 

@@ -14,6 +14,7 @@ namespace DOL.GS
 {
 	internal static class AccountFriendService
 	{
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
 		private const int AccountHomeCacheSeconds = 600;
@@ -62,10 +63,25 @@ namespace DOL.GS
 				return null;
 			}
 
-			return BTCache.GetOrUpdate(
+			AccountHomeDto home = BTCache.GetOrUpdate(
 				GetAccountHomeCacheKey(normalizedAccountName),
 				() => BuildAccountHome(normalizedAccountName),
 				AccountHomeCacheSeconds);
+
+			RefreshRecoveryStatus(normalizedAccountName, home);
+			return home;
+		}
+
+		private static void RefreshRecoveryStatus(string normalizedAccountName, AccountHomeDto home)
+		{
+			if (home == null)
+			{
+				return;
+			}
+
+			var recoveryStatus = AccountRecoveryService.GetRecoveryStatus(normalizedAccountName);
+			home.requiresEmailVerification = recoveryStatus.RequiresEmailVerification;
+			home.maskedEmail = recoveryStatus.MaskedEmail;
 		}
 
 		private static AccountHomeDto BuildAccountHome(string normalizedAccountName)
@@ -87,6 +103,12 @@ namespace DOL.GS
 				return null;
 			}
 
+			homeData.Account.SourceAccount = GetAccount(normalizedAccountName);
+			if (homeData.Account.SourceAccount == null)
+			{
+				return null;
+			}
+
 			long shapeStart = MonotonicTime.NowMs;
 			Dictionary<string, BTPlayer> onlinePlayersByAccount = GetOnlinePlayersByAccount();
 			HashSet<string> existingFriends = homeData.Friends.Select(friend => friend.AccountName).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -98,6 +120,8 @@ namespace DOL.GS
 				accountName = homeData.Account.AccountName,
 				displayName = displayName,
 				requiresDisplayName = string.IsNullOrWhiteSpace(displayName),
+				requiresEmailVerification = AccountRecoveryService.RequiresVerifiedEmail(homeData.Account.SourceAccount),
+				maskedEmail = AccountRecoveryService.GetMaskedPendingOrVerifiedEmail(homeData.Account.SourceAccount),
 				privacyMode = homeData.Account.PrivacyMode,
 				characterPage = homeData.Account.CharacterPage,
 				status = new FriendStatusDto
@@ -1025,6 +1049,9 @@ namespace DOL.GS
 
 		private static DbCoreCharacter FindCharacterByName(string characterName)
 		{
+			if (log.IsWarnEnabled)
+				log.WarnFormat("[DBTRACE_CONTEXT] Account friends: resolving identifier by character name via SelectObject<DbCoreCharacter>. characterName={0}", characterName);
+
 			return GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(characterName));
 		}
 
@@ -1091,6 +1118,9 @@ namespace DOL.GS
 			IEnumerable<DbCoreCharacter> characters = account?.Characters?.Where(character => character != null);
 			if (characters == null || !characters.Any())
 			{
+				if (log.IsWarnEnabled)
+					log.WarnFormat("[DBTRACE_CONTEXT] Account friends: account.Characters empty; querying DOLCharacters for latest character. account={0}", account.Name);
+
 				characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(account.Name));
 			}
 
@@ -1604,6 +1634,9 @@ LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
 WHERE {activityInClause};";
 
 			AccountHomeSqlData data = new AccountHomeSqlData();
+			if (log.IsWarnEnabled)
+				log.WarnFormat("[DBTRACE_CONTEXT] Account home SQL: ExecuteReader includes DOLCharacters latest-character joins/subqueries. account={0} recommended={1} activityAccounts={2}", accountName, recommendedAccountNames?.Count ?? 0, activityAccountNames?.Count ?? 0);
+
 			GameServer.Database.ExecuteReader(sql, parameters, reader =>
 			{
 				if (reader.Read())
@@ -1990,6 +2023,8 @@ WHERE {activityInClause};";
 		public string accountName { get; set; }
 		public string displayName { get; set; }
 		public bool requiresDisplayName { get; set; }
+		public bool requiresEmailVerification { get; set; }
+		public string maskedEmail { get; set; }
 		public bool privacyMode { get; set; }
 		public int characterPage { get; set; } = 1;
 		public FriendStatusDto status { get; set; }
@@ -2079,6 +2114,7 @@ WHERE {activityInClause};";
 
 	internal sealed class AccountHomeSqlRow : AccountProfileSqlRow
 	{
+		public DbAccount SourceAccount { get; set; }
 		public int CharacterPage { get; set; } = 1;
 	}
 

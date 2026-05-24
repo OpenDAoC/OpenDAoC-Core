@@ -566,16 +566,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the cast sequence auto upgrade flag for this player
-        /// (delegate to property in DBCharacter)
-        /// </summary>
-        public bool CastSequenceAutoUpgrade
-        {
-            get { return (DBCharacter != null ? DBCharacter.CastSequenceAutoUpgrade : true); }
-            set { if (DBCharacter != null) DBCharacter.CastSequenceAutoUpgrade = value; }
-        }
-
-        /// <summary>
         /// Gets or sets the hardcore flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -2132,7 +2122,7 @@ namespace DOL.GS
 
             m_prayAction = new(this, new(_ =>
             {
-                long xpValue = gravestone.Consume();
+                long xpValue = gravestone.Consume(); // Consume() handles the btmap notification internally.
 
                 if (xpValue > 0)
                 {
@@ -2141,7 +2131,6 @@ namespace DOL.GS
                 }
 
                 m_prayAction = null;
-                (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                 return 0;
             }), 5000);
 
@@ -3229,7 +3218,6 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3241,7 +3229,6 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
-                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3257,7 +3244,6 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3278,7 +3264,6 @@ namespace DOL.GS
             if (!Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
             
-            castingComponent.ClearSequencesOnRespec();
             return any;
         }
 
@@ -3294,8 +3279,6 @@ namespace DOL.GS
                 ok = true;
             }
             
-            castingComponent.ClearSequencesOnRespec();
-
             return ok;
         }
 
@@ -3316,7 +3299,6 @@ namespace DOL.GS
             else
                 specLine.Level = 1;
 
-            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3342,9 +3324,6 @@ namespace DOL.GS
                 // sort by Level and ID to simulate "addition" order... (try to sort your DB if you want to change this !)
                 list = m_specialization.Select(item => item.Value).OrderBy(it => it.LevelRequired).ThenBy(it => it.ID).ToList();
             }
-
-            if (SequenceSpecialization.HasVisibleSequences(this))
-                list.Add(new SequenceSpecialization());
 
             return list;
         }
@@ -5147,10 +5126,11 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
 
@@ -5203,9 +5183,10 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
             // save player to database
@@ -5682,8 +5663,8 @@ namespace DOL.GS
 
         public override void ModifyAttack(AttackData attackData)
         {
-            // Apply damage reduction when mounted on a ram
-            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            // Apply damage reduction when mounted on a ram (disabled permanently if the ram was hit by boiling oil)
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram && !ram.ProtectionDisabled)
             {
                 int reductionPercent = ram.Level switch
                 {
@@ -7456,9 +7437,7 @@ namespace DOL.GS
                                 {
                                     if (potionEffectLine != null)
                                     {
-                                        int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
-
-                                        if (requiredLevel <= LevelToUse)
+                                        if (GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
                                         {
                                             if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7525,7 +7504,7 @@ namespace DOL.GS
                                             }
                                         }
                                         else
-                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.NotEnouthPower"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     else
                                         Out.SendMessage("Potion effect line not found", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7843,11 +7822,9 @@ namespace DOL.GS
         /// <param name="type">1 == use1, 2 == use2</param>
         protected virtual void UseItemCharge(DbInventoryItem useItem, int type)
         {
-            int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
-
-            if (requiredLevel > LevelToUse)
+            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
             {
-                Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -7986,11 +7963,9 @@ namespace DOL.GS
 
                 if (spell != null)
                 {
-                    int requiredLevel = item.Template.LevelRequirement > 0 ? item.Template.LevelRequirement : Math.Min(MAX_LEVEL, item.Level);
-
-                    if (requiredLevel > LevelToUse)
+                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
                     {
-                        Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -8850,7 +8825,6 @@ namespace DOL.GS
             if (CurrentRegion is BaseInstance instance)
                 instance.OnPlayerLeaveInstance(this);
             
-            AutoGroupService.DequeuePlayer(this);
 
             Duel?.Stop();
             ClientService.Instance.OnPlayerLeave(this);
@@ -9938,14 +9912,12 @@ namespace DOL.GS
             }
 
             // Check if item is purple con to the player - if so, don't apply bonuses
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
                 if (item.IsMagical)
                     Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            else if (itemConLevel >= ConColor.PURPLE && Level < 36)
+            else if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.IsMagical)
                     Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
@@ -10362,13 +10334,12 @@ namespace DOL.GS
             if (item.SpellID > 0 && StatBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
                 CancelChargeBuff(item.SpellID);
 
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
                 if (item.IsMagical)
                     Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            else if (itemConLevel < ConColor.PURPLE || Level >= 36)
+            else if (GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
             {
                 if (item.Bonus1 != 0)
                 {
@@ -11520,7 +11491,6 @@ namespace DOL.GS
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
-            castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
 
             // Load ELO data
             if (Properties.ENABLE_ELO_RATING_SYSTEM)
@@ -11534,6 +11504,7 @@ namespace DOL.GS
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
                     var characterDataQuests = task2.Result;
+                    RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
                     return characterDataQuests
                         .Select(characterQuest =>
                         {
@@ -11550,6 +11521,27 @@ namespace DOL.GS
                         .Where(quest => quest != null)
                         .ToArray();
                 });
+            }
+
+            void RemoveDuplicateActiveTaskmasterQuests(IList<DbCharacterXRewardQuest> characterDataQuests)
+            {
+                var activeTaskmasterQuests = characterDataQuests
+                    .Where(quest => quest.DataQuestID == TaskmasterQuest.TASKMASTER_QUEST_ID && quest.Step > 0)
+                    .OrderBy(quest => quest.ID)
+                    .ToList();
+
+                if (activeTaskmasterQuests.Count <= 1)
+                {
+                    return;
+                }
+
+                foreach (var duplicateQuest in activeTaskmasterQuests.Skip(1))
+                {
+                    GameServer.Database.DeleteObject(duplicateQuest);
+                    characterDataQuests.Remove(duplicateQuest);
+                }
+
+                log.Warn($"Removed {activeTaskmasterQuests.Count - 1} duplicate active Taskmaster quest rows for player {Name}");
             }
 
             void HandleWorldPosition()
@@ -12104,7 +12096,7 @@ namespace DOL.GS
                     catch (Exception ex)
                     {
                         if (log.IsWarnEnabled)
-                            log.Warn($"Failed to load First Blood mob kills for player {Name} from Redis.", ex);
+                            log.Warn($"Failed to load First Kill mob kills for player {Name} from Redis.", ex);
 
                         mobKills = [];
                     }
@@ -12215,7 +12207,6 @@ namespace DOL.GS
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
 
                 styleComponent.OnPlayerSaveIntoDatabase();
-                castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
@@ -12276,7 +12267,7 @@ namespace DOL.GS
                     m_mobTypeTaskProgressDirty = false;
                 }
 
-                // First Blood kills are stored in Redis and loaded into a per-player cache on login.
+                // First Kill kills are stored in Redis and loaded into a per-player cache on login.
 
                 var achievements = Client.Account.GetAchievementsSnapshot();
                 foreach (var achievement in achievements)
@@ -12430,6 +12421,20 @@ namespace DOL.GS
             IList list = base.GetExamineMessages(player);
 
             string message = string.Empty;
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                string realmRank = string.Format("RR{0}L{1}", RealmLevel / 10 + 1, RealmLevel % 10);
+                message = string.Format("You examine {0}, {1} is a level {2} {3} {4} {5}",
+                    player.GetName(this),
+                    GetPronoun(Client, 0, false),
+                    Level,
+                    RaceName,
+                    CharacterClass.Name,
+                    realmRank);
+                list.Add(message);
+                return list;
+            }
+
             switch (GameServer.Instance.Configuration.ServerType)
             {//FIXME: Better extract this to a new function in ServerRules !!! (VaNaTiC)
                 case EGameServerType.GST_Normal:
@@ -12940,7 +12945,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 if (log.IsWarnEnabled)
-                    log.Warn($"Failed to save First Blood mob kill '{name}' for player {Name} to Redis.", ex);
+                    log.Warn($"Failed to save First Kill mob kill '{name}' for player {Name} to Redis.", ex);
             }
         }
 
@@ -15656,6 +15661,12 @@ namespace DOL.GS
             m_drowningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DrowningTimerCallback));
             InitializeRandomDecks();
         }
+
+		public override void OnZoneChanged(Zone oldZone, Zone newZone)
+		{
+			base.OnZoneChanged(oldZone, newZone);
+			SpellCrafting.HandleZoneChanged(this, oldZone, newZone);
+		}
 
         /// <summary>
         /// Create this players inventory

@@ -1,0 +1,127 @@
+using BlackthornLauncher;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using System;
+using System.IO;
+using System.Threading.Tasks;
+
+namespace DOL.GS
+{
+    [APIRoute(APIMethod.POST, "/craft/order/cancel", "Cancel an open craft order and receive refund")]
+    public class CraftOrderCancel : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Unauthorized" });
+                return;
+            }
+
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Unauthorized" });
+                return;
+            }
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            CraftOrderCancelDto dto;
+            try { dto = JsonConvert.DeserializeObject<CraftOrderCancelDto>(body); }
+            catch { dto = null; }
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.orderId))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing required fields" });
+                return;
+            }
+
+            string orderId = dto.orderId;
+
+            var orderLock = CraftOrderHelper.GetOrderLock(orderId);
+            await orderLock.WaitAsync();
+            try
+            {
+                DbCraftOrder order = GameServer.Database.FindObjectByKey<DbCraftOrder>(orderId);
+
+                if (order == null
+                    || !string.Equals(order.OrdererName, player.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Order not found" });
+                    return;
+                }
+
+                if (order.Status == "assigned")
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Order is assigned to a crafter; cannot cancel now"
+                    });
+                    return;
+                }
+
+                if (order.Status != "open")
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Order cannot be cancelled" });
+                    return;
+                }
+
+                long refundAmount = order.TotalEscrowed;
+
+                // Mark cancelled first (before game-loop refund) to prevent double-cancel races.
+                order.Status = "cancelled";
+                order.UpdatedAt = DateTime.UtcNow;
+                GameServer.Database.SaveObject(order);
+
+                // Refund money via game loop (player must be online — InGameRouteHandler guarantees this).
+                GameLoopService.Instance.Post(static async state =>
+                {
+                    var (context, p, tcs2, refund) = state;
+                    try
+                    {
+                        if (refund > 0)
+                        {
+                            p.AddMoney(EMoneySource.Trade, refund);
+                            InventoryLogging.LogInventoryAction(p, p, eInventoryActionType.Other, refund);
+                        }
+                        await context.Response.WriteAsJsonAsync(new { success = true, copperRefunded = refund });
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error("CraftOrderCancel game-loop error", ex);
+                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                    }
+                    finally
+                    {
+                        tcs2.SetResult();
+                    }
+                }, (context: c, player, taskCompletionSource, refundAmount));
+
+                await taskCompletionSource.Task;
+            }
+            catch (Exception ex)
+            {
+                log.Error("CraftOrderCancel error", ex);
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+            }
+            finally
+            {
+                orderLock.Release();
+            }
+        }
+
+        public sealed class CraftOrderCancelDto
+        {
+            public string orderId { get; set; }
+        }
+    }
+}

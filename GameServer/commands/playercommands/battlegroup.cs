@@ -953,6 +953,69 @@ namespace DOL.GS.Commands
                     }
                     break;
 
+                case "beam":
+                    {
+                        if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+                        {
+                            client.Out.SendMessage("The beam command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsBGLeader(client.Player) && !mybattlegroup.IsBGModerator(client.Player))
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (args.Length < 4)
+                        {
+                            client.Out.SendMessage("Usage: /bg beam <red|yellow|white|remove> <player>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        string colorArg = args[2].ToLower();
+                        int effectID = colorArg switch
+                        {
+                            "red"            => 159,
+                            "white"          => 160,
+                            "yellow" or "gold" => 161,
+                            "remove"         => 0,
+                            _ => -1
+                        };
+                        if (effectID == -1)
+                        {
+                            client.Out.SendMessage("Valid colors: red, yellow, white, remove.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        string targetName = string.Join(" ", args, 3, args.Length - 3);
+                        GamePlayer target = ClientService.Instance.GetPlayerByPartialName(targetName, out _);
+                        if (target == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.NoPlayer"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (!mybattlegroup.IsInTheBattleGroup(target))
+                        {
+                            client.Out.SendMessage("That player is not in your battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (effectID == 0)
+                        {
+                            mybattlegroup.RemoveBeam(target);
+                        }
+                        else
+                        {
+                            mybattlegroup.ApplyBeam(target, effectID);
+                        }
+                    }
+                    break;
+
                 default:
                     {
                         PrintHelp(client);
@@ -990,6 +1053,11 @@ namespace DOL.GS.Commands
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStop"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.ShowRolls"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/bg broadcast <message> - (Leader) Broadcasts a message to all BG members using center screen notification", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+            {
+                client.Out.SendMessage("/bg beam <red|yellow|white|remove> <player> - (Leader/Moderator) Applies or removes a beam effect on a BG member", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+                return;
+            }
         }
 
         protected const string JOIN_BATTLEGROUP_PROPERTY = "JOIN_BATTLEGROUP_PROPERTY";

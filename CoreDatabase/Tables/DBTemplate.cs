@@ -9,6 +9,7 @@ namespace DOL.Database
 		private string m_name;
 		private string m_accountName;
 		private int m_classID;
+		private int m_level;
 		private string m_templateData; // JSON string of the items
 
 		public DBTemplate()
@@ -45,6 +46,17 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_classID = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int Level
+		{
+			get { return m_level; }
+			set
+			{
+				Dirty = true;
+				m_level = value;
 			}
 		}
 

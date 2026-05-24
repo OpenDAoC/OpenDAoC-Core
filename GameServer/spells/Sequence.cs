@@ -1,13 +1,9 @@
-using DOL.GS.PacketHandler;
-using Google.Api;
-using System;
-using System.Linq;
-using System.Collections.Generic;
-
 namespace DOL.GS.Spells
 {
+    // Sequence spell handler removed
+    /*
     [SpellHandlerAttribute(eSpellType.Sequence)]
-    public class Sequence : SpellHandler
+    public class Sequence_REMOVED : SpellHandler
     {
         public Sequence(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
         {
@@ -102,4 +98,5 @@ namespace DOL.GS.Spells
             return true;
         }
     }
+    */
 }

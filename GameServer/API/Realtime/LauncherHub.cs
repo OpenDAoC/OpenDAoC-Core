@@ -3,7 +3,10 @@ using Microsoft.AspNetCore.SignalR;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Linq;
+using Blackthorn.GS;
 using DOL.GS;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.API.Realtime
 {
@@ -22,21 +25,22 @@ namespace DOL.GS.API.Realtime
             }
 
             LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
-            log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}'");
+            log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
             await base.OnConnectedAsync();
         }
 
         public override async Task OnDisconnectedAsync(Exception exception)
         {
+            var snapshot = LauncherHubConnectionStore.DescribeConnection(Context.ConnectionId);
             LauncherHubConnectionStore.RemoveConnection(Context.ConnectionId);
 
             if (exception != null)
             {
-                log.Error($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}'", exception);
+                log.Error($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}", exception);
             }
             else
             {
-                log.Info($"SignalR launcher disconnected cleanly: connection='{Context.ConnectionId}'");
+                log.Info($"SignalR launcher disconnected cleanly: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}");
             }
 
             await base.OnDisconnectedAsync(exception);
@@ -52,6 +56,120 @@ namespace DOL.GS.API.Realtime
             }
 
             DialogResponseHandler.Handle(token, responseJson);
+            return Task.CompletedTask;
+        }
+
+        public Task SendChatMessage(LauncherChatSendRequest request)
+        {
+            if (!Properties.ENABLE_BTCHAT)
+            {
+                log.Warn($"SignalR chat message rejected because BTChat is disabled for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                log.Warn($"SignalR chat message rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            if (!LauncherChatBridge.SendFromLauncher(token, request, out string error))
+            {
+                log.Warn($"SignalR chat message rejected for connection '{Context.ConnectionId}': {error}");
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SendCommandCenterCommand(CommandCenterCommandRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                log.Warn($"SignalR command center command rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            if (!CommandCenterBridge.SendCommand(token, request?.Command, out string error))
+            {
+                log.Warn($"SignalR command center command rejected for connection '{Context.ConnectionId}': {error}");
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SendMapPing(LauncherMapPingRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null ||
+                request == null ||
+                request.ZoneId <= 0)
+            {
+                log.Warn($"SignalR map ping rejected because request resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            var marker = new BTUIMapMarker
+            {
+                id = $"group-map-ping-{player.Name}-{Guid.NewGuid():N}",
+                name = string.IsNullOrWhiteSpace(player.Name) ? "Group Ping" : $"{player.Name}'s Ping",
+                type = EMapMarkerType.MapPing.GetStringValue(),
+                x = request.X,
+                y = request.Y,
+                z = request.Z,
+                zoneId = (ushort)request.ZoneId,
+                metadata = new
+                {
+                    sender = player.Name,
+                    expiresAt = DateTime.UtcNow.AddSeconds(15).ToString("O")
+                }
+            };
+
+            var recipients = player.Group != null
+                ? player.Group.GetPlayersInTheGroup().OfType<BTPlayer>().ToList()
+                : new[] { player }.ToList();
+
+            foreach (BTPlayer recipient in recipients)
+            {
+                recipient.WebSocket?.SendUpdateMapObjects(new System.Collections.Generic.List<BTUIMapMarker> { marker });
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SetWindowOpen(LauncherWindowStateRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TryGetCurrentTokenClaims(token, out _) ||
+                request == null ||
+                string.IsNullOrWhiteSpace(request.WindowName))
+            {
+                log.Warn($"SignalR window state update rejected because request resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
+            LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
+            return Task.CompletedTask;
+        }
+
+        public Task NotifyNameplateDistanceApplied(NameplateDistanceAppliedRequest request)
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null)
+            {
+                log.Warn($"SignalR nameplate distance applied notification rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            player.PlayerObjectCache.Clear();
+            log.Info($"SignalR nameplate distance applied: player='{player.Name}', monsterRange={request?.MonsterRange}");
             return Task.CompletedTask;
         }
 
@@ -89,5 +207,29 @@ namespace DOL.GS.API.Realtime
 
             return string.Empty;
         }
+    }
+
+    public sealed class LauncherWindowStateRequest
+    {
+        public string WindowName { get; set; }
+        public bool IsOpen { get; set; }
+    }
+
+    public sealed class CommandCenterCommandRequest
+    {
+        public string Command { get; set; }
+    }
+
+    public sealed class LauncherMapPingRequest
+    {
+        public int ZoneId { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Z { get; set; }
+    }
+
+    public sealed class NameplateDistanceAppliedRequest
+    {
+        public int MonsterRange { get; set; }
     }
 }

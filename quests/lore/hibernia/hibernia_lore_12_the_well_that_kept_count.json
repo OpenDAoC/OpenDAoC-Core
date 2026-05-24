@@ -1,0 +1,97 @@
+{
+  "id": "hibernia_lore_12_the_well_that_kept_count",
+  "name": "The Well That Kept Count",
+  "storytext": "Ailfrid says Connla's Well has begun giving back more echoes than voices placed into it. Wells should remember need, thirst, promise, and thanks. This one now seems to count every bargain spoken nearby, and Ailfrid fears it is learning arithmetic from the wrong side of the veil.",
+  "summary": "Ailfrid asks you to carry a vial to Connla's Well and learn what kind of counting has begun there.",
+  "acceptText": "Ailfrid gives you a crystal vial and tells you not to fill it by force. A well that is keeping count must be asked, not taken from.",
+  "finishText": "Ailfrid says the well did not count coins or favors. It counted unfinished answers. That is a dangerous habit for water to learn.",
+  "minLevel": 10,
+  "maxLevel": 14,
+  "recommendedLevel": 12,
+  "moneyReward": 0,
+  "expReward": 18000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_08_the_mudstone_answer",
+  "startObject": {
+    "Name": "Ailfrid",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "water witness",
+    "dbAnchors": "Verified in production MariaDB: Ailfrid Realm=3 Region=241; Connla's Well is an exploration area controller Realm=0 Region=241; crystal_vial itemtemplate exists in production."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-12-ailfrid",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Ailfrid's empty crystal vial.",
+      "targetCount": 1,
+      "npcName": "Ailfrid",
+      "regionId": 241,
+      "itemId": "crystal_vial",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take this vial to Connla's Well. Do not scoop. Do not steal. Hold it near the water and say [what is owed should be answered]. If the well is counting truly, it will answer without being robbed."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-12-well",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Connla's Well and listen to its counting.",
+      "targetCount": 1,
+      "areaName": "Connla's Well",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The well repeats tiny sounds: drip, pause, drip, pause. It feels less like water falling than promises being tallied."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-12-use-vial",
+      "order": 3,
+      "type": "use_item",
+      "description": "Hold the crystal vial near Connla's Well and let the water answer.",
+      "targetCount": 1,
+      "itemId": "crystal_vial",
+      "regionId": 241,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Connla's Well",
+        "failMessage": "You must stand at Connla's Well before the vial can hear the water."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The vial stays empty, but a cold ring forms around its lip. The well is not offering water. It is marking an unanswered debt."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-12-whisper",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Tell Ailfrid the phrase the well was waiting to hear.",
+      "targetCount": 1,
+      "npcName": "Ailfrid",
+      "regionId": 241,
+      "phrase": "what is owed should be answered",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the well counted absence, not water. We are learning the shape of this ledger now: roof, mud, well. Each asks whether courtesy has been completed, not merely begun."
+        }
+      ]
+    }
+  ]
+}

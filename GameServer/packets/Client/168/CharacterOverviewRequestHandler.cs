@@ -82,6 +82,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 					chosenRealm = (eRealm)client.Account.Realm;
 				}
 
+				var loyalty = RealmLoyaltyService.GetState(client);
+				if (loyalty.IsActive && client.Account.PrivLevel == 1)
+					chosenRealm = (eRealm)loyalty.Realm;
+
 				client.Out.SendCharacterOverview(chosenRealm);
 			}
 		}
@@ -139,6 +143,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 				else
 					// use saved realm ignoring what user has chosen if server rules do not allow to choose the realm
 					chosenRealm = (eRealm)client.Account.Realm;
+
+				var loyalty = RealmLoyaltyService.GetState(client);
+				if (loyalty.IsActive && client.Account.PrivLevel == 1)
+					chosenRealm = (eRealm)loyalty.Realm;
 
 				client.Out.SendCharacterOverview(chosenRealm);
 			}

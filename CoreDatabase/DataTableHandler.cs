@@ -112,7 +112,7 @@ namespace DOL.Database
 					continue;
 				}
 				
-				var column = Table.Columns.Add(bind.ColumnName, bind.ValueType);
+				var column = Table.Columns.Add(bind.ColumnName, bind.DataColumnType);
 				
 				if (bind.PrimaryKey != null)
 				{
@@ -176,6 +176,7 @@ namespace DOL.Database
 			var stringKey = key as string;
 			if (stringKey != null)
 				key = stringKey.ToLower();
+
 			
 			_precache.AddOrUpdate(key, obj, (k, v) => obj);
 		}

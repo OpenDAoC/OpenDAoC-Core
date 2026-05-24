@@ -1,0 +1,108 @@
+{
+  "id": "midgard_lore_10_the_west_gate_warning",
+  "name": "The West Gate Warning",
+  "storytext": "Gythja of Bragi has heard a troubling rhythm in Jordheim: old road-names muttered in sleep and tomte raiders near the west gate behaving as though they have learned fragments of a law older than their own grudges. She believes the old watch-oath between living road-keepers and the remembered dead has begun to stir close to the city.",
+  "summary": "Gythja of Bragi sends you to Jordheim West Gate to test whether nearby tomte raids are tied to old road-names troubling the city.",
+  "acceptText": "Gythja of Bragi says Midgard survives winter by listening before it boasts. If the dead are calling through dreams and road memory, someone must answer before warning becomes accusation.",
+  "finishText": "Audun says the tomte were not merely raiding. They were imitating the posture of an old road-oath without understanding its burden, and the next words will have to be learned from older witnesses.",
+  "minLevel": 8,
+  "maxLevel": 12,
+  "recommendedLevel": 10,
+  "moneyReward": 0,
+  "expReward": 9500,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "startNpcNames": [
+    "Gythja of Bragi"
+  ],
+  "metadata": {
+    "chain": "The Ashen Watch-Oath",
+    "chapterRole": "Opening omen",
+    "overarchingStory": "Long ago, Midgard's roads were guarded by an oath between the living and the remembered dead. The living kept names warm by speech and feast-right; the dead warned the roads when oathbreakers, wolf-law, or Drakulv hunger pressed too close. That pact has frayed, and each chapter follows a verified Midgard place where the old warning has started speaking again.",
+    "dbAnchors": "Verified in local MariaDB blackthorn: Gythja of Bragi Realm=2 Region=101; Audun Realm=2 Region=101; Jordheim West Gate area controller Realm=0 Region=240; tomte plunderer Realm=0 Region=240 level 10, tomte pillager Realm=0 Region=240 level 8, tomte aggressor Realm=0 Region=240 level 9. DB coordinates place these tomte mobs much closer to Jordheim West Gate than the Blodfelag Encampment."
+  },
+  "steps": [
+    {
+      "stepId": "mid-lore-10-bragi",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Gythja of Bragi why old road-names are troubling Jordheim.",
+      "targetCount": 1,
+      "npcName": "Gythja of Bragi",
+      "regionId": 101,
+      "phrase": "I will take the road",
+      "prompt": "Three mornings now, young warriors have woken speaking road-names they were never taught, and the same names point toward the west gate rather than any comfortable place inside our walls. That is not weather, and it is not tavern nonsense dressed up by frightened servants. It is an old road-warning trying to remember its own words through living mouths. Midgard once kept faith with the dead who watched the roads beyond torchlight. If you will take the road before warning becomes accusation, answer with [I will take the road].",
+      "response": "Then go with quiet pride, and let the quiet matter as much as the pride. The dead have no patience for warriors who mistake volume for courage, and old warnings are easily drowned by people eager to name themselves heroes. Travel to Jordheim West Gate and judge what the nearby tomte raiders are doing rather than what they claim to be. Sometimes the first danger is only a fool repeating words he never earned the right to speak.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gythja of Bragi believes the old watch-oath of Midgard's roads has begun to stir."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-10-west-gate",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Jordheim West Gate and test whether the old road-warning is tied to nearby raids.",
+      "targetCount": 1,
+      "areaName": "Jordheim West Gate",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At Jordheim West Gate, the road feels watched in a way the guards cannot explain, as though an old duty has begun pressing against the present."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-10-plunderers",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat tomte plunderers troubling the west road out of Jordheim.",
+      "targetCount": 5,
+      "mobName": "tomte plunderer"
+    },
+    {
+      "stepId": "mid-lore-10-pillagers",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat tomte pillagers and aggressors drawn to the same road trouble.",
+      "targetCount": 3,
+      "mobName": "tomte pillager",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "When the last tomte falls, their boldness feels less like ordinary mischief and more like a warning being mimicked without understanding."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-lore-10-aggressors",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat tomte aggressors pressing closest to the west road.",
+      "targetCount": 3,
+      "mobName": "tomte aggressor"
+    },
+    {
+      "stepId": "mid-lore-10-audun",
+      "order": 6,
+      "type": "talk_to_npc",
+      "description": "Ask Audun what the tomte behavior means.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is the shape of the watch-oath when fools learn its posture but not its burden. The living once spoke the road-names so the dead would know where warning was still welcome, and the dead kept watch beyond the dark where our fires could not reach. If even tomte raiders close to Jordheim have learned to imitate that speech, they are not merely making trouble. They are testing whether forgotten duty can be stolen and worn like lawful claim."
+        }
+      ]
+    }
+  ]
+}

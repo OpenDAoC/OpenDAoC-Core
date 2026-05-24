@@ -65,6 +65,8 @@ namespace Blackthorn.GS
             { EPlayerAction.PlayerDeath, typeof(PlayerDeathEventArgs) },
             { EPlayerAction.GroupLeaderKillMob, typeof(EnemyKilledEventArgs) },
             { EPlayerAction.ConfigureBackupStyle, typeof(EventArgs) },
+            { EPlayerAction.BtTaskCompleted, typeof(BtTaskEventArgs) },
+            { EPlayerAction.BtTaskLootToggled, typeof(EventArgs) },
         };
 
         public static bool TryGetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType, out List<Trigger> triggers)

@@ -200,9 +200,12 @@ namespace DOL.GS.PacketHandler
 							pak.WriteByte((byte)(updatedSlot));
 						}
 
-						WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
+                        //WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
 
-					}
+						//[BT]
+                        WriteItemData(pak, m_gameClient.Player.Inventory.GetVisualItem((eInventorySlot)(updatedSlot)));
+
+                    }
 				}
 
 				SendTCP(pak);

@@ -423,6 +423,10 @@ namespace DOL.GS
                     lootChance = (int)(lootChance * percentageBoost);
                 }
             }
+            if (mob?.AoEDoTDamageReceivedPercent > 0.8)
+            {
+                lootChance *= 0.5;
+            }
             return (int)lootChance;
         }
         public override List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
@@ -455,7 +459,7 @@ namespace DOL.GS
 
                 }
                 //30% chance to prioritise an item a player actually needs
-                if (Util.Chance(30) && lootList.m_setItems.Count >= 1)
+                if (playerKiller != null && LootChanceSmoother.Chance(playerKiller, lootList.LootListID, "special-needs", 30) && lootList.m_setItems.Count >= 1)
                 {
                     //this list might have to be shuffled?
                     List<BTPlayer> playersToCheck = new List<BTPlayer>();
@@ -597,11 +601,11 @@ namespace DOL.GS
                         {
                             int threeChance = mob.IsNamed ? 30 : 5;
                             int twoChance = mob.IsNamed ? 60 : 5;
-                            if (Util.Chance(threeChance))
+                            if (LootChanceSmoother.Chance(player, mob.LootListID, "drop-count-3", threeChance))
                             {
                                 loot.DropCount = 3;
                             }
-                            else if (Util.Chance(twoChance))
+                            else if (LootChanceSmoother.Chance(player, mob.LootListID, "drop-count-2", twoChance))
                             {
                                 loot.DropCount = 2;
                             } else
@@ -619,7 +623,7 @@ namespace DOL.GS
                             }
                         }
                         int chance = GetItemDropChance(null, mob, killer);
-                        if (!Util.Chance(chance))
+                        if (!LootChanceSmoother.Chance(player, mob.LootListID, "set-drop", chance))
                         {
                             return loot;
                         }

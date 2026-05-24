@@ -1,5 +1,6 @@
 using DOL.GS.PacketHandler;
 using BlackthornLauncher;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -15,6 +16,12 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             GamePlayer player = client.Player;
+            if (!Properties.ENABLE_BTCHAT)
+            {
+                player.Out.SendMessage("BTChat is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
             {

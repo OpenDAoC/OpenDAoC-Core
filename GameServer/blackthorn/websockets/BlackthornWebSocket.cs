@@ -33,6 +33,8 @@ namespace BlackthornLauncher
         {
         };
 
+        public static IBlackthornTokenResolver TokenResolverOverride { get; set; }
+
         private static readonly ConcurrentDictionary<string, CachedAccessToken> AccountTokenCache =
             new ConcurrentDictionary<string, CachedAccessToken>(StringComparer.OrdinalIgnoreCase);
 
@@ -40,6 +42,9 @@ namespace BlackthornLauncher
 
         public static string GetAccountToken(string accountName)
         {
+            if (TokenResolverOverride != null)
+                return TokenResolverOverride.GetAccountToken(accountName);
+
             if (string.IsNullOrWhiteSpace(accountName))
             {
                 return string.Empty;
@@ -154,6 +159,9 @@ namespace BlackthornLauncher
 
         public static BTPlayer GetPlayerFromToken(string token)
         {
+            if (TokenResolverOverride != null)
+                return TokenResolverOverride.GetPlayerFromToken(token);
+
             if (!TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
             {
                 return null;
@@ -409,6 +417,9 @@ namespace BlackthornLauncher
 
         public static bool TryGetCurrentTokenClaims(string token, out BlackthornJwtClaims claims)
         {
+            if (TokenResolverOverride != null)
+                return TokenResolverOverride.TryGetCurrentTokenClaims(token, out claims);
+
             claims = null;
             return BlackthornJwtHelper.TryDecode(token, out claims, out _)
                 && string.Equals(GetAccountToken(claims.AccountName), token, StringComparison.Ordinal);
@@ -440,7 +451,8 @@ namespace BlackthornLauncher
         ItemDelve = 15,
         CurrentCraftQueue = 16,
         SpecSwap = 17,
-        AccountHomeUpdate = 18
+        AccountHomeUpdate = 18,
+        NameplateDistancePatch = 22
     }
     public class WebSocketBaseMessage
     {

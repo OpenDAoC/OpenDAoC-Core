@@ -85,14 +85,5 @@ namespace DOL.GS.RealmAbilities
         }
 		public override bool CheckRequirement(GamePlayer player) { return true; } // Override NF level 40 requirement.
 
-		public override IList<string> DelveInfo { 			
-			get
-			{
-				var delveInfoList = new List<string>();
-				delveInfoList.Add(m_description);
-                return delveInfoList;
-			}
-			
-		}
 	}
 }

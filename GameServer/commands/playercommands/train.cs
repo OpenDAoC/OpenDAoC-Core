@@ -177,7 +177,6 @@ namespace DOL.GS.Commands
                     btPlayer.RefreshBolsterEffect(false);
 
                 client.Player.UpdateDisabledSkills(newAbilities); // send disabled skills update for training RAs that are disabled from previous use or other spec
-                btPlayer.castingComponent.UpdateSequences();
             }
         }
     }

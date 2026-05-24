@@ -6,6 +6,7 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using BlackthornLauncher;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -89,10 +90,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 									return;
 							}
 
-							if (objectId >= list.Count)
+							int itemIndex = objectId;
+							if (objectId >= (int)eInventorySlot.MarketExplorerFirst)
+								itemIndex = objectId - (int)eInventorySlot.MarketExplorerFirst;
+
+							if (itemIndex < 0 || itemIndex >= list.Count)
 								return;
 
-							invItem = list[objectId];
+							invItem = list[itemIndex];
 
 							if (invItem == null)
 								return;
@@ -133,6 +138,22 @@ namespace DOL.GS.PacketHandler.Client.v168
                            // return;
 
                         }*/
+
+                        if (invItem is BlackthornPattern pattern)
+                        {
+                            string token = BlackthornWebSocket.GetClientToken(client);
+                            if (!string.IsNullOrEmpty(token))
+                            {
+                                BlackthornWebSocket.PushOpenWindow(token, new WebSocketMessageDto_OpenWindow
+                                {
+                                    WindowName = "Patterns"
+                                }, new
+                                {
+                                    patternObjectId = pattern.ObjectId,
+                                    patternName = pattern.Name
+                                });
+                            }
+                        }
 
                         // Aredhel: Start of a more sophisticated item delve system.
                         // The idea is to have every item inherit from an item base class,

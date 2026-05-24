@@ -44,6 +44,7 @@ namespace DOL.GS
         Bomber,
         SummonAnimistFnFCustom,
         DamageOverTime,
+        NjessiVenom,
         DamageOverTimeNoVariance,
         PowerRegenBuff,
         CombatSpeedBuff,

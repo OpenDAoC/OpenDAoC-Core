@@ -29,6 +29,12 @@ namespace DOL.GS.API.RateLimiting
 
         public async Task InvokeAsync(HttpContext context)
         {
+            if (ShouldBypassRateLimiting(context))
+            {
+                await _next(context);
+                return;
+            }
+
             // Skip rate limiting for excluded paths
             string path = context.Request.Path.Value.ToLowerInvariant();
             if (ShouldSkipRateLimiting(path))
@@ -83,6 +89,19 @@ namespace DOL.GS.API.RateLimiting
             }
 
             return false;
+        }
+
+        private static bool ShouldBypassRateLimiting(HttpContext context)
+        {
+            if (!context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey)
+                || string.IsNullOrEmpty(btApiKey)
+                || btApiKey != ServerProperties.Properties.BTAPI_KEY)
+            {
+                return false;
+            }
+
+            return context.Request.Headers.TryGetValue("X-Blackthorn-Load-Test", out var loadTest)
+                && string.Equals(loadTest, "true", StringComparison.OrdinalIgnoreCase);
         }
 
         private string GetClientIdentifier(HttpContext context)

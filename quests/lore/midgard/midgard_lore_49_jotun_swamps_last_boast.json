@@ -1,0 +1,124 @@
+{
+  "id": "midgard_lore_49_jotun_swamps_last_boast",
+  "name": "Jotun Swamp's Last Boast",
+  "storytext": "Audun says the hearth-rune ledger's final wound lies in Jotun Swamp, where enormous pride has sunk deep enough to look ancient. The jotun there claim that every law of welcome, watch, threshold, return, craft, count, shadow, and bridge exists only to crown the strongest. Audun asks you to carry the ledger's answer into the swamp and leave no throne for that lie.",
+  "summary": "Audun sends you to Jotun Swamp to finish the Hearth-Rune Ledger by breaking the jotun claim that strength is the only law.",
+  "acceptText": "Audun says Midgard honors strength because strength can carry duty. When strength denies duty, it is only weight.",
+  "finishText": "Audun says the hearth-rune ledger is whole enough to be trusted again. It does not make Midgard soft. It reminds Midgard what its hardness is for.",
+  "minLevel": 47,
+  "maxLevel": 50,
+  "recommendedLevel": 49,
+  "moneyReward": 0,
+  "expReward": 150000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_46_muspelheims_bridge_oath",
+  "startNpcNames": [
+    "Audun"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Culminating judgment",
+    "overarchingStory": "The restored hearth-rune ledger answers the final false law: that strength alone entitles ownership, welcome, roads, craft, memory, and the future.",
+    "dbAnchors": "Verified in production: Audun Realm=2 Region=101; Jotun Swamps and Jotun Swamp Lookout area controllers Realm=0 Region=240; clay jotun, clay jotun guard, clay jotun retainer, clay jotun runner Realm=0 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-hearth-49-audun",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Audun how the ledger ends.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "phrase": "strength carries duty",
+      "prompt": "The jotun have made the oldest and laziest argument: strength is law. They say welcome belongs to whoever can seize the hall, watch belongs to whoever can stare longest, and return belongs to whoever can drag the dead behind him. If you know the answer, speak it: [strength carries duty].",
+      "response": "Carry that answer to Jotun Swamp. Do not argue like a scholar. The swamp has swallowed enough speeches."
+    },
+    {
+      "stepId": "mid-hearth-49-swamp",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Jotun Swamps.",
+      "targetCount": 1,
+      "areaName": "Jotun Swamps",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The swamp receives every footstep like a boast sinking slowly into mud."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-49-lookout",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Reach Jotun Swamp Lookout and read the swamp's claim.",
+      "targetCount": 1,
+      "areaName": "Jotun Swamp Lookout",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "From the lookout, the swamp's claim is clear: all old laws are only masks worn by power."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-49-clay",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat clay jotun who claim strength is welcome.",
+      "targetCount": 6,
+      "mobName": "clay jotun"
+    },
+    {
+      "stepId": "mid-hearth-49-guards",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat clay jotun guards who claim strength is watchfulness.",
+      "targetCount": 4,
+      "mobName": "clay jotun guard"
+    },
+    {
+      "stepId": "mid-hearth-49-retainers",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat clay jotun retainers who claim strength is memory.",
+      "targetCount": 3,
+      "mobName": "clay jotun retainer",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The swamp's boast collapses into ordinary mud. The ledger's answer remains: strength carries duty."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-hearth-49-final-word",
+      "order": 7,
+      "type": "whisper_to_npc",
+      "description": "Return to Audun and speak the ledger's final answer.",
+      "targetCount": 1,
+      "npcName": "Audun",
+      "regionId": 101,
+      "phrase": "strength carries duty",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the ledger is whole enough for winter. Not perfect. Perfect things crack. Whole enough means it can bend with the living and still remember what must not be sold: welcome, watch, threshold, return, craft, count, care, crossing, and duty."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Hearth-Rune Ledger is restored. Midgard's hardness remembers its purpose."
+        }
+      ]
+    }
+  ]
+}

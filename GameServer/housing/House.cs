@@ -388,18 +388,29 @@ namespace DOL.GS.Housing
             if (player == null)
                 return null;
 
-            var charPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Name && (PermissionType) cp.PermissionType is PermissionType.Player);
-
-            if (charPermissions.Any())
-                return charPermissions.First();
-
             var acctPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Client.Account.Name && (PermissionType) cp.PermissionType is PermissionType.Account);
 
             if (acctPermissions.Any())
                 return acctPermissions.First();
 
+            var charPermissions = CharXPermissions.Values.Where(cp => cp.TargetName == player.Name && (PermissionType) cp.PermissionType is PermissionType.Player);
+
+            if (charPermissions.Any())
+                return charPermissions.First();
+
             if (player.Guild != null)
             {
+                if (_databaseItem.GuildHouse && OwnerID == player.Guild.GuildID && player.GuildRank != null)
+                {
+                    var guildRankPermissions = CharXPermissions.Values.Where(cp =>
+                        (PermissionType) cp.PermissionType is PermissionType.GuildRank &&
+                        (string.Equals(cp.TargetName, player.GuildRank.Title, StringComparison.OrdinalIgnoreCase) ||
+                         cp.TargetName == player.GuildRank.RankLevel.ToString()));
+
+                    if (guildRankPermissions.Any())
+                        return guildRankPermissions.First();
+                }
+
                 var guildPermissions = CharXPermissions.Values.Where(cp => player.Guild.Name == cp.TargetName && (PermissionType) cp.PermissionType is PermissionType.Guild);
 
                 if (guildPermissions.Any())

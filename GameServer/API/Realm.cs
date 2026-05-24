@@ -1,5 +1,6 @@
 ﻿using Blackthorn.GS;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
 using Microsoft.Extensions.Caching.Memory;
 using System;
@@ -52,6 +53,9 @@ public class Realm
             ClaimingGuild = keep.Guild?.Name;
             Level = keep.DifficultyLevel;
             UnderSiege = keep.InCombat ? 1 : 0;
+            ReforgeIntel = Properties.ENABLE_KEEP_REFORGE
+                ? DOL.GS.KeepReforgeService.GetIntelForKeep(keep)
+                : new DOL.GS.KeepReforgeIntel();
         }
 
         public string Name { get; set; }
@@ -60,6 +64,7 @@ public class Realm
         public string ClaimingGuild { get; set; }
         public int Level { get; set; }
         public int UnderSiege { get; set; }
+        public DOL.GS.KeepReforgeIntel ReforgeIntel { get; set; } = new();
     }
 
     public List<KeepInfo> GetKeepsByRealm(eRealm realm)

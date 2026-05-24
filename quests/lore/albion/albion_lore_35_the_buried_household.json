@@ -1,0 +1,152 @@
+{
+  "id": "albion_lore_35_the_buried_household",
+  "name": "The Buried Household",
+  "storytext": "Brother Onoloth's reading of the marsh suggests that Albion's peace was once renewed through more than command. Water remembered a road-oath; now Brother Alfred believes burial-ground may still remember the household duty bound up in it. If the dead retainers beneath Stonehenge Barrows still keep fragments of that discipline, the realm may yet learn what part of its own order it allowed to become hollow.",
+  "summary": "Brother Alfred sends you into Stonehenge Barrows to recover how household duty once stood beside crown and chapel in Albion's peace.",
+  "acceptText": "Alfred says the dead can be proud, stubborn, and clearer than the living all at once. If buried households remember a clause the realm has forgotten, it will not be found by idle listening. It must be earned in the dark.",
+  "finishText": "Brother Alfred studies the darkened scroll and says the buried households remembered exactly what the living neglected: the peace was never only the crown's right to command. It was also the crown's duty to deserve welcome, loyalty, and witness.",
+  "minLevel": 33,
+  "maxLevel": 38,
+  "recommendedLevel": 35,
+  "moneyReward": 0,
+  "expReward": 220000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_30_water_under_oath",
+  "startNpcNames": [
+    "Brother Alfred"
+  ],
+  "metadata": {
+    "chain": "The Broken King's Peace",
+    "chapterRole": "Buried history",
+    "overarchingStory": "Albion's king's peace was once renewed by road, household, and holy witness. Now the land remembers the old words, but no longer yields easy obedience, and each chapter reveals another part of that covenant rising to judge the realm."
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-35-alfred",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Brother Alfred what the buried households may still know.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Road and water have spoken. Now we must ask the dead who once served house and hall with discipline enough to make peace more than proclamation. If you accept that burden, answer me with [I will hear the buried household]."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-35-whisper",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Brother Alfred the answer he requires.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "phrase": "I will hear the buried household",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then take this blank scroll. Do not write upon it. Let the Barrows do the writing if they still mean to answer."
+        },
+        {
+          "type": "PlayerEmote",
+          "data": "Bow"
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-35-scroll",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive the blank scroll from Brother Alfred.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "itemId": "Blank_Scroll"
+    },
+    {
+      "stepId": "albion-lore-35-barrows",
+      "order": 4,
+      "type": "travel_to_zone",
+      "description": "Descend into Stonehenge Barrows and seek the household dead there.",
+      "targetCount": 1,
+      "zoneName": "Stonehenge Barrows",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Barrows feel disciplined even in decay, as though old service survived death more faithfully than some living vows."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-35-retainers",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat undead retainers guarding the burial discipline of old households.",
+      "targetCount": 4,
+      "mobName": "undead retainer"
+    },
+    {
+      "stepId": "albion-lore-35-imprint-scroll",
+      "order": 6,
+      "type": "use_item",
+      "description": "Use the blank scroll in Stonehenge Barrows and let the place answer upon it.",
+      "targetCount": 1,
+      "itemId": "Blank_Scroll",
+      "zoneName": "Stonehenge Barrows",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "You must be inside Stonehenge Barrows to let the blank scroll receive the burial record."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "Blank_Scroll"
+        },
+        {
+          "type": "GiveItem",
+          "data": "Elder_Runed_Scroll"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Ash-dark lines rise across the page as though the Barrows themselves are pressing old record into your keeping."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-35-followers",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat repentant followers still clinging to the old burial obedience.",
+      "targetCount": 3,
+      "mobName": "repentant follower"
+    },
+    {
+      "stepId": "albion-lore-35-return-scroll",
+      "order": 8,
+      "type": "give_item_to_npc",
+      "description": "Bring the marked scroll back to Brother Alfred.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "itemId": "Elder_Runed_Scroll",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Yes. Just as I feared, and hoped. The buried household remembers that peace was never meant to float free of conduct. Crown, chapel, and house were all supposed to uphold one another. The west is judging us by the whole bargain, not the loudest part of it."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Alfred confirms that Albion's peace once required household duty and worthy conduct, not mere command."
+        }
+      ]
+    }
+  ]
+}

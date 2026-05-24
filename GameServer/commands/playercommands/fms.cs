@@ -9,14 +9,14 @@ using System.Collections.Generic;
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
-		"&fms",
+		"&bttask",
 		ePrivLevel.Player,
 		"Displays Personal Task information and points")]
-	public class FmsCommandHandler : AbstractCommandHandler, ICommandHandler
+	public class BtTaskCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
 		{
-			if (IsSpammingCommand(client.Player, "fms"))
+			if (IsSpammingCommand(client.Player, "bttask"))
 				return;
 
 			if (client?.Player == null)
@@ -28,22 +28,6 @@ namespace DOL.GS.Commands
 				client.Player.Out.SendMessage("This command is only available to Blackthorn players.", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 				return;
 			}
-
-			if (args.Length >= 3 && args[2] == "loot")
-            {
-                bool turnedOn = btPlayer.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
-				btPlayer.TempProperties.SetProperty("FMS_SEE_LOOT", !turnedOn);
-				bool newValue = !turnedOn;
-				if (newValue)
-				{
-					btPlayer.Out.SendMessage($"You will now see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-				} else
-                {
-                    btPlayer.Out.SendMessage($"You will no longer see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-
-                }
-
-            }
 
 			List<string> msgs = new List<string>()
 			{
@@ -68,7 +52,6 @@ namespace DOL.GS.Commands
 			msgs.Add(" ");
 			msgs.Add($"Total Personal Task Points: {points}");
 			msgs.Add($"Gain 1 point for each task you complete");
-			msgs.Add($"Points can be exchanged for rewards at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon.");
 			
 			// Calculate time until next tier reset (4:00 AM UTC)
 			DateTime now = DateTime.UtcNow;

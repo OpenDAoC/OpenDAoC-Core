@@ -347,9 +347,9 @@ namespace Blackthorn.GS
                 ? System.Guid.NewGuid().ToString("N")
                 : dbQuest.UUID.Trim();
             dbQuest.UUID = uuid;
-            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
+            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, Realm, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
+            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.Realm}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(System.Text.Json.JsonSerializer.Serialize(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
@@ -387,7 +387,11 @@ namespace Blackthorn.GS
 
         public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
-            eRealm realm = RealmUtil.GetRealmForRegionId(killTarget.CurrentRegionID);
+            return GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients, RealmUtil.GetRealmForRegionId(killTarget.CurrentRegionID));
+        }
+
+        public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm)
+        {
             if (realm == eRealm.None)
             {
                 log.Error($"GetQuestRewards, realm None - {killTarget.Name} in {killTarget.CurrentRegionID}");
@@ -459,6 +463,22 @@ namespace Blackthorn.GS
             }
             addedItems = addedItems.OrderBy(a => a.Object_Type).ToList();
             return addedItems;
+        }
+
+        private static List<DbItemTemplate> GetRealmSafeQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm, List<DbItemTemplate> candidateRewards)
+        {
+            if (realm == eRealm.None)
+            {
+                return candidateRewards ?? new List<DbItemTemplate>();
+            }
+
+            List<DbItemTemplate> realmRewards = (candidateRewards ?? new List<DbItemTemplate>())
+                .Where(item => item != null && (item.Realm == 0 || item.Realm == (int)realm))
+                .ToList();
+
+            return realmRewards.Count > 0
+                ? realmRewards
+                : GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients, realm);
         }
 
         public static async Task<QuestInfo> GetQuestInfo(string startnpc, string zone, string race, string target, int count, GameNPC firstStepTarget)
@@ -572,7 +592,9 @@ namespace Blackthorn.GS
             prompt.AppendLine("- The story must mention the giver location and emotional stakes.");
             prompt.AppendLine("- Keep names in single quotes unchanged.");
             prompt.AppendLine("- Keep the title evocative but concise.");
-            prompt.AppendLine("- Avoid overused fantasy cliches: Shadows, Darkness, Whispers.");
+            prompt.AppendLine("- Do not start the title with Echo, Echoes, Shadow, Shadows, Darkness, Whisper, or Whispers.");
+            prompt.AppendLine("- Avoid title formulas like '[word] of The ...' or '[word] of the ...'.");
+            prompt.AppendLine("- Prefer concrete titles using a place, threat, duty, person, object, or action.");
             prompt.AppendLine("- Do not include markdown, explanations, or extra keys.");
             Debug($"prompt.ToString() {prompt.ToString()}");
             return prompt.ToString();
@@ -684,11 +706,11 @@ namespace Blackthorn.GS
             {
                 if (line.ToLower().Contains("name:") || line.ToLower().Contains("title:"))
                 {
-                    name = line.Split(':')[1].Trim().Trim('"').Trim();
+                    name = line.Split(':', 2)[1].Trim().Trim('"').Trim();
                 }
                 else if (line.ToLower().Contains("story:") || line.ToLower().Contains("description:"))
                 {
-                    story = line.Split(':')[1].Trim().Trim('"').Trim();
+                    story = line.Split(':', 2)[1].Trim().Trim('"').Trim();
                 }
             }
 
@@ -703,7 +725,7 @@ namespace Blackthorn.GS
             switch (questType.ToLower())
             {
                 case "kill":
-                    questInfo.name = $"Threat Elimination {System.Guid.NewGuid().ToString().Substring(0, 8)}";
+                    questInfo.name = $"Threat Elimination";
                     questInfo.story = $"Greetings, adventurer. The local area has become overrun with hostile creatures. I need your help to eliminate {count} of these threats. Your assistance would be greatly appreciated.";
                     break;
                 case "collect":
@@ -832,6 +854,7 @@ namespace Blackthorn.GS
                 MaxCount = 1,
                 MinLevel = MinLevel,
                 MaxLevel = MaxLevel,
+                Realm = (byte)QuestGiver.Realm,
                 FinishText = config.FinishText,
                 FinishType = (int)eQuestFinishType.Button, 
                 FinishNPC = "",
@@ -890,6 +913,7 @@ namespace Blackthorn.GS
 
             dbQuest.NumberOfOptionalRewards = 1;
             List<DbItemTemplate> optionalItems = config.RewardProvider(FirstStepTarget, potentialStepEnemies, alchemyIngredients);
+            optionalItems = GetRealmSafeQuestRewards(FirstStepTarget, potentialStepEnemies, alchemyIngredients, QuestGiver.Realm, optionalItems);
 
             dbQuest.StoryText = dbQuest.Summary;
 

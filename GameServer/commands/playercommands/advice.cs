@@ -37,12 +37,13 @@ namespace DOL.GS.Commands
                 return;
 
             long lastAdviceTick = client.Player.TempProperties.GetProperty<long>(advTimeoutString);
-            int slowModeLength = Properties.ADVICE_SLOWMODE_LENGTH * 1000;
+            int slowModeSeconds = RealmLoyaltyService.GetAdviceSlowModeSeconds(client, Properties.ADVICE_SLOWMODE_LENGTH);
+            int slowModeLength = slowModeSeconds * 1000;
 
             if ((GameLoop.GameLoopTime - lastAdviceTick) < slowModeLength && client.Account.PrivLevel == 1) // 60 secs
             {
                 // Message: You must wait {0} seconds before using this command again.
-                ChatUtil.SendSystemMessage(client, "PLCommands.Advice.List.Wait", Properties.ADVICE_SLOWMODE_LENGTH - (GameLoop.GameLoopTime - lastAdviceTick) / 1000);
+                ChatUtil.SendSystemMessage(client, "PLCommands.Advice.List.Wait", slowModeSeconds - (GameLoop.GameLoopTime - lastAdviceTick) / 1000);
                 return;
             }
 

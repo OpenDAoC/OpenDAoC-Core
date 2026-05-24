@@ -1,0 +1,155 @@
+{
+  "id": "darkness_falls_lore_15_the_first_price_of_shadow",
+  "name": "The First Price of Shadow",
+  "storytext": "Darkness Falls teaches its economy before it teaches its geography. Near the safest edges of the dungeon, demoniac familiars whisper while seal merchants trade wargear for bright daemon seals. A merchant near the portal says an EmeraldSeal is the first lesson: useful currency, yes, but also bait. Before you are asked to fight, you are asked to weigh the seal and notice that the dungeon counts faster than it speaks.",
+  "summary": "A Darkness Falls seal merchant gives you an EmeraldSeal, asks you to weigh it, and sends you to recover the first scratch of the dungeon's ledger.",
+  "acceptText": "The seal merchant says the first lesson is not courage. It is suspicion. Hold the EmeraldSeal, listen to what it teaches your hand, then test that lesson against the familiars at the threshold.",
+  "finishText": "The seal merchant reads the scratch and says the next chapter is already written in it: once a thing can be counted, the dungeon tries to teach it to answer.",
+  "minLevel": 14,
+  "maxLevel": 18,
+  "recommendedLevel": 15,
+  "moneyReward": 0,
+  "expReward": 220000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "The Seal Beneath All Banners",
+    "chapterRole": "Emerald seal primer",
+    "overarchingStory": "Darkness Falls appears to reward frontier victory with access to seal merchants, but the dungeon is older and crueler than trade. EmeraldSeal, SapphireSeal, and DiamondSeal work as item currency for wargear, yet the chain reveals the darker meaning beneath that economy: the demonic court turns names, oaths, and losses into countable seals. Each chapter leaves behind a mark, phrase, shard, or writ that forces the next chapter open, until the player can answer the court's doctrine instead of merely killing its servants.",
+    "dbAnchors": "Verified in production MariaDB: EmeraldSeal, SapphireSeal, and DiamondSeal itemtemplates exist; Region 249 seal merchants use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; Region 249 Description=Darkness Falls; zone 249 Name=Darkness Falls InGame=1 Realm=0; demoniac familiar Realm=0 Region=249 level 15-35 count 195."
+  },
+  "steps": [
+    {
+      "stepId": "df-lore-15-seal merchant",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask a Darkness Falls seal merchant why the smallest demons matter.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Do not laugh at a small demon simply because it lacks a lord's title. The first work of Darkness Falls is done by little voices at the edge, teaching newcomers that a seal is only treasure. A seal buys arms, armor, and passage through this dungeon's bargains, but it also teaches the hand to count before the heart remembers. Go quiet those familiars and listen for what remains after their whispering stops."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-15-emerald-seal",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive an EmeraldSeal from a Darkness Falls seal merchant as the first counted warning.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "itemId": "EmeraldSeal",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Take this EmeraldSeal. Spend it if you must; that is what seal merchants are for. But hold it long enough to understand the first tier of the lesson: emerald seals buy lesser wargear because the dungeon has already learned how to make violence portable."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You receive an EmeraldSeal: item currency in a merchant's hand, and the first counted warning in the dungeon's deeper ledger."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-15-weigh-emerald",
+      "type": "use_item",
+      "description": "Hold the EmeraldSeal in Darkness Falls and feel what the first seal teaches.",
+      "targetCount": 1,
+      "itemId": "EmeraldSeal",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The EmeraldSeal only answers inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "PlayerEmote",
+          "data": "Inspect"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The EmeraldSeal feels too neat for something born from slaughter. It does not whisper a name, but it leaves the shape of a missing one in your palm."
+        }
+      ],
+      "order": 3
+    },
+    {
+      "stepId": "df-lore-15-familiars",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat demoniac familiars whispering at the first threshold.",
+      "targetCount": 4,
+      "mobName": "demoniac familiar",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The familiars' whisper breaks into one thin lesson: the portal did not welcome you. It only noticed you."
+        }
+      ]
+    },
+    {
+      "stepId": "df-lore-15-ledger-scratch",
+      "type": "recover_item_from_enemy",
+      "description": "Recover an emerald ledger scratch from a demoniac familiar.",
+      "targetCount": 1,
+      "mobName": "demoniac familiar",
+      "regionId": 249,
+      "itemId": "DF_Emerald_Ledger_Scratch",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "A familiar coughs up a thin green-black scratch of record: not a page, not yet, but proof that the dungeon began accounting the moment you entered."
+        }
+      ],
+      "order": 5
+    },
+    {
+      "stepId": "df-lore-15-return",
+      "order": 6,
+      "type": "give_item_to_npc",
+      "description": "Give the emerald ledger scratch to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "There. The first scratch. Not enough for a ledger, but enough for a lesson. The dark counted you before it threatened you. Next it will try to make a name answer the count."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The merchant points you toward apprentice necyomancers. The scratch has become the next clue, not just a trophy."
+        }
+      ],
+      "itemId": "DF_Emerald_Ledger_Scratch"
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "DF_Emerald_Ledger_Scratch",
+      "Name": "Emerald Ledger Scratch",
+      "Level": 15,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

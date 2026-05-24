@@ -1,0 +1,90 @@
+{
+  "id": "hibernia_lore_16_the_farm_that_forgot_thanks",
+  "name": "The Farm That Forgot Thanks",
+  "storytext": "Ardghal Corcoran has heard of odd quarrels at Connacht Parth Farm: gates opened and closed by no visible hand, churns souring only when no thanks are spoken, and parthanan gathering like insulted auditors. He thinks the Green Ledger has reached food, labor, and gratitude.",
+  "summary": "Ardghal sends you to Connacht Parth Farm to learn why gratitude has become enforceable there.",
+  "acceptText": "Ardghal says a farm is a ceremony repeated until everyone forgets it is sacred. That is when the land begins correcting people.",
+  "finishText": "Ardghal says the farm's lesson is plain: labor offered without thanks curdles into claim, and claim is where the veil begins to answer harshly.",
+  "minLevel": 14,
+  "maxLevel": 18,
+  "recommendedLevel": 16,
+  "moneyReward": 0,
+  "expReward": 85000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_12_the_well_that_kept_count",
+  "startObject": {
+    "Name": "Ardghal Corcoran",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "gratitude trial",
+    "dbAnchors": "Verified in production MariaDB: Ardghal Corcoran Realm=3 Region=241; Connacht Parth Farm is an exploration area controller Realm=0 Region=241; parthanan Realm=0 Region=241 level 17-18 count 151."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-16-ardghal",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Hear Ardghal Corcoran's concern about Connacht Parth Farm.",
+      "targetCount": 1,
+      "npcName": "Ardghal Corcoran",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A farm is not merely soil with fences. It is a pact: seed, sweat, weather, animal, hand, and thanks. At Connacht Parth Farm, the thanks have gone missing often enough that the place has begun keeping score. Go there and learn whether the parthanan are thieves, witnesses, or both."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-16-farm",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Connacht Parth Farm and watch how the place answers neglect.",
+      "targetCount": 1,
+      "areaName": "Connacht Parth Farm",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The farm feels busy even when no farmer moves. Every hinge and furrow seems ready to object to careless hands."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-16-parthanan",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Drive back parthanan pressing their own claim on the neglected farm.",
+      "targetCount": 4,
+      "mobName": "parthanan",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The parthanan scatter, but the farm's rebuke remains. The trouble was never only theft; it was a ceremony performed without gratitude."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-16-whisper",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Return to Ardghal and speak the farm's missing courtesy.",
+      "targetCount": 1,
+      "npcName": "Ardghal Corcoran",
+      "regionId": 241,
+      "phrase": "bread remembers every hand",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Aye. Bread remembers every hand. If people forget that, other things remember for them, and those things are rarely gentle."
+        }
+      ]
+    }
+  ]
+}

@@ -474,7 +474,7 @@ namespace DOL.GS
 
             log.Info($"Giving taskmaster quest to {player.Name}");
             // Give the taskmaster quest
-            player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, true);
+            player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, false);
         }
 
         public static TaskmasterQuest GetPlayerTask(GamePlayer player)

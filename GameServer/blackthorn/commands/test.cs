@@ -78,6 +78,23 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+
+                case "cloakt":
+                {
+                    var clokids = new List<int>() { 557, 1722, 1725, 1724 };
+                    DbInventoryItem cloak = new DbInventoryItem()
+                    {
+                        Item_Type = (int)eInventorySlot.Cloak,
+                        Object_Type = (int)eObjectType.Magical,
+                        Name = "Preview",
+                        Model = clokids[Util.Random(0, clokids.Count - 1)],
+                        SlotPosition = (int)eInventorySlot.Cloak
+                    };
+                    player.TempProperties.SetProperty($"visual_item_{(int)eInventorySlot.Cloak}", cloak);
+                    player.Out.SendInventoryItemsUpdate(new List<DbInventoryItem>() { cloak });
+                    player.Out.SendMessage($"Sen t", eChatType.CT_Action, eChatLoc.CL_ChatWindow);
+                    break;
+                }
                 case "myquests":
                 {
                     foreach (var quest in player.QuestList.Keys)
@@ -116,6 +133,42 @@ namespace DOL.GS.Commands
                 case "hello":
                     player.Say($"world");
                     break;
+                case "areacheat":
+                {
+                    ExplorationAreaControllerNPC nearestArea = ExplorationAreaControllerNPC.Areas
+                        .Where(area => area != null &&
+                                       area.ObjectState == GameObject.eObjectState.Active &&
+                                       area.CurrentRegionID == player.CurrentRegionID)
+                        .OrderBy(area => player.GetDistanceTo(area))
+                        .FirstOrDefault();
+
+                    if (nearestArea == null)
+                    {
+                        player.Out.SendMessage("No exploration NPC area found in your current region.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    bool spawned = LootChest.TryForceSpawnForArea(nearestArea, player, out LootChest chest, out string cheatMessage);
+                    player.Out.SendMessage(cheatMessage, spawned ? eChatType.CT_Important : eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    if (spawned && chest != null)
+                    {
+                        player.MoveTo(chest.CurrentRegionID, chest.X, chest.Y, chest.Z, chest.Heading);
+                    }
+                    break;
+                }
+                case "chestkey":
+                {
+                    LootChest chest = LootChest.FindNearestChest(player, 5000);
+                    if (chest == null)
+                    {
+                        player.Out.SendMessage("No loot chest found within 5000 range.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    bool gaveKey = chest.TryGiveKey(player, out string keyMessage);
+                    player.Out.SendMessage(keyMessage, gaveKey ? eChatType.CT_Important : eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    break;
+                }
                 case "genquest":
                     RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
                     break;

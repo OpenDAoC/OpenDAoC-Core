@@ -442,6 +442,11 @@ namespace DOL.GS
 						log.Error("GetLoot", e);
 				}
             }
+            DbItemTemplate hiddenChestKey = LootChest.TryGetKeyDropForMob(mob, killer);
+            if (hiddenChestKey != null)
+            {
+                allLoot.Add(hiddenChestKey);
+            }
             measurer?.End($"generator.GetLoot");
 			/*
             var chests = mob.GetItemsInRadius(2000);

@@ -1,5 +1,6 @@
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
 using JWT.Builder;
@@ -25,6 +26,7 @@ namespace DOL.GS.API.Routes
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const int MinimumVersion = 8002;
+        private const int LauncherOtpTtlSeconds = 3 * 60 * 60;
         private static readonly ConcurrentDictionary<string, object> AccountTokenLocks =
             new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
@@ -48,6 +50,7 @@ namespace DOL.GS.API.Routes
                 string username = null;
                 string password = null;
                 string accessToken = null;
+                string hwid = null;
                 int number;
                 string version = "";
 
@@ -67,8 +70,13 @@ namespace DOL.GS.API.Routes
                     accessToken = request.accessToken;
                 }
                 catch { }
+                try
+                {
+                    hwid = request.hwid;
+                }
+                catch { }
 
-                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, rand))
+                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, hwid, ipAddress, rand))
                 {
                     return;
                 }
@@ -137,7 +145,7 @@ namespace DOL.GS.API.Routes
 
                 number = rand.Next(1000, 9999);
 
-                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
+                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
                 if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -220,6 +228,7 @@ namespace DOL.GS.API.Routes
                         log.Info("New account created: " + username);
 
                     GameServer.Database.AddObject(playerAccount);
+                    RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
 
 
                     log.Info($"API Login Attempt - New account {username}");
@@ -277,6 +286,7 @@ namespace DOL.GS.API.Routes
 
 
                 string existingAccessToken = RotateAccessToken(playerAccount, version, "during login");
+                RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
 
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -326,7 +336,7 @@ namespace DOL.GS.API.Routes
                 ?? "unknown";
         }
 
-        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, Random rand)
+        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, string hwid, string ipAddress, Random rand)
         {
             if (string.IsNullOrEmpty(accessToken))
             {
@@ -349,19 +359,18 @@ namespace DOL.GS.API.Routes
                 return true;
             }
 
-            string updatedAccessToken = RotateAccessToken(account, version, "during access token login");
-
             int number = rand.Next(1000, 9999);
-            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
+            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
+            RealmLoyaltyService.RecordDevice(username, hwid, ipAddress, version);
             log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
 
             log.Info($"API Login Attempt - Access token login successful for {username}");
             await context.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                token = updatedAccessToken,
-                accessToken = updatedAccessToken,
+                token = accessToken,
+                accessToken = accessToken,
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number

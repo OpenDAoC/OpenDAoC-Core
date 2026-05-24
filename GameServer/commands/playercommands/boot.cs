@@ -1,3 +1,4 @@
+using System;
 using DOL.GS.Housing;
 using DOL.Language;
 
@@ -14,6 +15,12 @@ namespace DOL.GS.Commands
 		{
 			if (IsSpammingCommand(client.Player, "boot"))
 				return;
+
+			if (args.Length < 2)
+			{
+				DisplaySyntax(client);
+				return;
+			}
 
             House house = client.Player.CurrentHouse;
 			if (house == null)
@@ -32,9 +39,9 @@ namespace DOL.GS.Commands
 			// check each player, try and find player with the given name (lowercase cmp)
 			foreach (GamePlayer player in house.GetAllPlayersInHouse())
 			{
-				if (player != client.Player && player.Name.ToLower() != args[1].ToLower())
+				if (player != client.Player && player.Name.Equals(args[1], StringComparison.OrdinalIgnoreCase))
 				{
-					ChatUtil.SendSystemMessage(client, "Scripts.Players.Boot.YouRemoved", client.Player.Name);
+					ChatUtil.SendSystemMessage(client, "Scripts.Players.Boot.YouRemoved", player.Name);
 					player.LeaveHouse();
 
 					return;

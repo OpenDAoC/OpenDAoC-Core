@@ -1,8 +1,8 @@
-using System;
-using System.Collections.Generic;
 namespace DOL.GS
 {
-    public class SequenceSpell : Spell
+    // SequenceSpell removed
+    /*
+    public class SequenceSpell_REMOVED
     {
         //We're stealing catacomb spell tooltip ids  
         static List<int> validTooltipIds = new List<int>()
@@ -37,4 +37,5 @@ namespace DOL.GS
 
         public int SequenceNumber { get; }
     }
+    */
 }

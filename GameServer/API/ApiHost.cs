@@ -135,11 +135,16 @@ namespace DOL.GS.API
                 options.EndpointLimits["/player-info"] = new EndpointRateLimit(30, 60); // 30 requests per minute
                 options.EndpointLimits["/enhance"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/craft"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/craft/order/place"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
+                options.EndpointLimits["/forgot-password/request"] = new EndpointRateLimit(5, 60);
+                options.EndpointLimits["/forgot-password/confirm"] = new EndpointRateLimit(8, 60);
+                options.EndpointLimits["/account/email/start-verification"] = new EndpointRateLimit(5, 60);
+                options.EndpointLimits["/account/email/confirm-verification"] = new EndpointRateLimit(8, 60);
             });
 
             var api = builder.Build();
@@ -368,6 +373,11 @@ namespace DOL.GS.API
             set;
         }
         public int hand
+        {
+            get;
+            set;
+        }
+        public bool canUseInLeftHand
         {
             get;
             set;
@@ -622,7 +632,17 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public int procValue
+        {
+            get;
+            set;
+        }
         public string chargeType
+        {
+            get;
+            set;
+        }
+        public int chargeValue
         {
             get;
             set;
@@ -648,6 +668,7 @@ namespace DOL.GS.API
             this.object_type = item.Object_Type;
             this.item_type = item.Item_Type;
             this.hand = item.Hand;
+            this.canUseInLeftHand = item.Hand != 1;
             this.bonus1 = item.Bonus1;
             this.bonus2 = item.Bonus2;
             this.bonus3 = item.Bonus3;
@@ -703,8 +724,8 @@ namespace DOL.GS.API
             DbItemData itemData = item.ItemData;
             if (itemData != null)
             {
-                this.enhancedBy = itemData.EnhancedBy;
-                this.enchancementType = itemData.EnhancementType;
+                this.enhancedBy = QualityAssessmentService.GetEnhancerDisplayText(itemData);
+                this.enchancementType = itemData.BaseEnhancementType;
                 // note: not currently recording the account enhanced by or account crafted by here - unsure if needed
                 this.craftedBy = itemData.CraftedBy;
                 this.craftedIn = itemData.CraftedInTown;
@@ -716,8 +737,38 @@ namespace DOL.GS.API
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
             this.ownerLot = item.OwnerLot;
-             
-            // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
+
+            if (item.ProcSpellID > 0)
+            {
+                Spell procSpell = SkillBase.GetSpellByID(item.ProcSpellID);
+                if (procSpell != null)
+                {
+                    this.procType = SpellTypeFriendlyName(procSpell.SpellType.ToString());
+                    this.procValue = procSpell.Damage != 0 ? (int)procSpell.Damage : (int)procSpell.Value;
+                }
+            }
+            if (item.SpellID > 0)
+            {
+                Spell chargeSpell = SkillBase.GetSpellByID(item.SpellID);
+                if (chargeSpell != null)
+                {
+                    this.chargeType = SpellTypeFriendlyName(chargeSpell.SpellType.ToString());
+                    this.chargeValue = chargeSpell.Damage != 0 ? (int)chargeSpell.Damage : (int)chargeSpell.Value;
+                }
+            }
+        }
+
+        private static string SpellTypeFriendlyName(string typeName)
+        {
+            return typeName switch
+            {
+                "AblativeArmor" => "Ablative",
+                "DamageAdd" => "Damage Add",
+                "DamageOverTime" => "DoT",
+                "DirectDamage" => "DD",
+                "PowerHeal" => "Power Heal",
+                _ => typeName
+            };
         }
 
         public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
@@ -777,6 +828,10 @@ namespace DOL.GS.API
                 this.bonus9Type = 0;
                 this.bonus10Type = 0;
                 this.dps_af = 0;
+                this.procType = null;
+                this.procValue = 0;
+                this.chargeType = null;
+                this.chargeValue = 0;
             } else
             {
                 this.procType = template.ProcType;

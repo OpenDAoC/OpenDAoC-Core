@@ -1,0 +1,89 @@
+{
+  "id": "hibernia_lore_08_the_mudstone_answer",
+  "name": "The Mudstone Answer",
+  "storytext": "Banba has watched children near Mag Mell dare each other to touch the Mudstone Pillar. Most come away laughing. Lately, they come away quiet, palms damp with clean water even on dry days. The pillar may be answering the mossroof's household question in older clay-language.",
+  "summary": "Banba sends you to the Mudstone Pillar to test whether earth and water are repeating the same courtesy.",
+  "acceptText": "Banba says a child may hear a warning before a druid admits one exists. She asks you to follow the damp mark to the Mudstone Pillar.",
+  "finishText": "Banba says mud is humble because it remembers both earth and water. If the pillar is repeating the same courtesy as the roof, the warning is already larger than a single village sign.",
+  "minLevel": 7,
+  "maxLevel": 11,
+  "recommendedLevel": 8,
+  "moneyReward": 0,
+  "expReward": 1200,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 3,
+  "questDependency": "hibernia_lore_06_the_mossroof_listening",
+  "startObject": {
+    "Name": "Banba",
+    "RegionID": 241
+  },
+  "metadata": {
+    "chain": "The Green Ledger",
+    "chapterRole": "elemental answer",
+    "dbAnchors": "Verified in production MariaDB: Banba Realm=3 Region=241; Mudstone Pillar is an exploration area controller Realm=0 Region=241; mudman Realm=0 Region=241 level 3-4 count 124."
+  },
+  "steps": [
+    {
+      "stepId": "hib-lore-08-banba",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Banba what the children found at the Mudstone Pillar.",
+      "targetCount": 1,
+      "npcName": "Banba",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The children went to be bold and came back careful. That is rare enough to honor. The Mudstone Pillar left water on their hands without rain, and one child said it felt like being asked whether a promise can stand if it refuses to bend. Go touch the place with adult patience."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-08-pillar",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Visit the Mudstone Pillar and feel the damp answer in the stone.",
+      "targetCount": 1,
+      "areaName": "Mudstone Pillar",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The pillar is cold and damp. It does not speak in words, but in the stubborn lesson that earth must soften before it can hold a footprint."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-08-mudmen",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Disperse mudmen stirred by the pillar's old answer.",
+      "targetCount": 3,
+      "mobName": "mudman",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The mudmen collapse back into wet earth, less defeated than released from a shape they did not ask to hold."
+        }
+      ]
+    },
+    {
+      "stepId": "hib-lore-08-return",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Tell Banba what the pillar taught.",
+      "targetCount": 1,
+      "npcName": "Banba",
+      "regionId": 241,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the ledger has written in mud: a bargain that cannot soften becomes a wall, and a wall is not courtesy. I will remember that. Children should not have to be the only ones listening."
+        }
+      ]
+    }
+  ]
+}

@@ -322,6 +322,27 @@ namespace DOL.GS
             return newCache?.GetItem(vault, slot);
         }
 
+        // Adds an already-persisted item into a warm cache without triggering a DB reload.
+        // If the cache is cold or disposed this is a no-op: the item is in DB and will be
+        // loaded correctly on the next ValidateCacheInternal call.
+        // Falls back to invalidation if the target client slot is already occupied (race).
+        public void TryInjectItem(DbInventoryItem item)
+        {
+            lock (_lock)
+            {
+                if (_isDisposed || _items == null)
+                    return;
+
+                int clientSlot = item.SlotPosition - _key.FirstDbSlot + (int)eInventorySlot.HousingInventory_First;
+
+                if (!GameInventoryObjectExtensions.IsHousingInventorySlot((eInventorySlot)clientSlot) ||
+                    !_items.TryAdd(clientSlot, item))
+                {
+                    _items = null; // safe fallback; next access reloads from DB
+                }
+            }
+        }
+
         public void ForceValidateCache()
         {
             // Simply force disposal and removal.

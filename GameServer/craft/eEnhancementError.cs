@@ -60,7 +60,7 @@ namespace DOL.GS
         [StringValue("You don't have the required materials!")]
         DoesNotHaveMaterials = 5,
 
-        [StringValue("This item already has a proc!")]
+        [StringValue("You can't do that. This item already has a proc!")]
         AlreadyHasProc = 6,
 
         [StringValue("Internal server error getting the proc spell")]

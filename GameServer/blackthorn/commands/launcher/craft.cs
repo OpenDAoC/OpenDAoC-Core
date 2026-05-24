@@ -49,6 +49,7 @@ namespace DOL.GS.Commands
         {
             GamePlayer player = client.Player;
             string token = BlackthornWebSocket.GetPlayerToken(player);
+            log.Info($"Launcher craft command received: player='{player?.Name}', account='{client?.Account?.Name}', args='{string.Join(" ", args ?? Array.Empty<string>())}', hasToken={!string.IsNullOrEmpty(token)}, activeLauncherConnections={BlackthornWebSocket.GetActiveLauncherConnectionCount()}");
             if (string.IsNullOrEmpty(token))
             {
 
@@ -73,7 +74,7 @@ namespace DOL.GS.Commands
                 WindowName = "Craft",
                 Scale = scale
             };
-            Console.WriteLine($"Sending Craft Window: {JsonConvert.SerializeObject(iii)}");
+            log.Info($"Launcher craft command sending OpenWindow: player='{player?.Name}', scale={scale}, dto={JsonConvert.SerializeObject(iii)}");
             BlackthornWebSocket.PushOpenWindow(token, iii);
         }
     }

@@ -1324,7 +1324,7 @@ namespace Blackthorn.GS
                 StartTime = createdAt,
                // EndTime = null,
                 LastTimeRowUpdated = createdAt,
-                Metadata = JsonConvert.SerializeObject(metadata),
+                Metadata = metadata,
                 UUID = Guid.NewGuid().ToString("N"),
                 NumberOfOptionalRewards = 0,
                 Creator = "InFieldQuestGen",
@@ -1667,14 +1667,14 @@ namespace Blackthorn.GS
         private static bool TryGetQuestZoneIdFromMetadata(DQRewardQ quest, out ushort zoneId)
         {
             zoneId = 0;
-            if (quest?.DBDataQuest == null || string.IsNullOrWhiteSpace(quest.DBDataQuest.Metadata.ToString()))
+            if (quest?.DBDataQuest?.Metadata == null)
             {
                 return false;
             }
 
             try
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
+                QuestMetadata metadata = quest.DBDataQuest.Metadata;
                 if (metadata?.ZoneID > 0)
                 {
                     zoneId = (ushort)metadata.ZoneID;

@@ -96,36 +96,5 @@ namespace DOL.GS
         {
             return m_groups.Keys;
         }
-        
-        public static AutoGroup ConvertToAutoGroup(Group group, eAutoGroupType groupType = eAutoGroupType.RvR)
-        {
-            if (group is AutoGroup autoGroupExisting)
-            {
-                autoGroupExisting.GroupType = groupType;
-                return autoGroupExisting;
-            }
-
-            AutoGroup autoGroup = new AutoGroup(group.LivingLeader, groupType);
-            foreach (GamePlayer member in group.GetPlayersInTheGroup())
-            {
-                if(groupType == eAutoGroupType.RvR && member.Level < 50)
-                    autoGroup.WantsLowbies = true;
-                if(AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID))
-                    autoGroup.WantsStealthers = true;
-                group.RemoveMember(member);
-                autoGroup.AddMember(member);
-            }
-                
-            
-            m_groups.TryRemove(group, out _);
-            m_groups.TryAdd(autoGroup, true);
-            return autoGroup;
-        }
-
-        public static ICollection<AutoGroup> GetAutoGroups() => m_groups.Keys.OfType<AutoGroup>().ToArray();
-        
-        public static ICollection<AutoGroup> GetAutoGroupsWithOpenSlots() => m_groups.Keys.OfType<AutoGroup>().Where(g => g.MemberCount < g.DesiredGroupSize && g.WantsAutofill).ToArray();
-
-
     }
 }

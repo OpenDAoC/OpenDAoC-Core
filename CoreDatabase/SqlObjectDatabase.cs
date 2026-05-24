@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
@@ -21,6 +23,7 @@ namespace DOL.Database
     {
         private static readonly Lock _lock = new();
         private static ConcurrentDictionary<Type, Func<DataObject>> _dataObjectConstructorCache = new();
+        private static readonly JsonSerializerOptions s_jsonOptions = CreateJsonSerializerOptions();
 
         /// <summary>
         /// Create a new instance of <see cref="SqlObjectDatabase"/>
@@ -136,7 +139,7 @@ namespace DOL.Database
                     obj.ObjectId = IdGenerator.GenerateID();
 
                 // Build Parameters
-                var parameters = objs.Select(obj => columns.Select(col => new QueryParameter(col.ParamName, col.Binding.GetValue(obj), col.Binding.ValueType)));
+                var parameters = objs.Select(obj => columns.Select(col => CreateQueryParameter(col.ParamName, col.Binding, obj)));
 
                 // Primary Key Auto Inc Handler
                 if (usePrimaryAutoInc)
@@ -272,8 +275,8 @@ namespace DOL.Database
                         cmd.CommandText = commandText;
 
                         // Add only the required parameters for this specific command.
-                        var dirtyParameters = dirtyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
-                        var primaryParameters = primaryKeyBindings.Select(b => new QueryParameter($"@{b.ColumnName}", b.GetValue(dataObject), b.ValueType));
+                        var dirtyParameters = dirtyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
+                        var primaryParameters = primaryKeyBindings.Select(b => CreateQueryParameter($"@{b.ColumnName}", b, dataObject));
 
                         FillSQLParameter(dirtyParameters.Concat(primaryParameters), cmd.Parameters);
 
@@ -350,7 +353,7 @@ namespace DOL.Database
                             string.Join(" AND ", primary.Select(col => string.Format("`{0}` = @{0}", col.ColumnName))));
 
                 var objs = dataObjects.ToArray();
-                var parameters = objs.Select(obj => primary.Select(pk => new QueryParameter(string.Format("@{0}", pk.ColumnName), pk.GetValue(obj), pk.ValueType)));
+                var parameters = objs.Select(obj => primary.Select(pk => CreateQueryParameter(string.Format("@{0}", pk.ColumnName), pk, obj)));
 
                 var affected = ExecuteNonQueryImpl(command, parameters);
                 var resultByObjects = affected.Select((result, index) => new { Result = result, DataObject = objs[index] });
@@ -574,7 +577,9 @@ namespace DOL.Database
 
             try
             {
-                if (bind.ValueType == typeof(bool))
+                if (bind.IsJson)
+                    bind.SetValue(obj, DeserializeJsonValue(Convert.ToString(value), bind.ValueType));
+                else if (bind.ValueType == typeof(bool))
                     bind.SetValue(obj, Convert.ToBoolean(value));
                 else if (bind.ValueType == typeof(char))
                     bind.SetValue(obj, Convert.ToChar(value));
@@ -623,6 +628,215 @@ namespace DOL.Database
             foreach(var param in parameter)
             {
                 dbParams.Add(ConvertToDBParameter(param));
+            }
+        }
+
+        private static QueryParameter CreateQueryParameter(string name, ElementBinding binding, DataObject obj)
+        {
+            object value = binding.GetValue(obj);
+            if (binding.IsJson)
+                return new QueryParameter(name, SerializeJsonValue(value), typeof(string));
+
+            return new QueryParameter(name, value, binding.ValueType);
+        }
+
+        private static string SerializeJsonValue(object value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is string stringValue)
+                return NormalizeJsonStorageValue(stringValue);
+
+            return JsonSerializer.Serialize(value, value.GetType(), s_jsonOptions);
+        }
+
+        private static object DeserializeJsonValue(string value, Type valueType)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            string json = NormalizeJsonStorageValue(value);
+            if (valueType == typeof(string))
+                return json;
+
+            return JsonSerializer.Deserialize(json, valueType, s_jsonOptions);
+        }
+
+        private static string NormalizeJsonStorageValue(string value)
+        {
+            string json = value.Trim();
+
+            for (int i = 0; i < 4; i++)
+            {
+                if (json.StartsWith("//"))
+                {
+                    json = json.Substring(2).TrimStart();
+                    continue;
+                }
+
+                if (!json.StartsWith("\"") || !json.EndsWith("\""))
+                    break;
+
+                try
+                {
+                    string decodedJson = JsonSerializer.Deserialize<string>(json, s_jsonOptions);
+                    if (string.IsNullOrWhiteSpace(decodedJson) || decodedJson == json)
+                        break;
+
+                    json = decodedJson.Trim();
+                    continue;
+                }
+                catch
+                {
+                    json = json.Substring(1, json.Length - 2).Trim();
+                    if (json.Contains("\\\""))
+                        json = json.Replace("\\\"", "\"");
+                }
+            }
+
+            return json;
+        }
+
+        private static JsonSerializerOptions CreateJsonSerializerOptions()
+        {
+            var options = new JsonSerializerOptions();
+            options.Converters.Add(new LenientBoolJsonConverter());
+            options.Converters.Add(new LenientInt32JsonConverter());
+            options.Converters.Add(new LenientNullableInt32JsonConverter());
+            options.Converters.Add(new LenientInt32ListJsonConverter());
+            return options;
+        }
+
+        private static bool TryReadInt32(ref Utf8JsonReader reader, out int value)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.Number:
+                    return reader.TryGetInt32(out value);
+                case JsonTokenType.String:
+                    return int.TryParse(reader.GetString(), out value);
+                default:
+                    value = 0;
+                    return false;
+            }
+        }
+
+        private sealed class LenientBoolJsonConverter : JsonConverter<bool>
+        {
+            public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.True:
+                        return true;
+                    case JsonTokenType.False:
+                    case JsonTokenType.Null:
+                        return false;
+                    case JsonTokenType.Number when TryReadInt32(ref reader, out int intValue):
+                        return intValue != 0;
+                    case JsonTokenType.String:
+                        string stringValue = reader.GetString();
+                        if (bool.TryParse(stringValue, out bool parsedBool))
+                            return parsedBool;
+                        if (int.TryParse(stringValue, out int parsedInt))
+                            return parsedInt != 0;
+                        return false;
+                    default:
+                        reader.Skip();
+                        return false;
+                }
+            }
+
+            public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+            {
+                writer.WriteBooleanValue(value);
+            }
+        }
+
+        private sealed class LenientInt32JsonConverter : JsonConverter<int>
+        {
+            public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                if (reader.TokenType is not JsonTokenType.Null)
+                    reader.Skip();
+
+                return 0;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options)
+            {
+                writer.WriteNumberValue(value);
+            }
+        }
+
+        private sealed class LenientNullableInt32JsonConverter : JsonConverter<int?>
+        {
+            public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    return null;
+
+                if (TryReadInt32(ref reader, out int value))
+                    return value;
+
+                reader.Skip();
+                return null;
+            }
+
+            public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+            {
+                if (value.HasValue)
+                    writer.WriteNumberValue(value.Value);
+                else
+                    writer.WriteNullValue();
+            }
+        }
+
+        private sealed class LenientInt32ListJsonConverter : JsonConverter<List<int>>
+        {
+            public override List<int> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    return null;
+
+                List<int> values = new();
+                if (reader.TokenType != JsonTokenType.StartArray)
+                {
+                    reader.Skip();
+                    return values;
+                }
+
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    if (TryReadInt32(ref reader, out int value))
+                    {
+                        values.Add(value);
+                        continue;
+                    }
+
+                    if (reader.TokenType is not JsonTokenType.Null)
+                        reader.Skip();
+                }
+
+                return values;
+            }
+
+            public override void Write(Utf8JsonWriter writer, List<int> value, JsonSerializerOptions options)
+            {
+                if (value == null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                writer.WriteStartArray();
+                foreach (int item in value)
+                    writer.WriteNumberValue(item);
+                writer.WriteEndArray();
             }
         }
 

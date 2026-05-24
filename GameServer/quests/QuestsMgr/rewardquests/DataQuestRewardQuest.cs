@@ -372,8 +372,7 @@ namespace DOL.GS.Quests
             RefreshActiveGoals();
             if (dataQuest.Metadata != null)
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                Zone = WorldMgr.GetZone((ushort)dataQuest.Metadata.ZoneID);
             }
 
             /*
@@ -1218,6 +1217,16 @@ namespace DOL.GS.Quests
             return m_realm == 0 || realm == (eRealm)m_realm;
         }
 
+        private static bool IsAllowedForQuestGiverRealm(GameObject giver, GamePlayer player)
+        {
+            if (giver is not GameNPC npc || player == null)
+            {
+                return true;
+            }
+
+            return npc.Realm == eRealm.None || npc.Realm == player.Realm;
+        }
+
 
         /// <summary>
         /// The CharacterXDQRewardQ entry for the player doing this quest
@@ -1533,6 +1542,11 @@ namespace DOL.GS.Quests
                 return false;
             }
 
+            if (!IsAllowedForQuestGiverRealm(giver, player))
+            {
+                return false;
+            }
+
             if (!IsInFieldQuest && (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel))
             {
                 return false;
@@ -1706,6 +1720,16 @@ namespace DOL.GS.Quests
                 GamePlayer.GetExperienceAmountForLevel(playerLevel);
         }
 
+        private static int GetExperienceDisplayLevel(int playerLevel)
+        {
+            if (playerLevel < 1)
+            {
+                return 1;
+            }
+
+            return Math.Min(playerLevel, GamePlayer.MAX_LEVEL - 1);
+        }
+
         /// <summary>
         /// Championlevel xp for completing quest
         /// </summary>
@@ -1755,11 +1779,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            int currentLevel = player.Level;
-            if (currentLevel >= GamePlayer.MAX_LEVEL)
-            {
-                return 0;
-            }
+            int currentLevel = GetExperienceDisplayLevel(player.Level);
 
             long experienceToLevel = GetExperienceSpanForLevel(currentLevel);
             if (experienceToLevel <= 0)
@@ -1767,15 +1787,11 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (int)((EffectiveRewardXP(player) * 100) / experienceToLevel);
+            return (int)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
         }
         public float ExperiencePercent(int playerLevel)
         {
-            int currentLevel = playerLevel;
-            if (currentLevel >= GamePlayer.MAX_LEVEL)
-            {
-                return 0;
-            }
+            int currentLevel = GetExperienceDisplayLevel(playerLevel);
 
             long experienceToLevel = GetExperienceSpanForLevel(currentLevel);
             if (experienceToLevel <= 0)

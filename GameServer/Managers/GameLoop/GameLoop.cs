@@ -27,6 +27,15 @@ namespace DOL.GS
         public static long GameLoopTime { get; private set; }
         public static string ActiveService { get; set; }
         public static int BusyWaitThreshold => _tickPacer?.BusyWaitThreshold ?? 0;
+        public static bool LogWaitTiming
+        {
+            get => _tickPacer?.LogWaitTiming ?? false;
+            set
+            {
+                if (_tickPacer != null)
+                    _tickPacer.LogWaitTiming = value;
+            }
+        }
 
         public static bool Init()
         {
@@ -173,7 +182,6 @@ namespace DOL.GS
             AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
-            AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch

@@ -1,0 +1,137 @@
+{
+  "id": "albion_fun_lore_05_the_turnip_that_filed_a_grievance",
+  "name": "The Turnip That Filed a Grievance",
+  "storytext": "Stephon the Crier has received what he insists is the first vegetable grievance ever entered under the king's peace. The alleged petitioner is a turnip, the complaint is mostly dirt, and three minor officials have already argued themselves hoarse over whether roots may seek redress if they are sufficiently solemn.",
+  "summary": "Stephon the Crier asks you to investigate a ridiculous turnip grievance before Albion accidentally invents vegetable law.",
+  "acceptText": "Stephon says Albion has survived invaders, famine, disputed borders, and men who say 'with all due respect' before showing none. He is less certain it can survive a turnip with paperwork.",
+  "finishText": "Gamel Platfoot receives the muddy turnip and admits that Albion's oaths can become foolish when people obey the shape of duty while forgetting its sense. He suspects the turnip trouble has only begun.",
+  "minLevel": 5,
+  "maxLevel": 9,
+  "recommendedLevel": 5,
+  "moneyReward": 0,
+  "expReward": 150,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "startNpcNames": [
+    "Stephon the Crier"
+  ],
+  "metadata": {
+    "chain": "The Most Noble Order of the Suspicious Turnip",
+    "chapterRole": "Comic opening witness",
+    "overarchingStory": "Albion's law of oath, witness, and courtesy has been pranked by something small, muddy, and alarmingly good at exploiting ceremony. Each chapter proves that the king's peace needs humility as much as grandeur, because a realm that cannot laugh at its own procedures may eventually be ruled by a root vegetable."
+  },
+  "steps": [
+    {
+      "stepId": "alb-fun-05-stephon",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Stephon the Crier how a turnip entered a legal complaint.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Listen carefully, because I refuse to repeat this in front of another clerk. A turnip has filed a grievance. Not a farmer, not a market widow, not even a drunk with turnip-related opinions: the turnip itself, presented in a fold of cloth and accompanied by dirt arranged in what three witnesses swear resembled a seal. Albion honors petition, witness, and lawful hearing, but if we grant standing to every root that arrives looking offended, the cabbage faction will mobilize by supper. If you will help me keep the king's peace from becoming a salad court, answer with [I will hear the turnip]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Stephon believes someone is abusing Albion's love of orderly petitions by making a vegetable look legally important."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-05-oath",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Assure Stephon that the turnip will receive exactly as much dignity as it deserves.",
+      "targetCount": 1,
+      "npcName": "Stephon the Crier",
+      "regionId": 10,
+      "phrase": "I will hear the turnip",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. That sentence has already done lasting harm to your reputation, which means you are properly invested. Take the muddy petitioner outside Camelot's walls and see who has been troubling the road with this nonsense. If the culprits are merely hungry bandits, correct them. If they are philosophers of root-based sovereignty, correct them harder. Either way, bring the offending vegetable to Gamel Platfoot, who has the rare gift of being able to look at foolishness without immediately promoting it."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-05-camelot-hills",
+      "order": 3,
+      "type": "travel_to_zone",
+      "description": "Make your way into Camelot Hills and look for the source of the turnip grievance.",
+      "targetCount": 1,
+      "zoneName": "Camelot Hills",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The road outside Camelot feels normal, which is almost disappointing given the legal ambitions of nearby vegetables."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-05-bandit-recruits",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat bandit recruits who have been presenting muddy produce as sworn petitioners.",
+      "targetCount": 5,
+      "mobName": "bandit recruit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The recruits scatter, leaving behind one deeply suspicious turnip and no convincing precedent."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-fun-05-turnip",
+      "order": 5,
+      "type": "recover_item_from_enemy",
+      "description": "Recover the muddy turnip from the bandit recruits.",
+      "targetCount": 1,
+      "mobName": "bandit recruit",
+      "regionId": 239,
+      "itemId": "BT_Muddy_Turnip_Petitioner"
+    },
+    {
+      "stepId": "alb-fun-05-gamel",
+      "order": 6,
+      "type": "give_item_to_npc",
+      "description": "Give the muddy turnip to Gamel Platfoot in Camelot.",
+      "targetCount": 1,
+      "npcName": "Gamel Platfoot",
+      "regionId": 10,
+      "itemId": "BT_Muddy_Turnip_Petitioner",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Ah. That is a turnip, yes, and a very self-satisfied one if I may speak plainly. The joke is stupid, which is why it is dangerous. Albion loves forms because forms protect the weak from the loud, but forms without judgment become a chair for whatever nonsense sits down first. Someone has learned that a solemn enough shape can make honest folk hesitate. We will not dishonor the king's peace by mocking justice itself, but we may absolutely mock the turnip. Keep your ears open; this root has accomplices."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gamel says the turnip is a prank against Albion's reverence for lawful form, and more ridiculous ceremonies may follow."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Muddy_Turnip_Petitioner",
+      "Name": "Muddy Turnip Petitioner",
+      "Level": 5,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 560,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

@@ -57,16 +57,26 @@ namespace DOL.GS
 		public override void Aim()
 		{
 			if (!CanUse()) return;
-			if(SiegeWeaponTimer.IsAlive || this.IsMoving)
+			if (this.IsMoving)
 			{
-				Owner.Out.SendMessage(GetName(0, true) +" isn't ready to be aimed yet!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage(GetName(0, true) + " can't be aimed while moving!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
 			
 			Point3D newGroundTarget = null;
+			GameLiving livingTarget = null;
 
 			if (Owner.TargetObject != null)
-				newGroundTarget = TargetObject;
+			{
+				// Validate we're allowed to attack the selected target
+				if (Owner.TargetObject is GameLiving ownerLiving && !GameServer.ServerRules.IsAllowedToAttack(Owner, ownerLiving, true))
+				{
+					Owner.Out.SendMessage("You cannot attack that!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+					return;
+				}
+				newGroundTarget = Owner.TargetObject;
+				livingTarget = Owner.TargetObject as GameLiving;
+			}
 			else if (Owner.GroundTarget.IsValid)
 				newGroundTarget = Owner.GroundTarget;
 
@@ -90,20 +100,32 @@ namespace DOL.GS
 
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
+			TargetObject = livingTarget;
 
 			// Cache the fire target location when aiming to prevent ground target manipulation exploit
 			m_cachedFireTarget = new Point3D(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
 
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
-            Heading = GetHeading( GroundTarget );
-			PreAction();
+
+			bool isFixedSiege = HookPoint != null || !EnableToMove;
+
+			if (isFixedSiege)
+			{
+				TurnTo(newGroundTarget.X, newGroundTarget.Y);
+				PreAction(false);
+			}
+			else
+			{
+				TurnTo(newGroundTarget.X, newGroundTarget.Y);
+				PreAction(true);
+			}
 			if (Owner != null)
 			{
 				Owner.Out.SendMessage(GetName(0, true) + " is turning to your target. (" + (GetActionDelay(SiegeTimer.eAction.Aiming) / 1000).ToString("N") + "s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
-		protected IList SelectTargets()
+		protected virtual IList SelectTargets()
 		{
 			ArrayList list = new ArrayList(20);
 
@@ -162,10 +184,6 @@ namespace DOL.GS
 				}
 			}
 
-			if (!list.Contains(this.TargetObject))
-			{
-				list.Add(this.TargetObject);
-			}
 			return list;
 		}
 
@@ -180,34 +198,46 @@ namespace DOL.GS
 
 			foreach (GameLiving living in targets)
 			{
-				if(living == null)
+				if (living == null)
 					continue;
+
+				// Catapults interrupt players but deal no damage
+				if (living is GamePlayer)
+				{
+					AttackData ad = new AttackData();
+					ad.Target = living;
+					ad.Attacker = Owner != null ? (GameLiving)Owner : this;
+					ad.AttackType = AttackData.eAttackType.Siege;
+					ad.AttackResult = eAttackResult.HitUnstyled;
+					ad.Damage = 0;
+					ad.DamageType = MeleeDamageType;
+					living.OnAttackedByEnemy(ad);
+					continue;
+				}
+
 				int damageAmount = CalcDamageToTarget(living) + Util.Random(50);
 
-				AttackData ad = new AttackData();
-				ad.Target = living;
-				ad.AttackType = AttackData.eAttackType.Siege;
-				ad.AttackResult = eAttackResult.HitUnstyled;
-				ad.Damage = damageAmount;
-				ad.DamageType = MeleeDamageType;
+				AttackData attackData = new AttackData();
+				attackData.Target = living;
+				attackData.AttackType = AttackData.eAttackType.Siege;
+				attackData.AttackResult = eAttackResult.HitUnstyled;
+				attackData.Damage = damageAmount;
+				attackData.DamageType = MeleeDamageType;
 
-
-				if(Owner != null)
+				if (Owner != null)
 				{
-					ad.Attacker = Owner;
+					attackData.Attacker = Owner;
 					living.TakeDamage(Owner, eDamageType.Crush, damageAmount, 0);
-					living.OnAttackedByEnemy(ad);
-
-					Owner.OnAttackEnemy(ad);
+					living.OnAttackedByEnemy(attackData);
+					Owner.OnAttackEnemy(attackData);
 					Owner.Out.SendMessage("The " + this.Name + " hits " + living.Name + " for " + damageAmount + " damage!", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 				}
 				else
 				{
-					ad.Attacker = this;
+					attackData.Attacker = this;
 					living.TakeDamage(this, eDamageType.Crush, damageAmount, 0);
-					living.OnAttackedByEnemy(ad);
+					living.OnAttackedByEnemy(attackData);
 				}
-
 
 				foreach (GamePlayer player in living.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 					player.Out.SendCombatAnimation(this, living, 0x0000, 0x0000, 0x00, 0x00, 0x14, living.HealthPercent);

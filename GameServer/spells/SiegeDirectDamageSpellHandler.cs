@@ -27,6 +27,9 @@ namespace DOL.GS.Spells
             return false;
         }
 
+        // Siege weapons fire downward from walls — the Z floor filter for keep AoE does not apply.
+        protected override bool SkipAreaZFilter => true;
+
         public override double CalculateDamageBase(GameLiving target)
         {
             return Spell.Damage;

@@ -40,6 +40,11 @@ namespace Blackthorn.GS
             get;
             set;
         }
+        public ushort heading
+        {
+            get;
+            set;
+        }
         public ushort? zoneId
         {
             get;
@@ -82,6 +87,9 @@ namespace Blackthorn.GS
         [StringValue("MainPlayer")]
         MainPlayer = 4,
 
+        [StringValue("GroupMember")]
+        GroupMember = 26,
+
         [StringValue("QuestCurrent")]
         QuestCurrent = 5,
 
@@ -114,6 +122,9 @@ namespace Blackthorn.GS
         [StringValue("PoisonMerchant")]
         PoisonMerchant = 14,
 
+        [StringValue("PotionMerchant")]
+        PotionMerchant = 25,
+
         [StringValue("ArrowMerchant")]
         ArrowMerchant = 15,
 
@@ -131,5 +142,17 @@ namespace Blackthorn.GS
 
         [StringValue("Recharger")]
         Recharger = 20,
+
+        [StringValue("EmptyLot")]
+        EmptyLot = 21,
+
+        [StringValue("SupplyCamp")]
+        SupplyCamp = 22,
+
+        [StringValue("ScoutCamp")]
+        ScoutCamp = 23,
+
+        [StringValue("MapPing")]
+        MapPing = 24,
     }
 }

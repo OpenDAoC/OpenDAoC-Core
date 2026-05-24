@@ -110,6 +110,15 @@ namespace DOL.GS
 				m_battlegroupMembers.Add(player,leader);
 
                 player.isInBG = true; //Xarik: Player is in BG
+
+                // Show the current leader icon on the minimap for the newly joined member.
+                if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED && m_battlegroupLeader != null)
+                    SendLeaderIconToPlayer(player);
+
+                // Show all active beams to the newly joined member.
+                if (ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED)
+                    foreach (var (beamed, effectID) in m_beams)
+                        player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
 			}
 			return true;
 		}
@@ -214,15 +223,131 @@ namespace DOL.GS
             return m_battlegroupLeader;
         }
 
+        // Icon IDs used for the BG leader on the minimap.
+        // 9 = Midgard, 19 = Hibernia, 29 = Albion correspond to realm-themed minotaur icons the client recognises.
+        private static byte GetLeaderIconId(eRealm realm) => realm switch
+        {
+            eRealm.Midgard  => 9,
+            eRealm.Hibernia => 19,
+            eRealm.Albion   => 29,
+            _               => 9
+        };
+
+        // Beam effects (159=red, 160=white, 161=yellow). Keyed by the beamed player.
+        private readonly Dictionary<GamePlayer, int> m_beams = new();
+
+        public void ApplyBeam(GamePlayer target, int effectID)
+        {
+            if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED) return;
+
+            // If the target already has a different beam, clear it on all clients first.
+            if (m_beams.TryGetValue(target, out int existing) && existing != effectID)
+            {
+                foreach (GamePlayer member in Members.Keys)
+                    member.Out.SendMinotaurRelicWindow(target, existing, false);
+                target.Out.SendMinotaurRelicWindow(target, existing, false);
+            }
+            m_beams[target] = effectID;
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicWindow(target, effectID, true);
+        }
+
+        public void RemoveBeam(GamePlayer target)
+        {
+            if (!m_beams.Remove(target, out int effectID)) return;
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicWindow(target, effectID, false);
+            target.Out.SendMinotaurRelicWindow(target, effectID, false);
+        }
+
+        // Called when a player leaves so their screen is cleaned up and
+        // remaining members no longer see the departing player's beam.
+        // Must be called AFTER the player has been removed from m_battlegroupMembers.
+        private void CleanupBeamsOnLeave(GamePlayer departing)
+        {
+            if (m_beams.Remove(departing, out int ownEffect))
+            {
+                foreach (GamePlayer member in Members.Keys)
+                    member.Out.SendMinotaurRelicWindow(departing, ownEffect, false);
+                departing.Out.SendMinotaurRelicWindow(departing, ownEffect, false);
+            }
+            foreach (var kv in m_beams)
+                departing.Out.SendMinotaurRelicWindow(kv.Key, kv.Value, false);
+        }
+
+        // Called directly from PlayerInitRequestHandler when a BG member enters a new region.
+        // Re-sends all active beams to that player (their client re-initialised),
+        // and if they carry a beam their new OID is broadcast to all other members.
+        public void OnMemberEnteredRegion(GamePlayer player)
+        {
+            if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED || m_beams.Count == 0) return;
+
+            // Step 1: player's client is fresh — send every active beam to them.
+            foreach (var (beamed, effectID) in m_beams)
+                player.Out.SendMinotaurRelicWindow(beamed, effectID, true);
+
+            // Step 2: if this player has a beam, their OID changed — update all other members.
+            if (m_beams.TryGetValue(player, out int myEffect))
+                foreach (GamePlayer member in Members.Keys)
+                    if (member != player)
+                        member.Out.SendMinotaurRelicWindow(player, myEffect, true);
+        }
+
+        private void SendLeaderIconToPlayer(GamePlayer recipient)
+        {
+            if (m_battlegroupLeader == null) return;
+            recipient.Out.SendMinotaurRelicMapUpdate(
+                GetLeaderIconId(m_battlegroupLeader.Realm),
+                m_battlegroupLeader.CurrentRegionID,
+                m_battlegroupLeader.X, m_battlegroupLeader.Y, m_battlegroupLeader.Z);
+        }
+
+        private void SendLeaderIconToAllMembers()
+        {
+            if (m_battlegroupLeader == null) return;
+            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicMapUpdate(iconId,
+                    m_battlegroupLeader.CurrentRegionID,
+                    m_battlegroupLeader.X, m_battlegroupLeader.Y, m_battlegroupLeader.Z);
+        }
+
+        private static void RemoveLeaderIconFromPlayer(GamePlayer player, eRealm leaderRealm)
+        {
+            player.Out.SendMinotaurRelicMapRemove(GetLeaderIconId(leaderRealm));
+        }
+
+        private void RemoveLeaderIconFromAllMembers()
+        {
+            if (m_battlegroupLeader == null) return;
+            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            foreach (GamePlayer member in Members.Keys)
+                member.Out.SendMinotaurRelicMapRemove(iconId);
+        }
+
+        // Throttled: sends the leader's current position to all members (max once per second).
+        private long _leaderIconLastUpdateTick = 0;
+
+        public void BroadcastLeaderIcon()
+        {
+            if (!ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED) return;
+            long now = GameLoop.GameLoopTime;
+            if (now - _leaderIconLastUpdateTick < 1000) return;
+            _leaderIconLastUpdateTick = now;
+            SendLeaderIconToAllMembers();
+        }
+
         public bool SetBGLeader(GamePlayer player)
         {
-            if (player != null)
-            {
-                m_battlegroupLeader = player;
-                return true;
-            }
+            if (player == null) return false;
+            if (m_battlegroupLeader == player) return true; // already leader, nothing to do
 
-            return false;
+            if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED)
+                RemoveLeaderIconFromAllMembers();
+            m_battlegroupLeader = player;
+            if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED)
+                SendLeaderIconToAllMembers();
+            return true;
         }
         public bool IsBGTreasurer(GameLiving living)
         {
@@ -446,6 +571,14 @@ namespace DOL.GS
 				{
                     member.Out.SendMessage(player.Name + " has left the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
+
+                // Remove the leader icon from the departing player's minimap.
+                if (m_battlegroupLeader != null)
+                    RemoveLeaderIconFromPlayer(player, m_battlegroupLeader.Realm);
+
+                // Clean up beam visuals for the departing player and remaining members.
+                CleanupBeamsOnLeave(player);
+
 				if (m_battlegroupMembers.Count == 1)
 				{
 					ArrayList lastPlayers = new ArrayList(m_battlegroupMembers.Count);
