@@ -118,6 +118,7 @@ namespace DOL.GS.Spells
                     "lefthand"  => "Use LeftHand",
                     "twohand"   => "Use TwoHanded",
                     "ranged"    => "Use Ranged",
+                    "distance"  => "Use Ranged",
                     _           => $"Use '{parts[1]}'"
                 };
             }
@@ -267,6 +268,7 @@ namespace DOL.GS.Spells
                     player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
                     break;
                 case "ranged":
+                case "distance":
                     if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance) return;
                     if (player.Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return;
                     player.SwitchWeapon(eActiveWeaponSlot.Distance);
