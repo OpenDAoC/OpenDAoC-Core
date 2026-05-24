@@ -451,7 +451,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have received the Sockburn wormtooth! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnGiveItemToPlayer(args);
         }
@@ -462,7 +461,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have collected the Sockburn wormtooth! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnLootItem(args);
         }
