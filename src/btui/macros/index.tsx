@@ -227,9 +227,9 @@ const WEAPON_SLOTS: Array<{
     symbol: "2H",
   },
   {
-    slot: "distance",
+    slot: "ranged",
     label: "Ranged Weapon",
-    sub: "Ranged / distance",
+    sub: "Ranged / Distance",
     symbol: "D",
   },
 ];
@@ -431,7 +431,7 @@ const getDisplayTextForSequenceLine = (
     if (itemId === "righthand") return "Right Hand Weapon";
     if (itemId === "lefthand") return "Left Hand Weapon";
     if (itemId === "twohand") return "Two-Hand Weapon";
-    if (itemId === "distance") return "Ranged Weapon";
+    if (itemId === "ranged") return "Ranged Weapon";
     const item = items?.find((i) => i.id === itemId);
     return item ? item.name : itemId;
   }
