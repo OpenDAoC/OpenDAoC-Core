@@ -125,7 +125,7 @@ namespace DOL.GS
 			}
 		}
 
-		protected IList SelectTargets()
+		protected virtual IList SelectTargets()
 		{
 			ArrayList list = new ArrayList(20);
 
@@ -198,34 +198,46 @@ namespace DOL.GS
 
 			foreach (GameLiving living in targets)
 			{
-				if(living == null)
+				if (living == null)
 					continue;
+
+				// Catapults interrupt players but deal no damage
+				if (living is GamePlayer)
+				{
+					AttackData ad = new AttackData();
+					ad.Target = living;
+					ad.Attacker = Owner != null ? (GameLiving)Owner : this;
+					ad.AttackType = AttackData.eAttackType.Siege;
+					ad.AttackResult = eAttackResult.HitUnstyled;
+					ad.Damage = 0;
+					ad.DamageType = MeleeDamageType;
+					living.OnAttackedByEnemy(ad);
+					continue;
+				}
+
 				int damageAmount = CalcDamageToTarget(living) + Util.Random(50);
 
-				AttackData ad = new AttackData();
-				ad.Target = living;
-				ad.AttackType = AttackData.eAttackType.Siege;
-				ad.AttackResult = eAttackResult.HitUnstyled;
-				ad.Damage = damageAmount;
-				ad.DamageType = MeleeDamageType;
+				AttackData attackData = new AttackData();
+				attackData.Target = living;
+				attackData.AttackType = AttackData.eAttackType.Siege;
+				attackData.AttackResult = eAttackResult.HitUnstyled;
+				attackData.Damage = damageAmount;
+				attackData.DamageType = MeleeDamageType;
 
-
-				if(Owner != null)
+				if (Owner != null)
 				{
-					ad.Attacker = Owner;
+					attackData.Attacker = Owner;
 					living.TakeDamage(Owner, eDamageType.Crush, damageAmount, 0);
-					living.OnAttackedByEnemy(ad);
-
-					Owner.OnAttackEnemy(ad);
+					living.OnAttackedByEnemy(attackData);
+					Owner.OnAttackEnemy(attackData);
 					Owner.Out.SendMessage("The " + this.Name + " hits " + living.Name + " for " + damageAmount + " damage!", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 				}
 				else
 				{
-					ad.Attacker = this;
+					attackData.Attacker = this;
 					living.TakeDamage(this, eDamageType.Crush, damageAmount, 0);
-					living.OnAttackedByEnemy(ad);
+					living.OnAttackedByEnemy(attackData);
 				}
-
 
 				foreach (GamePlayer player in living.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 					player.Out.SendCombatAnimation(this, living, 0x0000, 0x0000, 0x00, 0x00, 0x14, living.HealthPercent);

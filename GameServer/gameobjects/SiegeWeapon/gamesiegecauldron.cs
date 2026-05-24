@@ -51,7 +51,7 @@ namespace DOL.GS
 
 			// Apply oil debuffs to siege weapons in the splash area
 			var gt = GroundTarget;
-			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, gt.X, gt.Y, gt.Z, (ushort)OilSpell.Radius))
+			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, gt.X, gt.Y, gt.Z, (ushort)SlowSpell.Radius))
 			{
 				if (npc is GameSiegeRam ram)
 					ram.ProtectionDisabled = true;
