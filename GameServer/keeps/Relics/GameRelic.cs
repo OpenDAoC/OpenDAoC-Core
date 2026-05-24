@@ -88,28 +88,35 @@ namespace DOL.GS
             if (IsMounted)
             {
                 DOL.GS.Keeps.AbstractGameKeep controllingKeep = CurrentRelicPad?.GetControllingKeep();
-                if (controllingKeep != null && player.Realm != controllingKeep.Realm)
-                {
-                    player.Out.SendMessage($"The relic flares with hostile power. {controllingKeep.Name} must fly your realm's banner before you can claim {GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
 
-                if (controllingKeep != null && player.Realm != OriginalRealm)
+                if (controllingKeep != null)
                 {
-                    player.Out.SendMessage($"You cannot pick up {GetName(0, false)}. Once secured in a captured keep, only its home realm can reclaim it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
+                    if (controllingKeep.Realm == Realm)
+                    {
+                        // Relic is secured inside the keep of the realm that holds it.
+                        // Nobody can claim it until the keep is captured by another realm.
+                        player.Out.SendMessage($"The relic flares with hostile power. {controllingKeep.Name} must fly your realm's banner before you can claim {GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
 
-                if (player.Realm == Realm)
-                {
-                    player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. It is owned by your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
+                    // The keep was captured by a different realm — any realm may now claim the relic.
                 }
-
-                if (!RelicMgr.CanPickupRelicFromShrine(player, this))
+                else
                 {
-                    player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. You need to capture your realm's {Enum.GetName(RelicType)} relic first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
+                    // No controlling keep: this is the home temple or an unguarded pad.
+                    // The owning realm cannot pick up their own relic.
+                    if (player.Realm == Realm)
+                    {
+                        player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. It is owned by your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
+
+                    // To steal from a temple, a realm must already hold its own relic of the same type.
+                    if (!RelicMgr.CanPickupRelicFromShrine(player, this))
+                    {
+                        player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. You need to capture your realm's {Enum.GetName(RelicType)} relic first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
                 }
             }
 
@@ -136,7 +143,14 @@ namespace DOL.GS
             if (IsMounted)
             {
                 CurrentRelicPad.RemoveRelic(this);
-                _returnRelicPad = CurrentRelicPad;
+
+                // When taken from a keep pad the auto-return destination must be the home temple,
+                // not the keep pad. Otherwise a dropped relic would silently re-secure itself in
+                // whichever realm controls the keep at the moment of the drop.
+                _returnRelicPad = CurrentRelicPad.GetControllingKeep() != null
+                    ? RelicMgr.GetTemplePad(OriginalRealm, RelicType) ?? CurrentRelicPad
+                    : CurrentRelicPad;
+
                 LastRealm = CurrentRelicPad.Realm;
                 CurrentRelicPad = null;
             }
@@ -147,11 +161,19 @@ namespace DOL.GS
             SetHandlers(player, true);
             StartPlayerTimer(player);
 
+            // Start the return countdown immediately on pickup.
+            // If the carrier drops the relic the same timer keeps running.
             if (_returnRelicTimer != null)
             {
                 _returnRelicTimer.Stop();
                 _returnRelicTimer = null;
             }
+
+            _timeRelicOnGround = GameLoop.GameLoopTime;
+            _returnRelicTimer = new(this, ReturnRelicTick, RELIC_EFFECT_INTERVAL);
+
+            if (log.IsDebugEnabled)
+                log.Debug($"{Name} picked up, return timer started ({ReturnRelicInterval / 1000}s).");
 
             return true;
         }
@@ -295,15 +317,23 @@ namespace DOL.GS
 
             if (IsMounted == false)
             {
-                _timeRelicOnGround = GameLoop.GameLoopTime;
-                _returnRelicTimer = new(this, ReturnRelicTick, RELIC_EFFECT_INTERVAL);
-
+                // Return timer was already started at pickup — keep counting.
                 if (log.IsDebugEnabled)
-                    log.Debug($"{Name} dropped, return timer for relic set to {ReturnRelicInterval / 1000} seconds.");
+                    log.Debug($"{Name} dropped, {GetReturnTimeLeftSeconds()}s remaining on return timer.");
 
                 Update();
                 SaveIntoDatabase();
                 AddToWorld();
+            }
+            else
+            {
+                // Relic is mounting on a pad (via RelicPadTakesOver); stop the return timer.
+                // Without this, a force-return from CarrierTimerTick leaves the timer running.
+                if (_returnRelicTimer != null)
+                {
+                    _returnRelicTimer.Stop();
+                    _returnRelicTimer = null;
+                }
             }
         }
 
@@ -311,10 +341,13 @@ namespace DOL.GS
         {
             if (GameLoop.GameLoopTime - _timeRelicOnGround < ReturnRelicInterval)
             {
-                ushort effectID = (ushort) Util.Random(5811, 5815);
+                if (CurrentCarrier != null)
+                {
+                    ushort effectID = (ushort) Util.Random(5811, 5815);
 
-                foreach (GamePlayer ppl in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    ppl.Out.SendSpellEffectAnimation(this, this, effectID, 0, false, 0x01);
+                    foreach (GamePlayer ppl in CurrentCarrier.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                        ppl.Out.SendSpellEffectAnimation(CurrentCarrier, CurrentCarrier, effectID, 0, false, 0x01);
+                }
 
                 return RELIC_EFFECT_INTERVAL;
             }
@@ -325,9 +358,7 @@ namespace DOL.GS
                     log.Debug($"Relic {Name} is lost and returns to {_returnRelicPad}");
 
                 RemoveFromWorld();
-                RelicPadTakesOver(_returnRelicPad, true);
-                SaveIntoDatabase();
-                AddToWorld();
+                RelicPadTakesOver(_returnRelicPad, true); // saves and adds to world internally
             }
             else
             {
@@ -335,7 +366,9 @@ namespace DOL.GS
                     log.Error($"Relic {Name} is lost and ReturnRelicPad is null!");
             }
 
-            _returnRelicTimer.Stop();
+            // PlayerLoosesRelic (called from RelicPadTakesOver while carried) may have already
+            // nulled _returnRelicTimer via the else branch above, so use null-conditional.
+            _returnRelicTimer?.Stop();
             _returnRelicTimer = null;
             return 0;
         }
@@ -505,6 +538,38 @@ namespace DOL.GS
             }
 
             return template;
+        }
+
+        /// <summary>
+        /// Forcefully returns this relic to its temple pad, regardless of current state.
+        /// Handles carrier removal, timer cleanup, and pad unmounting before mounting on the target temple.
+        /// </summary>
+        public void ForceReturnToTemple(GameRelicPad templePad)
+        {
+            // Stop carrier movement timer if the relic is being carried.
+            if (_currentCarrierTimer != null)
+            {
+                _currentCarrierTimer.Stop();
+                _currentCarrierTimer = null;
+            }
+
+            // Stop auto-return ground timer if the relic is loose on the ground.
+            if (_returnRelicTimer != null)
+            {
+                _returnRelicTimer.Stop();
+                _returnRelicTimer = null;
+            }
+
+            // Unmount from the current pad (if it is not already the target temple).
+            if (IsMounted && CurrentRelicPad != templePad)
+            {
+                CurrentRelicPad.RemoveRelic(this);
+                CurrentRelicPad = null;
+            }
+
+            RemoveFromWorld();
+            _returnRelicPad = templePad;
+            RelicPadTakesOver(templePad, true);
         }
 
         public class MiniTemp

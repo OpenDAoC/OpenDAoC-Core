@@ -32,6 +32,17 @@ namespace DOL.GS.Commands
 	{
 		public void OnCommand(GameClient client, string[] args)
 		{
+			if (args.Length >= 2 && args[1] == "resetconfirm")
+			{
+				bool success = RelicMgr.ResetAllToTemples();
+				client.Out.SendMessage(
+					success
+						? "All relics have been returned to their home temple pads."
+						: "Reset completed with warnings — one or more temple pads could not be found. Check server logs.",
+					eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
 			if (args.Length != 3 || (args[1] != "magic" && args[1] != "strength"))
 			{
 				DisplaySyntax(client);

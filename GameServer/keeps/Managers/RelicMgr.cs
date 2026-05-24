@@ -358,6 +358,69 @@ namespace DOL.GS
             return false;
         }
 
+        /// <summary>
+        /// Returns the temple pad for the given original realm and relic type.
+        /// A temple pad has no controlling non-relic keep and its static realm and type match exactly.
+        /// Returns null if no matching pad is registered.
+        /// </summary>
+        public static GameRelicPad GetTemplePad(eRealm originalRealm, eRelicType type)
+        {
+            lock (_relicPadsLock)
+            {
+                foreach (GameRelicPad pad in _relicPads)
+                {
+                    if (pad.GetControllingKeep() == null && pad.StaticRealm == originalRealm && pad.PadType == type)
+                        return pad;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Forcefully returns every relic to its home temple pad.
+        /// Handles relics that are currently being carried, lying on the ground, or mounted in a keep.
+        /// Returns true if all relics were successfully relocated; false if any temple pad was missing.
+        /// </summary>
+        public static bool ResetAllToTemples()
+        {
+            GameRelic[] relics;
+
+            lock (_relicPadsLock)
+                relics = _relicsArray;
+
+            bool allSucceeded = true;
+
+            foreach (GameRelic relic in relics)
+            {
+                GameRelicPad templePad = GetTemplePad(relic.OriginalRealm, relic.RelicType);
+
+                if (templePad == null)
+                {
+                    if (log.IsWarnEnabled)
+                        log.Warn($"ResetAllToTemples: No temple pad found for {relic.Name} (OriginalRealm: {relic.OriginalRealm}, Type: {relic.RelicType})");
+
+                    allSucceeded = false;
+                    continue;
+                }
+
+                if (relic.IsMounted && relic.CurrentRelicPad == templePad)
+                {
+                    if (log.IsDebugEnabled)
+                        log.Debug($"ResetAllToTemples: {relic.Name} is already on its temple pad — skipping.");
+
+                    continue;
+                }
+
+                relic.ForceReturnToTemple(templePad);
+
+                if (log.IsInfoEnabled)
+                    log.Info($"ResetAllToTemples: {relic.Name} returned to temple pad {templePad.Name}.");
+            }
+
+            return allSucceeded;
+        }
+
         [ScriptLoadedEvent]
         private static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {

@@ -64,11 +64,19 @@ namespace DOL.GS.Commands
             #region Reformat Relics  '[Type]: [PadOrReturnStatus]'
             foreach (GameRelic relic in RelicMgr.GetRelics())
             {
-                string relicLocation = relic.IsMounted && relic.CurrentRelicPad != null
-                    ? relic.CurrentRelicPad.Name
-                    : (relic.CurrentZone != null
-                        ? $"({relic.CurrentZone.Description}) returns in {relic.GetReturnTimeLeftSeconds()}s"
-                        : $"(unknown zone) returns in {relic.GetReturnTimeLeftSeconds()}s");
+                string relicLocation;
+
+                if (relic.IsMounted && relic.CurrentRelicPad != null)
+                {
+                    relicLocation = relic.CurrentRelicPad.Name;
+                }
+                else
+                {
+                    int minsLeft = (int) Math.Ceiling(relic.GetReturnTimeLeftSeconds() / 60.0);
+                    relicLocation = relic.CurrentZone != null
+                        ? $"({relic.CurrentZone.Description}) returns in {minsLeft}min"
+                        : $"(unknown zone) returns in {minsLeft}min";
+                }
 
                 switch (relic.OriginalRealm)
                 {

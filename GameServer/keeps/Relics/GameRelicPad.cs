@@ -147,10 +147,10 @@ namespace DOL.GS
 
         public bool MountRelic(GameRelic relic, bool returning)
         {
-            if (MountedRelics.Count >= 3)
+            if (MountedRelics.Count >= 1)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"Pad {Name} is full (3 relics) {relic.Name}");
+                    log.Error($"Pad {Name} is already holding a relic, cannot mount {relic.Name}");
 
                 return false;
             }
@@ -306,13 +306,20 @@ namespace DOL.GS
                 if (relicOnPlayer == null)
                     return;
 
-                if (relicOnPlayer.RelicType != _parent.PadType)
+                DOL.GS.Keeps.AbstractGameKeep controllingKeep = _parent.GetControllingKeep();
+
+                // Temple pads (no controlling keep) enforce type — a Strength relic must go to a Strength temple
+                // and a Magic relic to a Magic temple. Keep pads accept any relic type.
+                if (controllingKeep == null && relicOnPlayer.RelicType != _parent.PadType)
                 {
-                    player.Client.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameRelicPad.OnPlayerEnter.EmptyRelicPad"), relicOnPlayer.RelicType), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Client.Out.SendMessage($"This is a {_parent.PadType} relic temple. {relicOnPlayer.Name} cannot be stored here, bring it to the {relicOnPlayer.RelicType} temple.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Player {player.Name} needs to find an empty {relicOnPlayer.RelicType} relic pad in order to place {relicOnPlayer.Name}");
-
+                // A realm cannot store their own relic inside a keep — it may only rest on a temple pad.
+                if (controllingKeep != null && controllingKeep.Realm == relicOnPlayer.OriginalRealm)
+                {
+                    player.Client.Out.SendMessage($"You cannot secure {relicOnPlayer.Name} inside one of your own keeps. Return it to your realm's temple.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
