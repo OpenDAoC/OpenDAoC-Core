@@ -178,7 +178,12 @@ namespace DOL.GS
 		{
 			get { return m_itemId; }
 			set { m_itemId = value; }
-		} 
+		}
+
+		// --- Boiling-oil vulnerability ---
+		private long m_oilVulnerableUntil;
+		public bool IsOilVulnerable => GameLoop.GameLoopTime < m_oilVulnerableUntil;
+		public void ApplyOilVulnerability(long durationMs) => m_oilVulnerableUntil = GameLoop.GameLoopTime + durationMs; 
 
 		/// <summary>
 		/// Base damage for this siege, used to calculate damage against specific targets
@@ -757,6 +762,16 @@ namespace DOL.GS
 				m_decayTimer.Stop();
 				m_decayTimer = null;
 			}
+		}
+
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+			if (IsOilVulnerable)
+			{
+				damageAmount *= 2;
+				criticalAmount *= 2;
+			}
+			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 		}
 
 		private int DecayTimerCallback(ECSGameTimer callingTimer)
