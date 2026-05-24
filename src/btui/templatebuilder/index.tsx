@@ -1017,7 +1017,9 @@ function TemplateBuilder() {
     suppressAutoApplyRef.current = true;
     const item = newItems[slot];
     if (item) {
-      const isDropItem = !item.id_nb?.startsWith("crafted_");
+      const isDropItem =
+        !item.id_nb?.startsWith("crafted_") ||
+        item.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(item.name || "");
       const effects: CraftEffect[] = [];
@@ -1892,8 +1894,12 @@ function TemplateBuilder() {
     Object.values(items).forEach((item) => {
       if (!item) return;
 
-      // Only count crafted items (id_nb starts with "crafted_")
-      if (!item.id_nb?.startsWith("crafted_")) return;
+      // Only count crafted items (id_nb starts with "crafted_"), not chatlog imports
+      if (
+        !item.id_nb?.startsWith("crafted_") ||
+        item.craftedBy === "Chatlog Import"
+      )
+        return;
 
       // Check all 10 bonus slots
       for (let i = 1; i <= 10; i++) {
@@ -2074,8 +2080,8 @@ function TemplateBuilder() {
     }
 
     const item = new InventoryItem();
-    item.id_nb = `chatlog_${Date.now()}`;
-    item.objectId = `chatlog_${Date.now()}`;
+    item.id_nb = `crafted_chatlog_${Date.now()}`;
+    item.objectId = `crafted_chatlog_${Date.now()}`;
     item.name = itemName;
     item.level = 51;
     item.quality = quality;
@@ -2356,7 +2362,11 @@ function TemplateBuilder() {
       // Nothing set — clear the crafted item from the slot
       setItemsWithHistory((prev) => {
         const existing = prev[craftSlot];
-        if (existing && existing.id_nb?.startsWith("crafted_")) {
+        if (
+          existing &&
+          existing.id_nb?.startsWith("crafted_") &&
+          existing.craftedBy !== "Chatlog Import"
+        ) {
           return { ...prev, [craftSlot]: null };
         }
         return prev;
@@ -2429,7 +2439,9 @@ function TemplateBuilder() {
     setCraftSlot(slot);
     const existingItem = items[slot];
     if (existingItem) {
-      const isDropItem = !existingItem.id_nb?.startsWith("crafted_");
+      const isDropItem =
+        !existingItem.id_nb?.startsWith("crafted_") ||
+        existingItem.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(existingItem.name || "");
       const existingEffects: CraftEffect[] = [];
@@ -2942,7 +2954,7 @@ function TemplateBuilder() {
         className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border ${isDisabled ? "border-red-900/50" : "border-neutral-700"} hover:bg-neutral-700 transition-colors ${opacityClass}`}
       >
         <div className="relative w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
-          {item && !item.id_nb?.startsWith("chatlog_") ? (
+          {item && item.craftedBy !== "Chatlog Import" ? (
             <div
               style={{
                 background: getItemImageUrl2(item?.model, 0.75, iconVersion),
@@ -2958,12 +2970,12 @@ function TemplateBuilder() {
                   iconVersion,
                 ),
                 filter: "grayscale(100%)",
-                opacity: item?.id_nb?.startsWith("chatlog_") ? 0.45 : 0.3,
+                opacity: item?.craftedBy === "Chatlog Import" ? 0.45 : 0.3,
               }}
               className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
-          {item?.id_nb?.startsWith("chatlog_") && (
+          {item?.craftedBy === "Chatlog Import" && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -3203,8 +3215,8 @@ function TemplateBuilder() {
     btnStyle?: React.CSSProperties,
   ) => {
     const item = items[slot];
-    const isCrafted = item?.id_nb?.startsWith("crafted_");
-    const isFromChatlog = item?.id_nb?.startsWith("chatlog_");
+    const isFromChatlog = item?.craftedBy === "Chatlog Import";
+    const isCrafted = item?.id_nb?.startsWith("crafted_") && !isFromChatlog;
     const active = !inactive;
 
     // Compute imbue fill for crafted slots
