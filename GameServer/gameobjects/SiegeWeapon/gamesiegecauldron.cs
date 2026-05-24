@@ -46,7 +46,7 @@ namespace DOL.GS
 			//todo remove ammo + spell in db and uncomment
 			//m_spellHandler.StartSpell(player);
 			base.DoDamage(); //anim mut be called after damage
-			CastSpell(OilSpell, SiegeSpellLine);
+			//CastSpell(OilSpell, SiegeSpellLine); // [BT] Disable damage spell
 			CastSpell(SlowSpell, SiegeSpellLine);
 
 			// Apply oil debuffs to siege weapons in the splash area
@@ -86,7 +86,8 @@ namespace DOL.GS
 			}
 		}
 
-		private static Spell m_OilSpell;
+		// [BT] Disable damage spell
+		/*private static Spell m_OilSpell;
 
 		public static Spell OilSpell
 		{
@@ -110,6 +111,6 @@ namespace DOL.GS
 				}
 				return m_OilSpell;
 			}
-		}
+		}*/
 	}
 }
