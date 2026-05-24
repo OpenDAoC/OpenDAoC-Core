@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -32,7 +32,7 @@ interface RealmOverviewMapProps {
   animateMapTo?: (target: { x: number; y: number; scale: number }) => void;
   /** Ref forwarded to the inner transform div. When provided, the parent hook
    *  writes drag transforms directly to the DOM, bypassing React re-renders. */
-  innerTransformRef?: React.RefObject<HTMLDivElement>;
+  innerTransformRef?: React.RefObject<HTMLDivElement | null>;
   onPingToGroup?: (ping: {
     zoneId: number;
     x: number;
@@ -217,6 +217,20 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
     });
   };
 
+  // When innerTransformRef is provided the hook owns the transform via direct
+  // DOM writes. We must NOT also write it via the React style prop — otherwise
+  // any re-render (e.g. a marker WebSocket update mid-drag) would overwrite the
+  // live drag position with the stale mapTransform state, causing a snap-back.
+  // useLayoutEffect fires only when mapTransform state actually changes (after
+  // drag/momentum/zoom settle), so it never clobbers in-flight animations.
+  useLayoutEffect(() => {
+    if (innerTransformRef?.current) {
+      innerTransformRef.current.style.transform = `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`;
+    }
+    // mapTransform is an object — new reference on every state update, which
+    // is exactly when we want to re-sync the DOM.
+  }, [mapTransform]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div
       ref={mapContainerRef}
@@ -257,7 +271,12 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
         style={{
           width: "100%",
           height: "100%",
-          transform: `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
+          // When innerTransformRef is provided, transform is managed by the
+          // useLayoutEffect above — omitting it here prevents React from
+          // overwriting live drag/momentum DOM writes on re-renders.
+          transform: innerTransformRef
+            ? undefined
+            : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
           willChange: "transform",
           cursor: isDragging ? "grabbing" : "grab",
