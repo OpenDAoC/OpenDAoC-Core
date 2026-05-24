@@ -764,6 +764,20 @@ namespace Blackthorn.GS
                         wArgs.Inventory.RemoveItem(cloak);
                         wArgs.Out.SendMessage("You hand the Netherwordly Cloak to your trainer.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
 
+                        var blessedFigurine = wArgs.Inventory.GetFirstItemByID("quest_blessed_figurine", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (blessedFigurine != null)
+                        {
+                            wArgs.Inventory.RemoveItem(blessedFigurine);
+                            wArgs.Out.SendMessage("The blessed figurine has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        }
+
+                        var boneFigurine = wArgs.Inventory.GetFirstItemByID("quest_bone_figurine", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (boneFigurine != null)
+                        {
+                            wArgs.Inventory.RemoveItem(boneFigurine);
+                            wArgs.Out.SendMessage("The bone figurine has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        }
+
                         trainer.SayTo(wArgs, $"The Church is most grateful for your diligent work in uncovering this dark conspiracy. " +
                                              $"You have severed the [chains] that bound Erich to Aricoer's cursed legacy. As a token of " +
                                              $"the Church's appreciation, I present to you a reward befitting your accomplishment.");

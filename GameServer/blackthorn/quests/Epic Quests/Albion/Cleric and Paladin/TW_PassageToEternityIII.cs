@@ -735,7 +735,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Kill the Blue Man and his giant companion in the tower-like cave south of Caer Berkstead, then search for the holy glyph.";
+                return "Kill the Blue Man and his giant companion in the tower-like cave south of Caer Berkstead";
             }
         }
 
@@ -744,19 +744,20 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            if (args.Target.Name.ToLower().Contains("blue man"))
+            var targetName = args.Target.Name.ToLower();
+
+            if (targetName.Contains("blue man companion"))
+            {
+                player.Out.SendMessage($"The {args.Target.Name} has been defeated! The holy glyph is now within your reach!",
+                                      eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                GiveQuestItem(player);
+            }
+            else if (targetName.Contains("blue man"))
             {
                 player.Out.SendMessage($"The {args.Target.Name} falls before you!",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
                 PtE3_SpawnCompanion(args.Target as GameNPC, player);
-               
-            }
-            else if (args.Target.Name.ToLower().Contains("blue man companion"))
-            {
-                player.Out.SendMessage($"The {args.Target.Name} has been defeated! The holy glyph is now within your reach!",
-                                      eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                GiveQuestItem(player);
             }
 
             base.OnKillMob(args);
@@ -773,7 +774,7 @@ namespace Blackthorn.GS
                         Name = "Blue Man Companion",
                         Model = originalGiant.Model,
                         Size = originalGiant.Size,
-                        Level = (byte)(originalGiant.Level - 3),
+                        Level = (byte)(originalGiant.Level - 2),
                         Realm = originalGiant.Realm,
                         CurrentRegionID = originalGiant.CurrentRegionID,
                         X = originalGiant.X + Util.Random(-200, 200),

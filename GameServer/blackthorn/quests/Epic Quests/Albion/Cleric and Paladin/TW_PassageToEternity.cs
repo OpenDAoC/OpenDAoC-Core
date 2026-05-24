@@ -735,6 +735,13 @@ namespace Blackthorn.GS
             switch (args.Text)
             {
                 case "triumphed":
+                    var gem = wArgs.Inventory.GetFirstItemByID("quest_templar_focus_gem", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (gem != null)
+                    {
+                        wArgs.Inventory.RemoveItem(gem);
+                        wArgs.Out.SendMessage("The Templar focus gem has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    }
+
                     trainer.SayTo(wArgs, $"The tomb of Uther is safe, and the corrupted Templars have been vanquished. " +
                                          $"You have walked the passage to eternity and proven yourself worthy of the Church's highest regard. " +
                                          $"Albion is safer because of your courage and faith. Well done, {wArgs.Name}!");
