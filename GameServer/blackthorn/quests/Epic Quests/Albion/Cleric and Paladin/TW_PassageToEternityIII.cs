@@ -1077,6 +1077,14 @@ namespace Blackthorn.GS
             switch (args.Text)
             {
                 case "arrival":
+                    var holyglyph = wArgs.Inventory.GetFirstItemByID("quest_holy_glyph", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+                    if (holyglyph != null)
+                    {
+                        wArgs.Inventory.RemoveItem(holyglyph);
+                        wArgs.Out.SendMessage("You hand the Holy Glyph to your trainer.",
+                                             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    }
                     npc.SayTo(wArgs, $"You have completed the passage to eternity, {wArgs.Name}. Through your [courage] and faith, you have uncovered the source " +
                                      $"of the darkness plaguing Albion and dealt decisive blows against it. The Eye of Arawn, the Blue Man, and their allies have fallen. " +
                                      $"The holy glyph you retrieved will aid the Church in protecting our realm from future corruption.");
