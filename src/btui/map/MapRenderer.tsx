@@ -24,7 +24,7 @@ interface MapRendererProps {
     React.SetStateAction<{ x: number; y: number; scale: number }>
   >;
   animateMapTo?: (target: { x: number; y: number; scale: number }) => void;
-  innerTransformRef?: React.RefObject<HTMLDivElement>;
+  innerTransformRef?: React.RefObject<HTMLDivElement | null>;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
   quests: any;
