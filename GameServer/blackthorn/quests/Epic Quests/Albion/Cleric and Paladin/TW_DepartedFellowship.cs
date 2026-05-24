@@ -224,8 +224,6 @@ namespace Blackthorn.GS
         }
     }
 
-    // --- All Step classes unchanged below ---
-
     public class Step_DF_SpeakWithTrainer : BlackthornQuestStep
     {
         public Step_DF_SpeakWithTrainer(BTPlayer player, BlackthornQuest quest) : base(player, quest)
@@ -371,7 +369,7 @@ namespace Blackthorn.GS
                 return;
 
             npc.SayTo(wArgs, $"Welcome, {wArgs.Name}. Your trainer has informed me of your coming. Yes, I have been tracking " +
-                             $"the cult and their dark practices. The situation is dire.");
+                             $"the [cult] and their dark practices. The situation is dire.");
         }
 
         public override void OnWhisperWithNPC(WhisperEventArgs args)
