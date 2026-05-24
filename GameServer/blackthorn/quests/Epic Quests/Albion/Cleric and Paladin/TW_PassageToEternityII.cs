@@ -269,13 +269,15 @@ namespace Blackthorn.GS
             {
 
                 Current++;
+
                 if (Current >= Target)
                 {
                     player.Out.SendMessage("The cyhraeth's wail fades into silence as it falls. Its connection to the darkness is undeniable.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage("Seek out Mistress Ainsliee at the Snowdonia border keep for your next task.",
                                           eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
+                    player.Out.SendMessage($"{args.Target.Name} has been slain! Return to Mistress Ainsliee at the Snowdonia Fortress.",
+                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     this.Quest.AdvanceQuestStep();
                 }
                 else
@@ -388,6 +390,8 @@ namespace Blackthorn.GS
 
             if (args.Target.Name.ToLower().Contains("sockburn worm"))
             {
+                player.Out.SendMessage($"{args.Target.Name} has been slain! Return to your trainer in Camelot with the wormtooth.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The massive Sockburn worm writhes in its death throes before collapsing to the earth!",
                                       eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 

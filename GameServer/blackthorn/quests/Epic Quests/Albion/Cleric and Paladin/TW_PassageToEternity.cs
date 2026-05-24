@@ -360,6 +360,8 @@ namespace Blackthorn.GS
 
             if (args.Target.Name.ToLower().Contains("templar"))
             {
+                player.Out.SendMessage($"{args.Target.Name} has been slain! Return to Bertie Dracon at Swanton Keep with the focus gem.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The corrupted Templar falls before you, their dark aura fading.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 

@@ -525,6 +525,8 @@ namespace Blackthorn.GS
             if (args.Target.Name.ToLower().Contains("aricoer"))
             {
                 Current++;
+                player.Out.SendMessage($"{args.Target.Name} has been slain! Return to your trainer in Camelot with the sealed chest.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("Aricoer falls, his heresy finally ended!",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("A sealed chest drops from his body. Do not attempt to open it; its evil magic is beyond your comprehension.",

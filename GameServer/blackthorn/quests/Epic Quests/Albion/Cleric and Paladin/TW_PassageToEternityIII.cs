@@ -417,6 +417,8 @@ namespace Blackthorn.GS
 
             if (args.Target.Name.ToLower().Contains("eye of arawn"))
             {
+                player.Out.SendMessage($"{args.Target.Name} has been slain! Return to Mistress Ainsliee at Snowdonia Fortress with news of your victory.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Eye of Arawn falls before you, its ancient power fading into darkness!",
                                       eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("Return to Mistress Ainsliee at Snowdonia Fortress with news of your victory.",
@@ -748,12 +750,16 @@ namespace Blackthorn.GS
 
             if (targetName.Contains("blue man companion"))
             {
+                player.Out.SendMessage($"{args.Target.Name} has been slain! Return to Gram Nechten in Castle Sauvage with the holy glyph.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"The {args.Target.Name} has been defeated! The holy glyph is now within your reach!",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveQuestItem(player);
             }
             else if (targetName.Contains("blue man"))
             {
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"The {args.Target.Name} falls before you!",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 

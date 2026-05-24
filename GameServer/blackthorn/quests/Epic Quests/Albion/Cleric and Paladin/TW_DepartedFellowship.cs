@@ -701,6 +701,8 @@ namespace Blackthorn.GS
             if (mobName.Contains("hornbeam fellwood") && branch1 == null)
             {
                 Current++;
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Hornbeam Fellwood falls! A glowing branch drops from its remains.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveGlowingBranch(player, "quest_hornbeam_branch");
@@ -708,6 +710,8 @@ namespace Blackthorn.GS
             else if (mobName.Contains("silver oaken") && branch2 == null)
             {
                 Current++;
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Silver Oaken Fellwood falls! A glowing branch drops from its remains.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveGlowingBranch(player, "quest_silver_oaken_branch");
@@ -715,6 +719,8 @@ namespace Blackthorn.GS
             else if (mobName.Contains("gold oaken") && branch3 == null)
             {
                 Current++;
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Golden Oaken Fellwood falls! A glowing branch drops from its remains.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveGlowingBranch(player, "quest_golden_oaken_branch");
@@ -722,6 +728,8 @@ namespace Blackthorn.GS
             else if (mobName.Contains("knotted fellwood") && branch4 == null)
             {
                 Current++;
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Knotted Fellwood falls! A glowing branch drops from its remains.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveGlowingBranch(player, "quest_knotted_branch");
@@ -729,6 +737,8 @@ namespace Blackthorn.GS
             else if (mobName.Contains("gnarled fellwood") && branch5 == null)
             {
                 Current++;
+                player.Out.SendMessage("A quest target has been slain!",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("The Gnarled Fellwood falls! A glowing branch drops from its remains.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 GiveGlowingBranch(player, "quest_gnarled_branch");

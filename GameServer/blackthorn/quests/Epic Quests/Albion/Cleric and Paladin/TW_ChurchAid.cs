@@ -508,6 +508,8 @@ namespace Blackthorn.GS
                             if (player.ReceiveItem(args.Target, toe))
                             {
                                 Current++;
+                                player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                 player.Out.SendMessage("You slice off a grotesque, webbed toe from the fallen River Sprite. Return it to Cemmeth Budgwold.",
                                 eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             }
@@ -620,6 +622,8 @@ namespace Blackthorn.GS
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
                                     Current++;
+                                    player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                     player.Out.SendMessage("You carefully harvest another grotesque toe from the River Sprite's corpse. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }
@@ -744,6 +748,8 @@ namespace Blackthorn.GS
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
                                     Current++;
+                                    player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                     player.Out.SendMessage("You claim the final River Sprite toe, completing your grim collection. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }

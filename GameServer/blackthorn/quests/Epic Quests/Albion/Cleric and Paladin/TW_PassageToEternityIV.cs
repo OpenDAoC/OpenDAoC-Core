@@ -62,8 +62,8 @@ namespace Blackthorn.GS
 
         public override bool CanObjectStartQuest(GameObject obj)
         {
-            // Cornwall Station is in Camelot Hills region (region 2)
-            if (obj.CurrentRegionID != 2)
+            // Cornwall Station is in Camelot Hills region (region 239)
+            if (obj.CurrentRegionID != 239)
                 return false;
 
             return obj is GameNPC npc && npc.Name == "Roben Fraomar";
@@ -280,7 +280,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Gather a group and travel to the ancient temple of Arawn in Lyonesse, confront and defeat Sister Blythe.";
+                return "Travel to the ancient temple of Arawn in Lyonesse, confront and defeat Sister Blythe.";
             }
         }
 
