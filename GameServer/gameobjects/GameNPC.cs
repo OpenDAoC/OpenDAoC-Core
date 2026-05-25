@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2841,6 +2842,14 @@ namespace DOL.GS
 				case "EN":
 				{
 					list = base.GetExamineMessages(player);
+                    string mobTypeTaskProgress = GetMobTypeTaskProgressText(player);
+					if (!string.IsNullOrEmpty(mobTypeTaskProgress) && list.Count > 0 && list[0] is string targetMessage)
+					{
+						list[0] = targetMessage.EndsWith('.')
+							? $"{targetMessage[..^1]} ({mobTypeTaskProgress})."
+							: $"{targetMessage} ({mobTypeTaskProgress})";
+					}
+
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameNPC.GetExamineMessages.YouExamine",
 						GetName(0, false),
@@ -2979,6 +2988,23 @@ namespace DOL.GS
             }
 
             return list;
+		}
+
+		private string GetMobTypeTaskProgressText(GamePlayer player)
+		{
+			if (player?.MobTypeTaskProgressItems == null || player.MobTypeTaskProgressItems.Count == 0 || BTBodyTypes.Count == 0)
+				return null;
+
+			string taskType = MobTypeTaskHandler.SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, BTBodyTypes);
+			if (string.IsNullOrWhiteSpace(taskType))
+				return null;
+
+			TaskCurrentTypeProgressItem taskProgress = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, taskType);
+			if (taskProgress == null || taskProgress.Category != EBlackthornDailyTaskCategory.mobtype)
+				return null;
+
+			string displayTaskType = char.ToUpper(taskType[0]) + taskType[1..];
+			return $"{displayTaskType} {taskProgress.Current}/{taskProgress.Max}";
 		}
 		private bool m_isNamed = false;
 		public virtual bool IsNamed
