@@ -2589,6 +2589,26 @@ namespace DOL.GS
             Out.SendMessage($"[Sequence] {_recordedSteps.Count}. Use {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
+        public void RecordPetCommand(string subCommand)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            string display = subCommand switch
+            {
+                "attack"     => "Pet: Attack",
+                "follow"     => "Pet: Follow",
+                "stay"       => "Pet: Stay",
+                "comehere"   => "Pet: Come Here",
+                "gotarget"   => "Pet: Go to Target",
+                "passive"    => "Pet: Passive",
+                "aggressive" => "Pet: Aggressive",
+                "defensive"  => "Pet: Defensive",
+                "release"    => "Pet: Release",
+                _            => $"Pet: {subCommand}"
+            };
+            _recordedSteps.Add($"pet|{subCommand}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {display} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public void RecordCommand(string cmd)
         {
             if (string.IsNullOrWhiteSpace(cmd)) { Out.SendMessage("[Sequence] Cannot record an empty command.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
