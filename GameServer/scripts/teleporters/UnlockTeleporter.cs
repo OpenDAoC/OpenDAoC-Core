@@ -263,6 +263,68 @@ namespace DOL.GS.Scripts
             }
         }
 
+        public static void TryUnlockInitialTeleporter(BTPlayer player)
+        {
+            if (player?.ExploreList == null || player.Client?.Account == null)
+                return;
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                return;
+
+            if (player.Client.Account.PrivLevel != 1)
+                return;
+
+            if (HasUnlockedRealmTeleporter(player))
+                return;
+
+            UnlockTeleporter nearestTeleporter = null;
+            int nearestDistance = int.MaxValue;
+
+            foreach (var teleporter in GetRealmTeleporters(player.Realm))
+            {
+                if (teleporter == null || string.IsNullOrEmpty(teleporter.InternalID))
+                    continue;
+
+                if (teleporter.CurrentRegionID != player.CurrentRegionID)
+                    continue;
+
+                int distance = teleporter.GetDistanceTo(player);
+                if (distance > 1500 || distance >= nearestDistance)
+                    continue;
+
+                nearestTeleporter = teleporter;
+                nearestDistance = distance;
+            }
+
+            nearestTeleporter?.dbAddTeleportLocation(player, nearestTeleporter);
+        }
+
+        private static bool HasUnlockedRealmTeleporter(BTPlayer player)
+        {
+            return GetRealmTeleporters(player.Realm).Any(teleporter =>
+                teleporter != null &&
+                !string.IsNullOrEmpty(teleporter.InternalID) &&
+                player.ExploreList.Contains(teleporter.InternalID));
+        }
+
+        private static IEnumerable<UnlockTeleporter> GetRealmTeleporters(eRealm realm)
+        {
+            foreach (var set in unLock.Values)
+            {
+                UnlockTeleporter[] snapshot;
+                lock (set)
+                {
+                    snapshot = set.ToArray();
+                }
+
+                foreach (var teleporter in snapshot)
+                {
+                    if (teleporter?.Realm == realm)
+                        yield return teleporter;
+                }
+            }
+        }
+
         string GetLocationDescription(string location, BTPlayer btplayer)
         {
             return location switch

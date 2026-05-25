@@ -1854,6 +1854,7 @@ namespace DOL.GS
                 //RealmSwitchingTimer.CheckAndStartTimerOnLogin(this);
 
 
+                Scripts.UnlockTeleporter.TryUnlockInitialTeleporter(this);
 
                 HandlePlayerPositionChange();
                 if (this.Name.Contains("FooWi") || this.Client.Account.DiscordID == "BlackthornSimulator")
