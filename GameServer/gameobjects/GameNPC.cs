@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2841,6 +2842,21 @@ namespace DOL.GS
 				case "EN":
 				{
 					list = base.GetExamineMessages(player);
+					string taskProgressLabel = MobTypeTaskHandler.GetTargetProgressLabel(player, this);
+					if (!string.IsNullOrWhiteSpace(taskProgressLabel) && list.Count > 0)
+					{
+						string targetMessage = list[0]?.ToString();
+						if (!string.IsNullOrWhiteSpace(targetMessage))
+						{
+							targetMessage = targetMessage.TrimEnd();
+							if (targetMessage.EndsWith("."))
+							{
+								targetMessage = targetMessage.Substring(0, targetMessage.Length - 1);
+							}
+
+							list[0] = $"{targetMessage} ({taskProgressLabel}).";
+						}
+					}
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameNPC.GetExamineMessages.YouExamine",
 						GetName(0, false),
@@ -2980,6 +2996,7 @@ namespace DOL.GS
 
             return list;
 		}
+
 		private bool m_isNamed = false;
 		public virtual bool IsNamed
 		{
