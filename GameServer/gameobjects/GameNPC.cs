@@ -2842,14 +2842,21 @@ namespace DOL.GS
 				case "EN":
 				{
 					list = base.GetExamineMessages(player);
-                    string mobTypeTaskProgress = GetMobTypeTaskProgressText(player);
-					if (!string.IsNullOrEmpty(mobTypeTaskProgress) && list.Count > 0 && list[0] is string targetMessage)
+					string taskProgressLabel = MobTypeTaskHandler.GetTargetProgressLabel(player, this);
+					if (!string.IsNullOrWhiteSpace(taskProgressLabel) && list.Count > 0)
 					{
-						list[0] = targetMessage.EndsWith('.')
-							? $"{targetMessage[..^1]} ({mobTypeTaskProgress})."
-							: $"{targetMessage} ({mobTypeTaskProgress})";
-					}
+						string targetMessage = list[0]?.ToString();
+						if (!string.IsNullOrWhiteSpace(targetMessage))
+						{
+							targetMessage = targetMessage.TrimEnd();
+							if (targetMessage.EndsWith("."))
+							{
+								targetMessage = targetMessage.Substring(0, targetMessage.Length - 1);
+							}
 
+							list[0] = $"{targetMessage} ({taskProgressLabel}).";
+						}
+					}
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 						"GameNPC.GetExamineMessages.YouExamine",
 						GetName(0, false),
@@ -2990,22 +2997,6 @@ namespace DOL.GS
             return list;
 		}
 
-		private string GetMobTypeTaskProgressText(GamePlayer player)
-		{
-			if (player?.MobTypeTaskProgressItems == null || player.MobTypeTaskProgressItems.Count == 0 || BTBodyTypes.Count == 0)
-				return null;
-
-			string taskType = MobTypeTaskHandler.SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, BTBodyTypes);
-			if (string.IsNullOrWhiteSpace(taskType))
-				return null;
-
-			TaskCurrentTypeProgressItem taskProgress = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, taskType);
-			if (taskProgress == null || taskProgress.Category != EBlackthornDailyTaskCategory.mobtype)
-				return null;
-
-			string displayTaskType = char.ToUpper(taskType[0]) + taskType[1..];
-			return $"{displayTaskType} {taskProgress.Current}/{taskProgress.Max}";
-		}
 		private bool m_isNamed = false;
 		public virtual bool IsNamed
 		{

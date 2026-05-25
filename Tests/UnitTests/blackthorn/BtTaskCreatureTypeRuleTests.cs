@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.Database;
 using DOL.GS;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Blackthorn.UnitTests;
@@ -146,6 +147,35 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetTargetProgressLabel_WhenMobHasMatchingTask_ReturnsDisplayProgress()
+    {
+        GamePlayer player = CreatePlayer(
+        [
+            CreateProgressItem("magical", tier: 1, current: 6)
+        ]);
+        GameNPC mob = CreateMob(
+            name: "wrath sprite",
+            bodyType: NpcTemplateMgr.eBodyType.Magical);
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Equal("Magical 6/10", label);
+    }
+
+    [Fact]
+    public void GetTargetProgressLabel_WhenTaskIsUnstarted_ReturnsZeroProgressForFirstTier()
+    {
+        GamePlayer player = CreatePlayer([]);
+        GameNPC mob = CreateMob(
+            name: "forest spider",
+            bodyType: NpcTemplateMgr.eBodyType.Insect);
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Equal("Insect 0/10", label);
+    }
+
+    [Fact]
     public void GetWorldMobTasks_WhenMobIsInDungeon_ReturnsDungeonTask()
     {
         IReadOnlyList<WorldMobTaskDefinition> tasks = MobTypeTaskHandler.GetWorldMobTasks(
@@ -207,7 +237,22 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
         mob.Name = name;
         mob.BodyType = (ushort)bodyType;
+        SetCachedBtBodyTypes(mob, GroupTaskQuestManager.GetCreatureTypeNames(mob));
         return mob;
+    }
+
+    private static GamePlayer CreatePlayer(List<TaskCurrentTypeProgressItem> progressItems)
+    {
+        var player = (GamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(GamePlayer));
+        player.MobTypeTaskProgressItems = progressItems;
+        return player;
+    }
+
+    private static void SetCachedBtBodyTypes(GameNPC mob, List<string> bodyTypes)
+    {
+        FieldInfo? field = typeof(GameNPC).GetField("m_BTBodyTypes", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(mob, bodyTypes);
     }
 
     private static DbMobCreatureTypeRule CreateRule(

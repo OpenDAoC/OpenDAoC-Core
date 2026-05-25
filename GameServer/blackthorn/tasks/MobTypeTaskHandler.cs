@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using NLog.Filters;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Blackthorn.GS.Tasks
@@ -223,6 +224,25 @@ namespace Blackthorn.GS.Tasks
             }
 
             return selectedType;
+        }
+
+        public static string GetTargetProgressLabel(GamePlayer player, GameNPC mob)
+        {
+            if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
+
+            string mobType = SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, mob.BTBodyTypes);
+            if (string.IsNullOrWhiteSpace(mobType)) return null;
+
+            TaskCurrentTypeProgressItem progress = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, mobType);
+            int current = progress?.Current ?? 0;
+            int max = progress?.Max ?? CalculateTargetForTier(progress?.Tier ?? 1);
+
+            return $"{FormatTaskTypeForTarget(mobType)} {current}/{max}";
+        }
+
+        private static string FormatTaskTypeForTarget(string taskType)
+        {
+            return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(taskType.Trim().ToLowerInvariant());
         }
 
         public static TaskCurrentTypeProgressItem CreateWorldMobTaskProgressItem(
