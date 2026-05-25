@@ -33,6 +33,7 @@ export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
+  linuxGameCustomCommand: string;
   nameplateDistancePatch: NameplateDistancePatchOptions;
 }
 

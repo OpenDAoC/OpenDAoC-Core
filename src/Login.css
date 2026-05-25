@@ -2583,6 +2583,31 @@
   color: rgba(195, 157, 72, 0.6);
 }
 
+.settings-path-note {
+  width: 100%;
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: rgba(177, 167, 150, 0.66);
+  font-size: 0.68rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.settings-path-note span:first-child {
+  color: rgba(177, 167, 150, 0.52);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.settings-path-note span:last-child {
+  color: rgba(220, 210, 195, 0.72);
+  overflow-wrap: anywhere;
+}
+
 .settings-toggle-row {
   width: 100%;
   display: flex;
@@ -2683,6 +2708,39 @@
   padding: 0.7rem 1rem;
 }
 
+.settings-command-wrap {
+  width: 100%;
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.settings-command-field {
+  width: 100%;
+  min-height: 4.8rem;
+  resize: vertical;
+  background: rgba(11, 10, 11, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  padding: 0.6rem 0.7rem;
+  color: rgba(232, 224, 210, 0.92);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  outline: none;
+}
+
+.settings-command-field:focus {
+  border-color: rgba(195, 157, 72, 0.42);
+}
+
+.settings-command-field::placeholder {
+  color: rgba(177, 167, 150, 0.45);
+}
+
 .settings-slider-header,
 .settings-slider-scale {
   display: flex;
@@ -2699,6 +2757,49 @@
 .settings-slider-scale {
   color: rgba(177, 167, 150, 0.62);
   font-size: 0.68rem;
+  position: relative;
+  padding-top: 0.38rem;
+}
+
+.settings-slider-tick {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.settings-slider-tick::before {
+  content: "";
+  position: absolute;
+  top: -0.38rem;
+  right: 0;
+  width: 1px;
+  height: 0.32rem;
+  background: rgba(177, 167, 150, 0.58);
+}
+
+.settings-slider-tick-default {
+  color: rgba(220, 195, 140, 0.9);
+  text-align: left;
+}
+
+.settings-slider-tick-default::before {
+  left: 0;
+  right: auto;
+  background: rgba(195, 157, 72, 0.9);
+}
+
+.settings-slider-tick span:last-child {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(177, 167, 150, 0.52);
+}
+
+.settings-slider-tick-default span:last-child {
+  color: rgba(220, 195, 140, 0.72);
 }
 
 .settings-slider-field input[type="range"] {

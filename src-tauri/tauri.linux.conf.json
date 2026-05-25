@@ -100,6 +100,10 @@
         "useNewFormat": true,
         "squashfs": true,
         "files": {}
+      },
+      "deb": {
+        "depends": ["libayatana-appindicator3-1 | libappindicator3-1"],
+        "files": {}
       }
     }
   }

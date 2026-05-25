@@ -1761,7 +1761,7 @@ interface SettingsPanelProps {
   onOpenSetGamePath: () => void;
   onContinue: () => void;
   onConfigChange: (config: Config) => void;
-  onSaveConfig: (config: Config) => void;
+  onSaveConfig: (config: Config) => void | Promise<void>;
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -1837,7 +1837,7 @@ const ICON_VERSION_KEY = "bt_icon_version";
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
   enabled: true,
   playerRange: 1800,
-  monsterRange: 4000,
+  monsterRange: 1200,
 };
 const MIN_MONSTER_NAMEPLATE_RANGE = 1200;
 const MAX_MONSTER_NAMEPLATE_RANGE = 4000;
@@ -1881,6 +1881,7 @@ export function SettingsPanel({
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
+  const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -1893,6 +1894,7 @@ export function SettingsPanel({
   };
   const [nameplateStatus, setNameplateStatus] = React.useState("");
   const [nameplateIsError, setNameplateIsError] = React.useState(false);
+  const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
 
@@ -1902,6 +1904,14 @@ export function SettingsPanel({
     }
 
     getLinuxRuntimeStatus().then(setLinuxRuntimeStatus);
+    invoke<string>("get_launcher_config_path")
+      .then(setLauncherConfigPath)
+      .catch((error) => {
+        console.warn(
+          "[Settings] Failed to resolve launcher config path",
+          error,
+        );
+      });
   }, []);
 
   const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
@@ -1935,6 +1945,21 @@ export function SettingsPanel({
         keepBtuiVisibleOnBlur,
         btuiWindowMode,
         linuxGameLaunchMode: mode,
+        linuxGameCustomCommand,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setLinuxGameCustomCommand = (command: string) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        linuxGameCustomCommand: command,
       },
     };
     onConfigChange(nextConfig);
@@ -1950,6 +1975,7 @@ export function SettingsPanel({
         keepBtuiVisibleOnBlur,
         btuiWindowMode,
         linuxGameLaunchMode,
+        linuxGameCustomCommand,
         nameplateDistancePatch: nextPatch,
       },
     };
@@ -2027,6 +2053,12 @@ export function SettingsPanel({
           </svg>
         </button>
         {pathError && <div className="settings-error">{pathError}</div>}
+        {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
+          <div className="settings-path-note">
+            <span>Config saved to</span>
+            <span>{launcherConfigPath}</span>
+          </div>
+        )}
 
         {/* Character Page */}
         {accountHome && (
@@ -2146,7 +2178,7 @@ export function SettingsPanel({
               {(
                 [
                   ["manual", "Manual Launch"],
-                  ["auto", "Auto Launch"],
+                  ["auto", "Launcher Starts Game"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -2164,6 +2196,23 @@ export function SettingsPanel({
                 </button>
               ))}
             </div>
+            {linuxGameLaunchMode === "auto" && (
+              <div className="settings-command-wrap">
+                <div className="settings-slider-header">
+                  <span>Custom command</span>
+                </div>
+                <textarea
+                  className="settings-command-field"
+                  value={linuxGameCustomCommand}
+                  onChange={(event) =>
+                    setLinuxGameCustomCommand(event.target.value)
+                  }
+                  placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
+                  rows={3}
+                  spellCheck={false}
+                />
+              </div>
+            )}
             <div
               className="settings-section-label"
               style={{ marginTop: "0.65rem" }}
@@ -2229,17 +2278,6 @@ export function SettingsPanel({
         </button>
 
         <div className="settings-section-label">Nameplates</div>
-        <div className="settings-toggle-row settings-toggle-row-static">
-          <span className="settings-toggle-copy">
-            <span className="settings-toggle-title">Custom draw distance</span>
-            <span className="settings-toggle-desc">
-              Player names stay at 1800. Monster names use the range below.
-            </span>
-          </span>
-          <span className="settings-toggle settings-toggle-on">
-            <span className="settings-toggle-knob" />
-          </span>
-        </div>
         <div className="settings-slider-field">
           <div className="settings-slider-header">
             <span>Monster distance</span>
@@ -2264,8 +2302,14 @@ export function SettingsPanel({
             }}
           />
           <div className="settings-slider-scale">
-            <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
-            <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+            <span className="settings-slider-tick settings-slider-tick-default">
+              <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
+              <span>DAoC default</span>
+            </span>
+            <span className="settings-slider-tick">
+              <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+              <span>Max</span>
+            </span>
           </div>
         </div>
         <button

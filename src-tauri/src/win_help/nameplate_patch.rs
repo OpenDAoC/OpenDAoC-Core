@@ -29,7 +29,7 @@ impl Default for NameplateDistanceOptions {
     fn default() -> Self {
         Self {
             player_range: 1800.0,
-            monster_range: 4000.0,
+            monster_range: 1200.0,
         }
     }
 }

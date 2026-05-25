@@ -35,10 +35,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
+      linuxGameCustomCommand: "",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
-        monsterRange: 4000,
+        monsterRange: 1200,
       },
     },
     keyBindings: {},
@@ -63,6 +64,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     current: 0,
   });
   const [currentFile] = useState<string>("");
+  const saveConfigQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const updater = useUpdater({ executableDirectory });
 
@@ -70,14 +72,21 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     console.debug("Updated State", JSON.stringify(config));
   }, [config]);
 
-  const saveConfig = (conf: Config) => {
+  const saveConfig = async (conf: Config) => {
     if (!isTauri) return;
-    const txt = JSON.stringify(conf);
-    console.log("Config saved", conf);
-    writeTextFile("config.json", txt, { baseDir: launcherConfigBaseDir() });
-    invoke("set_config", { val: conf }).catch((error) => {
-      console.warn("Failed to update runtime config", error);
-    });
+    saveConfigQueueRef.current = saveConfigQueueRef.current
+      .catch(() => {})
+      .then(async () => {
+        const txt = JSON.stringify(conf);
+        console.log("Config saved", conf);
+        await writeTextFile("config.json", txt, {
+          baseDir: launcherConfigBaseDir(),
+        });
+        await invoke("set_config", { val: conf }).catch((error) => {
+          console.warn("Failed to update runtime config", error);
+        });
+      });
+    await saveConfigQueueRef.current;
   };
 
   const getExeExists = async (selectedPath: string) => {
@@ -147,7 +156,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       gamePath: selectedPath ? await path.join(selectedPath) : "",
     };
     setConfig(conf);
-    saveConfig(conf);
+    await saveConfig(conf);
     console.log("Done", selectedPath?.toString());
     setPathError("");
   };
@@ -198,10 +207,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
+          linuxGameCustomCommand: "",
           nameplateDistancePatch: {
             enabled: true,
             playerRange: 1800,
-            monsterRange: 4000,
+            monsterRange: 1200,
           },
         },
         keyBindings: {},
@@ -218,6 +228,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -225,7 +236,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           4000,
           Math.max(
             1200,
-            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 4000,
+            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 1200,
           ),
         ),
       },
@@ -245,10 +256,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
+        linuxGameCustomCommand: "",
         nameplateDistancePatch: {
           enabled: true,
           playerRange: 1800,
-          monsterRange: 4000,
+          monsterRange: 1200,
         },
       };
       await saveConfig(conf);

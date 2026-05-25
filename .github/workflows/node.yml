@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches:
+      - main
       - linux-launcher-compat
   workflow_dispatch:
 
@@ -78,6 +79,7 @@ jobs:
   linux-test-release:
     if: >
       github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main' ||
       github.ref == 'refs/heads/linux-launcher-compat' ||
       (
         github.event_name == 'pull_request' &&
