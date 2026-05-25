@@ -94,6 +94,8 @@
     ]
   },
   "bundle": {
+    "active": true,
+    "targets": ["appimage", "deb", "rpm"],
     "linux": {
       "appimage": {
         "bundleMediaFramework": false,
