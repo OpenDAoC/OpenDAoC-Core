@@ -50,6 +50,21 @@ use crate::{
     DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState, APP_HANDLE,
 };
 
+#[cfg(target_os = "windows")]
+type ChatInputTextAddress = crate::win_help::chat_input::ChatInputTextAddress;
+
+#[cfg(not(target_os = "windows"))]
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatInputTextAddress {
+    pub address: u64,
+    pub address_hex: String,
+    pub encoding: String,
+    pub current_text: String,
+    pub adapter_address: Option<u64>,
+    pub adapter_address_hex: Option<String>,
+}
+
 fn linux_display_server() -> Option<&'static str> {
     if env::var_os("WAYLAND_DISPLAY").is_some() {
         return Some("wayland");
@@ -1867,7 +1882,7 @@ pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, 
 pub fn find_chat_input_text_address(
     state: State<DAOCProcessId>,
     probe: String,
-) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+) -> Result<Option<ChatInputTextAddress>, String> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (state, probe);
@@ -1895,7 +1910,7 @@ pub fn find_chat_input_text_address(
 #[tauri::command]
 pub fn get_chat_input_text_address(
     state: State<DAOCProcessId>,
-) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+) -> Result<Option<ChatInputTextAddress>, String> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = state;
