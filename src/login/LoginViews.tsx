@@ -165,6 +165,9 @@ export function LoginForm({
   const [resetCode, setResetCode] = React.useState("");
   const [resetPassword, setResetPassword] = React.useState("");
   const [resetStatus, setResetStatus] = React.useState("");
+  const [resetStatusTone, setResetStatusTone] = React.useState<
+    "success" | "error" | "info"
+  >("info");
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
 
@@ -240,7 +243,9 @@ export function LoginForm({
             </p>
           </div>
         ) : (
-          <div className="login-card">
+          <div
+            className={`login-card ${showReset ? "login-card--recovery" : ""}`}
+          >
             <div className="login-card-line" />
             <img
               src="/blackthorn_banner_final.webp"
@@ -297,6 +302,7 @@ export function LoginForm({
                     onClick={() => {
                       setShowReset(true);
                       setResetStatus("");
+                      setResetStatusTone("info");
                       onClearError();
                     }}
                   >
@@ -306,39 +312,49 @@ export function LoginForm({
               </>
             ) : (
               <div className="login-recovery-panel">
-                <button
-                  className="login-recovery-back"
-                  onClick={() => {
-                    setShowReset(false);
-                    setResetStatus("");
-                  }}
-                >
-                  Back To Sign In
-                </button>
-                <div className="login-recovery-kicker">Recovery Center</div>
-                <div className="login-recovery-title">
-                  Reset your password by email code
-                </div>
-                <div className="login-recovery-copy">
-                  Use your account name or recovery email. If the account has a
-                  verified email, we will send a one-time code. Check spam or
-                  promotions if it does not show up right away.
-                </div>
-                <input
-                  value={resetIdentifier}
-                  onChange={(e) => setResetIdentifier(e.target.value)}
-                  className="login-field"
-                  placeholder="Account Name or Email"
-                />
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value)}
-                    className="login-field"
-                    placeholder="Verification Code"
-                  />
+                <div className="login-recovery-header">
+                  <div>
+                    <div className="login-recovery-title">Reset password</div>
+                  </div>
                   <button
-                    className="login-btn min-w-[160px]"
+                    className="login-recovery-back"
+                    onClick={() => {
+                      setShowReset(false);
+                      setResetStatus("");
+                      setResetStatusTone("info");
+                    }}
+                  >
+                    Sign In
+                  </button>
+                </div>
+
+                <div className="login-recovery-copy">
+                  Enter your account or verified email. We will send a code if
+                  recovery is available.
+                </div>
+
+                <label className="login-recovery-field">
+                  <input
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    className="login-field"
+                    placeholder="Account Name or Email"
+                    aria-label="Account or Email"
+                  />
+                </label>
+
+                <div className="login-recovery-code-row">
+                  <label className="login-recovery-field">
+                    <input
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value)}
+                      className="login-field"
+                      placeholder="6-digit code"
+                      aria-label="Verification Code"
+                    />
+                  </label>
+                  <button
+                    className="login-btn login-recovery-send"
                     disabled={resetBusy || resetCooldown > 0}
                     onClick={async () => {
                       setResetBusy(true);
@@ -347,28 +363,37 @@ export function LoginForm({
                       if (result.success && result.cooldownSeconds) {
                         setResetCooldown(result.cooldownSeconds);
                       }
+                      setResetStatusTone(result.success ? "success" : "error");
                       setResetStatus(
                         result.success
-                          ? "If that account has a verified email, a reset code has been sent. Please check spam or promotions too."
+                          ? "If that account has a verified email, a reset code has been sent. Check spam or promotions too."
                           : result.error || "Failed to send reset code.",
                       );
                       setResetBusy(false);
                     }}
                   >
-                    {resetCooldown > 0
-                      ? `Resend in ${resetCooldown}s`
-                      : "Send Code"}
+                    {resetBusy
+                      ? "Working"
+                      : resetCooldown > 0
+                        ? `${resetCooldown}s`
+                        : "Send Code"}
                   </button>
                 </div>
-                <input
-                  type="password"
-                  value={resetPassword}
-                  onChange={(e) => setResetPassword(e.target.value)}
-                  className="login-field mt-2"
-                  placeholder="New Password"
-                />
+
+                <label className="login-recovery-field">
+                  <input
+                    type="password"
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    className="login-field"
+                    placeholder="New Password"
+                    aria-label="New Password"
+                    autoComplete="new-password"
+                  />
+                </label>
+
                 <button
-                  className="login-btn mt-2"
+                  className="login-btn login-recovery-confirm"
                   disabled={resetBusy}
                   onClick={async () => {
                     setResetBusy(true);
@@ -377,6 +402,7 @@ export function LoginForm({
                       resetCode,
                       resetPassword,
                     );
+                    setResetStatusTone(result.success ? "success" : "error");
                     setResetStatus(
                       result.success
                         ? "Password reset. You can sign in now."
@@ -385,14 +411,18 @@ export function LoginForm({
                     setResetBusy(false);
                   }}
                 >
-                  Confirm Reset
+                  {resetBusy ? "Working" : "Confirm Reset"}
                 </button>
+
                 <div className="login-recovery-help">
-                  No longer have access to that email? Contact support, because
-                  unverified accounts cannot be recovered automatically.
+                  No email access? Contact support.
                 </div>
                 {resetStatus && (
-                  <div className="login-recovery-status">{resetStatus}</div>
+                  <div
+                    className={`login-recovery-status login-recovery-status--${resetStatusTone}`}
+                  >
+                    {resetStatus}
+                  </div>
                 )}
               </div>
             )}
