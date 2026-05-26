@@ -107,6 +107,13 @@ namespace DOL.GS
                     return;
                 }
 
+                string dungeonZoneKey = GetDungeonZoneExploreKey(dungeonZoneId);
+                if (player.ExploreList?.Contains(dungeonZoneKey) != true && (player.IsRiding || player.IsOnHorse))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "dismount required" });
+                    return;
+                }
+
                 if (!TryDiscoverDungeonZone(player, currentZone, out bool alreadyDungeonDiscovered))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "area not found" });
@@ -135,6 +142,11 @@ namespace DOL.GS
             if (player.ExploreList?.Contains(npc.InternalID) == true)
             {
                 await c.Response.WriteAsJsonAsync(new { success = true, alreadyDiscovered = true });
+                return;
+            }
+            if (player.IsRiding || player.IsOnHorse)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "dismount required" });
                 return;
             }
 
