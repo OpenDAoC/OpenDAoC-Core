@@ -61,6 +61,8 @@ import {
   getClassManaStat,
   ACUITY_EXCLUDED_CLASS_IDS,
 } from "./shared";
+import { AutoSpellcraft } from "./AutoSpellcraft";
+import { type PieceResult } from "./autoSpellcraftAlgo";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { isTauri, httpPost } from "../../http/http";
 import { invoke } from "@tauri-apps/api/core";
@@ -1097,6 +1099,7 @@ function TemplateBuilder() {
   const [levelInputStr, setLevelInputStr] = useState<string>("50");
 
   const [showMenu, setShowMenu] = useState(false);
+  const [showAutoSpellcraft, setShowAutoSpellcraft] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [deleteConfirmTemplate, setDeleteConfirmTemplate] =
     useState<Template | null>(null);
@@ -2874,6 +2877,62 @@ function TemplateBuilder() {
         return 471;
     }
     return 1;
+  };
+
+  // ── Auto Spellcraft clear slots ─────────────────────────────────────────
+  const handleAutoSpellcraftClearSlots = (slots: eInventorySlot[]) => {
+    setItemsWithHistory((prev) => {
+      const next = { ...prev };
+      for (const slot of slots) next[slot] = null;
+      return next;
+    });
+  };
+
+  // ── Auto Spellcraft apply ────────────────────────────────────────────────
+  const handleAutoSpellcraftApply = (scResults: PieceResult[]) => {
+    const builderClassInfo = ALL_CLASSES.find((c) => c.id === builderClassId);
+    setItemsWithHistory((prev) => {
+      const next = { ...prev };
+      for (const piece of scResults) {
+        if (piece.gems.length === 0) continue;
+        const slot = piece.slot;
+        const existing = prev[slot] as InventoryItem | null | undefined;
+        const item = new InventoryItem();
+        item.id_nb = `crafted_${slot}`;
+        item.objectId = `crafted_${slot}`;
+        item.name = (existing as any)?.name ?? "";
+        item.slot = slot;
+        item.model = getDefaultSlotModel(slot);
+        item.level = 51;
+        item.quality = piece.quality;
+        item.price = 0;
+        item.secondsSinceList = 0;
+        item.count = 1;
+        item.isTradable = false;
+        item.object_type =
+          (existing as any)?.object_type ?? builderClassInfo?.armorType ?? 0;
+        item.item_type = 0;
+        item.hand = 0;
+        item.dps_af = 0;
+        item.spd_abs = 0;
+        item.conditionPercent = 100;
+        item.craftedBy = "Template Builder";
+        item.procType = (existing as any)?.procType;
+        item.procValue = (existing as any)?.procValue;
+        item.chargeType = (existing as any)?.chargeType;
+        item.chargeValue = (existing as any)?.chargeValue;
+        piece.gems.forEach((gem, i) => {
+          (item as any)[`bonus${i + 1}Type`] = gem.bonusType;
+          (item as any)[`bonus${i + 1}`] = gem.value;
+        });
+        item.utility = piece.gems.reduce(
+          (sum, g) => sum + calculateBonusTypeUtility(g.bonusType, g.value),
+          0,
+        );
+        next[slot] = item;
+      }
+      return next;
+    });
   };
 
   // Helper to get paired slot
@@ -5167,6 +5226,16 @@ function TemplateBuilder() {
                     {templateDescription
                       ? "Edit Description"
                       : "Add Description"}
+                  </button>
+                  <div className="border-t border-neutral-800 my-1"></div>
+                  <button
+                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                    onClick={() => {
+                      setShowAutoSpellcraft(true);
+                      setShowMenu(false);
+                    }}
+                  >
+                    Auto Spellcraft
                   </button>
                   {isTemplateOwner && (
                     <>
@@ -7847,6 +7916,22 @@ function TemplateBuilder() {
           </>,
           document.body,
         )}
+
+      {/* ── Auto Spellcraft Modal ──────────────────────────────────────────── */}
+      {showAutoSpellcraft && (
+        <AutoSpellcraft
+          onClose={() => setShowAutoSpellcraft(false)}
+          items={items}
+          builderClassId={builderClassId}
+          templatePreferenceKey={
+            loadedTemplateId ?? `draft:${templateName.trim() || "untitled"}`
+          }
+          activeWeaponSet={activeWeaponSet}
+          disabledSlots={disabledSlots}
+          onApply={handleAutoSpellcraftApply}
+          onClearSlots={handleAutoSpellcraftClearSlots}
+        />
+      )}
     </>
   );
 }
