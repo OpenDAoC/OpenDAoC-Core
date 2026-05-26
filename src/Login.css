@@ -1237,6 +1237,7 @@
   position: absolute;
   inset: 0;
   z-index: 10;
+  --li-friends-rail-width: 270px;
   display: flex;
   flex-direction: column;
   color: white;
@@ -1705,7 +1706,7 @@
 
 /* ── Friends Rail ── */
 .li-friends-rail {
-  width: 270px;
+  width: var(--li-friends-rail-width);
   flex-shrink: 0;
   min-height: 0;
   display: flex;
@@ -2394,15 +2395,15 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  right: 0;
+  right: var(--li-friends-rail-width);
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.35rem 1.25rem 0.5rem;
+  padding: 0.35rem 0.75rem 0.5rem 1.25rem;
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: rgba(185, 172, 148, 0.808);
+  color: rgba(185, 172, 148, 0.4);
   background: linear-gradient(0deg, rgba(4, 3, 8, 0.45), transparent);
   pointer-events: none;
 }
