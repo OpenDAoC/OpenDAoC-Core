@@ -213,7 +213,6 @@ namespace DOL.GS
                         classId = t.ClassID,
                         level = t.Level,
                         accountName = t.AccountName,
-                        displayName = t.DisplayName,
                         isOwner = string.Equals(t.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase),
                         isFavourite = favouriteIds.Contains(t.ObjectId),
                         lastTimeRowUpdated = t.LastTimeRowUpdated.ToString("o"),

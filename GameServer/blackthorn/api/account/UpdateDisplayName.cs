@@ -48,16 +48,6 @@ namespace DOL.GS
 				}
 
 				bool updated = AccountFriendService.TrySetDisplayName(account, dto.displayName, out error);
-				if (updated)
-				{
-					var templates = GameServer.Database.SelectObjects<DBTemplate>(DB.Column("AccountName").IsEqualTo(accountName));
-					foreach (var template in templates)
-					{
-						template.DisplayName = account.DisplayName;
-						GameServer.Database.SaveObject(template);
-					}
-				}
-
 				await context.Response.WriteAsJsonAsync(new
 				{
 					success = updated,

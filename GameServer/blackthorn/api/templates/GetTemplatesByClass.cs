@@ -125,7 +125,6 @@ namespace DOL.GS
                         classId = t.ClassID,
                         level = t.Level,
                         accountName = t.AccountName,
-                        displayName = t.DisplayName,
                         isOwner = t.AccountName == AccountName,
                         items = loadedItems
                     });
@@ -150,3 +149,4 @@ namespace DOL.GS
         }
     }
 }
+
