@@ -4852,6 +4852,8 @@ namespace DOL.GS
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
+            RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
+
             Experience += finalXp;
 
             if (finalXp >= 0)
@@ -4875,6 +4877,10 @@ namespace DOL.GS
                 }
             }
             Out.SendUpdatePoints();
+        }
+
+        protected virtual void RecordExperienceForCurrentLevel(eXPSource xpSource, long expTotal, GainedExperienceEventArgs arguments)
+        {
         }
 
         /// <summary>
@@ -5001,6 +5007,7 @@ namespace DOL.GS
                 MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
                 MaxLevelTime.SecondsToLevel = PlayedTime;
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
+                MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 
@@ -5158,6 +5165,11 @@ namespace DOL.GS
 
             // save player to database
             SaveIntoDatabase();
+        }
+
+        protected virtual string GetExperienceSourceDataForTimeXLevel()
+        {
+            return "{}";
         }
 
         /// <summary>

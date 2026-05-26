@@ -18,6 +18,7 @@ namespace DOL.Database
 		protected string	m_timetolevel = string.Empty;
 		protected long 	    m_secondstolevel;
 		protected long 	    m_hourstolevel;
+		protected string	m_experienceSourceData = "{}";
 
 		public DbTimeXLevel() { }
 
@@ -123,6 +124,17 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_hourstolevel = value;
+			}
+		}
+
+		[DataElement(AllowDbNull= false, Unique=false)]
+		public string ExperienceSourceData
+		{
+			get {return m_experienceSourceData;}
+			set
+			{
+				Dirty = true;
+				m_experienceSourceData = string.IsNullOrWhiteSpace(value) ? "{}" : value;
 			}
 		}
 	}
