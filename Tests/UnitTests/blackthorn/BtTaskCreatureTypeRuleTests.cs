@@ -61,8 +61,12 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
-    public void GetCreatureTypeNames_WhenMultipleCustomRulesMatch_ReturnsAllCustomTypesWithoutBodyType()
+    public void GetCreatureTypeNames_WhenMultipleCustomRulesMatch_ReturnsOnlyRarestCustomType()
     {
+        GameNPC targetMob = CreateMob(
+            name: "widow spider",
+            bodyType: NpcTemplateMgr.eBodyType.Insect);
+
         GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
@@ -77,15 +81,51 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
                 matchOperator: "Contains",
                 matchValue: "widow",
                 priority: 5)
+        ],
+        [
+            targetMob,
+            CreateMob(name: "forest spider", bodyType: NpcTemplateMgr.eBodyType.Insect),
+            CreateMob(name: "cave spider", bodyType: NpcTemplateMgr.eBodyType.Insect),
+            CreateMob(name: "garden spider", bodyType: NpcTemplateMgr.eBodyType.Insect)
         ]);
 
-        GameNPC mob = CreateMob(
-            name: "widow spider",
-            bodyType: NpcTemplateMgr.eBodyType.Insect);
+        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(mob);
+        Assert.Equal(["widow"], types);
+    }
 
-        Assert.Equal(["widow", "spider"], types);
+    [Fact]
+    public void GetCreatureTypeNames_WhenRarestCustomTypeHasLowerPriority_ReturnsRarestCustomType()
+    {
+        GameNPC targetMob = CreateMob(
+            name: "stinky pig",
+            bodyType: NpcTemplateMgr.eBodyType.Animal);
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        [
+            CreateRule(
+                creatureType: "pig",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "pig",
+                priority: 1),
+            CreateRule(
+                creatureType: "stinky",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "stinky",
+                priority: 50)
+        ],
+        [
+            targetMob,
+            CreateMob(name: "pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+            CreateMob(name: "muddy pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+            CreateMob(name: "old pig", bodyType: NpcTemplateMgr.eBodyType.Animal)
+        ]);
+
+        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+
+        Assert.Equal(["stinky"], types);
     }
 
     [Fact]
@@ -108,6 +148,27 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(mob);
 
         Assert.Equal(["restless dead"], types);
+    }
+
+    [Fact]
+    public void BTBodyTypes_WhenCachedBodyTypeIsStale_RefreshesFromCustomRules()
+    {
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        [
+            CreateRule(
+                creatureType: "scorpion",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "cliffhanger",
+                priority: 1)
+        ]);
+
+        GameNPC mob = CreateMob(
+            name: "cliffhanger",
+            bodyType: NpcTemplateMgr.eBodyType.Insect);
+        SetCachedBtBodyTypes(mob, ["insect"]);
+
+        Assert.Equal(["scorpion"], mob.BTBodyTypes);
     }
 
     [Fact]
@@ -237,7 +298,6 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
         mob.Name = name;
         mob.BodyType = (ushort)bodyType;
-        SetCachedBtBodyTypes(mob, GroupTaskQuestManager.GetCreatureTypeNames(mob));
         return mob;
     }
 

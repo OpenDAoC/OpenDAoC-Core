@@ -125,8 +125,6 @@ namespace DOL.GS
         [StringValue("BtTaskCompleted")]
         BtTaskCompleted = 33,
 
-        [StringValue("BtTaskLootToggled")]
-        BtTaskLootToggled = 34,
     }
     public enum BTPlayerType : int
     {
@@ -485,7 +483,6 @@ namespace DOL.GS
                 cellSize,
                 heatmap,
                 exploreZones = ExploreZones,
-                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 startingStats = new

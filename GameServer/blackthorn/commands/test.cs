@@ -361,17 +361,6 @@ namespace DOL.GS.Commands
                     DeleteLootTemplates.Start();
                     player.Out.SendMessage($"DLT done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
-                case "givept":
-                    {
-                        player.Settings.FrontierMonsterSlayingPoints += 1;
-                        break;
-                    }
-                case "givepts":
-                    {
-                        int pts = int.Parse(args[2]);
-                        player.Settings.FrontierMonsterSlayingPoints = pts;
-                        break;
-                    }
                 case "gearme":
                     {
                         List<string> keysGiven = new List<string>();
@@ -381,6 +370,7 @@ namespace DOL.GS.Commands
                             if (item2.Utility < player.Level + 5) continue;
                             if (item2.Level > player.Level + 8) continue;
                             if (item2.Level < player.Level) continue;
+                        if (args.Length > 2 && item2.Level > int.Parse(args[2])) continue;
 
                             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item2.Level);
                             if (itemConLevel >= ConColor.PURPLE)

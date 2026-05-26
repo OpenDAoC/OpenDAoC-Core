@@ -353,12 +353,6 @@ namespace DOL.GS.Commands
 						info.Add("  - Mob Kills: " + bt2.FrontierParticipant.MobKills);
 					}
 					info.Add(" ");
-					info.Add("--FRONTIER MONSTER SLAYING--");
-					if (target is BTPlayer bt3)
-					{
-						info.Add("  - FMS Points: " + (bt3.Settings?.FrontierMonsterSlayingPoints ?? 0));
-					}
-					info.Add(" ");
 					info.Add("--CUSTOM PARAMS-- ");
 					var customParams = target.Client.Account.CustomParams;
 					if (customParams != null)
