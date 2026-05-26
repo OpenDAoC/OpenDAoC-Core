@@ -74,15 +74,25 @@ namespace DOL.GS
 
 			Zone currentZone = WorldMgr.GetZone(zone);
 			if (currentZone == null) return false;
-			
-			//check if the door is a keep door
-			foreach (AbstractArea area in currentZone.GetAreasOfSpot(door.X, door.Y, door.Z))
+
+			// Check if this is a relic gate door — must be instantiated as GameRelicDoor.
+			if (RelicGateMgr.RelicGateDoorIDs.Contains(door.InternalID))
 			{
-				if (area is KeepArea)
+				mydoor = new GameRelicDoor();
+				mydoor.LoadFromDatabase(door);
+			}
+
+			//check if the door is a keep door
+			if (mydoor == null)
+			{
+				foreach (AbstractArea area in currentZone.GetAreasOfSpot(door.X, door.Y, door.Z))
 				{
-					mydoor = new GameKeepDoor();
-					mydoor.LoadFromDatabase(door);
-					break;
+					if (area is KeepArea)
+					{
+						mydoor = new GameKeepDoor();
+						mydoor.LoadFromDatabase(door);
+						break;
+					}
 				}
 			}
 
