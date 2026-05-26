@@ -379,7 +379,7 @@ function InventoryWindow() {
           {salvagePreviewItems.map((material) => (
             <div
               key={material.id_nb}
-              className="flex items-center gap-2 px-2 py-1 text-xs rounded hover:bg-neutral-900"
+              className="flex items-center gap-2 px-2 py-1 text-xs text-neutral-100 rounded hover:bg-neutral-900"
             >
               <div
                 className="w-[16px] h-[16px] rounded"
@@ -410,7 +410,7 @@ function InventoryWindow() {
       )}
 
       <button
-        className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded disabled:opacity-40"
+        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
         disabled={salvageableSelectedIds.length === 0 || isSalvaging}
         onClick={async () => {
           await onBulkSalvage();
@@ -422,7 +422,7 @@ function InventoryWindow() {
 
       {viewingVault && (
         <button
-          className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded disabled:opacity-40"
+          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
           disabled={selectedIds.length === 0 || isMovingVaultItems}
           onClick={async () => {
             await onMoveSelectedVaultItemsToBackpack();
@@ -438,7 +438,9 @@ function InventoryWindow() {
       <div className="my-1 border-t border-neutral-700"></div>
       <button
         className={`w-full text-left px-3 py-1 text-sm rounded disabled:opacity-40 flex justify-between items-center ${
-          sellError ? "bg-red-950/70 text-red-200" : "hover:bg-neutral-800"
+          sellError
+            ? "bg-red-950/70 text-red-200"
+            : "text-neutral-100 hover:bg-neutral-800"
         }`}
         disabled={
           viewingVault ||
@@ -503,10 +505,10 @@ function InventoryWindow() {
                 </DAoCButton>
 
                 {actionsMenuOpen && (
-                  <div className="absolute right-0 top-[30px] z-[9999] min-w-[320px] rounded-md border border-neutral-700 bg-black/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left">
+                  <div className="absolute right-0 top-[30px] z-[9999] min-w-[320px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
                     <div className="relative">
                       <button
-                        className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded flex justify-between items-center"
+                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
                         onClick={() => setSortSubmenuOpen((open) => !open)}
                       >
                         <span>Sort By</span>
@@ -514,9 +516,9 @@ function InventoryWindow() {
                       </button>
 
                       {sortSubmenuOpen && (
-                        <div className="ml-2 mt-1 rounded border border-neutral-700 bg-black/90 p-1">
+                        <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
                           <button
-                            className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                             onClick={() => {
                               setSortBy("price");
                               setSortDirection("asc");
@@ -526,7 +528,7 @@ function InventoryWindow() {
                             Price ASC
                           </button>
                           <button
-                            className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                             onClick={() => {
                               setSortBy("price");
                               setSortDirection("desc");
@@ -540,7 +542,7 @@ function InventoryWindow() {
                     </div>
 
                     <button
-                      className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
+                      className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                       onClick={() => {
                         onSelectAll();
                         closeMenus();
@@ -550,7 +552,7 @@ function InventoryWindow() {
                     </button>
 
                     <button
-                      className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
+                      className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                       onClick={() => {
                         onClearSelection();
                         closeMenus();
@@ -621,7 +623,7 @@ function InventoryWindow() {
         contextMenuPosition &&
         createPortal(
           <div
-            className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-black/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1"
+            className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100"
             style={{
               left: contextMenuPosition.left,
               top: contextMenuPosition.top,

@@ -15,9 +15,12 @@ Linux manual mode is the default. In manual mode the launcher resolves login det
 
 Automatic Linux launch remains experimental. It uses the native `nix_help` path and resolves a runner in this order:
 
-1. `BT_LAUNCHER_GAME_RUNNER`
-2. `umu-run`
-3. `wine`
+1. the launcher setting `Custom command`
+2. `BT_LAUNCHER_GAME_RUNNER`
+3. `umu-run`
+4. `wine`
+
+When `Custom command` is set, the launcher executes it through `sh -lc`, so shell syntax such as environment assignments and `$HOME` expansion works the same way it does in a terminal.
 
 If no runner is found in automatic mode, the launcher returns a clear UI error instead of a generic administrator prompt.
 
@@ -68,6 +71,7 @@ sudo apt-get install -y \
   curl \
   file \
   libayatana-appindicator3-dev \
+  libayatana-appindicator3-1 \
   librsvg2-dev \
   libssl-dev \
   libwebkit2gtk-4.1-dev \

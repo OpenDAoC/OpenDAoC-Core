@@ -41,6 +41,7 @@ pub struct DaocArgs {
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
     pub nameplate_distance_patch: Option<()>,
+    pub custom_command: Option<String>,
 }
 
 pub fn app_handle<'a>() -> &'a AppHandle {
@@ -79,6 +80,46 @@ fn resolve_game_runner() -> Result<String, String> {
         "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
             .to_string(),
     )
+}
+
+fn spawn_custom_command(args: &DaocArgs) -> Result<Child, Box<dyn std::error::Error>> {
+    let custom_command = args
+        .custom_command
+        .as_deref()
+        .map(str::trim)
+        .filter(|command| !command.is_empty())
+        .ok_or("Custom Linux game command is empty")?;
+
+    log::info!(
+        "[LinuxGame] Starting DAoC with custom shell command: {}",
+        custom_command
+    );
+
+    let mut command = Command::new("sh");
+    command
+        .arg("-lc")
+        .arg(custom_command)
+        .env("BT_DAOC_GAME_PATH", &args.game_path)
+        .env("BT_DAOC_SERVER_IP", &args.ip)
+        .env("BT_DAOC_SERVER_PORT", args.port.to_string())
+        .env("BT_DAOC_ACCOUNT", &args.account)
+        .env("BT_DAOC_PASSWORD", &args.password)
+        .env("BT_DAOC_CHARACTER", args.character.as_deref().unwrap_or(""))
+        .env("BT_DAOC_REALM", args.realm.as_deref().unwrap_or(""))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+    let game_path = PathBuf::from(&args.game_path);
+    if let Some(parent) = game_path.parent() {
+        command.current_dir(parent);
+    }
+
+    Ok(command.spawn().map_err(|err| {
+        format!(
+            "Failed to start DAoC with custom Linux command `{}`: {}",
+            custom_command, err
+        )
+    })?)
 }
 
 fn spawn_game_runner(runner: &str, args: &DaocArgs) -> Result<Child, Box<dyn std::error::Error>> {
@@ -181,6 +222,19 @@ fn process_mentions_daoc(process: &Process) -> bool {
     })
 }
 
+fn wait_for_game_process_exit(game_pid: u32) {
+    let mut sys = System::new_all();
+    loop {
+        sys.refresh_all();
+        let is_running = sys.processes().keys().any(|pid| pid.as_u32() == game_pid);
+        if !is_running {
+            break;
+        }
+
+        thread::sleep(Duration::from_secs(1));
+    }
+}
+
 fn parse_patch_offset(kind: &str, patch: &str) -> Result<usize, String> {
     let trimmed = patch.trim();
     let hex_str = trimmed.strip_prefix("0x").unwrap_or(trimmed);
@@ -193,8 +247,20 @@ pub fn start_daoc(
     daoc_state: State<DAOCProcessId>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let game_module_name = "game1127.dll";
-    let runner = resolve_game_runner()?;
-    let mut game_process = spawn_game_runner(&runner, &args)?;
+    let custom_command_enabled = args
+        .custom_command
+        .as_ref()
+        .is_some_and(|command| !command.trim().is_empty());
+    let runner = if custom_command_enabled {
+        "custom shell command".to_string()
+    } else {
+        resolve_game_runner()?
+    };
+    let mut game_process = if custom_command_enabled {
+        spawn_custom_command(&args)?
+    } else {
+        spawn_game_runner(&runner, &args)?
+    };
     let runner_pid = Pid::from_raw(game_process.id() as i32);
 
     log::info!(
@@ -277,14 +343,21 @@ pub fn start_daoc(
         );
     }
 
-    log::info!("[LinuxGame] Game is running. Waiting for runner process to exit...");
-    game_process.wait().map_err(|err| {
-        format!(
-            "Failed to wait for Linux game runner process {}: {}",
-            runner_pid, err
-        )
-    })?;
-    log::info!("[LinuxGame] Game runner exited.");
+    if custom_command_enabled {
+        log::info!("[LinuxGame] Game is running. Waiting for game process to exit...");
+        wait_for_game_process_exit(game_pid);
+        let _ = game_process.try_wait();
+        log::info!("[LinuxGame] Game process exited.");
+    } else {
+        log::info!("[LinuxGame] Game is running. Waiting for runner process to exit...");
+        game_process.wait().map_err(|err| {
+            format!(
+                "Failed to wait for Linux game runner process {}: {}",
+                runner_pid, err
+            )
+        })?;
+        log::info!("[LinuxGame] Game runner exited.");
+    }
 
     Ok(())
 }

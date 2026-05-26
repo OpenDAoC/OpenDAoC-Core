@@ -133,7 +133,7 @@ fn linux_launcher_state_directory() -> io::Result<PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+pub(crate) fn launcher_config_path(exe_dir: &Path) -> PathBuf {
     let user_config_path = linux_launcher_config_directory()
         .map(|dir| dir.join("config.json"))
         .ok();
@@ -155,7 +155,7 @@ fn launcher_config_path(exe_dir: &Path) -> PathBuf {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn launcher_config_path(exe_dir: &Path) -> PathBuf {
+pub(crate) fn launcher_config_path(exe_dir: &Path) -> PathBuf {
     exe_dir.join("config.json")
 }
 
@@ -271,6 +271,8 @@ struct UiOptions {
     #[serde(default = "default_linux_game_launch_mode")]
     linux_game_launch_mode: String,
     #[serde(default)]
+    linux_game_custom_command: String,
+    #[serde(default)]
     nameplate_distance_patch: NameplateDistancePatchOptions,
 }
 
@@ -280,6 +282,7 @@ impl Default for UiOptions {
             keep_btui_visible_on_blur: false,
             btui_window_mode: default_btui_window_mode(),
             linux_game_launch_mode: default_linux_game_launch_mode(),
+            linux_game_custom_command: String::new(),
             nameplate_distance_patch: NameplateDistancePatchOptions::default(),
         }
     }
@@ -319,7 +322,7 @@ fn default_nameplate_player_range() -> f32 {
 }
 
 fn default_nameplate_monster_range() -> f32 {
-    4000.0
+    1200.0
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -712,8 +715,7 @@ pub fn run() {
                 log::warn!(
                     "[Setup] Splashscreen still exists after fallback timeout; showing launcher"
                 );
-                if let Some(launcher) =
-                    splash_fallback_app.get_webview_window(LAUNCHER_WINDOW_NAME)
+                if let Some(launcher) = splash_fallback_app.get_webview_window(LAUNCHER_WINDOW_NAME)
                 {
                     let _ = launcher.show();
                     let _ = launcher.set_focus();
@@ -872,6 +874,7 @@ pub fn run() {
             run_command_async,
             resolve_hostname_to_ipv4,
             set_config,
+            get_launcher_config_path,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,

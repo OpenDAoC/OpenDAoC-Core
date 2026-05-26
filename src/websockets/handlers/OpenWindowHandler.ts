@@ -1,6 +1,109 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../http/http";
 
+type WindowRoute = {
+  path: string;
+  tab?: string;
+  localStorage?: Record<string, unknown>;
+};
+
+const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
+  Items: { path: "/btui/itemdatabase" },
+  MarketExplorer: { path: "/btui/auctionhouse" },
+  Inventory: { path: "/btui/inventory" },
+  Pattern: { path: "/btui/patterns" },
+  Patterns: { path: "/btui/patterns" },
+  Merchant: { path: "/btui/merchant" },
+  LootChest: { path: "/btui/lootchest" },
+  Craft: { path: "/btui/craft", tab: "Craft" },
+  Enhance: { path: "/btui/craft", tab: "Enhance" },
+  LFG: { path: "/btui/lfg" },
+  GuildFinder: { path: "/btui/guildfinder" },
+  Guild: { path: "/btui/guild" },
+  RealmWar: { path: "/btui/realmwar" },
+  GmNpc: { path: "/btui/gmnpc" },
+  GMNpc: { path: "/btui/gmnpc" },
+  GameNPC: { path: "/btui/gmnpc" },
+  Chat: { path: "/btui/chat" },
+  CommandCenter: { path: "/btui/commandcenter" },
+  "Command Centre": { path: "/btui/commandcenter" },
+  Commands: { path: "/btui/commandcenter" },
+  KeyBindings: { path: "/btui/keybindings" },
+  Keybindings: { path: "/btui/keybindings" },
+  Keys: { path: "/btui/keybindings" },
+  KeepReforge: { path: "/btui/keepreforge" },
+  Reforge: { path: "/btui/keepreforge" },
+  Customise: { path: "/btui/charactercustomiser" },
+  CharacterCustomiser: { path: "/btui/charactercustomiser" },
+  CharacterPage: { path: "/btui/character" },
+  Bug: { path: "/btui/bugs" },
+  Feedback: { path: "/btui/feedback" },
+  Journal: { path: "/btui/map" },
+  Map: { path: "/btui/map" },
+  QuestLog: { path: "/btui/questlog" },
+  Form: { path: "/btui/form" },
+  BTForm: { path: "/btui/form" },
+  RealmWarMap: {
+    path: "/btui/map",
+    localStorage: { Map: { map: "Frontiers" } },
+  },
+  Basic: { path: "/btui/basic" },
+  Sequences: { path: "/btui/sequences" },
+  Menu: { path: "/btui/menu" },
+  MiniMenu: { path: "/btui/minimenu" },
+  RealmHonor: { path: "/btui/realmhonormenu" },
+  Loyalty: { path: "/btui/loyalty" },
+  RealmLoyalty: { path: "/btui/loyalty" },
+  Template: { path: "/btui/template" },
+};
+
+function getWebRoute(windowName: string): WindowRoute | undefined {
+  return WINDOW_ROUTES[windowName];
+}
+
+function persistWebWindowData(route: WindowRoute, extraData?: any) {
+  if (route.tab) {
+    localStorage.setItem("Tab", JSON.stringify({ tab: route.tab }));
+    window.dispatchEvent(
+      new CustomEvent("btui-tab-updated", { detail: { tab: route.tab } }),
+    );
+  }
+
+  Object.entries(route.localStorage ?? {}).forEach(([key, value]) => {
+    localStorage.setItem(key, JSON.stringify(value));
+  });
+
+  const payload =
+    extraData == null
+      ? undefined
+      : "payload" in extraData
+        ? extraData.payload
+        : "scale" in extraData
+          ? Object.fromEntries(
+              Object.entries(extraData).filter(([key]) => key !== "scale"),
+            )
+          : extraData;
+
+  if (payload == null) {
+    localStorage.removeItem("WindowExtraData");
+    window.dispatchEvent(new CustomEvent("btui-window-extra-data"));
+    return;
+  }
+
+  localStorage.setItem("WindowExtraData", JSON.stringify(payload));
+  window.dispatchEvent(
+    new CustomEvent("btui-window-extra-data", { detail: payload }),
+  );
+}
+
+function navigateWebShell(path: string) {
+  if (window.location.pathname !== path) {
+    window.history.pushState({}, "", path);
+  }
+
+  window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+}
+
 export const openWindow = async (dto: Dto, extraData?: any) => {
   console.log(
     `[${new Date().toISOString()}] openWindow Rust ${dto.WindowName}`,
@@ -8,10 +111,17 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
   );
 
   if (!isTauri) {
-    console.warn("[WindowHandler] openWindow called outside Tauri", {
-      dto,
-      extraData,
-    });
+    const route = getWebRoute(dto.WindowName);
+    if (!route) {
+      console.warn("[WindowHandler] no web route for window", {
+        dto,
+        extraData,
+      });
+      return;
+    }
+
+    persistWebWindowData(route, extraData);
+    navigateWebShell(route.path);
     return;
   }
 

@@ -165,6 +165,9 @@ export function LoginForm({
   const [resetCode, setResetCode] = React.useState("");
   const [resetPassword, setResetPassword] = React.useState("");
   const [resetStatus, setResetStatus] = React.useState("");
+  const [resetStatusTone, setResetStatusTone] = React.useState<
+    "success" | "error" | "info"
+  >("info");
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
 
@@ -240,7 +243,9 @@ export function LoginForm({
             </p>
           </div>
         ) : (
-          <div className="login-card">
+          <div
+            className={`login-card ${showReset ? "login-card--recovery" : ""}`}
+          >
             <div className="login-card-line" />
             <img
               src="/blackthorn_banner_final.webp"
@@ -297,6 +302,7 @@ export function LoginForm({
                     onClick={() => {
                       setShowReset(true);
                       setResetStatus("");
+                      setResetStatusTone("info");
                       onClearError();
                     }}
                   >
@@ -306,39 +312,49 @@ export function LoginForm({
               </>
             ) : (
               <div className="login-recovery-panel">
-                <button
-                  className="login-recovery-back"
-                  onClick={() => {
-                    setShowReset(false);
-                    setResetStatus("");
-                  }}
-                >
-                  Back To Sign In
-                </button>
-                <div className="login-recovery-kicker">Recovery Center</div>
-                <div className="login-recovery-title">
-                  Reset your password by email code
-                </div>
-                <div className="login-recovery-copy">
-                  Use your account name or recovery email. If the account has a
-                  verified email, we will send a one-time code. Check spam or
-                  promotions if it does not show up right away.
-                </div>
-                <input
-                  value={resetIdentifier}
-                  onChange={(e) => setResetIdentifier(e.target.value)}
-                  className="login-field"
-                  placeholder="Account Name or Email"
-                />
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value)}
-                    className="login-field"
-                    placeholder="Verification Code"
-                  />
+                <div className="login-recovery-header">
+                  <div>
+                    <div className="login-recovery-title">Reset password</div>
+                  </div>
                   <button
-                    className="login-btn min-w-[160px]"
+                    className="login-recovery-back"
+                    onClick={() => {
+                      setShowReset(false);
+                      setResetStatus("");
+                      setResetStatusTone("info");
+                    }}
+                  >
+                    Sign In
+                  </button>
+                </div>
+
+                <div className="login-recovery-copy">
+                  Enter your account or verified email. We will send a code if
+                  recovery is available.
+                </div>
+
+                <label className="login-recovery-field">
+                  <input
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    className="login-field"
+                    placeholder="Account Name or Email"
+                    aria-label="Account or Email"
+                  />
+                </label>
+
+                <div className="login-recovery-code-row">
+                  <label className="login-recovery-field">
+                    <input
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value)}
+                      className="login-field"
+                      placeholder="6-digit code"
+                      aria-label="Verification Code"
+                    />
+                  </label>
+                  <button
+                    className="login-btn login-recovery-send"
                     disabled={resetBusy || resetCooldown > 0}
                     onClick={async () => {
                       setResetBusy(true);
@@ -347,28 +363,37 @@ export function LoginForm({
                       if (result.success && result.cooldownSeconds) {
                         setResetCooldown(result.cooldownSeconds);
                       }
+                      setResetStatusTone(result.success ? "success" : "error");
                       setResetStatus(
                         result.success
-                          ? "If that account has a verified email, a reset code has been sent. Please check spam or promotions too."
+                          ? "If that account has a verified email, a reset code has been sent. Check spam or promotions too."
                           : result.error || "Failed to send reset code.",
                       );
                       setResetBusy(false);
                     }}
                   >
-                    {resetCooldown > 0
-                      ? `Resend in ${resetCooldown}s`
-                      : "Send Code"}
+                    {resetBusy
+                      ? "Working"
+                      : resetCooldown > 0
+                        ? `${resetCooldown}s`
+                        : "Send Code"}
                   </button>
                 </div>
-                <input
-                  type="password"
-                  value={resetPassword}
-                  onChange={(e) => setResetPassword(e.target.value)}
-                  className="login-field mt-2"
-                  placeholder="New Password"
-                />
+
+                <label className="login-recovery-field">
+                  <input
+                    type="password"
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    className="login-field"
+                    placeholder="New Password"
+                    aria-label="New Password"
+                    autoComplete="new-password"
+                  />
+                </label>
+
                 <button
-                  className="login-btn mt-2"
+                  className="login-btn login-recovery-confirm"
                   disabled={resetBusy}
                   onClick={async () => {
                     setResetBusy(true);
@@ -377,6 +402,7 @@ export function LoginForm({
                       resetCode,
                       resetPassword,
                     );
+                    setResetStatusTone(result.success ? "success" : "error");
                     setResetStatus(
                       result.success
                         ? "Password reset. You can sign in now."
@@ -385,14 +411,18 @@ export function LoginForm({
                     setResetBusy(false);
                   }}
                 >
-                  Confirm Reset
+                  {resetBusy ? "Working" : "Confirm Reset"}
                 </button>
+
                 <div className="login-recovery-help">
-                  No longer have access to that email? Contact support, because
-                  unverified accounts cannot be recovered automatically.
+                  No email access? Contact support.
                 </div>
                 {resetStatus && (
-                  <div className="login-recovery-status">{resetStatus}</div>
+                  <div
+                    className={`login-recovery-status login-recovery-status--${resetStatusTone}`}
+                  >
+                    {resetStatus}
+                  </div>
                 )}
               </div>
             )}
@@ -1761,7 +1791,7 @@ interface SettingsPanelProps {
   onOpenSetGamePath: () => void;
   onContinue: () => void;
   onConfigChange: (config: Config) => void;
-  onSaveConfig: (config: Config) => void;
+  onSaveConfig: (config: Config) => void | Promise<void>;
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -1837,7 +1867,7 @@ const ICON_VERSION_KEY = "bt_icon_version";
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
   enabled: true,
   playerRange: 1800,
-  monsterRange: 4000,
+  monsterRange: 1200,
 };
 const MIN_MONSTER_NAMEPLATE_RANGE = 1200;
 const MAX_MONSTER_NAMEPLATE_RANGE = 4000;
@@ -1881,6 +1911,7 @@ export function SettingsPanel({
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
+  const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -1893,6 +1924,7 @@ export function SettingsPanel({
   };
   const [nameplateStatus, setNameplateStatus] = React.useState("");
   const [nameplateIsError, setNameplateIsError] = React.useState(false);
+  const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
 
@@ -1902,6 +1934,14 @@ export function SettingsPanel({
     }
 
     getLinuxRuntimeStatus().then(setLinuxRuntimeStatus);
+    invoke<string>("get_launcher_config_path")
+      .then(setLauncherConfigPath)
+      .catch((error) => {
+        console.warn(
+          "[Settings] Failed to resolve launcher config path",
+          error,
+        );
+      });
   }, []);
 
   const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
@@ -1935,6 +1975,21 @@ export function SettingsPanel({
         keepBtuiVisibleOnBlur,
         btuiWindowMode,
         linuxGameLaunchMode: mode,
+        linuxGameCustomCommand,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setLinuxGameCustomCommand = (command: string) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        linuxGameCustomCommand: command,
       },
     };
     onConfigChange(nextConfig);
@@ -1950,6 +2005,7 @@ export function SettingsPanel({
         keepBtuiVisibleOnBlur,
         btuiWindowMode,
         linuxGameLaunchMode,
+        linuxGameCustomCommand,
         nameplateDistancePatch: nextPatch,
       },
     };
@@ -2027,6 +2083,12 @@ export function SettingsPanel({
           </svg>
         </button>
         {pathError && <div className="settings-error">{pathError}</div>}
+        {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
+          <div className="settings-path-note">
+            <span>Config saved to</span>
+            <span>{launcherConfigPath}</span>
+          </div>
+        )}
 
         {/* Character Page */}
         {accountHome && (
@@ -2146,7 +2208,7 @@ export function SettingsPanel({
               {(
                 [
                   ["manual", "Manual Launch"],
-                  ["auto", "Auto Launch"],
+                  ["auto", "Launcher Starts Game"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -2164,6 +2226,23 @@ export function SettingsPanel({
                 </button>
               ))}
             </div>
+            {linuxGameLaunchMode === "auto" && (
+              <div className="settings-command-wrap">
+                <div className="settings-slider-header">
+                  <span>Custom command</span>
+                </div>
+                <textarea
+                  className="settings-command-field"
+                  value={linuxGameCustomCommand}
+                  onChange={(event) =>
+                    setLinuxGameCustomCommand(event.target.value)
+                  }
+                  placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
+                  rows={3}
+                  spellCheck={false}
+                />
+              </div>
+            )}
             <div
               className="settings-section-label"
               style={{ marginTop: "0.65rem" }}
@@ -2229,17 +2308,6 @@ export function SettingsPanel({
         </button>
 
         <div className="settings-section-label">Nameplates</div>
-        <div className="settings-toggle-row settings-toggle-row-static">
-          <span className="settings-toggle-copy">
-            <span className="settings-toggle-title">Custom draw distance</span>
-            <span className="settings-toggle-desc">
-              Player names stay at 1800. Monster names use the range below.
-            </span>
-          </span>
-          <span className="settings-toggle settings-toggle-on">
-            <span className="settings-toggle-knob" />
-          </span>
-        </div>
         <div className="settings-slider-field">
           <div className="settings-slider-header">
             <span>Monster distance</span>
@@ -2264,8 +2332,14 @@ export function SettingsPanel({
             }}
           />
           <div className="settings-slider-scale">
-            <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
-            <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+            <span className="settings-slider-tick settings-slider-tick-default">
+              <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
+              <span>DAoC default</span>
+            </span>
+            <span className="settings-slider-tick">
+              <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+              <span>Max</span>
+            </span>
           </div>
         </div>
         <button

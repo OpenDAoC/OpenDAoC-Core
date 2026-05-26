@@ -50,6 +50,21 @@ use crate::{
     DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState, APP_HANDLE,
 };
 
+#[cfg(target_os = "windows")]
+type ChatInputTextAddress = crate::win_help::chat_input::ChatInputTextAddress;
+
+#[cfg(not(target_os = "windows"))]
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatInputTextAddress {
+    pub address: u64,
+    pub address_hex: String,
+    pub encoding: String,
+    pub current_text: String,
+    pub adapter_address: Option<u64>,
+    pub adapter_address_hex: Option<String>,
+}
+
 fn linux_display_server() -> Option<&'static str> {
     if env::var_os("WAYLAND_DISPLAY").is_some() {
         return Some("wayland");
@@ -127,7 +142,10 @@ fn daoc_process_match_reason(process: &Process) -> Option<&'static str> {
     }
 
     if let Some(exe_name) = process.exe().and_then(|path| path.file_name()) {
-        if exe_name.to_string_lossy().eq_ignore_ascii_case(DAOC_PROCESS_NAME) {
+        if exe_name
+            .to_string_lossy()
+            .eq_ignore_ascii_case(DAOC_PROCESS_NAME)
+        {
             return Some("process exe filename matched game1127.dll");
         }
     }
@@ -463,6 +481,16 @@ pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
 pub fn set_config(val: Config, state: State<ConfigState>) {
     let mut config = state.0.lock().unwrap();
     *config = val;
+}
+
+#[tauri::command]
+pub fn get_launcher_config_path() -> Result<String, String> {
+    let exe_path = env::current_exe()
+        .map_err(|err| format!("Failed to resolve launcher executable path: {}", err))?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to resolve launcher executable directory".to_string())?;
+    Ok(crate::launcher_config_path(exe_dir).display().to_string())
 }
 
 #[tauri::command]
@@ -1210,6 +1238,8 @@ pub async fn run_command(
         char_patch: char_select_combos,
         button_patch: class_buttons,
         nameplate_distance_patch: None,
+        #[cfg(target_os = "linux")]
+        custom_command: None,
     };
 
     #[cfg(target_os = "windows")]
@@ -1223,6 +1253,15 @@ pub async fn run_command(
                 .monster_range
                 .clamp(1200.0, 4000.0),
         });
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let config = get_config(app.state::<ConfigState>());
+        let custom_command = config.ui_options.linux_game_custom_command.trim();
+        if !custom_command.is_empty() {
+            daoc_args.custom_command = Some(custom_command.to_string());
+        }
     }
 
     if args.len() > 5 {
@@ -1652,7 +1691,7 @@ pub fn apply_nameplate_distance_patch(
 
         let options = nameplate_patch::NameplateDistanceOptions {
             player_range: 1800.0,
-            monster_range: monster_range.unwrap_or(4000.0).clamp(1200.0, 4000.0),
+            monster_range: monster_range.unwrap_or(1200.0).clamp(1200.0, 4000.0),
         };
 
         let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
@@ -1818,8 +1857,6 @@ pub fn cancel_chat_log_watch(watch_active: State<'_, ChatLogWatchActive>) {
     watch_active.0.store(false, Relaxed);
 }
 
-
-
 #[tauri::command]
 pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, String> {
     #[cfg(not(target_os = "windows"))]
@@ -1845,7 +1882,7 @@ pub fn get_chat_input_top_y(state: State<DAOCProcessId>) -> Result<Option<i32>, 
 pub fn find_chat_input_text_address(
     state: State<DAOCProcessId>,
     probe: String,
-) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+) -> Result<Option<ChatInputTextAddress>, String> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (state, probe);
@@ -1873,7 +1910,7 @@ pub fn find_chat_input_text_address(
 #[tauri::command]
 pub fn get_chat_input_text_address(
     state: State<DAOCProcessId>,
-) -> Result<Option<crate::win_help::chat_input::ChatInputTextAddress>, String> {
+) -> Result<Option<ChatInputTextAddress>, String> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = state;

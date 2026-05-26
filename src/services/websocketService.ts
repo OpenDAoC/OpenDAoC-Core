@@ -27,10 +27,11 @@ export class WebSocketService {
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
+      linuxGameCustomCommand: "",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
-        monsterRange: 4000,
+        monsterRange: 1200,
       },
     },
     keyBindings: {},

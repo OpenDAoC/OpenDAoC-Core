@@ -28,10 +28,11 @@ const DEFAULT_CONFIG: Config = {
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
+    linuxGameCustomCommand: "",
     nameplateDistancePatch: {
       enabled: true,
       playerRange: 1800,
-      monsterRange: 4000,
+      monsterRange: 1200,
     },
   },
   keyBindings: DEFAULT_KEY_BINDINGS,
