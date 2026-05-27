@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
@@ -617,6 +618,8 @@ namespace DOL.GS
 
                 bool applied;
                 string error = null;
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
 
                 if (pattern is BlackthornPattern_Skin skinPattern)
                 {
@@ -626,16 +629,26 @@ namespace DOL.GS
                 {
                     applied = ApplyGlowPattern(player, glowPattern, targetItem, selectedEffectId, out error);
                 }
-                else
+                else if (pattern.Id_nb?.Contains("ethereal", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     applied = pattern.Combine(player, targetItem);
                 }
+                else
+                {
+                    applied = pattern.ApplyPattern(player, targetItem);
+                }
+
+                bool apiSuccess = player.TempProperties.GetProperty<bool>(BlackthornPattern.LastApiApplySuccessProperty, applied);
+                string apiMessage = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyMessageProperty, null);
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
 
                 await context.Response.WriteAsJsonAsync(new
                 {
-                    success = applied,
-                    message = applied ? $"Applied {pattern.Name} to {targetItem.Name}." : null,
-                    error = applied ? null : error ?? "Pattern could not be applied."
+                    success = apiSuccess,
+                    patternConsumed = applied,
+                    message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null),
+                    error = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied."
                 });
                 taskCompletionSource.SetResult();
             }, (context: c, Player, taskCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));

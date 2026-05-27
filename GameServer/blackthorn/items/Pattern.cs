@@ -25,6 +25,8 @@ namespace DOL.GS
     public class BlackthornPattern : GameInventoryItem
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        public const string LastApiApplySuccessProperty = "BlackthornPattern.LastApiApplySuccess";
+        public const string LastApiApplyMessageProperty = "BlackthornPattern.LastApiApplyMessage";
         
         private EffectNPC _activeEffectNPC;
         private AchievementReskinVendor _activeReskinNPC;
@@ -581,6 +583,10 @@ namespace DOL.GS
                 {
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                     ConsumePattern(player);
+                    player.TempProperties.SetProperty(LastApiApplySuccessProperty, false);
+                    player.TempProperties.SetProperty(
+                        LastApiApplyMessageProperty,
+                        $"However fortune was not on your side and no upgrade was applied to {originalItem.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.");
                     return true;
                 }
 
@@ -605,6 +611,7 @@ namespace DOL.GS
                 player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
                 GameInventoryObjectExtensions.SaveItem(newInventoryItem);
                 player.Inventory.SaveIntoDatabase(player.InternalID);
+                player.TempProperties.SetProperty(LastApiApplySuccessProperty, true);
 
                 return true;
             }
