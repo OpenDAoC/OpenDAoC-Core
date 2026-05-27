@@ -102,14 +102,6 @@ namespace DOL.GS.Keeps
                 }
             }
 
-            if (item.Template != null && !item.Template.DropsInGame)
-            {
-                BTPlayer player = source as BTPlayer;
-                SayTo(source as GamePlayer, $"Thank you for handing in {item.Name}! I have handed you a small reward of 5 Frontier Slaying Points!");
-                player.Inventory.RemoveItem(item);
-                player.Settings.FrontierMonsterSlayingPoints += 5;
-
-            }
             return base.ReceiveItem(source, item);
         }
         public override long ExperienceValue

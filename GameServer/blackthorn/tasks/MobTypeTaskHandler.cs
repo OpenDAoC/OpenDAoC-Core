@@ -500,11 +500,8 @@ namespace Blackthorn.GS.Tasks
             item.Current = 0;
             item.Max = CalculateTargetForTier(item.Tier);
 
-            // Award personal task point
             if (player is BTPlayer btPlayer)
             {
-                btPlayer.Settings.FrontierMonsterSlayingPoints += 1;
-                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /bttask", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 btPlayer.OnDoAction(EPlayerAction.BtTaskCompleted, new BtTaskEventArgs(item.Type, item.Category, completedTier, 1));
             }
 

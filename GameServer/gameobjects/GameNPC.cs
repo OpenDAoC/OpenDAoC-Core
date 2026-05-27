@@ -2349,18 +2349,30 @@ namespace DOL.GS
 
 			ClientService.CreateObjectForPlayers(this);
 
-            m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
+            RefreshBTBodyTypes();
 
             return true;
 		}
 		//[BT]
 		List<string> m_BTBodyTypes = new List<string>();
+        private int m_BTBodyTypesRuleCacheVersion = -1;
 
 		//[BT]
+        public void RefreshBTBodyTypes()
+        {
+            m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
+            m_BTBodyTypesRuleCacheVersion = GroupTaskQuestManager.CreatureTypeRuleCacheVersion;
+        }
+
+        //[BT]
         public List<string> BTBodyTypes
 		{
 			get
 			{
+                if (m_BTBodyTypesRuleCacheVersion != GroupTaskQuestManager.CreatureTypeRuleCacheVersion)
+                {
+                    RefreshBTBodyTypes();
+                }
 				return m_BTBodyTypes;
 
             }
