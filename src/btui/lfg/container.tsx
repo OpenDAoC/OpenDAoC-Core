@@ -57,7 +57,7 @@ function LFGContainer() {
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      type={WindowType.Craft}
+      type={WindowType.LFG}
       onWebsocketMessage={onWebsocketMessage}
     >
       <div className="ysabeau w-full h-full">
