@@ -23,8 +23,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             // Only load the player if we're coming from the char screen. This will also update the internal cache of the player's skills.
             bool loadPlayer = client.Account.Characters != null && client.ClientState is GameClient.eClientState.CharScreen;
 
-            if (loadPlayer)
-                await HandlePacketInternal(client, packet);
+            if (loadPlayer && !await TryLoadSelectedCharacter(client, packet))
+                return;
 
             GamePlayer player = client.Player;
 
@@ -172,7 +172,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Out.SendLoginGranted();
             }
 
-            static async Task HandlePacketInternal(GameClient client, GSPacketIn packet)
+            static async Task<bool> TryLoadSelectedCharacter(GameClient client, GSPacketIn packet)
             {
                 byte charIndex = (byte) packet.ReadByte();
                 bool charFound = false;
@@ -184,6 +184,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                     if (client.Account.Characters[i] != null && client.Account.Characters[i].AccountSlot == charSlot)
                     {
+                        if (client.Account.Characters[i].IsPermanentDeathLocked())
+                        {
+                            client.Out.SendMessage($"{client.Account.Characters[i].Name} has fallen in a permanent-death mode and is sealed in stone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            client.Out.SendPlayerQuit(false);
+                            client.ActiveCharIndex = -1;
+                            return false;
+                        }
+
                         charFound = true;
                         selectedChar = client.Account.Characters[i].Name;
                         await client.LoadPlayer(i);
@@ -195,6 +203,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.ActiveCharIndex = -1;
                 else
                     AuditMgr.AddAuditEntry(client, AuditType.Character, AuditSubtype.CharacterLogin, "", selectedChar);
+
+                return charFound;
             }
         }
     }

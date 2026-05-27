@@ -125,6 +125,10 @@ namespace DOL.GS.PacketHandler
 							{
 								locationDescription = m_gameClient.GetTranslatedSpotDescription(region, c.Xpos, c.Ypos, c.Zpos);
 							}
+							string permanentDeathLocation = c.GetPermanentDeathLockLocation();
+							if (!string.IsNullOrEmpty(permanentDeathLocation))
+								locationDescription = permanentDeathLocation;
+
 							pak.FillString(locationDescription, 24);
 
 							string classname = string.Empty;
