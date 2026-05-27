@@ -1275,21 +1275,13 @@ export function AutoSpellcraft({
 
   const handleClear = useCallback(() => {
     cancelActiveCalculation();
-    setPriorityList(buildStatList(builderClassId));
-    setExcludedStats(new Set());
     setResults(null);
     // Clear craftable (non-drop) armor and weapon slots in the template
     const slotsToClear = allSCSlots.filter((slot) =>
       isCraftableItem(items[slot] as InventoryItem | null | undefined),
     );
     if (slotsToClear.length > 0) onClearSlots(slotsToClear);
-  }, [
-    builderClassId,
-    allSCSlots,
-    items,
-    onClearSlots,
-    cancelActiveCalculation,
-  ]);
+  }, [allSCSlots, items, onClearSlots, cancelActiveCalculation]);
 
   const handleExclude = useCallback(
     (property: number) => {

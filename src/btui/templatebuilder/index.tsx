@@ -24,6 +24,7 @@ import {
   saveTemplate,
   getTemplates,
   getTemplatesByClass,
+  getTemplateCreatorDisplayName,
   Template,
   toggleTemplateFavourite,
   getFavouriteTemplates,
@@ -4358,7 +4359,7 @@ function TemplateBuilder() {
                         <span
                           className={`text-xs ${t.isOwner ? "text-cyan-400" : "text-neutral-400"}`}
                         >
-                          {t.accountName}
+                          {getTemplateCreatorDisplayName(t)}
                           {t.isOwner ? " (You)" : ""}
                         </span>
                         {relativeSaveTime && (

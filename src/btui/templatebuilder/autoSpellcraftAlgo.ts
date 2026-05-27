@@ -1,7 +1,7 @@
 import { scgems } from "../../data/scgems";
 import { eInventorySlot, eProperty } from "../../util";
 
-export const AUTO_SC_ALGO_VERSION = "2026-05-27-rebuild-split-pack-5";
+export const AUTO_SC_ALGO_VERSION = "2026-05-27-rebuild-split-pack-6";
 
 const CRAFT_OVERCHARGE_MAX = 5.5;
 const MAX_GEMS_PER_PIECE = 4;
@@ -207,7 +207,7 @@ function getAvailableValues(
 function overcapTolerance(prop: number): number {
   if (isResistProperty(prop)) return 1;
   if (isStatProperty(prop)) return 3;
-  if (prop === eProperty.MaxHealth) return 0;
+  if (prop === eProperty.MaxHealth) return 12;
   if (isSkillProperty(prop)) return 0;
   return 0;
 }
@@ -825,9 +825,7 @@ function tryPackPatternSet(params: {
     ): PieceResult[] | null => {
       if (Date.now() >= deadline || signal?.aborted) return null;
       if (pieceIndex >= emptyPieces.length) {
-        if (usedMask !== fullMask) return null;
-        const metrics = evaluateResults(pieces, priorityList, initialDeficit);
-        return metrics.rawMissing <= 0 ? pieces : null;
+        return usedMask === fullMask ? pieces : null;
       }
 
       const stateKey = `${pieceIndex}:${usedMask}`;
@@ -923,8 +921,7 @@ function tryPackPatternSet(params: {
     searchSteps++;
     if (searchSteps > maxSearchSteps) return null;
     if (tokenIndex >= tokens.length) {
-      const metrics = evaluateResults(pieces, priorityList, initialDeficit);
-      return metrics.rawMissing <= 0 ? pieces : null;
+      return pieces;
     }
 
     const key = `${tokenIndex}|${canonicalPiecesKey(pieces)}`;
@@ -956,6 +953,8 @@ async function runPatternSetPackSolver(params: {
   emptyPieces: PieceResult[];
   priorityList: StatTarget[];
   initialDeficit: Record<number, number>;
+  maxAttempts?: number;
+  timeBudgetMs?: number;
   signal?: AbortSignal;
   onBestUpdate?: (results: PieceResult[]) => void;
   onCurrentUpdate?: (results: PieceResult[]) => void;
@@ -965,16 +964,20 @@ async function runPatternSetPackSolver(params: {
     emptyPieces,
     priorityList,
     initialDeficit,
+    maxAttempts = PATTERN_SET_PACK_ATTEMPTS,
+    timeBudgetMs = PATTERN_SET_PACK_TIME_BUDGET_MS,
     signal,
     onBestUpdate,
     onCurrentUpdate,
   } = params;
+  if (entries.length === 0) return clonePieces(emptyPieces);
+
   const maxGemCount = emptyPieces.length * MAX_GEMS_PER_PIECE;
   const patternSets = choosePatternSets(entries, maxGemCount).slice(
     0,
-    PATTERN_SET_PACK_ATTEMPTS,
+    maxAttempts,
   );
-  const deadline = Date.now() + PATTERN_SET_PACK_TIME_BUDGET_MS;
+  const deadline = Date.now() + timeBudgetMs;
   let lastYield = Date.now();
 
   for (const patternSet of patternSets) {
@@ -997,6 +1000,101 @@ async function runPatternSetPackSolver(params: {
   }
 
   return null;
+}
+
+async function runPriorityPartialPackSolver(params: {
+  entries: PatternEntry[];
+  emptyPieces: PieceResult[];
+  priorityList: StatTarget[];
+  initialDeficit: Record<number, number>;
+  realm: number;
+  slotCount: number;
+  signal?: AbortSignal;
+  onBestUpdate?: (results: PieceResult[]) => void;
+  onCurrentUpdate?: (results: PieceResult[]) => void;
+}): Promise<PieceResult[]> {
+  const {
+    entries,
+    emptyPieces,
+    priorityList,
+    initialDeficit,
+    realm,
+    slotCount,
+    signal,
+    onBestUpdate,
+    onCurrentUpdate,
+  } = params;
+
+  let best = clonePieces(emptyPieces);
+  let lastFullPrefixLength = 0;
+
+  const publish = (results: PieceResult[]): void => {
+    best = clonePieces(results);
+    onBestUpdate?.(best);
+    onCurrentUpdate?.(best);
+  };
+
+  for (let prefixLength = 1; prefixLength <= entries.length; prefixLength++) {
+    if (signal?.aborted) break;
+
+    const prefix = entries.slice(0, prefixLength);
+    const packed = await runPatternSetPackSolver({
+      entries: prefix,
+      emptyPieces,
+      priorityList,
+      initialDeficit,
+      maxAttempts: 260,
+      timeBudgetMs: 650,
+      signal,
+    });
+
+    if (packed) {
+      lastFullPrefixLength = prefixLength;
+      publish(packed);
+      continue;
+    }
+
+    const partialEntry = entries[prefixLength - 1];
+    const completedPrefix = entries.slice(0, lastFullPrefixLength);
+
+    for (let value = partialEntry.deficit - 1; value > 0; value--) {
+      if (signal?.aborted) break;
+
+      const partialPatterns = generateSplitPatterns(
+        partialEntry.stat,
+        value,
+        realm,
+        slotCount,
+      );
+      if (partialPatterns.length === 0) continue;
+
+      const partialPacked = await runPatternSetPackSolver({
+        entries: [
+          ...completedPrefix,
+          {
+            stat: partialEntry.stat,
+            deficit: value,
+            patterns: partialPatterns,
+          },
+        ],
+        emptyPieces,
+        priorityList,
+        initialDeficit,
+        maxAttempts: 220,
+        timeBudgetMs: 450,
+        signal,
+      });
+
+      if (partialPacked) {
+        publish(partialPacked);
+        return best;
+      }
+    }
+
+    return best;
+  }
+
+  return best;
 }
 
 export function runAutoSpellcraft(params: {
@@ -1071,72 +1169,21 @@ export async function runAutoSpellcraftOptimal(params: {
     return packedPatternSet;
   }
 
-  const total = Math.max(1, entries.length);
-  const deadline = Date.now() + SOLVER_TIME_BUDGET_MS;
-  let lastYield = Date.now();
-  let beam: SolverState[] = [
-    {
-      pieces: emptyPieces,
-      placed: {},
-      metrics: evaluateResults(emptyPieces, priorityList, initialDeficit),
-    },
-  ];
-  let best = beam[0];
-
-  const publishBest = (state: SolverState): void => {
-    if (!isStateBetter(state, best, priorityList, initialDeficit)) return;
-    best = {
-      pieces: clonePieces(state.pieces),
-      placed: { ...state.placed },
-      metrics: state.metrics,
-    };
-    onBestUpdate?.(best.pieces);
-    onCurrentUpdate?.(best.pieces);
-  };
-
-  for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
-    if (signal?.aborted || Date.now() >= deadline) break;
-    const entry = entries[entryIndex];
-    const nextBeam: SolverState[] = [];
-    const seen = new Set<string>();
-
-    for (const state of beam) {
-      if (signal?.aborted || Date.now() >= deadline) break;
-
-      for (const pattern of entry.patterns) {
-        if (signal?.aborted || Date.now() >= deadline) break;
-        const placements = placePatternOnPieces(state.pieces, pattern);
-
-        for (const pieces of placements) {
-          const placed = computePlacedByProperty(pieces);
-          const metrics = evaluateResults(pieces, priorityList, initialDeficit);
-          const key = piecesKey(pieces);
-          if (seen.has(key)) continue;
-          seen.add(key);
-
-          const nextState = { pieces, placed, metrics };
-          nextBeam.push(nextState);
-          publishBest(nextState);
-        }
-
-        lastYield = await yieldIfNeeded(lastYield);
-      }
-    }
-
-    if (nextBeam.length === 0) break;
-    nextBeam.sort((a, b) => packingRank(a) - packingRank(b));
-    beam = nextBeam.slice(0, BEAM_WIDTH);
-    onProgress?.(entryIndex + 1, total);
-
-    if (best.metrics.rawMissing <= 0) break;
-    lastYield = await yieldIfNeeded(0);
-  }
-
+  const priorityPartial = await runPriorityPartialPackSolver({
+    entries,
+    emptyPieces,
+    priorityList,
+    initialDeficit,
+    realm,
+    slotCount: sortedSlots.length,
+    signal,
+    onBestUpdate,
+    onCurrentUpdate,
+  });
   if (!signal?.aborted) {
-    onProgress?.(total, total);
+    onProgress?.(1, 1);
   }
-
-  return best.pieces;
+  return priorityPartial;
 }
 
 export function analyzeAutoSpellcraftResults(params: {
