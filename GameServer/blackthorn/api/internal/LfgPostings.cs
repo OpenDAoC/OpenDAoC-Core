@@ -210,6 +210,7 @@ namespace DOL.GS
                             ageColor = posting.GetAgeColor(),
                             pendingRequestCount = LfgPostingApiMapper.CountPendingRequests(posting),
                             externalCode = posting.DBPosting.ExternalCode,
+                            promoteMessage = posting.DBPosting.PromoteMessage,
                             groupMembers = groupMembers
                         });
                     }

@@ -341,6 +341,7 @@ namespace DOL.GS
                             ageColor = p.GetAgeColor(),
                             pendingRequestCount = LfgPostingApiMapper.CountPendingRequests(p),
                             externalCode = p.DBPosting.ExternalCode,
+                            promoteMessage = p.DBPosting.PromoteMessage,
                             // Include group member info
                             groupMembers =  groupMembers
                         };
