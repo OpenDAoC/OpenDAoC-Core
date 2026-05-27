@@ -680,7 +680,7 @@ pub async fn open_webview_window(
             url = "/btui/lfg".to_string();
             width = 850.0;
             height = 580.0;
-            type_str = "Craft";
+            type_str = "LFG";
             window_name_label = "LFG".to_string();
         }
         "GuildFinder" => {

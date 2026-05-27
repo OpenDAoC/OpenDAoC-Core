@@ -99,6 +99,7 @@ export enum WindowType {
   KeyBindings,
   KeepReforge,
   LootChest,
+  LFG,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
