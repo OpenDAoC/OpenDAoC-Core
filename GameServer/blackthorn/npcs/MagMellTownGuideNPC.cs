@@ -682,6 +682,7 @@ namespace Blackthorn.GS
             { typeof(GameStableMaster), 90  },
             { typeof(Enchanter),        85  },
             { typeof(Recharger),        80  },
+            { typeof(Blacksmith),       75  },
             { typeof(GameMerchant),     70  },
             { typeof(GameTrainer),      60  },
         };
@@ -707,7 +708,7 @@ namespace Blackthorn.GS
             {
                 // one representative per category
                 GameNPC representative = group.First();
-                TownWaypoint wp = CreateWaypointForNpc(representative, group.Key!);
+                TownWaypoint wp = CreateWaypointForNpc(representative, group.Key!, new Vector3(X, Y, Z));
                 waypoints.Add(wp);
 
                 log.Debug($"[MagMellTownGuideNPC] Waypoint added: {wp.Label} ({group.Key!.Name}) at {representative.X},{representative.Y},{representative.Z}");
@@ -727,20 +728,29 @@ namespace Blackthorn.GS
             if (npc is GameStableMaster) return typeof(GameStableMaster);
             if (npc is Enchanter)        return typeof(Enchanter);
             if (npc is Recharger)        return typeof(Recharger);
+            if (npc is Blacksmith)      return typeof(Blacksmith);
             if (npc is GameMerchant)     return typeof(GameMerchant);
             if (npc is GameTrainer)      return typeof(GameTrainer);
             return null;
         }
 
-        private static TownWaypoint CreateWaypointForNpc(GameNPC npc, Type category)
+        private static TownWaypoint CreateWaypointForNpc(GameNPC npc, Type category, Vector3 guidePos)
         {
+            // stop 90 units in front of the target NPC (on the side facing the guide's spawn)
+            Vector3 npcPos    = new Vector3(npc.X, npc.Y, npc.Z);
+            Vector3 dir       = guidePos - npcPos;
+            float   len       = dir.Length();
+            Vector3 stopPos   = len > 0.1f
+                ? npcPos + Vector3.Normalize(dir) * 60f
+                : npcPos;   // fallback: same spot if guide spawned on top of NPC
+
             return category.Name switch
             {
                 nameof(GameHealer) => new TownWaypoint
                 {
                     Label           = $"Healer, {npc.Name}",
                     NpcName         = npc.Name,
-                    Position        = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                     IsImportant     = true,
                     ArrivalShout    = $"Here is {npc.Name}, they will patch you up, no questions asked!",
                     InteractText    = $"{npc.Name} has tended the wounded of Mag Mell for as long as anyone can remember.",
@@ -756,7 +766,7 @@ namespace Blackthorn.GS
                 {
                     Label           = $"Stablemaster, {npc.Name}",
                     NpcName         = npc.Name,
-                    Position        = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                     IsImportant     = true,
                     ArrivalShout    = $"That is {npc.Name}, grab a horse here and you will reach any town before nightfall!",
                     InteractText    = $"{npc.Name} knows every road in Hibernia and keeps the finest mounts in Mag Mell.",
@@ -771,7 +781,7 @@ namespace Blackthorn.GS
                 {
                     Label           = $"Enchanter, {npc.Name}",
                     NpcName         = npc.Name,
-                    Position        = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                     IsImportant     = false,
                     ArrivalShout    = $"That is {npc.Name}, hand them your gear and they will weave real Otherworld magic into it!",
                     InteractText    = $"{npc.Name} imbues equipment with enchantments drawn from the Otherworld.",
@@ -785,7 +795,7 @@ namespace Blackthorn.GS
                 {
                     Label           = $"Recharger, {npc.Name}",
                     NpcName         = npc.Name,
-                    Position        = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                     IsImportant     = false,
                     ArrivalShout    = $"Weapon run dry? {npc.Name} can recharge it, and the prices are very fair!",
                     InteractText    = $"{npc.Name} restores charges to weapons and armor. Hand them the item and they will do the rest.",
@@ -795,12 +805,26 @@ namespace Blackthorn.GS
                         "King Lamfhota said: a warrior without charges is a warrior half-armed."
                     ),
                 },
-                nameof(GameMerchant) => BuildMerchantWaypoint((GameMerchant)npc),
+                nameof(Blacksmith) => new TownWaypoint
+                {
+                    Label           = $"Smith, {npc.Name}",
+                    NpcName         = npc.Name,
+                    Position        = stopPos,
+                    IsImportant     = false,
+                    ArrivalShout    = $"That is {npc.Name}, the smith! Bring your broken gear and they will fix it up.",
+                    InteractText    = $"{npc.Name} can repair damaged weapons and armour.",
+                    WorldbuildingLore = PickRandom(
+                        $"{npc.Name} learned the craft from their father, who learned it from theirs. The forge here never goes cold.",
+                        $"They say {npc.Name} can tell by the sound of a strike whether metal is good or bad.",
+                        "Lamfhota once said a smith is worth ten soldiers, because they keep the ten soldiers fighting."
+                    ),
+                },
+                nameof(GameMerchant) => BuildMerchantWaypoint((GameMerchant)npc, stopPos),
                 nameof(GameTrainer) => new TownWaypoint
                 {
                     Label           = $"Trainer, {npc.Name}",
                     NpcName         = npc.Name,
-                    Position        = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                     IsImportant     = true,
                     TrainerNpc      = (GameTrainer)npc,
                     ArrivalShout    = $"That is {npc.Name}, a trainer who has shaped many heroes that passed through Mag Mell!",
@@ -815,14 +839,14 @@ namespace Blackthorn.GS
                 {
                     Label    = npc.Name,
                     NpcName  = npc.Name,
-                    Position = new Vector3(npc.X, npc.Y, npc.Z),
+                    Position        = stopPos,
                 },
             };
         }
 
         // ─── merchant wares analysis ─────────────────────────────────────────────
 
-        private static TownWaypoint BuildMerchantWaypoint(GameMerchant merchant)
+        private static TownWaypoint BuildMerchantWaypoint(GameMerchant merchant, Vector3 stopPos)
         {
             MerchantWareSummary summary = AnalyseMerchantWares(merchant);
 
@@ -834,7 +858,7 @@ namespace Blackthorn.GS
             {
                 Label        = label,
                 NpcName      = merchant.Name,
-                Position     = new Vector3(merchant.X, merchant.Y, merchant.Z),
+                Position     = stopPos,
                 IsImportant  = true,
                 IsMerchantWaypoint = true,
                 ArrivalShout = arrivalShout,
