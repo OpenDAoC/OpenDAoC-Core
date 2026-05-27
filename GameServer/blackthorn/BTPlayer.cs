@@ -2804,6 +2804,14 @@ namespace DOL.GS
             }
             return base.WhisperReceive(source, str);
         }
+        public override bool HasAbilityToUseItem(DbItemTemplate item)
+        {
+            if (GameStableMaster.IsGroupLeaderFlightTicket(item))
+                return GameStableMaster.CanUseGroupLeaderFlight(this);
+
+            return base.HasAbilityToUseItem(item);
+        }
+
         public bool HasAbilityToUseItemMerchant(DbItemTemplate item, int page, int slot)
         {
             if (TargetObject is GameCraftedItemsMerchant gcim)
@@ -2822,7 +2830,7 @@ namespace DOL.GS
                     return gcim2.HasItemInStock(item);
                 }
             }
-            return base.HasAbilityToUseItem(item);
+            return HasAbilityToUseItem(item);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer
