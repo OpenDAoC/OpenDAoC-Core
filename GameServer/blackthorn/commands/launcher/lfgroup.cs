@@ -33,6 +33,9 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
+            if (client?.Player == null)
+                return;
+
             GamePlayer player = client.Player;
             string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
@@ -43,7 +46,8 @@ namespace DOL.GS.Commands
 
             WebSocketMessageDto_OpenWindow openWindowDto = new WebSocketMessageDto_OpenWindow()
             {
-                WindowName = "LFG"
+                WindowName = "LFG",
+                Scale = 100,
             };
 
             BlackthornWebSocket.PushOpenWindow(token, openWindowDto);
