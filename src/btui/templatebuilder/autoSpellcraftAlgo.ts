@@ -1,11 +1,12 @@
 import { scgems } from "../../data/scgems";
 import { eInventorySlot, eProperty } from "../../util";
 
-export const AUTO_SC_ALGO_VERSION = "2026-05-27-rebuild-split-pack-6";
+export const AUTO_SC_ALGO_VERSION = "2026-05-27-rebuild-split-pack-7";
 
 const CRAFT_OVERCHARGE_MAX = 5.5;
 const MAX_GEMS_PER_PIECE = 4;
-const PROGRESS_YIELD_MS = 8;
+const PROGRESS_YIELD_MS = 4;
+const SEARCH_YIELD_STEPS = 900;
 const SOLVER_TIME_BUDGET_MS = 7000;
 const MAX_PATTERNS_PER_STAT = 72;
 const MAX_PATTERN_PARTS = 4;
@@ -66,6 +67,11 @@ interface PatternSetState {
   patterns: GemPlacement[][];
   gemCount: number;
   score: number;
+}
+
+interface YieldState {
+  lastYield: number;
+  steps: number;
 }
 
 function isSkillProperty(prop: number): boolean {
@@ -553,6 +559,19 @@ async function yieldIfNeeded(lastYield: number): Promise<number> {
   return Date.now();
 }
 
+async function yieldSearchIfNeeded(state: YieldState): Promise<void> {
+  state.steps++;
+  if (
+    state.steps % SEARCH_YIELD_STEPS !== 0 &&
+    Date.now() - state.lastYield < PROGRESS_YIELD_MS
+  ) {
+    return;
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  state.lastYield = Date.now();
+}
+
 function buildPatternEntries(
   priorityList: StatTarget[],
   initialDeficit: Record<number, number>,
@@ -627,11 +646,13 @@ function placePatternOnPieces(
   return placements;
 }
 
-function choosePatternSets(
+async function choosePatternSets(
   entries: PatternEntry[],
   maxGemCount: number,
-): PatternSetState[] {
+  onProgress?: (done: number, total: number) => void,
+): Promise<PatternSetState[]> {
   let states: PatternSetState[] = [{ patterns: [], gemCount: 0, score: 0 }];
+  let lastYield = Date.now();
 
   const trimStates = (
     nextStates: PatternSetState[],
@@ -700,6 +721,8 @@ function choosePatternSets(
 
     if (nextStates.length === 0) return [];
     states = trimStates(nextStates, entriesLeft);
+    onProgress?.(entryIndex + 1, Math.max(1, entries.length + 1));
+    lastYield = await yieldIfNeeded(lastYield);
   }
 
   return states.sort((a, b) => {
@@ -711,14 +734,14 @@ function choosePatternSets(
   });
 }
 
-function tryPackPatternSet(params: {
+async function tryPackPatternSet(params: {
   patternSet: PatternSetState;
   emptyPieces: PieceResult[];
   priorityList: StatTarget[];
   initialDeficit: Record<number, number>;
   deadline: number;
   signal?: AbortSignal;
-}): PieceResult[] | null {
+}): Promise<PieceResult[] | null> {
   const {
     patternSet,
     emptyPieces,
@@ -750,16 +773,21 @@ function tryPackPatternSet(params: {
     return count;
   };
 
-  const buildPieceCombos = (piece: PieceResult): PieceCombo[] => {
+  const yieldState: YieldState = { lastYield: Date.now(), steps: 0 };
+
+  const buildPieceCombos = async (
+    piece: PieceResult,
+  ): Promise<PieceCombo[]> => {
     const combos: PieceCombo[] = [];
 
-    const visit = (
+    const visit = async (
       startIndex: number,
       picked: GemPlacement[],
       usedProps: Set<number>,
       mask: number,
-    ): void => {
+    ): Promise<void> => {
       if (Date.now() >= deadline || signal?.aborted) return;
+      await yieldSearchIfNeeded(yieldState);
 
       const costs = picked.map((gem) => gem.imbue);
       const totalImbue = costs.length > 0 ? totalImbueCostAlgo(costs) : 0;
@@ -786,11 +814,11 @@ function tryPackPatternSet(params: {
 
         const nextProps = new Set(usedProps);
         nextProps.add(token.bonusType);
-        visit(i + 1, nextPicked, nextProps, mask | (1 << i));
+        await visit(i + 1, nextPicked, nextProps, mask | (1 << i));
       }
     };
 
-    visit(0, [], new Set<number>(), 0);
+    await visit(0, [], new Set<number>(), 0);
 
     return combos.sort((a, b) => {
       if (a.size !== b.size) return b.size - a.size;
@@ -801,29 +829,30 @@ function tryPackPatternSet(params: {
     });
   };
 
-  const packByPieceCombos = (): PieceResult[] | null => {
+  const packByPieceCombos = async (): Promise<PieceResult[] | null> => {
     if (tokens.length > emptyPieces.length * MAX_GEMS_PER_PIECE) return null;
     if (tokens.length > 30) return null;
 
     const fullMask = (1 << tokens.length) - 1;
     const comboCache = new Map<string, PieceCombo[]>();
-    const combosFor = (piece: PieceResult): PieceCombo[] => {
+    const combosFor = async (piece: PieceResult): Promise<PieceCombo[]> => {
       const key = `${piece.quality}:${piece.budget}`;
       const cached = comboCache.get(key);
       if (cached) return cached;
-      const combos = buildPieceCombos(piece);
+      const combos = await buildPieceCombos(piece);
       comboCache.set(key, combos);
       return combos;
     };
 
     const seenStates = new Set<string>();
 
-    const visitPiece = (
+    const visitPiece = async (
       pieceIndex: number,
       usedMask: number,
       pieces: PieceResult[],
-    ): PieceResult[] | null => {
+    ): Promise<PieceResult[] | null> => {
       if (Date.now() >= deadline || signal?.aborted) return null;
+      await yieldSearchIfNeeded(yieldState);
       if (pieceIndex >= emptyPieces.length) {
         return usedMask === fullMask ? pieces : null;
       }
@@ -843,7 +872,7 @@ function tryPackPatternSet(params: {
       );
       const maxSize = Math.min(MAX_GEMS_PER_PIECE, remainingTokens);
 
-      for (const combo of combosFor(piece)) {
+      for (const combo of await combosFor(piece)) {
         if (combo.size < minSize || combo.size > maxSize) continue;
         if ((combo.mask & usedMask) !== 0) continue;
 
@@ -855,7 +884,7 @@ function tryPackPatternSet(params: {
           combo.gems,
         );
 
-        const packed = visitPiece(
+        const packed = await visitPiece(
           pieceIndex + 1,
           usedMask | combo.mask,
           nextPieces,
@@ -869,7 +898,7 @@ function tryPackPatternSet(params: {
     return visitPiece(0, 0, clonePieces(emptyPieces));
   };
 
-  const pieceComboPacked = packByPieceCombos();
+  const pieceComboPacked = await packByPieceCombos();
   if (pieceComboPacked) return pieceComboPacked;
 
   const seen = new Set<string>();
@@ -913,11 +942,12 @@ function tryPackPatternSet(params: {
       .map(({ index }) => index);
   };
 
-  const visit = (
+  const visit = async (
     tokenIndex: number,
     pieces: PieceResult[],
-  ): PieceResult[] | null => {
+  ): Promise<PieceResult[] | null> => {
     if (signal?.aborted || Date.now() >= deadline) return null;
+    await yieldSearchIfNeeded(yieldState);
     searchSteps++;
     if (searchSteps > maxSearchSteps) return null;
     if (tokenIndex >= tokens.length) {
@@ -938,7 +968,7 @@ function tryPackPatternSet(params: {
         piece.budget,
         [...piece.gems, token],
       );
-      const packed = visit(tokenIndex + 1, nextPieces);
+      const packed = await visit(tokenIndex + 1, nextPieces);
       if (packed) return packed;
     }
 
@@ -956,6 +986,7 @@ async function runPatternSetPackSolver(params: {
   maxAttempts?: number;
   timeBudgetMs?: number;
   signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
   onBestUpdate?: (results: PieceResult[]) => void;
   onCurrentUpdate?: (results: PieceResult[]) => void;
 }): Promise<PieceResult[] | null> {
@@ -967,23 +998,31 @@ async function runPatternSetPackSolver(params: {
     maxAttempts = PATTERN_SET_PACK_ATTEMPTS,
     timeBudgetMs = PATTERN_SET_PACK_TIME_BUDGET_MS,
     signal,
+    onProgress,
     onBestUpdate,
     onCurrentUpdate,
   } = params;
   if (entries.length === 0) return clonePieces(emptyPieces);
 
   const maxGemCount = emptyPieces.length * MAX_GEMS_PER_PIECE;
-  const patternSets = choosePatternSets(entries, maxGemCount).slice(
-    0,
-    maxAttempts,
-  );
+  const patternSets = (
+    await choosePatternSets(entries, maxGemCount, onProgress)
+  ).slice(0, maxAttempts);
   const deadline = Date.now() + timeBudgetMs;
   let lastYield = Date.now();
 
-  for (const patternSet of patternSets) {
+  for (
+    let attemptIndex = 0;
+    attemptIndex < patternSets.length;
+    attemptIndex++
+  ) {
     if (signal?.aborted || Date.now() >= deadline) break;
-    const packed = tryPackPatternSet({
-      patternSet,
+    onProgress?.(
+      entries.length + attemptIndex,
+      Math.max(1, entries.length + patternSets.length),
+    );
+    const packed = await tryPackPatternSet({
+      patternSet: patternSets[attemptIndex],
       emptyPieces,
       priorityList,
       initialDeficit,
@@ -1010,6 +1049,7 @@ async function runPriorityPartialPackSolver(params: {
   realm: number;
   slotCount: number;
   signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
   onBestUpdate?: (results: PieceResult[]) => void;
   onCurrentUpdate?: (results: PieceResult[]) => void;
 }): Promise<PieceResult[]> {
@@ -1021,6 +1061,7 @@ async function runPriorityPartialPackSolver(params: {
     realm,
     slotCount,
     signal,
+    onProgress,
     onBestUpdate,
     onCurrentUpdate,
   } = params;
@@ -1036,6 +1077,7 @@ async function runPriorityPartialPackSolver(params: {
 
   for (let prefixLength = 1; prefixLength <= entries.length; prefixLength++) {
     if (signal?.aborted) break;
+    onProgress?.(prefixLength - 1, Math.max(1, entries.length));
 
     const prefix = entries.slice(0, prefixLength);
     const packed = await runPatternSetPackSolver({
@@ -1046,6 +1088,7 @@ async function runPriorityPartialPackSolver(params: {
       maxAttempts: 260,
       timeBudgetMs: 650,
       signal,
+      onProgress,
     });
 
     if (packed) {
@@ -1083,6 +1126,7 @@ async function runPriorityPartialPackSolver(params: {
         maxAttempts: 220,
         timeBudgetMs: 450,
         signal,
+        onProgress,
       });
 
       if (partialPacked) {
@@ -1154,6 +1198,9 @@ export async function runAutoSpellcraftOptimal(params: {
     realm,
     sortedSlots.length,
   );
+  onCurrentUpdate?.(emptyPieces);
+  onProgress?.(0, Math.max(1, entries.length + 1));
+  await yieldIfNeeded(0);
 
   const packedPatternSet = await runPatternSetPackSolver({
     entries,
@@ -1161,6 +1208,7 @@ export async function runAutoSpellcraftOptimal(params: {
     priorityList,
     initialDeficit,
     signal,
+    onProgress,
     onBestUpdate,
     onCurrentUpdate,
   });
@@ -1177,6 +1225,7 @@ export async function runAutoSpellcraftOptimal(params: {
     realm,
     slotCount: sortedSlots.length,
     signal,
+    onProgress,
     onBestUpdate,
     onCurrentUpdate,
   });
