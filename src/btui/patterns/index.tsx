@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
@@ -58,6 +58,13 @@ interface PatternGlowOption {
   effect: number;
   canApply?: boolean;
   failureReason?: string;
+}
+
+interface PatternApplyResult {
+  title: string;
+  message: string;
+  targetName: string;
+  tone: "success" | "failure";
 }
 
 const createMockInventoryItem = (
@@ -251,6 +258,10 @@ function PatternsWindow() {
   const [isApplying, setIsApplying] = useState(false);
   const [usingMockData, setUsingMockData] = useState(false);
   const [message, setMessage] = useState("");
+  const [applyResult, setApplyResult] = useState<PatternApplyResult | null>(
+    null,
+  );
+  const consumedPatternObjectIdRef = useRef("");
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
 
@@ -278,6 +289,18 @@ function PatternsWindow() {
   const selectedGlowOption = preview?.glowOptions?.find(
     (option) => option.effect === selectedGlowEffectId,
   );
+  const footerMessage =
+    message ||
+    selected?.failureReason ||
+    selectedGlowOption?.failureReason ||
+    (needsOptionSelection
+      ? requiresSkinOption
+        ? "Choose a skin option to preview."
+        : "Choose a glow option to preview."
+      : selected?.canApply
+        ? "Ready to apply pattern."
+        : "Select a compatible item.");
+  const footerTarget = selected?.item?.name || "No item selected";
   const sortedPreviewItems = useMemo(
     () =>
       [...(preview?.items || [])].sort((a, b) => {
@@ -302,6 +325,9 @@ function PatternsWindow() {
     objectId = patternObjectId,
     targetObjectId = selectedObjectId,
   ) => {
+    const patternWasConsumed =
+      !!objectId && objectId === consumedPatternObjectIdRef.current;
+
     if (!objectId) {
       if (USE_PATTERN_MOCK_DATA) {
         const mockPreview = getMockPatternPreview(targetObjectId);
@@ -323,6 +349,10 @@ function PatternsWindow() {
     try {
       data = await getPatternPreview(objectId, targetObjectId);
     } catch (error) {
+      if (patternWasConsumed) {
+        return;
+      }
+
       if (!USE_PATTERN_MOCK_DATA) {
         throw error;
       }
@@ -330,6 +360,10 @@ function PatternsWindow() {
       data = getMockPatternPreview(targetObjectId);
       nextUsingMockData = true;
       setMessage("Showing mock pattern data.");
+    }
+
+    if (!data?.success && patternWasConsumed) {
+      return;
     }
 
     if (!data?.success && USE_PATTERN_MOCK_DATA) {
@@ -380,6 +414,7 @@ function PatternsWindow() {
     const syncWindowData = () => {
       const next = readPatternObjectId();
       if (next && next !== patternObjectId) {
+        consumedPatternObjectIdRef.current = "";
         clearVisualPreview();
         setPatternObjectId(next);
         setSelectedObjectId("");
@@ -463,30 +498,87 @@ function PatternsWindow() {
   const onApply = async () => {
     if (!selected?.canApply || !preview?.pattern) return;
 
+    const appliedPatternObjectId = preview.pattern.objectId;
+    const appliedTargetName = selected.item.name;
+
     setIsApplying(true);
     setMessage("");
     if (usingMockData) {
       window.setTimeout(() => {
         setIsApplying(false);
         setMessage("Mock pattern applied.");
+        setApplyResult({
+          title: "Pattern Applied",
+          message: "Mock pattern applied.",
+          targetName: appliedTargetName,
+          tone: "success",
+        });
       }, 250);
       return;
     }
 
     const response = await applyPattern(
-      preview.pattern.objectId,
+      appliedPatternObjectId,
       selected.item.objectId,
       selectedSkinModelId || undefined,
       selectedGlowEffectId || undefined,
     );
     setIsApplying(false);
 
+    const responseMessage =
+      response?.message || response?.error || "Pattern could not be applied.";
+
     if (response?.success) {
-      setMessage(response.message || "Pattern applied.");
+      setMessage(responseMessage);
+      setApplyResult({
+        title: "Pattern Applied",
+        message: responseMessage,
+        targetName: appliedTargetName,
+        tone: "success",
+      });
+      consumedPatternObjectIdRef.current = appliedPatternObjectId;
+      setSelectedObjectId("");
+      setPreview((current) =>
+        current
+          ? {
+              ...current,
+              pattern: undefined,
+              items: [],
+              skinOptions: undefined,
+              glowOptions: undefined,
+              effectDescription: responseMessage,
+              compatibilityDescription: "",
+            }
+          : current,
+      );
       await clearVisualPreview();
-      await refreshPreview(preview.pattern.objectId);
     } else {
-      setMessage(response?.error || "Pattern could not be applied.");
+      setMessage(responseMessage);
+      setApplyResult({
+        title: response?.patternConsumed ? "Pattern Faded" : "Pattern Failed",
+        message: responseMessage,
+        targetName: appliedTargetName,
+        tone: "failure",
+      });
+
+      if (response?.patternConsumed) {
+        consumedPatternObjectIdRef.current = appliedPatternObjectId;
+        setSelectedObjectId("");
+        setPreview((current) =>
+          current
+            ? {
+                ...current,
+                pattern: undefined,
+                items: [],
+                skinOptions: undefined,
+                glowOptions: undefined,
+                effectDescription: responseMessage,
+                compatibilityDescription: "",
+              }
+            : current,
+        );
+        await clearVisualPreview();
+      }
     }
   };
 
@@ -504,7 +596,7 @@ function PatternsWindow() {
         style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       >
         <div className="absolute inset-0 pl-[11px] pr-[34px] bg_61p text-sm">
-          <div className="flex h-full flex-col pt-2 pb-[42px]">
+          <div className="flex h-full flex-col pt-2 pb-[48px]">
             <div className="mb-2 flex items-center justify-between border-b border-neutral-700/50 pb-1.5">
               <div className="flex items-center gap-2">
                 <div className="text-lg ysabeauBold text-neutral-100">
@@ -555,7 +647,7 @@ function PatternsWindow() {
                       preview?.error ||
                       "Loading pattern details..."}
                   </div>
-                  <div className="mt-1 truncate text-[11px] text-neutral-400">
+                  <div className="mt-1 text-[11px] leading-3.5 text-neutral-400">
                     {preview?.compatibilityDescription ||
                       preview?.error ||
                       "Checking compatible items..."}
@@ -713,26 +805,60 @@ function PatternsWindow() {
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 flex h-[40px] items-end justify-between pb-1 pl-3 pr-9">
-          <div className="truncate pb-2 text-left text-sm text-neutral-200">
-            {message ||
-              selected?.failureReason ||
-              selectedGlowOption?.failureReason ||
-              (needsOptionSelection
-                ? requiresSkinOption
-                  ? "Choose a skin option to preview."
-                  : "Choose a glow option to preview."
-                : selected?.item?.name || "")}
+        <div className="absolute inset-x-0 bottom-0 h-[46px] border-t border-neutral-700/70 bg-black/45 pl-3 pr-9 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="flex h-full items-center gap-2">
+            <ItemIcon item={selected?.item} size={30} muted={!selected} />
+            <div className="min-w-0 flex-1 text-left">
+              <div className="truncate text-[13px] ysabeauBold leading-4 text-neutral-100">
+                {footerTarget}
+              </div>
+              <div className="truncate text-[11px] leading-3 text-cyan-100/75">
+                {footerMessage}
+              </div>
+            </div>
+            <DAoCButton
+              disabled={
+                !selected?.canApply || isApplying || needsOptionSelection
+              }
+              onClick={onApply}
+              type="ingame"
+              className="w-[92px] shrink-0 ysabeauBold"
+            >
+              {isApplying ? "Applying" : "Apply"}
+            </DAoCButton>
           </div>
-          <DAoCButton
-            disabled={!selected?.canApply || isApplying || needsOptionSelection}
-            onClick={onApply}
-            type="ingame"
-            className="ysabeauBold"
-          >
-            {isApplying ? "Applying" : "Apply"}
-          </DAoCButton>
         </div>
+
+        {applyResult && (
+          <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">
+            <div className="w-full border border-neutral-600/80 bg-neutral-950/90 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.75)]">
+              <div
+                className={`text-[11px] uppercase tracking-[0.18em] ${
+                  applyResult.tone === "success"
+                    ? "text-cyan-100/80"
+                    : "text-red-200/85"
+                }`}
+              >
+                {applyResult.title}
+              </div>
+              <div className="mt-2 text-[16px] ysabeauBold leading-5 text-neutral-100">
+                {applyResult.targetName}
+              </div>
+              <div className="mx-auto mt-2 max-w-[330px] text-[13px] leading-4 text-neutral-200">
+                {applyResult.message}
+              </div>
+              <div className="mt-4 flex justify-center">
+                <DAoCButton
+                  type="ingame"
+                  className="w-[110px] ysabeauBold"
+                  onClick={() => setApplyResult(null)}
+                >
+                  Continue
+                </DAoCButton>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </BTUIWindow>
   );
