@@ -143,7 +143,7 @@ namespace DOL.GS
                 if (player == null || !player.IsAlive)
                     continue;
 
-                if (!GameServer.ServerRules.IsAllowedToAttack(this, player, true))
+                if (player.Realm == eRealm.None || player.Realm == StaticRealm)
                     continue;
 
                 if (IsWithinRadius(player, TEMPLE_DEATH_MESSAGE_RADIUS))
