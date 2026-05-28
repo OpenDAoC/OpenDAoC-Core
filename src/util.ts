@@ -13,7 +13,7 @@ export async function setAuthToken(token: string) {
     await invoke("set_token", { val: token });
     setCookie("auth_token", token);
   } else {
-    setBrowserBTToken(token);
+    setBrowserBTToken(token, "launcher");
   }
 }
 /**
