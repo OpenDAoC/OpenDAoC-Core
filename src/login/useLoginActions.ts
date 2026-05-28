@@ -22,6 +22,7 @@ export type LoginState =
   | "ready to login"
   | "patching"
   | "settings"
+  | "game settings"
   | "patchingold"
   | "keybindings";
 

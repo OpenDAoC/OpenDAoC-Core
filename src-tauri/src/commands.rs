@@ -1237,6 +1237,7 @@ pub async fn run_command(
         realm: None,
         char_patch: char_select_combos,
         button_patch: class_buttons,
+        house_model_mode: "new".to_string(),
         nameplate_distance_patch: None,
         #[cfg(target_os = "linux")]
         custom_command: None,
@@ -1245,6 +1246,7 @@ pub async fn run_command(
     #[cfg(target_os = "windows")]
     {
         let config = get_config(app.state::<ConfigState>());
+        daoc_args.house_model_mode = config.ui_options.house_model_mode.clone();
         daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
             player_range: 1800.0,
             monster_range: config

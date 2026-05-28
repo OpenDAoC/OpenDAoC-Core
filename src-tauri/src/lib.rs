@@ -272,6 +272,8 @@ struct UiOptions {
     linux_game_launch_mode: String,
     #[serde(default)]
     linux_game_custom_command: String,
+    #[serde(default = "default_house_model_mode")]
+    house_model_mode: String,
     #[serde(default)]
     nameplate_distance_patch: NameplateDistancePatchOptions,
 }
@@ -283,6 +285,7 @@ impl Default for UiOptions {
             btui_window_mode: default_btui_window_mode(),
             linux_game_launch_mode: default_linux_game_launch_mode(),
             linux_game_custom_command: String::new(),
+            house_model_mode: default_house_model_mode(),
             nameplate_distance_patch: NameplateDistancePatchOptions::default(),
         }
     }
@@ -315,6 +318,10 @@ fn default_btui_window_mode() -> String {
 
 fn default_linux_game_launch_mode() -> String {
     "manual".to_string()
+}
+
+fn default_house_model_mode() -> String {
+    "new".to_string()
 }
 
 fn default_nameplate_player_range() -> f32 {
