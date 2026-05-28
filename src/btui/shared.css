@@ -1274,10 +1274,17 @@ input[type="number"] {
 
 .lfg-detail-signup {
   display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem;
+}
+
+.lfg-detail-signup-row {
+  display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.8rem;
 }
 
 .lfg-detail-signup-actions {
@@ -1285,6 +1292,18 @@ input[type="number"] {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.45rem;
+}
+
+.lfg-detail-error {
+  width: 100%;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  background: rgba(80, 18, 18, 0.42);
+  border-radius: 5px;
+  color: #fecaca;
+  font-size: 0.78rem;
+  line-height: 1.1rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
 }
 
 .lfg-kicker {
