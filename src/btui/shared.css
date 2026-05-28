@@ -1123,6 +1123,170 @@ input[type="number"] {
   font-weight: 700;
 }
 
+.lfg-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lfg-detail-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 246px;
+  gap: 0.9rem;
+  align-items: stretch;
+  border: 1px solid rgba(115, 115, 115, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 28, 0.58) 0%,
+    rgba(10, 10, 10, 0.72) 100%
+  );
+  border-radius: 6px;
+  padding: 0.85rem;
+}
+
+.lfg-detail-identity {
+  min-width: 0;
+  text-align: left;
+}
+
+.lfg-detail-title-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.lfg-detail-title {
+  min-width: 0;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lfg-detail-subtitle {
+  margin-top: 0.2rem;
+  color: rgba(212, 212, 212, 0.72);
+  font-size: 0.78rem;
+}
+
+.lfg-detail-objective {
+  margin-top: 0.55rem;
+  color: rgba(248, 250, 252, 0.92);
+  font-size: 0.84rem;
+  line-height: 1.25rem;
+}
+
+.lfg-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.lfg-detail-fact {
+  min-width: 0;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 5px;
+  padding: 0.55rem 0.5rem;
+  text-align: left;
+}
+
+.lfg-detail-fact span,
+.lfg-detail-fact small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lfg-detail-fact span {
+  color: rgba(203, 213, 225, 0.7);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lfg-detail-fact strong {
+  display: block;
+  margin-top: 0.12rem;
+  color: #f8fafc;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.lfg-detail-fact small {
+  margin-top: 0.1rem;
+  color: rgba(163, 163, 163, 0.74);
+  font-size: 0.68rem;
+}
+
+.lfg-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lfg-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.lfg-detail-main,
+.lfg-detail-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lfg-detail-role-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.lfg-detail-role-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid rgba(115, 115, 115, 0.2);
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+  padding: 0.45rem 0.6rem;
+  color: rgba(229, 231, 235, 0.88);
+  font-size: 0.8rem;
+}
+
+.lfg-detail-role-row strong {
+  color: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.lfg-detail-signup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem;
+}
+
+.lfg-detail-signup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
 .lfg-kicker {
   color: rgba(203, 213, 225, 0.74);
   font-size: 0.66rem;
@@ -1298,6 +1462,34 @@ input[type="number"] {
 .lfg-action-button:hover {
   background: rgba(0, 0, 0, 0.32);
   border-color: rgba(148, 163, 184, 0.26);
+}
+
+.lfg-action-button-primary {
+  min-width: 150px;
+  border-color: rgba(148, 163, 184, 0.58);
+  background: linear-gradient(
+    180deg,
+    rgba(58, 71, 86, 0.88) 0%,
+    rgba(20, 28, 37, 0.94) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(0, 0, 0, 0.38);
+  color: #f8fafc;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+.lfg-action-button-primary:hover {
+  border-color: rgba(203, 213, 225, 0.76);
+  background: linear-gradient(
+    180deg,
+    rgba(71, 86, 103, 0.96) 0%,
+    rgba(27, 38, 50, 0.98) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.42);
 }
 
 .lfg-list-card {
