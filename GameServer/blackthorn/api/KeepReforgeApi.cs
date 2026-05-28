@@ -115,6 +115,7 @@ namespace DOL.GS
                 keep = keep == null ? null : new { keepId = keep.KeepID, name = keep.Name, realm = (int)keep.Realm, reforgeIntel = KeepReforgeService.GetIntelForKeep(keep) },
                 maxLines = KeepReforgeService.MaxLines,
                 reforgeHours = KeepReforgeService.ReforgeHours,
+                crafterBountyReward = KeepReforgeService.CrafterBountyReward,
                 items = items.Select(item => new AppInventoryItem(item)).ToList(),
                 orders = orders.Select(order => new KeepReforgeOrderDto(order, player, keep)).ToList(),
             });

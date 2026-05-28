@@ -198,7 +198,7 @@ namespace DOL.GS
             GameInventoryItem item = GameInventoryItem.Create(template);
             item.Count = Math.Max(1, Util.Random(YieldCountMin, YieldCountMax));
             if (BoundKeepId > 0)
-                item.Creator = KeepReforgeService.GetLocalResourceMarker(BoundKeepId);
+                item.Creator = KeepReforgeService.SharedResourceMarker;
 
             if (!player.ReceiveItem(null, item))
             {

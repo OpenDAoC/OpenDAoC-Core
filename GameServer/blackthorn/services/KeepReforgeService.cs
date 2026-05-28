@@ -56,14 +56,24 @@ namespace DOL.GS
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
         public const int ReforgeHours = 4;
+        public const int CrafterBountyReward = 250;
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
+        public const string SharedResourceMarker = "keep_reforge_resource";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
         public static string GetLocalResourceMarker(int keepId)
         {
             return $"{LocalResourceOwnerPrefix}{keepId}";
+        }
+
+        public static bool IsKeepReforgeResource(DbInventoryItem item)
+        {
+            return item != null
+                && !string.IsNullOrWhiteSpace(item.Creator)
+                && (string.Equals(item.Creator, SharedResourceMarker, StringComparison.Ordinal)
+                    || item.Creator.StartsWith(LocalResourceOwnerPrefix, StringComparison.Ordinal));
         }
 
         public static string BuildCrafterSignature(DbKeepReforgeOrder order)
@@ -267,7 +277,7 @@ namespace DOL.GS
 
             GameServer.Database.AddObject(order);
             SpawnLocalResourcesForOrder(keep, craftSkill, item.Level, order.MaterialsRequired);
-            player.Out.SendMessage($"{order.MaterialsRequired} local {order.RequiredMaterialName} are needed. Fresh resource nodes have appeared around {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.MaterialsRequired} keep reforge {order.RequiredMaterialName} are needed. Fresh resource nodes have appeared around {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -330,14 +340,14 @@ namespace DOL.GS
                 .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                 .Where(item => item != null
                     && item.Id_nb == order.RequiredMaterialId
-                    && string.Equals(item.Creator, GetLocalResourceMarker(order.KeepId), StringComparison.Ordinal))
+                    && IsKeepReforgeResource(item))
                 .ToList();
 
             int available = matching.Sum(item => Math.Max(1, item.Count));
             int toTake = Math.Min(needed, available);
             if (toTake <= 0)
             {
-                error = $"You need {needed} {order.RequiredMaterialName} gathered from the lands around {order.KeepName}";
+                error = $"You need {needed} {order.RequiredMaterialName} gathered from keep reforge resource nodes";
                 return false;
             }
 
@@ -448,7 +458,14 @@ namespace DOL.GS
             order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours);
             GameServer.Database.SaveObject(order);
 
-            player.Out.SendMessage($"You bind the local materials into {order.ItemName}. The keep forge will finish the work in {ReforgeHours} hours if the keep holds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You bind the keep reforge materials into {order.ItemName}. The keep forge will finish the work in {ReforgeHours} hours if the keep holds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                player.GainBountyPoints(CrafterBountyReward, false, false, true);
+                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             return true;
         }
 

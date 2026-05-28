@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using BlackthornLauncher;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -312,6 +313,15 @@ namespace DOL.GS.Keeps
             // Check if player has RvR skulls to turn in
             if (GameServer.ServerRules.IsSameRealm(this, player, true))
             {
+                if (KeepReforgeService.IsEnabled)
+                {
+                    if (hasOptions)
+                        message += "\n\n";
+
+                    message += "You can open the [Keep Reforge] board to place an item, deposit materials, or start a public order.";
+                    hasOptions = true;
+                }
+
                 var skulls = player.Inventory.AllItems.Where(item => 
                     item != null && 
                     (item.Id_nb.StartsWith("rvr_skull_") || 
@@ -451,6 +461,24 @@ namespace DOL.GS.Keeps
             if (!(source is GamePlayer)) return false;
             BTPlayer player = (BTPlayer)source;
 
+            if (str.Equals("Keep Reforge", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!KeepReforgeService.IsEnabled)
+                {
+                    player.Out.SendMessage("Keep reforging is not enabled.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                if (!GameServer.ServerRules.IsSameRealm(this, player, true))
+                {
+                    player.Out.SendMessage("This keep lord will not reforge items for your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                OpenKeepReforgeWindow(player);
+                return true;
+            }
+
             // Check if player is trying to turn in a skull (handle this first, before checking claim permissions)
             if (str.StartsWith("turn in skull", StringComparison.OrdinalIgnoreCase))
             {
@@ -518,6 +546,24 @@ namespace DOL.GS.Keeps
                 player.Out.SendKeepClaim(Component.Keep, flag);
 
             return true;
+        }
+
+        private void OpenKeepReforgeWindow(GamePlayer player)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            WebSocketMessageDto_OpenWindow dto = new()
+            {
+                WindowName = "KeepReforge",
+                Scale = 100,
+            };
+
+            BlackthornWebSocket.PushOpenWindow(token, dto);
         }
 
         /// <summary>
