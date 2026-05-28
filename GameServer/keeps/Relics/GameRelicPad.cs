@@ -15,6 +15,7 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int PAD_AREA_RADIUS = 250;
+        private const int TEMPLE_DEATH_MESSAGE_RADIUS = 5000;
 
         private PadArea _area;
         private AbstractGameKeep _controllingKeep;
@@ -131,6 +132,25 @@ namespace DOL.GS
 
             _templeLord.TemplePad = null;
             _templeLord = null;
+        }
+
+        internal int GetEnemyPlayersNearTempleCount()
+        {
+            int count = 0;
+
+            foreach (GamePlayer player in GetPlayersInRadius(TEMPLE_DEATH_MESSAGE_RADIUS))
+            {
+                if (player == null || !player.IsAlive)
+                    continue;
+
+                if (!GameServer.ServerRules.IsAllowedToAttack(this, player, true))
+                    continue;
+
+                if (IsWithinRadius(player, TEMPLE_DEATH_MESSAGE_RADIUS))
+                    count++;
+            }
+
+            return count;
         }
 
         public bool CanPickupFromTemple(GamePlayer player, GameRelic relic, out string reason)

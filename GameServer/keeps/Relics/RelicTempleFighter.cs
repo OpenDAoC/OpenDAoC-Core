@@ -38,6 +38,12 @@ namespace DOL.GS
             base.OnAttackEnemy(ad);
         }
 
+        public override void Die(GameObject killer)
+        {
+            RelicMgr.BroadcastTempleGuardDeath(this, RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius));
+            base.Die(killer);
+        }
+
         private void ApplyTempleDefaults()
         {
             GameRelicPad templePad = RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius);

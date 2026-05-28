@@ -354,6 +354,18 @@ namespace DOL.GS
             }
         }
 
+        public static void BroadcastTempleGuardDeath(GameNPC npc, GameRelicPad templePad)
+        {
+            if (npc == null || templePad == null)
+                return;
+
+            int playerCount = templePad.GetEnemyPlayersNearTempleCount();
+            string message = $"{npc.Name} has been slain at {templePad.Name}. {playerCount} enemy player{(playerCount == 1 ? " was" : "s were")} near the temple.";
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
         private static void TryBindTempleLordToPad(RelicTempleLord lord, GameRelicPad pad)
         {
             if (lord == null || pad == null)

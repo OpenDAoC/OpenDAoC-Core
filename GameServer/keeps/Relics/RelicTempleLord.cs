@@ -66,6 +66,7 @@ namespace DOL.GS
             if (TemplePad != null && log.IsInfoEnabled)
                 log.Info($"Relic temple lord {Name} has fallen. {TemplePad.Name} is vulnerable until the lord respawns.");
 
+            RelicMgr.BroadcastTempleGuardDeath(this, TemplePad);
             RelicGateMgr.OnTempleLordDied(this);
 
             base.Die(killer);

@@ -39,6 +39,12 @@ namespace DOL.GS
             base.OnCastSpellLosCheckFail(target);
         }
 
+        public override void Die(GameObject killer)
+        {
+            RelicMgr.BroadcastTempleGuardDeath(this, RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius));
+            base.Die(killer);
+        }
+
         private void ApplyTempleDefaults()
         {
             GameRelicPad templePad = RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius);
