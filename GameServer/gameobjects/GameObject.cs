@@ -781,11 +781,11 @@ namespace DOL.GS
 			}
 		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
             {
-                if (count == 0 || count % 25 == 0)
+                if (count == 0 || count % 100 == 0)
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year > 1 && DateTime.UtcNow >= quest.EndTime)
+				if (quest.EndTime.Year > 2025 && DateTime.UtcNow >= quest.EndTime)
 				{
 					continue;
 				}
