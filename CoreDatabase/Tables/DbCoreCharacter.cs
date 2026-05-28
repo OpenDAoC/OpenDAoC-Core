@@ -192,6 +192,7 @@ namespace DOL.Database
         // Atlas
         private bool m_hardcore; // set to true if player is doing the hardcore challenge
         private bool m_hardcoreCompleted; // set to true if player has reached level 50 as hardcore
+        private int m_characterModes;
 
         // json string of automatic backup styles
         private string m_automaticBackupStyles = string.Empty;
@@ -2428,6 +2429,20 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_hardcoreCompleted = value;
+			}
+		}
+
+		/// <summary>
+		/// Bitfield of active character modes.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CharacterModes
+		{
+			get { return m_characterModes; }
+			set
+			{
+				Dirty = true;
+				m_characterModes = value;
 			}
 		}
 

@@ -155,6 +155,10 @@ namespace DOL.GS.PacketHandler
 							locationDescription = locationDescription[..22];
 					}
 
+					string permanentDeathLocation = character.GetPermanentDeathLockLocation();
+					if (!string.IsNullOrEmpty(permanentDeathLocation))
+						locationDescription = permanentDeathLocation;
+
 					string className = string.Empty;
 
 					if (character.Class != 0)

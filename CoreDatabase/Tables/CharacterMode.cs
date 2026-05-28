@@ -1,0 +1,45 @@
+using System;
+
+namespace DOL.Database
+{
+    [Flags]
+    public enum CharacterMode
+    {
+        None = 0,
+        Hardcore = 1,
+        Permadeath = 2,
+        Nightmare = 4,
+        I50 = 8
+    }
+
+    public static class CharacterModeExtensions
+    {
+        public static bool HasCharacterMode(this DbCoreCharacter character, CharacterMode mode)
+        {
+            if (character == null)
+                return false;
+
+            return (((CharacterMode)character.CharacterModes) & mode) == mode;
+        }
+
+        public static bool IsPermanentDeathLocked(this DbCoreCharacter character)
+        {
+            if (character == null || character.DeathCount == 0)
+                return false;
+
+            bool hardcoreActive = character.HCFlag || character.HasCharacterMode(CharacterMode.Hardcore);
+            bool permadeathActive = character.HasCharacterMode(CharacterMode.Permadeath);
+            return permadeathActive || (hardcoreActive && !character.HCCompleted);
+        }
+
+        public static string GetPermanentDeathLockLocation(this DbCoreCharacter character)
+        {
+            if (!character.IsPermanentDeathLocked())
+                return string.Empty;
+
+            bool hardcoreActive = character.HCFlag || character.HasCharacterMode(CharacterMode.Hardcore);
+            return hardcoreActive && !character.HCCompleted ? "Died in Hardcore" : "Died in Permadeath";
+        }
+
+    }
+}
