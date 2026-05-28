@@ -17,6 +17,8 @@ namespace DOL.GS
         public const int EnemyRelicPowerBonusPercent = 5;
         public const int EnemyRelicDailyDecayPercent = 1;
         public const int KeepReforgeRelicRadius = 4500;
+        public const int RelicTempleLordLinkRadius = 3000;
+        private const long RelicTempleLordLinkRadiusSquared = (long) RelicTempleLordLinkRadius * RelicTempleLordLinkRadius;
 
         // Relics are not expected to be modified after initialization.
         private static readonly Dictionary<int, GameRelic> _relicsMap = [];
@@ -24,6 +26,7 @@ namespace DOL.GS
 
         // Relic pads are loaded concurrently via GameRelicPad.AddToWorld.
         private static readonly List<GameRelicPad> _relicPads = [];
+        private static readonly List<RelicTempleLord> _relicTempleLords = [];
         private static readonly Lock _relicPadsLock = new();
 
         public static bool Init()
@@ -249,6 +252,12 @@ namespace DOL.GS
             {
                 if (!_relicPads.Contains(pad))
                     _relicPads.Add(pad);
+
+                if (pad.IsTemplePad)
+                {
+                    for (int i = 0; i < _relicTempleLords.Count; i++)
+                        TryBindTempleLordToPad(_relicTempleLords[i], pad);
+                }
             }
         }
 
@@ -257,7 +266,126 @@ namespace DOL.GS
             lock (_relicPadsLock)
             {
                 _relicPads.Remove(pad);
+                pad.UnbindTempleLord(pad.TempleLord);
             }
+        }
+
+        public static void RegisterTempleLord(RelicTempleLord lord)
+        {
+            if (lord == null)
+                return;
+
+            lock (_relicPadsLock)
+            {
+                if (!_relicTempleLords.Contains(lord))
+                    _relicTempleLords.Add(lord);
+
+                GameRelicPad nearestPad = null;
+                long nearestDistanceSquared = long.MaxValue;
+
+                for (int i = 0; i < _relicPads.Count; i++)
+                {
+                    GameRelicPad pad = _relicPads[i];
+
+                    if (!pad.IsTemplePad || pad.CurrentRegionID != lord.CurrentRegionID)
+                        continue;
+
+                    long xdiff = pad.X - lord.X;
+                    long ydiff = pad.Y - lord.Y;
+                    long distanceSquared = xdiff * xdiff + ydiff * ydiff;
+
+                    if (distanceSquared > RelicTempleLordLinkRadiusSquared || distanceSquared >= nearestDistanceSquared)
+                        continue;
+
+                    nearestPad = pad;
+                    nearestDistanceSquared = distanceSquared;
+                }
+
+                if (nearestPad != null)
+                    TryBindTempleLordToPad(lord, nearestPad);
+                else if (log.IsWarnEnabled)
+                    log.Warn($"Relic temple lord {lord.Name} could not find a temple pad within {RelicTempleLordLinkRadius} units.");
+            }
+        }
+
+        public static void UnregisterTempleLord(RelicTempleLord lord)
+        {
+            if (lord == null)
+                return;
+
+            lock (_relicPadsLock)
+            {
+                _relicTempleLords.Remove(lord);
+                lord.TemplePad?.UnbindTempleLord(lord);
+            }
+        }
+
+        public static GameRelicPad GetNearestTemplePad(GameObject source, int maxRange)
+        {
+            if (source == null || maxRange <= 0)
+                return null;
+
+            long maxRangeSquared = (long) maxRange * maxRange;
+
+            lock (_relicPadsLock)
+            {
+                GameRelicPad nearestPad = null;
+                long nearestDistanceSquared = long.MaxValue;
+
+                for (int i = 0; i < _relicPads.Count; i++)
+                {
+                    GameRelicPad pad = _relicPads[i];
+
+                    if (!pad.IsTemplePad || pad.CurrentRegionID != source.CurrentRegionID)
+                        continue;
+
+                    long xdiff = pad.X - source.X;
+                    long ydiff = pad.Y - source.Y;
+                    long distanceSquared = xdiff * xdiff + ydiff * ydiff;
+
+                    if (distanceSquared > maxRangeSquared || distanceSquared >= nearestDistanceSquared)
+                        continue;
+
+                    nearestPad = pad;
+                    nearestDistanceSquared = distanceSquared;
+                }
+
+                return nearestPad;
+            }
+        }
+
+        private static void TryBindTempleLordToPad(RelicTempleLord lord, GameRelicPad pad)
+        {
+            if (lord == null || pad == null)
+                return;
+
+            if (lord.CurrentRegionID != pad.CurrentRegionID)
+                return;
+
+            long xdiff = pad.X - lord.X;
+            long ydiff = pad.Y - lord.Y;
+            long distanceSquared = xdiff * xdiff + ydiff * ydiff;
+
+            if (distanceSquared > RelicTempleLordLinkRadiusSquared)
+                return;
+
+            GameRelicPad currentPad = lord.TemplePad;
+
+            if (currentPad != null)
+            {
+                long currentXdiff = currentPad.X - lord.X;
+                long currentYdiff = currentPad.Y - lord.Y;
+
+                if (currentXdiff * currentXdiff + currentYdiff * currentYdiff <= distanceSquared)
+                    return;
+
+                if (!pad.CanBindTempleLord(lord))
+                    return;
+
+                currentPad.UnbindTempleLord(lord);
+            }
+
+            pad.BindTempleLord(lord);
         }
 
         public static GameRelic GetRelic(int id)
@@ -369,7 +497,7 @@ namespace DOL.GS
             {
                 foreach (GameRelicPad pad in _relicPads)
                 {
-                    if (pad.GetControllingKeep() == null && pad.StaticRealm == originalRealm && pad.PadType == type)
+                    if (pad.IsTemplePad && pad.StaticRealm == originalRealm && pad.PadType == type)
                         return pad;
                 }
             }

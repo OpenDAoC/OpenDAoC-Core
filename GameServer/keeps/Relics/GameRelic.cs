@@ -117,6 +117,12 @@ namespace DOL.GS
                         player.Out.SendMessage($"You cannot pickup {GetName(0, false)}. You need to capture your realm's {Enum.GetName(RelicType)} relic first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
+
+                    if (!CurrentRelicPad.CanPickupFromTemple(player, this, out string templeReason))
+                    {
+                        player.Out.SendMessage(templeReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
                 }
             }
 

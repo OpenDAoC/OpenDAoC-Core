@@ -101,12 +101,12 @@ namespace DOL.GS.Keeps
 		[GameServerStartedEvent]
 		public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
 		{
-			SyncChain(ALB_POWER,    ALB_POWER_DOORS);
-			SyncChain(ALB_STRENGTH, ALB_STRENGTH_DOORS);
-			SyncChain(MID_POWER,    MID_POWER_DOORS);
-			SyncChain(MID_STRENGTH, MID_STRENGTH_DOORS);
-			SyncChain(HIB_POWER,    HIB_POWER_DOORS);
-			SyncChain(HIB_STRENGTH, HIB_STRENGTH_DOORS);
+			SyncChain(eRealm.Albion, eRelicType.Magic, ALB_POWER, ALB_POWER_DOORS);
+			SyncChain(eRealm.Albion, eRelicType.Strength, ALB_STRENGTH, ALB_STRENGTH_DOORS);
+			SyncChain(eRealm.Midgard, eRelicType.Magic, MID_POWER, MID_POWER_DOORS);
+			SyncChain(eRealm.Midgard, eRelicType.Strength, MID_STRENGTH, MID_STRENGTH_DOORS);
+			SyncChain(eRealm.Hibernia, eRelicType.Magic, HIB_POWER, HIB_POWER_DOORS);
+			SyncChain(eRealm.Hibernia, eRelicType.Strength, HIB_STRENGTH, HIB_STRENGTH_DOORS);
 		}
 
 		// -----------------------------------------------------------------------
@@ -122,19 +122,55 @@ namespace DOL.GS.Keeps
 
 			if (keepOriginalRealm == eRealm.Albion)
 			{
-				CheckKeepChain(ALB_POWER, ALB_POWER_DOORS,    MSG_ALB_POWER_OPEN,    MSG_ALB_POWER_CLOSE);
-				CheckKeepChain(ALB_STRENGTH, ALB_STRENGTH_DOORS, MSG_ALB_STRENGTH_OPEN, MSG_ALB_STRENGTH_CLOSE);
+				CheckKeepChain(eRealm.Albion, eRelicType.Magic, ALB_POWER, ALB_POWER_DOORS, MSG_ALB_POWER_OPEN, MSG_ALB_POWER_CLOSE);
+				CheckKeepChain(eRealm.Albion, eRelicType.Strength, ALB_STRENGTH, ALB_STRENGTH_DOORS, MSG_ALB_STRENGTH_OPEN, MSG_ALB_STRENGTH_CLOSE);
 			}
 			else if (keepOriginalRealm == eRealm.Midgard)
 			{
-				CheckKeepChain(MID_POWER, MID_POWER_DOORS,    MSG_MID_POWER_OPEN,    MSG_MID_POWER_CLOSE);
-				CheckKeepChain(MID_STRENGTH, MID_STRENGTH_DOORS, MSG_MID_STRENGTH_OPEN, MSG_MID_STRENGTH_CLOSE);
+				CheckKeepChain(eRealm.Midgard, eRelicType.Magic, MID_POWER, MID_POWER_DOORS, MSG_MID_POWER_OPEN, MSG_MID_POWER_CLOSE);
+				CheckKeepChain(eRealm.Midgard, eRelicType.Strength, MID_STRENGTH, MID_STRENGTH_DOORS, MSG_MID_STRENGTH_OPEN, MSG_MID_STRENGTH_CLOSE);
 			}
 			else if (keepOriginalRealm == eRealm.Hibernia)
 			{
-				CheckKeepChain(HIB_POWER, HIB_POWER_DOORS,    MSG_HIB_POWER_OPEN,    MSG_HIB_POWER_CLOSE);
-				CheckKeepChain(HIB_STRENGTH, HIB_STRENGTH_DOORS, MSG_HIB_STRENGTH_OPEN, MSG_HIB_STRENGTH_CLOSE);
+				CheckKeepChain(eRealm.Hibernia, eRelicType.Magic, HIB_POWER, HIB_POWER_DOORS, MSG_HIB_POWER_OPEN, MSG_HIB_POWER_CLOSE);
+				CheckKeepChain(eRealm.Hibernia, eRelicType.Strength, HIB_STRENGTH, HIB_STRENGTH_DOORS, MSG_HIB_STRENGTH_OPEN, MSG_HIB_STRENGTH_CLOSE);
 			}
+		}
+
+		public static void OnTempleLordDied(RelicTempleLord lord)
+		{
+			if (lord?.TemplePad == null)
+				return;
+
+			if (TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out _, out int[] doorIds, out string openMessage, out _))
+				OpenDoors(doorIds, openMessage);
+		}
+
+		public static void OnTempleLordRespawned(RelicTempleLord lord)
+		{
+			if (lord?.TemplePad == null)
+				return;
+
+			if (!TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] chain, out int[] doorIds, out _, out string closeMessage))
+				return;
+
+			if (IsTempleLordDead(lord.TemplePad.StaticRealm, lord.TemplePad.PadType))
+				return;
+
+			bool allKeepsTakenByEnemy = true;
+
+			foreach (int keepId in chain)
+			{
+				AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
+				if (keep == null || keep.Realm == keep.OriginalRealm)
+				{
+					allKeepsTakenByEnemy = false;
+					break;
+				}
+			}
+
+			if (!allKeepsTakenByEnemy)
+				CloseDoors(doorIds, closeMessage);
 		}
 
 		// -----------------------------------------------------------------------
@@ -142,8 +178,19 @@ namespace DOL.GS.Keeps
 		// -----------------------------------------------------------------------
 
 		/// <summary>Sets door state to match keep ownership with no player broadcast.</summary>
-		private static void SyncChain(int[] chain, int[] doorIds)
+		private static void SyncChain(eRealm templeRealm, eRelicType relicType, int[] chain, int[] doorIds)
 		{
+			if (IsTempleLordDead(templeRealm, relicType))
+			{
+				foreach (int id in doorIds)
+				{
+					GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
+					if (door != null && door.State != eDoorState.Open)
+						door.OpenDoor();
+				}
+				return;
+			}
+
 			bool allEnemy = true;
 			foreach (int keepid in chain)
 			{
@@ -160,8 +207,14 @@ namespace DOL.GS.Keeps
 			}
 		}
 
-		private static void CheckKeepChain(int[] chain, int[] doorIds, string openMessage, string closeMessage)
+		private static void CheckKeepChain(eRealm templeRealm, eRelicType relicType, int[] chain, int[] doorIds, string openMessage, string closeMessage)
 		{
+			if (IsTempleLordDead(templeRealm, relicType))
+			{
+				OpenDoors(doorIds, openMessage);
+				return;
+			}
+
 			bool allKeepsTakenByEnemy = true;
 
 			foreach (int keepid in chain)
@@ -176,35 +229,135 @@ namespace DOL.GS.Keeps
 
 			if (allKeepsTakenByEnemy)
 			{
-				bool anyOpened = false;
-				foreach (int id in doorIds)
-				{
-					GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
-					if (door != null && door.State != eDoorState.Open) { door.OpenDoor(); anyOpened = true; }
-				}
-
-				if (anyOpened)
-					foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-					{
-						player.Out.SendMessage(openMessage, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-						player.Out.SendMessage(openMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					}
+				OpenDoors(doorIds, openMessage);
 			}
 			else
 			{
-				bool anyClosed = false;
-				foreach (int id in doorIds)
-				{
-					GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
-					if (door != null && door.State != eDoorState.Closed) { door.CloseDoor(); anyClosed = true; }
-				}
+				CloseDoors(doorIds, closeMessage);
+			}
+		}
 
-				if (anyClosed)
-					foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+		private static bool IsTempleLordDead(eRealm realm, eRelicType relicType)
+		{
+			GameRelicPad templePad = RelicMgr.GetTemplePad(realm, relicType);
+			RelicTempleLord templeLord = templePad?.TempleLord;
+
+			return templeLord != null && (!templeLord.IsAlive || templeLord.ObjectState != GameObject.eObjectState.Active);
+		}
+
+		private static bool TryGetTempleGateConfig(eRealm realm, eRelicType relicType, out int[] chain, out int[] doorIds, out string openMessage, out string closeMessage)
+		{
+			chain = null;
+			doorIds = null;
+			openMessage = null;
+			closeMessage = null;
+
+			switch (realm)
+			{
+				case eRealm.Albion:
+					if (relicType == eRelicType.Magic)
 					{
-						player.Out.SendMessage(closeMessage, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-						player.Out.SendMessage(closeMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+						chain = ALB_POWER;
+						doorIds = ALB_POWER_DOORS;
+						openMessage = MSG_ALB_POWER_OPEN;
+						closeMessage = MSG_ALB_POWER_CLOSE;
+						return true;
 					}
+
+					if (relicType == eRelicType.Strength)
+					{
+						chain = ALB_STRENGTH;
+						doorIds = ALB_STRENGTH_DOORS;
+						openMessage = MSG_ALB_STRENGTH_OPEN;
+						closeMessage = MSG_ALB_STRENGTH_CLOSE;
+						return true;
+					}
+					break;
+				case eRealm.Midgard:
+					if (relicType == eRelicType.Magic)
+					{
+						chain = MID_POWER;
+						doorIds = MID_POWER_DOORS;
+						openMessage = MSG_MID_POWER_OPEN;
+						closeMessage = MSG_MID_POWER_CLOSE;
+						return true;
+					}
+
+					if (relicType == eRelicType.Strength)
+					{
+						chain = MID_STRENGTH;
+						doorIds = MID_STRENGTH_DOORS;
+						openMessage = MSG_MID_STRENGTH_OPEN;
+						closeMessage = MSG_MID_STRENGTH_CLOSE;
+						return true;
+					}
+					break;
+				case eRealm.Hibernia:
+					if (relicType == eRelicType.Magic)
+					{
+						chain = HIB_POWER;
+						doorIds = HIB_POWER_DOORS;
+						openMessage = MSG_HIB_POWER_OPEN;
+						closeMessage = MSG_HIB_POWER_CLOSE;
+						return true;
+					}
+
+					if (relicType == eRelicType.Strength)
+					{
+						chain = HIB_STRENGTH;
+						doorIds = HIB_STRENGTH_DOORS;
+						openMessage = MSG_HIB_STRENGTH_OPEN;
+						closeMessage = MSG_HIB_STRENGTH_CLOSE;
+						return true;
+					}
+					break;
+			}
+
+			return false;
+		}
+
+		private static void OpenDoors(int[] doorIds, string message)
+		{
+			bool anyOpened = false;
+
+			foreach (int id in doorIds)
+			{
+				GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
+				if (door != null && door.State != eDoorState.Open)
+				{
+					door.OpenDoor();
+					anyOpened = true;
+				}
+			}
+
+			if (anyOpened)
+				BroadcastDoorMessage(message);
+		}
+
+		private static void CloseDoors(int[] doorIds, string message)
+		{
+			bool anyClosed = false;
+
+			foreach (int id in doorIds)
+			{
+				GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
+				if (door != null && door.State != eDoorState.Closed)
+				{
+					door.CloseDoor();
+					anyClosed = true;
+				}
+			}
+
+			if (anyClosed)
+				BroadcastDoorMessage(message);
+		}
+
+		private static void BroadcastDoorMessage(string message)
+		{
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+			{
+				player.Out.SendMessage(message, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}
 		}
 	}

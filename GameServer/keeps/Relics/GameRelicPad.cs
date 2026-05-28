@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using DOL.Events;
 using DOL.GS.Keeps;
@@ -18,6 +17,10 @@ namespace DOL.GS
         private const int PAD_AREA_RADIUS = 250;
 
         private PadArea _area;
+        private AbstractGameKeep _controllingKeep;
+        private bool _controllingKeepResolved;
+        private RelicTempleLord _templeLord;
+        private bool _missingTempleLordWarned;
 
         public override ushort Model
         {
@@ -55,6 +58,10 @@ namespace DOL.GS
 
         public HashSet<GameRelic> MountedRelics { get; private set; } = new(3);
 
+        public bool IsTemplePad => GetControllingKeep() == null;
+
+        internal RelicTempleLord TempleLord => _templeLord;
+
         public GameRelicPad() : base() { }
 
         public override bool AddToWorld()
@@ -73,8 +80,90 @@ namespace DOL.GS
 
         public AbstractGameKeep GetControllingKeep()
         {
+            if (_controllingKeepResolved)
+                return _controllingKeep;
+
+            if (GameServer.KeepManager == null)
+                return null;
+
             AbstractGameKeep keep = GameServer.KeepManager?.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, RelicMgr.KeepReforgeRelicRadius);
-            return keep != null && !keep.IsRelic ? keep : null;
+            _controllingKeep = keep != null && !keep.IsRelic ? keep : null;
+            _controllingKeepResolved = true;
+            return _controllingKeep;
+        }
+
+        internal bool BindTempleLord(RelicTempleLord lord)
+        {
+            if (lord == null || !IsTemplePad)
+                return false;
+
+            if (_templeLord == lord)
+                return true;
+
+            if (_templeLord != null)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Relic temple pad {Name} already has lord {_templeLord.Name}; refusing duplicate lord {lord.Name}.");
+
+                return false;
+            }
+
+            _templeLord = lord;
+            lord.TemplePad = this;
+            lord.ApplyTemplePadBinding(this);
+            _missingTempleLordWarned = false;
+
+            if (log.IsInfoEnabled)
+                log.Info($"Relic temple lord {lord.Name} bound to {Name} ({StaticRealm} {PadType}).");
+
+            return true;
+        }
+
+        internal bool CanBindTempleLord(RelicTempleLord lord)
+        {
+            return lord != null && IsTemplePad && (_templeLord == null || _templeLord == lord);
+        }
+
+        internal void UnbindTempleLord(RelicTempleLord lord)
+        {
+            if (_templeLord != lord)
+                return;
+
+            _templeLord.TemplePad = null;
+            _templeLord = null;
+        }
+
+        public bool CanPickupFromTemple(GamePlayer player, GameRelic relic, out string reason)
+        {
+            reason = null;
+
+            if (!IsTemplePad)
+                return true;
+
+            RelicTempleLord templeLord = _templeLord;
+
+            if (templeLord == null)
+            {
+                reason = $"The temple power around {relic.GetName(0, false)} has no bound lord. Contact a server administrator.";
+
+                if (!_missingTempleLordWarned)
+                {
+                    _missingTempleLordWarned = true;
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Relic temple pad {Name} ({StaticRealm} {PadType}) has no registered temple lord.");
+                }
+
+                return false;
+            }
+
+            if (templeLord.IsAlive && templeLord.ObjectState == eObjectState.Active)
+            {
+                reason = $"{templeLord.GetName(0, true)} still guards {Name}. Defeat the temple lord before taking {relic.GetName(0, false)}.";
+                return false;
+            }
+
+            return true;
         }
 
         public override bool RemoveFromWorld()
@@ -264,11 +353,15 @@ namespace DOL.GS
 
             if (count == 1)
             {
-                GameRelic singleRelic = MountedRelics.First();
-                singleRelic.X = X;
-                singleRelic.Y = Y;
-                singleRelic.Z = Z;
-                singleRelic.Heading = Heading;
+                foreach (GameRelic singleRelic in MountedRelics)
+                {
+                    singleRelic.X = X;
+                    singleRelic.Y = Y;
+                    singleRelic.Z = Z;
+                    singleRelic.Heading = Heading;
+                    break;
+                }
+
                 return;
             }
 
