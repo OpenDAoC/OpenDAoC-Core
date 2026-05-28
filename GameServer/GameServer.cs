@@ -471,6 +471,9 @@ namespace DOL.GS
 				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
 					return false;
 
+                if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
+                    return false;
+
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))
                     return false;
 
