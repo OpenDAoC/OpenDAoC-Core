@@ -79,6 +79,7 @@ const MOCK_STATE: KeepReforgeState = {
   },
   maxLines: 10,
   reforgeHours: 4,
+  crafterBountyReward: 250,
   items: [
     {
       id_nb: "mock_sword",
@@ -274,6 +275,7 @@ export default function KeepReforgeWindow() {
     intel?.nextCompletionSeconds && intel.nextCompletionSeconds > 0
       ? `next ${secondsToLabel(intel.nextCompletionSeconds)}`
       : "";
+  const crafterBountyReward = state?.crafterBountyReward ?? 250;
 
   const load = async () => {
     if (useMock) return;
@@ -576,7 +578,12 @@ export default function KeepReforgeWindow() {
         </div>
 
         <div className={`${PANEL_CLASSES} p-[8px]`}>
-          <div className="mb-[6px] h-[18px] text-neutral-200">Keep Orders</div>
+          <div className="mb-[6px] flex h-[18px] items-center justify-between text-neutral-200">
+            <span>Public Reforge Board</span>
+            <span className="text-[11px] text-daoc-gray">
+              {crafterBountyReward} BP craft
+            </span>
+          </div>
           <div className="h-[363px] overflow-y-auto pr-[4px]">
             {(state?.orders || []).map((order) => (
               <button
@@ -599,7 +606,7 @@ export default function KeepReforgeWindow() {
                       {order.itemName}
                     </span>
                     <span className="block text-[11px] text-daoc-gray">
-                      {order.statusName}
+                      {order.ownerName} - {order.statusName}
                       {order.secondsRemaining > 0
                         ? `, ${secondsToLabel(order.secondsRemaining)}`
                         : ""}
@@ -610,7 +617,7 @@ export default function KeepReforgeWindow() {
                       </span>
                     )}
                     <span className="block text-[11px] text-daoc-gray">
-                      {order.materialsDeposited}/{order.materialsRequired} local{" "}
+                      {order.materialsDeposited}/{order.materialsRequired}{" "}
                       {order.requiredMaterialName}
                     </span>
                     <span className="mt-[5px] block h-[5px] border border-[#34322f] bg-black/55">
@@ -634,7 +641,9 @@ export default function KeepReforgeWindow() {
               </button>
             ))}
             {(state?.orders || []).length === 0 && (
-              <div className="pt-[12px] text-daoc-gray">No local orders.</div>
+              <div className="pt-[12px] text-daoc-gray">
+                No public orders at this keep.
+              </div>
             )}
           </div>
 
@@ -650,7 +659,7 @@ export default function KeepReforgeWindow() {
               {selectedOrder && (
                 <div className="truncate text-[11px]">
                   {selectedOrder.crafterSignature ||
-                    `local ${selectedOrder.requiredMaterialName}`}
+                    selectedOrder.requiredMaterialName}
                 </div>
               )}
             </div>
@@ -668,7 +677,7 @@ export default function KeepReforgeWindow() {
                 orderAction(
                   selectedOrder,
                   depositKeepReforgeMaterials,
-                  "Same-keep materials deposited.",
+                  "Keep reforge materials deposited.",
                 )
               }
             >

@@ -57,6 +57,7 @@ export interface KeepReforgeState {
   };
   maxLines: number;
   reforgeHours: number;
+  crafterBountyReward?: number;
   items: InventoryItem[];
   orders: KeepReforgeOrder[];
 }
