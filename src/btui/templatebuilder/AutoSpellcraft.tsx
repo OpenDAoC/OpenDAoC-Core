@@ -1,7 +1,14 @@
 import { useMemo, useState, useCallback, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { eInventorySlot, eProperty, getPropertyName } from "../../util";
+import {
+  eInventorySlot,
+  eProperty,
+  getItemImageUrl2,
+  getPropertyName,
+} from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
+import { useIconVersion } from "../hooks/useIconVersion";
+import DAoCButton from "../components/DAoCButton";
 import {
   ARCHERY_SKILLS,
   CLASS_SKILLS,
@@ -15,12 +22,11 @@ import {
   ACUITY_EXCLUDED_CLASS_IDS,
   getClassManaStat,
   getClassStatImportance,
+  getTemplateCapForProperty,
+  getTemplateSkillCap,
 } from "./shared";
 import {
-  runAutoSpellcraft,
   runAutoSpellcraftOptimal,
-  analyzeAutoSpellcraftResults,
-  AUTO_SC_ALGO_VERSION,
   gemCostAlgo,
   totalImbueCostAlgo,
   getItemBudget,
@@ -53,6 +59,26 @@ const SLOT_LABELS: Record<number, string> = {
   [eInventorySlot.DistanceWeapon]: "Distance",
 };
 
+function getDefaultSlotModel(slot: eInventorySlot): number {
+  switch (slot) {
+    case eInventorySlot.HeadArmor:
+      return 62;
+    case eInventorySlot.TorsoArmor:
+      return 31;
+    case eInventorySlot.ArmsArmor:
+      return 33;
+    case eInventorySlot.HandsArmor:
+      return 34;
+    case eInventorySlot.LegsArmor:
+      return 32;
+    case eInventorySlot.FeetArmor:
+      return 40;
+    case eInventorySlot.DistanceWeapon:
+      return 471;
+  }
+  return 1;
+}
+
 function getActiveWeaponSlots(
   activeWeaponSet: "dual" | "twohand" | "ranged",
 ): eInventorySlot[] {
@@ -63,11 +89,18 @@ function getActiveWeaponSlots(
 }
 
 const DEFAULT_QUALITY = 100;
+const EXCLUDED_QUALITY = 0;
 const QUALITY_OPTIONS = [94, 95, 96, 97, 98, 99, 100];
+const QUALITY_DROPDOWN_OPTIONS = [
+  { value: EXCLUDED_QUALITY, label: "Excluded" },
+  ...QUALITY_OPTIONS.map((quality) => ({
+    value: quality,
+    label: `${quality}%`,
+  })),
+];
 const PRIORITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_priority_";
 const EXCLUDED_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_excluded_";
 const QUALITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_quality_";
-const SKILL_CAP = 11;
 
 export const AUTO_SC_STAT_LIST: StatTarget[] = [
   { property: eProperty.Strength, name: "Strength", max: 75 },
@@ -115,11 +148,11 @@ const CASTER_STATS = new Set([
  * The rank directly drives the scoring weight inside the algorithm, so stats
  * higher in this list receive more budget in every piece.
  */
-function buildStatList(classId: number): StatTarget[] {
+function buildStatList(classId: number, templateLevel: number): StatTarget[] {
   const classSkillTargets = (CLASS_SKILLS[classId] ?? []).map((prop) => ({
     property: prop,
     name: SKILL_EXTRA_LABELS.get(prop) ?? getPropertyName(prop),
-    max: SKILL_CAP,
+    max: getTemplateSkillCap(templateLevel),
   }));
   const classSkillSet = new Set(classSkillTargets.map((s) => s.property));
 
@@ -130,7 +163,10 @@ function buildStatList(classId: number): StatTarget[] {
     return s.property === manaStat;
   });
 
-  const filtered = [...filteredBaseStats, ...classSkillTargets];
+  const filtered = [...filteredBaseStats, ...classSkillTargets].map((stat) => ({
+    ...stat,
+    max: getTemplateCapForProperty(stat.property, templateLevel) ?? stat.max,
+  }));
 
   if (classId === 0) return filtered;
 
@@ -283,12 +319,18 @@ function normalizeSlotQualities(
           : typeof value === "string"
             ? Number(value)
             : NaN;
-      if (QUALITY_OPTIONS.includes(quality)) next[slot] = quality;
+      if (quality === EXCLUDED_QUALITY || QUALITY_OPTIONS.includes(quality))
+        next[slot] = quality;
     }
   }
 
   for (const slot of slotsToDefault) {
-    if (!QUALITY_OPTIONS.includes(next[slot])) next[slot] = DEFAULT_QUALITY;
+    if (
+      next[slot] !== EXCLUDED_QUALITY &&
+      !QUALITY_OPTIONS.includes(next[slot])
+    ) {
+      next[slot] = DEFAULT_QUALITY;
+    }
   }
 
   return next;
@@ -382,49 +424,19 @@ function clonePieceResultsSnapshot(source: PieceResult[]): PieceResult[] {
   }));
 }
 
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (
-    typeof navigator !== "undefined" &&
-    navigator.clipboard &&
-    typeof navigator.clipboard.writeText === "function"
-  ) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fallback to document copy path.
-    }
-  }
-
-  if (typeof document === "undefined") return false;
-
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.setAttribute("readonly", "");
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  textarea.style.pointerEvents = "none";
-  document.body.appendChild(textarea);
-  textarea.select();
-  textarea.setSelectionRange(0, text.length);
-
-  let copied = false;
-  try {
-    copied = document.execCommand("copy");
-  } catch {
-    copied = false;
-  }
-
-  document.body.removeChild(textarea);
-  return copied;
-}
-
 function isCraftableItem(item: InventoryItem | null | undefined): boolean {
   if (!item) return true; // empty slot = available for SC
   return (
     item.id_nb?.startsWith("crafted_") === true &&
     item.craftedBy !== "Chatlog Import"
   );
+}
+
+function isSlotQualityExcluded(
+  slotQualities: Record<number, number>,
+  slot: eInventorySlot,
+): boolean {
+  return slotQualities[slot] === EXCLUDED_QUALITY;
 }
 
 function extractGems(item: InventoryItem | null | undefined): GemPlacement[] {
@@ -534,7 +546,7 @@ function GemLine({ bonusType, value }: GemLineProps) {
       <span className="text-xs text-neutral-400 w-[46px] flex-shrink-0 italic">
         ({tag})
       </span>
-      <span className="text-xs text-cyan-300 w-[36px] flex-shrink-0 tabular-nums font-semibold">
+      <span className="text-xs text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums font-semibold">
         {valStr}
       </span>
       <span className="text-xs text-neutral-200 truncate">{name}</span>
@@ -542,10 +554,113 @@ function GemLine({ bonusType, value }: GemLineProps) {
   );
 }
 
+interface QualityDropdownProps {
+  value: number;
+  onChange: (value: number) => void;
+}
+
+function QualityDropdown({ value, onChange }: QualityDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const selectedLabel =
+    QUALITY_DROPDOWN_OPTIONS.find((option) => option.value === value)?.label ??
+    `${DEFAULT_QUALITY}%`;
+
+  const toggle = () => {
+    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
+    setOpen((current) => !current);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (
+        !listRef.current?.contains(event.target as Node) &&
+        !triggerRef.current?.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={toggle}
+        className={`flex items-center justify-between gap-1 pl-2.5 pr-1.5 py-1 text-[13px] rounded-md transition-colors ${
+          open
+            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
+            : "bg-neutral-800 border border-neutral-700/60 text-neutral-200 hover:bg-neutral-700/60 hover:border-neutral-600"
+        }`}
+        style={{ minWidth: "6.5rem" }}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <svg
+          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      {open &&
+        rect &&
+        createPortal(
+          <div
+            ref={listRef}
+            style={{
+              position: "fixed",
+              top: rect.bottom + 2,
+              left: rect.left,
+              width: Math.max(rect.width, 110),
+              zIndex: 99999,
+              maxHeight: 250,
+            }}
+            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
+          >
+            {QUALITY_DROPDOWN_OPTIONS.map((option) => (
+              <div
+                key={option.value}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className={`px-2.5 py-1.5 text-[13px] cursor-pointer whitespace-nowrap hover:bg-neutral-700 hover:text-neutral-100 ${
+                  option.value === value
+                    ? "text-neutral-100 bg-neutral-700/60"
+                    : "text-neutral-300"
+                }`}
+              >
+                {option.label}
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 interface PieceCardProps {
+  slot: eInventorySlot;
   label: string;
   item: InventoryItem | null | undefined;
   craftable: boolean;
+  excluded: boolean;
+  iconVersion: "old" | "new";
   quality: number;
   onQualityChange: (q: number) => void;
   displayGems: GemPlacement[];
@@ -555,9 +670,12 @@ interface PieceCardProps {
 }
 
 function PieceCard({
+  slot,
   label,
   item,
   craftable,
+  excluded,
+  iconVersion,
   quality,
   onQualityChange,
   displayGems,
@@ -567,45 +685,74 @@ function PieceCard({
 }: PieceCardProps) {
   const util = computeGemsUtil(displayGems);
   const isDropItem = item != null && !isCraftableItem(item);
+  const isFromChatlog = item?.craftedBy === "Chatlog Import";
+  const slotModel = getDefaultSlotModel(slot);
   const isEmpty = displayGems.length === 0;
-  const ipFull = totalImbue >= budget - 0.05;
+  const ipFull = !excluded && totalImbue >= budget - 0.05;
 
   return (
     <div
-      className={`border border-neutral-800 rounded mb-2 overflow-hidden ${isDropItem ? "opacity-40" : ""}`}
+      className={`border rounded mb-2 overflow-hidden transition-opacity ${
+        isDropItem || excluded
+          ? "border-neutral-800 bg-black/45 opacity-45"
+          : "border-neutral-800 bg-neutral-950/30"
+      }`}
     >
       {/* Card header */}
       <div className="flex items-center gap-2 px-2.5 py-2 bg-neutral-900/70 border-b border-neutral-800">
-        <div
-          className={`w-2 h-2 rounded-full flex-shrink-0 ${craftable ? "bg-cyan-500" : "bg-neutral-600"}`}
-        />
+        <div className="relative w-[24px] h-[24px] flex-shrink-0 rounded border border-neutral-600 bg-neutral-900 overflow-hidden">
+          <div
+            className="w-[24px] h-[24px] grayscale opacity-30"
+            style={{
+              background: getItemImageUrl2(slotModel, 0.75, iconVersion),
+              backgroundRepeat: "no-repeat",
+            }}
+          />
+          {item?.model && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(0,0,0,0.12), rgba(0,0,0,0.28))",
+              }}
+            />
+          )}
+          {isFromChatlog && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(168,85,247,0.45), rgba(168,85,247,0.20))",
+              }}
+            />
+          )}
+          {(isDropItem || excluded) && (
+            <div className="absolute inset-0 pointer-events-none bg-black/35" />
+          )}
+        </div>
         <span className="text-[13px] font-semibold text-neutral-100 flex-1 underline underline-offset-2 decoration-neutral-700">
           {label}
         </span>
         {isDropItem ? (
           <span className="text-[11px] text-neutral-500 italic mr-1">drop</span>
         ) : (
-          <select
-            value={quality}
-            onChange={(e) => onQualityChange(Number(e.target.value))}
-            className="text-xs bg-neutral-800 border border-neutral-700 rounded px-1.5 py-0.5 text-neutral-300 cursor-pointer outline-none hover:border-neutral-500 transition-colors"
-          >
-            {QUALITY_OPTIONS.map((q) => (
-              <option key={q} value={q}>
-                {q}%
-              </option>
-            ))}
-          </select>
+          <QualityDropdown value={quality} onChange={onQualityChange} />
         )}
         <div className="flex flex-col items-end ml-1 flex-shrink-0">
           <span className="text-[11px] text-neutral-400 tabular-nums">
             Util: {fmtUtil(util)}
           </span>
-          <span
-            className={`text-[11px] tabular-nums font-semibold ${ipFull ? "text-amber-400" : "text-neutral-500"}`}
-          >
-            IP: {fmtImbue(totalImbue)}&nbsp;/&nbsp;{fmtImbue(budget)}
-          </span>
+          {excluded ? (
+            <span className="text-[11px] tabular-nums font-semibold text-neutral-500">
+              Excluded
+            </span>
+          ) : (
+            <span
+              className={`text-[11px] tabular-nums font-semibold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
+            >
+              IP: {fmtImbue(totalImbue)}&nbsp;/&nbsp;{fmtImbue(budget)}
+            </span>
+          )}
         </div>
       </div>
       {/* Gem lines */}
@@ -637,6 +784,7 @@ interface Props {
   templatePreferenceKey?: string;
   activeWeaponSet: "dual" | "twohand" | "ranged";
   disabledSlots: Set<eInventorySlot>;
+  templateLevel: number;
   onApply: (results: PieceResult[]) => void;
   onClearSlots: (slots: eInventorySlot[]) => void;
 }
@@ -648,18 +796,20 @@ export function AutoSpellcraft({
   templatePreferenceKey,
   activeWeaponSet,
   disabledSlots,
+  templateLevel,
   onApply,
   onClearSlots,
 }: Props) {
+  const { iconVersion } = useIconVersion();
   const classBasePriorityList = useMemo(
-    () => buildStatList(builderClassId),
-    [builderClassId],
+    () => buildStatList(builderClassId, templateLevel),
+    [builderClassId, templateLevel],
   );
 
   const [priorityList, setPriorityList] = useState<StatTarget[]>(() =>
     loadPriorityListForClass(
       builderClassId,
-      buildStatList(builderClassId),
+      buildStatList(builderClassId, templateLevel),
       templatePreferenceKey,
     ),
   );
@@ -675,16 +825,10 @@ export function AutoSpellcraft({
     done: number;
     total: number;
   } | null>(null);
-  const [copyLogStatus, setCopyLogStatus] = useState<
-    "idle" | "copied" | "failed"
-  >("idle");
-  const [copySnapshotStatus, setCopySnapshotStatus] = useState<
-    "idle" | "copied" | "failed"
-  >("idle");
   const [excludedStats, setExcludedStats] = useState<Set<number>>(() =>
     loadExcludedStatsForClass(
       builderClassId,
-      buildStatList(builderClassId),
+      buildStatList(builderClassId, templateLevel),
       templatePreferenceKey,
     ),
   );
@@ -781,9 +925,10 @@ export function AutoSpellcraft({
       allSCSlots.filter(
         (slot) =>
           !disabledSlots.has(slot) &&
+          !isSlotQualityExcluded(slotQualities, slot) &&
           isCraftableItem(items[slot] as InventoryItem | null | undefined),
       ),
-    [allSCSlots, items, disabledSlots],
+    [allSCSlots, items, disabledSlots, slotQualities],
   );
 
   const fixedExcludedSlots = useMemo(() => {
@@ -829,17 +974,6 @@ export function AutoSpellcraft({
     [priorityList, excludedStats],
   );
 
-  const deficit = useMemo(() => {
-    const d: Record<number, number> = {};
-    for (const stat of priorityList) {
-      d[stat.property] = Math.max(
-        0,
-        stat.max - (fixedBonuses[stat.property] ?? 0),
-      );
-    }
-    return d;
-  }, [fixedBonuses, priorityList]);
-
   const templateDeficit = useMemo(() => {
     const d: Record<number, number> = {};
     for (const stat of priorityList) {
@@ -858,7 +992,6 @@ export function AutoSpellcraft({
 
   const previewResults = isCalculating ? liveResults : results;
   const hasPreviewResults = previewResults !== null;
-  const hasFinalResults = results !== null;
 
   /** During calculation shows the live best-so-far candidate;
    *  falls back to final confirmed results otherwise. */
@@ -899,11 +1032,6 @@ export function AutoSpellcraft({
     return mixedBonuses;
   }, [previewResults, disabledSlots, items, activeWeaponSet, builderClassId]);
 
-  const finalScUtil = useMemo(() => {
-    if (!results) return null;
-    return results.reduce((sum, r) => sum + computeGemsUtil(r.gems), 0);
-  }, [results]);
-
   const fixedUtil = useMemo(() => {
     let util = 0;
     for (const [prop, val] of Object.entries(fixedBonuses)) {
@@ -924,15 +1052,6 @@ export function AutoSpellcraft({
     return d;
   }, [previewBonuses, priorityList]);
 
-  const finalRemainingDeficit = useMemo((): Record<number, number> | null => {
-    if (!results) return null;
-    const d = { ...deficit };
-    for (const r of results)
-      for (const gem of r.gems)
-        d[gem.bonusType] = Math.max(0, (d[gem.bonusType] ?? 0) - gem.value);
-    return d;
-  }, [results, deficit]);
-
   const previewMissingUtil = useMemo(() => {
     if (!previewRemainingDeficit) return null;
     return effectivePriorityList.reduce((sum, stat) => {
@@ -940,264 +1059,6 @@ export function AutoSpellcraft({
       return sum + (def > 0 ? calcGemUtil(stat.property, def) : 0);
     }, 0);
   }, [previewRemainingDeficit, effectivePriorityList]);
-
-  const finalMissingUtil = useMemo(() => {
-    if (!finalRemainingDeficit) return null;
-    return effectivePriorityList.reduce((sum, stat) => {
-      const def = finalRemainingDeficit[stat.property] ?? 0;
-      return sum + (def > 0 ? calcGemUtil(stat.property, def) : 0);
-    }, 0);
-  }, [finalRemainingDeficit, effectivePriorityList]);
-
-  const resultDiagnostics = useMemo(() => {
-    if (!results) return null;
-    return analyzeAutoSpellcraftResults({
-      results,
-      priorityList: effectivePriorityList,
-      fixedBonuses,
-    });
-  }, [results, effectivePriorityList, fixedBonuses]);
-
-  const resultLogText = useMemo(() => {
-    if (!results) return "";
-
-    const lines: string[] = [];
-    const excludedNames = priorityList
-      .filter((s) => excludedStats.has(s.property))
-      .map((s) => s.name);
-    const fixedEntries = effectivePriorityList
-      .map((s) => {
-        const value = fixedBonuses[s.property] ?? 0;
-        return value > 0 ? `${s.name}: ${value}/${s.max}` : null;
-      })
-      .filter((v): v is string => v !== null);
-    const remainingEntries = effectivePriorityList
-      .map((s) => {
-        const rem = finalRemainingDeficit?.[s.property] ?? 0;
-        return rem > 0 ? `${s.name}: ${rem}` : null;
-      })
-      .filter((v): v is string => v !== null);
-
-    lines.push("=== Auto Spellcraft Result ===");
-    lines.push(`AlgoVersion: ${AUTO_SC_ALGO_VERSION}`);
-    lines.push(`ClassId: ${builderClassId}`);
-    lines.push(`Realm: ${realm}`);
-    lines.push(
-      `CraftableSlots: ${craftableSlots.map((slot) => SLOT_LABELS[slot] ?? String(slot)).join(", ") || "none"}`,
-    );
-    lines.push(
-      `ExcludedStats: ${excludedNames.length > 0 ? excludedNames.join(", ") : "none"}`,
-    );
-    lines.push(
-      `PriorityOrder: ${effectivePriorityList.map((s, i) => `${i + 1}.${s.name}`).join(" | ") || "none"}`,
-    );
-    lines.push("");
-
-    lines.push("SlotQualities:");
-    for (const slot of craftableSlots) {
-      lines.push(
-        `- ${SLOT_LABELS[slot] ?? slot}: ${slotQualities[slot] ?? DEFAULT_QUALITY}%`,
-      );
-    }
-    lines.push("");
-
-    lines.push("FixedBonusesBeforeSC:");
-    if (fixedEntries.length === 0) {
-      lines.push("- none");
-    } else {
-      for (const entry of fixedEntries) lines.push(`- ${entry}`);
-    }
-    lines.push("");
-
-    lines.push("PieceResults:");
-    for (const piece of results) {
-      const slotLabel = SLOT_LABELS[piece.slot] ?? String(piece.slot);
-      const pieceUtil = computeGemsUtil(piece.gems);
-      lines.push(
-        `- ${slotLabel} q${piece.quality} IP ${fmtImbue(piece.totalImbue)}/${fmtImbue(piece.budget)} Util ${fmtUtil(pieceUtil)}`,
-      );
-      if (piece.gems.length === 0) {
-        lines.push("  - no gems needed");
-        continue;
-      }
-      for (const gem of piece.gems) {
-        lines.push(
-          `  - ${gemValStr(gem.bonusType, gem.value)} ${getStatName(gem.bonusType)} [${getTypeTag(gem.bonusType)}] imbue ${gem.imbue}`,
-        );
-      }
-    }
-    lines.push("");
-
-    lines.push("Summary:");
-    lines.push(`- SpellcraftUtil: ${fmtUtil(finalScUtil ?? 0)}`);
-    lines.push(`- TotalUtil: ${fmtUtil((finalScUtil ?? 0) + fixedUtil)}`);
-    lines.push(`- MissingUtil: ${fmtUtil(finalMissingUtil ?? 0)}`);
-    if (resultDiagnostics) {
-      lines.push(`- Score: ${resultDiagnostics.score.toFixed(4)}`);
-      lines.push(
-        `- WeightedMissing: ${resultDiagnostics.weightedMissing.toFixed(4)}`,
-      );
-      lines.push(`- RawMissing: ${resultDiagnostics.rawMissing.toFixed(4)}`);
-      lines.push(
-        `- HardMissing: ${resultDiagnostics.hardRawMissing.toFixed(4)}`,
-      );
-      lines.push(
-        `- SkillMissing: ${resultDiagnostics.skillRawMissing.toFixed(4)}`,
-      );
-      lines.push(
-        `- PieceQualityPenalty: ${resultDiagnostics.pieceQualityPenalty.toFixed(4)}`,
-      );
-      lines.push(`- Wasted: ${resultDiagnostics.wasted.toFixed(4)}`);
-    }
-
-    lines.push("RemainingDeficits:");
-    if (remainingEntries.length === 0) {
-      lines.push("- none");
-    } else {
-      for (const entry of remainingEntries) lines.push(`- ${entry}`);
-    }
-
-    return lines.join("\n");
-  }, [
-    results,
-    priorityList,
-    excludedStats,
-    effectivePriorityList,
-    fixedBonuses,
-    finalRemainingDeficit,
-    builderClassId,
-    realm,
-    craftableSlots,
-    slotQualities,
-    finalScUtil,
-    fixedUtil,
-    finalMissingUtil,
-    resultDiagnostics,
-  ]);
-
-  const templateSnapshotText = useMemo(() => {
-    const serializeItem = (
-      slot: string,
-      item: InventoryItem | null | undefined,
-    ) => {
-      if (!item) return null;
-
-      const bonuses = [];
-      for (let i = 1; i <= 10; i++) {
-        const bonusType = (item as any)[`bonus${i}Type`] as number | undefined;
-        const bonusValue = (item as any)[`bonus${i}`] as number | undefined;
-        if (!bonusType || !bonusValue) continue;
-        bonuses.push({
-          index: i,
-          bonusType,
-          bonusName: getStatName(bonusType),
-          value: bonusValue,
-          imbue: gemCostAlgo(bonusType, bonusValue),
-        });
-      }
-
-      return {
-        slot: Number(slot),
-        slotName: SLOT_LABELS[Number(slot)] ?? String(slot),
-        id_nb: item.id_nb,
-        objectId: item.objectId,
-        name: item.name,
-        level: item.level,
-        quality: item.quality,
-        object_type: item.object_type,
-        item_type: item.item_type,
-        craftedBy: item.craftedBy,
-        utility: item.utility,
-        bonuses,
-      };
-    };
-
-    const snapshot = {
-      kind: "BT_TEMPLATE_AUTO_SPELLCRAFT_DEBUG_SNAPSHOT",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      algoVersion: AUTO_SC_ALGO_VERSION,
-      classId: builderClassId,
-      realm,
-      activeWeaponSet,
-      templatePreferenceKey: templatePreferenceKey ?? null,
-      craftableSlots: craftableSlots.map((slot) => ({
-        slot,
-        name: SLOT_LABELS[slot] ?? String(slot),
-      })),
-      disabledSlots: [...disabledSlots].map((slot) => ({
-        slot,
-        name: SLOT_LABELS[slot] ?? String(slot),
-      })),
-      slotQualities,
-      priorityOrder: effectivePriorityList.map((stat, index) => ({
-        index: index + 1,
-        property: stat.property,
-        name: stat.name,
-        max: stat.max,
-      })),
-      excludedStats: priorityList
-        .filter((stat) => excludedStats.has(stat.property))
-        .map((stat) => ({
-          property: stat.property,
-          name: stat.name,
-          max: stat.max,
-        })),
-      fixedBonusesBeforeAutoSc: effectivePriorityList.map((stat) => ({
-        property: stat.property,
-        name: stat.name,
-        value: fixedBonuses[stat.property] ?? 0,
-        max: stat.max,
-        deficit: Math.max(0, stat.max - (fixedBonuses[stat.property] ?? 0)),
-      })),
-      currentTemplateBonuses: effectivePriorityList.map((stat) => ({
-        property: stat.property,
-        name: stat.name,
-        value: templateBonuses[stat.property] ?? 0,
-        max: stat.max,
-        deficit: Math.max(0, stat.max - (templateBonuses[stat.property] ?? 0)),
-      })),
-      currentTemplateItems: Object.entries(items)
-        .map(([slot, item]) => serializeItem(slot, item))
-        .filter((item) => item !== null),
-      autoSpellcraftResult: results
-        ? {
-            log: resultLogText,
-            pieces: results,
-            diagnostics: resultDiagnostics,
-            remainingDeficit: finalRemainingDeficit,
-          }
-        : null,
-    };
-
-    return JSON.stringify(snapshot, null, 2);
-  }, [
-    activeWeaponSet,
-    builderClassId,
-    craftableSlots,
-    disabledSlots,
-    effectivePriorityList,
-    excludedStats,
-    finalRemainingDeficit,
-    fixedBonuses,
-    items,
-    priorityList,
-    realm,
-    resultDiagnostics,
-    resultLogText,
-    results,
-    slotQualities,
-    templateBonuses,
-    templatePreferenceKey,
-  ]);
-
-  useEffect(() => {
-    setCopyLogStatus("idle");
-  }, [resultLogText]);
-
-  useEffect(() => {
-    setCopySnapshotStatus("idle");
-  }, [templateSnapshotText]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
@@ -1262,26 +1123,17 @@ export function AutoSpellcraft({
     onClose();
   }, [results, onApply, onClose]);
 
-  const handleCopyLog = useCallback(async () => {
-    if (!resultLogText) return;
-    const copied = await copyTextToClipboard(resultLogText);
-    setCopyLogStatus(copied ? "copied" : "failed");
-  }, [resultLogText]);
-
-  const handleCopySnapshot = useCallback(async () => {
-    const copied = await copyTextToClipboard(templateSnapshotText);
-    setCopySnapshotStatus(copied ? "copied" : "failed");
-  }, [templateSnapshotText]);
-
   const handleClear = useCallback(() => {
     cancelActiveCalculation();
     setResults(null);
     // Clear craftable (non-drop) armor and weapon slots in the template
-    const slotsToClear = allSCSlots.filter((slot) =>
-      isCraftableItem(items[slot] as InventoryItem | null | undefined),
+    const slotsToClear = allSCSlots.filter(
+      (slot) =>
+        !isSlotQualityExcluded(slotQualities, slot) &&
+        isCraftableItem(items[slot] as InventoryItem | null | undefined),
     );
     if (slotsToClear.length > 0) onClearSlots(slotsToClear);
-  }, [allSCSlots, items, onClearSlots, cancelActiveCalculation]);
+  }, [allSCSlots, items, slotQualities, onClearSlots, cancelActiveCalculation]);
 
   const handleExclude = useCallback(
     (property: number) => {
@@ -1337,7 +1189,25 @@ export function AutoSpellcraft({
     ];
   }, [priorityList, excludedStats, previewRemainingDeficit, templateDeficit]);
 
-  const hasResults = hasFinalResults;
+  const orderedSCSlots = useMemo(() => {
+    return [...allSCSlots].sort((a, b) => {
+      const aExcluded = isSlotQualityExcluded(slotQualities, a);
+      const bExcluded = isSlotQualityExcluded(slotQualities, b);
+      if (aExcluded !== bExcluded) return aExcluded ? 1 : -1;
+
+      const aDrop = !isCraftableItem(
+        items[a] as InventoryItem | null | undefined,
+      );
+      const bDrop = !isCraftableItem(
+        items[b] as InventoryItem | null | undefined,
+      );
+      if (aDrop !== bDrop) return aDrop ? 1 : -1;
+
+      return allSCSlots.indexOf(a) - allSCSlots.indexOf(b);
+    });
+  }, [allSCSlots, items, slotQualities]);
+
+  const hasResults = results !== null;
   const hasApplicableResults =
     hasResults && results.some((r) => r.gems.length > 0);
   const allCapped = effectivePriorityList.every(
@@ -1372,102 +1242,110 @@ export function AutoSpellcraft({
       }}
     >
       <div
-        className="bg-neutral-950 border border-neutral-700 rounded-md shadow-2xl flex flex-col overflow-hidden"
-        style={{ width: 880, maxHeight: 550 }}
+        className="relative border border-neutral-700 rounded-md shadow-2xl flex flex-col overflow-hidden"
+        style={{
+          width: 900,
+          aspectRatio: "2500 / 1643",
+          maxWidth: "calc(100vw - 48px)",
+          maxHeight: "calc(100vh - 48px)",
+          backgroundImage: "url(/client/bg_152pn.jpg)",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          backgroundSize: "100% 100%",
+          backgroundColor: "#050505",
+        }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        {/* ── Header bar ── */}
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-neutral-700 bg-neutral-900/70 flex-shrink-0">
-          <button
-            onClick={handleCopySnapshot}
-            disabled={isCalculating}
-            className="px-2.5 py-1 text-xs text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 hover:border-neutral-600 rounded transition-colors flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Copy full template and auto spellcraft debug snapshot"
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-0 right-0 w-5 h-5 opacity-0 pointer-events-auto"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-3.5 h-3.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
           >
-            Copy Snapshot
-          </button>
-          <button
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+        <div className="flex items-center gap-1.5 px-4 pt-5 pb-1.5 flex-shrink-0">
+          <DAoCButton
+            type="ingame"
+            size="sm"
             onClick={handleClear}
-            className="px-2.5 py-1 text-xs text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 hover:border-neutral-600 rounded transition-colors flex-shrink-0"
+            className="ml-1 flex-shrink-0"
           >
             Clear Stats
-          </button>
+          </DAoCButton>
           <div className="flex-1 text-center">
             <span className="text-[13px] font-semibold text-neutral-200">
               Items for Calculation —{" "}
-              <span className="text-cyan-400">{craftableSlots.length}</span>
+              <span className="text-[#b28a57]">{craftableSlots.length}</span>
             </span>
             <span className="text-[11px] text-neutral-500 ml-2 hidden sm:inline">
               Only SC&apos;d 99% and 100% will appear
             </span>
           </div>
-          <button
-            onClick={handleRun}
-            disabled={craftableSlots.length === 0 || isCalculating}
-            className="px-3 py-1.5 text-xs font-semibold bg-neutral-700 hover:bg-neutral-600 text-neutral-100 border border-neutral-600 hover:border-neutral-500 rounded disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0 min-w-[90px]"
-          >
-            {isCalculating ? (
-              <span className="flex items-center gap-1.5 justify-center">
-                <svg
-                  className="w-3.5 h-3.5 animate-spin"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8v8z"
-                  />
-                </svg>
-                {progressText}
-              </span>
-            ) : (
-              "Calculate"
+          <div className="mr-3 flex items-center gap-1.5 flex-shrink-0">
+            {hasApplicableResults && (
+              <DAoCButton
+                type="ingame"
+                size="sm"
+                onClick={handleApply}
+                className="flex-shrink-0"
+              >
+                Apply
+              </DAoCButton>
             )}
-          </button>
-          <button
-            onClick={onClose}
-            className="p-1 text-neutral-600 hover:text-white rounded hover:bg-neutral-800 transition-colors flex-shrink-0"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
+            <DAoCButton
+              type="ingame"
+              size="sm"
+              onClick={handleRun}
+              disabled={craftableSlots.length === 0 || isCalculating}
+              className="flex-shrink-0 min-w-[90px]"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+              {isCalculating ? (
+                <span className="flex items-center gap-1.5 justify-center">
+                  <svg
+                    className="w-3.5 h-3.5 animate-spin"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8v8z"
+                    />
+                  </svg>
+                  {progressText}
+                </span>
+              ) : (
+                "Calculate"
+              )}
+            </DAoCButton>
+          </div>
         </div>
 
         {/* ── Progress bar (visible while calculating) ── */}
-        {copySnapshotStatus !== "idle" && (
-          <div
-            className={`flex-shrink-0 px-3 py-1 border-b border-neutral-800 bg-neutral-950 text-[11px] ${copySnapshotStatus === "copied" ? "text-emerald-400" : "text-red-400"}`}
-          >
-            {copySnapshotStatus === "copied"
-              ? "Template snapshot copied to clipboard"
-              : "Snapshot copy failed"}
-          </div>
-        )}
-
         {isCalculating && progress && (
-          <div className="flex-shrink-0 px-3 py-1.5 border-b border-neutral-800 bg-neutral-900/50">
+          <div className="flex-shrink-0 px-3 py-1 border-b border-neutral-800 bg-neutral-900/50">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] text-neutral-400">
                 Optimizing combinations…
@@ -1481,23 +1359,25 @@ export function AutoSpellcraft({
             </div>
             <div className="h-[3px] rounded-full bg-neutral-800 overflow-hidden">
               <div
-                className="h-full bg-cyan-600 transition-all duration-75 rounded-full"
-                style={{ width: `${progressPct}%` }}
+                className="h-full transition-all duration-75 rounded-full"
+                style={{
+                  width: `${progressPct}%`,
+                  backgroundColor: "#705837",
+                }}
               />
             </div>
           </div>
         )}
 
-        {/* ── Body ── */}
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-          {/* Left: piece cards (scrollable) */}
+        <div className="flex flex-1 min-h-0 overflow-hidden pt-3 pb-3">
           <div
-            className="overflow-y-auto border-r border-neutral-800 p-2.5"
-            style={{ width: 480, flexShrink: 0 }}
+            className="overflow-y-auto border-r border-neutral-800 py-1.5 pl-5 pr-2"
+            style={{ width: 456, flexShrink: 0 }}
           >
-            {allSCSlots.map((slot) => {
+            {orderedSCSlots.map((slot) => {
               const item = items[slot] as InventoryItem | null | undefined;
               const craftable = craftableSlots.includes(slot);
+              const excluded = isSlotQualityExcluded(slotQualities, slot);
               const result = displayResultBySlot[slot];
               const displayGems: GemPlacement[] = result
                 ? result.gems
@@ -1510,9 +1390,12 @@ export function AutoSpellcraft({
               return (
                 <PieceCard
                   key={slot}
+                  slot={slot}
                   label={SLOT_LABELS[slot]}
                   item={item}
                   craftable={craftable}
+                  excluded={excluded}
+                  iconVersion={iconVersion}
                   quality={quality}
                   onQualityChange={(q) => {
                     cancelActiveCalculation();
@@ -1529,10 +1412,9 @@ export function AutoSpellcraft({
           </div>
 
           {/* Right: utility summary + priority list */}
-          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-            {/* Summary — visible only after running */}
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden pr-5">
             {hasPreviewResults && previewScUtil !== null && (
-              <div className="border-b border-neutral-800 px-3 py-2.5 flex-shrink-0 space-y-1">
+              <div className="border-b border-neutral-800 pl-2 pr-2 py-2 flex-shrink-0 space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-neutral-400">
                     {isCalculating
@@ -1552,7 +1434,7 @@ export function AutoSpellcraft({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-neutral-400">Missing Utility</span>
                   <span
-                    className={`tabular-nums font-bold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-amber-400" : "text-emerald-400"}`}
+                    className={`tabular-nums font-bold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
                   >
                     {fmtUtil(previewMissingUtil ?? 0)}
                   </span>
@@ -1560,48 +1442,16 @@ export function AutoSpellcraft({
               </div>
             )}
 
-            {hasFinalResults && !isCalculating && resultLogText.length > 0 && (
-              <div className="border-b border-neutral-800 px-3 py-2.5 flex-shrink-0">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                    Run Log
-                  </span>
-                  <button
-                    onClick={handleCopyLog}
-                    className="px-2 py-1 text-[11px] font-semibold bg-neutral-800 hover:bg-neutral-700 text-neutral-100 border border-neutral-700 rounded transition-colors"
-                  >
-                    Copy Log
-                  </button>
-                </div>
-                <textarea
-                  readOnly
-                  value={resultLogText}
-                  className="w-full h-32 resize-y rounded border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-[11px] leading-relaxed text-neutral-200 font-mono"
-                />
-                {copyLogStatus !== "idle" && (
-                  <div
-                    className={`mt-1 text-[11px] ${copyLogStatus === "copied" ? "text-emerald-400" : "text-red-400"}`}
-                  >
-                    {copyLogStatus === "copied"
-                      ? "Log copied to clipboard"
-                      : "Clipboard copy failed"}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Priority list header */}
-            <div className="px-3 pt-2.5 pb-1 flex-shrink-0">
+            <div className="pl-2 pr-2 pt-2.5 pb-1 flex-shrink-0">
               <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
                 Stat Priority
               </div>
               <div className="text-[11px] text-neutral-500 mt-0.5">
-                Drag to reorder priority — × to exclude from spellcraft
+                Drag rows to reorder priority — × excludes from spellcraft
               </div>
             </div>
 
-            {/* Priority list rows */}
-            <div className="flex-1 overflow-y-auto px-2 pb-2">
+            <div className="flex-1 overflow-y-auto pl-1 pr-2 pb-2">
               <div className="space-y-px">
                 {displayList.map(({ stat, index: origIndex }, visualIndex) => {
                   const templateValue = templateBonuses[stat.property] ?? 0;
@@ -1629,39 +1479,26 @@ export function AutoSpellcraft({
                       draggable={!isCalculating}
                       onDragStart={() => handleDragStart(origIndex)}
                       onDragOver={(e) => handleDragOver(origIndex, e)}
+                      onDragEnter={(e) => handleDragOver(origIndex, e)}
                       onDrop={() => handleDrop(origIndex)}
                       onDragEnd={handleDragEnd}
                       className={[
-                        "flex items-center gap-1.5 px-2 py-1.5 rounded select-none",
-                        "cursor-grab active:cursor-grabbing transition-colors",
-                        isDragging ? "opacity-30" : "",
+                        "flex items-center gap-2 px-2.5 py-2 rounded border select-none",
+                        "cursor-grab active:cursor-grabbing transition-colors duration-100",
+                        isDragging ? "opacity-45 scale-[0.99]" : "",
                         isTarget
-                          ? "bg-cyan-500/10 border border-cyan-500/25"
+                          ? "bg-neutral-700/45 border-neutral-500"
                           : isExcluded
-                            ? "bg-red-950/70 border border-red-800/60 hover:bg-red-900/40"
-                            : "border border-transparent hover:bg-neutral-800/50",
+                            ? "bg-black/45 border-neutral-800 hover:bg-black/55"
+                            : "bg-neutral-950/25 border-neutral-800 hover:bg-neutral-800/50 hover:border-neutral-700",
                       ]
                         .filter(Boolean)
                         .join(" ")}
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="w-3 h-3 text-neutral-500 flex-shrink-0"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M4 6h16M4 12h16M4 18h16"
-                        />
-                      </svg>
-                      <span className="text-[11px] text-neutral-500 w-5 text-right flex-shrink-0 tabular-nums">
-                        {isExcluded ? "—" : `${visualIndex + 1}.`}
+                      <span className="text-[11px] text-neutral-500 w-6 text-right flex-shrink-0 tabular-nums">
+                        {isExcluded ? "-" : `${visualIndex + 1}.`}
                       </span>
-                      <span className="text-[11px] text-neutral-400 w-[52px] flex-shrink-0 italic">
+                      <span className="text-[11px] text-neutral-500 w-[52px] flex-shrink-0 italic">
                         ({tag})
                       </span>
                       <span
@@ -1690,11 +1527,11 @@ export function AutoSpellcraft({
                         </span>
                       ) : isFilledBySC ? (
                         <span className="text-[11px] text-emerald-400 w-[44px] text-right flex-shrink-0 font-semibold">
-                          ✓ done
+                          done
                         </span>
                       ) : (
-                        <span className="text-[11px] text-amber-400 w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
-                          −{remaining}
+                        <span className="text-[11px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
+                          -{remaining}
                         </span>
                       )}
                       <button
@@ -1704,7 +1541,7 @@ export function AutoSpellcraft({
                         }}
                         className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 rounded transition-colors font-bold ${
                           isExcluded
-                            ? "text-red-400 hover:text-cyan-400 bg-red-900/40"
+                            ? "text-red-400 hover:text-[#b28a57] bg-red-900/40"
                             : "text-neutral-500 hover:text-red-400 hover:bg-neutral-700"
                         }`}
                         title={
@@ -1730,26 +1567,6 @@ export function AutoSpellcraft({
               )}
             </div>
           </div>
-        </div>
-
-        {/* ── Footer ── */}
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-t border-neutral-700 flex-shrink-0 bg-neutral-900/40">
-          <div>
-            {hasApplicableResults && (
-              <button
-                onClick={handleApply}
-                className="px-4 py-1.5 text-sm font-semibold bg-cyan-800 hover:bg-cyan-700 text-white rounded transition-colors"
-              >
-                Apply to Template
-              </button>
-            )}
-          </div>
-          <button
-            onClick={onClose}
-            className="px-3 py-1.5 text-sm text-neutral-500 hover:text-neutral-200 rounded hover:bg-neutral-800 transition-colors"
-          >
-            Cancel
-          </button>
         </div>
       </div>
     </div>,

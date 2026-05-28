@@ -31,7 +31,13 @@ import {
   getTemplateById,
   deleteTemplate,
 } from "../api/template";
-import { getInventoryItems, buyIngredients, craftItem } from "../api/inventory";
+import {
+  getEquippedGear,
+  getInventoryItems,
+  buyIngredients,
+  craftItem,
+  type EquippedGearResponse,
+} from "../api/inventory";
 // toast notifications are intentionally disabled in the template builder
 const toast = {
   success: (_: string) => {},
@@ -61,6 +67,8 @@ import {
   TEMPLATE_STAT_DEFINITIONS,
   getClassManaStat,
   ACUITY_EXCLUDED_CLASS_IDS,
+  getTemplateCapForProperty,
+  getTemplateSkillCap,
 } from "./shared";
 import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
@@ -100,6 +108,36 @@ const EQUIPMENT_SLOTS_RIGHT = [
   eInventorySlot.TwoHandWeapon,
   eInventorySlot.DistanceWeapon,
 ];
+
+const TEMPLATE_EQUIPMENT_SLOTS = new Set<eInventorySlot>([
+  ...EQUIPMENT_SLOTS_LEFT,
+  ...EQUIPMENT_SLOTS_RIGHT,
+]);
+
+function normalizeEquippedGearResponse(
+  response: EquippedGearResponse | null | undefined,
+): InventoryItem[] {
+  if (!response) return [];
+
+  const mappedEntries =
+    response.equippedBySlot ?? response.itemsBySlot ?? undefined;
+  if (mappedEntries) {
+    const items: InventoryItem[] = [];
+    for (const [slotKey, item] of Object.entries(mappedEntries)) {
+      if (!item) continue;
+      const slot =
+        typeof item.slot === "number"
+          ? item.slot
+          : Number.parseInt(slotKey, 10);
+      if (!Number.isFinite(slot)) continue;
+      items.push({ ...item, slot } as InventoryItem);
+    }
+    return items;
+  }
+
+  const list = response.equippedItems ?? response.items ?? [];
+  return list.filter(Boolean) as InventoryItem[];
+}
 
 export function inventorySlotToName(slot: eInventorySlot): string {
   switch (slot) {
@@ -1393,22 +1431,28 @@ function TemplateBuilder() {
 
   const handleUseCurrentGear = async () => {
     try {
-      const response = await getInventoryItems();
-      if (response && response.items) {
-        const newItems: Record<string, InventoryItem | null> = {};
+      const response = await getEquippedGear();
+      const equippedItems = normalizeEquippedGearResponse(response).filter(
+        (item) =>
+          typeof item.slot === "number" &&
+          TEMPLATE_EQUIPMENT_SLOTS.has(item.slot),
+      );
 
-        // Filter for equipment slots only
-        const equipSlots = [...EQUIPMENT_SLOTS_LEFT, ...EQUIPMENT_SLOTS_RIGHT];
-
-        response.items.forEach((item: any) => {
-          if (equipSlots.includes(item.slot)) {
-            newItems[item.slot] = item;
-          }
-        });
-
-        setItems(newItems);
-        toast.success("Loaded current gear!");
+      if (equippedItems.length === 0) {
+        toast.error(
+          response?.error || "No equipped gear returned from the server",
+        );
+        return;
       }
+
+      const newItems: Record<string, InventoryItem | null> = {};
+      for (const item of equippedItems) {
+        if (typeof item.slot !== "number") continue;
+        newItems[item.slot] = item;
+      }
+
+      setItems(newItems);
+      toast.success("Loaded current gear!");
     } catch (e) {
       console.error(e);
       toast.error("Failed to load current gear");
@@ -1764,6 +1808,52 @@ function TemplateBuilder() {
 
     return breakdown;
   }, [items, activeWeaponSet, disabledSlots, builderClassId]);
+
+  const effectiveBonusBreakdown = useMemo(() => {
+    const expanded: Record<
+      number,
+      Array<{ itemName: string; slot: eInventorySlot; value: number }>
+    > = {};
+
+    for (const [propKey, entries] of Object.entries(bonusBreakdown)) {
+      expanded[Number(propKey)] = [...entries];
+    }
+
+    const appendEntries = (
+      targetProp: number,
+      entries?: Array<{
+        itemName: string;
+        slot: eInventorySlot;
+        value: number;
+      }>,
+    ) => {
+      if (!entries || entries.length === 0) return;
+      if (!expanded[targetProp]) expanded[targetProp] = [];
+      expanded[targetProp].push(...entries);
+    };
+
+    const uniqueSkillProps = new Set(
+      Object.values(CLASS_SKILLS).flat() as number[],
+    );
+
+    for (const prop of uniqueSkillProps) {
+      appendEntries(prop, bonusBreakdown[eProperty.AllSkills]);
+      if (MAGIC_SKILLS.has(prop)) {
+        appendEntries(prop, bonusBreakdown[eProperty.AllMagicSkills]);
+      }
+      if (MELEE_WEAPON_SKILLS.has(prop)) {
+        appendEntries(prop, bonusBreakdown[eProperty.AllMeleeWeaponSkills]);
+      }
+      if (DUAL_WIELDING_SKILLS.has(prop)) {
+        appendEntries(prop, bonusBreakdown[eProperty.AllDualWieldingSkills]);
+      }
+      if (ARCHERY_SKILLS.has(prop)) {
+        appendEntries(prop, bonusBreakdown[eProperty.AllArcherySkills]);
+      }
+    }
+
+    return expanded;
+  }, [bonusBreakdown]);
 
   // Get skill bonuses from items
   const skillBonuses = useMemo(() => {
@@ -3415,7 +3505,9 @@ function TemplateBuilder() {
           )}
           {hoveredStatProperty !== null &&
             (() => {
-              const contrib = (bonusBreakdown[hoveredStatProperty] ?? [])
+              const contrib = (
+                effectiveBonusBreakdown[hoveredStatProperty] ?? []
+              )
                 .filter((b) => b.slot === slot)
                 .reduce((s, b) => s + b.value, 0);
               if (!contrib) return null;
@@ -5273,7 +5365,13 @@ function TemplateBuilder() {
                   statDef: (typeof TEMPLATE_STAT_DEFINITIONS.left)[0],
                   value: number,
                 ) => {
-                  const breakdown = bonusBreakdown[statDef.property] || [];
+                  const breakdown =
+                    effectiveBonusBreakdown[statDef.property] || [];
+                  const max =
+                    getTemplateCapForProperty(
+                      statDef.property,
+                      templateLevel,
+                    ) ?? statDef.max;
                   const hoveredContrib =
                     hoveredDollSlot !== null
                       ? breakdown
@@ -5292,7 +5390,7 @@ function TemplateBuilder() {
                         <BonusTooltip
                           title={`${statDef.name} Breakdown`}
                           value={value}
-                          max={statDef.max}
+                          max={max}
                           breakdown={breakdown}
                         />
                       }
@@ -5318,15 +5416,14 @@ function TemplateBuilder() {
                                 +{previewVal}
                               </span>
                             )}{" "}
-                            <span className="text-neutral-600">/</span>{" "}
-                            {statDef.max}
+                            <span className="text-neutral-600">/</span> {max}
                           </span>
                         </div>
                         <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                           <div
                             className="h-full rounded-full transition-all"
                             style={{
-                              width: `${Math.min((value / statDef.max) * 100, 100)}%`,
+                              width: `${Math.min((value / max) * 100, 100)}%`,
                               backgroundColor: "#705837",
                             }}
                           />
@@ -5334,8 +5431,8 @@ function TemplateBuilder() {
                             <div
                               className="absolute inset-y-0 rounded-full pointer-events-none"
                               style={{
-                                left: `${Math.min(((value - hoveredContrib) / statDef.max) * 100, 100)}%`,
-                                width: `${Math.min((hoveredContrib / statDef.max) * 100, 100)}%`,
+                                left: `${Math.min(((value - hoveredContrib) / max) * 100, 100)}%`,
+                                width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
                                 backgroundColor: "#ff7700",
                               }}
                             />
@@ -5344,8 +5441,8 @@ function TemplateBuilder() {
                             <div
                               className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
                               style={{
-                                left: `${Math.min((value / statDef.max) * 100, 100)}%`,
-                                width: `${Math.min((previewVal / statDef.max) * 100, 100 - Math.min((value / statDef.max) * 100, 100))}%`,
+                                left: `${Math.min((value / max) * 100, 100)}%`,
+                                width: `${Math.min((previewVal / max) * 100, 100 - Math.min((value / max) * 100, 100))}%`,
                               }}
                             />
                           )}
@@ -5399,7 +5496,13 @@ function TemplateBuilder() {
                   resistDef: (typeof RESIST_DEFINITIONS.left)[0],
                   value: number,
                 ) => {
-                  const breakdown = bonusBreakdown[resistDef.property] || [];
+                  const breakdown =
+                    effectiveBonusBreakdown[resistDef.property] || [];
+                  const max =
+                    getTemplateCapForProperty(
+                      resistDef.property,
+                      templateLevel,
+                    ) ?? resistDef.max;
                   const hoveredContrib =
                     hoveredDollSlot !== null
                       ? breakdown
@@ -5418,7 +5521,7 @@ function TemplateBuilder() {
                         <BonusTooltip
                           title={`${resistDef.name} Resist Breakdown`}
                           value={value}
-                          max={resistDef.max}
+                          max={max}
                           breakdown={breakdown}
                           suffix="%"
                         />
@@ -5443,25 +5546,24 @@ function TemplateBuilder() {
                                 +{previewVal}%
                               </span>
                             )}{" "}
-                            <span className="text-neutral-600">/</span>{" "}
-                            {resistDef.max}%
+                            <span className="text-neutral-600">/</span> {max}%
                           </span>
                         </div>
                         <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5 relative">
                           <div
-                            className={`h-full rounded-full transition-all${value > resistDef.max ? " bg-red-500" : ""}`}
+                            className={`h-full rounded-full transition-all${value > max ? " bg-red-500" : ""}`}
                             style={{
-                              width: `${Math.min((value / resistDef.max) * 100, 100)}%`,
+                              width: `${Math.min((value / max) * 100, 100)}%`,
                               backgroundColor:
-                                value > resistDef.max ? undefined : "#503C20",
+                                value > max ? undefined : "#503C20",
                             }}
                           />
                           {hoveredContrib > 0 && (
                             <div
                               className="absolute inset-y-0 rounded-full pointer-events-none"
                               style={{
-                                left: `${Math.min(((value - hoveredContrib) / resistDef.max) * 100, 100)}%`,
-                                width: `${Math.min((hoveredContrib / resistDef.max) * 100, 100)}%`,
+                                left: `${Math.min(((value - hoveredContrib) / max) * 100, 100)}%`,
+                                width: `${Math.min((hoveredContrib / max) * 100, 100)}%`,
                                 backgroundColor: "#ff7700",
                               }}
                             />
@@ -5470,8 +5572,8 @@ function TemplateBuilder() {
                             <div
                               className="absolute inset-y-0 bg-purple-400/60 rounded-full pointer-events-none"
                               style={{
-                                left: `${Math.min((value / resistDef.max) * 100, 100)}%`,
-                                width: `${Math.min((previewVal / resistDef.max) * 100, 100 - Math.min((value / resistDef.max) * 100, 100))}%`,
+                                left: `${Math.min((value / max) * 100, 100)}%`,
+                                width: `${Math.min((previewVal / max) * 100, 100 - Math.min((value / max) * 100, 100))}%`,
                               }}
                             />
                           )}
@@ -5527,30 +5629,18 @@ function TemplateBuilder() {
                     }
                   >
                     {skillBonuses.map((skill) => {
-                      const breakdown = bonusBreakdown[skill.property] || [];
-                      const max = 11;
+                      const breakdown =
+                        effectiveBonusBreakdown[skill.property] || [];
+                      const max = getTemplateSkillCap(templateLevel);
                       const percentage = Math.min(
                         (skill.value / max) * 100,
                         100,
                       );
                       const hoveredContrib =
                         hoveredDollSlot !== null
-                          ? (breakdown.find((b) => b.slot === hoveredDollSlot)
-                              ?.value ?? 0) +
-                            (MAGIC_SKILLS.has(skill.property)
-                              ? ((
-                                  bonusBreakdown[eProperty.AllMagicSkills] ?? []
-                                ).find((b) => b.slot === hoveredDollSlot)
-                                  ?.value ?? 0)
-                              : 0) +
-                            (MELEE_WEAPON_SKILLS.has(skill.property)
-                              ? ((
-                                  bonusBreakdown[
-                                    eProperty.AllMeleeWeaponSkills
-                                  ] ?? []
-                                ).find((b) => b.slot === hoveredDollSlot)
-                                  ?.value ?? 0)
-                              : 0)
+                          ? breakdown
+                              .filter((b) => b.slot === hoveredDollSlot)
+                              .reduce((sum, b) => sum + b.value, 0)
                           : 0;
 
                       return (
@@ -5569,7 +5659,13 @@ function TemplateBuilder() {
                             />
                           }
                         >
-                          <div className="flex flex-col py-0.5 cursor-default">
+                          <div
+                            className="flex flex-col py-0.5 cursor-default"
+                            onMouseEnter={() =>
+                              setHoveredStatProperty(skill.property)
+                            }
+                            onMouseLeave={() => setHoveredStatProperty(null)}
+                          >
                             <div className="flex items-center justify-between">
                               <span className="text-neutral-300">
                                 {skill.name}
@@ -5623,7 +5719,8 @@ function TemplateBuilder() {
                     }
                   >
                     {focusBonuses.map((focus) => {
-                      const breakdown = bonusBreakdown[focus.property] || [];
+                      const breakdown =
+                        effectiveBonusBreakdown[focus.property] || [];
                       return (
                         <Tooltip
                           key={focus.property}
@@ -5652,7 +5749,13 @@ function TemplateBuilder() {
                             </div>
                           }
                         >
-                          <div className="flex items-center justify-between py-0.5 cursor-default">
+                          <div
+                            className="flex items-center justify-between py-0.5 cursor-default"
+                            onMouseEnter={() =>
+                              setHoveredStatProperty(focus.property)
+                            }
+                            onMouseLeave={() => setHoveredStatProperty(null)}
+                          >
                             <span className="text-neutral-300 truncate mr-2">
                               {focus.name}
                             </span>
@@ -5683,7 +5786,8 @@ function TemplateBuilder() {
                     }
                   >
                     {utilityBonuses.map((util) => {
-                      const breakdown = bonusBreakdown[util.property] || [];
+                      const breakdown =
+                        effectiveBonusBreakdown[util.property] || [];
                       const isCapped = util.value >= util.max;
                       const isOvercapped = util.value > util.max;
                       return (
@@ -5740,7 +5844,13 @@ function TemplateBuilder() {
                             </div>
                           }
                         >
-                          <div className="flex items-center justify-between py-0.5 cursor-default">
+                          <div
+                            className="flex items-center justify-between py-0.5 cursor-default"
+                            onMouseEnter={() =>
+                              setHoveredStatProperty(util.property)
+                            }
+                            onMouseLeave={() => setHoveredStatProperty(null)}
+                          >
                             <span className="text-neutral-300 truncate mr-2">
                               {util.name}
                             </span>
@@ -6700,31 +6810,33 @@ function TemplateBuilder() {
                       />
                     );
                   })()}
-                  {/* Level */}
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={levelInputStr}
-                    onChange={(e) => {
-                      const raw = e.target.value
-                        .replace(/[^0-9]/g, "")
-                        .slice(0, 2);
-                      setLevelInputStr(raw);
-                      const n = parseInt(raw, 10);
-                      if (!isNaN(n) && n >= 1 && n <= 50) setTemplateLevel(n);
-                    }}
-                    onBlur={() => {
-                      const n = parseInt(levelInputStr, 10);
-                      const clamped = isNaN(n)
-                        ? 50
-                        : Math.min(50, Math.max(1, n));
-                      setTemplateLevel(clamped);
-                      setLevelInputStr(String(clamped));
-                    }}
-                    className="px-2 py-1 text-[12px] bg-neutral-900/90 border border-neutral-700/60 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 text-center"
-                    style={{ width: "4.5rem" }}
-                    placeholder="Level"
-                  />
+                  <label className="flex flex-col items-center gap-0.5 text-[11px] text-neutral-500 leading-none">
+                    <span>Level</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={levelInputStr}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                          .replace(/[^0-9]/g, "")
+                          .slice(0, 2);
+                        setLevelInputStr(raw);
+                        const n = parseInt(raw, 10);
+                        if (!isNaN(n) && n >= 1 && n <= 50) setTemplateLevel(n);
+                      }}
+                      onBlur={() => {
+                        const n = parseInt(levelInputStr, 10);
+                        const clamped = isNaN(n)
+                          ? 50
+                          : Math.min(50, Math.max(1, n));
+                        setTemplateLevel(clamped);
+                        setLevelInputStr(String(clamped));
+                      }}
+                      className="px-2 py-1 text-[12px] bg-neutral-900/90 border border-neutral-700/60 rounded text-neutral-300 focus:outline-none focus:border-neutral-500 text-center"
+                      style={{ width: "3.25rem" }}
+                      placeholder="50"
+                    />
+                  </label>
                 </div>
               </div>
 
@@ -7929,6 +8041,7 @@ function TemplateBuilder() {
           }
           activeWeaponSet={activeWeaponSet}
           disabledSlots={disabledSlots}
+          templateLevel={templateLevel}
           onApply={handleAutoSpellcraftApply}
           onClearSlots={handleAutoSpellcraftClearSlots}
         />

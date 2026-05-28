@@ -1,6 +1,7 @@
 import { getBTToken } from "../../auth/token";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
+import { InventoryItem } from "../auctionhouse/types";
 import { CraftQueueEntry } from "../utils/craftUtils";
 
 export const getInventoryItems = async (includeVault: boolean = false) => {
@@ -10,6 +11,18 @@ export const getInventoryItems = async (includeVault: boolean = false) => {
   const data = await httpGet(url);
   console.log("[API Inv] getInventoryItems", data);
   return data;
+};
+
+export type EquippedGearResponse = {
+  items?: InventoryItem[];
+  equippedItems?: InventoryItem[];
+  itemsBySlot?: Record<string, InventoryItem | null>;
+  equippedBySlot?: Record<string, InventoryItem | null>;
+  error?: string;
+};
+
+export const getEquippedGear = async (): Promise<EquippedGearResponse> => {
+  return await httpGet(`inventory/equipped`);
 };
 
 export const buyIngredients = async (missingIngredients: Array<any>) => {
