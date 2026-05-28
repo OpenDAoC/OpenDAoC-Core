@@ -231,6 +231,7 @@ namespace DOL.GS
         public int MaxLevel { get; set; }
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
+        public string GroupingMode { get; set; }
         public DateTime StartTime
         {
             get;
@@ -249,6 +250,7 @@ namespace DOL.GS
             };
             AutosplitCoins = true;
             AutosplitLoot = true;
+            GroupingMode = "roles";
             TimeType = eLFGTimeType.Live; // Default to Live
         }
     }

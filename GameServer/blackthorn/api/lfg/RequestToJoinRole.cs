@@ -278,12 +278,17 @@ namespace DOL.GS
                             CreatedAt = DateTime.UtcNow,
                             Dirty = true
                         };
+                        var isOpenInstantJoin = string.Equals(posting.DBPosting.GroupingMode, "open", StringComparison.OrdinalIgnoreCase);
+                        if (isOpenInstantJoin)
+                        {
+                            request.AcceptedAt = DateTime.UtcNow;
+                        }
                         GameServer.Database.AddObject(request); 
 
 
+                        /*
                         // Notify the posting creator if they're online
                         var creator = posting.GetCreator();
-                        /*
                         if (creator?.ObjectState == GameObject.eObjectState.Active)
                         {
                             var charClass = ScriptMgr.FindCharacterClass(character.Class);
@@ -301,23 +306,34 @@ namespace DOL.GS
                         }*/
                         postingRole.JoinRequests.Add(request);
 
-                        // Notify the leader
-                        NotifyLeaderOfJoinRequest(posting, character, postingRole);
+                        if (isOpenInstantJoin)
+                        {
+                            NotifyInstantJoin(posting, character, postingRole);
+                        }
+                        else
+                        {
+                            NotifyLeaderOfJoinRequest(posting, character, postingRole);
+                        }
 
                         // Send success response
                         await context.Response.WriteAsJsonAsync(new
                         {
                             success = true,
-                            message = "Your request has been sent to the group leader",
+                            message = isOpenInstantJoin
+                                ? "You have joined this LFG posting"
+                                : "Your request has been sent to the group leader",
                             request = new
                             {
                                 postingId = dto.PostingId,
                                 roleId = dto.RoleId,
-                                requestedAt = request.CreatedAt
+                                requestedAt = request.CreatedAt,
+                                isAccepted = request.IsAccepted
                             }
                         });
 
-                        log.Info($"[API] {character.Name} requested to join posting {dto.PostingId} for role {dto.RoleId}");
+                        log.Info(isOpenInstantJoin
+                            ? $"[API] {character.Name} instantly joined posting {dto.PostingId} for role {dto.RoleId}"
+                            : $"[API] {character.Name} requested to join posting {dto.PostingId} for role {dto.RoleId}");
                     }
                     finally
                     {
@@ -385,6 +401,32 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error($"Error notifying leader of join request: {ex.Message}", ex);
+            }
+        }
+
+        static void NotifyInstantJoin(LFGPosting posting, DbCoreCharacter requestor, LFGPostingRoleDto role)
+        {
+            try
+            {
+                var creator = posting.GetCreator();
+                var requestorPlayer = ClientService.Instance.GetPlayerByID(requestor.ObjectId);
+
+                if (creator?.ObjectState == GameObject.eObjectState.Active && requestorPlayer?.ObjectState == GameObject.eObjectState.Active)
+                {
+                    creator.Out.SendGroupInviteCommand(requestorPlayer, $"{creator.Name} invites you to join their group.");
+                    requestorPlayer.Out.SendMessage($"You have joined {creator.Name}'s LFG posting.", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+                    creator.Out.SendMessage($"[LFG] {requestor.Name} joined your group for the {role.DBRole.Role} role.", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (requestorPlayer?.ObjectState == GameObject.eObjectState.Active)
+                {
+                    requestorPlayer.Out.SendMessage($"You have joined {posting.DBPosting.CreatorName}'s LFG posting.", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to notify instant LFG join: {ex.Message}", ex);
             }
         }
     }

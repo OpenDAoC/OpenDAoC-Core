@@ -151,6 +151,7 @@ namespace DOL.GS
                 CreatorName = creator.Name,
                 ActivityType = (int)config.ActivityType,
                 TimeType = (int)config.TimeType,
+                GroupingMode = config.GroupingMode,
                 Objective = config.Objective,
                 MinLevel = config.MinLevel,
                 MaxLevel = config.MaxLevel,
@@ -973,8 +974,8 @@ namespace DOL.GS
             {
                 foreach (var dbRequest in dbPosting.JoinRequests)
                 {
-                    // Only load pending requests
-                    if (dbRequest.IsPending)
+                    // Load active requests. Accepted requests are group members/reservations.
+                    if (!dbRequest.IsRejected)
                     {
 
                         // Add to specific role if applicable

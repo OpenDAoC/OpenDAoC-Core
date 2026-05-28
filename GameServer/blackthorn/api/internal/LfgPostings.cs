@@ -167,6 +167,7 @@ namespace DOL.GS
                             creatorCharacterId = posting.DBPosting.CreatorCharacterId,
                             creatorName = posting.DBPosting.CreatorName,
                             activityType = posting.ActivityType.ToString(),
+                            groupingMode = posting.DBPosting.GroupingMode,
                             groupSize = LfgPostingApiMapper.BuildGroupSizeLabel(posting),
                             timeType = posting.TimeType.ToString(),
                             objective = posting.DBPosting.Objective,
