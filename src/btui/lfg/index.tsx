@@ -1068,6 +1068,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   });
 
   const [error, setError] = useState("");
+  const [joinError, setJoinError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [managingRequest, setManagingRequest] = useState<string | null>(null);
   const [requestingRole, setRequestingRole] =
@@ -1120,6 +1121,10 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         applyWindowExtraData,
       );
   }, []);
+
+  useEffect(() => {
+    setJoinError("");
+  }, [selectedPostingId]);
 
   useEffect(() => {
     const nextSearchParams = new URLSearchParams(searchParams);
@@ -1417,6 +1422,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     characterId: string,
   ) => {
     setRequestingRole(role);
+    setJoinError("");
     setShowCharacterModal(false);
     try {
       const response: any = await httpPost("lfg/request-to-join-role", {
@@ -1426,7 +1432,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
       });
       if (response.success) {
         await refetchPostings();
+      } else {
+        setJoinError(response.error || "Unable to join this LFG posting.");
       }
+    } catch (_err) {
+      setJoinError("Unable to reach the LFG service. Try again in a moment.");
     } finally {
       setRequestingRole(null);
     }
@@ -1544,6 +1554,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   };
 
   const openCharacterSelectionModal = (role: ActivePostingNeededRole) => {
+    setJoinError("");
     setSelectedRoleForRequest(role);
     setShowCharacterModal(true);
   };
@@ -1822,71 +1833,78 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
                         {!selectedPosting.isOwnPosting && (
                           <div className="lfg-subpanel lfg-detail-signup">
-                            <div>
-                              <SectionTitle
-                                title={
-                                  isScheduledPosting(selectedPosting)
-                                    ? "Reserve a Slot"
-                                    : "Request to Join"
-                                }
-                                description="Choose a role"
-                              />
-                            </div>
-                            <div className="lfg-detail-signup-actions">
-                              {selectedPosting.neededRoles.map((role) => {
-                                const isApplied = role.joinRequests.some(
-                                  (request) =>
-                                    request.character?.isMe &&
-                                    request.isPending,
-                                );
-                                const isRaidSignup = isOpenRaidSignupRole(
-                                  selectedPosting,
-                                  role,
-                                );
-                                const button = (
-                                  <button
-                                    key={role.dbRole.id}
-                                    onClick={() =>
-                                      openCharacterSelectionModal(role)
-                                    }
-                                    disabled={
-                                      requestingRole !== null || isApplied
-                                    }
-                                    className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
-                                      isRaidSignup
-                                        ? "lfg-action-button-primary"
-                                        : ""
-                                    }`}
-                                  >
-                                    {requestingRole?.dbRole.id ===
-                                    role.dbRole.id
-                                      ? "Requesting..."
-                                      : getSignupButtonLabel(
-                                          selectedPosting,
-                                          role,
-                                        )}
-                                  </button>
-                                );
+                            <div className="lfg-detail-signup-row">
+                              <div>
+                                <SectionTitle
+                                  title={
+                                    isScheduledPosting(selectedPosting)
+                                      ? "Reserve a Slot"
+                                      : "Request to Join"
+                                  }
+                                  description="Choose a role"
+                                />
+                              </div>
+                              <div className="lfg-detail-signup-actions">
+                                {selectedPosting.neededRoles.map((role) => {
+                                  const isApplied = role.joinRequests.some(
+                                    (request) =>
+                                      request.character?.isMe &&
+                                      request.isPending,
+                                  );
+                                  const isRaidSignup = isOpenRaidSignupRole(
+                                    selectedPosting,
+                                    role,
+                                  );
+                                  const button = (
+                                    <button
+                                      key={role.dbRole.id}
+                                      onClick={() =>
+                                        openCharacterSelectionModal(role)
+                                      }
+                                      disabled={
+                                        requestingRole !== null || isApplied
+                                      }
+                                      className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
+                                        isRaidSignup
+                                          ? "lfg-action-button-primary"
+                                          : ""
+                                      }`}
+                                    >
+                                      {requestingRole?.dbRole.id ===
+                                      role.dbRole.id
+                                        ? "Requesting..."
+                                        : getSignupButtonLabel(
+                                            selectedPosting,
+                                            role,
+                                          )}
+                                    </button>
+                                  );
 
-                                if (!isApplied) {
-                                  return button;
-                                }
+                                  if (!isApplied) {
+                                    return button;
+                                  }
 
-                                return (
-                                  <Tooltip
-                                    key={role.dbRole.id}
-                                    placement="top"
-                                    overlay={
-                                      <div className="bg-black p-1">
-                                        You have already applied for this role
-                                      </div>
-                                    }
-                                  >
-                                    {button}
-                                  </Tooltip>
-                                );
-                              })}
+                                  return (
+                                    <Tooltip
+                                      key={role.dbRole.id}
+                                      placement="top"
+                                      overlay={
+                                        <div className="bg-black p-1">
+                                          You have already applied for this role
+                                        </div>
+                                      }
+                                    >
+                                      {button}
+                                    </Tooltip>
+                                  );
+                                })}
+                              </div>
                             </div>
+                            {joinError && (
+                              <div className="lfg-detail-error" role="alert">
+                                {joinError}
+                              </div>
+                            )}
                           </div>
                         )}
 
