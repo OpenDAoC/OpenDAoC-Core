@@ -6,12 +6,15 @@ import * as fs from "@tauri-apps/plugin-fs";
 import { isInExecutable, isTauri } from "./http/http";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { invoke } from "@tauri-apps/api/core";
+import { setBrowserBTToken } from "./auth/browserToken";
 
 export async function setAuthToken(token: string) {
   if (isTauri) {
     await invoke("set_token", { val: token });
+    setCookie("auth_token", token);
+  } else {
+    setBrowserBTToken(token);
   }
-  setCookie("auth_token", token);
 }
 /**
  * Sets a value in a cookie with a given key.
