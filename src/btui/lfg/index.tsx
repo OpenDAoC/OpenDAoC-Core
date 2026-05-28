@@ -14,6 +14,7 @@ import LFGForm, {
   CreateLFGPostingDto,
   eLFGActivityType,
   eLFGClassRole,
+  LFGGroupingMode,
 } from "./LFGForm";
 import LFGCreateFlow from "./LFGCreateFlow";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
@@ -29,6 +30,7 @@ export interface ActivePosting {
   creatorCharacterId: string;
   creatorName: string;
   activityType: string;
+  groupingMode?: LFGGroupingMode;
   groupSize: string;
   objective: string;
   neededRoles: ActivePostingNeededRole[];
@@ -336,6 +338,27 @@ const calculatePostingMaxSize = (posting: ActivePosting) => {
   }
 
   return Math.max(1, Math.min(inferredCapacity, 24));
+};
+
+const isOpenRaidSignupRole = (
+  posting: ActivePosting,
+  role: ActivePostingNeededRole,
+) =>
+  isScheduledPosting(posting) &&
+  role.dbRole.role === eLFGClassRole.Any &&
+  calculatePostingMaxSize(posting) > 8;
+
+const getSignupButtonLabel = (
+  posting: ActivePosting,
+  role: ActivePostingNeededRole,
+) => {
+  if (isOpenRaidSignupRole(posting, role)) {
+    return "Sign up for Raid";
+  }
+
+  return `${isScheduledPosting(posting) ? "Reserve" : "Join"} as ${getRoleLabel(
+    role.dbRole.role,
+  )}`;
 };
 
 const getClassImagePath = (classId: number) => {
@@ -1099,12 +1122,16 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   }, []);
 
   useEffect(() => {
+    const nextSearchParams = new URLSearchParams(searchParams);
     if (selectedPostingId) {
-      setSearchParams({ posting: selectedPostingId }, { replace: true });
+      nextSearchParams.set("posting", selectedPostingId);
     } else {
-      setSearchParams({}, { replace: true });
+      nextSearchParams.delete("posting");
     }
-  }, [selectedPostingId, setSearchParams]);
+    if (nextSearchParams.toString() !== searchParams.toString()) {
+      setSearchParams(nextSearchParams, { replace: true });
+    }
+  }, [searchParams, selectedPostingId, setSearchParams]);
 
   const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
     if (!playerInfo) {
@@ -1142,8 +1169,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   });
 
   const shouldUsePreviewData =
-    (window.location.hostname === "127.0.0.1" ||
-      window.location.hostname === "localhost") &&
+    (searchParams.get("mock") === "1" || searchParams.get("preview") === "1") &&
     (!activePostings?.postings || activePostings.postings.length === 0);
 
   const previewPostings = useMemo(() => createPreviewPostings(), []);
@@ -1629,7 +1655,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
               {shouldUsePreviewData ? (
                 <span className="lfg-reference-preview">Preview Data</span>
               ) : (
-                <span>{displayPostings?.count || 0} active listings</span>
+                <span>{activePostingsOnly.length} active listings</span>
               )}
             </div>
           </div>
@@ -1692,158 +1718,130 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
             <div className="h-full p-5 overflow-y-auto">
               <div className="lfg-panel lfg-hero-panel min-h-0 overflow-y-auto p-4">
                 {selectedPosting ? (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-[minmax(0,1fr)_200px] gap-4">
-                      <div className="lfg-subpanel p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="text-left">
-                            <div className="lfg-kicker">
-                              {getActivityLabel(selectedPosting)} party
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <div className="text-2xl ysabeauBold text-white">
-                                {selectedPosting.creatorName}
-                              </div>
-                              {selectedPosting.isOwnPosting && (
-                                <span className="lfg-chip lfg-chip-highlight">
-                                  Your Posting
-                                </span>
-                              )}
-                              {isServerEventPosting(selectedPosting) && (
-                                <span className="lfg-chip lfg-chip-highlight">
-                                  Server Event
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-sm text-neutral-400 mt-1">
-                              {getActivityLabel(selectedPosting)} -{" "}
-                              {selectedPosting.groupSize}
-                            </div>
-                            {selectedPosting.objective && (
-                              <div className="mt-3 text-sm text-neutral-100">
-                                {selectedPosting.objective}
-                              </div>
-                            )}
-                          </div>
+                  <div className="lfg-detail-shell">
+                    <div className="lfg-detail-hero">
+                      <div className="lfg-detail-identity">
+                        <div className="lfg-kicker">
+                          {getActivityLabel(selectedPosting)} party
                         </div>
-
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          <span className="lfg-chip">
-                            Realm: {getRealmName(selectedPosting.realm)}
-                          </span>
-                          <span className="lfg-chip">
-                            Level {selectedPosting.minLevel}-
-                            {selectedPosting.maxLevel}
-                          </span>
-                          <span className="lfg-chip">
-                            {selectedPosting.autosplitCoins
-                              ? "Coin Split On"
-                              : "Coin Split Off"}
-                          </span>
-                          <span className="lfg-chip">
-                            {selectedPosting.autosplitLoot
-                              ? "Loot Split On"
-                              : "Loot Split Off"}
-                          </span>
+                        <div className="lfg-detail-title-row">
+                          <div className="lfg-detail-title">
+                            {selectedPosting.creatorName}
+                          </div>
+                          {selectedPosting.isOwnPosting && (
+                            <span className="lfg-chip lfg-chip-highlight">
+                              Your Posting
+                            </span>
+                          )}
+                          {isServerEventPosting(selectedPosting) && (
+                            <span className="lfg-chip lfg-chip-highlight">
+                              Server Event
+                            </span>
+                          )}
+                        </div>
+                        <div className="lfg-detail-subtitle">
+                          {getActivityLabel(selectedPosting)} -{" "}
+                          {selectedPosting.groupSize}
+                        </div>
+                        <div className="lfg-detail-objective">
+                          {selectedPosting.objective || "No objective set."}
                         </div>
                       </div>
 
-                      <div className="space-y-3">
-                        <div className="lfg-summary-card">
-                          <div className="lfg-summary-label">Party Size</div>
-                          <div className="lfg-summary-value">
+                      <div className="lfg-detail-facts">
+                        <div className="lfg-detail-fact">
+                          <span>Party</span>
+                          <strong>
                             {calculatePostingAcceptedGroupSize(selectedPosting)}
                             /{calculatePostingMaxSize(selectedPosting)}
-                          </div>
-                          <div className="text-xs text-neutral-400">
-                            {selectedPosting.groupMembers.length} current member
+                          </strong>
+                          <small>
+                            {selectedPosting.groupMembers.length} member
                             {selectedPosting.groupMembers.length === 1
                               ? ""
                               : "s"}
-                          </div>
+                          </small>
                         </div>
-
-                        <div className="lfg-summary-card">
-                          <div className="lfg-summary-label">Timing</div>
-                          <div
-                            className={`text-base font-bold ${getAgeColorClass(
-                              selectedPosting.ageColor,
-                            )}`}
-                          >
-                            {isScheduledPosting(selectedPosting)
-                              ? formatRelativeStartTime(
-                                  selectedPosting.startTime,
-                                )
-                              : "Forming now"}
-                          </div>
-                          <div className="text-xs text-neutral-400">
-                            {selectedPosting.startTime
-                              ? formatStartTimeInUserLocale(
-                                  selectedPosting.startTime,
-                                )
-                              : "Starting now"}
-                          </div>
-                          {isScheduledPosting(selectedPosting) && (
-                            <div className="lfg-reminder-note">
-                              In-game reminders at 15 and 5 minutes before
-                              start.
-                            </div>
-                          )}
+                        <div className="lfg-detail-fact">
+                          <span>Level</span>
+                          <strong>
+                            {selectedPosting.minLevel}-
+                            {selectedPosting.maxLevel}
+                          </strong>
+                          <small>{getRealmName(selectedPosting.realm)}</small>
                         </div>
-
-                        {selectedPosting.pendingRequestCount > 0 && (
-                          <div className="lfg-summary-card">
-                            <div className="lfg-summary-label">Queue</div>
-                            <div className="lfg-summary-value">
-                              {selectedPosting.pendingRequestCount}
-                            </div>
-                            <div className="text-xs text-neutral-400">
-                              Applicant
-                              {selectedPosting.pendingRequestCount === 1
-                                ? ""
-                                : "s"}{" "}
-                              waiting
-                            </div>
-                          </div>
-                        )}
+                        <div className="lfg-detail-fact">
+                          <span>Queue</span>
+                          <strong>
+                            {selectedPosting.pendingRequestCount || 0}
+                          </strong>
+                          <small>pending</small>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4">
-                      <div className="space-y-4">
+                    <div className="lfg-detail-tags">
+                      <span className="lfg-chip">
+                        Realm: {getRealmName(selectedPosting.realm)}
+                      </span>
+                      <span className="lfg-chip">
+                        Level {selectedPosting.minLevel}-
+                        {selectedPosting.maxLevel}
+                      </span>
+                      <span className="lfg-chip">
+                        {selectedPosting.autosplitCoins
+                          ? "Coin Split On"
+                          : "Coin Split Off"}
+                      </span>
+                      <span className="lfg-chip">
+                        {selectedPosting.autosplitLoot
+                          ? "Loot Split On"
+                          : "Loot Split Off"}
+                      </span>
+                    </div>
+
+                    <div className="lfg-detail-grid">
+                      <div className="lfg-detail-main">
                         <div className="lfg-subpanel p-4">
                           <SectionTitle
                             title="Needed Roles"
                             description="Open slots"
                           />
-                          <div className="mt-3 flex flex-wrap gap-2">
+                          <div className="lfg-detail-role-list">
                             {selectedPosting.neededRoles.map((role) => (
-                              <span key={role.dbRole.id} className="lfg-chip">
-                                {role.dbRole.countNeeded > 1
-                                  ? `${role.dbRole.countNeeded}x `
-                                  : ""}
-                                {getRoleLabel(role.dbRole.role)}
-                              </span>
+                              <div
+                                key={role.dbRole.id}
+                                className="lfg-detail-role-row"
+                              >
+                                <span>{getRoleLabel(role.dbRole.role)}</span>
+                                <strong>{role.dbRole.countNeeded}</strong>
+                              </div>
                             ))}
                           </div>
                         </div>
 
                         {!selectedPosting.isOwnPosting && (
-                          <div className="lfg-subpanel p-4">
-                            <SectionTitle
-                              title={
-                                isScheduledPosting(selectedPosting)
-                                  ? "Reserve a Slot"
-                                  : "Request to Join"
-                              }
-                              description="Choose a role"
-                            />
-                            <div className="mt-3 flex flex-wrap gap-2">
+                          <div className="lfg-subpanel lfg-detail-signup">
+                            <div>
+                              <SectionTitle
+                                title={
+                                  isScheduledPosting(selectedPosting)
+                                    ? "Reserve a Slot"
+                                    : "Request to Join"
+                                }
+                                description="Choose a role"
+                              />
+                            </div>
+                            <div className="lfg-detail-signup-actions">
                               {selectedPosting.neededRoles.map((role) => {
                                 const isApplied = role.joinRequests.some(
                                   (request) =>
                                     request.character?.isMe &&
                                     request.isPending,
+                                );
+                                const isRaidSignup = isOpenRaidSignupRole(
+                                  selectedPosting,
+                                  role,
                                 );
                                 const button = (
                                   <button
@@ -1854,16 +1852,19 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     disabled={
                                       requestingRole !== null || isApplied
                                     }
-                                    className="lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
+                                      isRaidSignup
+                                        ? "lfg-action-button-primary"
+                                        : ""
+                                    }`}
                                   >
                                     {requestingRole?.dbRole.id ===
                                     role.dbRole.id
                                       ? "Requesting..."
-                                      : `${
-                                          isScheduledPosting(selectedPosting)
-                                            ? "Reserve"
-                                            : "Join"
-                                        } as ${getRoleLabel(role.dbRole.role)}`}
+                                      : getSignupButtonLabel(
+                                          selectedPosting,
+                                          role,
+                                        )}
                                   </button>
                                 );
 
@@ -2046,7 +2047,35 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                           )}
                       </div>
 
-                      <div className="space-y-4">
+                      <div className="lfg-detail-sidebar">
+                        <div className="lfg-subpanel p-4">
+                          <SectionTitle title="Timing" description="Start" />
+                          <div
+                            className={`mt-3 text-base font-bold ${getAgeColorClass(
+                              selectedPosting.ageColor,
+                            )}`}
+                          >
+                            {isScheduledPosting(selectedPosting)
+                              ? formatRelativeStartTime(
+                                  selectedPosting.startTime,
+                                )
+                              : "Forming now"}
+                          </div>
+                          <div className="text-xs text-neutral-400">
+                            {selectedPosting.startTime
+                              ? formatStartTimeInUserLocale(
+                                  selectedPosting.startTime,
+                                )
+                              : "Starting now"}
+                          </div>
+                          {isScheduledPosting(selectedPosting) && (
+                            <div className="lfg-reminder-note">
+                              In-game reminders at 15 and 5 minutes before
+                              start.
+                            </div>
+                          )}
+                        </div>
+
                         <div className="lfg-subpanel p-4">
                           <SectionTitle
                             title={`Group Members (${selectedPosting.groupMembers.length})`}

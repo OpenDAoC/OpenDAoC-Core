@@ -181,12 +181,11 @@ export default function BTUIWindow({
   }, [type]);
 
   useEffect(() => {
-    if (authStatus === AuthStatus.InValid) {
-      navigate(
-        "/?redirect=" + window.location.pathname + window.location.search,
-      );
+    if (isTauri && authStatus === AuthStatus.InValid) {
+      const redirectTarget = `${window.location.pathname}${window.location.search}`;
+      navigate(`/?redirect=${encodeURIComponent(redirectTarget)}`);
     }
-  }, [authStatus]);
+  }, [authStatus, navigate]);
 
   useEffect(() => {
     /*
