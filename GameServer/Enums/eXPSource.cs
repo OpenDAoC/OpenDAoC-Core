@@ -20,6 +20,7 @@ namespace DOL.GS
         Exploration,
         XPItem,
         Keep,
+        FirstKill,
         Other
     }
 }

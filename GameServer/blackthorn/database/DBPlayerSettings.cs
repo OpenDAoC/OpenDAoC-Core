@@ -88,6 +88,14 @@ namespace DOL.Database
                 m_ExplorationExpThisLevel = value;
             }
         }
+
+        [DataElement(AllowDbNull = false)]
+        public string ExperienceSourceDataThisLevel
+        {
+            get;
+            set;
+        } = "{}";
+
         [DataElement(AllowDbNull = false)]
         public long RealmHonorPoints
         {
