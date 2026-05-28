@@ -2,6 +2,7 @@ using System;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.Services;
+using DOL.GS.Scripts;
 using DOL.Language;
 
 namespace DOL.GS.GameEvents
@@ -42,6 +43,20 @@ namespace DOL.GS.GameEvents
 			GamePlayer player = sender as GamePlayer;
 			if (player == null)
 				return;
+
+			if (player is BTPlayer btPlayer)
+			{
+             bool isFirstLogin = btPlayer.DBCharacter != null && btPlayer.DBCharacter.PlayedTime <= 0;
+				if (isFirstLogin)
+				{
+					UnlockTeleporter.UnlockNearestStartupLocation(btPlayer, int.MaxValue, true);
+					new ECSGameTimer(btPlayer, _ =>
+					{
+						UnlockTeleporter.UnlockNearestStartupLocation(btPlayer, int.MaxValue, true);
+						return 0;
+					}, 2000);
+				}
+			}
 
 			RestedExperienceUtil.ApplyRestedExperience(player);
 

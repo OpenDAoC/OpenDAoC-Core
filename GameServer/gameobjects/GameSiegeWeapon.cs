@@ -178,7 +178,12 @@ namespace DOL.GS
 		{
 			get { return m_itemId; }
 			set { m_itemId = value; }
-		} 
+		}
+
+		// --- Boiling-oil vulnerability ---
+		private long m_oilVulnerableUntil;
+		public bool IsOilVulnerable => GameLoop.GameLoopTime < m_oilVulnerableUntil;
+		public void ApplyOilVulnerability(long durationMs) => m_oilVulnerableUntil = GameLoop.GameLoopTime + durationMs; 
 
 		/// <summary>
 		/// Base damage for this siege, used to calculate damage against specific targets
@@ -305,8 +310,19 @@ namespace DOL.GS
 			m_cachedFireTarget = new Point3D(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
 
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
-            Heading = GetHeading( GroundTarget );
-			PreAction();
+
+			bool isFixedSiege = HookPoint != null || !EnableToMove;
+
+			if (isFixedSiege)
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(false);
+			}
+			else
+			{
+				TurnTo(Owner.TargetObject);
+				PreAction(true);
+			}
 			if (Owner != null)
 			{
 				Owner.Out.SendMessage(GetName(0, true) + " is turning to your target. (" + (GetActionDelay(SiegeTimer.eAction.Aiming) / 1000).ToString("N") + "s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -594,7 +610,7 @@ namespace DOL.GS
 			return true;
 		}
 
-		public void PreAction()
+		public void PreAction(bool broadcastAnimation = true)
 		{
 			if (SiegeWeaponTimer.IsAlive)
 			{
@@ -615,7 +631,8 @@ namespace DOL.GS
 				Owner.Out.SendSiegeWeaponInterface(this, actionDelay);
 			}
 
-			BroadcastAnimation();
+			if (broadcastAnimation)
+				BroadcastAnimation();
 		}
 
 		private void StartControlRangeCheck()
@@ -745,6 +762,16 @@ namespace DOL.GS
 				m_decayTimer.Stop();
 				m_decayTimer = null;
 			}
+		}
+
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+			if (IsOilVulnerable)
+			{
+				damageAmount *= 2;
+				criticalAmount *= 2;
+			}
+			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 		}
 
 		private int DecayTimerCallback(ECSGameTimer callingTimer)

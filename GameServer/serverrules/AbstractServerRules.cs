@@ -1504,7 +1504,7 @@ namespace DOL.GS.ServerRules
 
             // BTPlayer-specific quest and enhancement handling
             // This must be done before the XP check so grey con mobs can still progress quests
-            // (FMS quests have their own grey con filter in MobTypeQuest.cs)
+            // Personal task progression has its own grey con filter in MobTypeTaskHandler.
             if (playerToAward is BTPlayer btPlayer)
             {
                 if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
@@ -1950,12 +1950,12 @@ namespace DOL.GS.ServerRules
 
         public static bool UsesBolsteredExperienceScaling(GamePlayer player)
         {
-            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.DownLevel or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.DownLevel or EBolsterType.StaticEncounter;
         }
 
         public static bool UsesBolsteredFallbackProtection(GamePlayer player)
         {
-            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.StaticEncounter;
         }
 
         /// <summary>

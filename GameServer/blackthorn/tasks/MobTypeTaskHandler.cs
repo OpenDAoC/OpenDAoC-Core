@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using NLog.Filters;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Blackthorn.GS.Tasks
@@ -14,6 +15,11 @@ namespace Blackthorn.GS.Tasks
     /// <summary>
     /// Standalone handler for mob type tasks - no quest system dependency
     /// </summary>
+    public readonly record struct WorldMobTaskDefinition(
+        string Type,
+        EBlackthornDailyTaskCategory Category,
+        string MessagePrefix);
+
     public class MobTypeTaskHandler 
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -98,7 +104,7 @@ namespace Blackthorn.GS.Tasks
                 ProcessTaskProgress(killer, mobType);
 
             // Process additional task types
-            ProcessDungeonTask(killer, victim);
+            ProcessWorldTask(killer, victim);
             ProcessNamedTask(killer, victim);
             ProcessGuardTask(killer, victim);
             ProcessGroupTask(killer, victim);
@@ -220,35 +226,93 @@ namespace Blackthorn.GS.Tasks
             return selectedType;
         }
 
-        /// <summary>
-        /// Track dungeon-specific kills
-        /// </summary>
-        public static void ProcessDungeonTask(GamePlayer player, GameNPC victim)
+        public static string GetTargetProgressLabel(GamePlayer player, GameNPC mob)
         {
-            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
-            if (!victim.CurrentZone.IsDungeon && !victim.CurrentRegion.IsDungeon) return;
-            
-            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "dungeon monsters");
-            
-            if (item == null)
+            if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
+
+            string mobType = SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, mob.BTBodyTypes);
+            if (string.IsNullOrWhiteSpace(mobType)) return null;
+
+            TaskCurrentTypeProgressItem progress = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, mobType);
+            int current = progress?.Current ?? 0;
+            int max = progress?.Max ?? CalculateTargetForTier(progress?.Tier ?? 1);
+
+            return $"{FormatTaskTypeForTarget(mobType)} {current}/{max}";
+        }
+
+        private static string FormatTaskTypeForTarget(string taskType)
+        {
+            return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(taskType.Trim().ToLowerInvariant());
+        }
+
+        public static TaskCurrentTypeProgressItem CreateWorldMobTaskProgressItem(
+            string type,
+            EBlackthornDailyTaskCategory category,
+            int tier = 1)
+        {
+            return new TaskCurrentTypeProgressItem
             {
-                item = new TaskCurrentTypeProgressItem
-                {
-                    Type = "dungeon monsters",
-                    Current = 0,
-                    Max = CalculateTargetForTier(1),
-                    Tier = 1,
-                    Category = EBlackthornDailyTaskCategory.dungeon
-                };
-                player.MobTypeTaskProgressItems.Add(item);
+                Type = type,
+                Current = 0,
+                Max = CalculateTargetForTier(tier),
+                Tier = tier,
+                Category = category
+            };
+        }
+
+        public static IReadOnlyList<WorldMobTaskDefinition> GetWorldMobTasks(
+            bool isDungeon,
+            bool isRvR)
+        {
+            var tasks = new List<WorldMobTaskDefinition>();
+
+            if (isDungeon)
+            {
+                tasks.Add(new WorldMobTaskDefinition(
+                    "dungeon monsters",
+                    EBlackthornDailyTaskCategory.dungeon,
+                    "Dungeon Task"));
             }
 
-            item.Current++;
-            player.Out.SendMessage($"Dungeon Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
-            if (item.Current >= item.Max)
+            if (isRvR)
             {
-                CompleteTier(player, item);
+                tasks.Add(new WorldMobTaskDefinition(
+                    "monsters in an RvR zone",
+                    EBlackthornDailyTaskCategory.rvrzone,
+                    "RvR Zone Task"));
+            }
+
+            return tasks;
+        }
+
+        /// <summary>
+        /// Track world-location kills such as dungeon and RvR-zone mobs.
+        /// </summary>
+        public static void ProcessWorldTask(GamePlayer player, GameNPC victim)
+        {
+            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
+
+            bool isDungeon = victim.CurrentZone.IsDungeon || victim.CurrentRegion.IsDungeon;
+            bool isRvR = victim.CurrentZone.IsRvR || victim.CurrentRegion.IsRvR;
+            IReadOnlyList<WorldMobTaskDefinition> tasks = GetWorldMobTasks(isDungeon, isRvR);
+
+            foreach (WorldMobTaskDefinition task in tasks)
+            {
+                var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, task.Type);
+
+                if (item == null)
+                {
+                    item = CreateWorldMobTaskProgressItem(task.Type, task.Category);
+                    player.MobTypeTaskProgressItems.Add(item);
+                }
+
+                item.Current++;
+                player.Out.SendMessage($"{task.MessagePrefix}: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (item.Current >= item.Max)
+                {
+                    CompleteTier(player, item);
+                }
             }
 
             player.MarkMobTypeTaskProgressDirty();
@@ -436,11 +500,8 @@ namespace Blackthorn.GS.Tasks
             item.Current = 0;
             item.Max = CalculateTargetForTier(item.Tier);
 
-            // Award personal task point
             if (player is BTPlayer btPlayer)
             {
-                btPlayer.Settings.FrontierMonsterSlayingPoints += 1;
-                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /bttask", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 btPlayer.OnDoAction(EPlayerAction.BtTaskCompleted, new BtTaskEventArgs(item.Type, item.Category, completedTier, 1));
             }
 

@@ -119,6 +119,16 @@ public class ExplorationAreaControllerNPC : NPCArea
         }
     }
 
+    public override bool CanEnterArea(BTPlayer player)
+    {
+        if (player == null || player.IsRiding || player.IsOnHorse)
+        {
+            return false;
+        }
+
+        return base.CanEnterArea(player);
+    }
+
     public override IList GetExamineMessages(GamePlayer player)
     {
         var defau = base.GetExamineMessages(player);

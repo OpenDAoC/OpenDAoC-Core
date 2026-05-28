@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Styles;
 using DOL.Language;
 
 namespace DOL.GS
@@ -102,7 +104,8 @@ namespace DOL.GS
 						break;
 				}
 
-			// Choose a melee weapon
+			// Choose a melee weapon — only from the three families that have matching DB styles:
+			//   eObjectType.Sword=11, eObjectType.Hammer=12, eObjectType.Axe=13
 			switch (CommanderType)
 			{
 				case eCommanderType.DreadGuardian:
@@ -112,12 +115,17 @@ namespace DOL.GS
 				default:
 					bool oneHand = CanUseWeaponSlot(eActiveWeaponSlot.Standard);
 					bool twoHand = CanUseWeaponSlot(eActiveWeaponSlot.TwoHanded);
-					if (oneHand && twoHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.OneHandAxe, (int)eWeaponType.TwoHandSword));
-					else if (oneHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.OneHandAxe, (int)eWeaponType.OneHandSword));
-					else if (twoHand)
-						CommanderSwitchWeapon((eWeaponType)Util.Random((int)eWeaponType.TwoHandAxe, (int)eWeaponType.TwoHandSword));
+					if (oneHand || twoHand)
+					{
+						// Separate decisions: which family (axe/hammer/sword), then which hand
+						bool use2H = twoHand && (!oneHand || Util.Chance(50));
+						CommanderSwitchWeapon(Util.Random(0, 2) switch
+						{
+							0 => use2H ? eWeaponType.TwoHandAxe    : eWeaponType.OneHandAxe,
+							1 => use2H ? eWeaponType.TwoHandHammer : eWeaponType.OneHandHammer,
+							_ => use2H ? eWeaponType.TwoHandSword  : eWeaponType.OneHandSword,
+						});
+					}
 					break;
 			}
 
@@ -125,6 +133,22 @@ namespace DOL.GS
 			if (CanUseWeaponSlot(eActiveWeaponSlot.Distance))
 				CommanderSwitchWeapon(eWeaponType.Bow);
 		}
+
+		// Style IDs in the DB: axe=231 (back/bleed), hammer=229 (side/snare), sword=230 (side/aspd), all ClassId=0
+		// Pre-built at startup so no heap allocation occurs during weapon switches or subpet spawns.
+		private static readonly List<Style> _axeStyleList;
+		private static readonly List<Style> _hammerStyleList;
+		private static readonly List<Style> _swordStyleList;
+		private static readonly char[] WhisperSplitChars = { ' ', '-' };
+		private static readonly eWeaponType[] DirectWeaponWhisperTypes =
+		{
+			eWeaponType.OneHandAxe,
+			eWeaponType.OneHandHammer,
+			eWeaponType.OneHandSword,
+			eWeaponType.TwoHandAxe,
+			eWeaponType.TwoHandHammer,
+			eWeaponType.TwoHandSword,
+		};
 
 		static CommanderPet()
 		{
@@ -145,6 +169,197 @@ namespace DOL.GS
 
 				WEAPON_TEMPLATES.Add(itemTemp);
 			}
+
+			// Load melee styles from DB (ClassId=0 = no-class style) and build per-family lists once.
+			Style axeStyle    = SkillBase.GetStyleByID(402, 0);
+			Style hammerStyle = SkillBase.GetStyleByID(400, 0);
+			Style swordStyle  = SkillBase.GetStyleByID(401, 0);
+
+			if (axeStyle    == null) log.Error("CommanderPet: could not load axe style (ID=231, ClassID=0) — check DB.");
+			if (hammerStyle == null) log.Error("CommanderPet: could not load hammer style (ID=229, ClassID=0) — check DB.");
+			if (swordStyle  == null) log.Error("CommanderPet: could not load sword style (ID=230, ClassID=0) — check DB.");
+
+			if (axeStyle    != null) _axeStyleList    = new List<Style>(1) { axeStyle };
+			if (hammerStyle != null) _hammerStyleList = new List<Style>(1) { hammerStyle };
+			if (swordStyle  != null) _swordStyleList  = new List<Style>(1) { swordStyle };
+		}
+
+		private static string GetLegacyWeaponTranslationKey(eWeaponType weaponType)
+		{
+			switch (weaponType)
+			{
+				case eWeaponType.OneHandAxe: return "GameObjects.CommanderPet.WR.Const.1HandedAxe";
+				case eWeaponType.OneHandHammer: return "GameObjects.CommanderPet.WR.Const.1HandedHammer";
+				case eWeaponType.OneHandSword: return "GameObjects.CommanderPet.WR.Const.1HandedSword";
+				case eWeaponType.TwoHandAxe: return "GameObjects.CommanderPet.WR.Const.2HandedAxe";
+				case eWeaponType.TwoHandHammer: return "GameObjects.CommanderPet.WR.Const.2HandedHammer";
+				case eWeaponType.TwoHandSword: return "GameObjects.CommanderPet.WR.Const.2HandedSword";
+				default: return null;
+			}
+		}
+
+		private static string GetWeaponSelectionName(string language, eWeaponType weaponType)
+		{
+			string family;
+			switch (weaponType)
+			{
+				case eWeaponType.OneHandAxe:
+				case eWeaponType.TwoHandAxe:
+					family = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Axe");
+					break;
+				case eWeaponType.OneHandHammer:
+				case eWeaponType.TwoHandHammer:
+					family = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Hammer");
+					break;
+				case eWeaponType.OneHandSword:
+				case eWeaponType.TwoHandSword:
+					family = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Sword");
+					break;
+				default:
+					return null;
+			}
+
+			if (string.IsNullOrEmpty(family))
+				return null;
+
+			family = family.Length == 1
+				? family.ToUpperInvariant()
+				: char.ToUpperInvariant(family[0]) + family.Substring(1);
+
+			switch (weaponType)
+			{
+				case eWeaponType.TwoHandAxe:
+				case eWeaponType.TwoHandHammer:
+				case eWeaponType.TwoHandSword:
+					return "TwoHanded " + family;
+				default:
+					return family;
+			}
+		}
+
+		private void SendWeaponSelectionPopup(GamePlayer player)
+		{
+			string language = player.Client.Account.Language;
+			bool oneHand = CanUseWeaponSlot(eActiveWeaponSlot.Standard);
+			bool twoHand = CanUseWeaponSlot(eActiveWeaponSlot.TwoHanded);
+			if (!oneHand && !twoHand)
+				return;
+
+			string oneHandAxe = oneHand ? GetWeaponSelectionName(language, eWeaponType.OneHandAxe) : null;
+			string oneHandHammer = oneHand ? GetWeaponSelectionName(language, eWeaponType.OneHandHammer) : null;
+			string oneHandSword = oneHand ? GetWeaponSelectionName(language, eWeaponType.OneHandSword) : null;
+			string twoHandAxe = twoHand ? GetWeaponSelectionName(language, eWeaponType.TwoHandAxe) : null;
+			string twoHandHammer = twoHand ? GetWeaponSelectionName(language, eWeaponType.TwoHandHammer) : null;
+			string twoHandSword = twoHand ? GetWeaponSelectionName(language, eWeaponType.TwoHandSword) : null;
+
+			int totalOptions = 0;
+			if (!string.IsNullOrEmpty(oneHandAxe)) totalOptions++;
+			if (!string.IsNullOrEmpty(oneHandHammer)) totalOptions++;
+			if (!string.IsNullOrEmpty(oneHandSword)) totalOptions++;
+			if (!string.IsNullOrEmpty(twoHandAxe)) totalOptions++;
+			if (!string.IsNullOrEmpty(twoHandHammer)) totalOptions++;
+			if (!string.IsNullOrEmpty(twoHandSword)) totalOptions++;
+
+			if (totalOptions == 0)
+				return;
+
+			StringBuilder popup = new StringBuilder(224);
+			popup.Append(Name).Append(" says, \"I can adapt my fighting style. Choose my weapon: ");
+
+			int appendedOptions = 0;
+
+			void AppendOption(string option)
+			{
+				if (string.IsNullOrEmpty(option))
+					return;
+
+				if (appendedOptions > 0)
+					popup.Append(appendedOptions == totalOptions - 1 ? " or " : ", ");
+
+				popup.Append('[').Append(option).Append(']');
+				appendedOptions++;
+			}
+
+			AppendOption(oneHandAxe);
+			AppendOption(oneHandHammer);
+			AppendOption(oneHandSword);
+			AppendOption(twoHandAxe);
+			AppendOption(twoHandHammer);
+			AppendOption(twoHandSword);
+
+			popup.Append(".\"");
+
+			player.Out.SendMessage(popup.ToString(), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+		}
+
+		private bool TrySwitchWeaponAndNotify(GamePlayer player, eWeaponType weaponType)
+		{
+			CommanderSwitchWeapon(weaponType);
+			if (CurrentMeleeWeaponType != weaponType)
+				return false;
+
+			string selectedName = GetWeaponSelectionName(player.Client.Account.Language, weaponType);
+			if (!string.IsNullOrEmpty(selectedName))
+				player.Out.SendMessage($"{Name} says, \"I am now wearing {selectedName}.\"", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+
+			return true;
+		}
+
+		private bool TryHandleWeaponWhisper(GamePlayer player, string whisperText)
+		{
+			string language = player.Client.Account.Language;
+			string upper = whisperText.ToUpperInvariant();
+
+			foreach (eWeaponType type in DirectWeaponWhisperTypes)
+			{
+				string currentName = GetWeaponSelectionName(language, type);
+				if (!string.IsNullOrEmpty(currentName) && upper == currentName.ToUpperInvariant())
+					return TrySwitchWeaponAndNotify(player, type);
+
+				string legacyKey = GetLegacyWeaponTranslationKey(type);
+				string legacyName = legacyKey == null ? null : LanguageMgr.GetTranslation(language, legacyKey);
+				if (!string.IsNullOrEmpty(legacyName) && upper == legacyName.ToUpperInvariant())
+					return TrySwitchWeaponAndNotify(player, type);
+			}
+
+			string[] args = upper.Split(WhisperSplitChars);
+			string one = LanguageMgr.GetTranslation(language, "GameObjects.CommanderPet.WR.Const.One").ToUpperInvariant();
+			string two = LanguageMgr.GetTranslation(language, "GameObjects.CommanderPet.WR.Const.Two").ToUpperInvariant();
+			string axe = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Axe").ToUpperInvariant();
+			string hammer = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Hammer").ToUpperInvariant();
+			string sword = LanguageMgr.GetTranslation(language, "SkillBase.RegisterPropertyNames.Sword").ToUpperInvariant();
+
+			for (int i = 0; i < args.Length - 1; i++)
+			{
+				eActiveWeaponSlot slot;
+				if (args[i] == one)
+					slot = eActiveWeaponSlot.Standard;
+				else if (args[i] == two)
+					slot = eActiveWeaponSlot.TwoHanded;
+				else
+					continue;
+
+				if (!CanUseWeaponSlot(slot))
+					return true;
+
+				for (int j = i + 1; j < args.Length; j++)
+				{
+					eWeaponType chosen = eWeaponType.None;
+					if (args[j] == axe)
+						chosen = slot == eActiveWeaponSlot.Standard ? eWeaponType.OneHandAxe : eWeaponType.TwoHandAxe;
+					else if (args[j] == hammer)
+						chosen = slot == eActiveWeaponSlot.Standard ? eWeaponType.OneHandHammer : eWeaponType.TwoHandHammer;
+					else if (args[j] == sword)
+						chosen = slot == eActiveWeaponSlot.Standard ? eWeaponType.OneHandSword : eWeaponType.TwoHandSword;
+
+					if (chosen != eWeaponType.None)
+						return TrySwitchWeaponAndNotify(player, chosen);
+				}
+
+				return false;
+			}
+
+			return false;
 		}
 
 		/// <summary>
@@ -156,13 +371,16 @@ namespace DOL.GS
 		/// <returns>True, if string needs further processing.</returns>
 		public override bool WhisperReceive(GameLiving source, string str)
 		{
-			// Everything below this comment is added in 1.83, and should not exist in a strict 1.65 level. Feel free to add it back in if desired.
-			return false;
-
 			if (source is not GamePlayer player || player != Owner)
 				return false;
 
-			string[] strargs = str.ToUpper().Split(new char[] { ' ', '-' });
+			if (TryHandleWeaponWhisper(player, str))
+				return true;
+
+			// Everything below this comment is added in 1.83, and should not exist in a strict 1.65 level. Feel free to add it back in if desired.
+			return false;
+
+			string[] strargs = str.ToUpper().Split(WhisperSplitChars);
 
 			for (int i = 0; i < strargs.Length; i++)
 			{
@@ -433,9 +651,16 @@ namespace DOL.GS
 		}
 
 		public override bool Interact(GamePlayer player)
-        {
-			return WhisperReceive(player, "commander");
-        }
+		{
+			if (player == null || player != Owner)
+				return false;
+
+			if (!CanUseWeaponSlot(eActiveWeaponSlot.Standard) && !CanUseWeaponSlot(eActiveWeaponSlot.TwoHanded))
+				return false;
+
+			SendWeaponSelectionPopup(player);
+			return true;
+		}
 
 		#region Inventory
 		public enum eWeaponType
@@ -466,6 +691,54 @@ namespace DOL.GS
 		};
 
 		private static readonly List<DbItemTemplate> WEAPON_TEMPLATES = new List<DbItemTemplate>((int)eWeaponType.MAX);
+
+		/// <summary>The melee weapon type the commander currently has equipped (axe/hammer/sword family).</summary>
+		public eWeaponType CurrentMeleeWeaponType { get; private set; } = eWeaponType.OneHandAxe;
+
+		/// <summary>Returns the pre-built style list for <paramref name="weaponType"/>, or null for non-melee types.</summary>
+		private static List<Style> GetStyleListForWeapon(eWeaponType weaponType)
+		{
+			switch (weaponType)
+			{
+				case eWeaponType.OneHandAxe:
+				case eWeaponType.TwoHandAxe:
+					return _axeStyleList;
+				case eWeaponType.OneHandHammer:
+				case eWeaponType.TwoHandHammer:
+					return _hammerStyleList;
+				case eWeaponType.OneHandSword:
+				case eWeaponType.TwoHandSword:
+					return _swordStyleList;
+				default:
+					return null;
+			}
+		}
+
+		/// <summary>
+		/// Assigns the correct weapon-matching style to the commander and all currently active melee subpets.
+		/// Each pet receives its own independent list so mutations on one never affect another.
+		/// </summary>
+		private void ApplyWeaponStyles()
+		{
+			List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
+
+			// Commander gets its own copy
+			Styles = master != null ? new List<Style>(master) : null;
+
+			// Apply weapon + styles to all active melee subpets under the list lock
+			lock (ControlledNpcListLock)
+			{
+				if (ControlledNpcList == null) return;
+				foreach (IControlledBrain brain in ControlledNpcList)
+				{
+					if (brain?.Body is BdMeleeSubPet subPet)
+					{
+						subPet.MinionGetWeapon(CurrentMeleeWeaponType);
+						subPet.Styles = master != null ? new List<Style>(master) : null;
+					}
+				}
+			}
+		}
 
 		/// <summary>
 		/// Get the item template for a BD pet
@@ -685,6 +958,9 @@ namespace DOL.GS
 			weapon = GameInventoryItem.Create(itemTemp);
 			if (weapon != null)
 			{
+				eActiveWeaponSlot targetSlot = (eActiveWeaponSlot)weapon.Hand;
+				eActiveWeaponSlot previousSlot = ActiveWeaponSlot;
+
 				if (Inventory == null)
 					Inventory = new GameNPCInventory(new GameNpcInventoryTemplate());
 				else
@@ -712,7 +988,18 @@ namespace DOL.GS
 				if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
 					BroadcastLivingEquipmentUpdate();
 				else
-					SwitchWeapon((eActiveWeaponSlot)weapon.Hand);
+				{
+					SwitchWeapon(targetSlot);
+					if (previousSlot == targetSlot)
+						BroadcastLivingEquipmentUpdate();
+				}
+
+				// Track weapon type and push matching styles only when the weapon was actually equipped
+				if (weaponType != eWeaponType.Bow && weaponType != eWeaponType.Staff)
+				{
+					CurrentMeleeWeaponType = weaponType;
+					ApplyWeaponStyles();
+				}
 			}
 		}
 		#endregion
@@ -848,6 +1135,14 @@ namespace DOL.GS
 
 						if (Brain is IControlledBrain commanderBrain)
 							controlledBrain.SetAggressionState(commanderBrain.AggressionState);
+
+						// Give the new melee subpet the matching weapon and its own independent style list
+						if (controlledBrain.Body is BdMeleeSubPet meleeSubPet)
+						{
+							meleeSubPet.MinionGetWeapon(CurrentMeleeWeaponType);
+							List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
+							meleeSubPet.Styles = master != null ? new List<Style>(master) : null;
+						}
 
 						UpdatePetCount(controlledBrain.Body as GameSummonedPet, true);
 						break;

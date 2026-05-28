@@ -34,6 +34,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false, Index = true)]
         public string OwnerID { get; set; }
 
+        [DataElement(AllowDbNull = false)]
+        public int Value { get; set; } = 1;
+
         private DateTime m_creationDate;
 
         [DataElement(AllowDbNull = false)]

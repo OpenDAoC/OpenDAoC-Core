@@ -118,6 +118,7 @@ namespace DOL.GS.Spells
                     "lefthand"  => "Use LeftHand",
                     "twohand"   => "Use TwoHanded",
                     "ranged"    => "Use Ranged",
+                    "distance"  => "Use Ranged",
                     _           => $"Use '{parts[1]}'"
                 };
             }
@@ -136,6 +137,23 @@ namespace DOL.GS.Spells
                     }
                 }
                 return $"Use charge '{parts[1]}'";
+            }
+
+            if (parts.Length == 2 && parts[0] == "pet")
+            {
+                return parts[1] switch
+                {
+                    "attack"     => "Pet: Attack",
+                    "follow"     => "Pet: Follow",
+                    "stay"       => "Pet: Stay",
+                    "comehere"   => "Pet: Come Here",
+                    "gotarget"   => "Pet: Go to Target",
+                    "passive"    => "Pet: Passive",
+                    "aggressive" => "Pet: Aggressive",
+                    "defensive"  => "Pet: Defensive",
+                    "release"    => "Pet: Release",
+                    _            => $"Pet: {parts[1]}"
+                };
             }
 
             if (step.StartsWith("cmd|", StringComparison.Ordinal))
@@ -174,6 +192,8 @@ namespace DOL.GS.Spells
                     ExecuteItemUseStep(player, parts[1]);
                 else if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
                     ExecuteItemChargeStep(player, parts[1], chargeType);
+                else if (parts.Length == 2 && parts[0] == "pet")
+                    ExecutePetCommandStep(player, parts[1]);
                 else if (step.StartsWith("cmd|", StringComparison.Ordinal))
                     ExecuteCommandStep(player, step[4..]);
                 else if (parts.Length == 2 && int.TryParse(parts[1], out int legacyLevel))
@@ -267,6 +287,7 @@ namespace DOL.GS.Spells
                     player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
                     break;
                 case "ranged":
+                case "distance":
                     if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance) return;
                     if (player.Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return;
                     player.SwitchWeapon(eActiveWeaponSlot.Distance);
@@ -285,6 +306,25 @@ namespace DOL.GS.Spells
             if (found == null) { player.Out.SendMessage($"Sequence: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
 
             player.UseSlot(found.SlotPosition, chargeType);
+        }
+
+        private static void ExecutePetCommandStep(BTPlayer player, string subCommand)
+        {
+            switch (subCommand)
+            {
+                case "attack":     player.CommandNpcAttack(); break;
+                case "follow":     player.CommandNpcFollow(); break;
+                case "stay":       player.CommandNpcStay(); break;
+                case "comehere":   player.CommandNpcComeHere(); break;
+                case "gotarget":   player.CommandNpcGoTarget(); break;
+                case "passive":    player.CommandNpcPassive(); break;
+                case "aggressive": player.CommandNpcAgressive(); break;
+                case "defensive":  player.CommandNpcDefensive(); break;
+                case "release":    player.CommandNpcRelease(); break;
+                default:
+                    player.Out.SendMessage($"Sequence: unknown pet command '{subCommand}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    break;
+            }
         }
 
         private static void ExecuteCommandStep(BTPlayer player, string cmd)

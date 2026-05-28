@@ -4852,6 +4852,8 @@ namespace DOL.GS
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
+            RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
+
             Experience += finalXp;
 
             if (finalXp >= 0)
@@ -4875,6 +4877,10 @@ namespace DOL.GS
                 }
             }
             Out.SendUpdatePoints();
+        }
+
+        protected virtual void RecordExperienceForCurrentLevel(eXPSource xpSource, long expTotal, GainedExperienceEventArgs arguments)
+        {
         }
 
         /// <summary>
@@ -5001,6 +5007,7 @@ namespace DOL.GS
                 MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
                 MaxLevelTime.SecondsToLevel = PlayedTime;
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
+                MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 
@@ -5126,10 +5133,11 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
 
@@ -5159,6 +5167,11 @@ namespace DOL.GS
             SaveIntoDatabase();
         }
 
+        protected virtual string GetExperienceSourceDataForTimeXLevel()
+        {
+            return "{}";
+        }
+
         /// <summary>
         /// Called when this player reaches second stage of the current level
         /// </summary>
@@ -5182,9 +5195,10 @@ namespace DOL.GS
             {
                 Group.UpdateGroupWindow();
             }
+            // Send skills before the player update so client quickbar indices stay aligned.
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
-            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
             // save player to database
@@ -5661,8 +5675,8 @@ namespace DOL.GS
 
         public override void ModifyAttack(AttackData attackData)
         {
-            // Apply damage reduction when mounted on a ram
-            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            // Apply damage reduction when mounted on a ram (disabled permanently if the ram was hit by boiling oil)
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram && !ram.ProtectionDisabled)
             {
                 int reductionPercent = ram.Level switch
                 {

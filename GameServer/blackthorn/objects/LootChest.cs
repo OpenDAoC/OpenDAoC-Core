@@ -16,8 +16,8 @@ namespace DOL.GS
     public class LootChest : GameStaticItem
     {
         private const int HiddenChestSpawnChance = 25;
-        private const int HiddenChestKeyDropChance = 12;
-        private const int HiddenChestLowLevelKeyDropChance = 25;
+        private const int HiddenChestKeyDropChance = 7;
+        private const int HiddenChestLowLevelKeyDropChance = 20;
         private const int HiddenChestMobRadius = 12000;
         private const int HiddenChestMinimumMobRadius = 1500;
         private const int HiddenChestMinimumMobCount = 6;
@@ -25,6 +25,9 @@ namespace DOL.GS
         private const double HiddenChestMaxLootUtility = 60;
         private const int HiddenChestEmptyPlayerRadius = 6000;
         private const int HiddenChestEmptyCheckInterval = 30000;
+        private const int HiddenChestKeyPrice = 100;
+        private const double HiddenChestAoEDotKeyDropMultiplier = 0.2;
+        private const double HiddenChestAoEDotMajorityDamagePercent = 0.5;
         private const string LootedPropertyPrefix = "loot_chest_looted_";
         private static readonly object HiddenChestLock = new();
         private static readonly List<LootChest> HiddenChests = new();
@@ -213,9 +216,26 @@ namespace DOL.GS
                 .ToList() ?? new List<GameNPC>();
         }
 
-        private static int GetKeyDropChance(GameNPC mob)
+        private static double GetKeyDropChance(GameNPC mob)
         {
-            return mob?.Level < 15 ? HiddenChestLowLevelKeyDropChance : HiddenChestKeyDropChance;
+            double chance = mob?.Level < 15 ? HiddenChestLowLevelKeyDropChance : HiddenChestKeyDropChance;
+
+            if (IsMostlyAoEDotKill(mob))
+            {
+                chance *= HiddenChestAoEDotKeyDropMultiplier;
+            }
+
+            return chance;
+        }
+
+        private static bool IsMostlyAoEDotKill(GameNPC mob)
+        {
+            return mob?.AoEDoTDamageReceivedPercent > HiddenChestAoEDotMajorityDamagePercent;
+        }
+
+        private static bool RollPercentChance(double chancePercent)
+        {
+            return chancePercent > Util.RandomDouble() * 100;
         }
 
         private static string GetChestNameFromNearbyMobs(ExplorationAreaControllerNPC area, List<GameNPC> nearbyMobs)
@@ -283,6 +303,12 @@ namespace DOL.GS
             if (area == null || player == null || area.CurrentRegion == null)
             {
                 message = "No valid exploration area found.";
+                return false;
+            }
+
+            if (area.CurrentRegion.IsFrontier)
+            {
+                message = "Hidden loot chests do not spawn in Frontiers zones.";
                 return false;
             }
 
@@ -368,7 +394,7 @@ namespace DOL.GS
                     }
 
                     List<BTPlayer> recipients = GetKeyDropRecipients(mob, player, chest);
-                    if (recipients.Count == 0 || !Util.Chance(GetKeyDropChance(mob)))
+                    if (recipients.Count == 0 || !RollPercentChance(GetKeyDropChance(mob)))
                     {
                         continue;
                     }
@@ -538,7 +564,7 @@ namespace DOL.GS
                     Name = keyName,
                     Description = $"Opens the {this.Name}!",
                     PackageID = "Treasure_chest_keys",
-                    Price = 10
+                    Price = HiddenChestKeyPrice
 
                 };
                 keyItem.Dirty = true;
@@ -546,9 +572,10 @@ namespace DOL.GS
             }
             else
             {
-                if (keyItem.Name != keyName)
+                if (keyItem.Name != keyName || keyItem.Price != HiddenChestKeyPrice)
                 {
                     keyItem.Name = keyName;
+                    keyItem.Price = HiddenChestKeyPrice;
                     keyItem.Dirty = true;
                     GameServer.Database.SaveObject(keyItem);
                 }

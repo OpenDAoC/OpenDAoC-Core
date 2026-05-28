@@ -423,6 +423,10 @@ namespace DOL.GS
                     lootChance = (int)(lootChance * percentageBoost);
                 }
             }
+            if (mob?.AoEDoTDamageReceivedPercent > 0.8)
+            {
+                lootChance *= 0.5;
+            }
             return (int)lootChance;
         }
         public override List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
