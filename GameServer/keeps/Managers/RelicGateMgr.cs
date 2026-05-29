@@ -30,10 +30,10 @@ namespace DOL.GS.Keeps
 		// Keep chain IDs
 		// -----------------------------------------------------------------------
 
-		/// <summary>Albion Power Relic Wall chain: Caer Benowyc, Caer Berkstead, Caer Boldiam, Caer Renaris</summary>
+		/// <summary>Albion Power Relic Wall chain: Caer Benowyc, Caer Berkstead, Caer Boldiam, Caer Hurbury</summary>
 		private static readonly int[] ALB_POWER = { 50, 51, 53, 55 };
 
-		/// <summary>Albion Strength Relic Wall chain: Caer Benowyc, Caer Erasleigh, Caer Sursbrooke, Caer Hurbury</summary>
+		/// <summary>Albion Strength Relic Wall chain: Caer Benowyc, Caer Erasleigh, Caer Sursbrooke, Caer Renaris</summary>
 		private static readonly int[] ALB_STRENGTH = { 50, 52, 54, 56 };
 
 		/// <summary>Midgard Power Relic Wall chain: Bledmeer Faste, Nottmoor Faste, Glenlock Faste, Arvakr Faste</summary>
