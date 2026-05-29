@@ -1308,6 +1308,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
       (request) => request.isPending && request.character?.isMe,
     ),
   );
+  const myAcceptedRequests = selectedPosting?.neededRoles?.flatMap((role) =>
+    role.joinRequests.filter(
+      (request) => request.isAccepted && request.character?.isMe,
+    ),
+  );
   const rolesWithPendingRequests = selectedPosting?.neededRoles?.filter(
     (role) =>
       role.joinRequests.filter((request) => request.isPending).length > 0,
@@ -1405,14 +1410,21 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     requestId: string,
   ) => {
     setManagingRequest(requestId);
+    setJoinError("");
+    setJoinNotice("");
     try {
       const response: any = await httpPost("lfg/withdraw-request", {
         postingId,
         requestId,
       });
       if (response.success) {
+        setJoinNotice(response.message || "Your LFG request was removed.");
         await refetchPostings();
+      } else {
+        setJoinError(response.error || "Unable to leave this LFG posting.");
       }
+    } catch (_err) {
+      setJoinError("Unable to reach the LFG service. Try again in a moment.");
     } finally {
       setManagingRequest(null);
     }
@@ -1868,28 +1880,37 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     <button
                                       key={role.dbRole.id}
                                       onClick={() =>
-                                        openCharacterSelectionModal(role)
+                                        isSignedUp && myRequest
+                                          ? handleWithdrawRequest(
+                                              selectedPosting.postingId,
+                                              myRequest.id,
+                                            )
+                                          : openCharacterSelectionModal(role)
                                       }
                                       disabled={
                                         requestingRole !== null ||
                                         isApplied ||
-                                        isSignedUp
+                                        managingRequest === myRequest?.id
                                       }
                                       className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
-                                        isRaidSignup
-                                          ? "lfg-action-button-primary"
-                                          : ""
+                                        isSignedUp
+                                          ? "lfg-action-button-danger"
+                                          : isRaidSignup
+                                            ? "lfg-action-button-primary"
+                                            : ""
                                       }`}
                                     >
-                                      {requestingRole?.dbRole.id ===
-                                      role.dbRole.id
-                                        ? "Requesting..."
-                                        : isSignedUp
-                                          ? "Signed Up"
-                                          : getSignupButtonLabel(
-                                              selectedPosting,
-                                              role,
-                                            )}
+                                      {managingRequest === myRequest?.id
+                                        ? "Leaving..."
+                                        : requestingRole?.dbRole.id ===
+                                            role.dbRole.id
+                                          ? "Requesting..."
+                                          : isSignedUp
+                                            ? "Leave Signup"
+                                            : getSignupButtonLabel(
+                                                selectedPosting,
+                                                role,
+                                              )}
                                     </button>
                                   );
 
@@ -1970,6 +1991,52 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             </div>
                           </div>
                         )}
+
+                        {myAcceptedRequests &&
+                          myAcceptedRequests.length > 0 && (
+                            <div className="lfg-subpanel p-4">
+                              <SectionTitle
+                                title="My Signup"
+                                description="Accepted"
+                              />
+                              <div className="mt-3 space-y-2">
+                                {myAcceptedRequests.map((request) => (
+                                  <div
+                                    key={request.id}
+                                    className="lfg-panel p-3 flex justify-between items-center gap-3"
+                                  >
+                                    <div className="text-left">
+                                      <div className="font-medium text-white">
+                                        {request.character?.name}
+                                      </div>
+                                      <div className="text-xs text-neutral-400">
+                                        Lvl {request.character?.level}{" "}
+                                        {
+                                          eCharacterClass[
+                                            request.character?.classId
+                                          ]
+                                        }
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() =>
+                                        handleWithdrawRequest(
+                                          selectedPosting.postingId,
+                                          request.id,
+                                        )
+                                      }
+                                      disabled={managingRequest === request.id}
+                                      className="lfg-action-button lfg-action-button-danger px-3 py-1 text-sm disabled:opacity-50"
+                                    >
+                                      {managingRequest === request.id
+                                        ? "Leaving..."
+                                        : "Leave"}
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                         {selectedPosting.isOwnPosting &&
                           rolesWithPendingRequests && (
