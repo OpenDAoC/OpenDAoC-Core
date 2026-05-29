@@ -1069,6 +1069,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   const [error, setError] = useState("");
   const [joinError, setJoinError] = useState("");
+  const [joinNotice, setJoinNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [managingRequest, setManagingRequest] = useState<string | null>(null);
   const [requestingRole, setRequestingRole] =
@@ -1124,6 +1125,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   useEffect(() => {
     setJoinError("");
+    setJoinNotice("");
   }, [selectedPostingId]);
 
   useEffect(() => {
@@ -1423,6 +1425,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   ) => {
     setRequestingRole(role);
     setJoinError("");
+    setJoinNotice("");
     setShowCharacterModal(false);
     try {
       const response: any = await httpPost("lfg/request-to-join-role", {
@@ -1431,6 +1434,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         characterId,
       });
       if (response.success) {
+        setJoinNotice(response.message || "You have joined this LFG posting.");
         await refetchPostings();
       } else {
         setJoinError(response.error || "Unable to join this LFG posting.");
@@ -1555,6 +1559,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   const openCharacterSelectionModal = (role: ActivePostingNeededRole) => {
     setJoinError("");
+    setJoinNotice("");
     setSelectedRoleForRequest(role);
     setShowCharacterModal(true);
   };
@@ -1846,10 +1851,14 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                               </div>
                               <div className="lfg-detail-signup-actions">
                                 {selectedPosting.neededRoles.map((role) => {
-                                  const isApplied = role.joinRequests.some(
-                                    (request) =>
-                                      request.character?.isMe &&
-                                      request.isPending,
+                                  const myRequest = role.joinRequests.find(
+                                    (request) => request.character?.isMe,
+                                  );
+                                  const isApplied = Boolean(
+                                    myRequest?.isPending,
+                                  );
+                                  const isSignedUp = Boolean(
+                                    myRequest?.isAccepted,
                                   );
                                   const isRaidSignup = isOpenRaidSignupRole(
                                     selectedPosting,
@@ -1862,7 +1871,9 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                         openCharacterSelectionModal(role)
                                       }
                                       disabled={
-                                        requestingRole !== null || isApplied
+                                        requestingRole !== null ||
+                                        isApplied ||
+                                        isSignedUp
                                       }
                                       className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                                         isRaidSignup
@@ -1873,10 +1884,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                       {requestingRole?.dbRole.id ===
                                       role.dbRole.id
                                         ? "Requesting..."
-                                        : getSignupButtonLabel(
-                                            selectedPosting,
-                                            role,
-                                          )}
+                                        : isSignedUp
+                                          ? "Signed Up"
+                                          : getSignupButtonLabel(
+                                              selectedPosting,
+                                              role,
+                                            )}
                                     </button>
                                   );
 
@@ -1903,6 +1916,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             {joinError && (
                               <div className="lfg-detail-error" role="alert">
                                 {joinError}
+                              </div>
+                            )}
+                            {joinNotice && (
+                              <div className="lfg-detail-notice" role="status">
+                                {joinNotice}
                               </div>
                             )}
                           </div>

@@ -1306,6 +1306,18 @@ input[type="number"] {
   text-align: left;
 }
 
+.lfg-detail-notice {
+  width: 100%;
+  border: 1px solid rgba(74, 222, 128, 0.34);
+  background: rgba(18, 68, 38, 0.38);
+  border-radius: 5px;
+  color: #bbf7d0;
+  font-size: 0.78rem;
+  line-height: 1.1rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+}
+
 .lfg-kicker {
   color: rgba(203, 213, 225, 0.74);
   font-size: 0.66rem;
