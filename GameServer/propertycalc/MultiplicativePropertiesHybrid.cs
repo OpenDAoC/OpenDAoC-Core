@@ -75,39 +75,6 @@ public sealed class MultiplicativePropertiesHybrid : IMultiplicativeProperties
         }
     }
 
-    public void SetWithFixedKey(int index, int fixedKeyId, double value)
-    {
-        EffectKey key = new(EffectKeyType.Fixed, fixedKeyId);
-
-        lock (_lock)
-        {
-            if (!_properties.TryGetValue(index, out PropertyEntry entry))
-                _properties[index] = entry = new();
-
-            entry.Values[key] = value;
-            entry.CalculateCachedValue();
-        }
-    }
-
-    public void RemoveWithFixedKey(int index, int fixedKeyId)
-    {
-        EffectKey key = new(EffectKeyType.Fixed, fixedKeyId);
-
-        lock (_lock)
-        {
-            if (!_properties.TryGetValue(index, out PropertyEntry entry))
-                return;
-
-            if (!entry.Values.Remove(key))
-                return;
-
-            if (entry.Values.Count == 0)
-                _properties.Remove(index);
-            else
-                entry.CalculateCachedValue();
-        }
-    }
-
     public double Get(int index)
     {
         lock (_lock)
@@ -157,7 +124,6 @@ public sealed class MultiplicativePropertiesHybrid : IMultiplicativeProperties
     {
         Spell,
         Ability,
-        Legacy,
-        Fixed
+        Legacy
     }
 } 
