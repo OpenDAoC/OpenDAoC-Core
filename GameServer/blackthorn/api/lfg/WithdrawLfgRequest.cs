@@ -73,14 +73,29 @@ namespace DOL.GS
                     {
                         foreach (var rr in role.JoinRequests)
                         {
-                            if (rr.IsPending && rr.AccountName == accountName && rr.ObjectId == dto.requestId)
+                            if (!rr.IsRejected && rr.AccountName == accountName && rr.ObjectId == dto.requestId)
                             {
                                 request = rr;
                                 break;
                             }
                         }
+                        if (request != null) break;
                     }
+                    if (request == null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Request not found"
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    bool wasAccepted = request.IsAccepted;
+                    request.AcceptedAt = default;
                     request.RejectedAt = DateTime.UtcNow;
+                    request.Dirty = true;
                     GameServer.Database.SaveObject(request);
                     log.Info($"Saving request {request.ObjectId}");
  
@@ -88,17 +103,17 @@ namespace DOL.GS
                     var creator = posting.GetCreator();
                     if (creator?.ObjectState == GameObject.eObjectState.Active)
                     {
-                        creator.Out.SendMessage($"[API]   withdrew their request for posting  group.",
+                        creator.Out.SendMessage($"{request.CharacterName} {(wasAccepted ? "left" : "withdrew their request from")} your LFG posting.",
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
 
                     await context.Response.WriteAsJsonAsync(new
                     {
                         success = true,
-                        message = "Your request has been withdrawn"
+                        message = wasAccepted ? "You have left this LFG posting" : "Your request has been withdrawn"
                     });
 
-                    log.Info($"[API]   withdrew their request for posting {dto.PostingId}"); 
+                    log.Info($"[API] {request.CharacterName} {(wasAccepted ? "left" : "withdrew their request from")} posting {dto.PostingId}"); 
                 }
                 catch (Exception ex)
                 {
