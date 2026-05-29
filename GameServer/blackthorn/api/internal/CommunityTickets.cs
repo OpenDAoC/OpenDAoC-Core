@@ -81,7 +81,7 @@ namespace DOL.GS
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                tickets = tickets.Select(ticket => ToResponse(ticket, voteTotals, userVotes, commentsByTicket, displayNames))
+                tickets = tickets.Select(ticket => ToResponse(ticket, voteTotals, userVotes, commentsByTicket, displayNames, account))
             });
         }
 
@@ -180,7 +180,8 @@ namespace DOL.GS
             Dictionary<string, int> voteTotals,
             Dictionary<string, int> userVotes,
             Dictionary<string, List<DBTicketComment>> commentsByTicket,
-            Dictionary<string, string> displayNames
+            Dictionary<string, string> displayNames,
+            string account = null
         )
         {
             DateTimeOffset createdAt = new(ticket.CreatedAt);
@@ -201,6 +202,9 @@ namespace DOL.GS
                 status = ticket.Status,
                 ownerName = ResolveOwnerDisplayName(ticket.OwnerID, ticket.OwnerName, ticket.OwnerType, displayNames),
                 ownerType = ticket.OwnerType,
+                canEdit = string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(account)
+                    && string.Equals(ticket.OwnerID, account, StringComparison.OrdinalIgnoreCase),
                 createdAt = createdAt.ToUnixTimeSeconds(),
                 voteScore,
                 voteCount = voteScore,
@@ -303,13 +307,109 @@ namespace DOL.GS
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         [account] = displayName
-                    }
+                    },
+                    account
                 )
             });
         }
 
         private static int ToInt(object value)
             => value == null || !int.TryParse(value.ToString(), out int parsed) ? 0 : parsed;
+    }
+
+    [APIRoute(APIMethod.POST, "/internal/community/tickets/{ticketId}/edit", "Edit community ticket")]
+    public class InternalEditCommunityTicketRouteHandler : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+                return;
+            }
+
+            string ticketId = c.Request.RouteValues["ticketId"]?.ToString();
+            var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+            string account = (InternalCommunityTicketsRouteHandler.GetValue(request, "account") as string)?.Trim().ToLowerInvariant();
+            string title = (InternalCommunityTicketsRouteHandler.GetValue(request, "title") as string)?.Trim();
+            string description = (InternalCommunityTicketsRouteHandler.GetValue(request, "description") as string)?.Trim();
+
+            if (string.IsNullOrWhiteSpace(ticketId) || string.IsNullOrWhiteSpace(account))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Ticket and account are required" });
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Title and description are required" });
+                return;
+            }
+
+            var ticket = GameServer.Database.SelectObject<DBTicket>(
+                DB.Column("ID").IsEqualTo(ticketId)
+                    .And(DB.Column("Type").IsIn(new[] { CommunityTicketTypes.Bug, CommunityTicketTypes.Feature, CommunityTicketTypes.Feedback }))
+            );
+
+            if (ticket == null)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Ticket not found" });
+                return;
+            }
+
+            if (!string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(ticket.OwnerID, account, StringComparison.OrdinalIgnoreCase))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "You can only edit your own posts" });
+                return;
+            }
+
+            ticket.Title = title;
+            ticket.Description = description;
+            ticket.Dirty = true;
+            GameServer.Database.SaveObject(ticket);
+
+            if (ticket.Type == CommunityTicketTypes.Bug)
+            {
+                try
+                {
+                    await TypesenseService.UpdateBugInTypesense(ticket);
+                }
+                catch
+                {
+                    // Search indexing should not block the player from editing a community ticket.
+                }
+
+                if (!string.IsNullOrEmpty(ticket.DiscordThreadID))
+                {
+                    try
+                    {
+                        await DiscordService.UpdateBugInDiscord(ticket);
+                    }
+                    catch
+                    {
+                        // Discord sync should not block the website edit.
+                    }
+                }
+            }
+
+            var displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                ticket = InternalCommunityTicketsRouteHandler.ToResponse(
+                    ticket,
+                    new Dictionary<string, int>(),
+                    new Dictionary<string, int>(),
+                    new Dictionary<string, List<DBTicketComment>>(),
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        [account] = displayName
+                    },
+                    account
+                )
+            });
+        }
     }
 
     [APIRoute(APIMethod.POST, "/internal/community/tickets/{ticketId}/vote", "Vote on community ticket")]
