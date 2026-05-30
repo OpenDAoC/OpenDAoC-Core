@@ -14,6 +14,10 @@ import { LoginState } from "../types/login";
 import { API_ERROR } from "../const/error";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
+import {
+  stripLauncherDevSuffix,
+  validateLauncherUsername,
+} from "../login/usernameValidation";
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
@@ -70,15 +74,12 @@ export function useLoginAuth({
     setError("");
 
     if (!accessTokenParam) {
-      if (dets.username?.includes("@")) {
-        setError("Enter username and password. No @ symbols allowed.");
+      const usernameError = validateLauncherUsername(dets.username);
+      if (usernameError) {
+        setError(usernameError);
         return false;
       }
-      if (dets.username?.includes(" ")) {
-        setError("Enter username and password. No spaces allowed");
-        return false;
-      }
-      if (!dets.username || !dets.password) {
+      if (!dets.password) {
         setError("Enter username and password");
         return false;
       }
@@ -93,7 +94,7 @@ export function useLoginAuth({
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
       } else {
-        requestBody.username = dets.username.replace("_dev", "");
+        requestBody.username = stripLauncherDevSuffix(dets.username);
         requestBody.password = dets.password;
       }
 
@@ -147,7 +148,7 @@ export function useLoginAuth({
         setPendingLaunch({
           username:
             (accessTokenParam ? data.username : undefined) ||
-            dets.username.replace("_dev", ""),
+            stripLauncherDevSuffix(dets.username),
           otpOrPassword: data.otp ? data.otp.toString() : dets.password,
           serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
           createdCharacter: data.createdCharacter,

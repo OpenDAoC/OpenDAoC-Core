@@ -14,6 +14,10 @@ import { websocketService } from "../services/websocketService";
 import * as path from "@tauri-apps/api/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
+import {
+  stripLauncherDevSuffix,
+  validateLauncherUsername,
+} from "./usernameValidation";
 
 export type LoginState =
   | ""
@@ -165,7 +169,7 @@ export function useLoginActions({
       ...details,
       username,
     });
-    config.devOptions.localServer = username.includes("_dev");
+    config.devOptions.localServer = username.endsWith("_dev");
     saveConfig(config);
     setConfig(config);
   };
@@ -203,15 +207,12 @@ export function useLoginActions({
     }
 
     if (!accessTokenParam) {
-      if (details.username?.includes("@")) {
-        setError("Enter username and password. No @ symbols allowed.");
+      const usernameError = validateLauncherUsername(details.username);
+      if (usernameError) {
+        setError(usernameError);
         return false;
       }
-      if (details.username?.includes(" ")) {
-        setError("Enter username and password. No spaces allowed");
-        return false;
-      }
-      if (!details.username || !details.password) {
+      if (!details.password) {
         setError("Enter username and password");
         return false;
       }
@@ -236,7 +237,7 @@ export function useLoginActions({
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
       } else {
-        requestBody.username = details.username.replace("_dev", "");
+        requestBody.username = stripLauncherDevSuffix(details.username);
         requestBody.password = details.password;
       }
 
@@ -295,7 +296,7 @@ export function useLoginActions({
         setPendingLaunch({
           username:
             (accessTokenParam ? data.username : undefined) ||
-            details.username.replace("_dev", ""),
+            stripLauncherDevSuffix(details.username),
           otpOrPassword: data.otp ? data.otp.toString() : details.password,
           serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
           createdCharacter: data.createdCharacter,
