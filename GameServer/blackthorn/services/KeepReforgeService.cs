@@ -86,7 +86,7 @@ namespace DOL.GS
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
         public const int ActiveReforgeHours = 8;
-        public const int InactiveReforgeHours = 24;
+        public const int InactiveReforgeHours = 16;
         public const int ReforgeHours = ActiveReforgeHours;
         public const int CrafterBountyReward = 500;
         public const int InitiationSeconds = 10;
@@ -136,8 +136,19 @@ namespace DOL.GS
             return status switch
             {
                 KeepReforgeOrderStatus.AwaitingMaterials => "awaiting resources",
+                KeepReforgeOrderStatus.ReadyForCrafter => "awaiting crafter",
                 _ => status.ToString(),
             };
+        }
+
+        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm)
+        {
+            int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
+            if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
+                && RelicMgr.GetRelicCount(realm) > 0)
+                hours /= 2;
+
+            return Math.Max(1, hours);
         }
 
         public static bool IsFrontierResource(DbInventoryItem item)
@@ -385,6 +396,15 @@ namespace DOL.GS
                     or (int)KeepReforgeOrderStatus.ReadyForCrafter
                     or (int)KeepReforgeOrderStatus.Initiating
                     or (int)KeepReforgeOrderStatus.InProgress);
+        }
+
+        private static bool IsActiveReforgeKeep(AbstractGameKeep keep)
+        {
+            if (keep?.CurrentZone == null)
+                return false;
+
+            return FrontierPortalService.IsPrimaryZone(keep.CurrentZone)
+                || FrontierPortalService.IsSecondaryZone(keep.CurrentZone);
         }
 
         public static FrontierResourceTaskState StartResourceTask(BTPlayer player, string taskType, int locationId, string locationName)
@@ -1229,9 +1249,11 @@ namespace DOL.GS
             order.FeedBlocksCompleted = 0;
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
-            order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours);
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
-            NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {ReforgeHours} hours.");
+            NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {durationHours} hours.");
             return true;
         }
 
@@ -2353,10 +2375,11 @@ namespace DOL.GS
             order.FeedBlocksRequired = 0;
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
-            order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours);
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
 
-            player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {ReforgeHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
             NotifyKeepRealm(keep, (eRealm)order.Realm, $"{order.KeepName} has begun reforging {order.OwnerName}'s {order.ItemName}. Deliver frontier resources to shorten the timer.", eChatType.CT_System);
             return 0;
