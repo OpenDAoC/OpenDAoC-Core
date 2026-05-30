@@ -94,6 +94,7 @@ export enum WindowType {
   Guild,
   GmNpc,
   Loyalty,
+  LootRoll,
   Patterns,
   CommandCenter,
   KeyBindings,

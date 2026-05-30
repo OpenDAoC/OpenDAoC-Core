@@ -44,6 +44,7 @@ import BTFormWindow from "./btui/form";
 import GuildContainer from "./btui/guild/container";
 import GmNpcWindow from "./btui/gmnpc";
 import LoyaltyWindow from "./btui/loyalty";
+import LootRollWindow from "./btui/lootroll";
 import PatternsWindow from "./btui/patterns";
 import CommandCenter from "./btui/commandcenter";
 import KeyBindingsWindow from "./btui/keybindings";
@@ -186,6 +187,16 @@ const router = createBrowserRouter([
   {
     path: "/btui/loyalty",
     element: isTauri ? <LoyaltyWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/lootroll",
+    element:
+      isTauri || window.location.search.includes("mock=1") ? (
+        <LootRollWindow />
+      ) : (
+        <Login />
+      ),
     errorElement: <RouterErrorBoundary />,
   },
   {

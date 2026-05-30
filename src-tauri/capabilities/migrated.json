@@ -22,7 +22,8 @@
     "minimenu",
     "commandcenter",
     "patterns",
-    "keybindings"
+    "keybindings",
+    "lootroll"
   ],
   "permissions": [
     {
