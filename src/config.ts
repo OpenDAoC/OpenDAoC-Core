@@ -3,8 +3,11 @@ type LauncherEnvironment = "prod" | "local";
 const PROD_SERVER_API_URL = "https://game-prod.blackthorn-daoc.com/api";
 const PROD_SERVER_GAME_IP = "game-prod.blackthorn-daoc.com";
 const PROD_SERVER_WS_URL = "wss://game-prod.blackthorn-daoc.com/ws";
+const PROD_WEBSITE_AUTH_URL =
+  "https://blackthorn-daoc.com/api/auth/launcher-token";
 const LOCAL_SERVER_API_URL = "http://localhost:5000";
 const LOCAL_SERVER_WS_URL = "ws://localhost:5001";
+const LOCAL_WEBSITE_AUTH_URL = "http://localhost:3000/api/auth/launcher-token";
 
 const env = import.meta.env;
 const environment = (env.VITE_LAUNCHER_ENVIRONMENT ??
@@ -15,8 +18,11 @@ const defaultServerGameIp =
   environment === "local" ? "localhost" : PROD_SERVER_GAME_IP;
 const defaultServerWsUrl =
   environment === "local" ? LOCAL_SERVER_WS_URL : PROD_SERVER_WS_URL;
+const defaultWebsiteAuthUrl =
+  environment === "local" ? LOCAL_WEBSITE_AUTH_URL : PROD_WEBSITE_AUTH_URL;
 const serverApiUrl = env.VITE_SERVER_API_URL ?? defaultServerApiUrl;
 const serverWsUrl = env.VITE_SERVER_WS_URL ?? defaultServerWsUrl;
+const websiteAuthUrl = env.VITE_WEBSITE_AUTH_URL ?? defaultWebsiteAuthUrl;
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, "");
 const trimSlashes = (value: string) => value.replace(/^\/+|\/+$/g, "");
@@ -34,6 +40,7 @@ export const CONFIG = {
   SERVER_WS_URL: trimTrailingSlash(serverWsUrl),
   DEV_SERVER_WS_URL: trimTrailingSlash(serverWsUrl),
   DEV_WS_SERVER_IP: trimTrailingSlash(serverWsUrl),
+  WEBSITE_AUTH_URL: websiteAuthUrl,
   ENABLE_EMAIL_RECOVERY_UI: readBoolean(
     env.VITE_ENABLE_EMAIL_RECOVERY_UI,
     true,

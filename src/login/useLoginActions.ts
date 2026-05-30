@@ -13,6 +13,7 @@ import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
 import * as path from "@tauri-apps/api/path";
 import { isLinuxLauncher } from "../platform";
+import { getBTToken } from "../auth/token";
 
 export type LoginState =
   | ""
@@ -256,7 +257,7 @@ export function useLoginActions({
         setToken(token);
         console.debug(`got token ${token}`);
 
-        if (data.accessToken) {
+        if (data.accessToken && isTauri) {
           localStorage.setItem("accessToken", data.accessToken);
           console.log("Stored access token for auto-login");
         }
@@ -315,7 +316,9 @@ export function useLoginActions({
   };
 
   const tryAutoLogin = async () => {
-    const storedAccessToken = localStorage.getItem("accessToken");
+    const storedAccessToken =
+      localStorage.getItem("accessToken") ||
+      (!isTauri ? await getBTToken() : undefined);
     if (!storedAccessToken) {
       setAutoLoginStatus("failed");
       return;
@@ -396,7 +399,9 @@ export function useLoginActions({
           const OTP_TTL_MS = 150_000;
           let launchInfo = pendingLaunch;
           if (Date.now() - pendingLaunch.loginTime > OTP_TTL_MS) {
-            const storedAccessToken = localStorage.getItem("accessToken");
+            const storedAccessToken =
+              localStorage.getItem("accessToken") ||
+              (!isTauri ? await getBTToken() : undefined);
             if (!storedAccessToken) {
               setError("Session expired. Please log in again.");
               setState("ready to login");
@@ -421,7 +426,7 @@ export function useLoginActions({
                   serverAddress: refreshed.ip || pendingLaunch.serverAddress,
                   loginTime: Date.now(),
                 };
-                if (refreshed.accessToken)
+                if (refreshed.accessToken && isTauri)
                   localStorage.setItem("accessToken", refreshed.accessToken);
                 if (refreshed.token) {
                   setToken(refreshed.token);

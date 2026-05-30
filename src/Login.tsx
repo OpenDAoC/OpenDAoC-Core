@@ -29,6 +29,7 @@ import {
 import { renderWebShellPage } from "./login/webShellPages";
 import { clearExplorationPolygonsCache } from "./btui/map/exploration";
 import { isLinuxLauncher } from "./platform";
+import { clearBrowserBTToken } from "./auth/browserToken";
 
 const isdev = true;
 
@@ -156,7 +157,7 @@ function Login() {
   };
 
   const logoutToLogin = () => {
-    localStorage.removeItem("accessToken");
+    clearBrowserBTToken();
     returnToLogin();
   };
 
@@ -234,6 +235,7 @@ function Login() {
       signalRService.disconnect().catch((error) => {
         console.warn("Failed to disconnect SignalR:", error);
       });
+      clearBrowserBTToken();
       clearExplorationPolygonsCache();
       setState("ready to login");
       setAutoLoginStatus("failed");

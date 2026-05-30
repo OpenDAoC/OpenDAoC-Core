@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { LoginState } from "../types/login";
 import { API_ERROR } from "../const/error";
 import { isLinuxLauncher } from "../platform";
+import { getBTToken } from "../auth/token";
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
@@ -120,7 +121,7 @@ export function useLoginAuth({
         setToken(token);
         console.debug("got token " + token);
 
-        if (data.accessToken) {
+        if (data.accessToken && isTauri) {
           localStorage.setItem("accessToken", data.accessToken);
           console.log("Stored access token for auto-login");
         }
@@ -163,7 +164,9 @@ export function useLoginAuth({
   };
 
   const tryAutoLogin = async () => {
-    const storedAccessToken = localStorage.getItem("accessToken");
+    const storedAccessToken =
+      localStorage.getItem("accessToken") ||
+      (!isTauri ? await getBTToken() : undefined);
     if (!storedAccessToken) {
       setAutoLoginStatus("failed");
       return;
