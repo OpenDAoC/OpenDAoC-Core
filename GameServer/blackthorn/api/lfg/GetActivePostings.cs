@@ -139,6 +139,13 @@ namespace DOL.GS
                 realm = 0
             };
         }
+
+        internal static DateTime AsUtcTimestamp(DateTime value)
+        {
+            return value.Kind == DateTimeKind.Utc
+                ? value
+                : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+        }
     }
 
     [APIRoute(APIMethod.GET, "/lfg/active-postings", "Get all active LFG postings for pl ayer's realm")]
@@ -328,9 +335,9 @@ namespace DOL.GS
                             maxLevel = p.DBPosting.MaxLevel,
                             autosplitCoins = p.DBPosting.AutosplitCoins,
                             autosplitLoot = p.DBPosting.AutosplitLoot,
-                            createdAt = p.DBPosting.CreatedAt,
-                            expiresAt = p.DBPosting.ExpiresAt,
-                            startTime = p.DBPosting.StartTime,
+                            createdAt = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.CreatedAt),
+                            expiresAt = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.ExpiresAt),
+                            startTime = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.StartTime),
                             realm =  p.DBPosting.Realm,
                             currentSize = p.CurrentSize, 
                             isFull = p.IsFull(),
