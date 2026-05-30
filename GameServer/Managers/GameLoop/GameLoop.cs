@@ -180,6 +180,7 @@ namespace DOL.GS
             AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
             AddStep(RvrQueueService.Instance, RvrQueueService.Instance.Tick);
             AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
+            AddStep(KeepReforgeResourceSpawnService.Instance, KeepReforgeResourceSpawnService.Instance.Tick);
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
