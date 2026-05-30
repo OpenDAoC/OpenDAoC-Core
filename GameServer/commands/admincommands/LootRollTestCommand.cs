@@ -66,7 +66,7 @@ namespace DOL.GS.Commands
                     worldItem.AddOwner(eligiblePlayer);
 
                 worldItem.AddToWorld();
-                GroupLootRollService.TryStartGroupRoll(player, worldItem, eligiblePlayers, "Admin Test");
+                GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, "Admin Test");
             }
 
             DisplayMessage(client, $"Started {count} loot roll test item(s) at utility {utility}.");
@@ -212,7 +212,7 @@ namespace DOL.GS.Commands
                 foreach (GamePlayer eligiblePlayer in m_eligiblePlayers)
                     item.AddOwner(eligiblePlayer);
 
-                if (GroupLootRollService.TryStartGroupRoll(m_source, item, m_eligiblePlayers, m_sourceName))
+                if (GroupLootRollService.TryStartTestRoll(m_source, item, m_eligiblePlayers, m_sourceName))
                 {
                     StartedRolls++;
                     return TryPickUpResult.Blocked;
