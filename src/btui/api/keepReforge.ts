@@ -22,17 +22,41 @@ export interface KeepReforgeOrder {
   requiredMaterialName: string;
   materialsRequired: number;
   materialsDeposited: number;
+  albionResourcesRequired: number;
+  midgardResourcesRequired: number;
+  hiberniaResourcesRequired: number;
+  albionResourcesStored: number;
+  midgardResourcesStored: number;
+  hiberniaResourcesStored: number;
+  feedBlocksRequired: number;
+  feedBlocksCompleted: number;
+  feedBlockSeconds: number;
+  nextFeedSeconds: number;
   status: number;
   statusName: string;
   crafterName?: string;
   crafterSignature?: string;
+  pveDropItemName?: string;
+  pveTargetKey?: string;
+  priorityContractSeconds: number;
+  canBuyPriorityContract: boolean;
   secondsRemaining: number;
   isMine: boolean;
   canDeposit: boolean;
   canStart: boolean;
   canClaim: boolean;
   canCancel: boolean;
+  canEditStats: boolean;
   stats: KeepReforgeStatLine[];
+  pveBonuses?: KeepReforgePveBonus[];
+}
+
+export interface KeepReforgePveBonus {
+  targetKey: string;
+  sourceItemName?: string;
+  targetTokens?: string[];
+  power: number;
+  damagePercent: number;
 }
 
 export interface KeepReforgeIntel {
@@ -57,7 +81,29 @@ export interface KeepReforgeState {
   };
   maxLines: number;
   reforgeHours: number;
+  inactiveReforgeHours?: number;
+  initiationSeconds?: number;
+  frontierResourceCarryCap?: number;
+  crafterBountyReward?: number;
+  priorityContractCostBp?: number;
+  priorityContractHours?: number;
+  carriedResources?: {
+    albion: number;
+    midgard: number;
+    hibernia: number;
+    total: number;
+  };
+  resourceTask?: {
+    taskType: string;
+    locationName: string;
+    locationId: number;
+    current: number;
+    target: number;
+    startedAt: string;
+    completedAt: string;
+  };
   items: InventoryItem[];
+  pveDropItems?: InventoryItem[];
   orders: KeepReforgeOrder[];
 }
 
@@ -80,11 +126,15 @@ export const previewKeepReforge = async (
   return await httpPost("keep-reforge/preview", { itemId, stats });
 };
 
-export const createKeepReforge = async (
-  itemId: string,
+export const previewKeepReforgeOrder = async (
+  orderId: string,
   stats: KeepReforgeStatLine[],
-) => {
-  return await httpPost("keep-reforge/create", { itemId, stats });
+): Promise<KeepReforgeValidation> => {
+  return await httpPost("keep-reforge/preview", { orderId, stats });
+};
+
+export const createKeepReforge = async (itemId: string) => {
+  return await httpPost("keep-reforge/create", { itemId });
 };
 
 export const updateKeepReforge = async (
@@ -98,12 +148,22 @@ export const depositKeepReforgeMaterials = async (orderId: string) => {
   return await httpPost("keep-reforge/deposit", { orderId });
 };
 
-export const startKeepReforge = async (orderId: string) => {
-  return await httpPost("keep-reforge/start", { orderId });
+export const startKeepReforge = async (
+  orderId: string,
+  pveDropItemId?: string,
+) => {
+  return await httpPost("keep-reforge/start", { orderId, pveDropItemId });
 };
 
-export const claimKeepReforge = async (orderId: string) => {
-  return await httpPost("keep-reforge/claim", { orderId });
+export const buyKeepReforgePriorityContract = async (orderId: string) => {
+  return await httpPost("keep-reforge/priority-contract", { orderId });
+};
+
+export const claimKeepReforge = async (
+  orderId: string,
+  stats: KeepReforgeStatLine[],
+) => {
+  return await httpPost("keep-reforge/claim", { orderId, stats });
 };
 
 export const cancelKeepReforge = async (orderId: string) => {
