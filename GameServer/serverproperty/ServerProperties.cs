@@ -3499,6 +3499,15 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
         public static bool ENABLE_KEEP_REFORGE;
 
+        [ServerProperty("blackthorn", "keep_reforge_resource_nodes_per_zone", "Target number of keep reforge frontier resource nodes to maintain in each frontier zone.", 4)]
+        public static int KEEP_REFORGE_RESOURCE_NODES_PER_ZONE;
+
+        [ServerProperty("blackthorn", "keep_reforge_resource_nodes_per_active_zone", "Target number of keep reforge frontier resource nodes to maintain in active frontier zones.", 12)]
+        public static int KEEP_REFORGE_RESOURCE_NODES_PER_ACTIVE_ZONE;
+
+        [ServerProperty("blackthorn", "keep_reforge_resource_node_maintenance_minutes", "How often to reconcile keep reforge frontier resource node counts. 0 disables periodic reconciliation after startup.", 15)]
+        public static int KEEP_REFORGE_RESOURCE_NODE_MAINTENANCE_MINUTES;
+
         // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;

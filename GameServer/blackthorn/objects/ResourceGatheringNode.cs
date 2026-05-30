@@ -35,6 +35,8 @@ namespace DOL.GS
         public int RespawnMaxSeconds { get; set; } = DefaultRespawnMaxSeconds;
         public int BoundKeepId { get; set; }
         public string BoundKeepName { get; set; }
+        public bool IsKeepReforgeSupplyNode { get; set; }
+        public eRealm FrontierResourceRealm { get; set; } = eRealm.None;
 
         public ResourceGatheringNode()
         {
@@ -58,6 +60,24 @@ namespace DOL.GS
         {
             BoundKeepId = Math.Max(0, keepId);
             BoundKeepName = keepName;
+            IsKeepReforgeSupplyNode = BoundKeepId > 0;
+            SetAppearance();
+        }
+
+        public void MarkAsKeepReforgeSupplyNode()
+        {
+            IsKeepReforgeSupplyNode = true;
+            YieldCountMin = 1;
+            YieldCountMax = 1;
+            SetAppearance();
+        }
+
+        public void MarkAsKeepReforgeSupplyNode(eRealm resourceRealm)
+        {
+            IsKeepReforgeSupplyNode = true;
+            FrontierResourceRealm = NormalizeFrontierResourceRealm(resourceRealm);
+            YieldCountMin = 1;
+            YieldCountMax = 1;
             SetAppearance();
         }
 
@@ -157,7 +177,8 @@ namespace DOL.GS
                     return 0;
 
                 int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
-               // node.RemoveFromWorld(respawnSeconds);
+                if (node.RemoveFromWorld())
+                    node.StartRespawn(respawnSeconds);
             }
             finally
             {
@@ -188,6 +209,20 @@ namespace DOL.GS
 
         private bool TryGiveResource(GamePlayer player)
         {
+            if (IsKeepReforgeSupplyNode)
+            {
+                FrontierResourceInfo info = GetResolvedFrontierResourceInfo();
+                if (!KeepReforgeService.TryGiveFrontierResource(player, info.realm, 1, out int given))
+                    return false;
+
+                string supplyLocalText = BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
+                    ? $" from the lands around {BoundKeepName}"
+                    : string.Empty;
+                player.Out.SendMessage($"You gather {given} {info.name}{supplyLocalText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+                AwardGatheringSkill(player);
+                return true;
+            }
+
             DbItemTemplate template = GetRewardTemplate(player.Realm);
             if (template == null)
             {
@@ -197,9 +232,6 @@ namespace DOL.GS
 
             GameInventoryItem item = GameInventoryItem.Create(template);
             item.Count = Math.Max(1, Util.Random(YieldCountMin, YieldCountMax));
-            if (BoundKeepId > 0)
-                item.Creator = KeepReforgeService.SharedResourceMarker;
-
             if (!player.ReceiveItem(null, item))
             {
                 player.Out.SendMessage("Your backpack is full.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -260,6 +292,14 @@ namespace DOL.GS
 
         public void SetAppearance()
         {
+            if (IsKeepReforgeSupplyNode)
+            {
+                FrontierResourceInfo info = GetResolvedFrontierResourceInfo();
+                Model = (ushort)info.model;
+                Name = info.name;
+                return;
+            }
+
             switch (ResourceKind)
             {
                 case ResourceGatheringKind.Wood:
@@ -279,6 +319,32 @@ namespace DOL.GS
                     Name = $"{GetLocalNamePrefix()}{GetTierPrefix()} Ore Deposit";
                     break;
             }
+        }
+
+        private FrontierResourceInfo GetResolvedFrontierResourceInfo()
+        {
+            FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(GetFrontierResourceRealm());
+            FrontierResourceRealm = info.realm;
+            return info;
+        }
+
+        private eRealm GetFrontierResourceRealm()
+        {
+            if (FrontierResourceRealm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia)
+                return FrontierResourceRealm;
+
+            eRealm regionRealm = BTUtils.GetRealmFromRegionId(CurrentRegionID);
+            if (regionRealm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia)
+                return regionRealm;
+
+            return eRealm.Albion;
+        }
+
+        private static eRealm NormalizeFrontierResourceRealm(eRealm realm)
+        {
+            return realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
+                ? realm
+                : eRealm.None;
         }
 
         private string GetLocalNamePrefix()
@@ -336,7 +402,7 @@ namespace DOL.GS
 
         private string SerializeResourceData()
         {
-            return string.Join("|", "resource", (int)ResourceKind, ResourceTier, YieldCountMin, YieldCountMax, GatherSeconds, RespawnMinSeconds, RespawnMaxSeconds, BoundKeepId, BoundKeepName ?? string.Empty);
+            return string.Join("|", "resource", (int)ResourceKind, ResourceTier, YieldCountMin, YieldCountMax, GatherSeconds, RespawnMinSeconds, RespawnMaxSeconds, BoundKeepId, BoundKeepName ?? string.Empty, IsKeepReforgeSupplyNode ? 1 : 0, (int)GetFrontierResourceRealm());
         }
 
         private void LoadResourceData(string data)
@@ -374,6 +440,14 @@ namespace DOL.GS
 
             if (parts.Length > 9)
                 BoundKeepName = parts[9];
+
+            if (parts.Length > 10 && int.TryParse(parts[10], out int isSupplyNode))
+                IsKeepReforgeSupplyNode = isSupplyNode > 0;
+            else if (BoundKeepId > 0)
+                IsKeepReforgeSupplyNode = true;
+
+            if (parts.Length > 11 && int.TryParse(parts[11], out int resourceRealm))
+                FrontierResourceRealm = NormalizeFrontierResourceRealm((eRealm)resourceRealm);
         }
     }
 }

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -265,6 +266,7 @@ namespace DOL.GS
             BroadcastPortalChange(hibSecondaryCache, HibSecondaryActive, "Hibernia has reactivated the portal to Breifine!", "Hibernia has lost portal access to Breifine!", eRealm.Hibernia);
             BroadcastPortalChange(midPrimaryCache, MidPrimaryActive, "Midgard has reactivated the portal to Odin's Gate!", "Midgard has lost portal access to Odin's Gate!", eRealm.Midgard);
             BroadcastPortalChange(midSecondaryCache, MidSecondaryActive, "Midgard has reactivated the portal to Jamtland Mountains!", "Midgard has lost portal access to Jamtland Mountains!", eRealm.Midgard);
+            ResourceGatheringSpawner.ReconcileKeepReforgeFrontierResources();
         }
 
         private static void BroadcastPortalChange(bool oldStatus, bool newStatus, string activatedMessage, string deactivatedMessage, eRealm realm)
