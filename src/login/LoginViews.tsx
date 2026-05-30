@@ -1791,6 +1791,8 @@ interface SettingsPanelProps {
   config: Config;
   pathError: string;
   accountHome: LauncherAccountHome | null;
+  mode?: "launcher" | "game";
+  onSwitchMode?: (mode: "launcher" | "game") => void;
   onOpenSetGamePath: () => void;
   onContinue: () => void;
   onConfigChange: (config: Config) => void;
@@ -1810,11 +1812,9 @@ interface SettingsPanelProps {
 function SettingsDisplayNameEditor({
   initialValue,
   onSave,
-  onClose,
 }: {
   initialValue: string;
   onSave: (value: string) => Promise<{ success: boolean; error?: string }>;
-  onClose: () => void;
 }) {
   const [value, setValue] = React.useState(initialValue);
   const [error, setError] = React.useState<string | null>(null);
@@ -1824,20 +1824,19 @@ function SettingsDisplayNameEditor({
     setValue(initialValue);
   }, [initialValue]);
 
-  const handleSaveAndClose = async () => {
+  const saveIfChanged = React.useCallback(async () => {
+    const nextValue = value.trim();
+    const currentValue = initialValue.trim();
+    if (isSaving || nextValue === currentValue) return;
+
     setIsSaving(true);
     setError(null);
-    if (value.trim() !== initialValue.trim()) {
-      const result = await onSave(value);
-      if (!result.success) {
-        setError(result.error || "Failed to save display name.");
-        setIsSaving(false);
-        return;
-      }
+    const result = await onSave(value);
+    if (!result.success) {
+      setError(result.error || "Failed to save display name.");
     }
     setIsSaving(false);
-    onClose();
-  };
+  }, [initialValue, isSaving, onSave, value]);
 
   return (
     <>
@@ -1847,21 +1846,24 @@ function SettingsDisplayNameEditor({
         style={{ width: "100%" }}
         value={value}
         onChange={(e) => setValue(e.target.value)}
+        onBlur={() => {
+          void saveIfChanged();
+        }}
         placeholder="Display Name"
         onKeyDown={(e) => {
-          if (e.key === "Enter") handleSaveAndClose();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void saveIfChanged();
+            (e.currentTarget as HTMLInputElement).blur();
+          }
         }}
       />
+      {isSaving && (
+        <div className="settings-feedback settings-feedback-ok">Saving…</div>
+      )}
       {error && (
         <div className="settings-feedback settings-feedback-err">{error}</div>
       )}
-      <button
-        className="settings-save-btn"
-        disabled={isSaving}
-        onClick={handleSaveAndClose}
-      >
-        {isSaving ? "Saving…" : "Save Settings"}
-      </button>
     </>
   );
 }
@@ -1888,6 +1890,8 @@ export function SettingsPanel({
   config,
   pathError,
   accountHome,
+  mode = "launcher",
+  onSwitchMode,
   onOpenSetGamePath,
   onContinue,
   onConfigChange,
@@ -1915,6 +1919,7 @@ export function SettingsPanel({
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
+  const houseModelMode = config.uiOptions?.houseModelMode ?? "new";
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -1930,6 +1935,7 @@ export function SettingsPanel({
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
+  const isGameSettings = mode === "game";
 
   React.useEffect(() => {
     if (!isLinuxLauncher()) {
@@ -1993,6 +1999,22 @@ export function SettingsPanel({
         btuiWindowMode,
         linuxGameLaunchMode,
         linuxGameCustomCommand: command,
+        houseModelMode,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setHouseModelMode = (mode: "new" | "old") => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        linuxGameCustomCommand,
+        houseModelMode: mode,
       },
     };
     onConfigChange(nextConfig);
@@ -2009,6 +2031,7 @@ export function SettingsPanel({
         btuiWindowMode,
         linuxGameLaunchMode,
         linuxGameCustomCommand,
+        houseModelMode,
         nameplateDistancePatch: nextPatch,
       },
     };
@@ -2046,7 +2069,30 @@ export function SettingsPanel({
 
         {/* Header */}
         <div className="settings-card-header">
-          <span className="settings-card-title">Settings</span>
+          <div
+            className="settings-card-tabs"
+            role="tablist"
+            aria-label="Settings sections"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isGameSettings}
+              className={`settings-card-tab${!isGameSettings ? " settings-card-tab-active" : ""}`}
+              onClick={() => onSwitchMode?.("launcher")}
+            >
+              Settings
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isGameSettings}
+              className={`settings-card-tab${isGameSettings ? " settings-card-tab-active" : ""}`}
+              onClick={() => onSwitchMode?.("game")}
+            >
+              Game Settings
+            </button>
+          </div>
           <button
             className="settings-close-btn"
             onClick={onContinue}
@@ -2066,331 +2112,382 @@ export function SettingsPanel({
           </button>
         </div>
 
-        {/* Game path — entire row is the click target */}
-        <div className="settings-section-label">Game Path</div>
-        <button className="settings-path-field" onClick={onOpenSetGamePath}>
-          <span className="settings-path-value">
-            {config.gamePath || "Click to select game folder…"}
-          </span>
-          <svg
-            className="settings-path-icon"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-        </button>
-        {pathError && <div className="settings-error">{pathError}</div>}
-        {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
-          <div className="settings-path-note">
-            <span>Config saved to</span>
-            <span>{launcherConfigPath}</span>
-          </div>
-        )}
-
-        {/* Character Page */}
-        {accountHome && (
-          <>
-            <div className="settings-section-label">Character Page</div>
-            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-              {([1, 2] as const).map((page) => (
-                <button
-                  key={page}
-                  className="li-request-accept-btn"
-                  style={{
-                    flex: 1,
-                    fontSize: "11px",
-                    padding: "0.3rem 0",
-                    opacity: currentPage === page ? 1 : 0.4,
-                  }}
-                  onClick={async () => {
-                    if (currentPage === page) return;
-                    setCharPageStatus("");
-                    setCharPageIsError(false);
-                    const result = await onSetCharacterPage(page);
-                    setCharPageIsError(!result.success);
-                    setCharPageStatus(
-                      result.success
-                        ? ""
-                        : result.error || "Failed to set character page.",
-                    );
-                  }}
-                >
-                  Page {page}
-                </button>
-              ))}
-            </div>
-            {charPageStatus && (
-              <div
-                className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                style={{ marginTop: "0.4rem" }}
+        <div className="settings-card-body">
+          {!isGameSettings && (
+            <>
+              {/* Game path — entire row is the click target */}
+              <div className="settings-section-label">Game Path</div>
+              <button
+                className="settings-path-field"
+                onClick={onOpenSetGamePath}
               >
-                {charPageStatus}
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Icon Style */}
-        {/* Privacy Mode */}
-        {accountHome && (
-          <>
-            <div className="settings-section-label">Privacy Mode</div>
-            <button
-              className="settings-toggle-row"
-              disabled={privacySaving}
-              onClick={async () => {
-                setPrivacySaving(true);
-                setPrivacyStatus("");
-                setPrivacyIsError(false);
-                const nextPrivacyMode = !accountHome.privacyMode;
-                const result = await onUpdatePrivacyMode(nextPrivacyMode);
-                setPrivacyIsError(!result.success);
-                setPrivacyStatus(
-                  result.success
-                    ? nextPrivacyMode
-                      ? "Privacy mode enabled."
-                      : "Privacy mode disabled."
-                    : result.error || "Failed to update privacy mode.",
-                );
-                setPrivacySaving(false);
-              }}
-            >
-              <span className="settings-toggle-copy">
-                <span className="settings-toggle-title">
-                  Show only Display Name
+                <span className="settings-path-value">
+                  {config.gamePath || "Click to select game folder…"}
                 </span>
-                <span className="settings-toggle-desc">
-                  Friends will only see whether you are online or offline.
-                </span>
-              </span>
-              <span
-                className={`settings-toggle ${accountHome.privacyMode ? "settings-toggle-on" : ""}`}
-              >
-                <span className="settings-toggle-knob" />
-              </span>
-            </button>
-            {privacyStatus && (
-              <div
-                className={`settings-feedback ${privacyIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                style={{ marginTop: "0.4rem" }}
-              >
-                {privacyStatus}
-              </div>
-            )}
-          </>
-        )}
-        <div className="settings-section-label">BTUI Icon Style</div>
-        <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-          {(["old", "new"] as const).map((v) => (
-            <button
-              key={v}
-              className="li-request-accept-btn"
-              style={{
-                flex: 1,
-                fontSize: "11px",
-                padding: "0.3rem 0",
-                opacity: iconVersion === v ? 1 : 0.4,
-              }}
-              onClick={() => setIconVersion(v)}
-            >
-              {v === "old" ? "Classic" : "New"}
-            </button>
-          ))}
-        </div>
-
-        <div className="settings-section-label">BTUI Windows</div>
-        {linuxRuntimeStatus?.isLinux && (
-          <>
-            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-              {(
-                [
-                  ["manual", "Manual Launch"],
-                  ["auto", "Launcher Starts Game"],
-                ] as const
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  className="li-request-accept-btn"
-                  style={{
-                    flex: 1,
-                    fontSize: "11px",
-                    padding: "0.3rem 0",
-                    opacity: linuxGameLaunchMode === mode ? 1 : 0.4,
-                  }}
-                  onClick={() => setLinuxGameLaunchMode(mode)}
+                <svg
+                  className="settings-path-icon"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {linuxGameLaunchMode === "auto" && (
-              <div className="settings-command-wrap">
-                <div className="settings-slider-header">
-                  <span>Custom command</span>
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </button>
+              {pathError && <div className="settings-error">{pathError}</div>}
+              {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
+                <div className="settings-path-note">
+                  <span>Config saved to</span>
+                  <span>{launcherConfigPath}</span>
                 </div>
-                <textarea
-                  className="settings-command-field"
-                  value={linuxGameCustomCommand}
-                  onChange={(event) =>
-                    setLinuxGameCustomCommand(event.target.value)
-                  }
-                  placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
-                  rows={3}
-                  spellCheck={false}
-                />
-              </div>
-            )}
-            <div
-              className="settings-section-label"
-              style={{ marginTop: "0.65rem" }}
-            >
-              BTUI Mode
-            </div>
-            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-              {(
-                [
-                  ["companion", "Companion"],
-                  ["x11Overlay", "X11 Overlay"],
-                ] as const
-              ).map(([mode, label]) => {
-                const disabled =
-                  mode === "x11Overlay" && !linuxRuntimeStatus.x11Available;
-                return (
+              )}
+
+              {accountHome && (
+                <>
+                  <div className="settings-section-label">Privacy Mode</div>
                   <button
-                    key={mode}
+                    className="settings-toggle-row"
+                    disabled={privacySaving}
+                    onClick={async () => {
+                      setPrivacySaving(true);
+                      setPrivacyStatus("");
+                      setPrivacyIsError(false);
+                      const nextPrivacyMode = !accountHome.privacyMode;
+                      const result = await onUpdatePrivacyMode(nextPrivacyMode);
+                      setPrivacyIsError(!result.success);
+                      setPrivacyStatus(
+                        result.success
+                          ? nextPrivacyMode
+                            ? "Privacy mode enabled."
+                            : "Privacy mode disabled."
+                          : result.error || "Failed to update privacy mode.",
+                      );
+                      setPrivacySaving(false);
+                    }}
+                  >
+                    <span className="settings-toggle-copy">
+                      <span className="settings-toggle-title">
+                        Show only Display Name
+                      </span>
+                      <span className="settings-toggle-desc">
+                        Friends will only see whether you are online or offline.
+                      </span>
+                    </span>
+                    <span
+                      className={`settings-toggle ${accountHome.privacyMode ? "settings-toggle-on" : ""}`}
+                    >
+                      <span className="settings-toggle-knob" />
+                    </span>
+                  </button>
+                  {privacyStatus && (
+                    <div
+                      className={`settings-feedback ${privacyIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                      style={{ marginTop: "0.4rem" }}
+                    >
+                      {privacyStatus}
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="settings-section-label">BTUI Icon Style</div>
+              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+                {(["old", "new"] as const).map((v) => (
+                  <button
+                    key={v}
                     className="li-request-accept-btn"
-                    disabled={disabled}
                     style={{
                       flex: 1,
                       fontSize: "11px",
                       padding: "0.3rem 0",
-                      opacity: btuiWindowMode === mode ? 1 : 0.4,
+                      opacity: iconVersion === v ? 1 : 0.4,
                     }}
-                    onClick={() => setBtuiWindowMode(mode)}
+                    onClick={() => setIconVersion(v)}
+                  >
+                    {v === "old" ? "Classic" : "New"}
+                  </button>
+                ))}
+              </div>
+
+              <div className="settings-section-label">BTUI Windows</div>
+            </>
+          )}
+
+          {isGameSettings && accountHome && (
+            <>
+              <div className="settings-section-label">Character Page</div>
+              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+                {([1, 2] as const).map((page) => (
+                  <button
+                    key={page}
+                    className="li-request-accept-btn"
+                    style={{
+                      flex: 1,
+                      fontSize: "11px",
+                      padding: "0.3rem 0",
+                      opacity: currentPage === page ? 1 : 0.4,
+                    }}
+                    onClick={async () => {
+                      if (currentPage === page) return;
+                      setCharPageStatus("");
+                      setCharPageIsError(false);
+                      const result = await onSetCharacterPage(page);
+                      setCharPageIsError(!result.success);
+                      setCharPageStatus(
+                        result.success
+                          ? ""
+                          : result.error || "Failed to set character page.",
+                      );
+                    }}
+                  >
+                    Page {page}
+                  </button>
+                ))}
+              </div>
+              {charPageStatus && (
+                <div
+                  className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                  style={{ marginTop: "0.4rem" }}
+                >
+                  {charPageStatus}
+                </div>
+              )}
+            </>
+          )}
+
+          {false && isGameSettings && (
+            <>
+              <div className="settings-section-label">House Models</div>
+              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+                {(
+                  [
+                    ["new", "New"],
+                    ["old", "Old"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    className="li-request-accept-btn"
+                    style={{
+                      flex: 1,
+                      fontSize: "11px",
+                      padding: "0.3rem 0",
+                      opacity: houseModelMode === mode ? 1 : 0.4,
+                    }}
+                    onClick={() => setHouseModelMode(mode)}
                   >
                     {label}
                   </button>
-                );
-              })}
-            </div>
-            <div className="settings-feedback" style={{ marginTop: "0.4rem" }}>
-              Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
-              umu-run:{" "}
-              {linuxRuntimeStatus.umuRunAvailable ? "found" : "missing"} · wine:{" "}
-              {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
-              {linuxRuntimeStatus.selectedGameRunner
-                ? ` · runner: ${linuxRuntimeStatus.selectedGameRunner}`
-                : ""}
-            </div>
-          </>
-        )}
-        <button
-          className="settings-toggle-row"
-          style={{ marginTop: linuxRuntimeStatus?.isLinux ? "0.65rem" : 0 }}
-          onClick={() => setKeepBtuiVisibleOnBlur(!keepBtuiVisibleOnBlur)}
-        >
-          <span className="settings-toggle-copy">
-            <span className="settings-toggle-title">
-              Keep visible outside the game
-            </span>
-            <span className="settings-toggle-desc">
-              BTUI windows stay open when DAoC loses focus.
-            </span>
-          </span>
-          <span
-            className={`settings-toggle ${keepBtuiVisibleOnBlur ? "settings-toggle-on" : ""}`}
-          >
-            <span className="settings-toggle-knob" />
-          </span>
-        </button>
+                ))}
+              </div>
+            </>
+          )}
 
-        <div className="settings-section-label">Nameplates</div>
-        <div className="settings-slider-field">
-          <div className="settings-slider-header">
-            <span>Monster distance</span>
-            <span>{nameplateDistancePatch.monsterRange}</span>
-          </div>
-          <input
-            type="range"
-            min={MIN_MONSTER_NAMEPLATE_RANGE}
-            max={MAX_MONSTER_NAMEPLATE_RANGE}
-            step={100}
-            value={nameplateDistancePatch.monsterRange}
-            onChange={(event) => {
-              const monsterRange = clampMonsterNameplateRange(
-                Number(event.target.value),
-              );
-              setNameplateDistancePatch({
-                ...nameplateDistancePatch,
-                enabled: true,
-                playerRange: 1800,
-                monsterRange,
-              });
-            }}
-          />
-          <div className="settings-slider-scale">
-            <span className="settings-slider-tick settings-slider-tick-default">
-              <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
-              <span>DAoC default</span>
-            </span>
-            <span className="settings-slider-tick">
-              <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
-              <span>Max</span>
-            </span>
-          </div>
+          {!isGameSettings && (
+            <>
+              {linuxRuntimeStatus?.isLinux && (
+                <>
+                  <div
+                    style={{ display: "flex", gap: "0.5rem", width: "100%" }}
+                  >
+                    {(
+                      [
+                        ["manual", "Manual Launch"],
+                        ["auto", "Launcher Starts Game"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        className="li-request-accept-btn"
+                        style={{
+                          flex: 1,
+                          fontSize: "11px",
+                          padding: "0.3rem 0",
+                          opacity: linuxGameLaunchMode === mode ? 1 : 0.4,
+                        }}
+                        onClick={() => setLinuxGameLaunchMode(mode)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {linuxGameLaunchMode === "auto" && (
+                    <div className="settings-command-wrap">
+                      <div className="settings-slider-header">
+                        <span>Custom command</span>
+                      </div>
+                      <textarea
+                        className="settings-command-field"
+                        value={linuxGameCustomCommand}
+                        onChange={(event) =>
+                          setLinuxGameCustomCommand(event.target.value)
+                        }
+                        placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
+                        rows={3}
+                        spellCheck={false}
+                      />
+                    </div>
+                  )}
+                  <div
+                    className="settings-section-label"
+                    style={{ marginTop: "0.65rem" }}
+                  >
+                    BTUI Mode
+                  </div>
+                  <div
+                    style={{ display: "flex", gap: "0.5rem", width: "100%" }}
+                  >
+                    {(
+                      [
+                        ["companion", "Companion"],
+                        ["x11Overlay", "X11 Overlay"],
+                      ] as const
+                    ).map(([mode, label]) => {
+                      const disabled =
+                        mode === "x11Overlay" &&
+                        !linuxRuntimeStatus.x11Available;
+                      return (
+                        <button
+                          key={mode}
+                          className="li-request-accept-btn"
+                          disabled={disabled}
+                          style={{
+                            flex: 1,
+                            fontSize: "11px",
+                            padding: "0.3rem 0",
+                            opacity: btuiWindowMode === mode ? 1 : 0.4,
+                          }}
+                          onClick={() => setBtuiWindowMode(mode)}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    className="settings-feedback"
+                    style={{ marginTop: "0.4rem" }}
+                  >
+                    Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
+                    umu-run:{" "}
+                    {linuxRuntimeStatus.umuRunAvailable ? "found" : "missing"} ·
+                    wine:{" "}
+                    {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
+                    {linuxRuntimeStatus.selectedGameRunner
+                      ? ` · runner: ${linuxRuntimeStatus.selectedGameRunner}`
+                      : ""}
+                  </div>
+                </>
+              )}
+              <button
+                className="settings-toggle-row"
+                style={{
+                  marginTop: linuxRuntimeStatus?.isLinux ? "0.65rem" : 0,
+                }}
+                onClick={() => setKeepBtuiVisibleOnBlur(!keepBtuiVisibleOnBlur)}
+              >
+                <span className="settings-toggle-copy">
+                  <span className="settings-toggle-title">
+                    Keep visible outside the game
+                  </span>
+                  <span className="settings-toggle-desc">
+                    BTUI windows stay open when DAoC loses focus.
+                  </span>
+                </span>
+                <span
+                  className={`settings-toggle ${keepBtuiVisibleOnBlur ? "settings-toggle-on" : ""}`}
+                >
+                  <span className="settings-toggle-knob" />
+                </span>
+              </button>
+            </>
+          )}
+
+          {isGameSettings && (
+            <>
+              <div className="settings-section-label">Nameplates</div>
+              <div className="settings-slider-field">
+                <div className="settings-slider-header">
+                  <span>Monster distance</span>
+                  <span>{nameplateDistancePatch.monsterRange}</span>
+                </div>
+                <input
+                  type="range"
+                  min={MIN_MONSTER_NAMEPLATE_RANGE}
+                  max={MAX_MONSTER_NAMEPLATE_RANGE}
+                  step={100}
+                  value={nameplateDistancePatch.monsterRange}
+                  onChange={(event) => {
+                    const monsterRange = clampMonsterNameplateRange(
+                      Number(event.target.value),
+                    );
+                    setNameplateDistancePatch({
+                      ...nameplateDistancePatch,
+                      enabled: true,
+                      playerRange: 1800,
+                      monsterRange,
+                    });
+                  }}
+                />
+                <div className="settings-slider-scale">
+                  <span className="settings-slider-tick settings-slider-tick-default">
+                    <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
+                    <span>DAoC default</span>
+                  </span>
+                  <span className="settings-slider-tick">
+                    <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
+                    <span>Max</span>
+                  </span>
+                </div>
+              </div>
+              <button
+                className="settings-mini-action-btn"
+                disabled={!isTauri}
+                onClick={() => applyNameplateDistancePatch()}
+              >
+                Apply Nameplate Distance
+              </button>
+              {nameplateStatus && (
+                <div
+                  className={`settings-feedback ${nameplateIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                >
+                  {nameplateStatus}
+                </div>
+              )}
+            </>
+          )}
+
+          {!isGameSettings && (
+            <button
+              className="settings-toggle-row"
+              style={{ marginTop: "0.65rem" }}
+              onClick={onOpenKeybindings}
+            >
+              <span className="settings-toggle-copy">
+                <span className="settings-toggle-title">Keybindings</span>
+                <span className="settings-toggle-desc">
+                  Configure global BTUI hotkeys for in-game access.
+                </span>
+              </span>
+              <span className="settings-path-icon" aria-hidden="true">
+                →
+              </span>
+            </button>
+          )}
+
+          {/* Display name + Save Settings */}
+          {!isGameSettings && accountHome && (
+            <SettingsDisplayNameEditor
+              initialValue={accountHome.displayName || ""}
+              onSave={onUpdateDisplayName}
+            />
+          )}
+
+          {/* Save button when no account (just close) */}
         </div>
-        <button
-          className="settings-mini-action-btn"
-          disabled={!isTauri}
-          onClick={() => applyNameplateDistancePatch()}
-        >
-          Apply Nameplate Distance
-        </button>
-        {nameplateStatus && (
-          <div
-            className={`settings-feedback ${nameplateIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-          >
-            {nameplateStatus}
-          </div>
-        )}
-
-        <button
-          className="settings-toggle-row"
-          style={{ marginTop: "0.65rem" }}
-          onClick={onOpenKeybindings}
-        >
-          <span className="settings-toggle-copy">
-            <span className="settings-toggle-title">Keybindings</span>
-            <span className="settings-toggle-desc">
-              Configure global BTUI hotkeys for in-game access.
-            </span>
-          </span>
-          <span className="settings-path-icon" aria-hidden="true">
-            →
-          </span>
-        </button>
-
-        {/* Display name + Save Settings */}
-        {accountHome && (
-          <SettingsDisplayNameEditor
-            initialValue={accountHome.displayName || ""}
-            onSave={onUpdateDisplayName}
-            onClose={onContinue}
-          />
-        )}
-
-        {/* Save button when no account (just close) */}
-        {!accountHome && (
-          <button className="settings-save-btn" onClick={onContinue}>
-            Save Settings
-          </button>
-        )}
       </div>
     </div>
   );

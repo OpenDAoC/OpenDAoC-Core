@@ -26,6 +26,54 @@ export interface TemplateStatDefinition {
   max: number;
 }
 
+export function clampTemplateLevel(level: number): number {
+  if (!Number.isFinite(level)) return 50;
+  return Math.min(50, Math.max(1, Math.floor(level)));
+}
+
+export function getTemplateStatCap(level: number): number {
+  return Math.floor(clampTemplateLevel(level) * 1.5);
+}
+
+export function getTemplateHitsCap(level: number): number {
+  return clampTemplateLevel(level) * 4;
+}
+
+export function getTemplateResistOrPowerCap(level: number): number {
+  return Math.floor(clampTemplateLevel(level) / 2) + 1;
+}
+
+export function getTemplateSkillCap(level: number): number {
+  return Math.floor(clampTemplateLevel(level) / 5) + 1;
+}
+
+export function getTemplateCapForProperty(
+  property: number,
+  level: number,
+): number | null {
+  if (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) {
+    return getTemplateStatCap(level);
+  }
+
+  if (property === eProperty.MaxHealth) {
+    return getTemplateHitsCap(level);
+  }
+
+  if (property === eProperty.MaxMana) {
+    return getTemplateResistOrPowerCap(level);
+  }
+
+  if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
+    return getTemplateResistOrPowerCap(level);
+  }
+
+  if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) {
+    return getTemplateSkillCap(level);
+  }
+
+  return null;
+}
+
 export const CHARACTER_ATTRIBUTE_DEFINITIONS: CharacterAttributeDefinition[] = [
   {
     key: "strength",

@@ -40,6 +40,7 @@ pub struct DaocArgs {
 
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
+    pub house_model_mode: String,
     pub nameplate_distance_patch: Option<()>,
     pub custom_command: Option<String>,
 }

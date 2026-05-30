@@ -1,6 +1,6 @@
 import React from "react";
 import { ALL_CLASSES } from "./ClassData";
-import { Template } from "../api/template";
+import { getTemplateCreatorDisplayName, Template } from "../api/template";
 import DAoCButton from "../components/DAoCButton";
 import { getCharacterClassName } from "../../data/CharacterClasses";
 
@@ -109,7 +109,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                           t.isOwner ? "text-cyan-400" : "text-neutral-400"
                         }`}
                       >
-                        {t.accountName}
+                        {getTemplateCreatorDisplayName(t)}
                         {t.isOwner ? " (You)" : ""}
                       </span>
                       {t.lastTimeRowUpdated && (

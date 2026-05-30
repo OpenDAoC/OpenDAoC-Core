@@ -44,9 +44,6 @@ const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
       newTimeLeft = 300;
     }
 
-    console.log(
-      `[Map] newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`,
-    );
     setTimeLeft(newTimeLeft);
   }, 1000);
 

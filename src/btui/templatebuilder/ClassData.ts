@@ -4,7 +4,7 @@ export const ALBION_CLASSES = [
   { id: 2, name: "Armsman", armorType: eObjectType.Plate, realm: 1 },
   { id: 13, name: "Cabalist", armorType: eObjectType.Cloth, realm: 1 },
   { id: 6, name: "Cleric", armorType: eObjectType.Chain, realm: 1 },
-  { id: 10, name: "Friar", armorType: eObjectType.Cloth, realm: 1 },
+  { id: 10, name: "Friar", armorType: eObjectType.Leather, realm: 1 },
   { id: 9, name: "Infiltrator", armorType: eObjectType.Leather, realm: 1 },
   { id: 11, name: "Mercenary", armorType: eObjectType.Chain, realm: 1 },
   { id: 4, name: "Minstrel", armorType: eObjectType.Chain, realm: 1 },

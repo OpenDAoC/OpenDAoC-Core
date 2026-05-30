@@ -407,6 +407,58 @@ function Login() {
               config={config}
               pathError={pathError}
               accountHome={accountHome}
+              onSwitchMode={(mode) =>
+                setState(mode === "game" ? "game settings" : "settings")
+              }
+              onOpenSetGamePath={openSetGamePath}
+              onContinue={() => setState("logged in")}
+              onConfigChange={setConfig}
+              onSaveConfig={saveConfig}
+              onUpdateDisplayName={updateDisplayName}
+              onUpdatePrivacyMode={updatePrivacyMode}
+              onSetCharacterPage={setCharacterPage}
+              onOpenKeybindings={() => setState("keybindings")}
+            />
+          </>
+        );
+      case "game settings":
+        return (
+          <>
+            <LoggedInView
+              accountHome={accountHome}
+              version={version}
+              webShellContent={webShellContent}
+              showLinuxManualLaunchNotice={
+                isLinuxLauncher() &&
+                (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+              }
+              onPlayNow={verifyAndPlay}
+              onGoToKeybindings={() => setState("keybindings")}
+              onUpdateDisplayName={updateDisplayName}
+              onStartEmailVerification={startEmailVerification}
+              onConfirmEmailVerification={confirmEmailVerification}
+              onUpdatePrivacyMode={updatePrivacyMode}
+              onRespondToFriendRequest={respondToFriendRequest}
+              onUpdateStatus={updateStatus}
+              onSetFriendFavorite={setFriendFavorite}
+              onSendFriendRequest={sendFriendRequest}
+              onRemoveFriend={removeFriend}
+              serverStats={serverStats}
+              gamePath={config.gamePath}
+              onOpenSetGamePath={openSetGamePath}
+              onOpenSettings={() => setState("settings")}
+              onLogout={logoutToLogin}
+              onMinimize={minimize}
+              onClose={close}
+            />
+            <SettingsPanel
+              config={config}
+              pathError={pathError}
+              accountHome={accountHome}
+              mode="game"
+              onSwitchMode={(mode) =>
+                setState(mode === "game" ? "game settings" : "settings")
+              }
               onOpenSetGamePath={openSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}

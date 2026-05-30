@@ -7,11 +7,20 @@ export interface Template {
   classId: number;
   level?: number;
   accountName: string;
+  displayName?: string | null;
+  creatorDisplayName?: string | null;
   isOwner: boolean;
   isFavourite: boolean;
   items: Record<string, InventoryItem | null>;
   lastTimeRowUpdated?: string;
 }
+
+export const getTemplateCreatorDisplayName = (template: Template): string => {
+  const displayName =
+    template.displayName?.trim() || template.creatorDisplayName?.trim();
+
+  return displayName || "Unknown";
+};
 
 export const saveTemplate = async (
   name: string,

@@ -22,6 +22,9 @@ export const useQuestLogic = ({
   setOverrideMapZone,
 }: UseQuestLogicProps) => {
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
+  const [selectedQuestSnapshot, setSelectedQuestSnapshot] = useState<
+    Quest | undefined
+  >(undefined);
   const [questMapMarkers, setQuestMapMarkers] = useState<MapMarker[]>([]);
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
@@ -188,8 +191,27 @@ export const useQuestLogic = ({
   }, [playerInfo?.zoneId, playerInfo?.zoneName, realmXZones, visibleQuests]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
-    return quests?.find((a) => a.id === selectedQuestId);
-  }, [selectedQuestId, quests]);
+    if (selectedQuestId < 0) {
+      return undefined;
+    }
+
+    return (
+      quests?.find((a) => a.id === selectedQuestId) ?? selectedQuestSnapshot
+    );
+  }, [quests, selectedQuestId, selectedQuestSnapshot]);
+
+  useEffect(() => {
+    if (selectedQuestId < 0 || !quests) {
+      return;
+    }
+
+    const freshSelectedQuest = quests.find(
+      (quest) => quest.id === selectedQuestId,
+    );
+    if (freshSelectedQuest) {
+      setSelectedQuestSnapshot(freshSelectedQuest);
+    }
+  }, [quests, selectedQuestId]);
 
   useEffect(() => {
     if (selectedQuestId > 0) {
@@ -220,6 +242,7 @@ export const useQuestLogic = ({
   const onSelectQuest = (quest: Quest) => {
     setSelectedMarker(undefined);
     setSelectedQuestId(quest.id);
+    setSelectedQuestSnapshot(quest);
     if (quest.markers?.length > 0) {
       const playerZoneData = realmXZones.find(
         (a) => a.ZoneID === playerInfo?.zoneId,
@@ -239,6 +262,7 @@ export const useQuestLogic = ({
 
   const handleQuestBack = () => {
     setSelectedQuestId(-1);
+    setSelectedQuestSnapshot(undefined);
     setSelectedMarker(undefined);
     setOverrideMapZone(undefined);
   };

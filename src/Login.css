@@ -1314,6 +1314,7 @@
   position: absolute;
   inset: 0;
   z-index: 10;
+  --li-friends-rail-width: 270px;
   display: flex;
   flex-direction: column;
   color: white;
@@ -1782,7 +1783,7 @@
 
 /* ── Friends Rail ── */
 .li-friends-rail {
-  width: 270px;
+  width: var(--li-friends-rail-width);
   flex-shrink: 0;
   min-height: 0;
   display: flex;
@@ -2471,15 +2472,15 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  right: 0;
+  right: var(--li-friends-rail-width);
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.35rem 1.25rem 0.5rem;
+  padding: 0.35rem 0.75rem 0.5rem 1.25rem;
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: rgba(185, 172, 148, 0.808);
+  color: rgba(185, 172, 148, 0.4);
   background: linear-gradient(0deg, rgba(4, 3, 8, 0.45), transparent);
   pointer-events: none;
 }
@@ -2520,9 +2521,10 @@
   position: relative;
   z-index: 1;
   width: 420px;
+  height: 560px;
   max-width: calc(100vw - 2rem);
   max-height: calc(100vh - 4rem);
-  overflow-y: auto;
+  overflow: hidden;
   background: rgba(22, 20, 22, 0.719);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 4px;
@@ -2534,6 +2536,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(195, 157, 72, 0.25) transparent;
+}
+
+.settings-card-body {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(195, 157, 72, 0.25) transparent;
 }
@@ -2567,6 +2579,39 @@
   text-transform: uppercase;
   color: rgba(255, 250, 240, 0.92);
   text-align: center;
+}
+
+.settings-card-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.18rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(10, 9, 10, 0.44);
+}
+
+.settings-card-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(177, 167, 150, 0.62);
+  padding: 0.34rem 0.8rem;
+  border-radius: 999px;
+}
+
+.settings-card-tab:hover {
+  color: rgba(220, 210, 195, 0.84);
+}
+
+.settings-card-tab-active {
+  color: rgba(255, 250, 240, 0.92);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .settings-close-btn {
