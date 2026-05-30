@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
+using DOL.GS.Keeps;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -39,10 +40,10 @@ namespace DOL.GS
                 // "{0} is confused!"
                 OnEffectStartsMsg(false, false, true);
 
-                // Theurgist pets die when confused.
+                // Theurgist pets and Animist FnF shrooms die when confused.
                 // This isn't strictly accurate to 1.65 gameplay, where they don't die if there is only one pet and its target is the one casting the spell.
                 // But live gameplay is an inconsistent mess in this regard, so this is a reasonable simplification.
-                if (npc.Brain is TheurgistPetBrain)
+                if (npc.Brain is TheurgistPetBrain || npc.Brain is TurretFNFBrain)
                 {
                     npc.Die(SpellHandler.Caster);
                     End();
