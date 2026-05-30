@@ -22,7 +22,12 @@ namespace DOL.GS
         private static readonly Dictionary<string, LootRollSession> Sessions = new();
         private static readonly Dictionary<string, string> WorldItemSessionIds = new();
 
-        public static bool TryStartGroupRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        public static bool TryStartTestRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        {
+            return TryStartGroupRoll(source, worldItem, eligiblePlayers, sourceName);
+        }
+
+        private static bool TryStartGroupRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
         {
             if (source == null || worldItem?.Item == null || worldItem.IsPlayerDiscarded || GetUtility(worldItem.Item) < MinimumUtility)
                 return false;
