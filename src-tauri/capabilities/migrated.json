@@ -23,7 +23,8 @@
     "commandcenter",
     "patterns",
     "keybindings",
-    "lootchest"
+    "lootchest",
+    "lootroll"
   ],
   "permissions": [
     {

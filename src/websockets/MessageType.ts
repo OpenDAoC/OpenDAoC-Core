@@ -18,5 +18,6 @@ export enum MessageType {
   ChatMessage = 19,
   BTChatTab = 20,
   CommandCenterMessage = 21,
+  LootRollUpdate = 23,
   Ping = 99,
 }

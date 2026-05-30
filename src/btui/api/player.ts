@@ -225,6 +225,20 @@ export const takeLootChestItem = async (chestId: string, itemId: string) => {
     itemId,
   });
 };
+
+export const chooseLootRoll = async (
+  rollId: string,
+  choice: "Roll" | "Close",
+) => {
+  return await httpPost(`loot-roll/choice`, {
+    rollId,
+    choice,
+  });
+};
+
+export const getActiveLootRolls = async () => {
+  return await httpGet(`loot-roll/active`);
+};
 export const getQuestMapMarkers = async (questId: number) => {
   let data = await httpPost(`map/map-markers`, {
     questId,
