@@ -166,7 +166,7 @@ function LFGCreateFlow({
   const setStartDate = (date?: Date) => {
     setFormData({
       ...formData,
-      startTime: date ? moment(date).format("YYYY-MM-DDTHH:mm") : undefined,
+      startTime: date ? date.toISOString() : undefined,
     });
   };
 

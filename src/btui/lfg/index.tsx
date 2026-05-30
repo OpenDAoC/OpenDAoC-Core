@@ -166,8 +166,8 @@ const getRoleLabel = (role: keyof typeof eLFGClassRole) => {
 };
 
 const formatStartTimeInUserLocale = (dateTime: string) => {
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return dateTime;
   }
 
@@ -183,13 +183,31 @@ const formatStartTimeInUserLocale = (dateTime: string) => {
     .replace(",", " on");
 };
 
+const parseLfgApiDate = (dateTime?: string) => {
+  if (!dateTime) {
+    return null;
+  }
+
+  const trimmedDateTime = dateTime.trim();
+  const hasTimezone = /(?:z|[+-]\d{2}:?\d{2})$/i.test(trimmedDateTime);
+  const parsedDate = new Date(
+    hasTimezone ? trimmedDateTime : `${trimmedDateTime}Z`,
+  );
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return null;
+  }
+
+  return parsedDate;
+};
+
 const formatRelativeStartTime = (dateTime?: string) => {
   if (!dateTime) {
     return "Starting now";
   }
 
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return "Scheduled";
   }
 
@@ -222,8 +240,8 @@ const isScheduledPosting = (posting: ActivePosting) => {
     return false;
   }
 
-  const startDate = new Date(posting.startTime);
-  return !Number.isNaN(startDate.getTime()) && startDate.getTime() > Date.now();
+  const startDate = parseLfgApiDate(posting.startTime);
+  return Boolean(startDate && startDate.getTime() > Date.now());
 };
 
 const getPostingStartTimestamp = (posting: ActivePosting) => {
@@ -231,8 +249,8 @@ const getPostingStartTimestamp = (posting: ActivePosting) => {
     return Date.now();
   }
 
-  const startDate = new Date(posting.startTime);
-  return Number.isNaN(startDate.getTime()) ? Date.now() : startDate.getTime();
+  const startDate = parseLfgApiDate(posting.startTime);
+  return startDate ? startDate.getTime() : Date.now();
 };
 
 const formatCompactStartTime = (dateTime?: string) => {
@@ -240,8 +258,8 @@ const formatCompactStartTime = (dateTime?: string) => {
     return "Now";
   }
 
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return "Soon";
   }
 
@@ -688,8 +706,8 @@ const isPostingExpired = (posting: ActivePosting) => {
     return posting.minutesUntilExpiration <= 0;
   }
 
-  const expiresAt = new Date(posting.expiresAt);
-  if (Number.isNaN(expiresAt.getTime())) {
+  const expiresAt = parseLfgApiDate(posting.expiresAt);
+  if (!expiresAt) {
     return false;
   }
 
@@ -1069,6 +1087,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   const [error, setError] = useState("");
   const [joinError, setJoinError] = useState("");
+  const [joinNotice, setJoinNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [managingRequest, setManagingRequest] = useState<string | null>(null);
   const [requestingRole, setRequestingRole] =
@@ -1124,6 +1143,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   useEffect(() => {
     setJoinError("");
+    setJoinNotice("");
   }, [selectedPostingId]);
 
   useEffect(() => {
@@ -1306,6 +1326,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
       (request) => request.isPending && request.character?.isMe,
     ),
   );
+  const myAcceptedRequests = selectedPosting?.neededRoles?.flatMap((role) =>
+    role.joinRequests.filter(
+      (request) => request.isAccepted && request.character?.isMe,
+    ),
+  );
   const rolesWithPendingRequests = selectedPosting?.neededRoles?.filter(
     (role) =>
       role.joinRequests.filter((request) => request.isPending).length > 0,
@@ -1403,14 +1428,21 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
     requestId: string,
   ) => {
     setManagingRequest(requestId);
+    setJoinError("");
+    setJoinNotice("");
     try {
       const response: any = await httpPost("lfg/withdraw-request", {
         postingId,
         requestId,
       });
       if (response.success) {
+        setJoinNotice(response.message || "Your LFG request was removed.");
         await refetchPostings();
+      } else {
+        setJoinError(response.error || "Unable to leave this LFG posting.");
       }
+    } catch (_err) {
+      setJoinError("Unable to reach the LFG service. Try again in a moment.");
     } finally {
       setManagingRequest(null);
     }
@@ -1423,6 +1455,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   ) => {
     setRequestingRole(role);
     setJoinError("");
+    setJoinNotice("");
     setShowCharacterModal(false);
     try {
       const response: any = await httpPost("lfg/request-to-join-role", {
@@ -1431,6 +1464,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         characterId,
       });
       if (response.success) {
+        setJoinNotice(response.message || "You have joined this LFG posting.");
         await refetchPostings();
       } else {
         setJoinError(response.error || "Unable to join this LFG posting.");
@@ -1555,6 +1589,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
 
   const openCharacterSelectionModal = (role: ActivePostingNeededRole) => {
     setJoinError("");
+    setJoinNotice("");
     setSelectedRoleForRequest(role);
     setShowCharacterModal(true);
   };
@@ -1846,10 +1881,14 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                               </div>
                               <div className="lfg-detail-signup-actions">
                                 {selectedPosting.neededRoles.map((role) => {
-                                  const isApplied = role.joinRequests.some(
-                                    (request) =>
-                                      request.character?.isMe &&
-                                      request.isPending,
+                                  const myRequest = role.joinRequests.find(
+                                    (request) => request.character?.isMe,
+                                  );
+                                  const isApplied = Boolean(
+                                    myRequest?.isPending,
+                                  );
+                                  const isSignedUp = Boolean(
+                                    myRequest?.isAccepted,
                                   );
                                   const isRaidSignup = isOpenRaidSignupRole(
                                     selectedPosting,
@@ -1859,24 +1898,37 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     <button
                                       key={role.dbRole.id}
                                       onClick={() =>
-                                        openCharacterSelectionModal(role)
+                                        isSignedUp && myRequest
+                                          ? handleWithdrawRequest(
+                                              selectedPosting.postingId,
+                                              myRequest.id,
+                                            )
+                                          : openCharacterSelectionModal(role)
                                       }
                                       disabled={
-                                        requestingRole !== null || isApplied
+                                        requestingRole !== null ||
+                                        isApplied ||
+                                        managingRequest === myRequest?.id
                                       }
                                       className={`lfg-action-button px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
-                                        isRaidSignup
-                                          ? "lfg-action-button-primary"
-                                          : ""
+                                        isSignedUp
+                                          ? "lfg-action-button-danger"
+                                          : isRaidSignup
+                                            ? "lfg-action-button-primary"
+                                            : ""
                                       }`}
                                     >
-                                      {requestingRole?.dbRole.id ===
-                                      role.dbRole.id
-                                        ? "Requesting..."
-                                        : getSignupButtonLabel(
-                                            selectedPosting,
-                                            role,
-                                          )}
+                                      {managingRequest === myRequest?.id
+                                        ? "Leaving..."
+                                        : requestingRole?.dbRole.id ===
+                                            role.dbRole.id
+                                          ? "Requesting..."
+                                          : isSignedUp
+                                            ? "Leave Signup"
+                                            : getSignupButtonLabel(
+                                                selectedPosting,
+                                                role,
+                                              )}
                                     </button>
                                   );
 
@@ -1903,6 +1955,11 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             {joinError && (
                               <div className="lfg-detail-error" role="alert">
                                 {joinError}
+                              </div>
+                            )}
+                            {joinNotice && (
+                              <div className="lfg-detail-notice" role="status">
+                                {joinNotice}
                               </div>
                             )}
                           </div>
@@ -1952,6 +2009,52 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             </div>
                           </div>
                         )}
+
+                        {myAcceptedRequests &&
+                          myAcceptedRequests.length > 0 && (
+                            <div className="lfg-subpanel p-4">
+                              <SectionTitle
+                                title="My Signup"
+                                description="Accepted"
+                              />
+                              <div className="mt-3 space-y-2">
+                                {myAcceptedRequests.map((request) => (
+                                  <div
+                                    key={request.id}
+                                    className="lfg-panel p-3 flex justify-between items-center gap-3"
+                                  >
+                                    <div className="text-left">
+                                      <div className="font-medium text-white">
+                                        {request.character?.name}
+                                      </div>
+                                      <div className="text-xs text-neutral-400">
+                                        Lvl {request.character?.level}{" "}
+                                        {
+                                          eCharacterClass[
+                                            request.character?.classId
+                                          ]
+                                        }
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() =>
+                                        handleWithdrawRequest(
+                                          selectedPosting.postingId,
+                                          request.id,
+                                        )
+                                      }
+                                      disabled={managingRequest === request.id}
+                                      className="lfg-action-button lfg-action-button-danger px-3 py-1 text-sm disabled:opacity-50"
+                                    >
+                                      {managingRequest === request.id
+                                        ? "Leaving..."
+                                        : "Leave"}
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                         {selectedPosting.isOwnPosting &&
                           rolesWithPendingRequests && (
