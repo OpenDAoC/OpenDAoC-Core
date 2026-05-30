@@ -166,8 +166,8 @@ const getRoleLabel = (role: keyof typeof eLFGClassRole) => {
 };
 
 const formatStartTimeInUserLocale = (dateTime: string) => {
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return dateTime;
   }
 
@@ -183,13 +183,31 @@ const formatStartTimeInUserLocale = (dateTime: string) => {
     .replace(",", " on");
 };
 
+const parseLfgApiDate = (dateTime?: string) => {
+  if (!dateTime) {
+    return null;
+  }
+
+  const trimmedDateTime = dateTime.trim();
+  const hasTimezone = /(?:z|[+-]\d{2}:?\d{2})$/i.test(trimmedDateTime);
+  const parsedDate = new Date(
+    hasTimezone ? trimmedDateTime : `${trimmedDateTime}Z`,
+  );
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return null;
+  }
+
+  return parsedDate;
+};
+
 const formatRelativeStartTime = (dateTime?: string) => {
   if (!dateTime) {
     return "Starting now";
   }
 
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return "Scheduled";
   }
 
@@ -222,8 +240,8 @@ const isScheduledPosting = (posting: ActivePosting) => {
     return false;
   }
 
-  const startDate = new Date(posting.startTime);
-  return !Number.isNaN(startDate.getTime()) && startDate.getTime() > Date.now();
+  const startDate = parseLfgApiDate(posting.startTime);
+  return Boolean(startDate && startDate.getTime() > Date.now());
 };
 
 const getPostingStartTimestamp = (posting: ActivePosting) => {
@@ -231,8 +249,8 @@ const getPostingStartTimestamp = (posting: ActivePosting) => {
     return Date.now();
   }
 
-  const startDate = new Date(posting.startTime);
-  return Number.isNaN(startDate.getTime()) ? Date.now() : startDate.getTime();
+  const startDate = parseLfgApiDate(posting.startTime);
+  return startDate ? startDate.getTime() : Date.now();
 };
 
 const formatCompactStartTime = (dateTime?: string) => {
@@ -240,8 +258,8 @@ const formatCompactStartTime = (dateTime?: string) => {
     return "Now";
   }
 
-  const parsedDate = new Date(dateTime);
-  if (Number.isNaN(parsedDate.getTime())) {
+  const parsedDate = parseLfgApiDate(dateTime);
+  if (!parsedDate) {
     return "Soon";
   }
 
@@ -688,8 +706,8 @@ const isPostingExpired = (posting: ActivePosting) => {
     return posting.minutesUntilExpiration <= 0;
   }
 
-  const expiresAt = new Date(posting.expiresAt);
-  if (Number.isNaN(expiresAt.getTime())) {
+  const expiresAt = parseLfgApiDate(posting.expiresAt);
+  if (!expiresAt) {
     return false;
   }
 
