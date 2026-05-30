@@ -1,50 +1,88 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import Tooltip from "rc-tooltip";
+import {
+  FaBoxOpen,
+  FaCoins,
+  FaHammer,
+  FaTimes,
+} from "react-icons/fa";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
   WindowType,
   eProperty,
-  getCraftSkillName,
-  getItemImageUrl,
-  getPropertyName,
+  getItemImageUrl2,
 } from "../../util";
 import propertyData from "../../data/property_data.json";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
-import { useIconVersion } from "../hooks/useIconVersion";
-import InventoryItemList from "../inventory/InventoryItemList";
 import {
   KeepReforgeOrder,
   KeepReforgeStatLine,
   KeepReforgeState,
+  buyKeepReforgePriorityContract,
   cancelKeepReforge,
   claimKeepReforge,
   createKeepReforge,
   depositKeepReforgeMaterials,
   getKeepReforgeState,
-  previewKeepReforge,
+  previewKeepReforgeOrder,
   startKeepReforge,
   updateKeepReforge,
 } from "../api/keepReforge";
 import { InventoryItem } from "../auctionhouse";
 
 const SIZE = {
-  Width: 890,
-  Height: 620,
+  Width: 1240,
+  Height: 760,
 };
 
 const PANEL_CLASSES =
-  "h-full overflow-hidden border border-[#4a4540]/65 bg-black/35 shadow-[inset_0_0_18px_rgba(0,0,0,0.72)]";
+  "h-full overflow-hidden border border-[#6b4a2a]/55 bg-[#070706]/78 shadow-[inset_0_0_30px_rgba(0,0,0,0.88),0_0_0_1px_rgba(0,0,0,0.72)]";
 const ROW_CLASSES =
-  "border border-[#393633]/70 bg-black/30 hover:border-[#5d5850]/70 hover:bg-black/40";
+  "border border-[#4a3320]/55 bg-[#050505]/70 hover:border-[#9a6c3a]/55 hover:bg-[#14100a]/80";
 const SELECTED_ROW_CLASSES =
-  "border-[#5f6f55]/70 bg-[#1d221b]/45 shadow-[inset_3px_0_0_rgba(126,151,108,0.72),inset_0_0_14px_rgba(0,0,0,0.55)]";
+  "border-[#8b6638]/70 bg-[#17110a]/86 shadow-[inset_4px_0_0_rgba(120,150,82,0.58),inset_0_0_18px_rgba(0,0,0,0.72)]";
 const ACTION_CLASSES =
-  "h-[28px] border border-[#53504b]/80 bg-black/45 px-[8px] text-[12px] text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-neutral-300 hover:bg-[#1d1c1a] disabled:cursor-not-allowed disabled:border-[#34322f]/80 disabled:text-neutral-500 disabled:hover:bg-black/45";
+  "h-[34px] border border-[#5e3f22]/62 bg-[#0b0906]/90 px-[10px] text-[14px] text-[#d8c39b] shadow-[inset_0_1px_0_rgba(255,220,160,0.07),inset_0_0_14px_rgba(0,0,0,0.72)] hover:border-[#a87842]/70 hover:bg-[#1d1308] hover:text-[#ffe0a1] disabled:cursor-not-allowed disabled:border-[#332719]/65 disabled:text-[#6b6256] disabled:hover:bg-[#0b0906]/90";
 const FIELD_CLASSES =
-  "h-[28px] border border-[#4a4540]/80 bg-black/70 text-[12px] text-white outline-none focus:border-[#7e976c]/80";
+  "h-[38px] border border-[#5e3f22]/62 bg-[#060504]/95 text-[18px] text-[#f3ead9] outline-none shadow-[inset_0_0_12px_rgba(0,0,0,0.75)] focus:border-[#b9864a]/78";
+const GOLD_TEXT = "text-[#e6c47c]";
+const BODY_TEXT = "text-[#d8d1c3]";
+
+type FrontierResourceKey = "albion" | "midgard" | "hibernia";
+
+const FRONTIER_RESOURCES: Array<{
+  key: FrontierResourceKey;
+  shortName: string;
+  name: string;
+  source: string;
+  model: number;
+}> = [
+  {
+    key: "albion",
+    shortName: "Lumber",
+    name: "Highland Lumber",
+    source: "Albion frontier lumber nodes",
+    model: 520,
+  },
+  {
+    key: "midgard",
+    shortName: "Ore",
+    name: "Runic Ore",
+    source: "Midgard frontier rockpiles",
+    model: 514,
+  },
+  {
+    key: "hibernia",
+    shortName: "Fiber",
+    name: "Verdant Fiber",
+    source: "Hibernia frontier plant nodes",
+    model: 535,
+  },
+];
 
 const PROPERTY_OPTIONS = (
   propertyData as Array<{ name: number; value: string }>
@@ -126,16 +164,29 @@ const MOCK_STATE: KeepReforgeState = {
       requiredMaterialName: "arcanium metal bars",
       materialsRequired: 12,
       materialsDeposited: 7,
+      albionResourcesRequired: 5,
+      midgardResourcesRequired: 5,
+      hiberniaResourcesRequired: 5,
+      albionResourcesStored: 5,
+      midgardResourcesStored: 4,
+      hiberniaResourcesStored: 2,
+      feedBlocksRequired: 0,
+      feedBlocksCompleted: 0,
+      feedBlockSeconds: 0,
+      nextFeedSeconds: 0,
       status: 3,
       statusName: "InProgress",
       crafterName: "Edrin",
       crafterSignature: "Reforged at Dun Crauchon by Edrin",
+      priorityContractSeconds: 0,
+      canBuyPriorityContract: true,
       secondsRemaining: 1260,
       isMine: true,
       canDeposit: false,
       canStart: false,
       canClaim: false,
       canCancel: false,
+      canEditStats: false,
       stats: [
         { property: eProperty.Strength, value: 21 },
         { property: eProperty.Constitution, value: 21 },
@@ -172,20 +223,98 @@ function statUtility(line: KeepReforgeStatLine) {
   return 0;
 }
 
-function getItemStats(item?: InventoryItem | null): KeepReforgeStatLine[] {
-  if (!item) return [];
-  const stats: KeepReforgeStatLine[] = [];
-  for (let i = 1; i <= 10; i += 1) {
-    const property = Number((item as any)[`bonus${i}Type`] || 0);
-    const value = Number((item as any)[`bonus${i}`] || 0);
-    if (property > 0 && value > 0) stats.push({ property, value });
-  }
-  return stats;
+function itemIconStyle(model?: number) {
+  const background = model ? getItemImageUrl2(model, 58 / 32) : "";
+  return background ? { background } : undefined;
 }
 
-function itemIconStyle(model?: number) {
-  const background = getItemImageUrl(model, true);
+function resourceIconStyle(model: number) {
+  const background = getItemImageUrl2(model, 18 / 32);
   return background ? { background } : undefined;
+}
+
+function ResourceCountChip({
+  resource,
+  count,
+  label,
+}: {
+  resource: (typeof FRONTIER_RESOURCES)[number];
+  count: number;
+  label: string;
+}) {
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement="top"
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-[#604225]/80 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-[#d8d1c3] shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          <div className={`text-[14px] ${GOLD_TEXT}`}>{resource.name}</div>
+          <div>{resource.source}</div>
+          <div className="text-[#9fca75]">
+            {label}: {count}
+          </div>
+        </div>
+      }
+    >
+      <span
+        className="flex h-[20px] min-w-0 items-center justify-center gap-[4px] border border-[#2f2116]/80 bg-black/35 px-[4px]"
+        aria-label={`${label} ${resource.name}: ${count}`}
+        title={`${resource.name} - ${resource.source}`}
+      >
+        <span
+          className="slot block h-[18px] w-[18px] shrink-0 border border-[#604225]/65"
+          style={resourceIconStyle(resource.model)}
+        />
+        <span className="w-[16px] text-right text-[14px] leading-[16px] text-[#efe4cf]">
+          {count}
+        </span>
+      </span>
+    </Tooltip>
+  );
+}
+
+function ResourceRequirementChip({
+  resource,
+  count,
+  required,
+}: {
+  resource: (typeof FRONTIER_RESOURCES)[number];
+  count: number;
+  required: number;
+}) {
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement="top"
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-[#604225]/80 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-[#d8d1c3] shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          <div className={`text-[14px] ${GOLD_TEXT}`}>{resource.name}</div>
+          <div>{resource.source}</div>
+          <div className="text-[#9fca75]">
+            Start resources: {count} / {required}
+          </div>
+        </div>
+      }
+    >
+      <span
+        className="flex h-[22px] min-w-0 items-center justify-center gap-[4px] border border-[#2f2116]/80 bg-black/35 px-[4px]"
+        aria-label={`${resource.name} start resources: ${count} of ${required}`}
+        title={`${resource.name} - ${count}/${required}`}
+      >
+        <span
+          className="slot block h-[18px] w-[18px] shrink-0 border border-[#604225]/65"
+          style={resourceIconStyle(resource.model)}
+        />
+        <span className="w-[30px] text-right text-[14px] leading-[16px] text-[#efe4cf]">
+          {count}/{required}
+        </span>
+      </span>
+    </Tooltip>
+  );
 }
 
 function ActionButton({
@@ -193,26 +322,28 @@ function ActionButton({
   disabled,
   onClick,
   className = "",
+  icon,
 }: {
   children: ReactNode;
   disabled?: boolean;
   onClick: () => void;
   className?: string;
+  icon?: ReactNode;
 }) {
   return (
     <button
-      className={`${ACTION_CLASSES} ${className}`}
+      className={`${ACTION_CLASSES} flex items-center justify-center gap-[7px] ${className}`}
       disabled={disabled}
       onClick={onClick}
     >
+      {icon && <span className="text-[15px] opacity-75">{icon}</span>}
       {children}
     </button>
   );
 }
 
 export default function KeepReforgeWindow() {
-  const { authStatus, playerInfo } = usePlayerInfo();
-  const { iconVersion } = useIconVersion();
+  const { authStatus } = usePlayerInfo();
   const useMock =
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [state, setState] = useState<KeepReforgeState | null>(
@@ -222,14 +353,10 @@ export default function KeepReforgeWindow() {
     useMock ? MOCK_STATE.items[0]?.objectId || "" : "",
   );
   const [selectedOrderId, setSelectedOrderId] = useState<string>("");
-  const [stats, setStats] = useState<KeepReforgeStatLine[]>([
-    { property: eProperty.Strength, value: 21 },
-    { property: eProperty.Constitution, value: 21 },
-    { property: eProperty.Resist_Body, value: 7 },
-    { property: eProperty.MaxHealth, value: 40 },
-  ]);
+  const [stats, setStats] = useState<KeepReforgeStatLine[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedPveDropId, setSelectedPveDropId] = useState("");
 
   const selectedItem = useMemo(
     () =>
@@ -242,10 +369,25 @@ export default function KeepReforgeWindow() {
     [state, selectedOrderId],
   );
 
-  const utilityBudget =
-    selectedItem?.utility ?? selectedOrder?.originalUtility ?? 0;
-  const hasSelection = !!selectedItem || !!selectedOrder;
-  const visibleStats = hasSelection ? stats : [];
+  const canEditStats = !!selectedOrder?.canEditStats;
+  const canCheckStats = !!selectedOrder?.canEditStats;
+  const isPlacingItem = !!selectedItem && !selectedOrder && !canEditStats;
+  const selectedOrderResourcesStored = selectedOrder
+    ? selectedOrder.albionResourcesStored +
+      selectedOrder.midgardResourcesStored +
+      selectedOrder.hiberniaResourcesStored
+    : 0;
+  const selectedOrderResourcesRequired = selectedOrder
+    ? selectedOrder.albionResourcesRequired +
+      selectedOrder.midgardResourcesRequired +
+      selectedOrder.hiberniaResourcesRequired
+    : 0;
+  const isAwaitingResources =
+    !!selectedOrder &&
+    !canEditStats &&
+    selectedOrderResourcesStored < selectedOrderResourcesRequired;
+  const utilityBudget = canEditStats ? selectedOrder?.originalUtility ?? 0 : 0;
+  const visibleStats = canEditStats ? stats : [];
   const usedUtility = visibleStats.reduce(
     (sum, line) => sum + statUtility(line),
     0,
@@ -256,18 +398,8 @@ export default function KeepReforgeWindow() {
     utilityBudget > 0
       ? Math.min(100, Math.max(0, (usedUtility / utilityBudget) * 100))
       : 0;
-  const materialPercent = selectedOrder
-    ? Math.min(
-        100,
-        Math.max(
-          0,
-          (selectedOrder.materialsDeposited /
-            Math.max(1, selectedOrder.materialsRequired)) *
-            100,
-        ),
-      )
-    : 0;
   const intel = state?.keep?.reforgeIntel;
+  const crafterBountyReward = state?.crafterBountyReward ?? 250;
   const intelLabel = intel
     ? `${intel.activeOrderCount} forge ${intel.activeOrderCount === 1 ? "order" : "orders"}`
     : "";
@@ -275,7 +407,11 @@ export default function KeepReforgeWindow() {
     intel?.nextCompletionSeconds && intel.nextCompletionSeconds > 0
       ? `next ${secondsToLabel(intel.nextCompletionSeconds)}`
       : "";
-  const crafterBountyReward = state?.crafterBountyReward ?? 250;
+  const carriedResources = state?.carriedResources;
+  const resourceTask = state?.resourceTask;
+  const resourceTaskComplete =
+    !!resourceTask?.completedAt &&
+    !resourceTask.completedAt.startsWith("0001-");
 
   const load = async () => {
     if (useMock) return;
@@ -284,9 +420,6 @@ export default function KeepReforgeWindow() {
       setState(response);
       if (!selectedItemId && response.items?.[0]) {
         setSelectedItemId(response.items[0].objectId);
-        setStats(
-          getItemStats(response.items[0]).slice(0, response.maxLines || 10),
-        );
       }
       if (!selectedOrderId && response.orders?.[0]) {
         setSelectedOrderId(response.orders[0].orderId);
@@ -304,19 +437,16 @@ export default function KeepReforgeWindow() {
   }, []);
 
   useEffect(() => {
-    if (selectedItem) {
-      const currentStats = getItemStats(selectedItem);
-      if (currentStats.length > 0) {
-        setStats(currentStats.slice(0, state?.maxLines || 10));
-      }
-    }
+    if (selectedItem) setStats([]);
   }, [selectedItemId]);
 
   useEffect(() => {
-    if (selectedOrder) {
+    if (selectedOrder?.canEditStats) {
       setStats(selectedOrder.stats || []);
+    } else {
+      setStats([]);
     }
-  }, [selectedOrderId]);
+  }, [selectedOrderId, selectedOrder?.canEditStats]);
 
   const runAction = async (action: () => Promise<any>, success: string) => {
     setBusy(true);
@@ -337,7 +467,7 @@ export default function KeepReforgeWindow() {
   };
 
   const addLine = () => {
-    if (!hasSelection) return;
+    if (!canEditStats) return;
     if (stats.length >= (state?.maxLines || 10)) return;
     setStats([...stats, { property: eProperty.Strength, value: 1 }]);
   };
@@ -353,26 +483,28 @@ export default function KeepReforgeWindow() {
   };
 
   const preview = () => {
-    if (!selectedItem) return;
-    runAction(
-      () => previewKeepReforge(selectedItem.objectId, stats),
-      "The stat plan is valid.",
-    );
+    if (selectedOrder?.canEditStats) {
+      runAction(
+        () => previewKeepReforgeOrder(selectedOrder.orderId, stats),
+        "The final stat plan is valid.",
+      );
+      return;
+    }
   };
 
   const createOrder = () => {
     if (!selectedItem) return;
     runAction(
-      () => createKeepReforge(selectedItem.objectId, stats),
+      () => createKeepReforge(selectedItem.objectId),
       "The item has been placed into the keep forge.",
     );
   };
 
   const updateOrder = () => {
-    if (!selectedOrder) return;
+    if (!selectedOrder?.canEditStats) return;
     runAction(
       () => updateKeepReforge(selectedOrder.orderId, stats),
-      "The reforge pattern has been updated.",
+      "The final stat plan has been updated.",
     );
   };
 
@@ -382,18 +514,30 @@ export default function KeepReforgeWindow() {
     success: string,
   ) => runAction(() => action(order.orderId), success);
 
+  const startSelectedOrder = (order: KeepReforgeOrder) =>
+    runAction(
+      () => startKeepReforge(order.orderId, selectedPveDropId || undefined),
+      "The crafter has started the reforge.",
+    );
+
   const content = (
-    <div className="h-full w-full select-none overflow-hidden pl-[16px] pr-[24px] pt-[36px] pb-[20px] text-[13px] text-white">
-      <div className="mb-[8px] flex h-[28px] items-center justify-between">
-        <div className="shrink-0 text-[18px] font-bold text-daoc-yellow">
-          Keep Reforge
+    <div className="relative h-full w-full select-none overflow-hidden border border-[#6b4a2a]/60 bg-[#070706]/88 p-[20px] text-[#d8d1c3] shadow-[inset_0_0_60px_rgba(0,0,0,0.92)]">
+      <div className="pointer-events-none absolute inset-[5px] border border-[#2f2418]/80" />
+      <div className="pointer-events-none absolute left-[10px] top-[10px] h-[10px] w-[10px] border-l border-t border-[#9e7240]/70" />
+      <div className="pointer-events-none absolute right-[10px] top-[10px] h-[10px] w-[10px] border-r border-t border-[#9e7240]/70" />
+      <div className="pointer-events-none absolute bottom-[10px] left-[10px] h-[10px] w-[10px] border-b border-l border-[#9e7240]/70" />
+      <div className="pointer-events-none absolute bottom-[10px] right-[10px] h-[10px] w-[10px] border-b border-r border-[#9e7240]/70" />
+
+      <div className="relative mb-[18px] flex justify-between py-4 items-center border-b border-[#563b22]/60">
+        <div className="imperator whitespace-nowrap px-[26px] text-center text-[30px] leading-none tracking-[0.16em] text-[#e8c78a] drop-shadow-[0_2px_1px_rgba(0,0,0,0.9)]">
+          KEEP REFORGE
         </div>
-        <div className="min-w-0 max-w-[310px] text-right text-[12px] text-daoc-gray">
-          <div className="truncate">
-            {state?.keep ? state.keep.name : "Stand near a friendly keep"}
+        <div className="min-w-0 text-right">
+          <div className="oldStyle3 truncate text-[22px] leading-[24px] tracking-[0.08em] text-[#d8c39b]">
+            {state?.keep ? state.keep.name : "Friendly Keep"}
           </div>
           {intel && (
-            <div className="truncate text-[11px] text-neutral-400">
+            <div className="truncate text-[15px] leading-[18px] text-[#9d9485]">
               {intelLabel}
               {nextCompletionLabel ? `, ${nextCompletionLabel}` : ""}
             </div>
@@ -401,276 +545,480 @@ export default function KeepReforgeWindow() {
         </div>
       </div>
 
-      <div className="grid h-[500px] grid-cols-[230px_360px_1fr] gap-[8px]">
-        <div className={`${PANEL_CLASSES} p-[8px]`}>
-          <div className="mb-[6px] h-[18px] text-neutral-200">Inventory</div>
-          <div className="h-[428px] overflow-y-auto pr-[4px]">
-            <InventoryItemList
-              items={state?.items || []}
-              selectedIds={selectedItemId ? [selectedItemId] : []}
-              iconVersion={iconVersion}
-              playerLevel={playerInfo?.level || 1}
-              sortBy="level"
-              onToggleItem={(item) => {
-                setSelectedItemId(item.objectId);
-                setSelectedOrderId("");
-              }}
-              selectedClassName={`${SELECTED_ROW_CLASSES} text-white`}
-              hoverClassName="hover:border-[#5d5850]/70 hover:bg-black/40"
-              renderSubtitle={(item) => (
-                <>
-                  L{item.level || 0} - Utility{" "}
-                  {Number(item.utility || 0).toFixed(2)}
-                </>
-              )}
-            />
+      <div className="relative grid h-[572px] grid-cols-[320px_470px_1fr] gap-[24px]">
+        <div className={`${PANEL_CLASSES} p-[14px]`}>
+          <div
+            className={`oldStyle3 mb-[12px] h-[25px] text-center text-[20px] uppercase tracking-[0.03em] ${GOLD_TEXT}`}
+          >
+            INVENTORY
+          </div>
+          <div className="mb-[12px] h-[54px] border border-[#3f2d1d]/70 bg-black/45 px-[10px] py-[6px] text-[15px] leading-[18px] text-[#cfc6b7] shadow-[inset_0_0_14px_rgba(0,0,0,0.82)]">
+            <div className="flex h-[18px] justify-between border-b border-[#241a11]/80">
+              <span>Carried</span>
+              <span>
+                {carriedResources?.total ?? 0} /{" "}
+                {state?.frontierResourceCarryCap ?? 5}
+              </span>
+            </div>
+            <div className="mt-[3px] grid h-[20px] grid-cols-[58px_repeat(3,1fr)] items-center gap-[5px]">
+              <span className="text-[14px] text-[#b9ad9d]">In pack</span>
+              {FRONTIER_RESOURCES.map((resource) => (
+                <ResourceCountChip
+                  key={`pack-${resource.key}`}
+                  resource={resource}
+                  count={carriedResources?.[resource.key] ?? 0}
+                  label="In pack"
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="h-[388px] overflow-y-auto border border-[#302218]/70 bg-black/30 p-[4px]">
+            {(state?.items || []).map((item) => {
+              const selected = selectedItemId === item.objectId;
+              return (
+                <button
+                  key={item.objectId}
+                  className={`mb-[8px] flex h-[74px] w-full items-center gap-[11px] p-[7px] text-left ${ROW_CLASSES} ${
+                    selected ? SELECTED_ROW_CLASSES : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedItemId(item.objectId);
+                    setSelectedOrderId("");
+                  }}
+                >
+                  <span
+                    className="slot block h-[58px] w-[58px] shrink-0 border border-[#604225]/65"
+                    style={itemIconStyle(item.model)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block truncate text-[17px] leading-[20px] ${GOLD_TEXT}`}
+                    >
+                      {item.count > 1
+                        ? `${item.name} x${item.count}`
+                        : item.name}
+                    </span>
+                    <span className="block truncate text-[15px] leading-[19px] text-[#a9a090]">
+                      L{item.level || 0} - Utility{" "}
+                      <span className="text-[#9fca75]">
+                        {Number(item.utility || 0).toFixed(2)}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
             {(state?.items || []).length === 0 && (
-              <div className="pt-[12px] text-daoc-gray">
+              <div className="flex h-full items-center justify-center text-center text-[15px] text-[#948a7d]">
                 No eligible backpack items.
               </div>
             )}
           </div>
-          <ActionButton disabled={busy} className="w-full" onClick={load}>
+          <ActionButton
+            disabled={busy}
+            className="mt-[14px] w-full uppercase tracking-[0.06em]"
+            onClick={load}
+          >
             Refresh
           </ActionButton>
         </div>
 
-        <div className={`${PANEL_CLASSES} p-[8px]`}>
-          <div className="mb-[7px] border border-[#34322f]/80 bg-black/25 px-[8px] py-[6px]">
-            <div className="mb-[5px] flex h-[18px] items-center justify-between">
-              <span className="text-[13px] text-neutral-200">Stat Pattern</span>
-              <span
-                className={`text-[12px] ${
-                  overBudget ? "text-daoc-red" : "text-daoc-green"
-                }`}
-              >
-                {usedUtility.toFixed(2)} / {utilityBudget.toFixed(2)}
-              </span>
-            </div>
-            <div className="h-[12px] border border-[#34322f] bg-black/65 p-[1px]">
-              <div
-                className={`h-full ${
-                  overBudget ? "bg-[#7f2d2d]" : "bg-[#4f6845]"
-                }`}
-                style={{ width: `${utilityPercent}%` }}
-              />
-            </div>
-            <div className="mt-[5px] flex h-[14px] items-center justify-between text-[10px] text-daoc-gray">
-              <span>
-                {visibleStats.length}/{state?.maxLines || 10} lines
-              </span>
-              <span className={overBudget ? "text-daoc-red" : ""}>
-                {Math.abs(remainingUtility).toFixed(2)}{" "}
-                {overBudget ? "over" : "remain"}
-              </span>
-            </div>
-          </div>
-
-          <div className="mb-[5px] grid grid-cols-[24px_1fr_56px_45px_24px] gap-[4px] px-[3px] text-[10px] text-daoc-gray">
-            <div />
-            <div>Stat</div>
-            <div className="text-right">Value</div>
-            <div className="text-right">Util</div>
-            <div />
-          </div>
-
-          <div className="h-[267px] overflow-y-auto pr-[3px]">
-            {visibleStats.map((line, index) => (
-              <div
-                key={`${line.property}-${index}`}
-                className="mb-[5px] grid h-[36px] grid-cols-[24px_1fr_56px_45px_24px] gap-[4px] border border-[#34322f]/80 bg-black/25 px-[3px] py-[3px]"
-              >
-                <div className="flex h-[28px] items-center justify-center border border-[#34322f]/80 bg-black/45 text-[11px] text-daoc-gray">
-                  {index + 1}
-                </div>
-                <select
-                  className={`${FIELD_CLASSES} min-w-0 px-[5px]`}
-                  value={line.property}
-                  onChange={(event) =>
-                    updateLine(index, {
-                      property: Number(event.target.value),
-                    })
-                  }
+        <div className={`${PANEL_CLASSES} p-[14px]`}>
+          {!isPlacingItem && !isAwaitingResources && (
+            <div className="mb-[10px] border-b border-[#3f2d1d]/70 pb-[9px]">
+              <div className="mb-[9px] flex h-[22px] items-center justify-between">
+                <span
+                  className={`oldStyle3 text-[20px] uppercase tracking-[0.03em] ${GOLD_TEXT}`}
                 >
-                  {PROPERTY_OPTIONS.map((property) => (
-                    <option key={property.name} value={property.name}>
-                      {property.value}
-                    </option>
-                  ))}
-                </select>
-                <BTInput
-                  className={`${FIELD_CLASSES} px-[5px] text-right`}
-                  type="number"
-                  value={line.value}
-                  onChange={(event) =>
-                    updateLine(index, { value: Number(event.target.value) })
-                  }
+                  STAT PATTERN
+                </span>
+                <span className="text-[19px] text-[#f0e7d8]">
+                  {canEditStats
+                    ? `${usedUtility.toFixed(2)} / ${utilityBudget.toFixed(2)}`
+                    : "LOCKED"}
+                </span>
+              </div>
+              <div className="h-[18px] border border-[#604225]/65 bg-black/80 p-[2px]">
+                <div
+                  className={`h-full ${
+                    overBudget ? "bg-[#8e3434]" : "bg-[#648746]"
+                  } shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]`}
+                  style={{ width: `${utilityPercent}%` }}
                 />
-                <div className="flex h-[28px] items-center justify-end border border-[#34322f]/80 bg-black/35 pr-[4px] text-[11px] text-daoc-gray">
-                  {statUtility(line).toFixed(2)}
-                </div>
-                <button
-                  className="h-[28px] w-[24px] border border-[#4a4540]/80 bg-black/45 text-[12px] text-neutral-400 hover:border-neutral-300 hover:text-white"
-                  onClick={() => removeLine(index)}
+              </div>
+              <div className="mt-[8px] flex h-[18px] items-center justify-between text-[16px]">
+                <span>
+                  {canEditStats
+                    ? `${visibleStats.length} / ${state?.maxLines || 10} lines`
+                    : "Stats locked"}
+                </span>
+                <span
+                  className={overBudget ? "text-[#e27865]" : "text-[#9fca75]"}
                 >
-                  X
-                </button>
-              </div>
-            ))}
-            {visibleStats.length === 0 && (
-              <div className="flex h-full items-center justify-center text-center text-[12px] text-daoc-gray">
-                Select an item or order to begin a pattern.
-              </div>
-            )}
-          </div>
-
-          <div className="mb-[7px] grid h-[42px] grid-cols-[1fr_74px] gap-[8px] border border-[#34322f]/80 bg-black/30 px-[8px] py-[5px] text-[12px] text-daoc-gray">
-            <div className="min-w-0">
-              <div className="truncate text-neutral-200">
-                {selectedItem?.name ||
-                  selectedOrder?.itemName ||
-                  "No selection"}
-              </div>
-              <div className="truncate">
-                {visibleStats[0]
-                  ? `${getPropertyName(visibleStats[0].property)} leads the pattern`
-                  : "Choose stats up to the item utility"}
+                  {canEditStats
+                    ? `${Math.abs(remainingUtility).toFixed(2)} ${
+                        overBudget ? "over" : "remain"
+                      }`
+                    : "Awaiting resources"}
+                </span>
               </div>
             </div>
-            <div className="text-right">
-              <div
-                className={overBudget ? "text-daoc-red" : "text-neutral-200"}
+          )}
+
+          {isPlacingItem ? (
+            <div className="h-[430px] border border-[#3f2d1d]/70 bg-black/35 px-[18px] py-[14px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
+              <div className="mb-[8px] flex h-[28px] items-center justify-between border-b border-[#2d2116]/80 pb-[6px]">
+                <span className={`truncate text-[18px] ${GOLD_TEXT}`}>
+                  Placing {selectedItem.name}
+                </span>
+                <span className="text-[15px] text-[#9fca75]">
+                  Utility {Number(selectedItem.utility || 0).toFixed(2)}
+                </span>
+              </div>
+              <div className="grid h-[308px] grid-rows-7 gap-[6px]">
+                {[
+                  "Place locks the item in this keep forge.",
+                  "Gather 5 Highland Lumber from Albion frontier lumber nodes.",
+                  "Gather 5 Runic Ore from Midgard frontier rockpiles.",
+                  "Gather 5 Verdant Fiber from Hibernia frontier plant nodes.",
+                  "Return to this keep and deposit all three resources.",
+                  "Choose final stats, then save the pattern.",
+                  "A qualified crafter starts the timer; extra resources cut 15 minutes each.",
+                ].map((step, index) => (
+                  <div
+                    key={step}
+                    className="grid grid-cols-[30px_1fr] items-center gap-[9px] border border-[#332416]/80 bg-black/45 px-[8px] py-[4px]"
+                  >
+                    <span className="flex h-[24px] w-[24px] items-center justify-center border border-[#6b4a2a]/70 bg-[#120c06] text-[15px] text-[#e6c47c]">
+                      {index + 1}
+                    </span>
+                    <span className="text-left text-[14px] leading-[16px] text-[#d8d1c3]">
+                      {step}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-[8px] text-center text-[15px] leading-[18px] text-[#b9ad9d]">
+                Stats stay hidden until the resource step is complete.
+              </div>
+            </div>
+          ) : isAwaitingResources && selectedOrder ? (
+            <div className="h-[430px] border border-[#3f2d1d]/70 bg-black/35 px-[18px] py-[14px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
+              <div className="mb-[10px] h-[44px] border-b border-[#2d2116]/80 pb-[7px]">
+                <div className={`truncate text-[18px] ${GOLD_TEXT}`}>
+                  Gathering resources for {selectedOrder.itemName}
+                </div>
+                <div className="truncate text-[14px] leading-[17px] text-[#b9ad9d]">
+                  Deposit all three frontier resources to unlock stat editing.
+                </div>
+              </div>
+              <div className="mb-[10px] grid h-[64px] grid-cols-3 gap-[7px]">
+                {FRONTIER_RESOURCES.map((resource) => (
+                  <ResourceRequirementChip
+                    key={`selected-${resource.key}`}
+                    resource={resource}
+                    count={selectedOrder[`${resource.key}ResourcesStored`]}
+                    required={selectedOrder[`${resource.key}ResourcesRequired`]}
+                  />
+                ))}
+              </div>
+              <div className="grid h-[258px] grid-rows-6 gap-[6px]">
+                {[
+                  "Gather any missing Highland Lumber from Albion frontier lumber nodes.",
+                  "Gather any missing Runic Ore from Midgard frontier rockpiles.",
+                  "Gather any missing Verdant Fiber from Hibernia frontier plant nodes.",
+                  "Return to this keep once the resource counts are ready.",
+                  "Use Deposit on the selected forge order to turn them in.",
+                  "After deposit, choose final stats and save the pattern.",
+                ].map((step, index) => (
+                  <div
+                    key={step}
+                    className="grid grid-cols-[30px_1fr] items-center gap-[9px] border border-[#332416]/80 bg-black/45 px-[8px] py-[4px]"
+                  >
+                    <span className="flex h-[24px] w-[24px] items-center justify-center border border-[#6b4a2a]/70 bg-[#120c06] text-[15px] text-[#e6c47c]">
+                      {index + 1}
+                    </span>
+                    <span className="text-left text-[14px] leading-[16px] text-[#d8d1c3]">
+                      {step}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-[8px] text-center text-[15px] leading-[18px] text-[#b9ad9d]">
+                Stats stay hidden until all required resources are deposited.
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="mb-[8px] grid grid-cols-[42px_1fr_82px_78px_42px] gap-[8px] px-[6px] text-center text-[16px] text-[#b9ad9d]">
+                <div>#</div>
+                <div>Stat</div>
+                <div>Value</div>
+                <div>Util</div>
+                <div />
+              </div>
+
+              <div className="h-[250px] overflow-y-auto pr-[4px]">
+                {visibleStats.map((line, index) => (
+                  <div
+                    key={`${line.property}-${index}`}
+                    className="mb-[8px] grid h-[48px] grid-cols-[42px_1fr_82px_78px_42px] gap-[8px] border border-[#3f2d1d]/70 bg-black/40 p-[6px]"
+                  >
+                    <div className="flex h-[34px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[18px] text-[#efe4cf]">
+                      {index + 1}
+                    </div>
+                    <select
+                      className={`${FIELD_CLASSES} min-w-0 px-[12px]`}
+                      value={line.property}
+                      disabled={!canEditStats}
+                      onChange={(event) =>
+                        updateLine(index, {
+                          property: Number(event.target.value),
+                        })
+                      }
+                    >
+                      {PROPERTY_OPTIONS.map((property) => (
+                        <option key={property.name} value={property.name}>
+                          {property.value}
+                        </option>
+                      ))}
+                    </select>
+                    <BTInput
+                      className={`${FIELD_CLASSES} px-[10px] text-center`}
+                      type="number"
+                      value={line.value}
+                      disabled={!canEditStats}
+                      onChange={(event) =>
+                        updateLine(index, { value: Number(event.target.value) })
+                      }
+                    />
+                    <div className="flex h-[38px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[17px] text-[#efe4cf]">
+                      {statUtility(line).toFixed(2)}
+                    </div>
+                    <button
+                      className="flex h-[38px] w-[42px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[19px] text-[#b1834f] hover:border-[#a87842]/70 hover:text-[#ffd18a] disabled:text-[#5f564b]"
+                      disabled={!canEditStats}
+                      onClick={() => removeLine(index)}
+                    >
+                      <FaTimes />
+                    </button>
+                  </div>
+                ))}
+                {visibleStats.length === 0 && (
+                  <div className="flex h-full items-center justify-center text-center text-[15px] text-[#948a7d]">
+                    {selectedOrder
+                      ? "Gather and deposit the frontier resources to unlock stat selection."
+                      : "Select a ready order to set stats."}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {!isPlacingItem && !isAwaitingResources && (
+            <div className="mt-[16px] h-[104px] border border-[#4a321e]/70 bg-black/45 px-[16px] py-[11px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
+              <div className="mb-[6px] flex items-center justify-between border-b border-[#2d2116]/80 pb-[5px]">
+                <span className={`min-w-0 truncate text-[18px] ${GOLD_TEXT}`}>
+                  {selectedOrder?.itemName || "No selection"}
+                </span>
+                <span
+                  className={overBudget ? "text-[#e27865]" : "text-[#9fca75]"}
+                >
+                  {canEditStats
+                    ? `${remainingUtility.toFixed(2)} remain`
+                    : "Locked"}
+                </span>
+              </div>
+              <div className="truncate text-[16px] leading-[20px] text-[#d8d1c3]">
+                {selectedOrder?.canEditStats
+                  ? "Choose final stats before the crafter starts"
+                  : "Final stats unlock after resources are gathered"}
+              </div>
+              <div className="line-clamp-2 text-[15px] leading-[19px] text-[#b9ad9d]">
+                {selectedOrder
+                  ? selectedOrder.canEditStats
+                    ? `Choose final stats now, then a ${selectedOrder.requiredCraftSkillName} crafter can start.`
+                    : `${selectedOrder.requiredCraftSkillName}, keep reforge ${selectedOrder.requiredMaterialName}.`
+                  : "Select an item or order."}
+              </div>
+            </div>
+          )}
+
+          {isAwaitingResources ? null : isPlacingItem ? (
+            <div className="mt-[14px] h-[38px]">
+              <ActionButton
+                className="w-full border-[#8d622f]/80 bg-[#2a1807] text-[#ffe0a1] uppercase tracking-[0.06em]"
+                disabled={busy}
+                onClick={createOrder}
               >
-                {remainingUtility.toFixed(2)}
-              </div>
-              <div>remain</div>
+                Place Item in Forge
+              </ActionButton>
             </div>
-          </div>
-
-          <div className="mb-[7px] h-[18px] truncate text-[12px] text-daoc-gray">
-            {selectedItem
-              ? `${getCraftSkillName(selectedOrder?.requiredCraftSkill || 1)} work starts after same-keep materials.`
-              : selectedOrder
-                ? `${selectedOrder.requiredCraftSkillName}, local ${selectedOrder.requiredMaterialName}.`
-                : "Select an item or order."}
-          </div>
-
-          <div className="grid h-[32px] grid-cols-4 gap-[6px]">
-            <ActionButton disabled={busy || !selectedItem} onClick={preview}>
-              Check
-            </ActionButton>
-            <ActionButton disabled={busy || !hasSelection} onClick={addLine}>
-              Add
-            </ActionButton>
-            <ActionButton
-              disabled={busy || !selectedItem}
-              onClick={createOrder}
-            >
-              Place
-            </ActionButton>
-            <ActionButton
-              disabled={busy || !selectedOrder?.isMine}
-              onClick={updateOrder}
-            >
-              Update
-            </ActionButton>
-          </div>
+          ) : (
+            <div className="mt-[14px] grid h-[38px] grid-cols-4 gap-[10px]">
+              <ActionButton disabled={busy || !canCheckStats} onClick={preview}>
+                Check
+              </ActionButton>
+              <ActionButton disabled={busy || !canEditStats} onClick={addLine}>
+                Add
+              </ActionButton>
+              <ActionButton
+                className="border-[#8d622f]/80 bg-[#2a1807] text-[#ffe0a1]"
+                disabled={busy || !selectedItem}
+                onClick={createOrder}
+              >
+                Place
+              </ActionButton>
+              <ActionButton
+                disabled={busy || !selectedOrder?.canEditStats}
+                onClick={updateOrder}
+              >
+                Save
+              </ActionButton>
+            </div>
+          )}
         </div>
 
-        <div className={`${PANEL_CLASSES} p-[8px]`}>
-          <div className="mb-[6px] flex h-[18px] items-center justify-between text-neutral-200">
-            <span>Public Reforge Board</span>
-            <span className="text-[11px] text-daoc-gray">
+        <div className={`${PANEL_CLASSES} p-[14px]`}>
+          <div className="mb-[12px] flex h-[25px] items-center justify-between">
+            <span
+              className={`oldStyle3 whitespace-nowrap text-[20px] uppercase tracking-[0.03em] ${GOLD_TEXT}`}
+            >
+              Items in Forge
+            </span>
+            <span className="text-[15px] text-[#efe4cf]">
               {crafterBountyReward} BP craft
             </span>
           </div>
-          <div className="h-[363px] overflow-y-auto pr-[4px]">
-            {(state?.orders || []).map((order) => (
-              <button
-                key={order.orderId}
-                className={`mb-[6px] w-full p-[6px] text-left ${ROW_CLASSES} ${
-                  selectedOrderId === order.orderId ? SELECTED_ROW_CLASSES : ""
-                }`}
-                onClick={() => {
-                  setSelectedOrderId(order.orderId);
-                  setSelectedItemId("");
-                }}
-              >
-                <div className="flex items-start gap-[7px]">
+          <div className="h-[286px] overflow-y-auto border border-[#3f2d1d]/70 bg-black/35 p-[6px]">
+            {(state?.orders || []).map((order) => {
+              const orderResourcePercent = Math.min(
+                100,
+                ((order.albionResourcesStored +
+                  order.midgardResourcesStored +
+                  order.hiberniaResourcesStored) /
+                  Math.max(
+                    1,
+                    order.albionResourcesRequired +
+                      order.midgardResourcesRequired +
+                      order.hiberniaResourcesRequired,
+                  )) *
+                  100,
+              );
+
+              return (
+                <button
+                  key={order.orderId}
+                  className={`mb-[8px] w-full p-[12px] text-left ${ROW_CLASSES} ${
+                    selectedOrderId === order.orderId
+                      ? SELECTED_ROW_CLASSES
+                      : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedOrderId(order.orderId);
+                    setSelectedItemId("");
+                  }}
+                >
                   <span
-                    className="slot mt-[2px] block h-[32px] w-[32px] shrink-0"
-                    style={itemIconStyle(order.itemModel)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] text-white">
-                      {order.itemName}
-                    </span>
-                    <span className="block text-[11px] text-daoc-gray">
-                      {order.ownerName} - {order.statusName}
-                      {order.secondsRemaining > 0
-                        ? `, ${secondsToLabel(order.secondsRemaining)}`
-                        : ""}
-                    </span>
-                    {order.crafterName && (
-                      <span className="block truncate text-[11px] text-neutral-400">
-                        by {order.crafterName}
-                      </span>
-                    )}
-                    <span className="block text-[11px] text-daoc-gray">
-                      {order.materialsDeposited}/{order.materialsRequired}{" "}
-                      {order.requiredMaterialName}
-                    </span>
-                    <span className="mt-[5px] block h-[5px] border border-[#34322f] bg-black/55">
-                      <span
-                        className="block h-full bg-[#5f6f55]"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.max(
-                              0,
-                              (order.materialsDeposited /
-                                Math.max(1, order.materialsRequired)) *
-                                100,
-                            ),
-                          )}%`,
-                        }}
-                      />
-                    </span>
+                    className={`block truncate text-[18px] leading-[22px] ${GOLD_TEXT}`}
+                  >
+                    {order.itemName}
                   </span>
-                </div>
-              </button>
-            ))}
+                  <span
+                    className={`block truncate text-[15px] leading-[22px] ${BODY_TEXT}`}
+                  >
+                    {order.ownerName} - {order.statusName}
+                    {order.secondsRemaining > 0
+                      ? `, ${secondsToLabel(order.secondsRemaining)}`
+                      : ""}
+                  </span>
+                  {order.crafterName && (
+                    <span className="block truncate text-[14px] leading-[18px] text-[#9e9487]">
+                      by {order.crafterName}
+                    </span>
+                  )}
+                  <span
+                    className={`mt-[6px] grid h-[22px] grid-cols-[86px_repeat(3,1fr)] items-center gap-[5px] text-[15px] ${BODY_TEXT}`}
+                  >
+                    <span className="truncate">Resources</span>
+                    {FRONTIER_RESOURCES.map((resource) => (
+                      <ResourceRequirementChip
+                        key={`${order.orderId}-${resource.key}`}
+                        resource={resource}
+                        count={order[`${resource.key}ResourcesStored`]}
+                        required={order[`${resource.key}ResourcesRequired`]}
+                      />
+                    ))}
+                  </span>
+                  {order.statusName === "InProgress" &&
+                    order.secondsRemaining > 0 && (
+                    <span className={`block text-[15px] ${BODY_TEXT}`}>
+                      Timer {secondsToLabel(order.secondsRemaining)} - each
+                      resource cuts 15m
+                    </span>
+                  )}
+                  <span className="mt-[8px] block h-[7px] border border-[#3f2d1d]/70 bg-black/70 p-[1px]">
+                    <span
+                      className="block h-full bg-[#718b52]"
+                      style={{ width: `${orderResourcePercent}%` }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
             {(state?.orders || []).length === 0 && (
-              <div className="pt-[12px] text-daoc-gray">
+              <div className="flex h-full items-center justify-center text-center text-[15px] text-[#948a7d]">
                 No public orders at this keep.
               </div>
             )}
           </div>
 
-          <div className="mb-[7px] grid h-[32px] grid-cols-[1fr_66px] gap-[8px] border border-[#34322f]/80 bg-black/25 px-[8px] py-[4px] text-[12px] text-daoc-gray">
-            <div className="min-w-0">
-              <div
-                className={`truncate text-neutral-200 ${
-                  selectedOrder ? "" : "pt-[4px] text-center"
-                }`}
-              >
-                {selectedOrder?.statusName || "No order selected"}
+          <div className="mt-[16px] h-[54px] border border-[#3f2d1d]/70 bg-black/45 px-[12px] py-[8px] text-center shadow-[inset_0_0_16px_rgba(0,0,0,0.82)]">
+            <div
+              className={`oldStyle3 truncate text-[18px] tracking-[0.06em] ${BODY_TEXT}`}
+            >
+              {selectedOrder?.statusName || "NO ORDER SELECTED"}
+            </div>
+            {selectedOrder && (
+              <div className="truncate text-[13px] text-[#9e9487]">
+                {selectedOrder.crafterSignature ||
+                  `local ${selectedOrder.requiredMaterialName}`}
               </div>
-              {selectedOrder && (
-                <div className="truncate text-[11px]">
-                  {selectedOrder.crafterSignature ||
-                    selectedOrder.requiredMaterialName}
-                </div>
-              )}
-            </div>
-            <div className="text-right text-neutral-200">
-              {selectedOrder ? `${Math.round(materialPercent)}%` : ""}
-            </div>
+            )}
           </div>
 
-          <div className="grid h-[58px] grid-cols-2 gap-[5px]">
+          {selectedOrder?.canStart &&
+            (state?.pveDropItems?.length || 0) > 0 && (
+              <select
+                className={`${FIELD_CLASSES} mt-[10px] h-[30px] w-full px-[8px] text-[14px]`}
+                value={selectedPveDropId}
+                onChange={(event) => setSelectedPveDropId(event.target.value)}
+              >
+                <option value="">No PvE drop</option>
+                {(state?.pveDropItems || []).map((item) => (
+                  <option key={item.objectId} value={item.objectId}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+          {selectedOrder?.pveBonuses && selectedOrder.pveBonuses.length > 0 && (
+            <div className="mt-[10px] h-[36px] overflow-hidden border border-[#3f2d1d]/70 bg-black/40 px-[8px] py-[4px] text-[13px] text-[#b9ad9d]">
+              {selectedOrder.pveBonuses.slice(0, 2).map((bonus) => (
+                <div key={bonus.targetKey} className="truncate">
+                  {bonus.targetTokens?.[0] || bonus.targetKey}: +
+                  {bonus.damagePercent}% PvE, power {bonus.power}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-[16px] grid h-[74px] grid-cols-3 gap-[12px]">
             <ActionButton
-              className="h-[26px]"
+              className="h-[74px] flex-col uppercase tracking-[0.04em]"
+              icon={<FaCoins />}
               disabled={busy || !selectedOrder?.canDeposit}
               onClick={() =>
                 selectedOrder &&
@@ -684,35 +1032,31 @@ export default function KeepReforgeWindow() {
               Deposit
             </ActionButton>
             <ActionButton
-              className="h-[26px]"
+              className="h-[74px] flex-col uppercase tracking-[0.04em]"
+              icon={<FaHammer />}
               disabled={busy || !selectedOrder?.canStart}
-              onClick={() =>
-                selectedOrder &&
-                orderAction(
-                  selectedOrder,
-                  startKeepReforge,
-                  "The crafter has started the reforge.",
-                )
-              }
+              onClick={() => selectedOrder && startSelectedOrder(selectedOrder)}
             >
               Start
             </ActionButton>
             <ActionButton
-              className="h-[26px]"
+              className="h-[74px] flex-col uppercase tracking-[0.04em]"
+              icon={<FaBoxOpen />}
               disabled={busy || !selectedOrder?.canClaim}
               onClick={() =>
                 selectedOrder &&
-                orderAction(
-                  selectedOrder,
-                  claimKeepReforge,
+                runAction(
+                  () => claimKeepReforge(selectedOrder.orderId, stats),
                   "The reforged item has been claimed.",
                 )
               }
             >
               Claim
             </ActionButton>
+          </div>
+          <div className="mt-[14px] grid h-[38px] grid-cols-2 gap-[12px]">
             <ActionButton
-              className="h-[26px]"
+              icon={<FaTimes />}
               disabled={busy || !selectedOrder?.canCancel}
               onClick={() =>
                 selectedOrder &&
@@ -725,15 +1069,38 @@ export default function KeepReforgeWindow() {
             >
               Cancel
             </ActionButton>
+            {selectedOrder?.canBuyPriorityContract ? (
+              <ActionButton
+                disabled={busy}
+                onClick={() =>
+                  selectedOrder &&
+                  orderAction(
+                    selectedOrder,
+                    buyKeepReforgePriorityContract,
+                    "Priority contract purchased.",
+                  )
+                }
+              >
+                Priority
+              </ActionButton>
+            ) : (
+              <div />
+            )}
           </div>
         </div>
       </div>
 
-      <div className="mt-[8px] h-[22px] truncate text-[12px] text-daoc-yellow">
-        {message ||
-          (overBudget
-            ? "The selected pattern exceeds the item utility."
-            : `${remainingUtility.toFixed(2)} utility remains.`)}
+      <div className="relative mt-[14px] flex h-[28px] items-center justify-center gap-[16px] text-[18px] text-[#e6c47c]">
+        <span className="h-px w-[110px] bg-[#654523]/70" />
+        <span className="truncate">
+          {message ||
+            (!canEditStats
+              ? "Place an item, gather resources, then choose stats."
+              : overBudget
+                ? "The selected pattern exceeds the item utility."
+                : `${remainingUtility.toFixed(2)} utility remains.`)}
+        </span>
+        <span className="h-px w-[110px] bg-[#654523]/70" />
       </div>
     </div>
   );
@@ -741,7 +1108,8 @@ export default function KeepReforgeWindow() {
   if (useMock) {
     return (
       <div
-        className={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px] overflow-hidden`}
+        className="bg_152p overflow-hidden"
+        style={{ width: SIZE.Width, height: SIZE.Height }}
       >
         {content}
       </div>
@@ -754,7 +1122,8 @@ export default function KeepReforgeWindow() {
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.KeepReforge}
-      containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      style={{ width: SIZE.Width, height: SIZE.Height }}
+      containerClassName="bg_152p"
     >
       {content}
     </BTUIWindow>
