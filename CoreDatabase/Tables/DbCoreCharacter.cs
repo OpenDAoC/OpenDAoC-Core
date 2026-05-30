@@ -210,6 +210,7 @@ namespace DOL.Database
         private long m_lastMonthRps;
         private int m_currentMonthDeathsPvP;
         private int m_lastMonthDeathsPvP;
+        private DateTime m_btLootRollCooldownUntil;
 
         /// <summary>
         /// Create the character row in table
@@ -229,6 +230,18 @@ namespace DOL.Database
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
             m_specSwapId = 1;
+            m_btLootRollCooldownUntil = DateTime.MinValue;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime BTLootRollCooldownUntil
+        {
+            get => m_btLootRollCooldownUntil;
+            set
+            {
+                m_btLootRollCooldownUntil = value;
+                Dirty = true;
+            }
         }
 
 		/// <summary>

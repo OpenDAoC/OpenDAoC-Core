@@ -452,7 +452,8 @@ namespace BlackthornLauncher
         CurrentCraftQueue = 16,
         SpecSwap = 17,
         AccountHomeUpdate = 18,
-        NameplateDistancePatch = 22
+        NameplateDistancePatch = 22,
+        LootRollUpdate = 23
     }
     public class WebSocketBaseMessage
     {
