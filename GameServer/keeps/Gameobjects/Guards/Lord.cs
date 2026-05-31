@@ -402,8 +402,7 @@ namespace DOL.GS.Keeps
             {
                 if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
                 {
-                    // Use the Keep's region time for consistency with InCombat check
-                    Component.Keep.LastAttackedByEnemyTick = Component.Keep.CurrentRegion?.Time ?? CurrentRegion.Time; // light up the keep/tower
+                    Component.Keep.RecordCombatDamage(this, damageAmount, criticalAmount); // light up the keep/tower
                 }
             }
           
