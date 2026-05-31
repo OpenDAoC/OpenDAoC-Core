@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
@@ -18,6 +19,7 @@ const SIZE = {
 };
 
 const PITY_BONUS_PER_POINT = 10;
+const RESULT_CLOSE_DELAY_MS = 8000;
 
 type LootRollChoice = "Pending" | "Roll" | "Closed";
 
@@ -269,6 +271,7 @@ export default function LootRollWindow() {
   const [data, setData] = useState<LootRollWindowState>(() => readWindowData());
   const [busyRollId, setBusyRollId] = useState("");
   const [now, setNow] = useState(Date.now());
+  const hasSeenRollRef = useRef((data.rolls || []).length > 0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -322,6 +325,30 @@ export default function LootRollWindow() {
       }),
     [data, now],
   );
+
+  useEffect(() => {
+    if ((data.rolls || []).length > 0) {
+      hasSeenRollRef.current = true;
+    }
+  }, [data.rolls]);
+
+  useEffect(() => {
+    if (canUseMockData() || !isTauri || !hasSeenRollRef.current) {
+      return;
+    }
+
+    if (rolls.length === 0) {
+      void getCurrentWebviewWindow().hide();
+      return;
+    }
+
+    if (rolls.every((roll) => roll.resolved)) {
+      const timer = window.setTimeout(() => {
+        void getCurrentWebviewWindow().hide();
+      }, RESULT_CLOSE_DELAY_MS);
+      return () => window.clearTimeout(timer);
+    }
+  }, [rolls]);
 
   const choose = async (rollId: string, choice: "Roll" | "Close") => {
     if (canUseMockData()) {
