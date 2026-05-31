@@ -19,6 +19,12 @@ namespace DOL.GS.Scripts
         private const int DefaultMinDistance = 180;
         private const int KeepExclusionRadius = 3000;
         private const int PlacementAttempts = 30;
+        private static readonly HashSet<int> KeepReforgeResourceZoneIds = new()
+        {
+            15, 178, 14, 177,
+            115, 167, 113, 168,
+            171, 214, 172, 212
+        };
 
         public static int SpawnAroundMobs(IEnumerable<GameNPC> mobs, ResourceGatheringKind? kind, int nodesPerMob, int radius = DefaultSpawnRadius, int respawnMinSeconds = 300, int respawnMaxSeconds = 1800)
         {
@@ -82,9 +88,11 @@ namespace DOL.GS.Scripts
             int activeTarget = Math.Max(0, Properties.KEEP_REFORGE_RESOURCE_NODES_PER_ACTIVE_ZONE);
             int changed = 0;
 
-            foreach (Zone zone in WorldMgr.Zones.Values.Where(IsKeepReforgeResourceZone))
+            foreach (Zone zone in WorldMgr.Zones.Values.Where(IsKeepReforgeFrontierZone))
             {
-                int target = IsActiveKeepReforgeResourceZone(zone) ? activeTarget : baseTarget;
+                int target = IsKeepReforgeResourceZone(zone)
+                    ? IsActiveKeepReforgeResourceZone(zone) ? activeTarget : baseTarget
+                    : 0;
                 changed += ReconcileKeepReforgeFrontierResources(zone, target);
             }
 
@@ -214,6 +222,12 @@ namespace DOL.GS.Scripts
 
         private static bool IsKeepReforgeResourceZone(Zone zone)
         {
+            return IsKeepReforgeFrontierZone(zone)
+                && KeepReforgeResourceZoneIds.Contains(zone.ID);
+        }
+
+        private static bool IsKeepReforgeFrontierZone(Zone zone)
+        {
             return zone != null
                 && zone.InGame
                 && zone.IsRvR
@@ -233,10 +247,10 @@ namespace DOL.GS.Scripts
         {
             return zone.ID switch
             {
-                15 => FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive,
-                14 => FrontierPortalService.AlbSecondaryActive,
-                115 => FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive,
-                113 => FrontierPortalService.MidSecondaryActive,
+                15 or 178 => FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive,
+                14 or 177 => FrontierPortalService.AlbSecondaryActive,
+                115 or 167 => FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive,
+                113 or 168 => FrontierPortalService.MidSecondaryActive,
                 214 or 171 => FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive,
                 212 or 172 => FrontierPortalService.HibSecondaryActive,
                 _ => false,

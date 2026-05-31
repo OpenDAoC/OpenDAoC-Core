@@ -176,9 +176,16 @@ namespace DOL.GS
                 if (!node.TryGiveResource(player))
                     return 0;
 
-                int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
-                if (node.RemoveFromWorld())
+                if (node.IsKeepReforgeSupplyNode)
+                {
+                    node.Delete();
+                    node.DeleteFromDatabase();
+                }
+                else if (node.RemoveFromWorld())
+                {
+                    int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
                     node.StartRespawn(respawnSeconds);
+                }
             }
             finally
             {
