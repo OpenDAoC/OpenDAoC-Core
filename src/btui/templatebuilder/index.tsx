@@ -80,6 +80,8 @@ import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
 import leathercraftingData from "../../data/crafting/craft_leathercrafting.json";
 import tailoringData from "../../data/crafting/craft_tailoring.json";
+import weaponCraftData from "../../data/crafting/craft_weaponcraft.json";
+import fletchingData from "../../data/crafting/craft_fletching.json";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 
 // Left column equipment slots
@@ -948,6 +950,16 @@ const ALL_ARMOR_RECIPES: any[] = [
   ...(tailoringData as any[]),
 ];
 
+const ALL_WEAPON_RECIPES: any[] = [
+  ...(weaponCraftData as any[]),
+  ...(fletchingData as any[]),
+];
+
+const ALL_CRAFTED_ITEM_RECIPES: any[] = [
+  ...ALL_ARMOR_RECIPES,
+  ...ALL_WEAPON_RECIPES,
+];
+
 // Module-level map from lowercase id_nb → full recipe (with ingredient models) for spellcrafting
 const SC_RECIPE_MAP: Record<string, any> = {};
 for (const r of spellcraftData as any[]) {
@@ -1003,6 +1015,307 @@ function getBestArmorCraftRecipe(
   candidates.sort((a, b) => b.item.level - a.item.level);
   return candidates[0];
 }
+
+const ARMOR_SLOT_SET = new Set<eInventorySlot>([
+  eInventorySlot.HeadArmor,
+  eInventorySlot.TorsoArmor,
+  eInventorySlot.ArmsArmor,
+  eInventorySlot.HandsArmor,
+  eInventorySlot.LegsArmor,
+  eInventorySlot.FeetArmor,
+]);
+
+const WEAPON_SLOT_SET = new Set<eInventorySlot>([
+  eInventorySlot.RightHandWeapon,
+  eInventorySlot.LeftHandWeapon,
+  eInventorySlot.TwoHandWeapon,
+  eInventorySlot.DistanceWeapon,
+]);
+
+const prettifyObjectTypeLabel = (objectType: number): string => {
+  switch (objectType) {
+    case eObjectType.ThrustWeapon:
+      return "Thrust Weapon";
+    case eObjectType.TwoHandedWeapon:
+      return "Two-Handed Weapon";
+    case eObjectType.PolearmWeapon:
+      return "Polearm";
+    case eObjectType.Piercing:
+      return "Piercing Weapon";
+    case eObjectType.LargeWeapons:
+      return "Large Weapon";
+    case eObjectType.CelticSpear:
+      return "Celtic Spear";
+    case eObjectType.RecurvedBow:
+      return "Recurve Bow";
+    case eObjectType.CompositeBow:
+      return "Composite Bow";
+    case eObjectType.MaulerStaff:
+      return "Mauler Staff";
+    default:
+      return (
+        eObjectType[objectType]
+          ?.replace(/([a-z])([A-Z])/g, "$1 $2")
+          .replace(/\bWeapon\b/g, "Weapon") ?? "Weapon"
+      );
+  }
+};
+
+const getCraftRecipeVariantMeta = (
+  recipe: any,
+): { key: string; label: string } => {
+  const objectType = recipe.item?.object_type ?? 0;
+  const name = String(recipe.name ?? recipe.item?.name ?? "").toLowerCase();
+
+  const namedVariant = (
+    checks: Array<{ token: string; key: string; label: string }>,
+  ) => {
+    const found = checks.find((entry) => name.includes(entry.token));
+    return found ? { key: found.key, label: found.label } : null;
+  };
+
+  if (objectType === eObjectType.Shield) {
+    if (name.includes("tower shield")) {
+      return { key: "tower-shield", label: "Tower Shield" };
+    }
+    if (name.includes("kite shield") || name.includes("large round shield")) {
+      return { key: "large-shield", label: "Large Shield" };
+    }
+    if (name.includes("heater shield") || name.includes("block shield")) {
+      return { key: "medium-shield", label: "Medium Shield" };
+    }
+    return { key: "shield", label: "Shield" };
+  }
+
+  if (objectType === eObjectType.Instrument) {
+    if (name.includes("harp")) {
+      return { key: "harp", label: "Harp" };
+    }
+    return { key: "instrument", label: "Instrument" };
+  }
+
+  if (objectType === eObjectType.TwoHandedWeapon) {
+    return (
+      namedVariant([
+        { token: "great sword", key: "great-sword", label: "Great Sword" },
+        {
+          token: "two handed sword",
+          key: "two-handed-sword",
+          label: "Two-Handed Sword",
+        },
+        {
+          token: "two handed war hammer",
+          key: "two-handed-war-hammer",
+          label: "Two-Handed War Hammer",
+        },
+        {
+          token: "great hammer",
+          key: "great-hammer",
+          label: "Great Hammer",
+        },
+        { token: "great axe", key: "great-axe", label: "Great Axe" },
+      ]) ?? { key: "two-handed-weapon", label: "Two-Handed Weapon" }
+    );
+  }
+
+  if (objectType === eObjectType.LargeWeapons) {
+    return (
+      namedVariant([
+        { token: "great sword", key: "great-sword", label: "Great Sword" },
+        {
+          token: "two handed sword",
+          key: "two-handed-sword",
+          label: "Two-Handed Sword",
+        },
+        { token: "great hammer", key: "great-hammer", label: "Great Hammer" },
+        {
+          token: "big shillelagh",
+          key: "big-shillelagh",
+          label: "Big Shillelagh",
+        },
+        {
+          token: "two-hand spiked mace",
+          key: "two-hand-spiked-mace",
+          label: "Two-Handed Spiked Mace",
+        },
+        { token: "large axe", key: "large-axe", label: "Large Axe" },
+        { token: "great axe", key: "great-axe", label: "Great Axe" },
+      ]) ?? { key: "large-weapons-family", label: "Large Weapons Family" }
+    );
+  }
+
+  if (objectType === eObjectType.PolearmWeapon) {
+    return (
+      namedVariant([
+        { token: "halberd", key: "halberd", label: "Halberd" },
+      ]) ?? { key: "polearm", label: "Polearm" }
+    );
+  }
+
+  if (objectType === eObjectType.Scythe) {
+    return (
+      namedVariant([
+        {
+          token: "great war scythe",
+          key: "great-war-scythe",
+          label: "Great War Scythe",
+        },
+        { token: "war scythe", key: "war-scythe", label: "War Scythe" },
+        {
+          token: "martial scythe",
+          key: "martial-scythe",
+          label: "Martial Scythe",
+        },
+        {
+          token: "harvest scythe",
+          key: "harvest-scythe",
+          label: "Harvest Scythe",
+        },
+      ]) ?? { key: "scythe", label: "Scythe" }
+    );
+  }
+
+  return {
+    key: `obj-${objectType}`,
+    label: prettifyObjectTypeLabel(objectType),
+  };
+};
+
+const isCraftRecipeValidForSlot = (
+  recipe: any,
+  slot: eInventorySlot,
+): boolean => {
+  const item = recipe.item;
+  if (!item) return false;
+
+  if (ARMOR_SLOT_SET.has(slot)) {
+    return (
+      item.item_type === slot &&
+      item.object_type >= eObjectType.GenericArmor &&
+      item.object_type <= eObjectType.Scale
+    );
+  }
+
+  if (!WEAPON_SLOT_SET.has(slot)) return false;
+
+  switch (slot) {
+    case eInventorySlot.RightHandWeapon:
+      return item.item_type === 11 && item.object_type !== eObjectType.Shield;
+    case eInventorySlot.LeftHandWeapon:
+      return (
+        item.item_type === 11 &&
+        (item.object_type === eObjectType.Shield ||
+          canUseItemInLeftHand(item.hand))
+      );
+    case eInventorySlot.TwoHandWeapon:
+      return item.item_type === 12;
+    case eInventorySlot.DistanceWeapon:
+      return item.item_type === 13;
+    default:
+      return false;
+  }
+};
+
+const getBestCraftRecipeForSelection = (
+  objectType: number,
+  variantKey: string,
+  slot: eInventorySlot,
+  level: number,
+  realm: number,
+): any | null => {
+  const candidates = ALL_CRAFTED_ITEM_RECIPES.filter((recipe) => {
+    if (realm !== 0 && recipe.realm !== realm) return false;
+    if (!isCraftRecipeValidForSlot(recipe, slot)) return false;
+    if (objectType > 0 && recipe.item?.object_type !== objectType) return false;
+    if (variantKey && getCraftRecipeVariantMeta(recipe).key !== variantKey) {
+      return false;
+    }
+    return getItemConLevel(recipe.item?.level, level) !== "daoc-purple";
+  });
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.item.level - a.item.level);
+  return candidates[0];
+};
+
+const getCraftTypeOptionsForSlot = (
+  slot: eInventorySlot,
+  realm: number,
+): Array<{
+  value: string;
+  label: string;
+  objectType: number;
+  variantKey: string;
+}> => {
+  const options = new Map<
+    string,
+    { value: string; label: string; objectType: number; variantKey: string }
+  >();
+
+  for (const recipe of ALL_WEAPON_RECIPES) {
+    if (realm !== 0 && recipe.realm !== realm) continue;
+    if (!isCraftRecipeValidForSlot(recipe, slot)) continue;
+
+    const objectType = recipe.item?.object_type ?? 0;
+    if (objectType <= 0) continue;
+
+    const variant = getCraftRecipeVariantMeta(recipe);
+    const value = `${objectType}:${variant.key}`;
+    if (!options.has(value)) {
+      options.set(value, {
+        value,
+        label: variant.label,
+        objectType,
+        variantKey: variant.key,
+      });
+    }
+  }
+
+  return [
+    { value: "", label: "—", objectType: 0, variantKey: "" },
+    ...Array.from(options.values()).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    ),
+  ];
+};
+
+const getBestMatchingCraftRecipeForItem = (
+  item: InventoryItem,
+  slot: eInventorySlot,
+  level: number,
+  realm: number,
+): any | null => {
+  const candidates = ALL_CRAFTED_ITEM_RECIPES.filter((recipe) => {
+    if (realm !== 0 && recipe.realm !== realm) return false;
+    if (!isCraftRecipeValidForSlot(recipe, slot)) return false;
+    if (recipe.item?.object_type !== item.object_type) return false;
+    if (item.item_type && recipe.item?.item_type !== item.item_type)
+      return false;
+    return true;
+  });
+
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    const aModelMatch = a.item?.model === item.model ? 1 : 0;
+    const bModelMatch = b.item?.model === item.model ? 1 : 0;
+    if (aModelMatch !== bModelMatch) return bModelMatch - aModelMatch;
+    const aWearable =
+      getItemConLevel(a.item?.level, level) !== "daoc-purple" ? 1 : 0;
+    const bWearable =
+      getItemConLevel(b.item?.level, level) !== "daoc-purple" ? 1 : 0;
+    if (aWearable !== bWearable) return bWearable - aWearable;
+    return (b.item?.level ?? 0) - (a.item?.level ?? 0);
+  });
+
+  return candidates[0];
+};
+
+const getCraftPieceSectionLabel = (slot: eInventorySlot): string =>
+  ARMOR_SLOT_SET.has(slot) ? "Armor Piece" : "Weapon Piece";
+
+const isCraftableEquipmentSlot = (slot: eInventorySlot): boolean =>
+  ARMOR_SLOT_SET.has(slot) || WEAPON_SLOT_SET.has(slot);
 
 const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
   1: new Set(),
@@ -1084,7 +1397,16 @@ function TemplateBuilder() {
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       else if (effects.length < 4)
         effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const matchedRecipe = getBestMatchingCraftRecipeForItem(
+        item,
+        slot,
+        templateLevel,
+        getRealmForClass(builderClassId),
+      );
       setCraftArmorType(item.object_type || 0);
+      setCraftRecipeVariantKey(
+        matchedRecipe ? getCraftRecipeVariantMeta(matchedRecipe).key : "",
+      );
       setCraftProcType(item.procType || "");
       setCraftProcValue(item.procValue ?? undefined);
       setCraftChargeType(item.chargeType || "");
@@ -1094,6 +1416,7 @@ function TemplateBuilder() {
       setIsEditingDropItem(false);
       setCraftItemName("");
       setCraftArmorType(0);
+      setCraftRecipeVariantKey("");
       setCraftProcType("");
       setCraftProcValue(undefined);
       setCraftChargeType("");
@@ -1157,6 +1480,7 @@ function TemplateBuilder() {
     { id: Date.now(), type: "", effect: 0, value: 0 },
   ]);
   const [craftArmorType, setCraftArmorType] = useState<number>(0);
+  const [craftRecipeVariantKey, setCraftRecipeVariantKey] = useState("");
   const [craftProcType, setCraftProcType] = useState<string>("");
   const [craftProcValue, setCraftProcValue] = useState<number | undefined>(
     undefined,
@@ -1378,8 +1702,9 @@ function TemplateBuilder() {
       const realm = getRealmForClass(builderClassId);
       const item = selectedDollSlot !== null ? items[selectedDollSlot] : null;
       const armorRec = item
-        ? getBestArmorCraftRecipe(
+        ? getBestCraftRecipeForSelection(
             craftArmorType || (item.object_type ?? 0),
+            craftRecipeVariantKey,
             selectedDollSlot!,
             templateLevel,
             realm,
@@ -1425,6 +1750,7 @@ function TemplateBuilder() {
     playerInfo?.realm,
     selectedDollSlot,
     craftArmorType,
+    craftRecipeVariantKey,
     templateLevel,
     builderClassId,
   ]);
@@ -2473,7 +2799,18 @@ function TemplateBuilder() {
     craftedItem.objectId = `crafted_${craftSlot}`;
     craftedItem.name = craftItemName;
     craftedItem.slot = craftSlot;
-    craftedItem.model = getDefaultSlotModel(craftSlot);
+    const selectedRecipe =
+      craftArmorType > 0
+        ? getBestCraftRecipeForSelection(
+            craftArmorType,
+            craftRecipeVariantKey,
+            craftSlot,
+            templateLevel,
+            getRealmForClass(builderClassId),
+          )
+        : null;
+    craftedItem.model =
+      selectedRecipe?.item?.model ?? getDefaultSlotModel(craftSlot);
     craftedItem.level = 51;
     const effectCosts = craftEffects
       .filter((e) => e.effect && e.value)
@@ -2484,15 +2821,17 @@ function TemplateBuilder() {
     craftedItem.secondsSinceList = 0;
     craftedItem.count = 1;
     craftedItem.isTradable = false;
-    craftedItem.object_type = craftArmorType;
-    craftedItem.item_type = 0;
+    craftedItem.object_type =
+      selectedRecipe?.item?.object_type ?? craftArmorType;
+    craftedItem.item_type = selectedRecipe?.item?.item_type ?? 0;
     craftedItem.procType = craftProcType || undefined;
     craftedItem.procValue = craftProcValue ?? undefined;
     craftedItem.chargeType = craftChargeType || undefined;
     craftedItem.chargeValue = craftChargeValue ?? undefined;
-    craftedItem.hand = 0;
-    craftedItem.dps_af = 0;
-    craftedItem.spd_abs = 0;
+    craftedItem.hand = selectedRecipe?.item?.hand ?? 0;
+    craftedItem.dps_af = selectedRecipe?.item?.dps_af ?? 0;
+    craftedItem.spd_abs = selectedRecipe?.item?.spd_abs ?? 0;
+    craftedItem.damage_type = selectedRecipe?.item?.damage_type ?? 0;
     craftedItem.conditionPercent = 100;
     craftedItem.craftedBy = "Template Builder";
     craftEffects.forEach((effect, index) => {
@@ -2514,6 +2853,7 @@ function TemplateBuilder() {
     craftItemName,
     craftEffects,
     craftArmorType,
+    craftRecipeVariantKey,
     craftProcType,
     craftProcValue,
     craftChargeType,
@@ -2521,6 +2861,8 @@ function TemplateBuilder() {
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
+    templateLevel,
+    builderClassId,
   ]);
 
   // Open craft state for a doll slot inline (no modal)
@@ -2559,7 +2901,16 @@ function TemplateBuilder() {
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       else if (existingEffects.length < 4)
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const matchedRecipe = getBestMatchingCraftRecipeForItem(
+        existingItem,
+        slot,
+        templateLevel,
+        getRealmForClass(builderClassId),
+      );
       setCraftArmorType(existingItem.object_type || 0);
+      setCraftRecipeVariantKey(
+        matchedRecipe ? getCraftRecipeVariantMeta(matchedRecipe).key : "",
+      );
       setCraftProcType(existingItem.procType || "");
       setCraftProcValue(existingItem.procValue ?? undefined);
       setCraftChargeType(existingItem.chargeType || "");
@@ -2569,6 +2920,7 @@ function TemplateBuilder() {
       setIsEditingDropItem(false);
       setCraftItemName("");
       setCraftArmorType(0);
+      setCraftRecipeVariantKey("");
       setCraftProcType("");
       setCraftProcValue(undefined);
       setCraftChargeType("");
@@ -2587,6 +2939,16 @@ function TemplateBuilder() {
     if (existingItem) {
       // Load existing item data
       setCraftItemName(existingItem.name || "");
+      const matchedRecipe = getBestMatchingCraftRecipeForItem(
+        existingItem,
+        slot,
+        templateLevel,
+        getRealmForClass(builderClassId),
+      );
+      setCraftArmorType(existingItem.object_type || 0);
+      setCraftRecipeVariantKey(
+        matchedRecipe ? getCraftRecipeVariantMeta(matchedRecipe).key : "",
+      );
 
       // Extract existing bonuses
       const existingEffects: CraftEffect[] = [];
@@ -2617,6 +2979,8 @@ function TemplateBuilder() {
     } else {
       // New item - start fresh
       setCraftItemName("");
+      setCraftArmorType(0);
+      setCraftRecipeVariantKey("");
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
 
@@ -6324,32 +6688,26 @@ function TemplateBuilder() {
                     </div>
                   </div>
 
-                  {/* Craft / Make Order buttons — crafted armor only */}
+                  {/* Craft / Make Order buttons — crafted armor and weapons */}
                   <div className="flex-shrink-0 border-t border-neutral-700/60 mb-1">
                     {isCurrentItemCrafted &&
-                      [
-                        eInventorySlot.HeadArmor,
-                        eInventorySlot.TorsoArmor,
-                        eInventorySlot.ArmsArmor,
-                        eInventorySlot.HandsArmor,
-                        eInventorySlot.LegsArmor,
-                        eInventorySlot.FeetArmor,
-                      ].includes(selectedDollSlot) && (
+                      isCraftableEquipmentSlot(selectedDollSlot) && (
                         <>
                           {(() => {
                             const _item = items[selectedDollSlot];
-                            const armorCraftName =
+                            const craftPieceRecipe =
                               craftArmorType > 0 && _item
-                                ? getBestArmorCraftName(
+                                ? getBestCraftRecipeForSelection(
                                     craftArmorType,
+                                    craftRecipeVariantKey,
                                     selectedDollSlot,
                                     templateLevel,
                                     getRealmForClass(builderClassId),
                                   )
                                 : null;
-                            return armorCraftName ? (
+                            return craftPieceRecipe ? (
                               <div className="px-3 py-1 text-[10px] text-neutral-400 text-center truncate">
-                                {armorCraftName}
+                                {craftPieceRecipe.name}
                               </div>
                             ) : null;
                           })()}
@@ -6393,9 +6751,10 @@ function TemplateBuilder() {
                                           : _cands[0];
                                       if (_gem) _sel.add(_gem.Id_nb);
                                     }
-                                    const _rec = getBestArmorCraftRecipe(
+                                    const _rec = getBestCraftRecipeForSelection(
                                       craftArmorType ||
                                         (_item.object_type ?? 0),
+                                      craftRecipeVariantKey,
                                       selectedDollSlot,
                                       templateLevel,
                                       _realm,
@@ -6467,133 +6826,156 @@ function TemplateBuilder() {
                       )}
                     </div>
 
-                    {/* Armor — only for armor slots */}
+                    {/* Armor / Type */}
+                    {craftSlot !== null && ARMOR_SLOT_SET.has(craftSlot) && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
+                          Armor
+                        </span>
+                        {isCurrentItemCrafted ? (
+                          <CraftSelect
+                            value={craftArmorType}
+                            className="flex-1"
+                            upward
+                            onChange={(v) => setCraftArmorType(v as number)}
+                            options={(() => {
+                              const realm = getRealmForClass(builderClassId);
+                              const maxArmor =
+                                builderClass?.armorType ?? eObjectType.Plate;
+                              const albionTiers = [
+                                { value: eObjectType.Cloth, label: "Cloth" },
+                                {
+                                  value: eObjectType.Leather,
+                                  label: "Leather",
+                                },
+                                {
+                                  value: eObjectType.Studded,
+                                  label: "Studded",
+                                },
+                                { value: eObjectType.Chain, label: "Chain" },
+                                { value: eObjectType.Plate, label: "Plate" },
+                              ];
+                              const midgardTiers = [
+                                { value: eObjectType.Cloth, label: "Cloth" },
+                                {
+                                  value: eObjectType.Leather,
+                                  label: "Leather",
+                                },
+                                {
+                                  value: eObjectType.Studded,
+                                  label: "Studded",
+                                },
+                                { value: eObjectType.Chain, label: "Chain" },
+                              ];
+                              const hiberniaTiers = [
+                                { value: eObjectType.Cloth, label: "Cloth" },
+                                {
+                                  value: eObjectType.Leather,
+                                  label: "Leather",
+                                },
+                                {
+                                  value: eObjectType.Reinforced,
+                                  label: "Reinforced",
+                                },
+                                { value: eObjectType.Scale, label: "Scale" },
+                              ];
+                              const allTiers = [
+                                { value: eObjectType.Cloth, label: "Cloth" },
+                                {
+                                  value: eObjectType.Leather,
+                                  label: "Leather",
+                                },
+                                {
+                                  value: eObjectType.Studded,
+                                  label: "Studded",
+                                },
+                                {
+                                  value: eObjectType.Reinforced,
+                                  label: "Reinforced",
+                                },
+                                { value: eObjectType.Chain, label: "Chain" },
+                                { value: eObjectType.Scale, label: "Scale" },
+                                { value: eObjectType.Plate, label: "Plate" },
+                              ];
+                              const realmTierRank: Record<number, number[]> = {
+                                1: [
+                                  eObjectType.Cloth,
+                                  eObjectType.Leather,
+                                  eObjectType.Studded,
+                                  eObjectType.Chain,
+                                  eObjectType.Plate,
+                                ],
+                                2: [
+                                  eObjectType.Cloth,
+                                  eObjectType.Leather,
+                                  eObjectType.Studded,
+                                  eObjectType.Chain,
+                                ],
+                                3: [
+                                  eObjectType.Cloth,
+                                  eObjectType.Leather,
+                                  eObjectType.Reinforced,
+                                  eObjectType.Scale,
+                                ],
+                              };
+                              let tiers = allTiers;
+                              if (realm === 1) tiers = albionTiers;
+                              else if (realm === 2) tiers = midgardTiers;
+                              else if (realm === 3) tiers = hiberniaTiers;
+                              const order =
+                                realmTierRank[realm] ??
+                                allTiers.map((t) => t.value);
+                              const maxRank = order.indexOf(maxArmor);
+                              const filtered = tiers.filter((t) => {
+                                const rank = order.indexOf(t.value);
+                                return (
+                                  rank === -1 ||
+                                  maxRank === -1 ||
+                                  rank <= maxRank
+                                );
+                              });
+                              return [{ value: 0, label: "—" }, ...filtered];
+                            })()}
+                          />
+                        ) : (
+                          <span className="text-xs text-neutral-300">
+                            {eObjectType[
+                              items[selectedDollSlot]?.object_type ?? 0
+                            ] ?? "—"}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {craftSlot !== null &&
-                      [
-                        eInventorySlot.HeadArmor,
-                        eInventorySlot.TorsoArmor,
-                        eInventorySlot.ArmsArmor,
-                        eInventorySlot.HandsArmor,
-                        eInventorySlot.LegsArmor,
-                        eInventorySlot.FeetArmor,
-                      ].includes(craftSlot) && (
+                      WEAPON_SLOT_SET.has(craftSlot) &&
+                      isCurrentItemCrafted && (
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] text-neutral-200 w-14 flex-shrink-0">
-                            Armor
+                            Type
                           </span>
-                          {isCurrentItemCrafted ? (
-                            <CraftSelect
-                              value={craftArmorType}
-                              className="flex-1"
-                              upward
-                              onChange={(v) => setCraftArmorType(v as number)}
-                              options={(() => {
-                                const realm = getRealmForClass(builderClassId);
-                                const maxArmor =
-                                  builderClass?.armorType ?? eObjectType.Plate;
-                                const albionTiers = [
-                                  { value: eObjectType.Cloth, label: "Cloth" },
-                                  {
-                                    value: eObjectType.Leather,
-                                    label: "Leather",
-                                  },
-                                  {
-                                    value: eObjectType.Studded,
-                                    label: "Studded",
-                                  },
-                                  { value: eObjectType.Chain, label: "Chain" },
-                                  { value: eObjectType.Plate, label: "Plate" },
-                                ];
-                                const midgardTiers = [
-                                  { value: eObjectType.Cloth, label: "Cloth" },
-                                  {
-                                    value: eObjectType.Leather,
-                                    label: "Leather",
-                                  },
-                                  {
-                                    value: eObjectType.Studded,
-                                    label: "Studded",
-                                  },
-                                  { value: eObjectType.Chain, label: "Chain" },
-                                ];
-                                const hiberniaTiers = [
-                                  { value: eObjectType.Cloth, label: "Cloth" },
-                                  {
-                                    value: eObjectType.Leather,
-                                    label: "Leather",
-                                  },
-                                  {
-                                    value: eObjectType.Reinforced,
-                                    label: "Reinforced",
-                                  },
-                                  { value: eObjectType.Scale, label: "Scale" },
-                                ];
-                                const allTiers = [
-                                  { value: eObjectType.Cloth, label: "Cloth" },
-                                  {
-                                    value: eObjectType.Leather,
-                                    label: "Leather",
-                                  },
-                                  {
-                                    value: eObjectType.Studded,
-                                    label: "Studded",
-                                  },
-                                  {
-                                    value: eObjectType.Reinforced,
-                                    label: "Reinforced",
-                                  },
-                                  { value: eObjectType.Chain, label: "Chain" },
-                                  { value: eObjectType.Scale, label: "Scale" },
-                                  { value: eObjectType.Plate, label: "Plate" },
-                                ];
-                                const realmTierRank: Record<number, number[]> =
-                                  {
-                                    1: [
-                                      eObjectType.Cloth,
-                                      eObjectType.Leather,
-                                      eObjectType.Studded,
-                                      eObjectType.Chain,
-                                      eObjectType.Plate,
-                                    ],
-                                    2: [
-                                      eObjectType.Cloth,
-                                      eObjectType.Leather,
-                                      eObjectType.Studded,
-                                      eObjectType.Chain,
-                                    ],
-                                    3: [
-                                      eObjectType.Cloth,
-                                      eObjectType.Leather,
-                                      eObjectType.Reinforced,
-                                      eObjectType.Scale,
-                                    ],
-                                  };
-                                let tiers = allTiers;
-                                if (realm === 1) tiers = albionTiers;
-                                else if (realm === 2) tiers = midgardTiers;
-                                else if (realm === 3) tiers = hiberniaTiers;
-                                const order =
-                                  realmTierRank[realm] ??
-                                  allTiers.map((t) => t.value);
-                                const maxRank = order.indexOf(maxArmor);
-                                const filtered = tiers.filter((t) => {
-                                  const rank = order.indexOf(t.value);
-                                  return (
-                                    rank === -1 ||
-                                    maxRank === -1 ||
-                                    rank <= maxRank
-                                  );
-                                });
-                                return [{ value: 0, label: "—" }, ...filtered];
-                              })()}
-                            />
-                          ) : (
-                            <span className="text-xs text-neutral-300">
-                              {eObjectType[
-                                items[selectedDollSlot]?.object_type ?? 0
-                              ] ?? "—"}
-                            </span>
-                          )}
+                          <CraftSelect
+                            value={
+                              craftArmorType > 0
+                                ? `${craftArmorType}:${craftRecipeVariantKey}`
+                                : ""
+                            }
+                            className="flex-1"
+                            upward
+                            onChange={(v) => {
+                              const option = getCraftTypeOptionsForSlot(
+                                craftSlot,
+                                getRealmForClass(builderClassId),
+                              ).find((opt) => opt.value === v);
+                              setCraftArmorType(option?.objectType ?? 0);
+                              setCraftRecipeVariantKey(
+                                option?.variantKey ?? "",
+                              );
+                            }}
+                            options={getCraftTypeOptionsForSlot(
+                              craftSlot,
+                              getRealmForClass(builderClassId),
+                            )}
+                          />
                         </div>
                       )}
 
@@ -7140,10 +7522,11 @@ function TemplateBuilder() {
             }
           };
 
-          const armorRecipe =
+          const craftPieceRecipe =
             (craftArmorType || (item.object_type ?? 0)) > 0
-              ? getBestArmorCraftRecipe(
+              ? getBestCraftRecipeForSelection(
                   craftArmorType || (item.object_type ?? 0),
+                  craftRecipeVariantKey,
                   selectedDollSlot,
                   templateLevel,
                   realm,
@@ -7153,13 +7536,15 @@ function TemplateBuilder() {
           const ARMOR_KEY = "__armor__";
 
           const buyArmorPiece = async () => {
-            if (!armorRecipe) return;
+            if (!craftPieceRecipe) return;
             setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "buying" }));
             try {
-              const ingredients = armorRecipe.ingredients.map((i: any) => ({
-                id_nb: i.id_nb,
-                count: i.count,
-              }));
+              const ingredients = craftPieceRecipe.ingredients.map(
+                (i: any) => ({
+                  id_nb: i.id_nb,
+                  count: i.count,
+                }),
+              );
               await buyIngredients(ingredients);
             } catch (e) {
               console.error("[buyArmorPiece] error", e);
@@ -7169,12 +7554,12 @@ function TemplateBuilder() {
           };
 
           const craftArmorPiece = async () => {
-            if (!armorRecipe) return;
+            if (!craftPieceRecipe) return;
             setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "crafting" }));
             try {
               await craftItem(
-                armorRecipe.id_nb,
-                armorRecipe.skillType as eCraftingSkill,
+                craftPieceRecipe.id_nb,
+                craftPieceRecipe.skillType as eCraftingSkill,
                 1,
               );
             } catch (e) {
@@ -7226,10 +7611,10 @@ function TemplateBuilder() {
                 {/* Scrollable body */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                   {/* ── Armor Piece ───────────────────────────────────── */}
-                  {armorRecipe && (
+                  {craftPieceRecipe && (
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
-                        Armor Piece
+                        {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
                       <div className="border border-[#4b3d22] bg-black/35 rounded p-3 space-y-2.5">
                         {/* Armor item row */}
@@ -7237,7 +7622,7 @@ function TemplateBuilder() {
                           <div
                             style={{
                               background: getItemImageUrl2(
-                                armorRecipe.model,
+                                craftPieceRecipe.model,
                                 1,
                                 iconVersion,
                               ),
@@ -7247,7 +7632,7 @@ function TemplateBuilder() {
                           />
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
-                              {armorRecipe.name}
+                              {craftPieceRecipe.name}
                             </div>
                             {(() => {
                               const totalImbue = totalImbueCost(
@@ -7255,7 +7640,7 @@ function TemplateBuilder() {
                               );
                               const minQ = getMinCraftQuality(
                                 totalImbue,
-                                armorRecipe.item?.level ?? 51,
+                                craftPieceRecipe.item?.level ?? 51,
                               );
                               return minQ !== null ? (
                                 <div className="text-[10px] text-[#a08050]">
@@ -7264,10 +7649,14 @@ function TemplateBuilder() {
                               ) : null;
                             })()}
                             <div className="text-[10px] text-[#a08050]">
-                              {armorRecipe.item?.dps_af
-                                ? `AF ${armorRecipe.item.dps_af} · `
+                              {craftPieceRecipe.item?.dps_af
+                                ? `${
+                                    ARMOR_SLOT_SET.has(selectedDollSlot)
+                                      ? "AF"
+                                      : "DPS"
+                                  } ${craftPieceRecipe.item.dps_af} · `
                                 : ""}
-                              Skill {armorRecipe.skill}
+                              Skill {craftPieceRecipe.skill}
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -7300,13 +7689,13 @@ function TemplateBuilder() {
                           </div>
                         </div>
                         {/* Ingredients */}
-                        {armorRecipe.ingredients?.length > 0 && (
+                        {craftPieceRecipe.ingredients?.length > 0 && (
                           <div>
                             <div className="text-[9px] uppercase tracking-wider text-[#7a6040] mb-1.5">
                               Ingredients
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {armorRecipe.ingredients.map(
+                              {craftPieceRecipe.ingredients.map(
                                 (ing: any, ii: number) => (
                                   <div
                                     key={ii}
@@ -7459,10 +7848,10 @@ function TemplateBuilder() {
                 {/* Footer */}
                 <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
                   <div className="flex items-center gap-4">
-                    {armorRecipe &&
+                    {craftPieceRecipe &&
                       (() => {
                         const armorCost = (
-                          armorRecipe.ingredients ?? []
+                          craftPieceRecipe.ingredients ?? []
                         ).reduce(
                           (s: number, i: any) =>
                             s +
@@ -7473,7 +7862,7 @@ function TemplateBuilder() {
                         );
                         return (
                           <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
-                            Armor:
+                            Base:
                             <DAoCGold price={armorCost} small />
                           </span>
                         );
@@ -7550,10 +7939,11 @@ function TemplateBuilder() {
               });
           }
 
-          const armorRecipe =
+          const craftPieceRecipe =
             (craftArmorType || (item.object_type ?? 0)) > 0
-              ? getBestArmorCraftRecipe(
+              ? getBestCraftRecipeForSelection(
                   craftArmorType || (item.object_type ?? 0),
+                  craftRecipeVariantKey,
                   selectedDollSlot,
                   templateLevel,
                   realm,
@@ -7582,12 +7972,15 @@ function TemplateBuilder() {
               }));
 
             const includeArmor =
-              makeOrderSelected.has(ARMOR_ORDER_KEY) && !!armorRecipe;
+              makeOrderSelected.has(ARMOR_ORDER_KEY) && !!craftPieceRecipe;
             if (!includeArmor && selectedGems.length === 0) return;
 
             const totalImbue = totalImbueCost(slotGems.map((g) => g.imbue));
             const minQ = includeArmor
-              ? getMinCraftQuality(totalImbue, armorRecipe!.item?.level ?? 51)
+              ? getMinCraftQuality(
+                  totalImbue,
+                  craftPieceRecipe!.item?.level ?? 51,
+                )
               : null;
 
             const slotLabel = inventorySlotToName(selectedDollSlot!);
@@ -7596,18 +7989,27 @@ function TemplateBuilder() {
             try {
               const res = await httpPost("craft/order/place", {
                 itemIdNb: includeArmor
-                  ? armorRecipe!.id_nb
+                  ? craftPieceRecipe!.id_nb
                   : selectedGems[0].itemIdNb,
-                itemName: includeArmor ? armorRecipe!.name : slotLabel,
+                itemName: includeArmor ? craftPieceRecipe!.name : slotLabel,
                 templateName: templateName.trim() || undefined,
                 itemStats: {
                   slotName: slotLabel,
                   armor: includeArmor
                     ? {
-                        itemIdNb: armorRecipe!.id_nb,
-                        itemName: armorRecipe!.name,
-                        level: armorRecipe!.item?.level,
-                        af: armorRecipe!.item?.dps_af,
+                        itemIdNb: craftPieceRecipe!.id_nb,
+                        itemName: craftPieceRecipe!.name,
+                        level: craftPieceRecipe!.item?.level,
+                        af: craftPieceRecipe!.item?.dps_af,
+                        minQuality: minQ,
+                      }
+                    : null,
+                  craftedItem: includeArmor
+                    ? {
+                        itemIdNb: craftPieceRecipe!.id_nb,
+                        itemName: craftPieceRecipe!.name,
+                        level: craftPieceRecipe!.item?.level,
+                        dpsOrAf: craftPieceRecipe!.item?.dps_af,
                         minQuality: minQ,
                       }
                     : null,
@@ -7669,10 +8071,10 @@ function TemplateBuilder() {
                 {/* Scrollable list */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                   {/* ── Armor Piece ───────────────────────────────────── */}
-                  {armorRecipe && (
+                  {craftPieceRecipe && (
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
-                        Armor Piece
+                        {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
                       <div className="border border-[#4b3d22] bg-black/35 rounded p-3">
                         <label className="flex items-center gap-3 cursor-pointer select-none">
@@ -7704,7 +8106,7 @@ function TemplateBuilder() {
                           <div
                             style={{
                               background: getItemImageUrl2(
-                                armorRecipe.model,
+                                craftPieceRecipe.model,
                                 1,
                                 iconVersion,
                               ),
@@ -7714,7 +8116,7 @@ function TemplateBuilder() {
                           />
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-semibold text-amber-100 truncate">
-                              {armorRecipe.name}
+                              {craftPieceRecipe.name}
                             </div>
                             {(() => {
                               const totalImbue = totalImbueCost(
@@ -7722,7 +8124,7 @@ function TemplateBuilder() {
                               );
                               const minQ = getMinCraftQuality(
                                 totalImbue,
-                                armorRecipe.item?.level ?? 51,
+                                craftPieceRecipe.item?.level ?? 51,
                               );
                               return minQ !== null ? (
                                 <div className="text-[10px] text-[#a08050]">
@@ -7737,15 +8139,8 @@ function TemplateBuilder() {
                   )}
 
                   {/* ── No armor type hint ───────────────────────────── */}
-                  {!armorRecipe &&
-                    [
-                      eInventorySlot.HeadArmor,
-                      eInventorySlot.TorsoArmor,
-                      eInventorySlot.ArmsArmor,
-                      eInventorySlot.HandsArmor,
-                      eInventorySlot.LegsArmor,
-                      eInventorySlot.FeetArmor,
-                    ].includes(selectedDollSlot!) && (
+                  {!craftPieceRecipe &&
+                    isCraftableEquipmentSlot(selectedDollSlot!) && (
                       <div className="flex items-center gap-2 border border-[#4b3d22] bg-black/30 rounded px-3 py-2.5 text-xs text-amber-300">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -7762,7 +8157,7 @@ function TemplateBuilder() {
                           />
                         </svg>
                         <span>
-                          To order the armor piece too, select an item type in
+                          To order the crafted base item too, select a type in
                           the slot editor first.
                         </span>
                       </div>
@@ -7872,9 +8267,9 @@ function TemplateBuilder() {
                       let total = 0;
                       if (
                         makeOrderSelected.has(ARMOR_ORDER_KEY) &&
-                        armorRecipe
+                        craftPieceRecipe
                       ) {
-                        total += (armorRecipe.ingredients ?? []).reduce(
+                        total += (craftPieceRecipe.ingredients ?? []).reduce(
                           (s: number, i: any) =>
                             s +
                             (craftIngredientPrices[i.id_nb?.toLowerCase()] ??

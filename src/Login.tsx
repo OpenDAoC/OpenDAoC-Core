@@ -40,6 +40,7 @@ const BG_IMAGES = [
   "/test/newbackground/mid_galplen.webp",
   "/test/newbackground/magmell.webp",
   "/test/newbackground/keep_hib.webp",
+  "/test/newbackground/raid_event.webp",
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
