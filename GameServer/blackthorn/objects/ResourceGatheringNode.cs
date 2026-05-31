@@ -226,7 +226,6 @@ namespace DOL.GS
                     ? $" from the lands around {BoundKeepName}"
                     : string.Empty;
                 player.Out.SendMessage($"You gather {given} {info.name}{supplyLocalText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
-                AwardGatheringSkill(player);
                 return true;
             }
 
