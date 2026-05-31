@@ -1144,6 +1144,8 @@ namespace DOL.GS.ServerRules
                 return;
             }
 
+            ProcessBtQuestCredit(killedNpc);
+
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1227,6 +1229,27 @@ namespace DOL.GS.ServerRules
                 SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
+
+            static void ProcessBtQuestCredit(GameNPC killedNpc)
+            {
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    if (pair.Key is not BTPlayer btPlayer ||
+                        btPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        !btPlayer.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
+                    {
+                        btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
+                    }
+
+                    btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
+                    QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
+                }
+            }
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc, GameNPC.RewardEligibility rewardEligibility)
             {
@@ -1501,20 +1524,6 @@ namespace DOL.GS.ServerRules
 
             RewardRealmPoints();
             RewardBountyPoints();
-
-            // BTPlayer-specific quest and enhancement handling
-            // This must be done before the XP check so grey con mobs can still progress quests
-            // Personal task progression has its own grey con filter in MobTypeTaskHandler.
-            if (playerToAward is BTPlayer btPlayer)
-            {
-                if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
-                {
-                    btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
-                }
-
-                btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
-                QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
-            }
 
             long xpCap = CalculateXpCap();
             baseXpReward = Math.Min(baseXpReward, xpCap);
