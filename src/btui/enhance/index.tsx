@@ -544,7 +544,7 @@ const getVisibleItemsForFilter = (
   items.filter((item) => {
     const rank = getItemReadinessRank(item, preferredSkill, mode);
 
-    if (rank === 2) {
+    if (rank >= 2) {
       return false;
     }
 
@@ -556,9 +556,27 @@ const getVisibleItemsForFilter = (
       case "enhanced":
         return false;
       default:
-        return true;
+        return rank <= 1;
     }
   });
+
+const getNoTargetsMessage = (mode?: EnhancementMode) =>
+  mode === "seals"
+    ? "No nearby targets have items ready for seal enhancement."
+    : "No nearby targets have items ready for enhancement.";
+
+const getNoReadyItemsMessage = (playerName: string, mode?: EnhancementMode) =>
+  mode === "seals"
+    ? `${playerName} has no equipped or backpack items ready for seal enhancement.`
+    : `${playerName} has no equipped or backpack items ready for enhancement.`;
+
+const getNoAffordableItemsMessage = (
+  playerName: string,
+  mode?: EnhancementMode,
+) =>
+  mode === "seals"
+    ? `${playerName} has no items with enough Darkness Falls seals ready for enhancement.`
+    : `${playerName} has no items with materials ready for enhancement.`;
 
 const getFirstPreviewError = (item?: ItemToEnhance) => {
   if (!item) return undefined;
@@ -866,9 +884,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       enhancementMode,
     );
     if (eligibleItems.length === 0) {
-      setBulkStatus(
-        `${group.name} has no equipped or backpack items ready for enhancement.`,
-      );
+      setBulkStatus(getNoReadyItemsMessage(group.name, enhancementMode));
       return;
     }
 
@@ -883,9 +899,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         ),
     );
     if (readyItems.length === 0) {
-      setBulkStatus(
-        `${group.name} has no items with materials ready for enhancement.`,
-      );
+      setBulkStatus(getNoAffordableItemsMessage(group.name, enhancementMode));
       return;
     }
 
@@ -1558,7 +1572,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               visibleGroups.length === 0 &&
               pendingRequests.length === 0 && (
                 <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-8 text-center text-sm text-neutral-400">
-                  No nearby targets have items ready for enhancement.
+                  {getNoTargetsMessage(enhancementMode)}
                 </div>
               )}
 
