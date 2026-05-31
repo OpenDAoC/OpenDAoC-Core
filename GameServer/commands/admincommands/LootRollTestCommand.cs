@@ -99,11 +99,30 @@ namespace DOL.GS.Commands
 
             LootRollTestOwner rollOwner = new(player, eligiblePlayers, targetMob.Name);
             SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners = [new(rollOwner, 1)];
-            GameServer.ServerRules.DropLoot(targetMob, player, itemOwners, null);
+            List<DbItemTemplate> chestRoutedLoot = GameServer.ServerRules.DropLoot(targetMob, player, itemOwners, null);
+            int chestRoutedRolls = 0;
+            int chestRoutedSkipped = 0;
+
+            foreach (DbItemTemplate itemTemplate in chestRoutedLoot)
+            {
+                WorldInventoryItem worldItem = CreateMobLootWorldItem(targetMob, itemTemplate);
+                foreach (GamePlayer eligiblePlayer in eligiblePlayers)
+                    worldItem.AddOwner(eligiblePlayer);
+
+                if (GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, targetMob.Name))
+                {
+                    worldItem.AddToWorld();
+                    chestRoutedRolls++;
+                }
+                else
+                {
+                    chestRoutedSkipped++;
+                }
+            }
 
             DisplayMessage(
                 client,
-                $"Generated loot from {targetMob.Name}: started {rollOwner.StartedRolls} loot roll(s), skipped {rollOwner.SkippedItems} non-qualifying item(s).");
+                $"Generated loot from {targetMob.Name}: started {rollOwner.StartedRolls + chestRoutedRolls} loot roll(s) ({chestRoutedRolls} chest-routed), skipped {rollOwner.SkippedItems + chestRoutedSkipped} non-qualifying item(s).");
         }
 
         private static List<GamePlayer> GetEligiblePlayers(BTPlayer player)
@@ -151,6 +170,37 @@ namespace DOL.GS.Commands
                 Heading = player.Heading,
                 CurrentRegion = player.CurrentRegion,
                 Name = item.Name,
+            };
+        }
+
+        private static WorldInventoryItem CreateMobLootWorldItem(GameNPC killedMob, DbItemTemplate itemTemplate)
+        {
+            GameInventoryItem inventoryItem;
+            if (itemTemplate is DbItemUnique itemUnique)
+            {
+                inventoryItem = GameInventoryItem.Create(itemUnique);
+                if (itemUnique is GeneratedUniqueItem)
+                    inventoryItem.IsROG = true;
+            }
+            else
+            {
+                inventoryItem = GameInventoryItem.Create(itemTemplate);
+            }
+
+            inventoryItem.IsCrafted = false;
+            inventoryItem.Creator = killedMob.Name;
+
+            if (inventoryItem.PackSize > 1 && inventoryItem.MaxCount >= inventoryItem.PackSize)
+                inventoryItem.Count = inventoryItem.PackSize;
+
+            return new WorldInventoryItem(inventoryItem)
+            {
+                X = killedMob.X,
+                Y = killedMob.Y,
+                Z = killedMob.Z,
+                Heading = killedMob.Heading,
+                CurrentRegion = killedMob.CurrentRegion,
+                Name = inventoryItem.Name,
             };
         }
 
