@@ -270,6 +270,9 @@ namespace DOL.GS
 
         private bool AddItem(eInventorySlot slot, DbInventoryItem item, bool markForAddition)
         {
+            if (WouldExceedFrontierResourceCarryCap(item, Math.Max(1, item?.Count ?? 0)))
+                return false;
+
             if (!base.AddItem(slot, item))
                 return false;
 
@@ -312,6 +315,9 @@ namespace DOL.GS
 
         public override bool AddTemplate(DbInventoryItem sourceItem, int count, eInventorySlot minSlot, eInventorySlot maxSlot)
         {
+            if (WouldExceedFrontierResourceCarryCap(sourceItem, count))
+                return false;
+
             bool added = base.AddTemplate(sourceItem, count, minSlot, maxSlot);
             if (added)
             {
@@ -381,7 +387,24 @@ namespace DOL.GS
                 return false;
             }
 
+            if (WouldExceedFrontierResourceCarryCap(item, count))
+                return false;
+
             return base.AddCountToStack(item, count);
+        }
+
+        private bool WouldExceedFrontierResourceCarryCap(DbInventoryItem item, int count)
+        {
+            if (item == null || count <= 0 || !KeepReforgeService.IsFrontierResource(item))
+                return false;
+
+            DbInventoryItem incoming = new()
+            {
+                Id_nb = item.Id_nb,
+                Count = count,
+            };
+
+            return !KeepReforgeService.CanCarryFrontierResource(m_player, incoming, count);
         }
 
         public override bool RemoveCountFromStack(DbInventoryItem item, int count)

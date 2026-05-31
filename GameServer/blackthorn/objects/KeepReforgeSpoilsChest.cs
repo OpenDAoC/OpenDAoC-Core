@@ -50,23 +50,7 @@ namespace DOL.GS
             if (player == null || amount <= 0)
                 return 0;
 
-            DbItemTemplate template = KeepReforgeService.EnsureFrontierResourceTemplate(realm);
-            if (template == null)
-                return 0;
-
-            int remaining = amount;
-            int given = 0;
-            while (remaining > 0)
-            {
-                GameInventoryItem item = GameInventoryItem.Create(template);
-                item.Count = Math.Min(KeepReforgeService.FrontierResourceCarryCap, remaining);
-                if (!player.ReceiveItem(null, item))
-                    break;
-
-                given += item.Count;
-                remaining -= item.Count;
-            }
-
+            KeepReforgeService.TryGiveFrontierResource(player, realm, amount, out int given);
             return given;
         }
     }

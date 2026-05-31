@@ -185,19 +185,24 @@ namespace DOL.GS
             if (existing != null)
             {
                 bool changed = false;
-                if (existing.Model != info.itemModel)
+
+                void UpdateIfNeeded<T>(T current, T expected, Action<T> apply)
                 {
+                    if (EqualityComparer<T>.Default.Equals(current, expected))
+                        return;
+
                     existing.AllowUpdate = true;
-                    existing.Model = info.itemModel;
+                    apply(expected);
                     changed = true;
                 }
 
-                if (string.IsNullOrWhiteSpace(existing.Description))
-                {
-                    existing.AllowUpdate = true;
-                    existing.Description = FrontierResourceDescription;
-                    changed = true;
-                }
+                UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
+                UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
+                UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
+                UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
+                UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
+                UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
 
                 if (changed)
                     GameServer.Database.SaveObject(existing);
@@ -386,6 +391,74 @@ namespace DOL.GS
                 .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                 .Where(item => IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
                 .Sum(item => Math.Max(1, item.Count));
+        }
+
+        public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
+        {
+            if (!IsFrontierResource(item))
+                return true;
+
+            eRealm realm = GetFrontierResourceRealm(item);
+            if (realm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+                return true;
+
+            int carried = GetCarriedFrontierResourcesForRealm(player, realm);
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= FrontierResourceCarryCap;
+        }
+
+        public static bool ValidateFrontierResourceTrade(
+            GamePlayer receiver,
+            IEnumerable<DbInventoryItem> incoming,
+            IEnumerable<DbInventoryItem> outgoing,
+            out string error)
+        {
+            error = null;
+            if (receiver?.Inventory == null)
+                return true;
+
+            FrontierResourceCounts counts = GetCarriedResourceCounts(receiver);
+            ApplyResourceDelta(counts, outgoing, -1);
+            ApplyResourceDelta(counts, incoming, 1);
+
+            foreach ((eRealm realm, int count) in new[]
+            {
+                (eRealm.Albion, counts.albion),
+                (eRealm.Midgard, counts.midgard),
+                (eRealm.Hibernia, counts.hibernia),
+            })
+            {
+                if (count <= FrontierResourceCarryCap)
+                    continue;
+
+                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+                error = $"{receiver.Name} can only carry {FrontierResourceCarryCap} {info.name} at a time.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void ApplyResourceDelta(FrontierResourceCounts counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (counts == null || items == null)
+                return;
+
+            foreach (DbInventoryItem item in items.Where(IsFrontierResource))
+            {
+                int count = Math.Max(1, item.Count) * multiplier;
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        counts.albion += count;
+                        break;
+                    case eRealm.Midgard:
+                        counts.midgard += count;
+                        break;
+                    case eRealm.Hibernia:
+                        counts.hibernia += count;
+                        break;
+                }
+            }
         }
 
         public static string BuildCrafterSignature(DbKeepReforgeOrder order)
