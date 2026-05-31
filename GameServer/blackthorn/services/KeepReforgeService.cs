@@ -105,6 +105,7 @@ namespace DOL.GS
         private const string StorageTypeCamp = "camp";
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
+        private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -183,12 +184,23 @@ namespace DOL.GS
                 ?? GameServer.Database.FindObjectByKey<DbItemTemplate>(info.templateId);
             if (existing != null)
             {
+                bool changed = false;
                 if (existing.Model != info.itemModel)
                 {
                     existing.AllowUpdate = true;
                     existing.Model = info.itemModel;
-                    GameServer.Database.SaveObject(existing);
+                    changed = true;
                 }
+
+                if (string.IsNullOrWhiteSpace(existing.Description))
+                {
+                    existing.AllowUpdate = true;
+                    existing.Description = FrontierResourceDescription;
+                    changed = true;
+                }
+
+                if (changed)
+                    GameServer.Database.SaveObject(existing);
 
                 return existing;
             }
