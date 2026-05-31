@@ -15,6 +15,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Patterns: { path: "/btui/patterns" },
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
+  LootRoll: { path: "/btui/lootroll" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
   LFG: { path: "/btui/lfg" },

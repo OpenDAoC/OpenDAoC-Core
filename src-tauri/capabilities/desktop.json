@@ -23,7 +23,9 @@
     "commandcenter",
     "patterns",
     "keybindings",
-    "lootchest"
+    "keepreforge",
+    "lootchest",
+    "lootroll"
   ],
   "permissions": [
     "http:default",

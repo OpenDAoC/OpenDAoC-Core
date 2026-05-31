@@ -36,6 +36,7 @@ const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
 const LootChestWindow = lazy(() => import("./btui/lootchest"));
+const LootRollWindow = lazy(() => import("./btui/lootroll"));
 const Map = lazy(() => import("./btui/map"));
 const MerchantWindow = lazy(() => import("./btui/merchant"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
@@ -181,6 +182,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/lootchest",
     element: CAN_OPEN_BTUI_WEB_PREVIEW ? <LootChestWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/lootroll",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <LootRollWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

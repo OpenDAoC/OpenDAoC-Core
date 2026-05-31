@@ -119,6 +119,9 @@ export function handleServerMessage(message: any): void {
       });
       openWindow(message.Data, message.ExtraData);
       break;
+    case MessageType.LootRollUpdate:
+      emit("lootrollupdate", message.Data);
+      break;
     case MessageType.ClientState:
       console.debug(
         `[Realtime] client state update ${JSON.stringify(message)}`,

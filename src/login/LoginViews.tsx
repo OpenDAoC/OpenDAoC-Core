@@ -1130,13 +1130,16 @@ export function LoggedInView({
                     {previewHome.displayName}
                   </span>
                   <span className="li-account-account-name">
-                    {previewHome.accountName}
+                    Account hidden
                   </span>
                 </>
               ) : (
-                <span className="li-account-display-name">
-                  {previewHome.accountName}
-                </span>
+                <>
+                  <span className="li-account-display-name">Signed in</span>
+                  <span className="li-account-account-name">
+                    Account hidden
+                  </span>
+                </>
               )}
             </span>
             <svg

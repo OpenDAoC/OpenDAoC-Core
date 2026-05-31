@@ -665,6 +665,13 @@ pub async fn open_webview_window(
             height = 560.0;
             window_name_label = "LootChest".to_string();
         }
+        "LootRoll" => {
+            url = "/btui/lootroll".to_string();
+            type_str = "LootRoll";
+            width = 432.0;
+            height = 144.0;
+            window_name_label = "LootRoll".to_string();
+        }
         "Craft" | "Enhance" => {
             url = "/btui/craft".to_string();
             width = 650.0;

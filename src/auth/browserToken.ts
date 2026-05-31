@@ -25,7 +25,8 @@ const writeStoredLauncherToken = (token: string | undefined) => {
   }
 };
 
-export const getBrowserBTToken = () => browserToken || readStoredLauncherToken();
+export const getBrowserBTToken = () =>
+  browserToken || readStoredLauncherToken();
 
 export const setBrowserBTToken = (
   token: string | undefined,

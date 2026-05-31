@@ -102,6 +102,7 @@ export enum WindowType {
   KeyBindings,
   KeepReforge,
   LootChest,
+  LootRoll,
   LFG,
 }
 export enum AppConfigFlag {
