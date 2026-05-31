@@ -211,6 +211,7 @@ namespace DOL.GS
                 IsPickable = true,
                 IsTradable = true,
                 Realm = (int)info.realm,
+                Description = FrontierResourceDescription,
             };
 
             GameServer.Database.AddObject(item);
@@ -252,6 +253,57 @@ namespace DOL.GS
             }
 
             return counts;
+        }
+
+        public static bool WouldExceedFrontierResourceCarryCap(
+            IEnumerable<DbInventoryItem> carriedItems,
+            IEnumerable<DbInventoryItem> outgoingItems,
+            IEnumerable<DbInventoryItem> incomingItems,
+            out eRealm resourceRealm,
+            out int finalCount)
+        {
+            Dictionary<eRealm, int> counts = new()
+            {
+                [eRealm.Albion] = 0,
+                [eRealm.Midgard] = 0,
+                [eRealm.Hibernia] = 0,
+            };
+
+            AddFrontierResourceCounts(counts, carriedItems, 1);
+            AddFrontierResourceCounts(counts, outgoingItems, -1);
+            AddFrontierResourceCounts(counts, incomingItems, 1);
+
+            foreach (KeyValuePair<eRealm, int> count in counts)
+            {
+                if (count.Value > FrontierResourceCarryCap)
+                {
+                    resourceRealm = count.Key;
+                    finalCount = count.Value;
+                    return true;
+                }
+            }
+
+            resourceRealm = eRealm.None;
+            finalCount = 0;
+            return false;
+        }
+
+        private static void AddFrontierResourceCounts(Dictionary<eRealm, int> counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (items == null)
+                return;
+
+            foreach (DbInventoryItem item in items)
+            {
+                if (!IsFrontierResource(item))
+                    continue;
+
+                eRealm realm = GetFrontierResourceRealm(item);
+                if (!counts.ContainsKey(realm))
+                    continue;
+
+                counts[realm] += Math.Max(1, item.Count) * multiplier;
+            }
         }
 
         public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
