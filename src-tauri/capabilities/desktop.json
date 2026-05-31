@@ -23,6 +23,7 @@
     "commandcenter",
     "patterns",
     "keybindings",
+    "keepreforge",
     "lootchest"
   ],
   "permissions": [
