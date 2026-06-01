@@ -51,6 +51,8 @@ namespace DOL.GS
         public int capturedCount { get; set; }
         public int completionSoonCount { get; set; }
         public int nextCompletionSeconds { get; set; }
+        public bool enemyRelicEmpowered { get; set; }
+        public double speedMultiplier { get; set; } = 1.0;
     }
 
     public sealed class FrontierResourceInfo
@@ -1160,6 +1162,8 @@ namespace DOL.GS
                 capturedCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Captured),
                 completionSoonCount = inProgress.Count(order => order.CompletesAt > now && order.CompletesAt <= soonCutoff),
                 nextCompletionSeconds = nextCompletion == DateTime.MinValue ? 0 : Math.Max(0, (int)(nextCompletion - now).TotalSeconds),
+                enemyRelicEmpowered = RelicMgr.KeepHoldsEnemyRelic(keep),
+                speedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep),
             };
         }
 

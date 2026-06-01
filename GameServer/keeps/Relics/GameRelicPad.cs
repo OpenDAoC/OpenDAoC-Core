@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using DOL.Events;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using DOL.Logging;
@@ -15,8 +15,13 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int PAD_AREA_RADIUS = 250;
+        private const int TEMPLE_DEATH_MESSAGE_RADIUS = 5000;
 
         private PadArea _area;
+        private AbstractGameKeep _controllingKeep;
+        private bool _controllingKeepResolved;
+        private RelicTempleLord _templeLord;
+        private bool _missingTempleLordWarned;
 
         public override ushort Model
         {
@@ -26,15 +31,24 @@ namespace DOL.GS
 
         public override eRealm Realm
         {
-            get => Emblem switch
+            get
+            {
+                AbstractGameKeep controllingKeep = GetControllingKeep();
+                if (controllingKeep != null)
+                    return controllingKeep.Realm;
+
+                return StaticRealm;
+            }
+            set => base.Realm = value;
+        }
+
+        public eRealm StaticRealm => Emblem switch
             {
                 1 or 11 => eRealm.Albion,
                 2 or 12 => eRealm.Midgard,
                 3 or 13 => eRealm.Hibernia,
                 _ => eRealm.None,
             };
-            set => base.Realm = value;
-        }
 
         public virtual eRelicType PadType => Emblem switch
         {
@@ -44,6 +58,10 @@ namespace DOL.GS
         };
 
         public HashSet<GameRelic> MountedRelics { get; private set; } = new(3);
+
+        public bool IsTemplePad => GetControllingKeep() == null;
+
+        internal RelicTempleLord TempleLord => _templeLord;
 
         public GameRelicPad() : base() { }
 
@@ -59,6 +77,113 @@ namespace DOL.GS
             }
 
             return success;
+        }
+
+        public AbstractGameKeep GetControllingKeep()
+        {
+            if (_controllingKeepResolved)
+                return _controllingKeep;
+
+            if (GameServer.KeepManager == null)
+                return null;
+
+            AbstractGameKeep keep = GameServer.KeepManager?.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, RelicMgr.KeepReforgeRelicRadius);
+            _controllingKeep = keep != null && !keep.IsRelic ? keep : null;
+            _controllingKeepResolved = true;
+            return _controllingKeep;
+        }
+
+        internal bool BindTempleLord(RelicTempleLord lord)
+        {
+            if (lord == null || !IsTemplePad)
+                return false;
+
+            if (_templeLord == lord)
+                return true;
+
+            if (_templeLord != null)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Relic temple pad {Name} already has lord {_templeLord.Name}; refusing duplicate lord {lord.Name}.");
+
+                return false;
+            }
+
+            _templeLord = lord;
+            lord.TemplePad = this;
+            lord.ApplyTemplePadBinding(this);
+            _missingTempleLordWarned = false;
+
+            if (log.IsInfoEnabled)
+                log.Info($"Relic temple lord {lord.Name} bound to {Name} ({StaticRealm} {PadType}).");
+
+            return true;
+        }
+
+        internal bool CanBindTempleLord(RelicTempleLord lord)
+        {
+            return lord != null && IsTemplePad && (_templeLord == null || _templeLord == lord);
+        }
+
+        internal void UnbindTempleLord(RelicTempleLord lord)
+        {
+            if (_templeLord != lord)
+                return;
+
+            _templeLord.TemplePad = null;
+            _templeLord = null;
+        }
+
+        internal int GetEnemyPlayersNearTempleCount()
+        {
+            int count = 0;
+
+            foreach (GamePlayer player in GetPlayersInRadius(TEMPLE_DEATH_MESSAGE_RADIUS))
+            {
+                if (player == null || !player.IsAlive)
+                    continue;
+
+                if (player.Realm == eRealm.None || player.Realm == StaticRealm)
+                    continue;
+
+                if (IsWithinRadius(player, TEMPLE_DEATH_MESSAGE_RADIUS))
+                    count++;
+            }
+
+            return count;
+        }
+
+        public bool CanPickupFromTemple(GamePlayer player, GameRelic relic, out string reason)
+        {
+            reason = null;
+
+            if (!IsTemplePad)
+                return true;
+
+            RelicTempleLord templeLord = _templeLord;
+
+            if (templeLord == null)
+            {
+                reason = $"The temple power around {relic.GetName(0, false)} has no bound lord. Contact a server administrator.";
+
+                if (!_missingTempleLordWarned)
+                {
+                    _missingTempleLordWarned = true;
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Relic temple pad {Name} ({StaticRealm} {PadType}) has no registered temple lord.");
+                }
+
+                return false;
+            }
+
+            if (templeLord.IsAlive && templeLord.ObjectState == eObjectState.Active)
+            {
+                reason = $"{templeLord.GetName(0, true)} still guards {Name}. Defeat the temple lord before taking {relic.GetName(0, false)}.";
+                return false;
+            }
+
+            return true;
         }
 
         public override bool RemoveFromWorld()
@@ -131,10 +256,10 @@ namespace DOL.GS
 
         public bool MountRelic(GameRelic relic, bool returning)
         {
-            if (MountedRelics.Count >= 3)
+            if (MountedRelics.Count >= 1)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"Pad {Name} is full (3 relics) {relic.Name}");
+                    log.Error($"Pad {Name} is already holding a relic, cannot mount {relic.Name}");
 
                 return false;
             }
@@ -169,6 +294,11 @@ namespace DOL.GS
                 }
 
                 relic.LastCaptureDate = DateTime.Now;
+                string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding a relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
+
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+                    otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
                 Notify(RelicPadEvent.RelicMounted, this, new RelicPadEventArgs(relic.CurrentCarrier, relic));
             }
             else
@@ -243,11 +373,15 @@ namespace DOL.GS
 
             if (count == 1)
             {
-                GameRelic singleRelic = MountedRelics.First();
-                singleRelic.X = X;
-                singleRelic.Y = Y;
-                singleRelic.Z = Z;
-                singleRelic.Heading = Heading;
+                foreach (GameRelic singleRelic in MountedRelics)
+                {
+                    singleRelic.X = X;
+                    singleRelic.Y = Y;
+                    singleRelic.Z = Z;
+                    singleRelic.Heading = Heading;
+                    break;
+                }
+
                 return;
             }
 
@@ -285,13 +419,20 @@ namespace DOL.GS
                 if (relicOnPlayer == null)
                     return;
 
-                if (relicOnPlayer.RelicType != _parent.PadType)
+                DOL.GS.Keeps.AbstractGameKeep controllingKeep = _parent.GetControllingKeep();
+
+                // Temple pads (no controlling keep) enforce type — a Strength relic must go to a Strength temple
+                // and a Magic relic to a Magic temple. Keep pads accept any relic type.
+                if (controllingKeep == null && relicOnPlayer.RelicType != _parent.PadType)
                 {
-                    player.Client.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameRelicPad.OnPlayerEnter.EmptyRelicPad"), relicOnPlayer.RelicType), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Client.Out.SendMessage($"This is a {_parent.PadType} relic temple. {relicOnPlayer.Name} cannot be stored here, bring it to the {relicOnPlayer.RelicType} temple.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Player {player.Name} needs to find an empty {relicOnPlayer.RelicType} relic pad in order to place {relicOnPlayer.Name}");
-
+                // A realm cannot store their own relic inside a keep — it may only rest on a temple pad.
+                if (controllingKeep != null && controllingKeep.Realm == relicOnPlayer.OriginalRealm)
+                {
+                    player.Client.Out.SendMessage($"You cannot secure {relicOnPlayer.Name} inside one of your own keeps. Return it to your realm's temple.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return;
                 }
 

@@ -37,16 +37,16 @@ namespace DOL.GS.Commands
         /*          Relic status
          *
          * Albion Relics:
-         * Strength: OwnerRealm
-         * Power: OwnerRealm
+         * Strength: RelicPadName or (ZoneName) returns in Ns
+         * Power: RelicPadName or (ZoneName) returns in Ns
          *
          * Midgard Relics:
-         * Strength: OwnerRealm
-         * Power: OwnerRealm
+         * Strength: RelicPadName or (ZoneName) returns in Ns
+         * Power: RelicPadName or (ZoneName) returns in Ns
          *
          * Hibernia Relics:
-         * Strength: OwnerRealm
-         * Power: OwnerRealm
+         * Strength: RelicPadName or (ZoneName) returns in Ns
+         * Power: RelicPadName or (ZoneName) returns in Ns
          *
          * Use '/realm' for Realm Info.
          */
@@ -61,13 +61,21 @@ namespace DOL.GS.Commands
             
 
 
-            #region Reformat Relics  '[Type]: [OwnerRealm]'
+            #region Reformat Relics  '[Type]: [PadOrReturnStatus]'
             foreach (GameRelic relic in RelicMgr.GetRelics())
             {
-                string relicLoc = string.Empty;
-                if (relic.Realm == eRealm.None)
+                string relicLocation;
+
+                if (relic.IsMounted && relic.CurrentRelicPad != null)
                 {
-                    relicLoc = $" ({relic.CurrentZone.Description})";
+                    relicLocation = relic.CurrentRelicPad.Name;
+                }
+                else
+                {
+                    int minsLeft = (int) Math.Ceiling(relic.GetReturnTimeLeftSeconds() / 60.0);
+                    relicLocation = relic.CurrentZone != null
+                        ? $"({relic.CurrentZone.Description}) returns in {minsLeft}min"
+                        : $"(unknown zone) returns in {minsLeft}min";
                 }
 
                 switch (relic.OriginalRealm)
@@ -75,27 +83,27 @@ namespace DOL.GS.Commands
                     case eRealm.Albion:
                         {
                             if (relic.RelicType == eRelicType.Strength)
-								albStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								albStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + relicLocation;
                             if (relic.RelicType == eRelicType.Magic)
-								albPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								albPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + relicLocation;
                             break;
                         }
 
                     case eRealm.Midgard:
                         {
                             if (relic.RelicType == eRelicType.Strength)
-								midStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								midStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + relicLocation;
                             if (relic.RelicType == eRelicType.Magic)
-								midPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								midPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + relicLocation;
                             break;
                         }
 
                     case eRealm.Hibernia:
                         {
                             if (relic.RelicType == eRelicType.Strength)
-								hibStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								hibStr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Strength") + ": " + relicLocation;
                             if (relic.RelicType == eRelicType.Magic)
-								hibPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + GlobalConstants.RealmToName(relic.Realm) + relicLoc + " | " + RelicMgr.GetDaysSinceCapture(relic) + "d ago";
+								hibPwr = LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Power") + ": " + relicLocation;
                             break;
                         }
                 }
@@ -113,6 +121,23 @@ namespace DOL.GS.Commands
             relicInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.HibRelics") + ":");
             relicInfo.Add(hibStr);
             relicInfo.Add(hibPwr);
+            relicInfo.Add("");
+            relicInfo.Add("");
+            relicInfo.Add("Blackthorn Relic Rules:");
+            relicInfo.Add($"- Holding any mounted relic grants +{RelicMgr.AnyRelicEconomyBonusPercent}% XP, RP, BP, and gold, plus +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed.");
+            relicInfo.Add($"- Holding an enemy Strength relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% melee damage.");
+            relicInfo.Add($"- Holding an enemy Magic relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% spell damage and healing.");
+            relicInfo.Add($"- Enemy relic power decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day after capture.");
+            relicInfo.Add("- Enemy relics are meant to be defended inside captured keeps in their own frontier.");
+            relicInfo.Add("- A keep holding an enemy relic completes Keep Reforge work twice as fast.");
+            relicInfo.Add("");
+            relicInfo.Add("");
+            relicInfo.Add($"{GlobalConstants.RealmToName(client.Player.Realm)} active bonuses:");
+            relicInfo.Add($"- Economy: +{RelicMgr.GetRealmEconomyBonusPercent(client.Player.Realm)}%");
+            relicInfo.Add($"- Craft speed: +{RelicMgr.GetRealmCraftSpeedBonusPercent(client.Player.Realm)}%");
+            relicInfo.Add($"- Strength relic damage: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Strength)}%");
+            relicInfo.Add($"- Magic relic damage/healing: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Magic)}%");
+            relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.UseRealmCommand"));
 

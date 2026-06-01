@@ -4015,6 +4015,10 @@ namespace DOL.GS
                 }
             }
 
+            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
+            if (amount > 0 && relicBonus > 0)
+                amount += (amount * relicBonus) / 100;
+
             long bonusRP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
             {
@@ -4206,6 +4210,10 @@ namespace DOL.GS
                     amount += (amount * bpBonus) / 100;
                 }
             }
+
+            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
+            if (amount > 0 && relicBonus > 0)
+                amount += (amount * relicBonus) / 100;
 
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
@@ -4809,6 +4817,7 @@ namespace DOL.GS
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
+            double relicXpPercent = 0;
 
             if (!GainXP && expTotal > 0)
                 return;
@@ -4853,6 +4862,14 @@ namespace DOL.GS
 
             if (expTotal > 0)
             {
+                int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
+                if (relicBonus > 0)
+                {
+                    long relicXP = expTotal * relicBonus / 100;
+                    expTotal += relicXP;
+                    relicXpPercent = relicBonus * 0.01;
+                }
+
                 if (RestedExperience.RestedBuffer > 0)
                 {
                     bonusXP = expTotal / 2; // 50% bonus
@@ -4909,6 +4926,7 @@ namespace DOL.GS
                 string expOutpostBonusStr = string.Empty;
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
+                string expRelicBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
@@ -4937,10 +4955,12 @@ namespace DOL.GS
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
+                if (relicXpPercent > 0)
+                    expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expRestedBonusStr}{expZoneBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -7139,6 +7159,9 @@ namespace DOL.GS
         /// <param name="cl">message chat location</param>
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
+            if (money > 0 && ShouldApplyRelicGoldBonus(source))
+                money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
+
             if (GoldEvents == null)
             {
                 GoldEvents = new List<GoldGeneratingEvent>();
@@ -7162,6 +7185,17 @@ namespace DOL.GS
 
             if (messageFormat != null)
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
+        }
+
+        private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
+        {
+            return source is EMoneySource.MobKill
+                or EMoneySource.PlayerKill
+                or EMoneySource.TaskReward
+                or EMoneySource.QuestReward
+                or EMoneySource.Participation
+                or EMoneySource.Exploration
+                or EMoneySource.SkullReward;
         }
 
         /// <summary>
