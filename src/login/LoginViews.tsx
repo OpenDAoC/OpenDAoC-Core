@@ -50,6 +50,7 @@ interface ServerStatusBadgeProps {
     Total?: number;
     Timestamp?: string;
     status?: string;
+    accessState?: "online" | "staff_only";
   };
 }
 
@@ -61,16 +62,23 @@ interface LauncherWelcomeLayoutProps {
 }
 
 export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
+  const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
+
   return (
     <div className="glass-panel inline-flex items-center gap-3 rounded-full px-4 py-2 text-sm text-white">
       <div
         className={`h-2.5 w-2.5 rounded-full ${
-          serverStats.status === "Offline" ? "bg-red-400" : "bg-emerald-400"
+          isOffline
+            ? "bg-red-400"
+            : isStaffOnly
+              ? "bg-orange-400"
+              : "bg-emerald-400"
         }`}
       />
       <span className="launcher-kicker">Server</span>
       <span className="font-semibold text-white">
-        {serverStats.status || "Online"}
+        {isOffline ? "Offline" : isStaffOnly ? "Staff Only" : "Online"}
       </span>
     </div>
   );
@@ -124,6 +132,7 @@ interface LoginFormProps {
     Albion?: number;
     Midgard?: number;
     Hibernia?: number;
+    accessState?: "online" | "staff_only";
     loaded?: boolean;
   };
   version: string;
@@ -161,6 +170,7 @@ export function LoginForm({
   const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const isChecking = !serverStats.loaded;
   const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
   const [showReset, setShowReset] = React.useState(false);
   const [resetIdentifier, setResetIdentifier] = React.useState("");
   const [resetCode, setResetCode] = React.useState("");
@@ -507,9 +517,18 @@ export function LauncherWelcomeLayout({
         <div className="flex items-center justify-between gap-3 px-6 pb-5 text-xs text-neutral-400">
           <div className="flex items-center gap-2">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${isOffline ? "bg-red-400" : "bg-emerald-400"}`}
+              className={`h-2.5 w-2.5 rounded-full ${
+                isOffline
+                  ? "bg-red-400"
+                  : isStaffOnly
+                    ? "bg-orange-400"
+                    : "bg-emerald-400"
+              }`}
             />
-            <span>Blackthorn is {isOffline ? "Offline" : "Online"}</span>
+            <span>
+              Blackthorn is{" "}
+              {isOffline ? "Offline" : isStaffOnly ? "Staff Only" : "Online"}
+            </span>
           </div>
           <div>BT Launcher v{version}</div>
         </div>
@@ -555,7 +574,11 @@ interface LoggedInViewProps {
   onRemoveFriend: (
     friendId: string,
   ) => Promise<{ success: boolean; error?: string }>;
-  serverStats: { status?: string; loaded?: boolean };
+  serverStats: {
+    status?: string;
+    accessState?: "online" | "staff_only";
+    loaded?: boolean;
+  };
   gamePath: string;
   dllGood: boolean;
   installStatus?: string | null;

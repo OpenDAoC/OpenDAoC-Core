@@ -188,6 +188,7 @@ function Login() {
     Total?: number;
     Timestamp?: string;
     status?: string;
+    accessState?: "online" | "staff_only";
     loaded?: boolean;
   }>({ loaded: false });
 
