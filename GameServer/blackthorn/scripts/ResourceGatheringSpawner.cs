@@ -207,16 +207,19 @@ namespace DOL.GS.Scripts
 
         private static List<ResourceGatheringNode> GetKeepReforgeResourceNodes(Zone zone)
         {
-            List<ResourceGatheringNode> nodes = new();
-            if (zone == null)
-                return nodes;
+            if (zone?.ZoneRegion == null)
+                return [];
 
-            Point3D center = new(zone.XOffset + zone.Width / 2, zone.YOffset + zone.Height / 2, Math.Max(0, zone.Waterlevel + 64));
-            int radius = Math.Max(zone.Width, zone.Height);
-            zone.GetObjectsInRadius(center, eGameObjectType.ITEM, radius, nodes);
+            int xMin = zone.XOffset;
+            int xMax = zone.XOffset + zone.Width;
+            int yMin = zone.YOffset;
+            int yMax = zone.YOffset + zone.Height;
 
-            return nodes
+            return zone.ZoneRegion.Objects
+                .OfType<ResourceGatheringNode>()
+                .Where(node => node.ObjectState == GameObject.eObjectState.Active)
                 .Where(node => node.IsKeepReforgeSupplyNode)
+                .Where(node => node.X >= xMin && node.X <= xMax && node.Y >= yMin && node.Y <= yMax)
                 .ToList();
         }
 
