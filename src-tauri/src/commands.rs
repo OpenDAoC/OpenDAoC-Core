@@ -36,6 +36,80 @@ use windows::{
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 use crate::win_help::windows_client_patcher::setup_daoc_base_client;
 
+#[cfg(windows)]
+const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
+
+#[cfg(windows)]
+fn bundled_vcredist_path(app: &AppHandle) -> Option<PathBuf> {
+    let resource_dir = app.path().resource_dir().ok()?;
+    let path = resource_dir.join(VC_REDIST_INSTALLER_NAME);
+    path.exists().then_some(path)
+}
+
+#[cfg(windows)]
+fn run_vcredist_installer(app: &AppHandle) -> Result<(), String> {
+    let installer_path = bundled_vcredist_path(app).ok_or_else(|| {
+        format!(
+            "Missing bundled VC++ installer resource: {VC_REDIST_INSTALLER_NAME}"
+        )
+    })?;
+    let installer_path_str = installer_path.to_string_lossy().replace("\\\\?\\", "");
+
+    log::info!(
+        "[Prereqs] Launching bundled VC++ installer before updater: {}",
+        installer_path.display()
+    );
+
+    let ps_command = format!(
+        "$p = Start-Process -FilePath '{}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
+        installer_path_str.replace('\'', "''")
+    );
+
+    let status = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ps_command])
+        .status()
+        .map_err(|e| format!("Failed to launch VC++ installer with elevation: {e}"))?;
+
+    if status.success() {
+        log::info!("[Prereqs] VC++ installer completed successfully.");
+        return Ok(());
+    }
+
+    Err(format!(
+        "VC++ installer did not complete successfully. Exit code: {:?}",
+        status.code()
+    ))
+}
+
+#[cfg(windows)]
+fn vcredist_runtime_files_present() -> bool {
+    let windows_dir = match env::var_os("WINDIR") {
+        Some(path) => PathBuf::from(path),
+        None => return false,
+    };
+
+    // The launcher and BTLauncherUpdater are built as x64 in this repo, so the
+    // reliable prerequisite signal is the x64 VC runtime in System32. Requiring
+    // the x86-side SysWOW64 files caused false negatives on machines where the
+    // updater works correctly after the redistributable install.
+    let required_dlls = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"];
+    let runtime_dir = windows_dir.join("System32");
+
+    required_dlls
+        .iter()
+        .all(|dll_name| runtime_dir.join(dll_name).is_file())
+}
+
+#[cfg(windows)]
+fn ensure_vcredist_ready(app: &AppHandle) -> Result<(), String> {
+    if vcredist_runtime_files_present() {
+        log::info!("[Prereqs] VC++ runtime DLLs detected. Skipping bundled installer.");
+        return Ok(());
+    }
+
+    run_vcredist_installer(app)
+}
+
 //use zip_extensions::zip_extract;
 
 use crate::{
@@ -329,6 +403,12 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let app = window.app_handle();
+        ensure_vcredist_ready(app)?;
+    }
+
     let exe_dir = crate::launcher_working_directory()
         .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
 

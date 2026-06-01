@@ -474,6 +474,7 @@ export function LauncherWelcomeLayout({
   children,
 }: LauncherWelcomeLayoutProps) {
   const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
 
   return (
     <div className="launcher-login-shell relative flex h-full w-full flex-col overflow-hidden rounded-[22px] text-white">
@@ -1126,6 +1127,7 @@ export function LoggedInView({
   };
 
   const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
   const normalizedGamePath = gamePath.trim().replace(/\\/g, "/");
   const hasGamePath =
     normalizedGamePath.length > 0 &&
@@ -1623,10 +1625,14 @@ export function LoggedInView({
       <div className="li-bottom-bar">
         <div className="flex items-center gap-2">
           <span
-            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : "li-status-dot-online"}`}
+            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-offline" : "li-status-dot-online"}`}
           />
           <span>
-            {isOffline ? "Blackthorn is offline" : "Blackthorn is Online"}
+            {isOffline
+              ? "Blackthorn is offline"
+              : isStaffOnly
+                ? "Blackthorn is Staff Only"
+                : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>
