@@ -29,6 +29,40 @@ namespace DOL.GS.Keeps
 
         public override string Name => "Relic Gate";
 
+        public override eRealm Realm
+        {
+            get
+            {
+                switch (DoorId)
+                {
+                    case 12086304:
+                    case 12086305:
+                    case 12086306:
+                    case 11178405:
+                    case 11178406:
+                    case 11178404:
+                        return eRealm.Albion;
+                    case 112347604:
+                    case 112347605:
+                    case 112347606:
+                    case 111347604:
+                    case 111347605:
+                    case 111347606:
+                        return eRealm.Midgard;
+                    case 210347606:
+                    case 210347604:
+                    case 210347605:
+                    case 211347606:
+                    case 211347605:
+                    case 211347604:
+                        return eRealm.Hibernia;
+                    default:
+                        return base.Realm;
+                }
+            }
+            set { base.Realm = value; }
+        }
+
         #endregion
 
         #region function override
