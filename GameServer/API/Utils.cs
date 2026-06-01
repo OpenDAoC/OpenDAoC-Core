@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DOL.Database;
 using DOL.GS.ServerProperties;
 using Microsoft.Extensions.Caching.Memory;
@@ -49,6 +50,8 @@ public class Utils
         public int Hibernia { get; set; }
         public int Total { get; set; }
         public string Timestamp { get; set; }
+        [JsonPropertyName("accessState")]
+        public string AccessState { get; set; }
     }
 
     public class ClientStatus
@@ -121,6 +124,8 @@ public class Utils
             _cache.Set(_playerCountCacheKey, playerCount, DateTime.Now.AddMinutes(1));
         }
 
+        playerCount.AccessState = GetServerAccessState();
+
         var options = new JsonSerializerOptions
         {
             WriteIndented = true
@@ -128,6 +133,16 @@ public class Utils
 
         var jsonString = JsonSerializer.Serialize(playerCount, options);
         return jsonString;
+    }
+
+    private static string GetServerAccessState()
+    {
+        if (Properties.STAFF_LOGIN || Properties.TESTER_LOGIN)
+        {
+            return "staff_only";
+        }
+
+        return "online";
     }
 
     public IList<Player.PlayerInfo> GetTopRP()
