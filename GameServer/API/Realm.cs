@@ -158,12 +158,24 @@ public class Realm
             Type = relic.RelicType.ToString();
             OriginalRealm = GlobalConstants.RealmToName(relic.OriginalRealm);
             CurrentRealm = RealmIDtoString((int) relic.Realm);
+            IsMounted = relic.IsMounted;
+            DaysSinceCapture = RelicMgr.GetDaysSinceCapture(relic);
+            EnemyPowerBonusPercent = RelicMgr.GetDecayedEnemyRelicBonusPercent(relic);
+            EconomyBonusPercent = relic.IsMounted ? RelicMgr.AnyRelicEconomyBonusPercent : 0;
+            CraftSpeedBonusPercent = relic.IsMounted ? RelicMgr.AnyRelicCraftSpeedBonusPercent : 0;
+            StatusText = RelicMgr.GetRelicStatusText(relic);
         }
 
         public string Name { get; set; }
         public string Type { get; set; }
         public string OriginalRealm { get; set; }
         public string CurrentRealm { get; set; }
+        public bool IsMounted { get; set; }
+        public int DaysSinceCapture { get; set; }
+        public int EnemyPowerBonusPercent { get; set; }
+        public int EconomyBonusPercent { get; set; }
+        public int CraftSpeedBonusPercent { get; set; }
+        public string StatusText { get; set; }
     }
 
     public List<RelicInfo> GetAllRelics()

@@ -695,6 +695,14 @@ namespace DOL.GS.Keeps
             RoamingRange = 0;
             TetherRange = 10000;
 
+            if (m_skipAddToWorld || Component?.Keep == null)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Skipping AddToWorld for keep guard {Name} because no loaded keep could be resolved for it.");
+
+                return false;
+            }
+
             if (!base.AddToWorld())
                 return false;
 
@@ -872,6 +880,7 @@ namespace DOL.GS.Keeps
         }
 		
         string m_dataObjectID = string.Empty;
+        private bool m_skipAddToWorld;
 
         #region Database
         /// <summary>
@@ -882,14 +891,15 @@ namespace DOL.GS.Keeps
 		{
 			base.LoadFromDatabase(mobobject);
 			movementComponent.ForceUpdatePosition(); // Ensures `CurrentAreas` returns something.
+            Component = null;
+            m_skipAddToWorld = false;
 
 			foreach (AbstractArea area in CurrentAreas)
 			{
-				if (area is KeepArea)
+				if (area is KeepArea keepArea && keepArea.Keep != null)
 				{
-					AbstractGameKeep keep = (area as KeepArea).Keep;
 					Component = new GameKeepComponent();
-					Component.Keep = keep;
+					Component.Keep = keepArea.Keep;
 					m_dataObjectID = mobobject.ObjectId;
 
                     // mob reload command might be reloading guard, so check to make sure it isn't already added
@@ -901,6 +911,16 @@ namespace DOL.GS.Keeps
 					break;
 				}
 			}
+
+            if (Component?.Keep == null)
+            {
+                m_skipAddToWorld = true;
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Skipping keep guard load for {Name} ({GetType().Name}) because no loaded keep area was found at region {CurrentRegionID}, x {X}, y {Y}, z {Z}.");
+
+                return;
+            }
 
 			RefreshTemplate();
 
@@ -1198,7 +1218,7 @@ namespace DOL.GS.Keeps
 
         private void SetRealm()
         {
-            if (Component != null)
+            if (Component?.Keep != null)
             {
                 Realm = Component.Keep.Realm;
             }

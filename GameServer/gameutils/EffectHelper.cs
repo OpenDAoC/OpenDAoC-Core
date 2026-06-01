@@ -276,6 +276,8 @@ namespace DOL.GS
                     return eEffect.HeatColdMatterDebuff;
                 case eSpellType.BodyEnergySpiritDebuff:
                     return eEffect.BodyEnergySpiritDebuff;
+                case eSpellType.ThidrankiRelicXPBuff:
+                    return eEffect.ThidrankirelicXPBuff;
 
                 default:
                     return eEffect.Unknown;

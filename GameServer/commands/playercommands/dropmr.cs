@@ -17,6 +17,8 @@
 *
 */
 
+using DOL.GS.PacketHandler;
+
 namespace DOL.GS.Commands
 {
     [CmdAttribute("&dropmr", //command to handle
@@ -27,9 +29,26 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Player.MinotaurRelic == null) return;
+            if (client?.Player == null)
+                return;
 
-            client.Player.MinotaurRelic.PlayerLoosesRelic(client.Player, false);
+            // Handle real MinotaurRelic
+            if (client.Player.MinotaurRelic != null)
+            {
+                client.Player.MinotaurRelic.PlayerLoosesRelic(client.Player, false);
+                return;
+            }
+
+            // Handle custom ThidrankirelicXP
+            ThidrankirelicXP thidRelic = client.Player.TempProperties.GetProperty<ThidrankirelicXP>(ThidrankirelicXP.RELIC_CARRIER_PROPERTY);
+            if (thidRelic != null)
+            {
+                thidRelic.DropRelicHandler(client.Player);
+            }
+            else
+            {
+                client.Player.Out.SendMessage("You are not carrying a relic.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
     }
 }

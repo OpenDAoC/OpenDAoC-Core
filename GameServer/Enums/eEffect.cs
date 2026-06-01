@@ -56,6 +56,9 @@ namespace DOL.GS
         //rested
         Rested,
 
+        // [BT] Custom relic buffs
+        ThidrankirelicXPBuff,
+
         #endregion
 
         #region Negative Effects

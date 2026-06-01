@@ -18,6 +18,11 @@ namespace DOL.GS.Keeps
 		/// list of all keeps
 		/// </summary>
 		protected Dictionary<int, AbstractGameKeep> m_keepList = new();
+		private static readonly HashSet<int> DisabledKeepIds = new()
+		{
+			124, 126, 125, 134, 127, 128, 129
+			// Lamfhota, Dagda, Mjollner, Grallarhorn, Excalibur, Myrddin, Thidranki
+		};
 
 		public virtual Dictionary<int, AbstractGameKeep> Keeps => m_keepList;
 
@@ -82,6 +87,12 @@ namespace DOL.GS.Keeps
 			var keeps = GameServer.Database.SelectAllObjects<DbKeep>();
 			foreach (DbKeep datakeep in keeps)
 			{
+				if (DisabledKeepIds.Contains(datakeep.KeepID))
+				{
+					log.Info($"Skipping keep {datakeep.KeepID} ({datakeep.Name}) because it is hardcoded as disabled.");
+					continue;
+				}
+
 				Region keepRegion = WorldMgr.GetRegion(datakeep.Region);
 				if (keepRegion == null)
 					continue;
