@@ -462,6 +462,7 @@ function Login() {
                 isLinuxLauncher() &&
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
+              clientUpdateState={clientUpdateState}
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
@@ -475,7 +476,10 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
+              dllGood={dllGood}
+              installStatus={installStatus}
               onOpenSetGamePath={openSetGamePath}
+              onInstallGame={onInstallGame}
               onOpenSettings={() => setState("settings")}
               onLogout={logoutToLogin}
               onMinimize={minimize}
