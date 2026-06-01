@@ -276,24 +276,29 @@ pub async fn start_client_update(
 
         let mut download_futures = Vec::new();
 
-        for file_number in 0..paths_to_request.len() {
+        for (file_number, requested_path) in paths_to_request.iter().enumerate() {
             let dir = conf.game_path.clone();
             let connection_clone = connection.clone();
-            let total_clone = paths_to_request.len().clone();
+            let total_clone = paths_to_request.len();
             let on_event_clone = on_event.clone();
             let server_files_map_clone = server_files_map.clone();
+            let requested_path_clone = requested_path.clone();
             let future = tokio::spawn(async move {
-                let stream = connection_clone.accept_bi().await?;
+                let result = match connection_clone.accept_bi().await {
+                    Ok(stream) => receive_and_verify_file(
+                        stream,
+                        server_files_map_clone,
+                        dir,
+                        file_number + 1,
+                        total_clone,
+                        on_event_clone,
+                    )
+                    .await
+                    .map(|(_, success)| success),
+                    Err(e) => Err(e.into()),
+                };
 
-                receive_and_verify_file(
-                    stream,
-                    server_files_map_clone,
-                    dir,
-                    file_number + 1,
-                    total_clone,
-                    on_event_clone,
-                )
-                .await
+                (requested_path_clone, result)
             });
             download_futures.push(future);
         }
@@ -302,12 +307,13 @@ pub async fn start_client_update(
         let mut failed_downloads = Vec::new();
         for result in results {
             match result {
-                Ok(Ok((path, true))) => { /* Success */ }
-                Ok(Ok((path, false))) => {
+                Ok((_, Ok(true))) => { /* Success */ }
+                Ok((path, Ok(false))) => {
                     failed_downloads.push(server_files_map.get(&path).unwrap().clone());
                 }
-                Ok(Err(e)) => {
-                    log::error!("A file download failed critically: {}", e);
+                Ok((path, Err(e))) => {
+                    log::error!("A file download failed critically for '{}': {}", path, e);
+                    failed_downloads.push(server_files_map.get(&path).unwrap().clone());
                 }
                 Err(e) => {
                     log::error!("A download task panicked: {}", e);

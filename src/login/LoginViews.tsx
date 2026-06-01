@@ -1011,12 +1011,7 @@ export function LoggedInView({
     React.useState<LauncherFriendSummary | null>(null);
   const [emailVerificationNotice, setEmailVerificationNotice] =
     React.useState("");
-  const [debugPatchState, setDebugPatchState] =
-    React.useState<ClientUpdateState | null>(null);
-  const activeUpdateState =
-    import.meta.env.DEV && debugPatchState
-      ? debugPatchState
-      : clientUpdateState;
+  const activeUpdateState = clientUpdateState;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1078,7 +1073,11 @@ export function LoggedInView({
   };
 
   const isOffline = serverStats.status === "Offline";
-  const hasGamePath = !!gamePath && gamePath.trim().length > 0;
+  const normalizedGamePath = gamePath.trim().replace(/\\/g, "/");
+  const hasGamePath =
+    normalizedGamePath.length > 0 &&
+    normalizedGamePath !== "." &&
+    normalizedGamePath !== "./";
   const hasWebShellContent = !isTauri && !!webShellContent;
 
   const confirmEmailVerification = async (code: string) => {
@@ -1357,43 +1356,6 @@ export function LoggedInView({
                       </button>
                     )}
                   </div>
-                  {import.meta.env.DEV && (
-                    <div className="mt-2 flex justify-center gap-2 opacity-25 transition-opacity duration-200 hover:opacity-100">
-                      {(
-                        [
-                          { label: "idle", s: null },
-                          {
-                            label: "checking",
-                            s: {
-                              status: "checking" as const,
-                              percent: 0,
-                              currentFile: "",
-                              fileNumber: 0,
-                              total: 0,
-                            },
-                          },
-                          {
-                            label: "patching",
-                            s: {
-                              status: "patching" as const,
-                              percent: 57,
-                              currentFile: "frontiers/zones/zone299/sounds.dat",
-                              fileNumber: 28,
-                              total: 50,
-                            },
-                          },
-                        ] as const
-                      ).map(({ label, s }) => (
-                        <button
-                          key={label}
-                          onClick={() => setDebugPatchState(s)}
-                          className="rounded border border-white/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-white/25 hover:text-white/60"
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </>
               ) : (
                 <WebHamburgerMenuOptions />
