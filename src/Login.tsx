@@ -26,8 +26,13 @@ import {
   PatchingOldView,
   SettingsPanel,
 } from "./login/LoginViews";
+import { PatchData } from "./types/login";
 import { renderWebShellPage } from "./login/webShellPages";
 import { clearExplorationPolygonsCache } from "./btui/map/exploration";
+import {
+  useCheckForClientUpdates,
+  ClientUpdateState,
+} from "./login/useCheckForClientUpdates";
 import { isLinuxLauncher } from "./platform";
 import { clearBrowserBTToken } from "./auth/browserToken";
 
@@ -48,13 +53,11 @@ const BG_FADE_MS = 1200;
 function Login() {
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
+  const [dllGood, setDllGood] = useState(false);
+  const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
-  const [patchData] = useState<{
-    currentFile: string;
-    total: number;
-    current: number;
-  }>({
+  const [patchData, setPatchData] = useState<PatchData>({
     currentFile: "",
     total: 0,
     current: 0,
@@ -142,6 +145,9 @@ function Login() {
     executableDirectory,
   });
 
+  const { clientUpdateState, checkForClientUpdates } =
+    useCheckForClientUpdates();
+
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
     if (isTauri) {
@@ -163,6 +169,10 @@ function Login() {
   };
 
   // Listen for client state updates from websocket
+  useListen("install-game-status", (e: any) => {
+    setInstallStatus(e.payload as string);
+  });
+
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
     if (wspayload.payload === 5 || wspayload.payload === 6) {
@@ -254,16 +264,10 @@ function Login() {
       initialize().then((result) => {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
-        if (result.dllGood) {
-          // Only set "ready to login" if tryAutoLogin hasn't already moved us
-          // to "logged in" — avoids a race condition where initialize() resolves
-          // after the auto-login has already succeeded.
-          setState((current) =>
-            current === "logged in" ? current : "ready to login",
-          );
-        } else {
-          setPathError("Please select a valid Blackthorn directory");
-        }
+        setDllGood(result.dllGood);
+        setState((current) =>
+          current === "logged in" ? current : "ready to login",
+        );
       }),
       checkForUpdates(),
       tryAutoLogin(),
@@ -300,22 +304,39 @@ function Login() {
     ? renderWebShellPage(location.pathname)
     : null;
 
-  // Play with pre-flight game path check — if DLL is gone, reset path so
-  // the button switches back to "Set Game Path" reactively.
+  // Play with pre-flight game path check — if DLL is gone, flip dllGood so
+  // the button switches back to "Install Game" reactively.
   const verifyAndPlay = async () => {
     if (isTauri) {
       const valid = await getExeExists(config.gamePath);
       if (!valid) {
-        const cleared = { ...config, gamePath: "" };
-        setConfig(cleared);
-        saveConfig(cleared);
-        setPathError(
-          "Game directory not found. Please set a valid Blackthorn directory.",
-        );
+        setDllGood(false);
         return;
       }
     }
+    try {
+      await checkForClientUpdates();
+    } catch (error) {
+      console.error(
+        "[ClientUpdate] patch check failed, proceeding to play:",
+        error,
+      );
+    }
     playNow();
+  };
+
+  const onInstallGame = async () => {
+    try {
+      await invoke("install_game");
+      if (isTauri) {
+        const valid = await getExeExists(config.gamePath);
+        setDllGood(valid);
+      }
+    } catch (error) {
+      console.error("[InstallGame] install failed:", error);
+    } finally {
+      setInstallStatus(null);
+    }
   };
 
   // --- Render state dispatch ---
@@ -354,6 +375,7 @@ function Login() {
               isLinuxLauncher() &&
               (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
             }
+            clientUpdateState={clientUpdateState}
             onPlayNow={verifyAndPlay}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
@@ -367,7 +389,10 @@ function Login() {
             onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
+            dllGood={dllGood}
+            installStatus={installStatus}
             onOpenSetGamePath={openSetGamePath}
+            onInstallGame={onInstallGame}
             onOpenSettings={() => setState("settings")}
             onLogout={logoutToLogin}
             onMinimize={minimize}
@@ -385,6 +410,7 @@ function Login() {
                 isLinuxLauncher() &&
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
+              clientUpdateState={clientUpdateState}
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
@@ -398,7 +424,10 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
+              dllGood={dllGood}
+              installStatus={installStatus}
               onOpenSetGamePath={openSetGamePath}
+              onInstallGame={onInstallGame}
               onOpenSettings={() => setState("settings")}
               onLogout={logoutToLogin}
               onMinimize={minimize}

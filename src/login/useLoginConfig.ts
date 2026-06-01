@@ -40,6 +40,11 @@ const DEFAULT_CONFIG: Config = {
   keyBindings: DEFAULT_KEY_BINDINGS,
 };
 
+function isUnsetGamePath(value: string | null | undefined): boolean {
+  const normalized = (value ?? "").trim().replace(/\\/g, "/");
+  return normalized === "" || normalized === "." || normalized === "./";
+}
+
 export interface InitResult {
   dllGood: boolean;
   config: Config;
@@ -90,13 +95,13 @@ export function useLoginConfig() {
   };
 
   const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for game1127.dll`);
+    console.debug(`[Login] checking "${selectedPath}" for game.dll`);
     let gameDllExists = false;
     if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "game1127.dll");
+      const gamePath = await path.join(selectedPath, "game.dll");
       console.debug("[Login] selected game path ", gamePath);
       gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] gamedll exists ${gameDllExists}`);
+      console.debug(`[Login] game.dll exists ${gameDllExists}`);
     }
     return gameDllExists;
   };
@@ -148,24 +153,6 @@ export function useLoginConfig() {
     });
 
     if (selectedPath) {
-      // Run both checks in parallel
-      const [exeExists, versionValid] = await Promise.all([
-        getExeExists(selectedPath),
-        getClientVersion(selectedPath),
-      ]);
-
-      if (!exeExists) {
-        setPathError("Please select a valid Blackthorn directory");
-        return;
-      }
-
-      if (!versionValid) {
-        setPathError(
-          "Please select a valid Blackthorn directory with the latest client version",
-        );
-        return;
-      }
-
       const conf = {
         ...config,
         gamePath: await path.join(selectedPath),
@@ -215,7 +202,7 @@ export function useLoginConfig() {
     if (!doesExist) {
       console.info("No config file creating default");
       await saveConfig({
-        gamePath: await path.normalize("."),
+        gamePath: "",
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
@@ -240,6 +227,10 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    const hadUnsetGamePath = isUnsetGamePath(conf.gamePath);
+    if (hadUnsetGamePath) {
+      conf.gamePath = "";
+    }
     conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
     conf.uiOptions = {
       ...conf.uiOptions,
@@ -260,7 +251,7 @@ export function useLoginConfig() {
         ),
       },
     };
-    const gamePath = await path.join(conf.gamePath);
+    const gamePath = conf.gamePath ? await path.join(conf.gamePath) : "";
 
     // Parallelize: check DLL, get client version, and get HWID in parallel
     const [dllGood, , hwid] = await Promise.all([
@@ -290,6 +281,10 @@ export function useLoginConfig() {
           monsterRange: 1200,
         },
       };
+      await saveConfig(conf);
+    }
+
+    if (hadUnsetGamePath && conf.gamePath === "") {
       await saveConfig(conf);
     }
 

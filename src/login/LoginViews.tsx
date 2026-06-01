@@ -1,4 +1,5 @@
 import React from "react";
+import { ClientUpdateState } from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -524,6 +525,7 @@ interface LoggedInViewProps {
   version: string;
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
+  clientUpdateState?: ClientUpdateState;
   onPlayNow: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -555,7 +557,10 @@ interface LoggedInViewProps {
   ) => Promise<{ success: boolean; error?: string }>;
   serverStats: { status?: string; loaded?: boolean };
   gamePath: string;
+  dllGood: boolean;
+  installStatus?: string | null;
   onOpenSetGamePath: () => void;
+  onInstallGame: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   onMinimize: () => void;
@@ -996,6 +1001,7 @@ export function LoggedInView({
   version,
   webShellContent,
   showLinuxManualLaunchNotice = false,
+  clientUpdateState,
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
@@ -1010,6 +1016,9 @@ export function LoggedInView({
   gamePath,
   onOpenSetGamePath,
   onOpenSettings,
+  dllGood,
+  installStatus,
+  onInstallGame,
   onLogout,
   onMinimize,
   onClose,
@@ -1032,6 +1041,7 @@ export function LoggedInView({
     React.useState<LauncherFriendSummary | null>(null);
   const [emailVerificationNotice, setEmailVerificationNotice] =
     React.useState("");
+  const activeUpdateState = clientUpdateState;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1093,7 +1103,11 @@ export function LoggedInView({
   };
 
   const isOffline = serverStats.status === "Offline";
-  const hasGamePath = !!gamePath && gamePath.trim().length > 0;
+  const normalizedGamePath = gamePath.trim().replace(/\\/g, "/");
+  const hasGamePath =
+    normalizedGamePath.length > 0 &&
+    normalizedGamePath !== "." &&
+    normalizedGamePath !== "./";
   const hasWebShellContent = !isTauri && !!webShellContent;
 
   const confirmEmailVerification = async (code: string) => {
@@ -1296,7 +1310,20 @@ export function LoggedInView({
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
-                    Set Game Path
+                    Set Game Directory
+                  </button>
+                </>
+              ) : isTauri && !dllGood ? (
+                <>
+                  <button
+                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
+                    onClick={installStatus ? undefined : onInstallGame}
+                  >
+                    {installStatus === "downloading"
+                      ? "Downloading..."
+                      : installStatus === "launching"
+                        ? "Installing..."
+                        : "Install Game"}
                   </button>
                 </>
               ) : isTauri ? (
@@ -1327,9 +1354,41 @@ export function LoggedInView({
                       {emailVerificationNotice}
                     </div>
                   )}
-                  <button className="li-action-btn" onClick={onPlayNow}>
-                    Enter the Realm
-                  </button>
+                  <div
+                    className="flex flex-col items-center justify-center"
+                    style={{ height: "72px", overflow: "hidden" }}
+                  >
+                    {activeUpdateState?.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking...
+                      </button>
+                    ) : activeUpdateState?.status === "patching" ? (
+                      <div className="li-patch-bar-wrap">
+                        <div className="li-patch-bar-track">
+                          <div
+                            className="li-patch-bar-fill"
+                            style={{
+                              width: `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
+                            }}
+                          />
+                          <div className="li-patch-bar-label">
+                            Patching{" "}
+                            {isNaN(activeUpdateState.percent)
+                              ? 0
+                              : activeUpdateState.percent}
+                            %
+                          </div>
+                        </div>
+                        <div className="li-patch-file-name">
+                          {activeUpdateState.currentFile || "Preparing…"}
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="li-action-btn" onClick={onPlayNow}>
+                        Enter the Realm
+                      </button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <WebHamburgerMenuOptions />

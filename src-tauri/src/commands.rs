@@ -1,3 +1,4 @@
+use ::serde::Serialize;
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
@@ -20,22 +21,20 @@ use tauri::{
     WebviewWindowBuilder, Wry,
 };
 
+use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
 
-#[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
 #[cfg(target_os = "windows")]
 use windows::{
     Win32::Foundation::{HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
-
-#[cfg(target_os = "windows")]
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+use crate::win_help::windows_client_patcher::setup_daoc_base_client;
 
 //use zip_extensions::zip_extract;
 
@@ -2798,4 +2797,26 @@ pub fn set_window_geometry(
         let _ = window.set_position(tauri::LogicalPosition::new(x as f64, y as f64));
         Ok(())
     }
+}
+
+#[tauri::command]
+pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn client_update(
+    app: tauri::AppHandle,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())?;
+    start_client_update(config_state.clone(), on_event)
+        .await
+        .map_err(|e| e.to_string())
 }

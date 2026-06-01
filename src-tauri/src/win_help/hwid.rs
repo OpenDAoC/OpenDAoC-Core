@@ -8,10 +8,10 @@ use crate::hash::{hash_text, keyed_hash_text};
 
 pub fn get_hwid_id(key: String) -> Result<String> {
     log::debug!("[HWID] getting cpu id");
-    let com_lib = unsafe { COMLibrary::assume_initialized() };
+    //let com_lib = unsafe { COMLibrary::assume_initialized() };
 
     log::debug!("[HWID] getting new com_lib");
-    let wmi_con = WMIConnection::new(com_lib).unwrap();
+    let wmi_con = WMIConnection::new().unwrap();
     log::debug!("[HWID] wmi open");
 
     // CPU ID
