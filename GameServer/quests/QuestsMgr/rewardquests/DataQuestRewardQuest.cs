@@ -1731,7 +1731,8 @@ namespace DOL.GS.Quests
                 return false;
             }
 
-            return (player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse)
+            return IsInFieldQuest
+                || (player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse)
                 || player.Level < m_minLevel;
         }
 
@@ -2358,9 +2359,18 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-            isFinished = true;
+
+            chosenRewards ??= new List<string>();
             BTPlayer player = QuestPlayer as BTPlayer;
             m_optionalRewardChoice.Clear();
+
+            if (!HasValidOptionalRewardSelection(NumOptionalRewardsChoice, OptionalRewards?.Count ?? 0, chosenRewards))
+            {
+                QuestPlayer?.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                player?.OnQuestsChanged();
+                return false;
+            }
+
             if (OptionalRewards != null && OptionalRewards.Count > 0)
             {
                 for (int i = 0; i < OptionalRewards.Count; i++)
@@ -2375,14 +2385,29 @@ namespace DOL.GS.Quests
             if (m_optionalRewardChoice.Count != chosenRewards.Count)
             {
                 log.Error($"QuestError - {Name} - Player chose {chosenRewards.Count}, only found {m_optionalRewardChoice.Count}");
-                player.OnQuestsChanged();
+                player?.OnQuestsChanged();
                 return false;
             }
 
-            FinishQuest(null);
-            player.OnQuestsChanged();
-            return true;
+            bool finished = FinishQuest(null);
+            isFinished = finished;
+            player?.OnQuestsChanged();
+            return finished;
 
+        }
+
+        public static bool HasValidOptionalRewardSelection(int numOptionalRewardsChoice, int optionalRewardCount, IReadOnlyCollection<string> chosenRewards)
+        {
+            int chosenRewardCount = chosenRewards?.Count ?? 0;
+            int requiredRewardCount = Math.Max(0, numOptionalRewardsChoice);
+
+            if (requiredRewardCount == 0)
+            {
+                return chosenRewardCount == 0;
+            }
+
+            return optionalRewardCount >= requiredRewardCount
+                   && chosenRewardCount == requiredRewardCount;
         }
 
         private void TrySendInFieldFinishCommandHint()
