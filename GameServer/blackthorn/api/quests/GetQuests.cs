@@ -68,7 +68,7 @@ namespace DOL.GS
                 }*/
                 //dataQuest.LoadTriggers(); dont do this, bad perf
 
-                BTUIQuest btQuest = new BTUIQuest(dataQuest, player.Level);
+                BTUIQuest btQuest = new BTUIQuest(dataQuest, player);
                 /*
                 Console.WriteLine("@@@@@@@@@@@@@@@@@@");
                 Console.WriteLine($"allMapMarkers {allMapMarkers.Count}");
@@ -117,7 +117,7 @@ namespace DOL.GS
             if (questIdsToHide == null) questIdsToHide = new List<int>();
             List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests()
                 .Where(a => a is DQRewardQ && a is not GroupTaskQuest)
-                .Select(a => new BTUIQuest(a as DQRewardQ, player.Level))
+                .Select(a => new BTUIQuest(a as DQRewardQ, player))
                 .Where(a =>
                     questIdsToHide.Contains(a.ID) ||
                     INTRODUCTION_QUEST_IDs.Contains(a.ID) ||
@@ -159,14 +159,14 @@ namespace DOL.GS
             Interlocked.Increment(ref _availableQuestCatalogVersion);
         }
 
-        public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel)
+        public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false)
         {
             long version = Volatile.Read(ref _availableQuestCatalogVersion);
-            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_{version}_{(int)realm}_{playerLevel}";
-            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuests(realm, playerLevel), AvailableQuestCacheSeconds);
+            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
+            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuests(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
         }
 
-        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel)
+        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
         {
 
             
@@ -212,7 +212,7 @@ namespace DOL.GS
 
                     EnsureQuestGiversResolved(quest);
 
-                    BTUIQuest availableQuest = BuildAvailableQuestSummary(quest, playerLevel);
+                    BTUIQuest availableQuest = BuildAvailableQuestSummary(quest, playerLevel, capQuestXpToPlayerLevel);
                     // Currently we don't include rewardless quests, but tasks still need to surface.
                     if (availableQuest.ExpReward <= 0 && !string.Equals(availableQuest.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -329,7 +329,7 @@ namespace DOL.GS
             return availableQuests;
         }
 
-        private static BTUIQuest BuildAvailableQuestSummary(DQRewardQ quest, int playerLevel)
+        private static BTUIQuest BuildAvailableQuestSummary(DQRewardQ quest, int playerLevel, bool capQuestXpToPlayerLevel)
         {
             bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
 
@@ -342,8 +342,8 @@ namespace DOL.GS
                 CurrentStepId = -1,
                 ActiveStepIds = new List<int>(),
                 IsLocked = false,
-                ExpReward = quest.ExperiencePercent(playerLevel),
-                ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel),
+                ExpReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel),
+                ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel, capQuestXpToPlayerLevel),
                 MoneyReward = quest.RewardMoney,
                 RewardBP = quest.DBDataQuest.RewardBP,
                 RewardRP = quest.DBDataQuest.RewardRP,
@@ -461,7 +461,8 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level);
+            bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
+            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level, capQuestXpToPlayerLevel);
             // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !snapshot.OwnedQuestIds.Contains(a.ID) && !snapshot.FinishedQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       
@@ -533,7 +534,7 @@ namespace DOL.GS
         {
 
         }
-        public BTUIQuest(DQRewardQ quest, int playerLevel) {
+        public BTUIQuest(DQRewardQ quest, GamePlayer player) {
             quest.RefreshActiveGoals();
             ID = quest.ID;
             Name = quest.Name;
@@ -542,8 +543,8 @@ namespace DOL.GS
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
             ActiveStepIds = quest.GetActiveGoalIds();
             IsLocked = quest.IsLocked; 
-            ExpReward = quest.ExperiencePercent(playerLevel);
-            ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel);
+            ExpReward = quest.ExperiencePercent(player);
+            ExperienceReward = quest.EffectiveRewardXP(player);
             MoneyReward = quest.RewardMoney;
             RewardBP = quest.DBDataQuest.RewardBP;
             RewardRP = quest.DBDataQuest.RewardRP;

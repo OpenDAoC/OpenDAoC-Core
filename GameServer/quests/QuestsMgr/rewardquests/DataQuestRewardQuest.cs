@@ -35,6 +35,8 @@ namespace DOL.GS.Quests
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 50;
+        private const int HighLevelQuestMaxBubblePercent = 30;
+        private const int HighLevelQuestCapStartLevel = 31;
         private const string QuestStepOwnerType = "quest_step";
 
         private sealed class RewardQuestStepTriggerRecord
@@ -1688,13 +1690,18 @@ namespace DOL.GS.Quests
                 return RewardXP;
             }
 
-            return EffectiveRewardXPForLevel(player.Level);
+            return EffectiveRewardXPForLevel(player.Level, ShouldCapRewardXPToPlayerLevel(player));
         }
 
         public virtual long EffectiveRewardXPForLevel(int playerLevel)
         {
+            return EffectiveRewardXPForLevel(playerLevel, IsInFieldQuest);
+        }
+
+        public virtual long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
+        {
             long baseRewardXp = RewardXP;
-            if (!IsInFieldQuest)
+            if (!capRewardToPlayerLevel)
             {
                 return baseRewardXp;
             }
@@ -1705,8 +1712,27 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            long inFieldXpCap = (long)(levelSpanXp * (InFieldQuestMaxBubblePercent / 100.0));
+            int maxBubblePercent = GetQuestMaxBubblePercent(playerLevel);
+            long inFieldXpCap = (long)(levelSpanXp * (maxBubblePercent / 100.0));
             return Math.Min(baseRewardXp, inFieldXpCap);
+        }
+
+        private static int GetQuestMaxBubblePercent(int playerLevel)
+        {
+            return playerLevel >= HighLevelQuestCapStartLevel
+                ? HighLevelQuestMaxBubblePercent
+                : InFieldQuestMaxBubblePercent;
+        }
+
+        private bool ShouldCapRewardXPToPlayerLevel(GamePlayer player)
+        {
+            if (player == null)
+            {
+                return false;
+            }
+
+            return (player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse)
+                || player.Level < m_minLevel;
         }
 
         private static long GetExperienceSpanForLevel(int playerLevel)
@@ -1787,7 +1813,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (int)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
+            return (int)((EffectiveRewardXPForLevel(currentLevel, ShouldCapRewardXPToPlayerLevel(player)) * 100) / experienceToLevel);
         }
         public float ExperiencePercent(int playerLevel)
         {
@@ -1800,6 +1826,19 @@ namespace DOL.GS.Quests
             }
 
             return (float)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
+        }
+
+        public float ExperiencePercent(int playerLevel, bool capRewardToPlayerLevel)
+        {
+            int currentLevel = GetExperienceDisplayLevel(playerLevel);
+
+            long experienceToLevel = GetExperienceSpanForLevel(currentLevel);
+            if (experienceToLevel <= 0)
+            {
+                return 0;
+            }
+
+            return (float)((EffectiveRewardXPForLevel(currentLevel, capRewardToPlayerLevel) * 100) / experienceToLevel);
         }
 
 

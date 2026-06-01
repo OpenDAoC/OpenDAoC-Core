@@ -176,9 +176,16 @@ namespace DOL.GS
                 if (!node.TryGiveResource(player))
                     return 0;
 
-                int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
-                if (node.RemoveFromWorld())
+                if (node.IsKeepReforgeSupplyNode)
+                {
+                    node.Delete();
+                    node.DeleteFromDatabase();
+                }
+                else if (node.RemoveFromWorld())
+                {
+                    int respawnSeconds = Util.Random(node.RespawnMinSeconds, node.RespawnMaxSeconds);
                     node.StartRespawn(respawnSeconds);
+                }
             }
             finally
             {
@@ -219,7 +226,6 @@ namespace DOL.GS
                     ? $" from the lands around {BoundKeepName}"
                     : string.Empty;
                 player.Out.SendMessage($"You gather {given} {info.name}{supplyLocalText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
-                AwardGatheringSkill(player);
                 return true;
             }
 

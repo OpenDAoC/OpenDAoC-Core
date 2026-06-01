@@ -68,6 +68,9 @@ namespace DOL.GS.Blackthorn.API
 
             DbLfgPosting posting = host.Database.SelectAllObjects<DbLfgPosting>()[0];
             ClassicAssert.AreEqual("open", posting.GroupingMode);
+
+            var activePosting = new LFGPosting { DBPosting = posting };
+            ClassicAssert.LessOrEqual(activePosting.AgeInMinutes, 5);
         }
     }
 }

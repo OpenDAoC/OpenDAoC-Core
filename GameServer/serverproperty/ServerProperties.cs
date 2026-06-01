@@ -1597,6 +1597,18 @@ namespace DOL.GS.ServerProperties
 		public static int KEEP_COMBAT_TIMEOUT_MINUTES;
 
 		/// <summary>
+		/// Percent of a keep object max health that must be damaged within the rolling window before keep combat refreshes
+		/// </summary>
+		[ServerProperty("keeps", "keep_combat_damage_threshold_percent", "Percent of a keep object max health that must be damaged within the rolling window before keep combat refreshes. Set to 0 for legacy per-hit refresh behavior.", 2)]
+		public static int KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT;
+
+		/// <summary>
+		/// Rolling window in minutes used to accumulate keep object damage before refreshing keep combat
+		/// </summary>
+		[ServerProperty("keeps", "keep_combat_damage_window_minutes", "Rolling window in minutes used to accumulate keep object damage before refreshing keep combat. Set to 0 for legacy per-hit refresh behavior.", 2)]
+		public static int KEEP_COMBAT_DAMAGE_WINDOW_MINUTES;
+
+		/// <summary>
 		/// Define toughness for keep and tower walls: 100 is 100% player's damages inflicted.
 		/// </summary>
 		[ServerProperty("keeps", "set_structures_toughness", "This value is % of total damages inflicted to walls. (100=full damages)", 100)]

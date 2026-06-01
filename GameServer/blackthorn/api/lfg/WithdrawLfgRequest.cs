@@ -113,7 +113,7 @@ namespace DOL.GS
                         message = wasAccepted ? "You have left this LFG posting" : "Your request has been withdrawn"
                     });
 
-                    log.Info($"[API] {request.CharacterName} {(wasAccepted ? "left" : "withdrew their request from")} posting {dto.PostingId}"); 
+                    log.Info($"[API] {request.CharacterName} {(wasAccepted ? "left" : "withdrew their request from")} posting {dto.PostingId}");
                 }
                 catch (Exception ex)
                 {

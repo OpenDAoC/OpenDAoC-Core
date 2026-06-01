@@ -481,8 +481,7 @@ namespace DOL.GS.Keeps
 		{
 			if (damageAmount > 0)
 			{
-				// Use the Keep's region time for consistency with InCombat check
-				Keep.LastAttackedByEnemyTick = Keep.CurrentRegion?.Time ?? CurrentRegion.Time;
+				Keep.RecordCombatDamage(this, damageAmount, criticalAmount);
 				base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
 				//only on hp change

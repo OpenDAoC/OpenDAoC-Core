@@ -105,6 +105,7 @@ namespace DOL.GS
         private const string StorageTypeCamp = "camp";
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
+        private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -183,12 +184,28 @@ namespace DOL.GS
                 ?? GameServer.Database.FindObjectByKey<DbItemTemplate>(info.templateId);
             if (existing != null)
             {
-                if (existing.Model != info.itemModel)
+                bool changed = false;
+
+                void UpdateIfNeeded<T>(T current, T expected, Action<T> apply)
                 {
+                    if (EqualityComparer<T>.Default.Equals(current, expected))
+                        return;
+
                     existing.AllowUpdate = true;
-                    existing.Model = info.itemModel;
-                    GameServer.Database.SaveObject(existing);
+                    apply(expected);
+                    changed = true;
                 }
+
+                UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
+                UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
+                UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
+                UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
+                UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
+                UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+
+                if (changed)
+                    GameServer.Database.SaveObject(existing);
 
                 return existing;
             }
@@ -211,6 +228,7 @@ namespace DOL.GS
                 IsPickable = true,
                 IsTradable = true,
                 Realm = (int)info.realm,
+                Description = FrontierResourceDescription,
             };
 
             GameServer.Database.AddObject(item);
@@ -252,6 +270,57 @@ namespace DOL.GS
             }
 
             return counts;
+        }
+
+        public static bool WouldExceedFrontierResourceCarryCap(
+            IEnumerable<DbInventoryItem> carriedItems,
+            IEnumerable<DbInventoryItem> outgoingItems,
+            IEnumerable<DbInventoryItem> incomingItems,
+            out eRealm resourceRealm,
+            out int finalCount)
+        {
+            Dictionary<eRealm, int> counts = new()
+            {
+                [eRealm.Albion] = 0,
+                [eRealm.Midgard] = 0,
+                [eRealm.Hibernia] = 0,
+            };
+
+            AddFrontierResourceCounts(counts, carriedItems, 1);
+            AddFrontierResourceCounts(counts, outgoingItems, -1);
+            AddFrontierResourceCounts(counts, incomingItems, 1);
+
+            foreach (KeyValuePair<eRealm, int> count in counts)
+            {
+                if (count.Value > FrontierResourceCarryCap)
+                {
+                    resourceRealm = count.Key;
+                    finalCount = count.Value;
+                    return true;
+                }
+            }
+
+            resourceRealm = eRealm.None;
+            finalCount = 0;
+            return false;
+        }
+
+        private static void AddFrontierResourceCounts(Dictionary<eRealm, int> counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (items == null)
+                return;
+
+            foreach (DbInventoryItem item in items)
+            {
+                if (!IsFrontierResource(item))
+                    continue;
+
+                eRealm realm = GetFrontierResourceRealm(item);
+                if (!counts.ContainsKey(realm))
+                    continue;
+
+                counts[realm] += Math.Max(1, item.Count) * multiplier;
+            }
         }
 
         public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
@@ -322,6 +391,74 @@ namespace DOL.GS
                 .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                 .Where(item => IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
                 .Sum(item => Math.Max(1, item.Count));
+        }
+
+        public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
+        {
+            if (!IsFrontierResource(item))
+                return true;
+
+            eRealm realm = GetFrontierResourceRealm(item);
+            if (realm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+                return true;
+
+            int carried = GetCarriedFrontierResourcesForRealm(player, realm);
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= FrontierResourceCarryCap;
+        }
+
+        public static bool ValidateFrontierResourceTrade(
+            GamePlayer receiver,
+            IEnumerable<DbInventoryItem> incoming,
+            IEnumerable<DbInventoryItem> outgoing,
+            out string error)
+        {
+            error = null;
+            if (receiver?.Inventory == null)
+                return true;
+
+            FrontierResourceCounts counts = GetCarriedResourceCounts(receiver);
+            ApplyResourceDelta(counts, outgoing, -1);
+            ApplyResourceDelta(counts, incoming, 1);
+
+            foreach ((eRealm realm, int count) in new[]
+            {
+                (eRealm.Albion, counts.albion),
+                (eRealm.Midgard, counts.midgard),
+                (eRealm.Hibernia, counts.hibernia),
+            })
+            {
+                if (count <= FrontierResourceCarryCap)
+                    continue;
+
+                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+                error = $"{receiver.Name} can only carry {FrontierResourceCarryCap} {info.name} at a time.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void ApplyResourceDelta(FrontierResourceCounts counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (counts == null || items == null)
+                return;
+
+            foreach (DbInventoryItem item in items.Where(IsFrontierResource))
+            {
+                int count = Math.Max(1, item.Count) * multiplier;
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        counts.albion += count;
+                        break;
+                    case eRealm.Midgard:
+                        counts.midgard += count;
+                        break;
+                    case eRealm.Hibernia:
+                        counts.hibernia += count;
+                        break;
+                }
+            }
         }
 
         public static string BuildCrafterSignature(DbKeepReforgeOrder order)

@@ -211,8 +211,9 @@ namespace DOL.GS
                             autosplitCoins = posting.DBPosting.AutosplitCoins,
                             autosplitLoot = posting.DBPosting.AutosplitLoot,
                             groupingMode = posting.DBPosting.GroupingMode,
-                            createdAt = posting.DBPosting.CreatedAt,
-                            expiresAt = posting.DBPosting.ExpiresAt,
+                            createdAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.CreatedAt),
+                            expiresAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.ExpiresAt),
+                            startTime = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.StartTime),
                             currentSize = posting.CurrentSize, 
                             minutesUntilExpiration = posting.MinutesUntilExpiration
                         }
