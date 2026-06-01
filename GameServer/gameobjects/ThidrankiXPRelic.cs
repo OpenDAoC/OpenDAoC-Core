@@ -173,6 +173,9 @@ namespace DOL.GS
         // ── Timer tick ───────────────────────────────────────────────────────────
         private int OnTick(ECSGameTimer timer)
         {
+            if (_currentCarrier == null && _pickupTime > 0)
+                _pickupTime -= BAR_TICK_MS;
+
             SyncGroupBonuses();
 
             long remaining = GetTimeRemainingMs();
@@ -516,6 +519,11 @@ namespace DOL.GS
 
     internal class RelicFloorQuestIndicatorNpc : GameNPC
     {
+        public RelicFloorQuestIndicatorNpc()
+        {
+            Flags = eFlags.PEACE;
+        }
+
         public override bool Interact(GamePlayer player) => false;
         public override eQuestIndicator GetQuestIndicator(GamePlayer player) => eQuestIndicator.Available;
     }
