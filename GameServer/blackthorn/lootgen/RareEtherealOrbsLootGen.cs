@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.PacketHandler;
 using log4net;
 using System.Reflection;
 using DOL.GS.SpamMob;
@@ -21,6 +22,64 @@ namespace DOL.GS
             Orbs = GameServer.Database
                 .SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("ethereal_orbs"))
                 .ToList().Where(A => A.Id_nb.StartsWith("rare_")).ToList();
+
+            GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, OnEnemyKilled);
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, OnEnemyKilled);
+        }
+
+        /// <summary>
+        /// Handles enemy player kills: grants a <see cref="ThidrankirelicXP.ORB_CHANCE_PLAYER"/>%
+        /// orb drop when the killer's group carries the Thidranki relic.
+        /// Mob-kill orb drops are handled by <see cref="GenerateLoot"/>.
+        /// </summary>
+        private static void OnEnemyKilled(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is not GamePlayer killer || args is not EnemyKilledEventArgs killArgs)
+                return;
+
+            if (killArgs.Target is not GamePlayer victim)
+                return;
+
+            if (killer.CurrentRegionID != 238 || victim.CurrentRegionID != 238)
+                return;
+
+            if (!GroupHasRelic(killer))
+                return;
+
+            if (!Util.Chance(ThidrankirelicXP.ORB_CHANCE_PLAYER))
+                return;
+
+            if (Orbs == null || Orbs.Count == 0)
+                return;
+
+            DbItemTemplate orbTemplate = Orbs[Util.Random(Orbs.Count - 1)];
+            DbInventoryItem invItem = GameInventoryItem.Create(orbTemplate);
+            if (killer.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invItem))
+                killer.Out.SendMessage($"The {ThidrankirelicXP.RELIC_DISPLAY_NAME} grants you a {invItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else
+                killer.Out.SendMessage($"Your inventory is full! The {invItem.Name} was lost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static bool GroupHasRelic(GamePlayer player)
+        {
+            if (player.TempProperties.GetProperty<ThidrankirelicXP>(ThidrankirelicXP.RELIC_CARRIER_PROPERTY) != null)
+                return true;
+
+            if (player.Group == null)
+                return false;
+
+            foreach (GamePlayer member in player.Group.GetPlayersInTheGroup())
+            {
+                if (member.TempProperties.GetProperty<ThidrankirelicXP>(ThidrankirelicXP.RELIC_CARRIER_PROPERTY) != null)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -90,6 +149,11 @@ namespace DOL.GS
                         loot.AddFixed(orb, Util.Random(1, 2));
                     }
                 }
+
+                // Thidranki relic: additive bonus on mob kills.
+                if (GroupHasRelic(player))
+                    chance += ThidrankirelicXP.ORB_CHANCE_MOB;
+
                 if (!Util.Chance(chance))
                     return loot;
 
