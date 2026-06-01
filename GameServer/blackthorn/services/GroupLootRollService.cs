@@ -57,7 +57,7 @@ namespace DOL.GS
             }
 
             BroadcastOpen(session);
-            SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {DecisionSeconds} seconds to roll.");
+            SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {DecisionSeconds} seconds to roll. Use /lootroll roll or /lootroll close if the BTUI window is unavailable.");
             _ = ResolveAfterDelay(session.RollId);
             return true;
         }
