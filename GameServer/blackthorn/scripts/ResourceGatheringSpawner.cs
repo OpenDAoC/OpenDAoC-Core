@@ -108,6 +108,7 @@ namespace DOL.GS.Scripts
                 return 0;
 
             List<ResourceGatheringNode> existing = GetKeepReforgeResourceNodes(zone);
+            List<KeepReforgeResourceAnchor> anchors = GetKeepReforgeResourceAnchors(zone);
             int changed = 0;
 
             foreach (ResourceGatheringNode node in existing.Where(IsWithinKeepExclusion).ToList())
@@ -117,6 +118,32 @@ namespace DOL.GS.Scripts
                 existing.Remove(node);
                 changed++;
             }
+
+            foreach (ResourceGatheringNode node in existing.Where(node => GetAnchorForNode(node, anchors) == null).ToList())
+            {
+                node.Delete();
+                node.DeleteFromDatabase();
+                existing.Remove(node);
+                changed++;
+            }
+
+            foreach (KeepReforgeResourceAnchor anchor in anchors)
+            {
+                foreach (ResourceGatheringNode node in existing
+                    .Where(node => node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius)
+                    .OrderBy(node => node.GetDistanceTo(anchor))
+                    .ThenBy(node => node.InternalID ?? string.Empty)
+                    .Skip(1)
+                    .ToList())
+                {
+                    node.Delete();
+                    node.DeleteFromDatabase();
+                    existing.Remove(node);
+                    changed++;
+                }
+            }
+
+            target = Math.Min(target, anchors.Count);
 
             if (existing.Count > target)
             {
@@ -136,36 +163,64 @@ namespace DOL.GS.Scripts
             if (missing <= 0)
                 return changed;
 
-            List<GameNPC> anchors = zone.GetNPCsOfZone(eRealm.None)
-                .Where(IsValidAnchorMob)
-                .ToList();
+            List<KeepReforgeResourceAnchor> availableAnchors = anchors.OrderBy(_ => Util.Random(0, int.MaxValue)).ToList();
 
-            for (int i = 0; i < missing; i++)
+            for (int i = 0; i < availableAnchors.Count && missing > 0; i++)
             {
-                ResourceGatheringNode node = CreateKeepReforgeNodeInZone(zone, anchors);
+                if (existing.Any(node => node.GetDistanceTo(availableAnchors[i]) <= KeepReforgeResourceAnchor.ResourceSpawnRadius))
+                    continue;
+
+                ResourceGatheringNode node = CreateKeepReforgeNodeNearAnchor(availableAnchors[i]);
                 if (node == null)
                     continue;
 
                 node.SaveIntoDatabase();
                 node.AddToWorld();
+                existing.Add(node);
                 changed++;
+                missing--;
             }
 
             return changed;
         }
 
-        private static ResourceGatheringNode CreateKeepReforgeNodeInZone(Zone zone, List<GameNPC> anchors)
+        private static ResourceGatheringNode CreateKeepReforgeNodeNearAnchor(KeepReforgeResourceAnchor anchor)
         {
-            ResourceGatheringNode node = null;
+            if (anchor?.CurrentZone == null)
+                return null;
 
-            if (anchors.Count > 0)
-                node = CreateNodeNearMob(anchors[Util.Random(anchors.Count - 1)], ResourceGatheringKind.Wood, 0, DefaultSpawnRadius, 180, 900);
-
-            if (node == null)
-                node = CreateNodeInZone(zone, ResourceGatheringKind.Wood, 0, 180, 900);
-
-            node?.MarkAsKeepReforgeSupplyNode(GetFrontierResourceRealm(zone));
+            ResourceGatheringNode node = CreateNodeNearPoint(anchor, ResourceGatheringKind.Wood, 0, KeepReforgeResourceAnchor.ResourceSpawnRadius, 180, 900);
+            node?.MarkAsKeepReforgeSupplyNode(GetFrontierResourceRealm(anchor.CurrentZone));
             return node;
+        }
+
+        private static ResourceGatheringNode CreateNodeNearPoint(GameObject anchor, ResourceGatheringKind kind, int tier, int radius, int respawnMinSeconds, int respawnMaxSeconds)
+        {
+            if (anchor == null || anchor.CurrentRegionID <= 0)
+                return null;
+
+            for (int attempt = 0; attempt < PlacementAttempts; attempt++)
+            {
+                int distance = Util.Random(DefaultMinDistance, Math.Max(DefaultMinDistance, radius));
+                int angle = Util.Random(0, 359);
+                double radians = angle * Math.PI / 180d;
+
+                ResourceGatheringNode node = new();
+                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.X = anchor.X + (int)(Math.Cos(radians) * distance);
+                node.Y = anchor.Y + (int)(Math.Sin(radians) * distance);
+                node.Z = anchor.Z;
+                node.Heading = (ushort)Util.Random(0, 4095);
+                node.CurrentRegionID = anchor.CurrentRegionID;
+                node.Realm = eRealm.None;
+                node.LoadedFromScript = false;
+                SnapNodeToGround(node, anchor.Z);
+
+                if (!IsWithinKeepExclusion(node))
+                    return node;
+            }
+
+            return null;
         }
 
         private static eRealm GetFrontierResourceRealm(Zone zone)
@@ -214,8 +269,30 @@ namespace DOL.GS.Scripts
                 .OfType<ResourceGatheringNode>()
                 .Where(node => node.ObjectState == GameObject.eObjectState.Active)
                 .Where(node => node.IsKeepReforgeSupplyNode)
-                .Where(node => node.CurrentZone.ID == zone.ID)
+                .Where(node => node.CurrentZone?.ID == zone.ID)
                 .ToList();
+        }
+
+        private static List<KeepReforgeResourceAnchor> GetKeepReforgeResourceAnchors(Zone zone)
+        {
+            if (zone?.ZoneRegion == null)
+                return [];
+
+            return zone.GetNPCsOfZone([eRealm.None, eRealm.Albion, eRealm.Midgard, eRealm.Hibernia], 0, 0, 0, 0, false)
+                .OfType<KeepReforgeResourceAnchor>()
+                .Where(anchor => anchor.ObjectState == GameObject.eObjectState.Active)
+                .Where(anchor => anchor.CurrentZone?.ID == zone.ID)
+                .Where(anchor => !IsWithinKeepExclusion(anchor))
+                .ToList();
+        }
+
+        private static KeepReforgeResourceAnchor GetAnchorForNode(ResourceGatheringNode node, List<KeepReforgeResourceAnchor> anchors)
+        {
+            return anchors
+                .Where(anchor => anchor.CurrentRegionID == node.CurrentRegionID)
+                .Where(anchor => node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius)
+                .OrderBy(anchor => node.GetDistanceTo(anchor))
+                .FirstOrDefault();
         }
 
         private static bool IsKeepReforgeResourceZone(Zone zone)
