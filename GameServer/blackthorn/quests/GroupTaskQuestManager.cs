@@ -18,6 +18,8 @@ namespace Blackthorn.GS
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static CreatureTypeRuleCache _creatureTypeRules = CreatureTypeRuleCache.Empty;
+        private static int _creatureTypeRuleCacheVersion;
+        public static int CreatureTypeRuleCacheVersion => _creatureTypeRuleCacheVersion;
         
         static GroupTaskQuestManager()
         {
@@ -26,10 +28,35 @@ namespace Blackthorn.GS
 
         public static void InitializeCreatureTypeRuleCache(IList<DbMobCreatureTypeRule> rules)
         {
-            _creatureTypeRules = CreatureTypeRuleCache.Build(rules);
+            _creatureTypeRules = CreatureTypeRuleCache.Build(rules, GetWorldNpcsForCreatureTypeRarity());
+            _creatureTypeRuleCacheVersion++;
 
             if (log.IsInfoEnabled)
                 log.Info($"Loaded {_creatureTypeRules.RuleCount} mob creature type rules.");
+        }
+
+        public static void InitializeCreatureTypeRuleCache(
+            IList<DbMobCreatureTypeRule> rules,
+            IEnumerable<GameNPC> worldNpcsForRarity)
+        {
+            _creatureTypeRules = CreatureTypeRuleCache.Build(rules, worldNpcsForRarity);
+            _creatureTypeRuleCacheVersion++;
+
+            if (log.IsInfoEnabled)
+                log.Info($"Loaded {_creatureTypeRules.RuleCount} mob creature type rules.");
+        }
+
+        private static IEnumerable<GameNPC> GetWorldNpcsForCreatureTypeRarity()
+        {
+            try
+            {
+                return WorldMgr.GetAllNPCs();
+            }
+            catch (Exception ex)
+            {
+                log.Warn("Unable to count world NPC creature type rarity; falling back to rule order.", ex);
+                return Array.Empty<GameNPC>();
+            }
         }
 
         static bool IsEnabledForPlayer(Group group)
@@ -305,19 +332,23 @@ namespace Blackthorn.GS
 
         private sealed class CreatureTypeRuleCache
         {
-            public static readonly CreatureTypeRuleCache Empty = new CreatureTypeRuleCache(Array.Empty<CreatureTypeRule>());
+            public static readonly CreatureTypeRuleCache Empty = new CreatureTypeRuleCache(
+                Array.Empty<CreatureTypeRule>(),
+                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
 
             private readonly CreatureTypeRule[] _rules;
+            private readonly Dictionary<string, int> _creatureTypeWorldCounts;
 
             public int RuleCount { get; }
 
-            private CreatureTypeRuleCache(CreatureTypeRule[] rules)
+            private CreatureTypeRuleCache(CreatureTypeRule[] rules, Dictionary<string, int> creatureTypeWorldCounts)
             {
                 _rules = rules;
+                _creatureTypeWorldCounts = creatureTypeWorldCounts;
                 RuleCount = rules.Length;
             }
 
-            public static CreatureTypeRuleCache Build(IList<DbMobCreatureTypeRule> rules)
+            public static CreatureTypeRuleCache Build(IList<DbMobCreatureTypeRule> rules, IEnumerable<GameNPC> worldNpcsForRarity)
             {
                 if (rules == null || rules.Count == 0)
                     return Empty;
@@ -379,23 +410,78 @@ namespace Blackthorn.GS
                     }
                 }
 
-                return new CreatureTypeRuleCache(parsedRules
+                CreatureTypeRule[] orderedRules = parsedRules
                     .OrderBy(rule => rule.Priority)
                     .ThenBy(rule => rule.CreatureType)
-                    .ToArray());
+                    .ToArray();
+
+                return new CreatureTypeRuleCache(
+                    orderedRules,
+                    CountCreatureTypesInWorld(orderedRules, worldNpcsForRarity));
             }
 
             public List<string> GetMatches(GameNPC mob)
             {
-                var matches = new List<string>();
+                var matches = new List<CreatureTypeMatch>();
 
                 foreach (CreatureTypeRule rule in _rules)
                 {
-                    if (rule.IsMatch(mob) && !matches.Contains(rule.CreatureType, StringComparer.OrdinalIgnoreCase))
-                        matches.Add(rule.CreatureType);
+                    if (!rule.IsMatch(mob)) continue;
+                    if (matches.Any(match => string.Equals(match.CreatureType, rule.CreatureType, StringComparison.OrdinalIgnoreCase))) continue;
+
+                    matches.Add(new CreatureTypeMatch(
+                        rule.CreatureType,
+                        GetCreatureTypeWorldCount(rule.CreatureType),
+                        rule.Priority));
                 }
 
-                return matches;
+                if (matches.Count == 0)
+                    return new List<string>();
+
+                CreatureTypeMatch rarest = matches
+                    .OrderBy(match => match.WorldCount)
+                    .ThenBy(match => match.Priority)
+                    .ThenBy(match => match.CreatureType)
+                    .First();
+
+                return new List<string> { rarest.CreatureType };
+            }
+
+            private int GetCreatureTypeWorldCount(string creatureType)
+            {
+                return _creatureTypeWorldCounts.TryGetValue(creatureType, out int count)
+                    ? count
+                    : int.MaxValue;
+            }
+
+            private static Dictionary<string, int> CountCreatureTypesInWorld(
+                CreatureTypeRule[] rules,
+                IEnumerable<GameNPC> worldNpcsForRarity)
+            {
+                var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                if (worldNpcsForRarity == null)
+                    return counts;
+
+                foreach (GameNPC npc in worldNpcsForRarity)
+                {
+                    if (npc == null) continue;
+
+                    var matchedTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (CreatureTypeRule rule in rules)
+                    {
+                        if (rule.IsMatch(npc))
+                            matchedTypes.Add(rule.CreatureType);
+                    }
+
+                    foreach (string creatureType in matchedTypes)
+                    {
+                        counts.TryGetValue(creatureType, out int count);
+                        counts[creatureType] = count + 1;
+                    }
+                }
+
+                return counts;
             }
 
             private static bool TryParseNpcFlag(string value, out uint flag)
@@ -485,6 +571,11 @@ namespace Blackthorn.GS
                 return false;
             }
         }
+
+        private readonly record struct CreatureTypeMatch(
+            string CreatureType,
+            int WorldCount,
+            int Priority);
 
         /// <summary>
         /// Find suitable monsters near the given player

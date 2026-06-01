@@ -190,6 +190,11 @@ namespace DOL.GS.PacketHandler
 							{
 								locationDescription = string.Concat(locationDescription.AsSpan(0, 20), "...");
 							}
+
+							string permanentDeathLocation = c.GetPermanentDeathLockLocation();
+							if (!string.IsNullOrEmpty(permanentDeathLocation))
+								locationDescription = permanentDeathLocation;
+
 							pak.WritePascalStringIntLE(locationDescription);
 
 							string classname = string.Empty;

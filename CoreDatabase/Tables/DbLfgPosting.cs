@@ -30,6 +30,7 @@ namespace DOL.Database
 		private string m_groupMemberIds;
 		private string m_PromoteMessage;
 		private string m_ExternalCode;
+		private string m_GroupingMode;
 
         /// <summary>
         /// Create a new LFG posting
@@ -42,6 +43,7 @@ namespace DOL.Database
 			m_hasRefreshed = false;
 			m_PromoteMessage = string.Empty;
 			m_ExternalCode = GenerateExternalCode();
+			m_GroupingMode = "roles";
 		}
 
 		private string GenerateExternalCode()
@@ -92,6 +94,16 @@ namespace DOL.Database
 		{
 			get { return m_GroupType; }
 			set { Dirty = true; m_GroupType = value; }
+		}
+
+		/// <summary>
+		/// How players join this posting: roles, open-approval, or open.
+		/// </summary>
+		[DataElement(AllowDbNull = true, Varchar = 20)]
+		public string GroupingMode
+		{
+			get { return m_GroupingMode; }
+			set { Dirty = true; m_GroupingMode = value; }
 		}
 
 		/// <summary>

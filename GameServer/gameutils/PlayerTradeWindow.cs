@@ -538,15 +538,46 @@ namespace DOL.GS
 						return false;
 					}
 
+					List<DbInventoryItem> ownerTradeItems = TradeItems.ToList();
+					List<DbInventoryItem> partnerTradeItems = m_partnerWindow.TradeItems.ToList();
+
+					if (KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+						m_owner.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack),
+						ownerTradeItems,
+						partnerTradeItems,
+						out eRealm ownerResourceRealm,
+						out int ownerResourceCount))
+					{
+						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(ownerResourceRealm);
+						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.FrontierResourceCarryCap} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						partner.Out.SendMessage($"{m_owner.Name} cannot carry {ownerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						TradeUpdate();
+						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+						return false;
+					}
+
+					if (KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+						partner.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack),
+						partnerTradeItems,
+						ownerTradeItems,
+						out eRealm partnerResourceRealm,
+						out int partnerResourceCount))
+					{
+						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(partnerResourceRealm);
+						partner.Out.SendMessage($"You can only carry {KeepReforgeService.FrontierResourceCarryCap} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						m_owner.Out.SendMessage($"{partner.Name} cannot carry {partnerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						TradeUpdate();
+						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
+						partner.AddMoney(EMoneySource.Trade, m_partnerWindow.TradeMoney);
+						return false;
+					}
+
 					//Now transfer everything
 					m_owner.Inventory.BeginChanges();
 					partner.Inventory.BeginChanges();
 					m_changesCount++;
 					m_partnerWindow.m_changesCount++;
-
-                    // must be cloned because Inventory.RemoveItem removes it from trade window
-                    List<DbInventoryItem> ownerTradeItems = TradeItems.ToList();
-                    List<DbInventoryItem> partnerTradeItems = m_partnerWindow.TradeItems.ToList();
 
 					// remove all items first to make sure there is enough space
 					// if inventory is full but removed items count >= received count

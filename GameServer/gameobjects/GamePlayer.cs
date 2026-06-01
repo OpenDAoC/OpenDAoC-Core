@@ -571,8 +571,15 @@ namespace DOL.GS
         /// </summary>
         public bool HCFlag
         {
-            get { return (DBCharacter != null ? DBCharacter.HCFlag : false); }
-            set { if (DBCharacter != null) DBCharacter.HCFlag = value; }
+            get { return (DBCharacter != null ? DBCharacter.HCFlag || HasCharacterMode(CharacterMode.Hardcore) : false); }
+            set
+            {
+                if (DBCharacter == null)
+                    return;
+
+                DBCharacter.HCFlag = value;
+                SetCharacterMode(CharacterMode.Hardcore, value);
+            }
         }
 
         /// <summary>
@@ -593,6 +600,41 @@ namespace DOL.GS
         {
             get { return (DBCharacter != null ? DBCharacter.HCCompleted : false); }
             set { if (DBCharacter != null) DBCharacter.HCCompleted = value; }
+        }
+
+        /// <summary>
+        /// Gets or sets all active character mode flags.
+        /// </summary>
+        public CharacterMode CharacterModes
+        {
+            get { return DBCharacter != null ? (CharacterMode)DBCharacter.CharacterModes : CharacterMode.None; }
+            set
+            {
+                if (DBCharacter != null)
+                    DBCharacter.CharacterModes = (int)value;
+            }
+        }
+
+        public bool HasCharacterMode(CharacterMode mode)
+        {
+            return (CharacterModes & mode) == mode;
+        }
+
+        public void SetCharacterMode(CharacterMode mode, bool enabled)
+        {
+            CharacterMode modes = CharacterModes;
+
+            if (enabled)
+                modes |= mode;
+            else
+                modes &= ~mode;
+
+            CharacterModes = modes;
+        }
+
+        public bool HasPermanentDeathMode
+        {
+            get { return HasCharacterMode(CharacterMode.Permadeath) || (HCFlag && !HCCompleted); }
         }
 
         /// <summary>
@@ -1612,6 +1654,11 @@ namespace DOL.GS
         protected const int RELEASE_MINIMUM_WAIT = 10;
 
         /// <summary>
+        /// Time before a permanent-death character is returned to character select.
+        /// </summary>
+        protected const int PERMANENT_DEATH_RELEASE_TIME = RELEASE_MINIMUM_WAIT;
+
+        /// <summary>
         /// max time before auto release in seconds
         /// </summary>
         protected const int RELEASE_TIME = 900;
@@ -1978,7 +2025,12 @@ namespace DOL.GS
         {
             if (IsAlive)
                 return 0;
+
             long diffToRelease = GameLoop.GameLoopTime - DeathTick;
+
+            if (HasPermanentDeathMode)
+                return PermanentDeathReleaseTimerCallback(diffToRelease);
+
             if (m_automaticRelease && diffToRelease > RELEASE_MINIMUM_WAIT * 1000)
             {
                 Release(m_releaseType, true);
@@ -2001,6 +2053,47 @@ namespace DOL.GS
                 m_releasePhase = 1;
             }
             return 1000;
+        }
+
+        private int PermanentDeathReleaseTimerCallback(long diffToRelease)
+        {
+            diffToRelease = (PERMANENT_DEATH_RELEASE_TIME * 1000 - diffToRelease) / 1000;
+
+            if (diffToRelease <= 0)
+                return CompletePermanentDeathRelease();
+
+            if (m_releasePhase <= 1 && diffToRelease <= 5 && diffToRelease >= 3)
+            {
+                Out.SendMessage("The last light fades. You will be returned to character selection in moments.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                m_releasePhase = 2;
+            }
+
+            return 1000;
+        }
+
+        private int CompletePermanentDeathRelease()
+        {
+            StopReleaseTimer();
+            HardCoreLogin.HandleDeath(this, false);
+            Out.SendMessage("Your " + GetPermanentDeathModeName() + " run is over. You are being returned to character selection.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            if (log.IsInfoEnabled)
+                log.InfoFormat("[CHARACTER MODE] permanent-death release complete for {0}({1}); returning to character selection from state {2}.", Name, Client.Account.Name, Client.ClientState);
+
+            Client.ClientState = GameClient.eClientState.CharScreen;
+
+            if (CharacterClass is ClassDisciple && HasShadeModel)
+                Shade(false);
+
+            Out.SendPlayerQuit(false);
+            Quit(true);
+            SaveIntoDatabase();
+            return 0;
+        }
+
+        private string GetPermanentDeathModeName()
+        {
+            return HCFlag ? "Hardcore" : "Permadeath";
         }
 
         /// <summary>
@@ -4872,6 +4965,8 @@ namespace DOL.GS
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
+            RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
+
             Experience += finalXp;
 
             if (finalXp >= 0)
@@ -4895,6 +4990,10 @@ namespace DOL.GS
                 }
             }
             Out.SendUpdatePoints();
+        }
+
+        protected virtual void RecordExperienceForCurrentLevel(eXPSource xpSource, long expTotal, GainedExperienceEventArgs arguments)
+        {
         }
 
         /// <summary>
@@ -5021,6 +5120,7 @@ namespace DOL.GS
                 MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
                 MaxLevelTime.SecondsToLevel = PlayedTime;
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
+                MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 
@@ -5178,6 +5278,11 @@ namespace DOL.GS
 
             // save player to database
             SaveIntoDatabase();
+        }
+
+        protected virtual string GetExperienceSourceDataForTimeXLevel()
+        {
+            return "{}";
         }
 
         /// <summary>
@@ -5683,8 +5788,8 @@ namespace DOL.GS
 
         public override void ModifyAttack(AttackData attackData)
         {
-            // Apply damage reduction when mounted on a ram
-            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            // Apply damage reduction when mounted on a ram (disabled permanently if the ram was hit by boiling oil)
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram && !ram.ProtectionDisabled)
             {
                 int reductionPercent = ram.Level switch
                 {
@@ -6344,10 +6449,11 @@ namespace DOL.GS
                 }
             }
 
-            if (HCFlag)
+            if (HasPermanentDeathMode)
             {
-                playerMessage = "[HC Lv" + Level + "] " + playerMessage;
-                publicMessage = "[HC Lv" + Level + "] " + publicMessage;
+                string deathMode = HCFlag ? "HC" : "PD";
+                playerMessage = "[" + deathMode + " Lv" + Level + "] " + playerMessage;
+                publicMessage = "[" + deathMode + " Lv" + Level + "] " + publicMessage;
 
                 if (Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID))
                 {
@@ -6455,12 +6561,22 @@ namespace DOL.GS
                 m_releasePhase = 0;
                 DeathTick = GameLoop.GameLoopTime; // we use realtime, because timer window is realtime
 
-                Out.SendTimerWindow(LanguageMgr.GetTranslation(Client.Account.Language, "System.ReleaseTimer"), (m_automaticRelease ? RELEASE_MINIMUM_WAIT : RELEASE_TIME));
+                if (HasPermanentDeathMode)
+                    Out.SendTimerWindow(GetPermanentDeathModeName() + " Run Over", PERMANENT_DEATH_RELEASE_TIME);
+                else
+                    Out.SendTimerWindow(LanguageMgr.GetTranslation(Client.Account.Language, "System.ReleaseTimer"), (m_automaticRelease ? RELEASE_MINIMUM_WAIT : RELEASE_TIME));
+
                 m_releaseTimer = new ECSGameTimer(this);
                 m_releaseTimer.Callback = new ECSGameTimer.ECSTimerCallback(ReleaseTimerCallback);
                 m_releaseTimer.Start(1000);
 
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.ReleaseToReturn"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
+                if (HasPermanentDeathMode)
+                {
+                    Out.SendMessage("Your " + GetPermanentDeathModeName() + " run is over. Your spirit is being drawn back to the character creation hall.", eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage("When the final moments pass, this fallen character will remain sealed and you will be returned to character selection.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                else
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.ReleaseToReturn"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
 
                 // clear target object so no more actions can used on this target, spells, styles, attacks...
                 TargetObject = null;
@@ -6588,8 +6704,8 @@ namespace DOL.GS
             if (m_releaseType != eReleaseType.Duel)
                 KeepSiegeService.TrackPlayerDeath(this);
 
-            // Hardcore: delete character on any death unless they've completed HC (reached level 50)
-            if (HCFlag && !HCCompleted)
+            // Permanent-death modes delete the character on any non-completed permanent death.
+            if (HasPermanentDeathMode)
                 HardCoreLogin.HandleDeath(this);
 
             if (m_releaseType != eReleaseType.Duel)

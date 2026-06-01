@@ -3,6 +3,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Scripts;
+using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -22,6 +23,7 @@ namespace DOL.GS
         Cancelled = 8,
         Failed = 9,
         Claimed = 10,
+        Initiating = 11,
     }
 
     public sealed class KeepReforgeStatLine
@@ -53,19 +55,412 @@ namespace DOL.GS
         public double speedMultiplier { get; set; } = 1.0;
     }
 
+    public sealed class FrontierResourceInfo
+    {
+        public eRealm realm { get; set; }
+        public string templateId { get; set; }
+        public string name { get; set; }
+        public int model { get; set; }
+        public int itemModel { get; set; }
+    }
+
+    public sealed class FrontierResourceCounts
+    {
+        public int albion { get; set; }
+        public int midgard { get; set; }
+        public int hibernia { get; set; }
+        public int total => albion + midgard + hibernia;
+    }
+
+    public sealed class FrontierResourceTaskState
+    {
+        public string taskType { get; set; }
+        public string locationName { get; set; }
+        public int locationId { get; set; }
+        public int current { get; set; }
+        public int target { get; set; } = 5;
+        public DateTime startedAt { get; set; }
+        public DateTime completedAt { get; set; }
+    }
+
     public static class KeepReforgeService
     {
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
-        public const int ReforgeHours = 4;
+        public const int ActiveReforgeHours = 8;
+        public const int InactiveReforgeHours = 16;
+        public const int ReforgeHours = ActiveReforgeHours;
+        public const int CrafterBountyReward = 500;
+        public const int InitiationSeconds = 10;
+        public const int FrontierResourceCarryCap = 5;
+        public const int RealmResourcesPerSet = 5;
+        public const int FeedBlocksRequired = 0;
+        public const int ResourceTimeReductionSeconds = 15 * 60;
+        public const int ResourceContributionPoints = 5;
+        public const int PriorityContractCostBp = 1000;
+        public const int PriorityContractHours = 24;
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
+        public const string SharedResourceMarker = "keep_reforge_resource";
+        private const string GatherResourceCreator = "frontier_supply_resource";
+        private const string StorageTypeKeep = "keep";
+        private const string StorageTypeCamp = "camp";
+        private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
+        private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
+        private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
         public static string GetLocalResourceMarker(int keepId)
         {
             return $"{LocalResourceOwnerPrefix}{keepId}";
+        }
+
+        public static bool IsKeepReforgeResource(DbInventoryItem item)
+        {
+            return item != null
+                && !string.IsNullOrWhiteSpace(item.Creator)
+                && (string.Equals(item.Creator, SharedResourceMarker, StringComparison.Ordinal)
+                    || item.Creator.StartsWith(LocalResourceOwnerPrefix, StringComparison.Ordinal));
+        }
+
+        public static FrontierResourceInfo GetFrontierResourceInfo(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Midgard => new FrontierResourceInfo { realm = eRealm.Midgard, templateId = "frontier_runic_ore", name = "Runic Ore", model = 3544, itemModel = 514 },
+                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_verdant_fiber", name = "Verdant Fiber", model = 1602, itemModel = 535 },
+                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_highland_lumber", name = "Highland Lumber", model = 3479, itemModel = 520 },
+            };
+        }
+
+        public static string GetOrderStatusDisplayName(KeepReforgeOrderStatus status)
+        {
+            return status switch
+            {
+                KeepReforgeOrderStatus.AwaitingMaterials => "awaiting resources",
+                KeepReforgeOrderStatus.ReadyForCrafter => "awaiting crafter",
+                _ => status.ToString(),
+            };
+        }
+
+        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm)
+        {
+            int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
+            if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
+                && RelicMgr.GetRelicCount(realm) > 0)
+                hours /= 2;
+
+            return Math.Max(1, hours);
+        }
+
+        public static bool IsFrontierResource(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            return string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Albion).templateId, StringComparison.Ordinal)
+                || string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Midgard).templateId, StringComparison.Ordinal)
+                || string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Hibernia).templateId, StringComparison.Ordinal);
+        }
+
+        public static eRealm GetFrontierResourceRealm(DbInventoryItem item)
+        {
+            if (item == null)
+                return eRealm.None;
+
+            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Midgard).templateId, StringComparison.Ordinal))
+                return eRealm.Midgard;
+            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Hibernia).templateId, StringComparison.Ordinal))
+                return eRealm.Hibernia;
+            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Albion).templateId, StringComparison.Ordinal))
+                return eRealm.Albion;
+
+            return eRealm.None;
+        }
+
+        public static DbItemTemplate EnsureFrontierResourceTemplate(eRealm realm)
+        {
+            FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+            DbItemTemplate existing = StartDbCache.GetItemTemplate(info.templateId)
+                ?? GameServer.Database.FindObjectByKey<DbItemTemplate>(info.templateId);
+            if (existing != null)
+            {
+                bool changed = false;
+
+                void UpdateIfNeeded<T>(T current, T expected, Action<T> apply)
+                {
+                    if (EqualityComparer<T>.Default.Equals(current, expected))
+                        return;
+
+                    existing.AllowUpdate = true;
+                    apply(expected);
+                    changed = true;
+                }
+
+                UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
+                UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
+                UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
+                UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
+                UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
+                UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+
+                if (changed)
+                    GameServer.Database.SaveObject(existing);
+
+                return existing;
+            }
+
+            DbItemTemplate item = new()
+            {
+                AllowUpdate = true,
+                Id_nb = info.templateId,
+                Name = info.name,
+                Level = 1,
+                Model = info.itemModel,
+                MaxCount = FrontierResourceCarryCap,
+                PackSize = 1,
+                Object_Type = (int)eObjectType.GenericItem,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Weight = 1,
+                Quality = 100,
+                Price = 0,
+                IsDropable = true,
+                IsPickable = true,
+                IsTradable = true,
+                Realm = (int)info.realm,
+                Description = FrontierResourceDescription,
+            };
+
+            GameServer.Database.AddObject(item);
+            return item;
+        }
+
+        public static int CountCarriedFrontierResources(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            return player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(IsFrontierResource)
+                .Sum(item => Math.Max(1, item.Count));
+        }
+
+        public static FrontierResourceCounts GetCarriedResourceCounts(GamePlayer player)
+        {
+            FrontierResourceCounts counts = new();
+            if (player?.Inventory == null)
+                return counts;
+
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(IsFrontierResource))
+            {
+                int count = Math.Max(1, item.Count);
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        counts.albion += count;
+                        break;
+                    case eRealm.Midgard:
+                        counts.midgard += count;
+                        break;
+                    case eRealm.Hibernia:
+                        counts.hibernia += count;
+                        break;
+                }
+            }
+
+            return counts;
+        }
+
+        public static bool WouldExceedFrontierResourceCarryCap(
+            IEnumerable<DbInventoryItem> carriedItems,
+            IEnumerable<DbInventoryItem> outgoingItems,
+            IEnumerable<DbInventoryItem> incomingItems,
+            out eRealm resourceRealm,
+            out int finalCount)
+        {
+            Dictionary<eRealm, int> counts = new()
+            {
+                [eRealm.Albion] = 0,
+                [eRealm.Midgard] = 0,
+                [eRealm.Hibernia] = 0,
+            };
+
+            AddFrontierResourceCounts(counts, carriedItems, 1);
+            AddFrontierResourceCounts(counts, outgoingItems, -1);
+            AddFrontierResourceCounts(counts, incomingItems, 1);
+
+            foreach (KeyValuePair<eRealm, int> count in counts)
+            {
+                if (count.Value > FrontierResourceCarryCap)
+                {
+                    resourceRealm = count.Key;
+                    finalCount = count.Value;
+                    return true;
+                }
+            }
+
+            resourceRealm = eRealm.None;
+            finalCount = 0;
+            return false;
+        }
+
+        private static void AddFrontierResourceCounts(Dictionary<eRealm, int> counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (items == null)
+                return;
+
+            foreach (DbInventoryItem item in items)
+            {
+                if (!IsFrontierResource(item))
+                    continue;
+
+                eRealm realm = GetFrontierResourceRealm(item);
+                if (!counts.ContainsKey(realm))
+                    continue;
+
+                counts[realm] += Math.Max(1, item.Count) * multiplier;
+            }
+        }
+
+        public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return Enumerable.Empty<DbInventoryItem>();
+
+            return player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(item => item != null
+                    && item.Template != null
+                    && item.Template.DropsInGame
+                    && !IsFrontierResource(item)
+                    && !IsEligibleItem(item, out _)
+                    && item.Object_Type != (int)eObjectType.GenericItem)
+                .OrderBy(item => item.Name)
+                .ThenBy(item => item.SlotPosition);
+        }
+
+        public static bool TryGiveFrontierResource(GamePlayer player, int amount, out int given)
+        {
+            eRealm resourceRealm = player?.Realm ?? eRealm.None;
+            return TryGiveFrontierResource(player, resourceRealm, amount, out given);
+        }
+
+        public static bool TryGiveFrontierResource(GamePlayer player, eRealm resourceRealm, int amount, out int given)
+        {
+            given = 0;
+            if (player?.Inventory == null || amount <= 0)
+                return false;
+
+            FrontierResourceInfo info = GetFrontierResourceInfo(resourceRealm);
+            int carried = GetCarriedFrontierResourcesForRealm(player, info.realm);
+            int space = FrontierResourceCarryCap - carried;
+            int toGive = Math.Min(space, amount);
+            if (toGive <= 0)
+            {
+                player.Out.SendMessage($"You can only carry {FrontierResourceCarryCap} {info.name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            DbItemTemplate template = EnsureFrontierResourceTemplate(info.realm);
+            if (template == null)
+                return false;
+
+            GameInventoryItem item = GameInventoryItem.Create(template);
+            item.Count = toGive;
+            item.Creator = GatherResourceCreator;
+
+            if (!player.Inventory.AddTemplate(item, toGive, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Out.SendMessage("Your backpack is full.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            given = toGive;
+            if (player is BTPlayer btPlayer)
+                RefreshResourceTaskProgress(btPlayer);
+            return true;
+        }
+
+        private static int GetCarriedFrontierResourcesForRealm(GamePlayer player, eRealm resourceRealm)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            return player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(item => IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
+                .Sum(item => Math.Max(1, item.Count));
+        }
+
+        public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
+        {
+            if (!IsFrontierResource(item))
+                return true;
+
+            eRealm realm = GetFrontierResourceRealm(item);
+            if (realm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+                return true;
+
+            int carried = GetCarriedFrontierResourcesForRealm(player, realm);
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= FrontierResourceCarryCap;
+        }
+
+        public static bool ValidateFrontierResourceTrade(
+            GamePlayer receiver,
+            IEnumerable<DbInventoryItem> incoming,
+            IEnumerable<DbInventoryItem> outgoing,
+            out string error)
+        {
+            error = null;
+            if (receiver?.Inventory == null)
+                return true;
+
+            FrontierResourceCounts counts = GetCarriedResourceCounts(receiver);
+            ApplyResourceDelta(counts, outgoing, -1);
+            ApplyResourceDelta(counts, incoming, 1);
+
+            foreach ((eRealm realm, int count) in new[]
+            {
+                (eRealm.Albion, counts.albion),
+                (eRealm.Midgard, counts.midgard),
+                (eRealm.Hibernia, counts.hibernia),
+            })
+            {
+                if (count <= FrontierResourceCarryCap)
+                    continue;
+
+                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+                error = $"{receiver.Name} can only carry {FrontierResourceCarryCap} {info.name} at a time.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void ApplyResourceDelta(FrontierResourceCounts counts, IEnumerable<DbInventoryItem> items, int multiplier)
+        {
+            if (counts == null || items == null)
+                return;
+
+            foreach (DbInventoryItem item in items.Where(IsFrontierResource))
+            {
+                int count = Math.Max(1, item.Count) * multiplier;
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        counts.albion += count;
+                        break;
+                    case eRealm.Midgard:
+                        counts.midgard += count;
+                        break;
+                    case eRealm.Hibernia:
+                        counts.hibernia += count;
+                        break;
+                }
+            }
         }
 
         public static string BuildCrafterSignature(DbKeepReforgeOrder order)
@@ -94,6 +489,151 @@ namespace DOL.GS
                 return null;
 
             return keep;
+        }
+
+        public static DbFrontierResourceStorage GetKeepResourceStorage(AbstractGameKeep keep)
+        {
+            return keep == null ? null : GetResourceStorage(StorageTypeKeep, keep.KeepID);
+        }
+
+        public static DbFrontierResourceStorage GetCampResourceStorage(GameSupplyCamp camp)
+        {
+            return camp == null ? null : GetResourceStorage(StorageTypeCamp, camp.CampID);
+        }
+
+        public static int TurnInCarriedResourcesToKeep(BTPlayer player, AbstractGameKeep keep)
+        {
+            player?.Out.SendMessage("Select a keep reforge order and use Deposit to add resources directly to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return 0;
+        }
+
+        public static int TurnInCarriedResourcesToCamp(BTPlayer player, GameSupplyCamp camp)
+        {
+            if (player == null || camp == null || camp.Realm != player.Realm)
+                return 0;
+
+            int turnedIn = TakeCarriedResources(player, GetCampResourceStorage(camp), out int albion, out int midgard, out int hibernia);
+            if (turnedIn > 0)
+            {
+                camp.GenerateSupplies(turnedIn);
+                AwardResourceContribution(player, turnedIn);
+                AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
+                player.Out.SendMessage($"You turn in {turnedIn} frontier resources to {camp.CampName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            return turnedIn;
+        }
+
+        public static bool HasActiveReforgeAtKeep(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return false;
+
+            return GameServer.Database
+                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
+                .Any(order => order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials
+                    or (int)KeepReforgeOrderStatus.ReadyForCrafter
+                    or (int)KeepReforgeOrderStatus.Initiating
+                    or (int)KeepReforgeOrderStatus.InProgress);
+        }
+
+        private static bool IsActiveReforgeKeep(AbstractGameKeep keep)
+        {
+            if (keep?.CurrentZone == null)
+                return false;
+
+            return FrontierPortalService.IsPrimaryZone(keep.CurrentZone)
+                || FrontierPortalService.IsSecondaryZone(keep.CurrentZone);
+        }
+
+        public static FrontierResourceTaskState StartResourceTask(BTPlayer player, string taskType, int locationId, string locationName)
+        {
+            if (player == null)
+                return null;
+
+            FrontierResourceTaskState state = new()
+            {
+                taskType = taskType,
+                locationId = locationId,
+                locationName = locationName,
+                current = Math.Min(FrontierResourceCarryCap, CountCarriedFrontierResources(player)),
+                target = FrontierResourceCarryCap,
+                startedAt = DateTime.UtcNow,
+            };
+
+            SaveResourceTask(player, state);
+            player.Out.SendMessage($"Task started: gather {state.target} frontier resources and return to {locationName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            return state;
+        }
+
+        public static FrontierResourceTaskState EnsureResourceTask(BTPlayer player, string taskType, int locationId, string locationName)
+        {
+            FrontierResourceTaskState existing = GetResourceTask(player);
+            if (existing != null
+                && existing.completedAt == DateTime.MinValue
+                && string.Equals(existing.taskType, taskType, StringComparison.OrdinalIgnoreCase)
+                && existing.locationId == locationId)
+                return existing;
+
+            return StartResourceTask(player, taskType, locationId, locationName);
+        }
+
+        public static FrontierResourceTaskState GetResourceTask(BTPlayer player)
+        {
+            DbCharacterXTaskProgress progress = GetResourceTaskProgress(player, false);
+            if (string.IsNullOrWhiteSpace(progress?.Progress))
+                return null;
+
+            try
+            {
+                return JsonConvert.DeserializeObject<FrontierResourceTaskState>(progress.Progress);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static FrontierResourceTaskState RefreshResourceTaskProgress(BTPlayer player)
+        {
+            FrontierResourceTaskState task = GetResourceTask(player);
+            if (task == null || task.completedAt != DateTime.MinValue)
+                return task;
+
+            int previous = task.current;
+            task.current = Math.Min(task.target, CountCarriedFrontierResources(player));
+            SaveResourceTask(player, task);
+            if (previous < task.target && task.current >= task.target)
+                player.Out.SendMessage($"Resource task ready: return to {task.locationName} to complete the delivery.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            else if (task.current > previous)
+                player.Out.SendMessage($"Resource task progress: {task.current}/{task.target} resources gathered for {task.locationName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            return task;
+        }
+
+        public static string GetCampResourceTaskText(GameSupplyCamp camp)
+        {
+            if (camp == null)
+                return string.Empty;
+
+            DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
+            return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
+                + "A full delivery earns task rewards and adds raw resources plus supplies to this camp.\n"
+                + $"Stored raw resources: {storage.AlbionResources} Highland Lumber, {storage.MidgardResources} Runic Ore, {storage.HiberniaResources} Verdant Fiber.";
+        }
+
+        public static string GetKeepResourceTaskText(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return string.Empty;
+
+            string activeText = HasActiveReforgeAtKeep(keep)
+                ? "Select an active reforge order and deposit resources directly into it."
+                : "No active reforge is currently asking for deliveries.";
+
+            return "Keep Resource Delivery Task: gather 5 frontier resources and bring them to this keep. "
+                + "Orders need 5/5/5 to start; after the craft starts, each additional resource cuts 15 minutes from the active order timer.\n"
+                + activeText;
         }
 
         public static IEnumerable<DbInventoryItem> GetEligibleInventoryItems(GamePlayer player)
@@ -210,18 +750,20 @@ namespace DOL.GS
                 return null;
             }
 
-            KeepReforgeValidationResult validation = ValidateStats(item, stats);
-            if (!validation.success)
+            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item).Take(MaxLines).ToList();
+            KeepReforgeValidationResult statValidation = ValidateStats(item, currentStats);
+            if (!statValidation.success)
             {
-                error = validation.error;
+                error = statValidation.error;
                 return null;
             }
 
             eCraftingSkill craftSkill = GetRequiredCraftSkill(item);
-            DbItemTemplate material = GetRequiredMaterial(player.Realm, craftSkill, item.Level);
+            SalvageReturn salvage = new SalvageCalculator().GetSalvage(player, item, true);
+            DbItemTemplate material = string.IsNullOrWhiteSpace(salvage?.ID) ? null : StartDbCache.GetItemTemplate(salvage.ID);
             if (material == null)
             {
-                error = "No local material template exists for this reforge";
+                error = "This item does not produce a valid salvage material for reforge initiation";
                 return null;
             }
 
@@ -256,20 +798,30 @@ namespace DOL.GS
                 ItemObjectType = item.Object_Type,
                 ItemType = item.Item_Type,
                 OriginalUtility = Math.Round(GetItemUtility(item), 2),
-                FinalUtility = validation.finalUtility,
+                FinalUtility = statValidation.finalUtility,
                 RequiredCraftSkill = (int)craftSkill,
                 RequiredMaterialId = material.Id_nb,
                 RequiredMaterialName = material.Name,
-                MaterialsRequired = GetRequiredMaterialCount(item, validation),
+                MaterialsRequired = Math.Max(1, salvage.Count),
                 MaterialsDeposited = 0,
+                AlbionResourcesRequired = RealmResourcesPerSet,
+                MidgardResourcesRequired = RealmResourcesPerSet,
+                HiberniaResourcesRequired = RealmResourcesPerSet,
+                FeedBlocksRequired = 0,
+                FeedBlocksCompleted = 0,
+                FeedBlockSeconds = 0,
+                NextFeedAt = DateTime.MinValue,
                 Status = (int)KeepReforgeOrderStatus.AwaitingMaterials,
-                RequestedStatsJson = JsonConvert.SerializeObject(validation.stats),
+                RequestedStatsJson = JsonConvert.SerializeObject(statValidation.stats),
+                OwnerGuildId = player.Guild?.GuildID,
+                OwnerGuildName = player.Guild?.Name,
+                OwnerAllianceName = player.Guild?.alliance?.DbAlliance?.AllianceName,
                 CreatedAt = DateTime.UtcNow,
             };
 
             GameServer.Database.AddObject(order);
-            SpawnLocalResourcesForOrder(keep, craftSkill, item.Level, order.MaterialsRequired);
-            player.Out.SendMessage($"{order.MaterialsRequired} local {order.RequiredMaterialName} are needed. Fresh resource nodes have appeared around {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            SpawnFrontierResourcesForOrder(keep);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. The keep needs 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber before you can set the final stat pattern and a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -314,56 +866,54 @@ namespace DOL.GS
             if (!CanUseOrderAtCurrentKeep(player, order, out error))
                 return false;
 
-            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials and not (int)KeepReforgeOrderStatus.ReadyForCrafter)
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
+                and not (int)KeepReforgeOrderStatus.InProgress)
             {
-                error = "That order is not waiting for materials";
+                error = "That order is not accepting resources";
                 return false;
             }
 
-            int needed = order.MaterialsRequired - order.MaterialsDeposited;
-            if (needed <= 0)
+            if (order.Status == (int)KeepReforgeOrderStatus.InProgress)
             {
-                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
-                GameServer.Database.SaveObject(order);
+                int turnedIn = TakeCarriedResourcesForTimer(player, out int albion, out int midgard, out int hibernia);
+                if (turnedIn <= 0)
+                {
+                    error = "You are not carrying frontier resources";
+                    return false;
+                }
+
+                AwardResourceContribution(player, turnedIn);
+                AwardResourceTaskCompletions(player, turnedIn, StorageTypeKeep, order.KeepId);
+                int reduced = ApplyInProgressResourceReduction(order, turnedIn);
+                player.Out.SendMessage($"You deposit {turnedIn} frontier resources into {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"{order.ItemName} timer reduced by {reduced * 15} minutes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return true;
             }
 
-            List<DbInventoryItem> matching = player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => item != null
-                    && item.Id_nb == order.RequiredMaterialId
-                    && string.Equals(item.Creator, GetLocalResourceMarker(order.KeepId), StringComparison.Ordinal))
-                .ToList();
-
-            int available = matching.Sum(item => Math.Max(1, item.Count));
-            int toTake = Math.Min(needed, available);
-            if (toTake <= 0)
+            int deposited = DepositCarriedResourcesIntoOrder(player, order, out int albionDeposited, out int midgardDeposited, out int hiberniaDeposited);
+            if (deposited <= 0)
             {
-                error = $"You need {needed} {order.RequiredMaterialName} gathered from the lands around {order.KeepName}";
+                int albNeed = Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored);
+                int midNeed = Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored);
+                int hibNeed = Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored);
+                error = $"This order still needs {albNeed} Highland Lumber, {midNeed} Runic Ore, and {hibNeed} Verdant Fiber.";
                 return false;
             }
 
-            int remaining = toTake;
-            foreach (DbInventoryItem item in matching)
+            AwardResourceContribution(player, deposited);
+            AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
+            player.Out.SendMessage($"You deposit {deposited} frontier resources into {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (OrderHasInitialResources(order))
             {
-                if (remaining <= 0)
-                    break;
-
-                int count = Math.Max(1, item.Count);
-                int take = Math.Min(remaining, count);
-                if (take >= count)
-                    player.Inventory.RemoveItem(item);
-                else
-                    player.Inventory.RemoveCountFromStack(item, take);
-
-                remaining -= take;
+                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
+                GameServer.Database.SaveObject(order);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it with {order.MaterialsRequired} {order.RequiredMaterialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}. Required material: {order.MaterialsRequired} {order.RequiredMaterialName}.", player.ObjectId);
+                return true;
             }
 
-            order.MaterialsDeposited += toTake;
-            if (order.MaterialsDeposited >= order.MaterialsRequired)
-                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
-
-            GameServer.Database.SaveObject(order);
             return true;
         }
 
@@ -383,10 +933,9 @@ namespace DOL.GS
                 return false;
             }
 
-            if (order.Status != (int)KeepReforgeOrderStatus.AwaitingMaterials
-                && order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
+            if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
             {
-                error = "Stats can only be changed before the reforge starts";
+                error = "Stats can only be changed after the frontier resources are gathered and before the crafter starts";
                 return false;
             }
 
@@ -398,25 +947,31 @@ namespace DOL.GS
                 return false;
             }
 
-            int previousRequirement = order.MaterialsRequired;
             order.FinalUtility = validation.finalUtility;
             order.RequestedStatsJson = JsonConvert.SerializeObject(validation.stats);
-            order.MaterialsRequired = GetRequiredMaterialCount(item, validation);
-            if (order.MaterialsDeposited < order.MaterialsRequired)
-                order.Status = (int)KeepReforgeOrderStatus.AwaitingMaterials;
             GameServer.Database.SaveObject(order);
-
-            if (order.MaterialsRequired > previousRequirement)
-            {
-                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-                if (keep != null)
-                    SpawnLocalResourcesForOrder(keep, (eCraftingSkill)order.RequiredCraftSkill, order.ItemLevel, order.MaterialsRequired - previousRequirement);
-            }
 
             return true;
         }
 
+        public static KeepReforgeValidationResult ValidateCompletedOrderStats(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats)
+        {
+            DbKeepReforgeOrder order = GetOrder(orderId);
+            if (order == null || player == null || order.OwnerPlayerId != player.ObjectId)
+                return Error("That is not your reforge order");
+
+            if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
+                return Error("Final stats can only be checked after the frontier resources are gathered and before the crafter starts");
+
+            return ValidateStats(GetStoredItem(order), stats);
+        }
+
         public static bool StartCraft(BTPlayer player, string orderId, out string error)
+        {
+            return StartCraft(player, orderId, null, out error);
+        }
+
+        public static bool StartCraft(BTPlayer player, string orderId, string pveDropItemId, out string error)
         {
             error = null;
             if (!IsEnabled)
@@ -431,7 +986,7 @@ namespace DOL.GS
 
             if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
             {
-                error = "That order still needs local materials";
+                error = "That order still needs frontier resources";
                 return false;
             }
 
@@ -443,23 +998,58 @@ namespace DOL.GS
                 return false;
             }
 
-            order.Status = (int)KeepReforgeOrderStatus.InProgress;
+            DbInventoryItem pveDrop = FindBackpackItem(player, pveDropItemId);
+            if (!string.IsNullOrWhiteSpace(pveDropItemId) && pveDrop == null)
+            {
+                error = "The optional PvE drop must be in your backpack.";
+                return false;
+            }
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            if (!EnsureCapacityForStart(player, keep, order, out error))
+                return false;
+
+            if (!ConsumeCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
+            {
+                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
+                return false;
+            }
+
+            if (pveDrop != null)
+            {
+                order.PveDropItemId = pveDrop.Id_nb;
+                order.PveDropItemName = pveDrop.Name;
+                order.PveTargetKey = BuildPveTargetKey(pveDrop);
+                player.Inventory.RemoveItem(pveDrop);
+                player.Out.SendMessage($"{pveDrop.Name} is bound into the reforge. The finished item will grow a PvE bonus against matching enemies.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
+            order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
-            order.StartedAt = DateTime.UtcNow;
-            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-            double reforgeSpeedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep);
-            order.CompletesAt = DateTime.UtcNow.AddHours(ReforgeHours / reforgeSpeedMultiplier);
             GameServer.Database.SaveObject(order);
 
-            string relicSpeedText = reforgeSpeedMultiplier > 1.0
-                ? " An enemy relic empowers this keep, doubling the forge speed."
-                : string.Empty;
-            player.Out.SendMessage($"You bind the local materials into {order.ItemName}. The keep forge will finish the work in {(ReforgeHours / reforgeSpeedMultiplier):0.#} hours if the keep holds.{relicSpeedText}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You begin the 10 second initiation craft for {order.ItemName}. Stand still and keep the forge work steady.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendTimerWindow($"Initiating {order.ItemName}", InitiationSeconds);
+            NotifyOwnerExcept(order, $"{player.Name} has started the initiation craft for your {order.ItemName} at {order.KeepName}.", player.ObjectId);
+
+            ECSGameTimer timer = new(player, InitiationTimerCallback, InitiationSeconds * 1000);
+            timer.Properties.SetProperty("orderId", order.OrderId);
+            timer.Properties.SetProperty("startX", player.X);
+            timer.Properties.SetProperty("startY", player.Y);
+            timer.Properties.SetProperty("startZ", player.Z);
+            player.TempProperties.SetProperty(InitiationTimerProperty, timer);
+
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                player.GainBountyPoints(CrafterBountyReward, false, false, true);
+                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             return true;
         }
 
-        public static bool Claim(BTPlayer player, string orderId, out string error)
+        public static bool Claim(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats, out string error)
         {
             error = null;
             if (!IsEnabled)
@@ -483,6 +1073,9 @@ namespace DOL.GS
                 return false;
             }
 
+            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+                return false;
+
             DbInventoryItem item = GetStoredItem(order);
             if (item == null)
             {
@@ -490,7 +1083,19 @@ namespace DOL.GS
                 return false;
             }
 
-            ApplyStats(item, JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? []);
+            List<KeepReforgeStatLine> savedStats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
+                ? GetCurrentStatLines(item).Take(MaxLines).ToList()
+                : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
+            KeepReforgeValidationResult validation = ValidateStats(item, savedStats);
+            if (!validation.success)
+            {
+                error = validation.error;
+                return false;
+            }
+
+            ApplyStats(item, validation.stats);
+            ApplyReforgeProcUpgrade(item);
+            ApplyPveReforgeBonus(order, item);
             item.Creator = BuildCrafterSignature(order);
 
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
@@ -502,9 +1107,13 @@ namespace DOL.GS
                 return false;
             }
 
+            order.RequestedStatsJson = JsonConvert.SerializeObject(validation.stats);
+            order.FinalUtility = validation.finalUtility;
             order.Status = (int)KeepReforgeOrderStatus.Claimed;
             GameServer.Database.SaveObject(order);
             player.Out.SendMessage($"{item.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
+                player.Out.SendMessage($"{item.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             return true;
         }
 
@@ -517,6 +1126,7 @@ namespace DOL.GS
             [
                 (int)KeepReforgeOrderStatus.AwaitingMaterials,
                 (int)KeepReforgeOrderStatus.ReadyForCrafter,
+                (int)KeepReforgeOrderStatus.Initiating,
                 (int)KeepReforgeOrderStatus.InProgress,
                 (int)KeepReforgeOrderStatus.Complete,
                 (int)KeepReforgeOrderStatus.Captured,
@@ -547,7 +1157,7 @@ namespace DOL.GS
                 activeOrderCount = orders.Count,
                 awaitingMaterialCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.AwaitingMaterials),
                 awaitingCrafterCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter),
-                inProgressCount = inProgress.Count,
+                inProgressCount = inProgress.Count + orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Initiating),
                 completeCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Complete),
                 capturedCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Captured),
                 completionSoonCount = inProgress.Count(order => order.CompletesAt > now && order.CompletesAt <= soonCutoff),
@@ -608,14 +1218,47 @@ namespace DOL.GS
 
             List<DbKeepReforgeOrder> orders = GameServer.Database
                 .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
-                .Where(order => order.Status == (int)KeepReforgeOrderStatus.InProgress)
+                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating
+                    or (int)KeepReforgeOrderStatus.InProgress
+                    or (int)KeepReforgeOrderStatus.Captured
+                    or (int)KeepReforgeOrderStatus.Complete)
                 .ToList();
+
+            SpawnCaptureSpoilsChest(keep, capturedByRealm, orders);
 
             foreach (DbKeepReforgeOrder order in orders)
             {
-                order.Status = (int)KeepReforgeOrderStatus.Captured;
-                order.CapturedAt = DateTime.UtcNow;
-                order.CapturedByRealm = (int)capturedByRealm;
+                if (order.Status == (int)KeepReforgeOrderStatus.Complete)
+                {
+                    order.CapturedAt = DateTime.UtcNow;
+                    order.CapturedByRealm = (int)capturedByRealm;
+                    GameServer.Database.SaveObject(order);
+                    NotifyOwner(order, $"{order.ItemName} was already reforged when {keep.Name} fell. It remains locked there until your realm holds the keep and you claim it.");
+                    continue;
+                }
+
+                if (capturedByRealm == (eRealm)order.Realm)
+                {
+                    order.Status = (int)KeepReforgeOrderStatus.InProgress;
+                    order.CapturedByRealm = 0;
+                    NotifyOwner(order, $"{keep.Name} has been recovered. Your {order.ItemName} reforge is running again.");
+                }
+                else if (order.Status == (int)KeepReforgeOrderStatus.Captured
+                    && order.CapturedByRealm > 0
+                    && order.CapturedByRealm != (int)capturedByRealm)
+                {
+                    order.Status = (int)KeepReforgeOrderStatus.Spoiled;
+                    order.FailureReason = "The original item was lost when a third realm captured the keep before its realm recovered it.";
+                    NotifyOwner(order, $"{order.ItemName} was lost when a third realm captured {keep.Name} before your realm recovered it.", eChatType.CT_Important);
+                }
+                else
+                {
+                    order.Status = (int)KeepReforgeOrderStatus.Captured;
+                    order.CapturedAt = DateTime.UtcNow;
+                    order.CapturedByRealm = (int)capturedByRealm;
+                    NotifyOwner(order, $"{keep.Name} has fallen while {order.ItemName} was reforging. Recapture it before another realm takes it, or the original item will be lost.");
+                }
+
                 GameServer.Database.SaveObject(order);
             }
         }
@@ -631,6 +1274,7 @@ namespace DOL.GS
             [
                 (int)KeepReforgeOrderStatus.AwaitingMaterials,
                 (int)KeepReforgeOrderStatus.ReadyForCrafter,
+                (int)KeepReforgeOrderStatus.Initiating,
                 (int)KeepReforgeOrderStatus.InProgress,
                 (int)KeepReforgeOrderStatus.Complete,
                 (int)KeepReforgeOrderStatus.Captured,
@@ -647,6 +1291,153 @@ namespace DOL.GS
                 RefreshOrderStatus(order);
 
             return orders;
+        }
+
+        public static List<DbKeepReforgeOrder> GetDebugOrdersForOwner(BTPlayer player)
+        {
+            if (player == null)
+                return new List<DbKeepReforgeOrder>();
+
+            List<int> statuses =
+            [
+                (int)KeepReforgeOrderStatus.AwaitingMaterials,
+                (int)KeepReforgeOrderStatus.ReadyForCrafter,
+                (int)KeepReforgeOrderStatus.Initiating,
+                (int)KeepReforgeOrderStatus.InProgress,
+                (int)KeepReforgeOrderStatus.Complete,
+                (int)KeepReforgeOrderStatus.Captured,
+                (int)KeepReforgeOrderStatus.Spoiled,
+            ];
+
+            return GameServer.Database
+                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.OwnerPlayerId)).IsEqualTo(player.ObjectId))
+                .Where(order => statuses.Contains(order.Status))
+                .OrderByDescending(order => order.CreatedAt)
+                .ToList();
+        }
+
+        public static bool DebugGiveFrontierResources(BTPlayer player, eRealm resourceRealm, int count, out string error)
+        {
+            error = null;
+            if (player?.Inventory == null)
+            {
+                error = "Player inventory unavailable.";
+                return false;
+            }
+
+            if (resourceRealm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+            {
+                error = "Resource realm must be Albion, Midgard, or Hibernia.";
+                return false;
+            }
+
+            count = Math.Clamp(count, 1, 200);
+            DbItemTemplate template = EnsureFrontierResourceTemplate(resourceRealm);
+            GameInventoryItem item = GameInventoryItem.Create(template);
+            item.Count = count;
+            item.Creator = GatherResourceCreator;
+
+            if (!player.ReceiveItem(null, item))
+            {
+                error = "Could not add resource item to backpack.";
+                return false;
+            }
+
+            return true;
+        }
+
+        public static bool DebugFillInitialResources(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        {
+            error = null;
+            if (!CanDebugUseOwnerOrder(player, order, out error))
+                return false;
+
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter)
+            {
+                error = "Only awaiting or ready orders can have initial resources filled.";
+                return false;
+            }
+
+            order.AlbionResourcesStored = Math.Max(order.AlbionResourcesStored, Math.Max(RealmResourcesPerSet, order.AlbionResourcesRequired));
+            order.MidgardResourcesStored = Math.Max(order.MidgardResourcesStored, Math.Max(RealmResourcesPerSet, order.MidgardResourcesRequired));
+            order.HiberniaResourcesStored = Math.Max(order.HiberniaResourcesStored, Math.Max(RealmResourcesPerSet, order.HiberniaResourcesRequired));
+            order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
+            GameServer.Database.SaveObject(order);
+            NotifyOwner(order, $"{order.ItemName} debug resources filled. The order is ready for a crafter.");
+            return true;
+        }
+
+        public static bool DebugStartCooking(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        {
+            error = null;
+            if (!CanDebugUseOwnerOrder(player, order, out error))
+                return false;
+
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
+                and not (int)KeepReforgeOrderStatus.Initiating)
+            {
+                error = "Only awaiting, ready, or initiating orders can be forced into cooking.";
+                return false;
+            }
+
+            order.Status = (int)KeepReforgeOrderStatus.InProgress;
+            order.CrafterPlayerId = player.ObjectId;
+            order.CrafterName = player.Name;
+            order.StartedAt = DateTime.UtcNow;
+            order.FeedBlocksRequired = 0;
+            order.FeedBlocksCompleted = 0;
+            order.FeedBlockSeconds = 0;
+            order.NextFeedAt = DateTime.MinValue;
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
+            GameServer.Database.SaveObject(order);
+            NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {durationHours} hours.");
+            return true;
+        }
+
+        public static bool DebugAdvanceFeedBlocks(BTPlayer player, DbKeepReforgeOrder order, int resources, out string error)
+        {
+            error = null;
+            if (!CanDebugUseOwnerOrder(player, order, out error))
+                return false;
+
+            if (order.Status != (int)KeepReforgeOrderStatus.InProgress)
+            {
+                error = "Only in-progress orders can be advanced.";
+                return false;
+            }
+
+            resources = Math.Clamp(resources, 1, 200);
+            ApplyReforgeTimeReduction(order, resources, notifyOwner: true);
+            return true;
+        }
+
+        public static bool DebugComplete(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        {
+            error = null;
+            if (!CanDebugUseOwnerOrder(player, order, out error))
+                return false;
+
+            if (order.Status is (int)KeepReforgeOrderStatus.Claimed
+                or (int)KeepReforgeOrderStatus.Cancelled
+                or (int)KeepReforgeOrderStatus.Spoiled)
+            {
+                error = "That order cannot be completed from its current status.";
+                return false;
+            }
+
+            order.Status = (int)KeepReforgeOrderStatus.Complete;
+            order.FeedBlocksRequired = 0;
+            order.FeedBlocksCompleted = 0;
+            order.FeedBlockSeconds = 0;
+            order.NextFeedAt = DateTime.MinValue;
+            order.CompletesAt = DateTime.UtcNow;
+            GameServer.Database.SaveObject(order);
+            NotifyOwner(order, $"{order.ItemName} debug-completed at {order.KeepName}. It can now be claimed.");
+            return true;
         }
 
         public static List<KeepReforgeStatLine> GetCurrentStatLines(DbInventoryItem item)
@@ -701,6 +1492,71 @@ namespace DOL.GS
         private static KeepReforgeValidationResult Error(string error)
         {
             return new KeepReforgeValidationResult { success = false, error = error };
+        }
+
+        private static bool CanDebugUseOwnerOrder(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        {
+            error = null;
+            if (player == null)
+            {
+                error = "Player unavailable.";
+                return false;
+            }
+
+            if (order == null)
+            {
+                error = "Reforge order not found.";
+                return false;
+            }
+
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                error = "Debug keepforge commands can only progress your own reforge orders.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static string FormatResourceCounts(int albion, int midgard, int hibernia)
+        {
+            return $"{albion} Highland Lumber, {midgard} Runic Ore, {hibernia} Verdant Fiber";
+        }
+
+        private static BTPlayer GetOnlineOwner(DbKeepReforgeOrder order)
+        {
+            if (order == null)
+                return null;
+
+            eRealm realm = (eRealm)order.Realm;
+            return ClientService.Instance.GetPlayersOfRealm(realm)
+                .OfType<BTPlayer>()
+                .FirstOrDefault(player =>
+                    string.Equals(player.ObjectId, order.OwnerPlayerId, StringComparison.Ordinal)
+                    || string.Equals(player.Name, order.OwnerName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static void NotifyOwner(DbKeepReforgeOrder order, string message, eChatType chatType = eChatType.CT_Important)
+        {
+            NotifyOwnerExcept(order, message, null, chatType);
+        }
+
+        private static void NotifyOwnerExcept(DbKeepReforgeOrder order, string message, string exceptPlayerId, eChatType chatType = eChatType.CT_Important)
+        {
+            BTPlayer owner = GetOnlineOwner(order);
+            if (owner == null || string.Equals(owner.ObjectId, exceptPlayerId, StringComparison.Ordinal))
+                return;
+
+            owner.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void NotifyKeepRealm(AbstractGameKeep keep, eRealm realm, string message, eChatType chatType = eChatType.CT_Important)
+        {
+            if (keep?.CurrentRegion == null || realm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+                return;
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegionAndRealm(keep.CurrentRegion, realm))
+                player.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
         }
 
         private static double GetItemUtility(DbInventoryItem item)
@@ -781,24 +1637,893 @@ namespace DOL.GS
             return string.IsNullOrEmpty(id) ? null : StartDbCache.GetItemTemplate(id);
         }
 
-        private static void SpawnLocalResourcesForOrder(AbstractGameKeep keep, eCraftingSkill craftSkill, int itemLevel, int materialsRequired)
+        private static void SpawnFrontierResourcesForOrder(AbstractGameKeep keep)
         {
-            ResourceGatheringKind kind = craftSkill switch
-            {
-                eCraftingSkill.Fletching or eCraftingSkill.WoodWorking => ResourceGatheringKind.Wood,
-                eCraftingSkill.LeatherCrafting => ResourceGatheringKind.Leather,
-                eCraftingSkill.Tailoring or eCraftingSkill.SpellCrafting or eCraftingSkill.ClothWorking => ResourceGatheringKind.Herb,
-                _ => ResourceGatheringKind.Ore,
-            };
-
-            int tier = Math.Clamp((itemLevel - 1) / 5, 0, 9);
-            int nodeCount = Math.Clamp((int)Math.Ceiling(materialsRequired / 2.0), 4, 12);
-            ResourceGatheringSpawner.SpawnForKeepReforge(keep, kind, tier, nodeCount);
+            ResourceGatheringSpawner.ReconcileKeepReforgeFrontierResources();
         }
 
-        private static int GetRequiredMaterialCount(DbInventoryItem item, KeepReforgeValidationResult validation)
+        private static DbFrontierResourceStorage GetResourceStorage(string storageType, int storageKey)
         {
-            return Math.Max(4, (int)Math.Ceiling(validation.finalUtility / 10.0) + validation.lineCount);
+            string id = $"{storageType}:{storageKey}";
+            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>(id);
+            if (storage != null)
+                return storage;
+
+            storage = new DbFrontierResourceStorage
+            {
+                StorageId = id,
+                StorageType = storageType,
+                StorageKey = storageKey,
+                LastUpdated = DateTime.UtcNow,
+            };
+            GameServer.Database.AddObject(storage);
+            return storage;
+        }
+
+        private static int TakeCarriedResources(BTPlayer player, DbFrontierResourceStorage storage, out int albion, out int midgard, out int hibernia)
+        {
+            albion = 0;
+            midgard = 0;
+            hibernia = 0;
+            if (player?.Inventory == null || storage == null)
+                return 0;
+
+            List<DbInventoryItem> resources = player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(IsFrontierResource)
+                .ToList();
+
+            foreach (DbInventoryItem item in resources)
+            {
+                int count = Math.Max(1, item.Count);
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        albion += count;
+                        storage.AlbionResources += count;
+                        break;
+                    case eRealm.Midgard:
+                        midgard += count;
+                        storage.MidgardResources += count;
+                        break;
+                    case eRealm.Hibernia:
+                        hibernia += count;
+                        storage.HiberniaResources += count;
+                        break;
+                }
+
+                player.Inventory.RemoveItem(item);
+            }
+
+            int total = albion + midgard + hibernia;
+            if (total > 0)
+            {
+                storage.LastUpdated = DateTime.UtcNow;
+                GameServer.Database.SaveObject(storage);
+            }
+
+            return total;
+        }
+
+        private static int DepositCarriedResourcesIntoOrder(BTPlayer player, DbKeepReforgeOrder order, out int albion, out int midgard, out int hibernia)
+        {
+            albion = 0;
+            midgard = 0;
+            hibernia = 0;
+            if (player?.Inventory == null || order == null)
+                return 0;
+
+            foreach (DbInventoryItem item in player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(IsFrontierResource)
+                .ToList())
+            {
+                int count = Math.Max(1, item.Count);
+                int take = 0;
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        take = Math.Min(count, Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored));
+                        order.AlbionResourcesStored += take;
+                        albion += take;
+                        break;
+                    case eRealm.Midgard:
+                        take = Math.Min(count, Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored));
+                        order.MidgardResourcesStored += take;
+                        midgard += take;
+                        break;
+                    case eRealm.Hibernia:
+                        take = Math.Min(count, Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
+                        order.HiberniaResourcesStored += take;
+                        hibernia += take;
+                        break;
+                }
+
+                if (take <= 0)
+                    continue;
+
+                if (take >= count)
+                    player.Inventory.RemoveItem(item);
+                else
+                    player.Inventory.RemoveCountFromStack(item, take);
+            }
+
+            int total = albion + midgard + hibernia;
+            if (total > 0)
+                GameServer.Database.SaveObject(order);
+
+            return total;
+        }
+
+        private static int TakeCarriedResourcesForTimer(BTPlayer player, out int albion, out int midgard, out int hibernia)
+        {
+            albion = 0;
+            midgard = 0;
+            hibernia = 0;
+            if (player?.Inventory == null)
+                return 0;
+
+            foreach (DbInventoryItem item in player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(IsFrontierResource)
+                .ToList())
+            {
+                int count = Math.Max(1, item.Count);
+                switch (GetFrontierResourceRealm(item))
+                {
+                    case eRealm.Albion:
+                        albion += count;
+                        break;
+                    case eRealm.Midgard:
+                        midgard += count;
+                        break;
+                    case eRealm.Hibernia:
+                        hibernia += count;
+                        break;
+                }
+
+                player.Inventory.RemoveItem(item);
+            }
+
+            return albion + midgard + hibernia;
+        }
+
+        private static bool OrderHasInitialResources(DbKeepReforgeOrder order)
+        {
+            return order != null
+                && order.AlbionResourcesStored >= order.AlbionResourcesRequired
+                && order.MidgardResourcesStored >= order.MidgardResourcesRequired
+                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
+        }
+
+        private static void AwardResourceContribution(BTPlayer player, int resourceCount)
+        {
+            if (player?.FrontierParticipant == null || resourceCount <= 0)
+                return;
+
+            int before = player.FrontierParticipant.TotalEffort;
+            player.FrontierParticipant.AddEffort(resourceCount * ResourceContributionPoints);
+            int gained = player.FrontierParticipant.TotalEffort - before;
+            if (gained > 0)
+                player.Out.SendMessage($"You gain {gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
+        {
+            if (player == null || resourceCount < FrontierResourceCarryCap)
+                return;
+
+            int completions = resourceCount / FrontierResourceCarryCap;
+            FrontierResourceTaskState task = GetResourceTask(player);
+            bool targetedCompletion = task != null
+                && string.Equals(task.taskType, taskType, StringComparison.OrdinalIgnoreCase)
+                && task.locationId == locationId;
+
+            for (int i = 0; i < completions; i++)
+            {
+                player.FrontierParticipant?.AddEffort(50);
+                long xp = (long)Math.Max(0, Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.10 * (1 - player.Level / 100.0)));
+                if (xp > 0)
+                    player.GainExperience(eXPSource.Task, xp, false);
+
+                player.GainBountyPoints(500, false, false, true);
+                player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
+            }
+
+            if (targetedCompletion)
+            {
+                task.current = task.target;
+                task.completedAt = DateTime.UtcNow;
+                SaveResourceTask(player, task);
+            }
+
+            player.Out.SendMessage($"You complete {completions} frontier resource task{(completions == 1 ? string.Empty : "s")} and earn task rewards.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static DbCharacterXTaskProgress GetResourceTaskProgress(BTPlayer player, bool create)
+        {
+            if (player == null)
+                return null;
+
+            DbCharacterXTaskProgress progress = GameServer.Database
+                .SelectObjects<DbCharacterXTaskProgress>(DB.Column(nameof(DbCharacterXTaskProgress.Character_ID)).IsEqualTo(player.InternalID))
+                .FirstOrDefault(item => string.Equals(item.Task, ResourceTaskProgressKey, StringComparison.Ordinal));
+
+            if (progress != null || !create)
+                return progress;
+
+            progress = new DbCharacterXTaskProgress
+            {
+                Character_ID = player.InternalID,
+                Task = ResourceTaskProgressKey,
+            };
+            GameServer.Database.AddObject(progress);
+            return progress;
+        }
+
+        private static void SaveResourceTask(BTPlayer player, FrontierResourceTaskState state)
+        {
+            DbCharacterXTaskProgress progress = GetResourceTaskProgress(player, true);
+            if (progress == null)
+                return;
+
+            progress.Progress = JsonConvert.SerializeObject(state);
+            GameServer.Database.SaveObject(progress);
+        }
+
+        private static bool TryFeedInitialResourceSet(DbKeepReforgeOrder order, DbFrontierResourceStorage storage)
+        {
+            if (order == null || storage == null)
+                return false;
+
+            int albTake = Math.Min(storage.AlbionResources, Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored));
+            int midTake = Math.Min(storage.MidgardResources, Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored));
+            int hibTake = Math.Min(storage.HiberniaResources, Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
+
+            if (albTake + midTake + hibTake > 0)
+            {
+                storage.AlbionResources -= albTake;
+                storage.MidgardResources -= midTake;
+                storage.HiberniaResources -= hibTake;
+                storage.LastUpdated = DateTime.UtcNow;
+                order.AlbionResourcesStored += albTake;
+                order.MidgardResourcesStored += midTake;
+                order.HiberniaResourcesStored += hibTake;
+                GameServer.Database.SaveObject(storage);
+                GameServer.Database.SaveObject(order);
+            }
+
+            return order.AlbionResourcesStored >= order.AlbionResourcesRequired
+                && order.MidgardResourcesStored >= order.MidgardResourcesRequired
+                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
+        }
+
+        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
+        {
+            if (player?.Inventory == null || string.IsNullOrWhiteSpace(materialId) || count <= 0)
+                return false;
+
+            List<DbInventoryItem> matching = player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(item => item != null && string.Equals(item.Id_nb, materialId, StringComparison.Ordinal))
+                .ToList();
+
+            if (matching.Sum(item => Math.Max(1, item.Count)) < count)
+                return false;
+
+            int remaining = count;
+            foreach (DbInventoryItem item in matching)
+            {
+                if (remaining <= 0)
+                    break;
+
+                int itemCount = Math.Max(1, item.Count);
+                int take = Math.Min(itemCount, remaining);
+                if (take >= itemCount)
+                    player.Inventory.RemoveItem(item);
+                else
+                    player.Inventory.RemoveCountFromStack(item, take);
+
+                remaining -= take;
+            }
+
+            return true;
+        }
+
+        public static bool BuyPriorityContract(BTPlayer player, string orderId, out string error)
+        {
+            error = null;
+            if (!IsEnabled)
+            {
+                error = "Keep reforging is not enabled.";
+                return false;
+            }
+
+            DbKeepReforgeOrder order = GetOrder(orderId);
+            if (order == null || order.OwnerPlayerId != player?.ObjectId)
+            {
+                error = "That is not your reforge order.";
+                return false;
+            }
+
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
+                and not (int)KeepReforgeOrderStatus.Initiating
+                and not (int)KeepReforgeOrderStatus.InProgress)
+            {
+                error = "Only active or pending reforges can receive a priority contract.";
+                return false;
+            }
+
+            if (player.BountyPoints < PriorityContractCostBp)
+            {
+                error = $"You need {PriorityContractCostBp} bounty points for a priority contract.";
+                return false;
+            }
+
+            player.RemoveBountyPoints(PriorityContractCostBp);
+            order.PriorityContractUntil = DateTime.UtcNow.AddHours(PriorityContractHours);
+            GameServer.Database.SaveObject(order);
+            player.Out.SendMessage($"{order.ItemName} now has reforge priority for {PriorityContractHours} hours. It will be fed before lower-priority orders at {order.KeepName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            return true;
+        }
+
+        private static DbInventoryItem FindBackpackItem(GamePlayer player, string itemObjectId)
+        {
+            if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemObjectId))
+                return null;
+
+            return player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .FirstOrDefault(item => item?.ObjectId == itemObjectId);
+        }
+
+        private static string BuildPveTargetKey(DbInventoryItem pveDrop)
+        {
+            return BuildPveTargetTokens(pveDrop).FirstOrDefault() ?? pveDrop?.Name?.Trim() ?? string.Empty;
+        }
+
+        private static List<string> BuildPveTargetTokens(DbInventoryItem pveDrop)
+        {
+            List<string> rawValues =
+            [
+                pveDrop?.PackageID,
+                pveDrop?.Id_nb,
+                pveDrop?.Name,
+            ];
+
+            return rawValues
+                .Where(value => !string.IsNullOrWhiteSpace(value) && !string.Equals(value, "Items", StringComparison.OrdinalIgnoreCase))
+                .SelectMany(value => value.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => value.Trim())
+                .Where(value => value.Length >= 4 && !int.TryParse(value, out _))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(8)
+                .ToList();
+        }
+
+        private static void ApplyPveReforgeBonus(DbKeepReforgeOrder order, DbInventoryItem item)
+        {
+            if (order == null || item == null || string.IsNullOrWhiteSpace(order.PveTargetKey))
+                return;
+
+            DbKeepReforgePveBonus existing = GameServer.Database
+                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(item.ObjectId))
+                .FirstOrDefault(bonus => string.Equals(bonus.TargetKey, order.PveTargetKey, StringComparison.OrdinalIgnoreCase));
+
+            if (existing == null)
+            {
+                existing = new DbKeepReforgePveBonus
+                {
+                    BonusId = Guid.NewGuid().ToString("N"),
+                    ItemObjectId = item.ObjectId,
+                    TargetKey = order.PveTargetKey,
+                    TargetTokensJson = JsonConvert.SerializeObject(BuildPveTargetTokensFromOrder(order)),
+                    SourceItemId = order.PveDropItemId,
+                    SourceItemName = order.PveDropItemName,
+                    CreatedAt = DateTime.UtcNow,
+                };
+                GameServer.Database.AddObject(existing);
+            }
+
+            string line = $"Keep Reforge PvE: grows against {order.PveTargetKey}.";
+            if (string.IsNullOrWhiteSpace(item.Description))
+                item.Description = line;
+            else if (!item.Description.Contains(line, StringComparison.OrdinalIgnoreCase))
+                item.Description = $"{item.Description}\n{line}";
+        }
+
+        public static void ApplyPveBonusToAttack(AttackData ad)
+        {
+            if (ad?.Attacker is not GamePlayer || ad.Target is not GameNPC npc || ad.Weapon == null || ad.Damage <= 0)
+                return;
+
+            List<DbKeepReforgePveBonus> bonuses = GameServer.Database
+                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(ad.Weapon.ObjectId))
+                .ToList();
+
+            if (bonuses.Count == 0)
+                return;
+
+            foreach (DbKeepReforgePveBonus bonus in bonuses)
+            {
+                if (!PveBonusMatchesTarget(bonus, npc))
+                    continue;
+
+                int percent = GetPveBonusDamagePercent(bonus.Power);
+                int extraDamage = Math.Max(1, ad.Damage * percent / 100);
+                ad.Damage += extraDamage;
+                bonus.Power++;
+                bonus.LastUsedAt = DateTime.UtcNow;
+                GameServer.Database.SaveObject(bonus);
+                if (ad.Attacker is GamePlayer player && ShouldNotifyPveBonusPower(bonus.Power))
+                    player.Out.SendMessage($"{ad.Weapon.Name}'s keep reforge PvE bonus against {bonus.TargetKey} has grown to {bonus.Power} power ({GetPveBonusDamagePercent(bonus.Power)}% damage).", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                break;
+            }
+        }
+
+        private static bool ShouldNotifyPveBonusPower(int power)
+        {
+            return power is 1 or 25 or 50 or 100 || power > 0 && power % 100 == 0;
+        }
+
+        private static List<string> BuildPveTargetTokensFromOrder(DbKeepReforgeOrder order)
+        {
+            List<string> rawValues =
+            [
+                order?.PveTargetKey,
+                order?.PveDropItemId,
+                order?.PveDropItemName,
+            ];
+
+            return rawValues
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .SelectMany(value => value.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => value.Trim())
+                .Where(value => value.Length >= 4 && !int.TryParse(value, out _))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(8)
+                .ToList();
+        }
+
+        private static bool PveBonusMatchesTarget(DbKeepReforgePveBonus bonus, GameNPC npc)
+        {
+            if (bonus == null || npc == null)
+                return false;
+
+            List<string> tokens = null;
+            if (!string.IsNullOrWhiteSpace(bonus.TargetTokensJson))
+            {
+                try
+                {
+                    tokens = JsonConvert.DeserializeObject<List<string>>(bonus.TargetTokensJson);
+                }
+                catch
+                {
+                    tokens = null;
+                }
+            }
+
+            tokens ??= [bonus.TargetKey];
+            return tokens.Any(token => !string.IsNullOrWhiteSpace(token)
+                && (npc.Name?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
+                    || npc.GuildName?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
+                    || npc.PackageID?.Contains(token, StringComparison.OrdinalIgnoreCase) == true));
+        }
+
+        public static List<DbKeepReforgePveBonus> GetPveBonuses(string itemObjectId)
+        {
+            if (string.IsNullOrWhiteSpace(itemObjectId))
+                return new List<DbKeepReforgePveBonus>();
+
+            return GameServer.Database
+                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(itemObjectId))
+                .OrderByDescending(bonus => bonus.Power)
+                .ToList();
+        }
+
+        public static int GetPveBonusDamagePercent(int power)
+        {
+            return Math.Clamp(1 + (power / 100), 1, 10);
+        }
+
+        private static bool EnsureCapacityForStart(BTPlayer player, AbstractGameKeep keep, DbKeepReforgeOrder startingOrder, out string error)
+        {
+            error = null;
+            if (keep == null)
+                return true;
+
+            int capacity = Math.Clamp((int)keep.Level, 1, 10);
+            List<DbKeepReforgeOrder> running = GameServer.Database
+                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
+                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating or (int)KeepReforgeOrderStatus.InProgress)
+                .ToList();
+
+            if (running.Count < capacity)
+                return true;
+
+            bool guildBypass = keep.Guild != null
+                && player?.Guild != null
+                && string.Equals(keep.Guild.GuildID, player.Guild.GuildID, StringComparison.Ordinal);
+            if (!guildBypass)
+            {
+                error = $"{keep.Name} is already running {capacity} reforges.";
+                return false;
+            }
+
+            DbKeepReforgeOrder displaced = running
+                .OrderBy(order => GetPriorityScore(order, keep))
+                .ThenBy(order => order.CreatedAt)
+                .FirstOrDefault();
+
+            if (displaced == null)
+                return true;
+
+            displaced.Status = (int)KeepReforgeOrderStatus.Spoiled;
+            displaced.FailureReason = $"Displaced by {keep.Guild.Name}'s guild bypass at {keep.Name}.";
+            GameServer.Database.SaveObject(displaced);
+            NotifyOwner(displaced, $"{displaced.ItemName} was displaced from {keep.Name}'s reforge queue by the keep-owning guild. The order has failed.");
+            return true;
+        }
+
+        private static int GetPriorityScore(DbKeepReforgeOrder order, AbstractGameKeep keep)
+        {
+            if (order == null)
+                return 0;
+
+            bool contract = order.PriorityContractUntil > DateTime.UtcNow;
+            bool guild = keep?.Guild != null
+                && !string.IsNullOrWhiteSpace(order.OwnerGuildId)
+                && string.Equals(order.OwnerGuildId, keep.Guild.GuildID, StringComparison.Ordinal);
+            bool alliance = !guild
+                && keep?.Guild?.alliance != null
+                && !string.IsNullOrWhiteSpace(order.OwnerAllianceName)
+                && string.Equals(order.OwnerAllianceName, keep.Guild.alliance.DbAlliance?.AllianceName, StringComparison.Ordinal);
+
+            if (guild)
+                return contract ? 600 : 500;
+            if (alliance)
+                return contract ? 400 : 300;
+            return contract ? 200 : 100;
+        }
+
+        private static void FeedKeepReforges(AbstractGameKeep keep)
+        {
+            // Keep reforge resources are deposited directly into selected orders.
+        }
+
+        private static void PullCampResourcesIntoKeep(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return;
+
+            DbFrontierResourceStorage keepStorage = GetKeepResourceStorage(keep);
+            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(keep.CurrentRegion.ID).Where(camp => camp.Realm == keep.Realm))
+            {
+                DbFrontierResourceStorage campStorage = GetCampResourceStorage(camp);
+                if (campStorage == null)
+                    continue;
+
+                keepStorage.AlbionResources += campStorage.AlbionResources;
+                keepStorage.MidgardResources += campStorage.MidgardResources;
+                keepStorage.HiberniaResources += campStorage.HiberniaResources;
+                campStorage.AlbionResources = 0;
+                campStorage.MidgardResources = 0;
+                campStorage.HiberniaResources = 0;
+                campStorage.LastUpdated = DateTime.UtcNow;
+                GameServer.Database.SaveObject(campStorage);
+            }
+
+            keepStorage.LastUpdated = DateTime.UtcNow;
+            GameServer.Database.SaveObject(keepStorage);
+        }
+
+        private static bool TryConsumeStoredResources(DbFrontierResourceStorage storage, int count)
+        {
+            if (storage == null || count <= 0)
+                return false;
+
+            if (storage.AlbionResources + storage.MidgardResources + storage.HiberniaResources < count)
+                return false;
+
+            int remaining = count;
+            int albionTake = Math.Min(storage.AlbionResources, remaining);
+            storage.AlbionResources -= albionTake;
+            remaining -= albionTake;
+
+            int midgardTake = Math.Min(storage.MidgardResources, remaining);
+            storage.MidgardResources -= midgardTake;
+            remaining -= midgardTake;
+
+            int hiberniaTake = Math.Min(storage.HiberniaResources, remaining);
+            storage.HiberniaResources -= hiberniaTake;
+            remaining -= hiberniaTake;
+
+            storage.LastUpdated = DateTime.UtcNow;
+            GameServer.Database.SaveObject(storage);
+            return remaining == 0;
+        }
+
+        private static int ReduceInProgressReforgeByResources(DbKeepReforgeOrder order, DbFrontierResourceStorage storage, int resourceCount)
+        {
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
+                return 0;
+
+            int count = Math.Max(0, resourceCount);
+            if (count == 0 || !TryConsumeStoredResources(storage, count))
+                return 0;
+
+            ApplyReforgeTimeReduction(order, count, notifyOwner: true);
+            return count;
+        }
+
+        private static int ApplyInProgressResourceReduction(DbKeepReforgeOrder order, int resourceCount)
+        {
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
+                return 0;
+
+            int count = Math.Max(0, resourceCount);
+            if (count == 0)
+                return 0;
+
+            ApplyReforgeTimeReduction(order, count, notifyOwner: true);
+            return count;
+        }
+
+        private static void ApplyReforgeTimeReduction(DbKeepReforgeOrder order, int resourceCount, bool notifyOwner)
+        {
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress || resourceCount <= 0)
+                return;
+
+            DateTime now = DateTime.UtcNow;
+            if (order.CompletesAt <= now)
+            {
+                order.Status = (int)KeepReforgeOrderStatus.Complete;
+                order.CompletesAt = now;
+                if (notifyOwner)
+                    NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. Return to the keep while your realm holds it to claim the item.");
+                GameServer.Database.SaveObject(order);
+                return;
+            }
+
+            int seconds = resourceCount * ResourceTimeReductionSeconds;
+            order.CompletesAt = order.CompletesAt.AddSeconds(-seconds);
+            if (order.CompletesAt <= now)
+            {
+                order.Status = (int)KeepReforgeOrderStatus.Complete;
+                order.CompletesAt = now;
+                if (notifyOwner)
+                    NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. Return to the keep while your realm holds it to claim the item.");
+            }
+            else if (notifyOwner)
+            {
+                NotifyOwner(order, $"{order.ItemName} timer reduced by {resourceCount * 15} minutes at {order.KeepName}.");
+            }
+
+            GameServer.Database.SaveObject(order);
+        }
+
+        private static void SpawnCaptureSpoilsChest(AbstractGameKeep keep, eRealm capturedByRealm, List<DbKeepReforgeOrder> orders)
+        {
+            if (keep == null || capturedByRealm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+                return;
+
+            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>($"{StorageTypeKeep}:{keep.KeepID}");
+            if (storage != null && storage.AlbionResources + storage.MidgardResources + storage.HiberniaResources > 0)
+            {
+                storage.AlbionResources = 0;
+                storage.MidgardResources = 0;
+                storage.HiberniaResources = 0;
+                storage.LastUpdated = DateTime.UtcNow;
+                GameServer.Database.SaveObject(storage);
+            }
+
+            DbKeepReforgeOrder sourceOrder = orders?
+                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating
+                    or (int)KeepReforgeOrderStatus.InProgress
+                    or (int)KeepReforgeOrderStatus.Captured
+                    or (int)KeepReforgeOrderStatus.Complete)
+                .OrderByDescending(order => order.OriginalUtility)
+                .FirstOrDefault();
+
+            string rewardTemplateId = sourceOrder == null ? null : FindMatchingRewardTemplate(sourceOrder);
+            if (string.IsNullOrWhiteSpace(rewardTemplateId))
+                return;
+
+            KeepReforgeSpoilsChest chest = new()
+            {
+                Name = $"{keep.Name} Reforge Spoils",
+                Model = 1596,
+                Realm = capturedByRealm,
+                OwningRealm = capturedByRealm,
+                AlbionResources = 0,
+                MidgardResources = 0,
+                HiberniaResources = 0,
+                RewardTemplateId = rewardTemplateId,
+                CurrentRegionID = keep.CurrentRegion.ID,
+                X = keep.X + 120,
+                Y = keep.Y + 120,
+                Z = keep.Z,
+                Heading = keep.Heading,
+            };
+
+            chest.AddToWorld();
+            NotifyKeepRealm(keep, capturedByRealm, $"{keep.Name} has yielded a reforge spoils chest containing captured resources or a matched reforge prize.", eChatType.CT_Important);
+        }
+
+        private static string FindMatchingRewardTemplate(DbKeepReforgeOrder order)
+        {
+            if (order == null)
+                return null;
+
+            DbInventoryItem original = GetStoredItem(order);
+            HashSet<int> originalSkillProps = GetSkillProperties(original);
+            List<DbItemTemplate> candidates = GameServer.Database
+                .SelectAllObjects<DbItemTemplate>()
+                .Where(item => item != null
+                    && !string.IsNullOrWhiteSpace(item.Id_nb)
+                    && item.Object_Type == order.ItemObjectType
+                    && item.Item_Type == order.ItemType
+                    && !GameMoney.IsItemMoney(item.Name)
+                    && HasAllowedClassOverlap(original?.AllowedClasses, item.AllowedClasses)
+                    && Math.Abs(GetTemplateUtility(item) - order.OriginalUtility) <= 5.0)
+                .OrderByDescending(item => GetSkillPropertyOverlap(originalSkillProps, GetSkillProperties(item)))
+                .ThenBy(item => Math.Abs(GetTemplateUtility(item) - order.OriginalUtility))
+                .ThenBy(_ => Util.Random(100000))
+                .Take(25)
+                .ToList();
+
+            return candidates.FirstOrDefault()?.Id_nb;
+        }
+
+        private static bool HasAllowedClassOverlap(string originalAllowedClasses, string candidateAllowedClasses)
+        {
+            HashSet<string> original = SplitAllowedClasses(originalAllowedClasses);
+            HashSet<string> candidate = SplitAllowedClasses(candidateAllowedClasses);
+
+            if (original.Count == 0 || candidate.Count == 0)
+                return true;
+
+            return original.Overlaps(candidate);
+        }
+
+        private static HashSet<string> SplitAllowedClasses(string allowedClasses)
+        {
+            if (string.IsNullOrWhiteSpace(allowedClasses))
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            return Util.SplitCSV(allowedClasses, true)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static int GetSkillPropertyOverlap(HashSet<int> original, HashSet<int> candidate)
+        {
+            if (original == null || candidate == null || original.Count == 0 || candidate.Count == 0)
+                return 0;
+
+            return original.Count(candidate.Contains);
+        }
+
+        private static HashSet<int> GetSkillProperties(DbInventoryItem item)
+        {
+            HashSet<int> properties = new();
+            if (item == null)
+                return properties;
+
+            Add(item.Bonus1Type);
+            Add(item.Bonus2Type);
+            Add(item.Bonus3Type);
+            Add(item.Bonus4Type);
+            Add(item.Bonus5Type);
+            Add(item.Bonus6Type);
+            Add(item.Bonus7Type);
+            Add(item.Bonus8Type);
+            Add(item.Bonus9Type);
+            Add(item.Bonus10Type);
+            return properties;
+
+            void Add(int property)
+            {
+                if ((eProperty)property is >= eProperty.Skill_First and <= eProperty.Skill_Last
+                    or eProperty.AllMagicSkills
+                    or eProperty.AllMeleeWeaponSkills
+                    or eProperty.AllDualWieldingSkills
+                    or eProperty.AllArcherySkills
+                    or eProperty.AllSkills)
+                    properties.Add(property);
+            }
+        }
+
+        private static HashSet<int> GetSkillProperties(DbItemTemplate item)
+        {
+            HashSet<int> properties = new();
+            if (item == null)
+                return properties;
+
+            Add(item.Bonus1Type);
+            Add(item.Bonus2Type);
+            Add(item.Bonus3Type);
+            Add(item.Bonus4Type);
+            Add(item.Bonus5Type);
+            Add(item.Bonus6Type);
+            Add(item.Bonus7Type);
+            Add(item.Bonus8Type);
+            Add(item.Bonus9Type);
+            Add(item.Bonus10Type);
+            return properties;
+
+            void Add(int property)
+            {
+                if ((eProperty)property is >= eProperty.Skill_First and <= eProperty.Skill_Last
+                    or eProperty.AllMagicSkills
+                    or eProperty.AllMeleeWeaponSkills
+                    or eProperty.AllDualWieldingSkills
+                    or eProperty.AllArcherySkills
+                    or eProperty.AllSkills)
+                    properties.Add(property);
+            }
+        }
+
+        private static double GetTemplateUtility(DbItemTemplate item)
+        {
+            if (item == null)
+                return 0;
+
+            if (item.Utility > 0)
+                return item.Utility;
+
+            try
+            {
+                return item.GetTotalUtility();
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        private static int InitiationTimerCallback(ECSGameTimer timer)
+        {
+            BTPlayer player = timer.Owner as BTPlayer;
+            string orderId = timer.Properties.GetProperty<string>("orderId");
+            DbKeepReforgeOrder order = GetOrder(orderId);
+
+            player?.TempProperties.RemoveProperty(InitiationTimerProperty);
+            player?.Out.SendCloseTimerWindow();
+
+            if (player == null || order == null || order.Status != (int)KeepReforgeOrderStatus.Initiating)
+                return 0;
+
+            int startX = timer.Properties.GetProperty<int>("startX");
+            int startY = timer.Properties.GetProperty<int>("startY");
+            int startZ = timer.Properties.GetProperty<int>("startZ");
+            if (player.InCombat || new Point3D(startX, startY, startZ).GetDistanceTo(player) > 120)
+            {
+                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
+                order.CrafterPlayerId = null;
+                order.CrafterName = null;
+                GameServer.Database.SaveObject(order);
+                player.Out.SendMessage("The initiation craft was interrupted. The consumed crafting materials are lost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{player.Name}'s initiation craft for your {order.ItemName} was interrupted. The reforge is ready for another attempt at {order.KeepName}.", player.ObjectId);
+                return 0;
+            }
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            order.Status = (int)KeepReforgeOrderStatus.InProgress;
+            order.StartedAt = DateTime.UtcNow;
+            order.FeedBlocksCompleted = 0;
+            order.FeedBlocksRequired = 0;
+            order.FeedBlockSeconds = 0;
+            order.NextFeedAt = DateTime.MinValue;
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
+            GameServer.Database.SaveObject(order);
+
+            player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
+            NotifyKeepRealm(keep, (eRealm)order.Realm, $"{order.KeepName} has begun reforging {order.OwnerName}'s {order.ItemName}. Deliver frontier resources to shorten the timer.", eChatType.CT_System);
+            return 0;
         }
 
         private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, out string error)
@@ -870,11 +2595,36 @@ namespace DOL.GS
             if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
                 return;
 
-            if (order.CompletesAt <= DateTime.UtcNow)
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
+            FeedKeepReforges(keep);
+
+            DateTime now = DateTime.UtcNow;
+            if (order.CompletesAt <= now)
             {
                 order.Status = (int)KeepReforgeOrderStatus.Complete;
+                order.CompletesAt = now;
+                NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. Return to the keep while your realm holds it to claim the item.");
                 GameServer.Database.SaveObject(order);
             }
+        }
+
+        private static void ApplyReforgeProcUpgrade(DbInventoryItem item)
+        {
+            if (item == null)
+                return;
+
+            if (item.MaxCharges > 0 || item.Charges > 0)
+            {
+                item.MaxCharges += 5;
+                item.Charges += 5;
+            }
+            else if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
+            {
+                item.ProcChance = (byte)Math.Min(byte.MaxValue, item.ProcChance + 1);
+            }
+
+            item.Dirty = true;
+            GameServer.Database.SaveObject(item);
         }
     }
 }

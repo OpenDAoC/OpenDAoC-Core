@@ -52,6 +52,7 @@ namespace DOL.GS.Keeps
 		protected ECSGameTimer m_changeLevelTimer;
 
 		protected long m_lastAttackedByEnemyTick = 0;
+		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
 		public long LastAttackedByEnemyTick
 		{
 			get { return m_lastAttackedByEnemyTick; }
@@ -76,6 +77,27 @@ namespace DOL.GS.Keeps
 
 				m_lastAttackedByEnemyTick = value;
 			}
+		}
+
+		public bool RecordCombatDamage(GameObject target, int damageAmount, int criticalAmount)
+		{
+			if (target == null)
+				return false;
+
+			int totalDamage = Math.Max(0, damageAmount) + Math.Max(0, criticalAmount);
+			long currentTick = CurrentRegion?.Time ?? target.CurrentRegion?.Time ?? 0;
+			bool thresholdMet = _combatDamageWindow.AddDamage(
+				target,
+				target.MaxHealth,
+				totalDamage,
+				currentTick,
+				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT,
+				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_WINDOW_MINUTES);
+
+			if (thresholdMet)
+				LastAttackedByEnemyTick = currentTick;
+
+			return thresholdMet;
 		}
 
 		protected long m_startCombatTick = 0;
@@ -1095,6 +1117,7 @@ namespace DOL.GS.Keeps
 			}
 
 			LastAttackedByEnemyTick = 0;
+			_combatDamageWindow.Clear();
 			StartCombatTick = 0;
 
 			Realm = realm;

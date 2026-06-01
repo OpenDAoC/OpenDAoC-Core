@@ -1144,6 +1144,8 @@ namespace DOL.GS.ServerRules
                 return;
             }
 
+            ProcessBtQuestCredit(killedNpc);
+
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1227,6 +1229,27 @@ namespace DOL.GS.ServerRules
                 SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
+
+            static void ProcessBtQuestCredit(GameNPC killedNpc)
+            {
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    if (pair.Key is not BTPlayer btPlayer ||
+                        btPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        !btPlayer.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
+                    {
+                        btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
+                    }
+
+                    btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
+                    QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
+                }
+            }
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc, GameNPC.RewardEligibility rewardEligibility)
             {
@@ -1501,20 +1524,6 @@ namespace DOL.GS.ServerRules
 
             RewardRealmPoints();
             RewardBountyPoints();
-
-            // BTPlayer-specific quest and enhancement handling
-            // This must be done before the XP check so grey con mobs can still progress quests
-            // (FMS quests have their own grey con filter in MobTypeQuest.cs)
-            if (playerToAward is BTPlayer btPlayer)
-            {
-                if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
-                {
-                    btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
-                }
-
-                btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
-                QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
-            }
 
             long xpCap = CalculateXpCap();
             baseXpReward = Math.Min(baseXpReward, xpCap);
@@ -1950,12 +1959,12 @@ namespace DOL.GS.ServerRules
 
         public static bool UsesBolsteredExperienceScaling(GamePlayer player)
         {
-            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.DownLevel or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.DownLevel or EBolsterType.StaticEncounter;
         }
 
         public static bool UsesBolsteredFallbackProtection(GamePlayer player)
         {
-            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.OldFrontiers or EBolsterType.StaticEncounter;
+            return player.BolsterType is EBolsterType.Thidranki or EBolsterType.StaticEncounter;
         }
 
         /// <summary>
@@ -2197,7 +2206,7 @@ namespace DOL.GS.ServerRules
             ProcessXpGainers(killedPlayer,
                 out double totalDamage,
                 out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
-                out _,
+                out ItemOwnerTotalDamagePair mostDamagingPlayer,
                 out Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
                 out _);
 
@@ -2205,6 +2214,8 @@ namespace DOL.GS.ServerRules
                 return;
 
             bool isWorthAnything = false;
+            int deathBlowRpReward = 0;
+            GamePlayer deathBlowPlayer = GetPlayerKiller(killer) ?? mostDamagingPlayer.Owner as GamePlayer;
             GroupBlackthornStuff(out long stolenBountyDividend);
             
             // Let `AwardExperience` fetch players that are in a group but didn't attack the target, and decide how things should be shared.
@@ -2214,7 +2225,10 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
+                    AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend, out int realmPointsEarned);
+
+                    if (player == deathBlowPlayer)
+                        deathBlowRpReward = realmPointsEarned;
                 }
             }
 
@@ -2279,6 +2293,20 @@ namespace DOL.GS.ServerRules
 
             if (isWorthAnything)
                 killedPlayer.LastDeathRealmPoints = killedPlayer.RealmPointsValue;
+
+            if (deathBlowPlayer != null)
+                Services.PvPKillLogService.RecordKill(killedPlayer, deathBlowPlayer, deathBlowRpReward);
+
+            static GamePlayer GetPlayerKiller(GameObject killer)
+            {
+                if (killer is GamePlayer killerPlayer)
+                    return killerPlayer;
+
+                if (killer is GameNPC killerNpc && killerNpc.Brain is IControlledBrain controlledBrain)
+                    return controlledBrain.GetPlayerOwner();
+
+                return null;
+            }
 
             static void ProcessXpGainers(GamePlayer killedPlayer,
                 out double totalDamage,
@@ -2437,8 +2465,11 @@ namespace DOL.GS.ServerRules
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             out bool isWorthAnything,
-            long stolenBountyDividend)
+            long stolenBountyDividend,
+            out int playerRealmPointsEarned)
         {
+            playerRealmPointsEarned = 0;
+
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
             EntityCountTotalDamagePair entityCountTotalDamagePair;
 
@@ -2472,7 +2503,6 @@ namespace DOL.GS.ServerRules
             int baseBpReward;
             long baseXpReward;
             long baseMoneyReward;
-            int realmPointsEarned = 0;
 
             if (isWorthAnything)
             {
@@ -2492,11 +2522,11 @@ namespace DOL.GS.ServerRules
                 baseXpReward = Math.Min(baseXpReward, CalculateXpCap());
                 baseMoneyReward = Math.Min(baseMoneyReward, CalculateMoneyCap());
 
-                RewardRealmPoints(out realmPointsEarned);
+                RewardRealmPoints(out playerRealmPointsEarned);
                 RewardBountyPoints();
                 RewardExperience();
                 RewardMoney();
-                ProcessPlayerToAwardStats(realmPointsEarned);
+                ProcessPlayerToAwardStats(playerRealmPointsEarned);
             }
             else
                 SendNotWorthRewardMessage();

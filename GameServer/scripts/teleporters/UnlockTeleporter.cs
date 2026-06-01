@@ -140,24 +140,187 @@ namespace DOL.GS.Scripts
 
         private void dbAddTeleportLocation(BTPlayer player, UnlockTeleporter npc)
         {
+            UnlockTeleportLocation(player, npc, true);
+        }
 
-            if (!player.ExploreList.Contains(npc.InternalID))
+        private static void UnlockTeleportLocation(BTPlayer player, UnlockTeleporter npc, bool sendMessage)
+        {
+            if (player == null || npc == null || GameServer.Database == null)
+                return;
+
+            if (player.ExploreList.Contains(npc.InternalID))
+                return;
+
+            DBPlayerExplored dbEntity = new DBPlayerExplored()
             {
-                DBPlayerExplored dbEntity = new DBPlayerExplored()
+                PlayerID = player.DBCharacter.ObjectId,
+                EntityID = npc.InternalID,
+                Type = "teleport",
+                Dirty = true
+            };
+
+            GameServer.Database.AddObject(dbEntity);
+            player.ExploreList.Add(npc.InternalID);
+
+            if (sendMessage)
+            {
+                player.Out.SendMessage(
+                    $"You have unlocked {npc.GuildName} teleport location.",
+                    PacketHandler.eChatType.CT_ScreenCenter,
+                    PacketHandler.eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private static bool IsLocationUnlocked(BTPlayer player, string locationName)
+        {
+            if (player == null || string.IsNullOrEmpty(locationName))
+                return false;
+
+            return unLock.TryGetValue(locationName, out var teleporters)
+                   && teleporters.Any(npc => player.ExploreList.Contains(npc.InternalID));
+        }
+
+        private static bool UnlockTeleportGroup(BTPlayer player, string locationName, bool sendMessage)
+        {
+            if (player == null || string.IsNullOrEmpty(locationName))
+                return false;
+
+            bool unlockedAny = false;
+
+            if (unLock.TryGetValue(locationName, out var linkedTeleporters))
+            {
+                lock (linkedTeleporters)
                 {
-                    PlayerID = player.DBCharacter.ObjectId,
-                    EntityID = npc.InternalID,
-                    Type = "teleport",
-                    Dirty = true
-                };
-                if (GameServer.Database != null)
+                    foreach (UnlockTeleporter teleporter in linkedTeleporters)
+                    {
+                        if (teleporter == null)
+                            continue;
+
+                        bool wasUnlocked = player.ExploreList.Contains(teleporter.InternalID);
+                        UnlockTeleportLocation(player, teleporter, false);
+                        if (!wasUnlocked)
+                            unlockedAny = true;
+                    }
+                }
+            }
+
+            if (unlockedAny && sendMessage)
+            {
+                player.Out.SendMessage(
+                    $"You have unlocked {locationName} teleport location.",
+                    PacketHandler.eChatType.CT_ScreenCenter,
+                    PacketHandler.eChatLoc.CL_SystemWindow);
+            }
+
+            return unlockedAny;
+        }
+
+        public static void UnlockNearestStartupLocation(BTPlayer player, int maxDistance, bool sendMessage = false)
+        {
+            if (player == null || player.Realm == eRealm.None)
+                return;
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                return;
+
+            UnlockTeleporter nearest = null;
+            int nearestDistance = int.MaxValue;
+
+            foreach (var entry in unLock)
+            {
+                var set = entry.Value;
+                lock (set)
                 {
-                    GameServer.Database.AddObject(dbEntity);
-                    player.ExploreList.Add(npc.InternalID);
+                    foreach (UnlockTeleporter teleporter in set)
+                    {
+                        if (teleporter == null || teleporter.CurrentRegionID != player.CurrentRegionID || teleporter.Realm != player.Realm)
+                            continue;
+
+                        int distance = player.GetDistanceTo(teleporter);
+                        if (distance > maxDistance || distance >= nearestDistance)
+                            continue;
+
+                        nearest = teleporter;
+                        nearestDistance = distance;
+                    }
+                }
+            }
+
+            if (nearest == null)
+                return;
+
+            if (!UnlockTeleportGroup(player, nearest.GuildName, sendMessage))
+            {
+                bool wasUnlocked = player.ExploreList.Contains(nearest.InternalID);
+                UnlockTeleportLocation(player, nearest, false);
+                if (!wasUnlocked && sendMessage)
+                {
                     player.Out.SendMessage(
-                        $"You have unlocked {npc.GuildName} teleport location.",
+                        $"You have unlocked {nearest.GuildName} teleport location.",
                         PacketHandler.eChatType.CT_ScreenCenter,
                         PacketHandler.eChatLoc.CL_SystemWindow);
+                }
+            }
+        }
+
+        public static void TryUnlockInitialTeleporter(BTPlayer player)
+        {
+            if (player?.ExploreList == null || player.Client?.Account == null)
+                return;
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                return;
+
+            if (player.Client.Account.PrivLevel != 1)
+                return;
+
+            if (HasUnlockedRealmTeleporter(player))
+                return;
+
+            UnlockTeleporter nearestTeleporter = null;
+            int nearestDistance = int.MaxValue;
+
+            foreach (var teleporter in GetRealmTeleporters(player.Realm))
+            {
+                if (teleporter == null || string.IsNullOrEmpty(teleporter.InternalID))
+                    continue;
+
+                if (teleporter.CurrentRegionID != player.CurrentRegionID)
+                    continue;
+
+                int distance = teleporter.GetDistanceTo(player);
+                if (distance > 1500 || distance >= nearestDistance)
+                    continue;
+
+                nearestTeleporter = teleporter;
+                nearestDistance = distance;
+            }
+
+            nearestTeleporter?.dbAddTeleportLocation(player, nearestTeleporter);
+        }
+
+        private static bool HasUnlockedRealmTeleporter(BTPlayer player)
+        {
+            return GetRealmTeleporters(player.Realm).Any(teleporter =>
+                teleporter != null &&
+                !string.IsNullOrEmpty(teleporter.InternalID) &&
+                player.ExploreList.Contains(teleporter.InternalID));
+        }
+
+        private static IEnumerable<UnlockTeleporter> GetRealmTeleporters(eRealm realm)
+        {
+            foreach (var set in unLock.Values)
+            {
+                UnlockTeleporter[] snapshot;
+                lock (set)
+                {
+                    snapshot = set.ToArray();
+                }
+
+                foreach (var teleporter in snapshot)
+                {
+                    if (teleporter?.Realm == realm)
+                        yield return teleporter;
                 }
             }
         }
@@ -237,7 +400,7 @@ namespace DOL.GS.Scripts
 
             TurnTo(btplayer, 10000);
 
-            dbAddTeleportLocation(btplayer, this);
+            UnlockTeleportGroup(btplayer, GuildName, true);
 
             bool unlockSystemEnabled = ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER;
 
@@ -247,40 +410,40 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
-                            foreach (var npc in camelotNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingAlbNPC))
-                            foreach (var npc in housingAlbNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
-                            foreach (var npc in castleSauvNPC) dbAddTeleportLocation(btplayer, npc);
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
-                            foreach (var npc in snowFortNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Camelot"))
+                            UnlockTeleportGroup(btplayer, "Camelot", true);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Housing"))
+                            UnlockTeleportGroup(btplayer, "Housing", true);
+                        if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Castle Sauvage"))
+                            UnlockTeleportGroup(btplayer, "Castle Sauvage", true);
+                        else if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Snowdonia Fortress"))
+                            UnlockTeleportGroup(btplayer, "Snowdonia Fortress", true);
                     }
                     break;
                 case eRealm.Midgard:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") && unLock.TryGetValue("Jordheim", out var jordheimNPC))
-                            foreach (var npc in jordheimNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingMidNPC))
-                            foreach (var npc in housingMidNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") && unLock.TryGetValue("Svasud Faste", out var svasudNPC))
-                            foreach (var npc in svasudNPC) dbAddTeleportLocation(btplayer, npc);
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") && unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
-                            foreach (var npc in vindsaulNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Jordheim"))
+                            UnlockTeleportGroup(btplayer, "Jordheim", true);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Housing"))
+                            UnlockTeleportGroup(btplayer, "Housing", true);
+                        if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Svasud Faste"))
+                            UnlockTeleportGroup(btplayer, "Svasud Faste", true);
+                        else if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Vindsaul Faste"))
+                            UnlockTeleportGroup(btplayer, "Vindsaul Faste", true);
                     }
                     break;
                 case eRealm.Hibernia:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") && unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
-                            foreach (var npc in tirNaNogNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingHibNPC))
-                            foreach (var npc in housingHibNPC) dbAddTeleportLocation(btplayer, npc);
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") && unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
-                            foreach (var npc in druimLigenNPC) dbAddTeleportLocation(btplayer, npc);
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") && unLock.TryGetValue("Druim Cain", out var druimCainNPC))
-                            foreach (var npc in druimCainNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Tir na Nog"))
+                            UnlockTeleportGroup(btplayer, "Tir na Nog", true);
+                        if (btplayer.Level >= 1 && !IsLocationUnlocked(btplayer, "Housing"))
+                            UnlockTeleportGroup(btplayer, "Housing", true);
+                        if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Druim Ligen"))
+                            UnlockTeleportGroup(btplayer, "Druim Ligen", true);
+                        else if (btplayer.Level >= 10 && !IsLocationUnlocked(btplayer, "Druim Cain"))
+                            UnlockTeleportGroup(btplayer, "Druim Cain", true);
                     }
                     break;
             }

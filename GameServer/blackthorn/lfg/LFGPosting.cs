@@ -16,7 +16,7 @@ namespace DOL.GS
         public DateTime ExpiresAt { get; set; }
 
         public DbLfgPostingRole Role { get; set; }
-        public bool IsExpired() => DateTime.Now >= ExpiresAt;
+        public bool IsExpired() => DateTime.UtcNow >= ExpiresAt;
         
         /// <summary>
         /// Gets the requestor's GamePlayer if they are currently online
@@ -116,13 +116,13 @@ namespace DOL.GS
         /// <summary>
         /// Gets the age of the posting in minutes
         /// </summary>
-        public int AgeInMinutes => (int)(DateTime.Now - DBPosting.CreatedAt).TotalMinutes;
+        public int AgeInMinutes => (int)(DateTime.UtcNow - DBPosting.CreatedAt).TotalMinutes;
         public int TimeUntilInMinutes => (int)(DBPosting.StartTime - DateTime.UtcNow).TotalMinutes;
 
         /// <summary>
         /// Gets the time remaining until expiration in minutes
         /// </summary>
-        public int MinutesUntilExpiration => (int)(DBPosting.ExpiresAt - DateTime.Now).TotalMinutes;
+        public int MinutesUntilExpiration => (int)(DBPosting.ExpiresAt - DateTime.UtcNow).TotalMinutes;
 
         /// <summary>
         /// Determines the visual indicator color based on posting age and expiration
@@ -231,6 +231,7 @@ namespace DOL.GS
         public int MaxLevel { get; set; }
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
+        public string GroupingMode { get; set; }
         public DateTime StartTime
         {
             get;
@@ -249,6 +250,7 @@ namespace DOL.GS
             };
             AutosplitCoins = true;
             AutosplitLoot = true;
+            GroupingMode = "roles";
             TimeType = eLFGTimeType.Live; // Default to Live
         }
     }

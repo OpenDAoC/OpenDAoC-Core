@@ -109,8 +109,8 @@ namespace DOL.GS
 
             if (living is BTPlayer btPlayer && TaskmasterService.GetPlayerTask(btPlayer) != null)
             {
-                btPlayer.Out.SendMessage("You cannot join a group while you have an active task. Use '/task cancel' to abandon your task first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
+                TaskmasterService.CancelPlayerTask(btPlayer);
+                btPlayer.Out.SendMessage("The Taskmaster's charge fades as you answer your allies' call.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             if (living is GamePlayer predatorCandidate && (PredatorService.PlayerIsActive(predatorCandidate) || PredatorService.IsPlayerQueued(predatorCandidate)))

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Scripts;
@@ -11,8 +12,11 @@ namespace DOL.GS.Commands
         "&resourcegather",
         ePrivLevel.GM,
         "Resource gathering node commands",
+        "/resourcegather spawn - Ensure keep reforge resource nodes are spawned in each configured frontier zone",
         "/resourcegather spawn <auto|ore|wood|leather|herb> [nodesPerMob] [mobRadius] [spawnRadius] - Spawn resource nodes around nearby mobs",
         "/resourcegather target <auto|ore|wood|leather|herb> [count] [spawnRadius] - Spawn resource nodes around the targeted mob",
+        "/resourcegather despawnall - Admin only: delete every resource node from the world and database",
+        "/resourcegather nearest [maxRadius] - Admin only: jump to the nearest active resource node in this region",
         "/resourcegather info - Show resource node info for the targeted node")]
     public class ResourceGatherCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -41,8 +45,15 @@ namespace DOL.GS.Commands
                 case "target":
                     SpawnAroundTarget(client, args);
                     break;
+                case "despawnall":
+                    DespawnAll(client);
+                    break;
                 case "info":
                     ShowInfo(client);
+                    break;
+                case "nearest":
+                case "jump":
+                    JumpToNearestNode(client, args);
                     break;
                 default:
                     DisplaySyntax(client);
@@ -52,6 +63,13 @@ namespace DOL.GS.Commands
 
         private static void SpawnAroundNearbyMobs(GameClient client, string[] args)
         {
+            if (args.Length == 2)
+            {
+                int changed = ResourceGatheringSpawner.ReconcileKeepReforgeFrontierResources();
+                client.Out.SendMessage($"Reconciled keep reforge resource nodes across frontier zones. Changed {changed} node(s).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (!TryParseKind(client, args, 2, out ResourceGatheringKind? kind))
                 return;
 
@@ -83,6 +101,73 @@ namespace DOL.GS.Commands
 
             int spawned = ResourceGatheringSpawner.SpawnAroundMobs([mob], kind, count, spawnRadius);
             client.Out.SendMessage($"Spawned {spawned} resource nodes around {mob.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void DespawnAll(GameClient client)
+        {
+            if (client.Account.PrivLevel < (uint)ePrivLevel.Admin)
+            {
+                client.Out.SendMessage("Only admins can despawn all resource nodes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            List<ResourceGatheringNode> loadedNodes = WorldMgr.GetAllRegions()
+                .SelectMany(region => region.Objects.OfType<ResourceGatheringNode>())
+                .Distinct()
+                .ToList();
+
+            int loadedDeleted = 0;
+            foreach (ResourceGatheringNode node in loadedNodes)
+            {
+                node.Delete();
+                node.DeleteFromDatabase();
+                loadedDeleted++;
+            }
+
+            IList<DbWorldObject> databaseNodes = GameServer.Database.SelectObjects<DbWorldObject>(
+                DB.Column("ClassType").IsEqualTo(typeof(ResourceGatheringNode).FullName)
+                    .Or(DB.Column("LootTableName").IsLike("resource|%")));
+
+            int databaseDeleted = databaseNodes?.Count ?? 0;
+            if (databaseDeleted > 0)
+                GameServer.Database.DeleteObject(databaseNodes);
+
+            client.Out.SendMessage($"Deleted {loadedDeleted} loaded resource node(s) and {databaseDeleted} database resource node row(s).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void JumpToNearestNode(GameClient client, string[] args)
+        {
+            GamePlayer player = client.Player;
+            if (client.Account.PrivLevel < (uint)ePrivLevel.Admin)
+            {
+                client.Out.SendMessage("Only admins can jump to resource nodes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (player.CurrentRegion == null)
+            {
+                client.Out.SendMessage("You are not in a loaded region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            int maxRadius = GetInt(args, 2, 0, 0, int.MaxValue);
+            ResourceGatheringNode nearest = player.CurrentRegion.Objects
+                .OfType<ResourceGatheringNode>()
+                .Where(node => node.ObjectState == GameObject.eObjectState.Active)
+                .Where(node => maxRadius <= 0 || node.GetDistanceTo(player) <= maxRadius)
+                .OrderBy(node => node.GetDistanceTo(player))
+                .FirstOrDefault();
+
+            if (nearest == null)
+            {
+                string radiusText = maxRadius > 0 ? $" within {maxRadius} units" : string.Empty;
+                client.Out.SendMessage($"No active resource nodes found in this region{radiusText}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            int distance = nearest.GetDistanceTo(player);
+            player.MoveTo(nearest.CurrentRegionID, nearest.X, nearest.Y, nearest.Z, nearest.Heading);
+            client.Out.SendMessage($"Jumped to {nearest.Name} ({nearest.ResourceKind}, tier {nearest.ResourceTier}) at {nearest.CurrentRegionID} {nearest.X}, {nearest.Y}, {nearest.Z}. Distance was {distance}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void ShowInfo(GameClient client)

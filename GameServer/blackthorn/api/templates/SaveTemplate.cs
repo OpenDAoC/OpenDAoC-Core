@@ -122,6 +122,7 @@ namespace DOL.GS
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
                 var now = DateTime.UtcNow;
+                var displayName = Player.Client?.Account?.DisplayName?.Trim();
 
                 DBTemplate template = null;
                 if (!string.IsNullOrEmpty(request.id))
@@ -138,6 +139,7 @@ namespace DOL.GS
                         template.Name = request.Name;
                         template.ClassID = request.ClassId;
                         template.Level = request.Level;
+                        template.DisplayName = displayName;
                         template.TemplateData = templateData;
                         template.Dirty = true;
                         GameServer.Database.SaveObject(template);
@@ -149,6 +151,7 @@ namespace DOL.GS
                     {
                         Name = request.Name,
                         AccountName = AccountName,
+                        DisplayName = displayName,
                         ClassID = request.ClassId,
                         Level = request.Level,
                         TemplateData = templateData,

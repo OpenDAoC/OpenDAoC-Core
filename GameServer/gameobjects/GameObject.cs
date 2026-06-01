@@ -781,11 +781,11 @@ namespace DOL.GS
 			}
 		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
             {
-                if (count == 0 || count % 25 == 0)
+                if (count == 0 || count % 100 == 0)
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year <= 1)
+				if (quest.EndTime.Year > 2025 && DateTime.UtcNow >= quest.EndTime)
 				{
 					continue;
 				}
@@ -852,6 +852,18 @@ namespace DOL.GS
             RestedExperienceTutorialQuest.InitializeRestedExperienceTutorialQuest();
             IntroductionToThidrankiQuest.InitializeIntroductionToThidrankiQuest();
             // Initialize the quest in database on first access
+            // Epic Quests - Albion - Cleric and Paladin
+			Quest_TW_ChurchAid.InitializeQuest();
+			Quest_TW_ListOfDenial.InitializeQuest();
+			Quest_TW_AbolishmentOfSacrifice.InitializeQuest();
+			Quest_TW_DeserterAmano.InitializeQuest();
+			Quest_TW_PointOfReason.InitializeQuest();
+			Quest_TW_ChainsOfDeath.InitializeQuest();
+			Quest_TW_DepartedFellowship.InitializeQuest();
+			Quest_TW_PassageToEternity.InitializeQuest();
+			Quest_TW_PassageToEternityIII.InitializeQuest();
+			Quest_TW_PassageToEternityII.InitializeQuest();
+			Quest_TW_PassageToEternityIV.InitializeQuest();
             RealmWideTask.InitializeRealmWideTask();
             watch.Stop();
             log.Info($"Loaded static Blackthorn Quests");

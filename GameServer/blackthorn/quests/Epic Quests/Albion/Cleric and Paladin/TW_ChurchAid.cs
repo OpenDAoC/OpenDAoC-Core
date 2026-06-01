@@ -30,6 +30,11 @@ namespace Blackthorn.GS
     public class Quest_TW_ChurchAid : BlackthornQuest
     {
         //Traveler's Way -- Church Aid
+        public const int QUEST_ID = 700002;
+        public const string uuid = "Quest_TW_ChurchAid";
+
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public Quest_TW_ChurchAid(DBRewardQuest dataQuest)
             : base(dataQuest)
         {
@@ -114,6 +119,86 @@ namespace Blackthorn.GS
                 m_questPlayer.Out.SendMessage("The River Sprite toe has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
         }
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
+                if (existingQuest != null)
+                {
+                    log.Info($"{uuid} already exists in database.");
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ChurchAid(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = QUEST_ID,
+                    Name = "Traveler's Way - Church Aid",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Deliver the Church's letter and help defend Humberton's waterways.",
+                    StoryText = "The Church sends you to aid Humberton and Cotswold against River Sprite attacks.",
+                    AcceptText = "Speak with your trainer in Camelot City to begin this mission.",
+                    MaxCount = 1,
+                    MinLevel = 20,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ChurchAid",
+                    UUID = uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ChurchAid).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = QUEST_ID,
+                    Description = "Speak with your trainer in Camelot to receive your sacred mission.",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ChurchAid(dbQuest));
+
+                log.Info($"{uuid} initialized in database.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize {uuid}: {ex.Message}", ex);
+            }
+        }
+    }
+
+    public static class Quest_TW_ChurchAidBootstrap
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Quest_TW_ChurchAid.InitializeQuest();
+
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChurchAidBootstrap initialized.");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+        }
     }
 
     public class Step_SpeakWithCPTrainer : BlackthornQuestStep
@@ -167,12 +252,17 @@ namespace Blackthorn.GS
                     }
 
                     DbItemTemplate letterTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_church_letter");
+                    if(letterTemplate == null)
+                    {
+                        wArgs.Out.SendMessage("The Church letter could not be found.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
                     if (letterTemplate != null)
                     {
                         GameInventoryItem letter = GameInventoryItem.Create(letterTemplate);
-                        
+
                         if (wArgs.ReceiveItem(trainer, letter))
-                        {
+                        {                           
                             trainer.SayTo(wArgs, $"Guard this letter well, {wArgs.Name}. Travel to Humberton and deliver it to Captain Ryder there. " +
                                                  $"He will guide you in the Church's sacred mission to cleanse the waterways.");
                             this.Quest.AdvanceQuestStep();
@@ -238,6 +328,11 @@ namespace Blackthorn.GS
                                      $"Have you perhaps lost the letter you were meant to deliver?");
                 }
             }
+            if (npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)wArgs.CharacterClass.ID)
+            {
+                trainer.SayTo(wArgs, $"Travel to Humberton and deliver the Church letter to Captain Ryder there. " +
+                                     $"He will guide you in the Church's sacred mission to cleanse the waterways.");
+            }
         }
 
         public override void OnWhisperWithNPC(WhisperEventArgs args)
@@ -248,15 +343,15 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
+            var letter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             if (npc.Name == "Captain Ryder")
             {
                 switch (args.Text)
                 {
                     case "missive":
-                        var letter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        
                         if (letter != null)
-                        {
-                            wArgs.Inventory.RemoveItem(letter);
+                        {                      
                             wArgs.Out.SendMessage("You hand the Church letter to the Captain.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             
                             npc.SayTo(wArgs, $"~The Captain reads the letter carefully, his expression growing more serious~");
@@ -264,12 +359,16 @@ namespace Blackthorn.GS
                                              $"You must seek out Cemmeth Budgwold in Cotswold village. He guards the drawbridge there and " +
                                              $"has been reporting these disturbances. Tell him the Church [sanctions] your mission.");
                         }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"First deliver the letter you carry, then I shall guide you further in this sacred mission.");
+                        }
                         break;
                         
-                    case "sanctions":
-                        var checkLetter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                        if (checkLetter == null)
+                    case "sanctions":                 
+                        if (letter != null)
                         {
+                            wArgs.Inventory.RemoveItem(letter);
                             npc.SayTo(wArgs, $"Cemmeth Budgwold stands vigilant by the drawbridge in Cotswold. He has one silver and some copper " +
                                              $"to reward those who aid the Church in this matter. May your mission cleanse the waterways of evil.");
                             this.Quest.AdvanceQuestStep();
@@ -316,6 +415,10 @@ namespace Blackthorn.GS
             {
                 npc.SayTo(wArgs, $"Greetings, {wArgs.Name}. I am Cemmeth Budgwold, guardian of this crossing. " +
                                  $"The Captain in Humberton has sent word that you come with the Church's [blessing]?");
+            }
+            if (npc.Name == "Captain Ryder")
+            {
+                npc.SayTo(wArgs, $"Find Cemmeth Budgwold by the drawbridge in Cotswold village.");
             }
         }
 
@@ -398,37 +501,29 @@ namespace Blackthorn.GS
                             return;
                         }
 
-                        DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
+                        DbItemTemplate toeTemplate = GameServer.Database.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo("quest_river_sprite_toe"));
                         if (toeTemplate != null)
                         {
-                            if (Current >= Target)
+                            GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
+                            if (player.ReceiveItem(args.Target, toe))
                             {
-                                player.Out.SendMessage("You already collected one toe. Return it to Cemmeth Budgwold.",
+                                Current++;
+                                player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage("You slice off a grotesque, webbed toe from the fallen River Sprite. Return it to Cemmeth Budgwold.",
                                 eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             }
                             else
                             {
-                                Current++;
-                                GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
-                                if (player.ReceiveItem(args.Target, toe))
-                                {
-                                    // give a toe when killing River Sprites
-                                    player.Out.SendMessage("You slice off a grotesque, webbed toe from the fallen River Sprite. Return it to Cemmeth Budgwold.",
-                                    eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                                }
-                                else
-                                {
-                                    player.Out.SendMessage("Your inventory is full! The River Sprite toe has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage("Your inventory is full! The River Sprite toe has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                                    WorldInventoryItem groundItem = player.CreateItemOnTheGround(toe);
-                                    if (groundItem != null)
-                                    {
-                                        groundItem.AddOwner(player);
-                                    }
+                                WorldInventoryItem groundItem = player.CreateItemOnTheGround(toe);
+                                if (groundItem != null)
+                                {
+                                    groundItem.AddOwner(player);
                                 }
-                                player.Out.SendQuestListUpdate();
                             }
-
+                            player.Out.SendQuestListUpdate();
                         }
                     }
                     else
@@ -462,7 +557,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the first River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+
                 npc.SayTo(wArgs, $"Excellent work, {wArgs.Name}! This is indeed from a true River Sprite. " +
                                  $"The creatures are more dangerous than they appear, their presence corrupts the very water itself. " +
                                  $"I need a [second] toe to ensure we're making progress against their numbers.");
@@ -493,8 +588,8 @@ namespace Blackthorn.GS
             get
             {
                 return Current > 0
-                     ? "Return the third River Sprite toe to Cemmeth Budgwold."
-                     : "Hunt the final River Sprite and collect the third toe for Cemmeth Budgwold.";
+                     ? "Return the second River Sprite toe to Cemmeth Budgwold."
+                     : "Hunt another River Sprite and collect the second toe for Cemmeth Budgwold.";
             }
         }
 
@@ -519,14 +614,16 @@ namespace Blackthorn.GS
                             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                         }
                         else
-                        {
-                            Current++;
+                        {                           
                             DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
                             if (toeTemplate != null)
                             {
                                 GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
+                                    Current++;
+                                    player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                     player.Out.SendMessage("You carefully harvest another grotesque toe from the River Sprite's corpse. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }
@@ -570,7 +667,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the second River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+
                 npc.SayTo(wArgs, $"Two down! Your efforts are greatly appreciated. The waterway is already feeling safer. " +
                                  $"But I need one more toe, the [third] and final one to ensure we've dealt a significant " +
                                  $"blow to their population.");
@@ -617,8 +714,8 @@ namespace Blackthorn.GS
             get
             {
                 return Current > 0
-                    ? "Return the second River Sprite toe to Cemmeth Budgwold."
-                    : "Hunt another River Sprite and return its toe to Cemmeth Budgwold.";
+                    ? "Return the third and final River Sprite toe to Cemmeth Budgwold."
+                    : "Hunt the final River Sprite and collect the third toe for Cemmeth Budgwold.";
             }
         }
 
@@ -643,14 +740,16 @@ namespace Blackthorn.GS
                             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                         }
                         else
-                        {
-                            Current++;
+                        {                       
                             DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
                             if (toeTemplate != null)
                             {
                                 GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
+                                    Current++;
+                                    player.Out.SendMessage("A River Sprite has been slain! Return to Cemmeth Budgwold with the toe.",
+                                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                     player.Out.SendMessage("You claim the final River Sprite toe, completing your grim collection. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }
@@ -694,7 +793,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the third and final River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+
                 npc.SayTo(wArgs, $"Outstanding! You have completed your sacred mission admirably. Three River Sprite toes " +
                                  $"prove your dedication to the Church and the safety of our realm. The riverbanks are much [safer] now.");
                 this.Quest.AdvanceQuestStep();
@@ -771,13 +870,13 @@ namespace Blackthorn.GS
                                      $"The Church will remember your faithful service, and I pray that your path continues " +
                                      $"to be blessed with righteousness and [purpose].");
                     break;
-                    
+
                 case "cleanse":
                 case "purpose":
                     npc.SayTo(wArgs, $"You have proven yourself a true defender of the faith, {wArgs.Name}. " +
                                      $"May your continued service to the Church bring peace to our troubled realm. " +
                                      $"Go now with the blessings of the faithful, your mission here is complete.");
-                                     
+
                     wArgs.Out.SendMessage("The Church recognizes your faithful service to protect the realm's waterways.",
                                          eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -789,6 +888,83 @@ namespace Blackthorn.GS
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Cemmeth Budgwold";
+        }
+    }
+
+    public static class Quest_TW_ChurchAid_Initializer
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static void InitializeQuest()
+        {
+            try
+            {
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(Quest_TW_ChurchAid.uuid));
+                if (existingQuest != null)
+                {
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_ChurchAid.uuid) == false)
+                        GameObject.AddDataQuestToCache(new Quest_TW_ChurchAid(existingQuest));
+                    return;
+                }
+
+                var dbQuest = new DBRewardQuest
+                {
+                    ID = Quest_TW_ChurchAid.QUEST_ID,
+                    Name = "Church Aid",
+                    Category = "Epic",
+                    StartObject = "{}",
+                    Summary = "Help the Church protect the faithful by cleansing the riverbanks of River Sprites.",
+                    StoryText = "The Church calls upon you to aid in protecting the realm's faithful.",
+                    AcceptText = "Deliver the Trainer's letter to Captain Ryder in Humberton.",
+                    MaxCount = 1,
+                    MinLevel = 1,
+                    MaxLevel = 50,
+                    RewardMoney = 0,
+                    RewardXP = 0,
+                    RewardRP = 0,
+                    FinishType = 1,
+                    Type = 0,
+                    StartTime = DateTime.UtcNow,
+                    Creator = "Quest_TW_ChurchAid",
+                    UUID = Quest_TW_ChurchAid.uuid,
+                    NumberOfOptionalRewards = 0,
+                    ClassType = typeof(Quest_TW_ChurchAid).FullName
+                };
+
+                GameServer.Database.AddObject(dbQuest);
+
+                var dbStep = new DBRewardQuestStep
+                {
+                    QuestID = Quest_TW_ChurchAid.QUEST_ID,
+                    Description = "Speak with your Trainer in Camelot",
+                    StepType = 1,
+                    RepeatNo = 1,
+                    XOffset = 0,
+                    YOffset = 0,
+                    ZoneID = 0,
+                };
+
+                GameServer.Database.AddObject(dbStep);
+                GameObject.AddDataQuestToCache(new Quest_TW_ChurchAid(dbQuest));
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to initialize Quest_TW_ChurchAid: {ex.Message}", ex);
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChurchAid initialized");
+        }
+
+        [ScriptUnloadedEvent]
+        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        {
+            if (log.IsInfoEnabled)
+                log.Info("Quest_TW_ChurchAid unloaded");
         }
     }
 }

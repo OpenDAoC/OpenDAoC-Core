@@ -89,7 +89,10 @@ namespace DOL.GS.PacketHandler
 
 
 								Region reg = WorldMgr.GetRegion((ushort)characters[j].Region);
-								if (reg != null)
+								string permanentDeathLocation = characters[j].GetPermanentDeathLockLocation();
+								if (!string.IsNullOrEmpty(permanentDeathLocation))
+									pak.FillString(permanentDeathLocation, 24);
+								else if (reg != null)
 								{
 									var description = m_gameClient.GetTranslatedSpotDescription(reg, characters[j].Xpos, characters[j].Ypos, characters[j].Zpos);
 									pak.FillString(description, 24);

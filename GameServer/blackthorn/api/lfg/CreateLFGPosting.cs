@@ -118,11 +118,15 @@ namespace DOL.GS
                         return;
                     }
                     */
+                    string groupingMode = string.IsNullOrEmpty(dto.GroupingMode)
+                        ? "roles"
+                        : dto.GroupingMode;
+
                     // Build config from DTO
                     var normalizedNeededRoles = new List<CreateLFGPostingNeededRoleDto>();
 
                     // Handle different grouping modes
-                    if (string.IsNullOrEmpty(dto.GroupingMode) || dto.GroupingMode == "roles")
+                    if (groupingMode == "roles")
                     {
                         // Specific roles mode: use provided roles
                         normalizedNeededRoles = (dto.NeededRoles ?? new List<CreateLFGPostingNeededRoleDto>())
@@ -141,7 +145,7 @@ namespace DOL.GS
                             };
                         }
                     }
-                    else if (dto.GroupingMode == "open" || dto.GroupingMode == "open-approval")
+                    else if (groupingMode == "open" || groupingMode == "open-approval")
                     {
                         var requestedMaxSize = dto.MaxGroupSize > 0 ? dto.MaxGroupSize : 8;
                         var openSlotCount = Math.Max(0, requestedMaxSize - 1);
@@ -172,6 +176,7 @@ namespace DOL.GS
                         MaxLevel = dto.MaxLevel,
                         AutosplitCoins = dto.AutosplitCoins,
                         AutosplitLoot = dto.AutosplitLoot, 
+                        GroupingMode = groupingMode,
                         StartTime = normalizedStartTime,
                     };
 
@@ -205,8 +210,10 @@ namespace DOL.GS
                             maxLevel = posting.DBPosting.MaxLevel,
                             autosplitCoins = posting.DBPosting.AutosplitCoins,
                             autosplitLoot = posting.DBPosting.AutosplitLoot,
-                            createdAt = posting.DBPosting.CreatedAt,
-                            expiresAt = posting.DBPosting.ExpiresAt,
+                            groupingMode = posting.DBPosting.GroupingMode,
+                            createdAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.CreatedAt),
+                            expiresAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.ExpiresAt),
+                            startTime = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.StartTime),
                             currentSize = posting.CurrentSize, 
                             minutesUntilExpiration = posting.MinutesUntilExpiration
                         }

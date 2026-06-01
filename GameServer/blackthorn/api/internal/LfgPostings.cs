@@ -49,6 +49,12 @@ namespace DOL.GS
                 bool.TryParse(upcomingValue?.ToString(), out upcomingOnly);
             }
 
+            bool promotedOnly = false;
+            if (request is IDictionary<string, object> promotedValues && promotedValues.TryGetValue("promotedOnly", out var promotedValue))
+            {
+                bool.TryParse(promotedValue?.ToString(), out promotedOnly);
+            }
+
             int? limit = null;
             if (request is IDictionary<string, object> limitValues && limitValues.TryGetValue("limit", out var limitValue) && int.TryParse(limitValue?.ToString(), out int parsedLimit) && parsedLimit > 0)
             {
@@ -57,10 +63,15 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, ids, upcomingOnly, limit) = state;
+                var (context, taskCompletionSource, ids, upcomingOnly, promotedOnly, limit) = state;
 
                 try
                 {
+                    if (promotedOnly)
+                    {
+                        LFGPostingService.LoadPostingsFromDatabase();
+                    }
+
                     List<LFGPosting> postings = LFGPostingService.Instance.GetAllPostings() ?? new List<LFGPosting>();
 
                     if (ids.Length > 0)
@@ -81,6 +92,13 @@ namespace DOL.GS
                     {
                         postings = postings
                             .OrderByDescending(posting => posting.DBPosting.CreatedAt)
+                            .ToList();
+                    }
+
+                    if (promotedOnly)
+                    {
+                        postings = postings
+                            .Where(posting => !string.IsNullOrWhiteSpace(posting.DBPosting.PromoteMessage))
                             .ToList();
                     }
 
@@ -149,6 +167,7 @@ namespace DOL.GS
                             creatorCharacterId = posting.DBPosting.CreatorCharacterId,
                             creatorName = posting.DBPosting.CreatorName,
                             activityType = posting.ActivityType.ToString(),
+                            groupingMode = posting.DBPosting.GroupingMode,
                             groupSize = LfgPostingApiMapper.BuildGroupSizeLabel(posting),
                             timeType = posting.TimeType.ToString(),
                             objective = posting.DBPosting.Objective,
@@ -196,9 +215,9 @@ namespace DOL.GS
                             maxLevel = posting.DBPosting.MaxLevel,
                             autosplitCoins = posting.DBPosting.AutosplitCoins,
                             autosplitLoot = posting.DBPosting.AutosplitLoot,
-                            createdAt = posting.DBPosting.CreatedAt,
-                            expiresAt = posting.DBPosting.ExpiresAt,
-                            startTime = posting.DBPosting.StartTime,
+                            createdAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.CreatedAt),
+                            expiresAt = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.ExpiresAt),
+                            startTime = LfgPostingApiMapper.AsUtcTimestamp(posting.DBPosting.StartTime),
                             realm = posting.DBPosting.Realm,
                             currentSize = posting.CurrentSize,
                             isFull = posting.IsFull(),
@@ -210,6 +229,7 @@ namespace DOL.GS
                             ageColor = posting.GetAgeColor(),
                             pendingRequestCount = LfgPostingApiMapper.CountPendingRequests(posting),
                             externalCode = posting.DBPosting.ExternalCode,
+                            promoteMessage = posting.DBPosting.PromoteMessage,
                             groupMembers = groupMembers
                         });
                     }
@@ -232,7 +252,7 @@ namespace DOL.GS
                 }
 
                 taskCompletionSource.SetResult();
-            }, (context: c, taskCompletionSource, ids, upcomingOnly, limit));
+            }, (context: c, taskCompletionSource, ids, upcomingOnly, promotedOnly, limit));
 
             await taskCompletionSource.Task;
         }

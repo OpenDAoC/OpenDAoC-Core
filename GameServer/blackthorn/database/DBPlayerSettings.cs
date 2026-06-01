@@ -35,7 +35,6 @@ namespace DOL.Database
         private long m_worldCmMoney;
         private long m_ExplorationExpThisLevel;
 
-        private int m_frontierMonsterSlayingPoints;
 
         [DataElement(AllowDbNull = false, Index = true)]
         [PrimaryKey]
@@ -89,6 +88,14 @@ namespace DOL.Database
                 m_ExplorationExpThisLevel = value;
             }
         }
+
+        [DataElement(AllowDbNull = false)]
+        public string ExperienceSourceDataThisLevel
+        {
+            get;
+            set;
+        } = "{}";
+
         [DataElement(AllowDbNull = false)]
         public long RealmHonorPoints
         {
@@ -183,20 +190,6 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = false)]
         public bool OFBolsterEnabled { get; set; }
-
-        [DataElement(AllowDbNull = false)]
-        public int FrontierMonsterSlayingPoints
-        {
-            get { return m_frontierMonsterSlayingPoints; }
-            set
-            {
-                if (m_frontierMonsterSlayingPoints != value)
-                {
-                    m_frontierMonsterSlayingPoints = value;
-                    Dirty = true;
-                }
-            }
-        }
 
         [DataElement(AllowDbNull = false)]
         public DateTime LastFSMReset

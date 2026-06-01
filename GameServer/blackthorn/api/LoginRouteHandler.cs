@@ -285,7 +285,7 @@ namespace DOL.GS.API.Routes
                 }
 
 
-                string existingAccessToken = RotateAccessToken(playerAccount, version, "during login");
+                string existingAccessToken = GetOrCreateAccessToken(playerAccount, version, "during login");
                 RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
 
                 await c.Response.WriteAsJsonAsync(new
@@ -425,6 +425,50 @@ namespace DOL.GS.API.Routes
 
                 return newAccessToken;
             }
+        }
+
+        private static string GetOrCreateAccessToken(DbAccount account, string version, string cleanupReason)
+        {
+            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
+            lock (tokenLock)
+            {
+                string existingAccessToken = account.AccessToken;
+                if (IsCurrentAccountAccessToken(account, existingAccessToken))
+                {
+                    SyncConnectedClientAccessToken(account.Name, existingAccessToken);
+                    BlackthornWebSocket.CacheAccountToken(account.Name, existingAccessToken);
+                    return existingAccessToken;
+                }
+
+                string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
+
+                account.AccessToken = newAccessToken;
+                GameServer.Database.SaveObject(account);
+                SyncConnectedClientAccessToken(account.Name, newAccessToken);
+
+                if (!string.IsNullOrEmpty(existingAccessToken) && existingAccessToken != newAccessToken)
+                {
+                    log.Debug($"Cleaning up invalid old token for {account.Name} {cleanupReason}");
+                    CleanupSupersededToken(existingAccessToken, cleanupReason);
+                }
+
+                return newAccessToken;
+            }
+        }
+
+        private static bool IsCurrentAccountAccessToken(DbAccount account, string accessToken)
+        {
+            if (account == null || string.IsNullOrWhiteSpace(account.Name) || string.IsNullOrWhiteSpace(accessToken))
+            {
+                return false;
+            }
+
+            if (!BlackthornJwtHelper.TryDecode(accessToken, out BlackthornJwtClaims claims, out _))
+            {
+                return false;
+            }
+
+            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase);
         }
 
         private static void SyncConnectedClientAccessToken(string accountName, string accessToken)

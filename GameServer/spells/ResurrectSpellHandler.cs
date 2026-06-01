@@ -96,12 +96,12 @@ namespace DOL.GS.Spells
 				}
 				else
 				{
-					// Hardcore characters cannot be resurrected under any circumstance
-					if (player.HCFlag && !player.HCCompleted)
+					// Permanent-death modes cannot be resurrected under any circumstance
+					if (player.HasPermanentDeathMode)
 					{
-						player.Out.SendMessage("Hardcore characters cannot be resurrected.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						player.Out.SendMessage("Characters in a permanent-death mode cannot be resurrected.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						if (m_caster is GamePlayer casterPlayer)
-							casterPlayer.Out.SendMessage("You cannot resurrect a hardcore character.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							casterPlayer.Out.SendMessage("You cannot resurrect a character in a permanent-death mode.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						// Refund mana
 						m_caster.Mana += PowerCost(player);

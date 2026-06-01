@@ -52,8 +52,9 @@ namespace DOL.GS.RealmAbilities
         {
             get
             {
-                var delveInfoList = new List<string>();
-                delveInfoList.Add("Your targets chance of resisting your spells is reduced by 1% per level per level of this ability");
+                var delveInfoList = new List<string>(base.DelveInfo);
+                delveInfoList[0] = "Decreases your base chance for spell resists or misses by the listed percentage.";
+                delveInfoList.Add("");
                 delveInfoList.Add("Passive Ability");
                 return delveInfoList;
             }

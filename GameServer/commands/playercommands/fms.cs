@@ -11,7 +11,7 @@ namespace DOL.GS.Commands
 	[CmdAttribute(
 		"&bttask",
 		ePrivLevel.Player,
-		"Displays Personal Task information and points")]
+		"Displays Personal Task information")]
 	public class BtTaskCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -46,13 +46,6 @@ namespace DOL.GS.Commands
 
                 }
             }
-
-            // Display point total
-            int points = btPlayer.Settings?.FrontierMonsterSlayingPoints ?? 0;
-			msgs.Add(" ");
-			msgs.Add($"Total Personal Task Points: {points}");
-			msgs.Add($"Gain 1 point for each task you complete");
-			
 			// Calculate time until next tier reset (4:00 AM UTC)
 			DateTime now = DateTime.UtcNow;
 			DateTime nextReset = new DateTime(now.Year, now.Month, now.Day, 4, 0, 0, DateTimeKind.Utc);

@@ -1,0 +1,569 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using Newtonsoft.Json;
+using static DOL.GS.GameObject;
+
+namespace DOL.GS
+{
+    public static class GroupLootRollService
+    {
+        public const int MinimumUtility = 60;
+        public const int DecisionSeconds = 60;
+        public const int CooldownSeconds = 60;
+        public const int PityBonusPerPoint = 10;
+
+        private static readonly object Sync = new();
+        private static readonly Dictionary<string, LootRollSession> Sessions = new();
+        private static readonly Dictionary<string, string> WorldItemSessionIds = new();
+
+        public static bool TryStartTestRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        {
+            return TryStartGroupRoll(source, worldItem, eligiblePlayers, sourceName);
+        }
+
+        private static bool TryStartGroupRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        {
+            if (source == null || worldItem?.Item == null || worldItem.IsPlayerDiscarded || GetUtility(worldItem.Item) < MinimumUtility)
+                return false;
+
+            List<BTPlayer> players = eligiblePlayers?
+                .OfType<BTPlayer>()
+                .Where(player => player.ObjectState is eObjectState.Active && player.Client?.Account != null)
+                .GroupBy(player => player.DBCharacter?.ObjectId ?? player.Name)
+                .Select(group => group.First())
+                .ToList() ?? new List<BTPlayer>();
+
+            if (players.Count <= 1)
+                return false;
+
+            string worldItemId = GetWorldItemId(worldItem);
+            lock (Sync)
+            {
+                if (WorldItemSessionIds.ContainsKey(worldItemId))
+                    return true;
+            }
+
+            LootRollSession session = new(Guid.NewGuid().ToString("N"), worldItemId, worldItem, sourceName, players);
+            lock (Sync)
+            {
+                Sessions[session.RollId] = session;
+                WorldItemSessionIds[worldItemId] = session.RollId;
+            }
+
+            BroadcastOpen(session);
+            SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {DecisionSeconds} seconds to roll.");
+            _ = ResolveAfterDelay(session.RollId);
+            return true;
+        }
+
+        public static bool TrySubmitChoice(BTPlayer player, string rollId, string choice, out string error, out LootRollPlayerState state)
+        {
+            error = null;
+            state = null;
+
+            if (player == null || string.IsNullOrWhiteSpace(rollId))
+            {
+                error = "Invalid loot roll request";
+                return false;
+            }
+
+            LootRollSession session;
+            lock (Sync)
+            {
+                if (!Sessions.TryGetValue(rollId, out session))
+                {
+                    error = "Loot roll not found";
+                    return false;
+                }
+            }
+
+            lock (session.Sync)
+            {
+                if (session.Resolved || DateTime.UtcNow >= session.EndsAtUtc)
+                {
+                    error = "Loot roll has already ended";
+                    return false;
+                }
+
+                if (!session.Players.TryGetValue(GetCharacterId(player), out LootRollParticipant participant))
+                {
+                    error = "You are not eligible for this loot roll";
+                    return false;
+                }
+
+                if (participant.Choice != LootRollChoice.Pending)
+                {
+                    error = "You have already chosen for this loot roll";
+                    return false;
+                }
+
+                if (string.Equals(choice, "Close", StringComparison.OrdinalIgnoreCase))
+                {
+                    participant.Choice = LootRollChoice.Closed;
+                    state = BuildPlayerState(session, participant);
+                }
+                else if (string.Equals(choice, "Roll", StringComparison.OrdinalIgnoreCase))
+                {
+                    DateTime now = DateTime.UtcNow;
+                    DateTime cooldownUntil = GetCooldownUntil(player);
+                    if (cooldownUntil > now)
+                    {
+                        error = $"You can roll again in {Math.Ceiling((cooldownUntil - now).TotalSeconds)} seconds";
+                        state = BuildPlayerState(session, participant);
+                        return false;
+                    }
+
+                    participant.Choice = LootRollChoice.Roll;
+                    participant.CooldownUntilUtc = now.AddSeconds(CooldownSeconds);
+                    SetCooldownUntil(player, participant.CooldownUntilUtc);
+                    state = BuildPlayerState(session, participant);
+                }
+                else
+                {
+                    error = "Choose Roll or Close";
+                    return false;
+                }
+            }
+
+            BroadcastUpdate(session);
+            return true;
+        }
+
+        public static List<LootRollPlayerState> GetActiveRollsForPlayer(BTPlayer player)
+        {
+            if (player == null)
+                return new List<LootRollPlayerState>();
+
+            string characterId = GetCharacterId(player);
+            lock (Sync)
+            {
+                return Sessions.Values
+                    .Where(session => !session.Resolved && session.Players.ContainsKey(characterId))
+                    .Select(session =>
+                    {
+                        lock (session.Sync)
+                            return BuildPlayerState(session, session.Players[characterId]);
+                    })
+                    .ToList();
+            }
+        }
+
+        public static void SetPityBonus(BTPlayer player, int pityBonus)
+        {
+            SetPityBonus(player, "Admin Test Loot Roll 75", pityBonus);
+        }
+
+        public static void SetPityBonus(BTPlayer player, string itemNameOrKey, int pityBonus)
+        {
+            if (player == null || string.IsNullOrWhiteSpace(itemNameOrKey))
+                return;
+
+            PersistPityBonus(player, BuildItemPityKey(itemNameOrKey), pityBonus);
+        }
+
+        public static void ResetCooldown(BTPlayer player)
+        {
+            if (player?.DBCharacter == null)
+                return;
+
+            player.DBCharacter.BTLootRollCooldownUntil = DateTime.MinValue;
+            GameServer.Database.SaveObject(player.DBCharacter);
+        }
+
+        private static async Task ResolveAfterDelay(string rollId)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(DecisionSeconds));
+            Resolve(rollId);
+        }
+
+        private static void Resolve(string rollId)
+        {
+            LootRollSession session;
+            lock (Sync)
+            {
+                if (!Sessions.TryGetValue(rollId, out session))
+                    return;
+            }
+
+            List<LootRollParticipant> rollers;
+            lock (session.Sync)
+            {
+                if (session.Resolved)
+                    return;
+
+                session.Resolved = true;
+                rollers = session.Players.Values.Where(player => player.Choice == LootRollChoice.Roll).ToList();
+            }
+
+            if (rollers.Count == 0)
+            {
+                session.ResultText = $"No one rolled for {session.ItemName}.";
+                BroadcastUpdate(session);
+                Cleanup(session, removeWorldItem: false);
+                SendGroupMessage(session.Players.Values.Select(p => p.Player), session.ResultText);
+                return;
+            }
+
+            List<LootRollRound> rounds = new();
+            List<LootRollParticipant> tied = rollers;
+            LootRollParticipant winner = null;
+
+            while (winner == null)
+            {
+                LootRollRound round = new() { Round = rounds.Count + 1 };
+                int best = int.MinValue;
+                foreach (LootRollParticipant participant in tied)
+                {
+                    int raw = Util.Random(1, 1000);
+                    int bonus = participant.PityBonus * PityBonusPerPoint;
+                    int total = raw + bonus;
+                    round.Results.Add(new LootRollResult
+                    {
+                        CharacterId = participant.CharacterId,
+                        Name = participant.Name,
+                        RawRoll = raw,
+                        PityBonus = participant.PityBonus,
+                        Bonus = bonus,
+                        Total = total,
+                    });
+                    best = Math.Max(best, total);
+                }
+
+                tied = round.Results
+                    .Where(result => result.Total == best)
+                    .Select(result => session.Players[result.CharacterId])
+                    .ToList();
+
+                rounds.Add(round);
+                if (tied.Count == 1)
+                    winner = tied[0];
+            }
+
+            foreach (LootRollParticipant participant in rollers)
+            {
+                if (participant == winner)
+                {
+                    PersistPityBonus(participant.Player, session.ItemPityKey, 0);
+                    participant.PityBonus = 0;
+                }
+                else
+                {
+                    participant.PityBonus += 1;
+                    PersistPityBonus(participant.Player, session.ItemPityKey, participant.PityBonus);
+                }
+            }
+
+            bool delivered = GiveItemToWinner(winner.Player, session.WorldItem?.Item);
+            if (delivered)
+            {
+                session.WorldItem?.RemoveFromWorld();
+                InventoryLogging.LogInventoryAction("(loot roll)", winner.Player, eInventoryActionType.Loot, session.WorldItem.Item.Template, session.WorldItem.Item.IsStackable ? session.WorldItem.Item.Count : 1);
+                if (!string.IsNullOrEmpty(session.WorldItem.Item.Creator) && !session.WorldItem.Item.IsCrafted)
+                    winner.Player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(session.WorldItem.Item));
+            }
+
+            session.WinnerName = winner.Name;
+            session.Rounds = rounds;
+            session.ResultText = delivered
+                ? $"{winner.Name} won {session.ItemName}."
+                : $"{winner.Name} won {session.ItemName}, but their backpack was full. The item remains on the ground.";
+
+            BroadcastUpdate(session);
+            SendResultMessages(session);
+            Cleanup(session, removeWorldItem: delivered);
+        }
+
+        private static bool GiveItemToWinner(BTPlayer winner, DbInventoryItem item)
+        {
+            if (winner == null || item == null)
+                return false;
+
+            if (item.IsStackable)
+                return winner.Inventory.AddTemplate(item, item.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+            return winner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+        }
+
+        private static void BroadcastOpen(LootRollSession session)
+        {
+            foreach (LootRollParticipant participant in session.Players.Values)
+                participant.Player.WebSocket?.OpenWindow("LootRoll", BuildWindowState(session, participant));
+        }
+
+        private static void BroadcastUpdate(LootRollSession session)
+        {
+            foreach (LootRollParticipant participant in session.Players.Values)
+                SendUpdate(participant.Player, BuildWindowState(session, participant));
+        }
+
+        private static void SendUpdate(BTPlayer player, LootRollWindowState state)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrWhiteSpace(token))
+                return;
+
+            string message = JsonConvert.SerializeObject(new
+            {
+                Type = BTWebSocketMessageType.LootRollUpdate,
+                Data = state
+            });
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, message);
+        }
+
+        private static LootRollWindowState BuildWindowState(LootRollSession session, LootRollParticipant participant)
+        {
+            return new LootRollWindowState
+            {
+                rolls = GetActiveRollsForPlayer(participant.Player),
+            };
+        }
+
+        private static LootRollPlayerState BuildPlayerState(LootRollSession session, LootRollParticipant participant)
+        {
+            return new LootRollPlayerState
+            {
+                rollId = session.RollId,
+                item = new DOL.GS.API.AppInventoryItem(session.WorldItem.Item),
+                itemName = session.ItemName,
+                sourceName = session.SourceName,
+                endsAtUtc = session.EndsAtUtc,
+                serverNowUtc = DateTime.UtcNow,
+                cooldownUntilUtc = GetCooldownUntil(participant.Player),
+                pityBonus = participant.PityBonus,
+                choice = participant.Choice.ToString(),
+                resolved = session.Resolved,
+                winnerName = session.WinnerName,
+                resultText = session.ResultText,
+                rounds = session.Rounds,
+            };
+        }
+
+        private static void Cleanup(LootRollSession session, bool removeWorldItem)
+        {
+            lock (Sync)
+            {
+                Sessions.Remove(session.RollId);
+                WorldItemSessionIds.Remove(session.WorldItemId);
+            }
+        }
+
+        private static void SendResultMessages(LootRollSession session)
+        {
+            List<string> lines = new() { session.ResultText };
+            foreach (LootRollRound round in session.Rounds)
+            {
+                string prefix = round.Round == 1 ? "Rolls" : $"Tie reroll {round.Round - 1}";
+                lines.Add($"{prefix}: " + string.Join(", ", round.Results.Select(result => $"{result.Name} {result.Total} ({result.RawRoll}+{result.Bonus})")));
+            }
+
+            foreach (string line in lines)
+                SendGroupMessage(session.Players.Values.Select(p => p.Player), line);
+        }
+
+        private static void SendGroupMessage(IEnumerable<BTPlayer> players, string message)
+        {
+            foreach (BTPlayer player in players.Where(p => p?.Out != null).Distinct())
+                player.Out.SendMessage(message, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+        }
+
+        private static double GetUtility(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0;
+
+            if (item.Utility > 0)
+                return item.Utility;
+
+            return new GameInventoryItem(item).GetTotalUtility();
+        }
+
+        private static DateTime GetCooldownUntil(BTPlayer player)
+        {
+            DateTime cooldown = player?.DBCharacter?.BTLootRollCooldownUntil ?? DateTime.MinValue;
+            return cooldown.Kind == DateTimeKind.Utc ? cooldown : DateTime.SpecifyKind(cooldown, DateTimeKind.Utc);
+        }
+
+        private static Dictionary<string, int> LoadPityBonuses(IEnumerable<BTPlayer> players, string itemPityKey)
+        {
+            List<string> characterIds = players?
+                .Select(GetCharacterId)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct()
+                .ToList() ?? new List<string>();
+
+            if (characterIds.Count == 0 || string.IsNullOrWhiteSpace(itemPityKey))
+                return new Dictionary<string, int>();
+
+            IList<DbCharacterXLootRollPity> pities = GameServer.Database.SelectObjects<DbCharacterXLootRollPity>(
+                DB.Column("ItemPityKey").IsEqualTo(itemPityKey)
+                    .And(DB.Column("CharacterID").IsIn(characterIds)));
+
+            return pities
+                .GroupBy(pity => pity.CharacterID)
+                .ToDictionary(group => group.Key, group => Math.Max(0, group.First().PityBonus));
+        }
+
+        private static void PersistPityBonus(BTPlayer player, string itemPityKey, int pityBonus)
+        {
+            if (player?.DBCharacter == null || string.IsNullOrWhiteSpace(itemPityKey))
+                return;
+
+            string characterId = GetCharacterId(player);
+            DbCharacterXLootRollPity pity = GameServer.Database.SelectObject<DbCharacterXLootRollPity>(
+                DB.Column("CharacterID").IsEqualTo(characterId)
+                    .And(DB.Column("ItemPityKey").IsEqualTo(itemPityKey)));
+
+            if (pity == null)
+            {
+                pity = new DbCharacterXLootRollPity
+                {
+                    CharacterID = characterId,
+                    ItemPityKey = itemPityKey,
+                };
+                GameServer.Database.AddObject(pity);
+            }
+
+            pity.PityBonus = Math.Max(0, pityBonus);
+            pity.LastUpdatedUtc = DateTime.UtcNow;
+            GameServer.Database.SaveObject(pity);
+        }
+
+        private static void SetCooldownUntil(BTPlayer player, DateTime cooldownUntilUtc)
+        {
+            if (player?.DBCharacter == null)
+                return;
+
+            player.DBCharacter.BTLootRollCooldownUntil = cooldownUntilUtc;
+            GameServer.Database.SaveObject(player.DBCharacter);
+        }
+
+        private static string GetWorldItemId(WorldInventoryItem item)
+        {
+            return item.InternalID ?? item.Item?.ObjectId ?? item.Item?.Id_nb ?? Guid.NewGuid().ToString("N");
+        }
+
+        private static string GetItemPityKey(DbInventoryItem item)
+        {
+            string name = item?.Name;
+            if (!string.IsNullOrWhiteSpace(name))
+                return BuildItemPityKey(name);
+
+            string id = item?.Id_nb;
+            if (!string.IsNullOrWhiteSpace(id))
+                return BuildItemPityKey(id);
+
+            return string.Empty;
+        }
+
+        private static string BuildItemPityKey(string itemNameOrKey)
+        {
+            return itemNameOrKey.Trim().ToLowerInvariant();
+        }
+
+        private static string GetCharacterId(BTPlayer player)
+        {
+            return player?.DBCharacter?.ObjectId ?? player?.Name ?? string.Empty;
+        }
+
+        private sealed class LootRollSession
+        {
+            public readonly object Sync = new();
+
+            public LootRollSession(string rollId, string worldItemId, WorldInventoryItem worldItem, string sourceName, List<BTPlayer> players)
+            {
+                RollId = rollId;
+                WorldItemId = worldItemId;
+                WorldItem = worldItem;
+                SourceName = sourceName;
+                EndsAtUtc = DateTime.UtcNow.AddSeconds(DecisionSeconds);
+                ItemName = worldItem.Item.GetName(1, true);
+                ItemPityKey = GetItemPityKey(worldItem.Item);
+                Dictionary<string, int> pityBonuses = LoadPityBonuses(players, ItemPityKey);
+                Players = players.ToDictionary(GetCharacterId, player => new LootRollParticipant(player, pityBonuses));
+            }
+
+            public string RollId { get; }
+            public string WorldItemId { get; }
+            public string ItemPityKey { get; }
+            public WorldInventoryItem WorldItem { get; }
+            public string SourceName { get; }
+            public string ItemName { get; }
+            public DateTime EndsAtUtc { get; }
+            public Dictionary<string, LootRollParticipant> Players { get; }
+            public bool Resolved { get; set; }
+            public string WinnerName { get; set; }
+            public string ResultText { get; set; }
+            public List<LootRollRound> Rounds { get; set; } = new();
+        }
+
+        private sealed class LootRollParticipant
+        {
+            public LootRollParticipant(BTPlayer player, Dictionary<string, int> pityBonuses)
+            {
+                Player = player;
+                CharacterId = GetCharacterId(player);
+                Name = player.Name;
+                PityBonus = pityBonuses.TryGetValue(CharacterId, out int pityBonus) ? Math.Max(0, pityBonus) : 0;
+                CooldownUntilUtc = GetCooldownUntil(player);
+            }
+
+            public BTPlayer Player { get; }
+            public string CharacterId { get; }
+            public string Name { get; }
+            public int PityBonus { get; set; }
+            public DateTime CooldownUntilUtc { get; set; }
+            public LootRollChoice Choice { get; set; } = LootRollChoice.Pending;
+        }
+
+        private enum LootRollChoice
+        {
+            Pending,
+            Roll,
+            Closed
+        }
+    }
+
+    public sealed class LootRollWindowState
+    {
+        public List<LootRollPlayerState> rolls { get; set; } = new();
+    }
+
+    public sealed class LootRollPlayerState
+    {
+        public string rollId { get; set; }
+        public DOL.GS.API.AppInventoryItem item { get; set; }
+        public string itemName { get; set; }
+        public string sourceName { get; set; }
+        public DateTime endsAtUtc { get; set; }
+        public DateTime serverNowUtc { get; set; }
+        public DateTime cooldownUntilUtc { get; set; }
+        public int pityBonus { get; set; }
+        public string choice { get; set; }
+        public bool resolved { get; set; }
+        public string winnerName { get; set; }
+        public string resultText { get; set; }
+        public List<LootRollRound> rounds { get; set; } = new();
+    }
+
+    public sealed class LootRollRound
+    {
+        public int Round { get; set; }
+        public List<LootRollResult> Results { get; set; } = new();
+    }
+
+    public sealed class LootRollResult
+    {
+        public string CharacterId { get; set; }
+        public string Name { get; set; }
+        public int RawRoll { get; set; }
+        public int PityBonus { get; set; }
+        public int Bonus { get; set; }
+        public int Total { get; set; }
+    }
+}

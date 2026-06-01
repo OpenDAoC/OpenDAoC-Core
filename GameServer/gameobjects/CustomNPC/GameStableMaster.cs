@@ -15,11 +15,25 @@ namespace DOL.GS
 	[NPCGuildScript("Stable Master", eRealm.None)]
 	public class GameStableMaster : GameMerchant
 	{
+		public const string GroupLeaderFlightTicketId = "blackthorn_group_leader_flight_ticket";
+
+		private const int DragonFlyTemplateId = 301;
+		private const int GryphonTemplateId = 302;
+		private const int GroupLeaderFlightModel = 499;
+		private const short GroupLeaderFlightSpeed = 1500;
+		private const int GroupLeaderArrivalDistance = 180;
+		private const int GroupLeaderFlightTimeout = 30000;
+
 		/// <summary>
 		/// Constructs a new stable master
 		/// </summary>
 		public GameStableMaster()
 		{
+		}
+
+		public override void SendMerchantWindow(GamePlayer player)
+		{
+			player.Out.SendMerchantWindow(CreateGroupLeaderTravelItems(player), eMerchantWindowType.Normal);
 		}
 
 		/// <summary>
@@ -41,6 +55,14 @@ namespace DOL.GS
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+
+			if (TryGetGroupLeaderFlightPosition(out int flightPage, out int flightSlot) &&
+				pagenumber == flightPage &&
+				slotnumber == flightSlot)
+			{
+				BuyGroupLeaderFlight(player);
+				return;
+			}
 
 			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
 			if (template == null) return;
@@ -93,6 +115,143 @@ namespace DOL.GS
 				if (ticket != null)
 					ReceiveItem(player, ticket);
 			}
+		}
+
+		public static bool IsGroupLeaderFlightTicket(DbItemTemplate item)
+		{
+			return item != null && item.Id_nb == GroupLeaderFlightTicketId;
+		}
+
+		public static bool CanUseGroupLeaderFlight(GamePlayer player)
+		{
+			return player?.Group?.Leader is GamePlayer;
+		}
+
+		private MerchantTradeItems CreateGroupLeaderTravelItems(GamePlayer player)
+		{
+			if (TradeItems == null)
+				return null;
+
+			if (!TryGetGroupLeaderFlightPosition(out int page, out int slot))
+				return TradeItems;
+
+			MerchantTradeItems travelItems = new MerchantTradeItems(TradeItems.ItemsListID);
+			travelItems.AddTradeItem(page, (eMerchantWindowSlot)slot, CreateGroupLeaderFlightTicket(player));
+
+			return travelItems;
+		}
+
+		private bool TryGetGroupLeaderFlightPosition(out int page, out int slot)
+		{
+			page = 0;
+			slot = 0;
+
+			if (TradeItems == null)
+				return false;
+
+			for (int pageNumber = 0; pageNumber < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS; pageNumber++)
+			{
+				var itemsInPage = TradeItems.GetItemsInPage(pageNumber);
+				for (int slotNumber = (int)eMerchantWindowSlot.FirstInPage; slotNumber <= (int)eMerchantWindowSlot.LastInPage; slotNumber++)
+				{
+					if (itemsInPage == null || !itemsInPage.ContainsKey(slotNumber))
+					{
+						page = pageNumber;
+						slot = slotNumber;
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		private DbItemTemplate CreateGroupLeaderFlightTicket(GamePlayer player)
+		{
+			string mountName = GetGroupLeaderMountName(player);
+
+			return new DbItemTemplate
+			{
+				Id_nb = GroupLeaderFlightTicketId,
+				Name = $"{mountName} to group leader",
+				Description = "TICKET",
+				Level = 0,
+				Item_Type = 40,
+				Object_Type = 0,
+				Color = GetGroupLeaderMountTemplate(player),
+				Model = GroupLeaderFlightModel,
+				Price = GetGroupLeaderFlightPrice(player),
+				PackSize = 1,
+				Quality = 100,
+				Weight = 1
+			};
+		}
+
+		private void BuyGroupLeaderFlight(GamePlayer player)
+		{
+			if (!CanUseGroupLeaderFlight(player))
+			{
+				SayTo(player, "This flight is kept for travelers who are grouped. Gather a company, then I will send you to its leader.");
+				return;
+			}
+
+			if (player.Group.Leader == player)
+			{
+				SayTo(player, "You already stand as your group's leader. Even my finest mount cannot carry you closer to yourself.");
+				return;
+			}
+
+			long price = GetGroupLeaderFlightPrice(player);
+			if (player.GetCurrentMoney() < price)
+			{
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(price)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!player.RemoveMoney(price, $"You buy a flight to your group leader for {Money.GetString(price)}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
+				return;
+
+			GamePlayer leader = player.Group.Leader;
+			GameTaxi mount = new GameTaxi(NpcTemplateMgr.GetTemplate(GetGroupLeaderMountTemplate(player)))
+			{
+				Realm = player.Realm,
+				X = X,
+				Y = Y,
+				Z = Z,
+				CurrentRegion = CurrentRegion,
+				Heading = GetHeading(leader),
+				FixedSpeed = true,
+				MaxSpeedBase = GroupLeaderFlightSpeed
+			};
+
+			mount.AddToWorld();
+			new MountHorseAction(player, mount).Start(400);
+			new GroupLeaderFlightAction(player, mount).Start(1200);
+		}
+
+		private static int GetGroupLeaderMountTemplate(GamePlayer player)
+		{
+			return player != null && player.Realm == eRealm.Midgard ? GryphonTemplateId : DragonFlyTemplateId;
+		}
+
+		private static string GetGroupLeaderMountName(GamePlayer player)
+		{
+			return GetGroupLeaderMountTemplate(player) == GryphonTemplateId ? "Gryphon" : "Dragonfly";
+		}
+
+		private static long GetGroupLeaderFlightPrice(GamePlayer player)
+		{
+			int level = player != null ? Math.Max(1, (int)player.Level) : 1;
+			int lootLevel = level + 1;
+			long baseMobMoney = 2 + ((lootLevel * lootLevel * lootLevel) >> 3);
+
+			return Math.Max(1L, (long)(baseMobMoney * ServerProperties.Properties.MONEY_DROP) * 10);
+		}
+
+		private static Point3D GetArrivalPoint(GamePlayer leader)
+		{
+			Point2D point = leader.GetPointFromHeading((ushort)((leader.Heading + 2048) & 0xFFF), 96);
+			return new Point3D(point.X, point.Y, leader.Z);
 		}
 
 		/// <summary>
@@ -304,6 +463,61 @@ namespace DOL.GS
 				GameNPC horse = (GameNPC) timer.Owner;
 				horse.MoveOnPath(horse.MaxSpeed);
 				return 0;
+			}
+		}
+
+		protected class GroupLeaderFlightAction : ECSGameTimerWrapperBase
+		{
+			private readonly GameTaxi m_mount;
+			private readonly long m_timeoutAt;
+
+			public GroupLeaderFlightAction(GamePlayer actionSource, GameTaxi mount) : base(actionSource)
+			{
+				m_mount = mount ?? throw new ArgumentNullException(nameof(mount));
+				m_timeoutAt = GameLoop.GameLoopTime + GroupLeaderFlightTimeout;
+			}
+
+			protected override int OnTick(ECSGameTimer timer)
+			{
+				GamePlayer player = (GamePlayer)timer.Owner;
+				GamePlayer leader = player?.Group?.Leader;
+
+				if (player == null || leader == null || player.Group == null)
+				{
+					EndFlight(player, null);
+					return 0;
+				}
+
+				if (player.CurrentRegionID != leader.CurrentRegionID || GameLoop.GameLoopTime >= m_timeoutAt)
+				{
+					EndFlight(player, leader);
+					return 0;
+				}
+
+				Point3D arrival = GetArrivalPoint(leader);
+				if (m_mount.IsWithinRadius(arrival, GroupLeaderArrivalDistance))
+				{
+					EndFlight(player, leader);
+					return 0;
+				}
+
+				m_mount.WalkTo(arrival, GroupLeaderFlightSpeed);
+				return 1000;
+			}
+
+			private void EndFlight(GamePlayer player, GamePlayer leader)
+			{
+				if (player != null && leader != null)
+				{
+					Point3D arrival = GetArrivalPoint(leader);
+					player.MoveTo(leader.CurrentRegionID, arrival.X, arrival.Y, arrival.Z, leader.Heading);
+				}
+				else
+				{
+					player?.DismountSteed(true);
+				}
+
+				m_mount.RemoveFromWorld();
 			}
 		}
 	}

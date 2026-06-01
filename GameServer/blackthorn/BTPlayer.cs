@@ -16,6 +16,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using Newtonsoft.Json;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -485,7 +486,6 @@ namespace DOL.GS
                 cellSize,
                 heatmap,
                 exploreZones = ExploreZones,
-                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 startingStats = new
@@ -1854,6 +1854,7 @@ namespace DOL.GS
                 //RealmSwitchingTimer.CheckAndStartTimerOnLogin(this);
 
 
+                Scripts.UnlockTeleporter.TryUnlockInitialTeleporter(this);
 
                 HandlePlayerPositionChange();
                 if (this.Name.Contains("FooWi") || this.Client.Account.DiscordID == "BlackthornSimulator")
@@ -2057,12 +2058,87 @@ namespace DOL.GS
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
                         //   GainExperience(eXPSource.Other, experienceValue, false,
-                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.FirstKill));
                     }
                 }
 
             }
         } 
+
+        protected override void RecordExperienceForCurrentLevel(eXPSource xpSource, long expTotal, GainedExperienceEventArgs arguments)
+        {
+            if (expTotal <= 0)
+                return;
+
+            DBPlayerSettings settings = Settings;
+            if (settings == null)
+                return;
+
+            ExperienceSourceBreakdown breakdown = ExperienceSourceBreakdown.FromJson(settings.ExperienceSourceDataThisLevel);
+            string sourceName = GetExperienceSourceName(xpSource);
+
+            breakdown.Total += expTotal;
+            breakdown.Sources.TryGetValue(sourceName, out long existing);
+            breakdown.Sources[sourceName] = existing + expTotal;
+
+            settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
+            settings.Dirty = true;
+        }
+
+        protected override string GetExperienceSourceDataForTimeXLevel()
+        {
+            string data = Settings?.ExperienceSourceDataThisLevel;
+            return string.IsNullOrWhiteSpace(data) ? "{}" : data;
+        }
+
+        private static string GetExperienceSourceName(eXPSource xpSource)
+        {
+            return xpSource switch
+            {
+                eXPSource.NPC => "npc",
+                eXPSource.Player => "player",
+                eXPSource.Quest => "quest",
+                eXPSource.Mission => "mission",
+                eXPSource.Task => "task",
+                eXPSource.Praying => "praying",
+                eXPSource.GM => "gm",
+                eXPSource.Crafting => "crafting",
+                eXPSource.Enhancing => "enhancing",
+                eXPSource.Exploration => "exploration",
+                eXPSource.XPItem => "xpItem",
+                eXPSource.Keep => "keep",
+                eXPSource.FirstKill => "firstKill",
+                _ => "other"
+            };
+        }
+
+        private sealed class ExperienceSourceBreakdown
+        {
+            [JsonProperty("total")]
+            public long Total { get; set; }
+
+            [JsonProperty("sources")]
+            public Dictionary<string, long> Sources { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+            public static ExperienceSourceBreakdown FromJson(string json)
+            {
+                if (string.IsNullOrWhiteSpace(json))
+                    return new ExperienceSourceBreakdown();
+
+                try
+                {
+                    ExperienceSourceBreakdown breakdown = JsonConvert.DeserializeObject<ExperienceSourceBreakdown>(json);
+                    breakdown ??= new ExperienceSourceBreakdown();
+                    breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    return breakdown;
+                }
+                catch (JsonException)
+                {
+                    return new ExperienceSourceBreakdown();
+                }
+            }
+        }
+
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
@@ -2118,6 +2194,7 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
+                settings.ExperienceSourceDataThisLevel = "{}";
                 settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
@@ -2589,6 +2666,26 @@ namespace DOL.GS
             Out.SendMessage($"[Sequence] {_recordedSteps.Count}. Use {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
+        public void RecordPetCommand(string subCommand)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            string display = subCommand switch
+            {
+                "attack"     => "Pet: Attack",
+                "follow"     => "Pet: Follow",
+                "stay"       => "Pet: Stay",
+                "comehere"   => "Pet: Come Here",
+                "gotarget"   => "Pet: Go to Target",
+                "passive"    => "Pet: Passive",
+                "aggressive" => "Pet: Aggressive",
+                "defensive"  => "Pet: Defensive",
+                "release"    => "Pet: Release",
+                _            => $"Pet: {subCommand}"
+            };
+            _recordedSteps.Add($"pet|{subCommand}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {display} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public void RecordCommand(string cmd)
         {
             if (string.IsNullOrWhiteSpace(cmd)) { Out.SendMessage("[Sequence] Cannot record an empty command.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
@@ -2783,6 +2880,14 @@ namespace DOL.GS
             }
             return base.WhisperReceive(source, str);
         }
+        public override bool HasAbilityToUseItem(DbItemTemplate item)
+        {
+            if (GameStableMaster.IsGroupLeaderFlightTicket(item))
+                return GameStableMaster.CanUseGroupLeaderFlight(this);
+
+            return base.HasAbilityToUseItem(item);
+        }
+
         public bool HasAbilityToUseItemMerchant(DbItemTemplate item, int page, int slot)
         {
             if (TargetObject is GameCraftedItemsMerchant gcim)
@@ -2801,7 +2906,7 @@ namespace DOL.GS
                     return gcim2.HasItemInStock(item);
                 }
             }
-            return base.HasAbilityToUseItem(item);
+            return HasAbilityToUseItem(item);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer

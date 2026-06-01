@@ -62,8 +62,15 @@ namespace DOL.GS.Blackthorn.API
             ClassicAssert.AreEqual(true, (bool)json["success"], responseBody);
             ClassicAssert.AreEqual("Lfgtester", (string)json["posting"]?["creatorName"], responseBody);
             ClassicAssert.AreEqual("PvELeveling", (string)json["posting"]?["activityType"], responseBody);
+            ClassicAssert.AreEqual("open", (string)json["posting"]?["groupingMode"], responseBody);
             ClassicAssert.AreEqual(1, host.Database.GetObjectCount<DbLfgPosting>());
             ClassicAssert.AreEqual(1, host.Database.GetObjectCount<DbLfgPostingRole>());
+
+            DbLfgPosting posting = host.Database.SelectAllObjects<DbLfgPosting>()[0];
+            ClassicAssert.AreEqual("open", posting.GroupingMode);
+
+            var activePosting = new LFGPosting { DBPosting = posting };
+            ClassicAssert.LessOrEqual(activePosting.AgeInMinutes, 5);
         }
     }
 }

@@ -32,10 +32,27 @@ namespace DOL.Database
         private string m_requiredMaterialName;
         private int m_materialsRequired;
         private int m_materialsDeposited;
+        private int m_albionResourcesRequired;
+        private int m_midgardResourcesRequired;
+        private int m_hiberniaResourcesRequired;
+        private int m_albionResourcesStored;
+        private int m_midgardResourcesStored;
+        private int m_hiberniaResourcesStored;
+        private int m_feedBlocksRequired;
+        private int m_feedBlocksCompleted;
+        private int m_feedBlockSeconds;
+        private DateTime m_nextFeedAt;
         private int m_status;
         private string m_requestedStatsJson;
         private string m_crafterPlayerId;
         private string m_crafterName;
+        private string m_pveDropItemId;
+        private string m_pveDropItemName;
+        private string m_pveTargetKey;
+        private string m_ownerGuildId;
+        private string m_ownerGuildName;
+        private string m_ownerAllianceName;
+        private DateTime m_priorityContractUntil;
         private DateTime m_createdAt;
         private DateTime m_startedAt;
         private DateTime m_completesAt;
@@ -104,6 +121,36 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int MaterialsDeposited { get => m_materialsDeposited; set { Dirty = true; m_materialsDeposited = value; } }
 
+        [DataElement(AllowDbNull = false)]
+        public int AlbionResourcesRequired { get => m_albionResourcesRequired; set { Dirty = true; m_albionResourcesRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int MidgardResourcesRequired { get => m_midgardResourcesRequired; set { Dirty = true; m_midgardResourcesRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int HiberniaResourcesRequired { get => m_hiberniaResourcesRequired; set { Dirty = true; m_hiberniaResourcesRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int AlbionResourcesStored { get => m_albionResourcesStored; set { Dirty = true; m_albionResourcesStored = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int MidgardResourcesStored { get => m_midgardResourcesStored; set { Dirty = true; m_midgardResourcesStored = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int HiberniaResourcesStored { get => m_hiberniaResourcesStored; set { Dirty = true; m_hiberniaResourcesStored = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int FeedBlocksRequired { get => m_feedBlocksRequired; set { Dirty = true; m_feedBlocksRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int FeedBlocksCompleted { get => m_feedBlocksCompleted; set { Dirty = true; m_feedBlocksCompleted = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int FeedBlockSeconds { get => m_feedBlockSeconds; set { Dirty = true; m_feedBlockSeconds = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime NextFeedAt { get => m_nextFeedAt; set { Dirty = true; m_nextFeedAt = value; } }
+
         [DataElement(AllowDbNull = false, Index = true)]
         public int Status { get => m_status; set { Dirty = true; m_status = value; } }
 
@@ -115,6 +162,27 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public string CrafterName { get => m_crafterName; set { Dirty = true; m_crafterName = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string PveDropItemId { get => m_pveDropItemId; set { Dirty = true; m_pveDropItemId = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string PveDropItemName { get => m_pveDropItemName; set { Dirty = true; m_pveDropItemName = value; } }
+
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string PveTargetKey { get => m_pveTargetKey; set { Dirty = true; m_pveTargetKey = value; } }
+
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string OwnerGuildId { get => m_ownerGuildId; set { Dirty = true; m_ownerGuildId = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string OwnerGuildName { get => m_ownerGuildName; set { Dirty = true; m_ownerGuildName = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string OwnerAllianceName { get => m_ownerAllianceName; set { Dirty = true; m_ownerAllianceName = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime PriorityContractUntil { get => m_priorityContractUntil; set { Dirty = true; m_priorityContractUntil = value; } }
 
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt { get => m_createdAt; set { Dirty = true; m_createdAt = value; } }
