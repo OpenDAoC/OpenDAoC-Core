@@ -2317,7 +2317,7 @@ export function SettingsPanel({
             </>
           )}
 
-          {false && isGameSettings && (
+          {isGameSettings && (
             <>
               <div className="settings-section-label">House Models</div>
               <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
