@@ -210,16 +210,11 @@ namespace DOL.GS.Scripts
             if (zone?.ZoneRegion == null)
                 return [];
 
-            int xMin = zone.XOffset;
-            int xMax = zone.XOffset + zone.Width;
-            int yMin = zone.YOffset;
-            int yMax = zone.YOffset + zone.Height;
-
             return zone.ZoneRegion.Objects
                 .OfType<ResourceGatheringNode>()
                 .Where(node => node.ObjectState == GameObject.eObjectState.Active)
                 .Where(node => node.IsKeepReforgeSupplyNode)
-                .Where(node => node.X >= xMin && node.X <= xMax && node.Y >= yMin && node.Y <= yMax)
+                .Where(node => node.CurrentZone.ID == zone.ID)
                 .ToList();
         }
 
