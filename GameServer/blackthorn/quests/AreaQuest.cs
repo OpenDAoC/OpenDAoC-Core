@@ -46,14 +46,20 @@ namespace Blackthorn.GS
         public override bool AdvanceQuestStep(GameObject obj = null)
         {
             bool advanced = base.AdvanceQuestStep(obj);
-            TryAutoCompleteAreaTask(obj);
+            if (advanced)
+            {
+                TryAutoCompleteAreaTask(obj);
+            }
             return advanced;
         }
 
         public override bool AdvanceQuestStepById(int questStepId, GameObject obj = null)
         {
             bool advanced = base.AdvanceQuestStepById(questStepId, obj);
-            TryAutoCompleteAreaTask(obj);
+            if (advanced)
+            {
+                TryAutoCompleteAreaTask(obj);
+            }
             return advanced;
         }
 

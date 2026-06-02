@@ -2626,6 +2626,9 @@ namespace DOL.GS.Quests
         public virtual bool FinishQuest(GameObject obj)
         {
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
+            if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.QuestList.ContainsKey(this)) return false;
+
+            isFinished = true;
 
             int lastStep = Step;
 
@@ -2645,11 +2648,13 @@ namespace DOL.GS.Quests
                     if (!m_questPlayer.GainXP)
                     {
                         QuestPlayer.Out.SendMessage(xpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                        isFinished = false;
                         return false;
                     }
                     else if (RewardRP > 0 && !m_questPlayer.GainRP)
                     {
                         QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                        isFinished = false;
                         return false;
                     }
                 }
@@ -2657,6 +2662,7 @@ namespace DOL.GS.Quests
                 if (RewardRP > 0 && !m_questPlayer.GainRP)
                 {
                     QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                    isFinished = false;
                     return false;
                 }
 
@@ -2730,6 +2736,7 @@ namespace DOL.GS.Quests
                 else
                 {
                     SendMessage(m_questPlayer, "Your inventory does not have enough space to finish this quest!", 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    isFinished = false;
                     return false;
                 }
             }
