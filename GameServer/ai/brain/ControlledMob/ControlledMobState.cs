@@ -121,15 +121,19 @@ namespace DOL.AI.Brain
 
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
 
-            // Stop hunting player entering in stealth
-            // Hunter pets are exempt from this and will continue chasing.
+            // Stop hunting a stealthed player only after they fully drop out of the owner's detection.
             // Check applies regardless of whether the pet is currently attacking or casting - a melee pet that
             // had its attack cancelled by NpcAttackAction is still in AGGRO state and will otherwise continue
             // to follow (and re-attempt to attack) the stealthed target on every subsequent Think tick.
-            if (brain.Body.TargetObject is GamePlayer p && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
+            if (brain.Body.TargetObject is GamePlayer p && p.IsStealthed)
             {
-                brain.OrderedAttackTarget = null;
-                brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                GamePlayer petOwner = brain.GetPlayerOwner();
+
+                if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(p)))
+                {
+                    brain.OrderedAttackTarget = null;
+                    brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                }
             }
 
             bool hasTarget = brain.HasAggro || brain.OrderedAttackTarget != null;

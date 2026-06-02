@@ -21,14 +21,19 @@ namespace DOL.AI.Brain
                 return;
             }
 
-            // Theurg pets must cease action and lose their target when the target stealths, same as other non-hunter pets.
+            // Theurg pets should only drop a stealthed target once that target is no longer detectable to the owner.
             if (_target is GamePlayer p && p.IsStealthed)
             {
-                if (Body.IsCasting)
-                    Body.StopCurrentSpellcast();
+                GamePlayer petOwner = GetPlayerOwner();
 
-                Body.TargetObject = null;
-                return;
+                if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(p)))
+                {
+                    if (Body.IsCasting)
+                        Body.StopCurrentSpellcast();
+
+                    Body.TargetObject = null;
+                    return;
+                }
             }
 
             if (CheckSpells(eCheckSpellType.Offensive))

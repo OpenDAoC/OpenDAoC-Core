@@ -111,12 +111,12 @@ namespace DOL.GS
             if (!_npcOwner.IsAttacking)
                 return false;
 
-            // Controlled pets (non-Hunter) cannot land attacks on stealthed targets.
+            // Controlled pets can keep acting on stealthed targets only while their owner can still detect them.
             if (_npcOwner.Brain is IControlledBrain controlledBrain && _target is GamePlayer stealthedPlayer && stealthedPlayer.IsStealthed)
             {
                 GamePlayer petOwner = controlledBrain.GetPlayerOwner();
 
-                if (petOwner == null || petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter)
+                if (petOwner == null || (petOwner.CharacterClass.ID != (int) eCharacterClass.Hunter && !petOwner.CanDetect(stealthedPlayer)))
                 {
                     (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedPlayer);
                     _npcOwner.StopAttack();

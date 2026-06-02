@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     public class RelicTempleHealer : GameNPC
     {
-        private const byte TempleHealerLevel = 59;
+        private const byte TempleHealerLevel = 69;
         private const int TempleHealerAggroLevel = 100;
         private const int TempleHealerAggroRange = 500;
         private const int TempleHealerHealRange = 2000;

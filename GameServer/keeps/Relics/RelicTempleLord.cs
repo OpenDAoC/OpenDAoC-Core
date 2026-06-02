@@ -11,7 +11,7 @@ namespace DOL.GS
     public class RelicTempleLord : GameNPC
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private const byte TempleLordLevel = 69;
+        private const byte TempleLordLevel = 79;
         private const int TempleLordTetherRange = 1000;
         private const int TempleLordAggroLevel = 100;
         private const int TempleLordAggroRange = 500;

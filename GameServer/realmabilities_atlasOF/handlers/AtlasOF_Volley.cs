@@ -241,6 +241,7 @@ namespace DOL.GS.RealmAbilities
                 delveInfoList.Add("Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession.");
                 delveInfoList.Add("\nTarget: Ground");
                 delveInfoList.Add("Range: Minimum 66% of player range.");
+                delveInfoList.Add("Pre-Requisite: Longshot lvl 1");
 
                 return delveInfoList;
             } 
