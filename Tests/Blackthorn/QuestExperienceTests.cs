@@ -62,6 +62,19 @@ namespace DOL.GS
         }
 
         [Test]
+        public void InFieldQuestRewardIsCappedToPlayerLevelEvenWhenQuestIsNotAboveLevel()
+        {
+            int realLevel = 43;
+            long level50SizedReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
+            long realLevelThirtyPercent = (long)((GamePlayer.GetExperienceAmountForLevel(realLevel + 1) - GamePlayer.GetExperienceAmountForLevel(realLevel)) * 0.30);
+
+            var quest = CreateQuest(level50SizedReward, creator: "ZoneTaskGen", minLevel: 37);
+            var normalPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.None, levelToUse: (byte)realLevel);
+
+            ClassicAssert.AreEqual(realLevelThirtyPercent, quest.EffectiveRewardXP(normalPlayer));
+        }
+
+        [Test]
         public void QuestAboveRealPlayerLevelStaysCappedAfterBolsterEnds()
         {
             int realLevel = 32;

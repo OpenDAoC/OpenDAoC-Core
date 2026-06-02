@@ -712,7 +712,7 @@ namespace DOL.GS
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} is capped at {cap} on this item");
             }
 
-            double originalUtility = GetItemUtility(item);
+            double originalUtility = GetReforgeUtilityBudget(item);
             double finalUtility = stats.Sum(line => GetUtility((eProperty)line.property, line.value));
             if (finalUtility > originalUtility + 0.01)
                 return Error($"The requested stats use {finalUtility:0.00} utility, but the item only has {originalUtility:0.00}");
@@ -797,7 +797,7 @@ namespace DOL.GS
                 ItemModel = item.Model,
                 ItemObjectType = item.Object_Type,
                 ItemType = item.Item_Type,
-                OriginalUtility = Math.Round(GetItemUtility(item), 2),
+                OriginalUtility = Math.Round(GetReforgeUtilityBudget(item), 2),
                 FinalUtility = statValidation.finalUtility,
                 RequiredCraftSkill = (int)craftSkill,
                 RequiredMaterialId = material.Id_nb,
@@ -1568,6 +1568,18 @@ namespace DOL.GS
                 return item.Utility;
 
             return new GameInventoryItem(item).GetTotalUtility();
+        }
+
+        private static double GetReforgeUtilityBudget(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0;
+
+            double storedUtility = GetItemUtility(item);
+            double currentStatUtility = GetCurrentStatLines(item)
+                .Sum(line => GetUtility((eProperty)line.property, line.value));
+
+            return Math.Max(storedUtility, currentStatUtility);
         }
 
         private static bool IsJewelry(DbInventoryItem item)
