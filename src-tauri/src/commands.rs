@@ -1064,6 +1064,7 @@ pub async fn open_webview_window(
         y: 100.0,
         windowScale: 1.0,
     };
+    let mut loaded_saved_position = false;
 
     #[cfg(target_os = "linux")]
     let window_state_data_dir = app.path().app_local_data_dir();
@@ -1076,6 +1077,7 @@ pub async fn open_webview_window(
             if let Ok(content) = std::fs::read_to_string(file_path) {
                 if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
                     pos = parsed;
+                    loaded_saved_position = true;
                     log::info!("Read file :) {:?}", pos);
                 }
             }
@@ -1095,6 +1097,21 @@ pub async fn open_webview_window(
     let final_width = width * pos.windowScale;
     let final_height = height * pos.windowScale;
     let url_with_param = format!("{}?windowScale={}", url, pos.windowScale);
+
+    if type_str == "LootRoll" && !loaded_saved_position {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+            let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y + ((monitor_height - final_height) / 2.0).max(0.0);
+        }
+    }
 
     // Create window as HIDDEN initially to avoid event loop warnings
     let mut builder = WebviewWindowBuilder::new(
