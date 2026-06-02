@@ -7,7 +7,7 @@ namespace DOL.GS
 {
     public class RelicTempleCaster : GameNPC
     {
-        private const byte TempleCasterLevel = 59;
+        private const byte TempleCasterLevel = 69;
         private const int TempleCasterAggroLevel = 100;
         private const int TempleCasterAggroRange = 500;
 
@@ -181,13 +181,14 @@ namespace DOL.GS
                 AllowAdd = false,
                 CastTime = 3,
                 ClientEffect = 368,
-                Damage = 170,
+                Damage = 340,
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
                 Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamage.ToString(),
-                DamageType = (int) eDamageType.Heat
+                DamageType = (int) eDamageType.Heat,
+                Uninterruptible = true
             };
         }
 
@@ -198,13 +199,14 @@ namespace DOL.GS
                 AllowAdd = false,
                 CastTime = 3,
                 ClientEffect = 2958,
-                Damage = 170,
+                Damage = 340,
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
                 Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamage.ToString(),
-                DamageType = (int) eDamageType.Cold
+                DamageType = (int) eDamageType.Cold,
+                Uninterruptible = true
             };
         }
 
@@ -215,13 +217,14 @@ namespace DOL.GS
                 AllowAdd = false,
                 CastTime = 3,
                 ClientEffect = 4568,
-                Damage = 170,
+                Damage = 340,
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
                 Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamage.ToString(),
-                DamageType = (int) eDamageType.Energy
+                DamageType = (int) eDamageType.Energy,
+                Uninterruptible = true
             };
         }
 

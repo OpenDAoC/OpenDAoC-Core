@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     public class RelicTempleFighter : GameNPC
     {
-        private const byte TempleFighterLevel = 59;
+        private const byte TempleFighterLevel = 69;
         private const int TempleFighterAggroLevel = 99;
         private const int TempleFighterAggroRange = 1000;
 
