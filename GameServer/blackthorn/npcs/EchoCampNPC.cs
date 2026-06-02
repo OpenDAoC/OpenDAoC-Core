@@ -581,10 +581,7 @@ namespace Blackthorn.GS
                 var camp = npc.Camp;
                 int previousProgress = camp.GetKillProgress();
 
-                // Reset the camp progression
-                camp.KillCount = 0;
-                camp.UpdateActivityTime();
-                camp.CompletedAndAwaitingRemoval = false; // Reset the removal flag
+                camp.ResetProgress();
 
                 // Reset NPC model if it was cleared
                 if (npc.Model == npc.AliveModel)
@@ -739,6 +736,12 @@ namespace Blackthorn.GS
                 Camp.UpdateActivityTime();
             }
 
+            if (Camp == null && !DebugMode)
+            {
+                SayTo(player, "The curse around me is too faint to answer.");
+                return true;
+            }
+
             if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing.");
@@ -758,6 +761,14 @@ namespace Blackthorn.GS
                     var rnd = alive[Util.Random(0, alive.Count - 1)];
                     player.MoveTo(rnd.CurrentRegionID, rnd.X, rnd.Y, rnd.Z, rnd.Heading);
                 }
+
+                return true;
+            }
+
+            if (!DebugMode && (Camp == null || !Camp.IsCleared() || Model != AliveModel))
+            {
+                SayTo(player, "The curse still binds me. Free my soul first.");
+                return true;
             }
 
             TargetObject = player;
@@ -804,6 +815,9 @@ namespace Blackthorn.GS
 
 
             }
+
+            if (chosenSpell == null)
+                return true;
 
             // Cast on player
             CastSpell(chosenSpell, SkillBase.GetSpellLine(GlobalSpellsLines.Lost_Soul));
@@ -1043,7 +1057,7 @@ namespace Blackthorn.GS
         public void NotifyItsOver(GameObject killer = null)
         {
             ushort zoneId = CurrentZone?.ID ?? Camp?.Members?.FirstOrDefault(m => m?.CurrentZone != null)?.CurrentZone?.ID ?? 0;
-            if (zoneId > 0 && Camp != null)
+            if (Camp != null)
             {
                 EchoService.Instance.RemoveEchoCampMarkerForClearedCamp(zoneId, Camp);
             }

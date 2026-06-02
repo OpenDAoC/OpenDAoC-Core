@@ -982,23 +982,20 @@ namespace DOL.GS
 
                 foreach (GamePlayer player in camp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                     player.Out.SendMessage($"{progress}/{total} cursed creatures slain", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            }
 
-                if (weShouldHandleClear)
-                {
-                    camp.UpdateActivityTime();
+            if (weShouldHandleClear)
+            {
+                camp.UpdateActivityTime();
 
-                    ushort zoneId = mob.CurrentZone?.ID ?? camp.NPC?.CurrentZone?.ID ?? 0;
+                ushort zoneId = GetCampZoneId(mob, camp);
 
-                    if (zoneId > 0)
-                    {
-                        camp.ClearedBroadcastSent = true;
-                        BroadcastCampCleared(zoneId, camp);
-                        RemoveEchoCampMarkerForClearedCamp(zoneId, camp);
-                    }
+                camp.ClearedBroadcastSent = true;
+                BroadcastCampCleared(zoneId, camp);
+                RemoveEchoCampMarkerForClearedCamp(zoneId, camp);
 
-                    RewardExplorationItemsForCamp(camp);
-                    camp.NPC.NotifyItsOver(camp.LastKiller);
-                }
+                RewardExplorationItemsForCamp(camp);
+                camp.NPC?.NotifyItsOver(camp.LastKiller);
             }
 
             // If this mob dies before reaching its home position, count it as arrived
@@ -1014,12 +1011,32 @@ namespace DOL.GS
 
         public void RemoveEchoCampMarkerForClearedCamp(ushort zoneId, EchoCamp camp)
         {
-            if (zoneId == 0 || camp == null)
+            if (camp == null)
             {
                 return;
             }
 
             RemoveEchoCampMapMarker(zoneId, camp);
+        }
+
+        private static ushort GetCampZoneId(GameNPC mob, EchoCamp camp)
+        {
+            if (mob?.CurrentZone != null)
+                return mob.CurrentZone.ID;
+
+            if (camp?.NPC?.CurrentZone != null)
+                return camp.NPC.CurrentZone.ID;
+
+            if (camp?.Members != null)
+            {
+                var memberZone = camp.Members
+                    .FirstOrDefault(member => member?.CurrentZone != null)
+                    ?.CurrentZone;
+                if (memberZone != null)
+                    return memberZone.ID;
+            }
+
+            return 0;
         }
 
         private static void GetOffsetPosition2D(
@@ -1511,6 +1528,7 @@ namespace DOL.GS
             public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
             public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
             public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
+            private readonly HashSet<GameNPC> KilledMembers = new HashSet<GameNPC>(); // Track counted kills so repeated death notifications cannot inflate progress
 
             // Set to true once all members have reached their home position on the circle.
             // Written via Interlocked + volatile to be safe across concurrent brain ticks.
@@ -1562,14 +1580,25 @@ namespace DOL.GS
             /// </summary>
             public bool RecordKill(GameNPC mob, GameObject killer)
             {
-                if (Members.Contains(mob) && KillCount < Members.Count)
+                if (mob != null && Members.Contains(mob) && !KilledMembers.Contains(mob) && KillCount < Members.Count)
                 {
-                    KillCount++;
+                    KilledMembers.Add(mob);
+                    KillCount = KilledMembers.Count;
                     LastActivityTime = GameLoop.GameLoopTime;
                     LastKiller = killer;
                     return true;
                 }
                 return false;
+            }
+
+            public void ResetProgress()
+            {
+                KilledMembers.Clear();
+                KillCount = 0;
+                CompletedAndAwaitingRemoval = false;
+                ClearedBroadcastSent = false;
+                LastKiller = null;
+                UpdateActivityTime();
             }
 
             public int GetKillProgress()
