@@ -15,7 +15,7 @@ import "../components/tooltip.css";
 
 const SIZE = {
   Width: 432,
-  Height: 144,
+  Height: 216,
 };
 
 const PITY_BONUS_PER_POINT = 10;
@@ -384,22 +384,20 @@ export default function LootRollWindow() {
       containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px] bg-transparent`}
     >
       <div className="h-full w-full select-none overflow-hidden px-[3px] pt-[3px] text-white">
-        <div className="h-[136px] space-y-[8px] overflow-hidden">
+        <div className="h-[208px] space-y-[8px] overflow-y-auto overflow-x-hidden pr-[2px]">
           {rolls.length === 0 ? (
             <div className="flex h-full items-center justify-center text-[13px] text-[#bba987]">
               No active loot rolls.
             </div>
           ) : (
-            rolls
-              .slice(0, 2)
-              .map((roll) => (
-                <LootRollRow
-                  key={roll.rollId}
-                  roll={roll}
-                  busy={busyRollId === roll.rollId}
-                  onChoose={choose}
-                />
-              ))
+            rolls.map((roll) => (
+              <LootRollRow
+                key={roll.rollId}
+                roll={roll}
+                busy={busyRollId === roll.rollId}
+                onChoose={choose}
+              />
+            ))
           )}
         </div>
       </div>
