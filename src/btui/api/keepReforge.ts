@@ -68,6 +68,8 @@ export interface KeepReforgeIntel {
   capturedCount: number;
   completionSoonCount: number;
   nextCompletionSeconds: number;
+  enemyRelicEmpowered?: boolean;
+  speedMultiplier?: number;
 }
 
 export interface KeepReforgeState {
@@ -82,6 +84,7 @@ export interface KeepReforgeState {
   maxLines: number;
   reforgeHours: number;
   inactiveReforgeHours?: number;
+  currentReforgeHours?: number;
   initiationSeconds?: number;
   frontierResourceCarryCap?: number;
   crafterBountyReward?: number;

@@ -1,3 +1,4 @@
+use ::serde::Serialize;
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
@@ -20,22 +21,94 @@ use tauri::{
     WebviewWindowBuilder, Wry,
 };
 
+use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
 
-#[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
 #[cfg(target_os = "windows")]
 use windows::{
     Win32::Foundation::{HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
-
-#[cfg(target_os = "windows")]
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+use crate::win_help::windows_client_patcher::setup_daoc_base_client;
+
+#[cfg(windows)]
+const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
+
+#[cfg(windows)]
+fn bundled_vcredist_path(app: &AppHandle) -> Option<PathBuf> {
+    let resource_dir = app.path().resource_dir().ok()?;
+    let path = resource_dir.join(VC_REDIST_INSTALLER_NAME);
+    path.exists().then_some(path)
+}
+
+#[cfg(windows)]
+fn run_vcredist_installer(app: &AppHandle) -> Result<(), String> {
+    let installer_path = bundled_vcredist_path(app).ok_or_else(|| {
+        format!(
+            "Missing bundled VC++ installer resource: {VC_REDIST_INSTALLER_NAME}"
+        )
+    })?;
+    let installer_path_str = installer_path.to_string_lossy().replace("\\\\?\\", "");
+
+    log::info!(
+        "[Prereqs] Launching bundled VC++ installer before updater: {}",
+        installer_path.display()
+    );
+
+    let ps_command = format!(
+        "$p = Start-Process -FilePath '{}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
+        installer_path_str.replace('\'', "''")
+    );
+
+    let status = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ps_command])
+        .status()
+        .map_err(|e| format!("Failed to launch VC++ installer with elevation: {e}"))?;
+
+    if status.success() {
+        log::info!("[Prereqs] VC++ installer completed successfully.");
+        return Ok(());
+    }
+
+    Err(format!(
+        "VC++ installer did not complete successfully. Exit code: {:?}",
+        status.code()
+    ))
+}
+
+#[cfg(windows)]
+fn vcredist_runtime_files_present() -> bool {
+    let windows_dir = match env::var_os("WINDIR") {
+        Some(path) => PathBuf::from(path),
+        None => return false,
+    };
+
+    // The launcher and BTLauncherUpdater are built as x64 in this repo, so the
+    // reliable prerequisite signal is the x64 VC runtime in System32. Requiring
+    // the x86-side SysWOW64 files caused false negatives on machines where the
+    // updater works correctly after the redistributable install.
+    let required_dlls = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"];
+    let runtime_dir = windows_dir.join("System32");
+
+    required_dlls
+        .iter()
+        .all(|dll_name| runtime_dir.join(dll_name).is_file())
+}
+
+#[cfg(windows)]
+fn ensure_vcredist_ready(app: &AppHandle) -> Result<(), String> {
+    if vcredist_runtime_files_present() {
+        log::info!("[Prereqs] VC++ runtime DLLs detected. Skipping bundled installer.");
+        return Ok(());
+    }
+
+    run_vcredist_installer(app)
+}
 
 //use zip_extensions::zip_extract;
 
@@ -330,6 +403,12 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let app = window.app_handle();
+        ensure_vcredist_ready(app)?;
+    }
+
     let exe_dir = crate::launcher_working_directory()
         .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
 
@@ -2798,4 +2877,26 @@ pub fn set_window_geometry(
         let _ = window.set_position(tauri::LogicalPosition::new(x as f64, y as f64));
         Ok(())
     }
+}
+
+#[tauri::command]
+pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn client_update(
+    app: tauri::AppHandle,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    setup_daoc_base_client(&app, config_state.clone())
+        .await
+        .map_err(|e| e.to_string())?;
+    start_client_update(config_state.clone(), on_event)
+        .await
+        .map_err(|e| e.to_string())
 }

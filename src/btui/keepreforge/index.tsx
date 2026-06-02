@@ -117,6 +117,8 @@ const MOCK_STATE: KeepReforgeState = {
   },
   maxLines: 10,
   reforgeHours: 4,
+  inactiveReforgeHours: 8,
+  currentReforgeHours: 4,
   crafterBountyReward: 250,
   items: [
     {
@@ -206,6 +208,11 @@ function secondsToLabel(seconds: number) {
   return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
 }
 
+function hoursToLabel(hours?: number) {
+  if (!hours || hours <= 0) return "";
+  return `${hours}h`;
+}
+
 function statUtility(line: KeepReforgeStatLine) {
   const property = line.property;
   const value = Number(line.value) || 0;
@@ -231,6 +238,74 @@ function itemIconStyle(model?: number) {
 function resourceIconStyle(model: number) {
   const background = getItemImageUrl2(model, 18 / 32);
   return background ? { background } : undefined;
+}
+
+function CookTimeBadge({
+  state,
+  selectedOrder,
+}: {
+  state: KeepReforgeState | null;
+  selectedOrder: KeepReforgeOrder | null;
+}) {
+  const activeHours = state?.reforgeHours ?? 8;
+  const inactiveHours = state?.inactiveReforgeHours ?? activeHours * 2;
+  const currentHours = state?.currentReforgeHours ?? activeHours;
+  const initiationSeconds = state?.initiationSeconds ?? 10;
+  const relicEmpowered =
+    !!state?.keep?.reforgeIntel?.enemyRelicEmpowered ||
+    (state?.keep?.reforgeIntel?.speedMultiplier ?? 1) > 1;
+  const remainingLabel =
+    selectedOrder?.secondsRemaining && selectedOrder.secondsRemaining > 0
+      ? secondsToLabel(selectedOrder.secondsRemaining)
+      : "";
+  const currentCookLabel = hoursToLabel(currentHours) || "unknown";
+
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement="bottomRight"
+      trigger={["hover"]}
+      overlay={
+        <div className="w-[292px] border border-[#604225]/80 bg-black/95 px-[10px] py-[8px] text-[13px] leading-[17px] text-[#d8d1c3] shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          <div className={`mb-[4px] text-[15px] ${GOLD_TEXT}`}>
+            Cook time
+          </div>
+          <div>
+            Active frontier keep base cook time: {hoursToLabel(activeHours)}.
+          </div>
+          <div>
+            Inactive keep base cook time: {hoursToLabel(inactiveHours)}.
+          </div>
+          <div>
+            Holding an enemy mounted relic cuts the starting cook time in half.
+          </div>
+          <div>
+            This keep is currently {currentCookLabel}
+            {relicEmpowered ? " with the relic bonus applied" : ""}.
+          </div>
+          <div>
+            After a {initiationSeconds}s initiation, each extra frontier
+            resource delivered to the order cuts 15m from the remaining timer.
+          </div>
+          {remainingLabel && (
+            <div className="mt-[4px] text-[#9fca75]">
+              Selected order remaining: {remainingLabel}.
+            </div>
+          )}
+        </div>
+      }
+    >
+      <div className="h-[42px] w-[126px] border border-[#5e3f22]/70 bg-black/45 px-[9px] py-[5px] text-right shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
+        <div className="truncate text-[13px] uppercase leading-[14px] tracking-[0.05em] text-[#9d9485]">
+          {remainingLabel ? "Remaining" : "Cook Time"}
+        </div>
+        <div className="truncate text-[20px] leading-[21px] text-[#e6c47c]">
+          {remainingLabel || currentCookLabel}
+        </div>
+      </div>
+    </Tooltip>
+  );
 }
 
 function ResourceCountChip({
@@ -528,20 +603,23 @@ export default function KeepReforgeWindow() {
       <div className="pointer-events-none absolute bottom-[10px] left-[10px] h-[10px] w-[10px] border-b border-l border-[#9e7240]/70" />
       <div className="pointer-events-none absolute bottom-[10px] right-[10px] h-[10px] w-[10px] border-b border-r border-[#9e7240]/70" />
 
-      <div className="relative mb-[18px] flex justify-between py-4 items-center border-b border-[#563b22]/60">
+      <div className="relative mb-[18px] flex items-center justify-between border-b border-[#563b22]/60 py-4">
         <div className="imperator whitespace-nowrap px-[26px] text-center text-[30px] leading-none tracking-[0.16em] text-[#e8c78a] drop-shadow-[0_2px_1px_rgba(0,0,0,0.9)]">
           KEEP REFORGE
         </div>
-        <div className="min-w-0 text-right">
-          <div className="oldStyle3 truncate text-[22px] leading-[24px] tracking-[0.08em] text-[#d8c39b]">
-            {state?.keep ? state.keep.name : "Friendly Keep"}
-          </div>
-          {intel && (
-            <div className="truncate text-[15px] leading-[18px] text-[#9d9485]">
-              {intelLabel}
-              {nextCompletionLabel ? `, ${nextCompletionLabel}` : ""}
+        <div className="flex min-w-0 items-center justify-end gap-[12px]">
+          <div className="min-w-0 text-right">
+            <div className="oldStyle3 truncate text-[22px] leading-[24px] tracking-[0.08em] text-[#d8c39b]">
+              {state?.keep ? state.keep.name : "Friendly Keep"}
             </div>
-          )}
+            {intel && (
+              <div className="truncate text-[15px] leading-[18px] text-[#9d9485]">
+                {intelLabel}
+                {nextCompletionLabel ? `, ${nextCompletionLabel}` : ""}
+              </div>
+            )}
+          </div>
+          <CookTimeBadge state={state} selectedOrder={selectedOrder} />
         </div>
       </div>
 

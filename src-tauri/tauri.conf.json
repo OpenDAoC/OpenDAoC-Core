@@ -7,14 +7,15 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.15.2",
+  "version": "0.15.6",
   "plugins": {},
   "identifier": "com.blackthorn",
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi"],
     "resources": {
-      "data/craft_categories.json": "data/craft_categories.json"
+      "data/craft_categories.json": "data/craft_categories.json",
+      "resources/VisualCppRedist_AIO_x86_x64.exe": "VisualCppRedist_AIO_x86_x64.exe"
     },
     "icon": [
       "icons/32x32.png",

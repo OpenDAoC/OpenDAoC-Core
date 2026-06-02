@@ -5,6 +5,9 @@ interface ServerStatusBadgeProps {
 }
 
 export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
+  const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
+
   return (
     <div
       style={{
@@ -19,10 +22,15 @@ export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
     >
       <span
         className={
-          serverStats.status === "Offline" ? "text-red-500" : "text-green-500"
+          isOffline
+            ? "text-red-500"
+            : isStaffOnly
+              ? "text-orange-500"
+              : "text-green-500"
         }
       >
-        Server Status: {serverStats.status || "Online"}
+        Server Status:{" "}
+        {isOffline ? "Offline" : isStaffOnly ? "Staff Only" : "Online"}
       </span>
     </div>
   );

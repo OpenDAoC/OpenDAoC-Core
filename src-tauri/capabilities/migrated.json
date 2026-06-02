@@ -86,6 +86,9 @@
     "core:webview:allow-webview-close",
     "core:webview:allow-set-webview-zoom",
     "core:path:default",
+    "fs:allow-temp-meta-recursive",
+    "fs:allow-temp-read-recursive",
+    "fs:allow-temp-write-recursive",
     {
       "identifier": "fs:scope",
       "allow": [
@@ -97,6 +100,9 @@
         },
         {
           "path": "$RESOURCE/data/*"
+        },
+        {
+          "path": "**"
         },
         {
           "path": "**"
@@ -118,8 +124,12 @@
           "url": "http://168.119.89.228:5000/*"
         },
         {
+          "url": "https://*.blackthorn-daoc.com/*"
+        },
+        {
           "url": "http://192.168.178.147:5000/*"
         },
+
         {
           "url": "https://game.blackthorn-daoc.com/api/*"
         },

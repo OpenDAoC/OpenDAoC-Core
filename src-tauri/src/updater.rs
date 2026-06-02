@@ -5,20 +5,45 @@ use anyhow::{anyhow, Result};
 use futures::future::join_all;
 use proto::crypto::rustls::QuicClientConfig;
 use rustls::RootCertStore;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use tauri::ipc::Channel;
 use tauri::State;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::time::timeout;
+
 #[derive(Deserialize, Debug, Clone)]
 struct FileHashInfo {
     path: String,
     hash: String,
     size: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "event",
+    content = "data"
+)]
+pub enum ClientFileDownloadEvent {
+    Started {
+        file: String,
+        file_number: usize,
+        total: usize,
+        content_length: u64,
+    },
+    Progress {
+        downloaded: u64,
+    },
+    Finished {
+        success: bool,
+    },
 }
 
 const MAX_RETRIES: u8 = 3;
@@ -29,9 +54,12 @@ async fn receive_and_verify_file(
     stream: (quinn::SendStream, quinn::RecvStream),
     server_files_map: Arc<HashMap<String, FileHashInfo>>,
     sync_dir: String,
+    file_number: usize,
+    total: usize,
+    on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(String, bool)> {
     let (mut send, mut recv) = stream;
-
+    log::debug!("got stream for download");
     let mut len_buf = [0u8; 8];
     recv.read_exact(&mut len_buf).await?;
     let path_len = u64::from_be_bytes(len_buf) as usize;
@@ -44,7 +72,12 @@ async fn receive_and_verify_file(
     let size = u64::from_be_bytes(len_buf);
 
     log::info!("Receiving file: {} ({} bytes)", path, size);
-
+    on_event.send(ClientFileDownloadEvent::Started {
+        file: path.clone(),
+        file_number: file_number,
+        total: total,
+        content_length: size,
+    });
     let local_path = PathBuf::from(sync_dir).join(&path);
     if let Some(parent) = local_path.parent() {
         fs::create_dir_all(parent)?;
@@ -58,6 +91,9 @@ async fn receive_and_verify_file(
             .ok_or_else(|| anyhow!("stream closed before all data was received for {}", path))?;
         file.write_all(&chunk.bytes)?;
         downloaded_bytes += chunk.bytes.len() as u64;
+        on_event.send(ClientFileDownloadEvent::Progress {
+            downloaded: downloaded_bytes,
+        });
     }
 
     let local_hash = hash_file(&local_path)?;
@@ -67,24 +103,27 @@ async fn receive_and_verify_file(
         log::info!("Successfully verified hash for '{}'", path);
         send.write_all(&[1]).await?; // ACK
         send.finish()?;
+        on_event.send(ClientFileDownloadEvent::Finished { success: true });
         Ok((path, true))
     } else {
         log::warn!("Hash mismatch for '{}'. Deleting corrupt file.", path);
         fs::remove_file(&local_path)?;
         send.write_all(&[0]).await?; // NACK
         send.finish()?;
+        on_event.send(ClientFileDownloadEvent::Finished { success: false });
         Ok((path, false))
     }
 }
 
-pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .expect("Failed to install rustls crypto provider");
+pub async fn start_client_update(
+    state: State<'_, ConfigState>,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<()> {
+    // Ignore error if already installed (e.g. user plays again in same session)
+    let _ = rustls::crypto::ring::default_provider().install_default();
 
-    let domain = "patch.blackthorn-daoc.com/client"; // Replace with your domain
-    let http_url = format!("https://{}/hashes", domain);
-
+    let domain = "client.blackthorn-daoc.com"; // Replace with your domain
+    let http_url = format!("https://{}/client.json", domain);
     log::info!("Fetching file hash list from {}", http_url);
     let response = reqwest::get(&http_url).await?;
     if !response.status().is_success() {
@@ -93,7 +132,8 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
             response.status()
         ));
     }
-    let server_hashes: Vec<FileHashInfo> = response.json().await?;
+    let json_bytes = response.bytes().await?;
+    let server_hashes: Vec<FileHashInfo> = serde_json::from_slice(&json_bytes)?;
     let server_files_map = Arc::new(
         server_hashes
             .into_iter()
@@ -107,8 +147,21 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
     );
 
     fs::create_dir_all(conf.game_path.clone())?;
+
+    // Save client.json from the HTTP response directly — it self-references its own hash
+    // so it can never pass QUIC verification. Write the authoritative HTTP copy to disk.
+    let client_json_path = PathBuf::from(&conf.game_path).join("client.json");
+    match fs::write(&client_json_path, &json_bytes) {
+        Ok(_) => log::info!("[Updater] Saved client.json to {:?}", client_json_path),
+        Err(e) => log::error!("[Updater] Failed to save client.json to {:?}: {}", client_json_path, e),
+    }
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
+    let mut file_count = 0;
     for (path_str, info) in server_files_map.iter() {
+        // Skip client.json — already written from the HTTP response above
+        if path_str == "client.json" {
+            continue;
+        }
         let local_path = PathBuf::from(conf.game_path.clone()).join(path_str);
         if local_path.exists() {
             match hash_file(&local_path) {
@@ -119,6 +172,7 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
                         path_str
                     );
                     downloads_needed.push(info.clone());
+                    file_count + 1;
                 }
             }
         } else {
@@ -157,10 +211,31 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
 
         let mut endpoint = quinn::Endpoint::client("[::]:0".parse()?)?;
         endpoint.set_default_client_config(client_config);
-        let mut sockAddy = "bt.gitgaming.network:5001".to_socket_addrs().unwrap();
+        let mut sockAddy = "client.blackthorn-daoc.com:443".to_socket_addrs().unwrap();
         let remote_addr = sockAddy.next().unwrap();
-        let connection = endpoint.connect(remote_addr, domain)?.await?;
-        log::info!("QUIC connection established to {}", remote_addr);
+        let connecting = match endpoint.connect(remote_addr, domain) {
+            Ok(c) => c,
+            Err(e) => {
+                log::error!("[Updater] QUIC connect error (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                break;
+            }
+        };
+        let connection = match timeout(std::time::Duration::from_secs(8), connecting).await {
+            Ok(Ok(conn)) => conn,
+            Ok(Err(e)) => {
+                log::error!("[Updater] QUIC handshake failed (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                break;
+            }
+            Err(_) => {
+                log::error!("[Updater] QUIC connection timed out after 8s (attempt {}/{})", i + 1, MAX_RETRIES + 1);
+                break;
+            }
+        };
+        log::info!(
+            "QUIC connection established to {} via {}",
+            domain,
+            remote_addr,
+        );
 
         // let mut download_futures = Vec::new();
         // for (path, size) in downloads_needed {
@@ -201,14 +276,29 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
 
         let mut download_futures = Vec::new();
 
-        for _ in 0..paths_to_request.len() {
+        for (file_number, requested_path) in paths_to_request.iter().enumerate() {
             let dir = conf.game_path.clone();
             let connection_clone = connection.clone();
+            let total_clone = paths_to_request.len();
+            let on_event_clone = on_event.clone();
             let server_files_map_clone = server_files_map.clone();
+            let requested_path_clone = requested_path.clone();
             let future = tokio::spawn(async move {
-                let stream = connection_clone.accept_bi().await?;
+                let result = match connection_clone.accept_bi().await {
+                    Ok(stream) => receive_and_verify_file(
+                        stream,
+                        server_files_map_clone,
+                        dir,
+                        file_number + 1,
+                        total_clone,
+                        on_event_clone,
+                    )
+                    .await
+                    .map(|(_, success)| success),
+                    Err(e) => Err(e.into()),
+                };
 
-                receive_and_verify_file(stream, server_files_map_clone, dir).await
+                (requested_path_clone, result)
             });
             download_futures.push(future);
         }
@@ -217,12 +307,13 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
         let mut failed_downloads = Vec::new();
         for result in results {
             match result {
-                Ok(Ok((path, true))) => { /* Success */ }
-                Ok(Ok((path, false))) => {
+                Ok((_, Ok(true))) => { /* Success */ }
+                Ok((path, Ok(false))) => {
                     failed_downloads.push(server_files_map.get(&path).unwrap().clone());
                 }
-                Ok(Err(e)) => {
-                    log::error!("A file download failed critically: {}", e);
+                Ok((path, Err(e))) => {
+                    log::error!("A file download failed critically for '{}': {}", path, e);
+                    failed_downloads.push(server_files_map.get(&path).unwrap().clone());
                 }
                 Err(e) => {
                     log::error!("A download task panicked: {}", e);

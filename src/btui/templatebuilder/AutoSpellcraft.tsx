@@ -1290,9 +1290,6 @@ export function AutoSpellcraft({
               Items for Calculation —{" "}
               <span className="text-[#b28a57]">{craftableSlots.length}</span>
             </span>
-            <span className="text-[11px] text-neutral-500 ml-2 hidden sm:inline">
-              Only SC&apos;d 99% and 100% will appear
-            </span>
           </div>
           <div className="mr-3 flex items-center gap-1.5 flex-shrink-0">
             {hasApplicableResults && (

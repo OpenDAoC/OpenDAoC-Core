@@ -1,4 +1,5 @@
 import React from "react";
+import { ClientUpdateState } from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -49,6 +50,7 @@ interface ServerStatusBadgeProps {
     Total?: number;
     Timestamp?: string;
     status?: string;
+    accessState?: "online" | "staff_only";
   };
 }
 
@@ -60,16 +62,23 @@ interface LauncherWelcomeLayoutProps {
 }
 
 export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
+  const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
+
   return (
     <div className="glass-panel inline-flex items-center gap-3 rounded-full px-4 py-2 text-sm text-white">
       <div
         className={`h-2.5 w-2.5 rounded-full ${
-          serverStats.status === "Offline" ? "bg-red-400" : "bg-emerald-400"
+          isOffline
+            ? "bg-red-400"
+            : isStaffOnly
+              ? "bg-orange-400"
+              : "bg-emerald-400"
         }`}
       />
       <span className="launcher-kicker">Server</span>
       <span className="font-semibold text-white">
-        {serverStats.status || "Online"}
+        {isOffline ? "Offline" : isStaffOnly ? "Staff Only" : "Online"}
       </span>
     </div>
   );
@@ -123,6 +132,7 @@ interface LoginFormProps {
     Albion?: number;
     Midgard?: number;
     Hibernia?: number;
+    accessState?: "online" | "staff_only";
     loaded?: boolean;
   };
   version: string;
@@ -160,6 +170,7 @@ export function LoginForm({
   const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const isChecking = !serverStats.loaded;
   const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
   const [showReset, setShowReset] = React.useState(false);
   const [resetIdentifier, setResetIdentifier] = React.useState("");
   const [resetCode, setResetCode] = React.useState("");
@@ -463,6 +474,7 @@ export function LauncherWelcomeLayout({
   children,
 }: LauncherWelcomeLayoutProps) {
   const isOffline = serverStats.status === "Offline";
+  const isStaffOnly = serverStats.accessState === "staff_only";
 
   return (
     <div className="launcher-login-shell relative flex h-full w-full flex-col overflow-hidden rounded-[22px] text-white">
@@ -506,9 +518,18 @@ export function LauncherWelcomeLayout({
         <div className="flex items-center justify-between gap-3 px-6 pb-5 text-xs text-neutral-400">
           <div className="flex items-center gap-2">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${isOffline ? "bg-red-400" : "bg-emerald-400"}`}
+              className={`h-2.5 w-2.5 rounded-full ${
+                isOffline
+                  ? "bg-red-400"
+                  : isStaffOnly
+                    ? "bg-orange-400"
+                    : "bg-emerald-400"
+              }`}
             />
-            <span>Blackthorn is {isOffline ? "Offline" : "Online"}</span>
+            <span>
+              Blackthorn is{" "}
+              {isOffline ? "Offline" : isStaffOnly ? "Staff Only" : "Online"}
+            </span>
           </div>
           <div>BT Launcher v{version}</div>
         </div>
@@ -524,6 +545,7 @@ interface LoggedInViewProps {
   version: string;
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
+  clientUpdateState?: ClientUpdateState;
   onPlayNow: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -553,9 +575,16 @@ interface LoggedInViewProps {
   onRemoveFriend: (
     friendId: string,
   ) => Promise<{ success: boolean; error?: string }>;
-  serverStats: { status?: string; loaded?: boolean };
+  serverStats: {
+    status?: string;
+    accessState?: "online" | "staff_only";
+    loaded?: boolean;
+  };
   gamePath: string;
+  dllGood: boolean;
+  installStatus?: string | null;
   onOpenSetGamePath: () => void;
+  onInstallGame: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   onMinimize: () => void;
@@ -996,6 +1025,7 @@ export function LoggedInView({
   version,
   webShellContent,
   showLinuxManualLaunchNotice = false,
+  clientUpdateState,
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
@@ -1010,6 +1040,9 @@ export function LoggedInView({
   gamePath,
   onOpenSetGamePath,
   onOpenSettings,
+  dllGood,
+  installStatus,
+  onInstallGame,
   onLogout,
   onMinimize,
   onClose,
@@ -1032,6 +1065,7 @@ export function LoggedInView({
     React.useState<LauncherFriendSummary | null>(null);
   const [emailVerificationNotice, setEmailVerificationNotice] =
     React.useState("");
+  const activeUpdateState = clientUpdateState;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1093,7 +1127,12 @@ export function LoggedInView({
   };
 
   const isOffline = serverStats.status === "Offline";
-  const hasGamePath = !!gamePath && gamePath.trim().length > 0;
+  const isStaffOnly = serverStats.accessState === "staff_only";
+  const normalizedGamePath = gamePath.trim().replace(/\\/g, "/");
+  const hasGamePath =
+    normalizedGamePath.length > 0 &&
+    normalizedGamePath !== "." &&
+    normalizedGamePath !== "./";
   const hasWebShellContent = !isTauri && !!webShellContent;
 
   const confirmEmailVerification = async (code: string) => {
@@ -1296,7 +1335,20 @@ export function LoggedInView({
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
-                    Set Game Path
+                    Set Game Directory
+                  </button>
+                </>
+              ) : isTauri && !dllGood ? (
+                <>
+                  <button
+                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
+                    onClick={installStatus ? undefined : onInstallGame}
+                  >
+                    {installStatus === "downloading"
+                      ? "Downloading..."
+                      : installStatus === "launching"
+                        ? "Installing..."
+                        : "Install Game"}
                   </button>
                 </>
               ) : isTauri ? (
@@ -1327,9 +1379,41 @@ export function LoggedInView({
                       {emailVerificationNotice}
                     </div>
                   )}
-                  <button className="li-action-btn" onClick={onPlayNow}>
-                    Enter the Realm
-                  </button>
+                  <div
+                    className="flex flex-col items-center justify-center"
+                    style={{ height: "72px", overflow: "hidden" }}
+                  >
+                    {activeUpdateState?.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking...
+                      </button>
+                    ) : activeUpdateState?.status === "patching" ? (
+                      <div className="li-patch-bar-wrap">
+                        <div className="li-patch-bar-track">
+                          <div
+                            className="li-patch-bar-fill"
+                            style={{
+                              width: `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
+                            }}
+                          />
+                          <div className="li-patch-bar-label">
+                            Patching{" "}
+                            {isNaN(activeUpdateState.percent)
+                              ? 0
+                              : activeUpdateState.percent}
+                            %
+                          </div>
+                        </div>
+                        <div className="li-patch-file-name">
+                          {activeUpdateState.currentFile || "Preparing…"}
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="li-action-btn" onClick={onPlayNow}>
+                        Enter the Realm
+                      </button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <WebHamburgerMenuOptions />
@@ -1541,10 +1625,14 @@ export function LoggedInView({
       <div className="li-bottom-bar">
         <div className="flex items-center gap-2">
           <span
-            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : "li-status-dot-online"}`}
+            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-offline" : "li-status-dot-online"}`}
           />
           <span>
-            {isOffline ? "Blackthorn is offline" : "Blackthorn is Online"}
+            {isOffline
+              ? "Blackthorn is offline"
+              : isStaffOnly
+                ? "Blackthorn is Staff Only"
+                : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>
@@ -2258,7 +2346,7 @@ export function SettingsPanel({
             </>
           )}
 
-          {false && isGameSettings && (
+          {isGameSettings && (
             <>
               <div className="settings-section-label">House Models</div>
               <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
