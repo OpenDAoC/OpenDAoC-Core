@@ -1014,12 +1014,12 @@ namespace DOL.GS.Spells
 						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, target, false))
 							return false;
 
-						// Controlled pets (non-Hunter) cannot land spells on stealthed targets.
+						// Controlled pets can keep acting on stealthed targets only while their owner can still detect them.
 						if (m_caster is GameNPC petCaster && petCaster.Brain is IControlledBrain petBrain && target is GamePlayer stealthedTarget && stealthedTarget.IsStealthed)
 						{
 							GamePlayer petOwner = petBrain.GetPlayerOwner();
 
-							if (petOwner == null || petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter)
+							if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(stealthedTarget)))
 							{
 								(petCaster.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedTarget);
 								return false;
