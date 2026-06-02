@@ -6,38 +6,47 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
-        "&activity",
-        new string[] { "&activity" },
+        "&gathering",
         ePrivLevel.Player,
-        "Activity management commands",
-        "/activity apply <code>")]
-    public class FindActivityCommandHandler : AbstractCommandHandler, ICommandHandler
+        "Gathering management commands",
+        "/gathering list",
+        "/gathering apply <code>")]
+    public class GatheringCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (args.Length < 2)
+            if (!ScheduledLfgGroupCommands.Handle(client, args, this))
             {
                 DisplaySyntax(client);
-                return;
+            }
+        }
+    }
+
+    internal static class ScheduledLfgGroupCommands
+    {
+        public static bool Handle(GameClient client, string[] args, AbstractCommandHandler commandHandler)
+        {
+            if (args.Length < 2)
+            {
+                return false;
             }
 
             if (args[1].Equals("list", StringComparison.OrdinalIgnoreCase))
             {
-                ListScheduledGroups(client);
-                return;
+                ListScheduledGroups(client, commandHandler);
+                return true;
             }
 
             if (args.Length < 3 || !args[1].Equals("apply", StringComparison.OrdinalIgnoreCase))
             {
-                DisplaySyntax(client);
-                return;
+                return false;
             }
 
             string code = args[2];
             if (code.Length != 5 || !code.All(char.IsDigit))
             {
-                DisplayMessage(client, "The LFG code must be a 5-digit number.");
-                return;
+                commandHandler.DisplayMessage(client, "The LFG code must be a 5-digit number.");
+                return true;
             }
 
             var player = client.Player;
@@ -46,23 +55,23 @@ namespace DOL.GS.Commands
 
             if (posting == null)
             {
-                DisplayMessage(client, $"No active LFG posting found with code {code}.");
-                return;
+                commandHandler.DisplayMessage(client, $"No active LFG posting found with code {code}.");
+                return true;
             }
 
             // Check if player is already in the group
             if (posting.GroupMemberIds.Contains(player.InternalID))
             {
-                DisplayMessage(client, "You are already in this group.");
-                return;
+                commandHandler.DisplayMessage(client, "You are already in this group.");
+                return true;
             }
 
             // Default to the first available role for now, or "Any" if no roles defined
             var role = posting.Roles.FirstOrDefault();
             if (role == null)
             {
-                DisplayMessage(client, "This posting has no roles defined.");
-                return;
+                commandHandler.DisplayMessage(client, "This posting has no roles defined.");
+                return true;
             }
 
             // We need to call the logic in RequestToJoinRole or LFGPostingService
@@ -130,15 +139,17 @@ namespace DOL.GS.Commands
                     }
                 }
 
-                DisplayMessage(client, $"Successfully applied to {posting.DBPosting.CreatorName}'s group (Code: {code}).");
+                commandHandler.DisplayMessage(client, $"Successfully applied to {posting.DBPosting.CreatorName}'s group (Code: {code}).");
             }
             catch (Exception ex)
             {
-                DisplayMessage(client, "An error occurred while applying to the group.");
+                commandHandler.DisplayMessage(client, "An error occurred while applying to the group.");
             }
+
+            return true;
         }
 
-        private void ListScheduledGroups(GameClient client)
+        private static void ListScheduledGroups(GameClient client, AbstractCommandHandler commandHandler)
         {
             var realm = client.Player.Realm;
             var scheduledPostings = LFGPostingService.Instance.GetAllPostings()
@@ -148,11 +159,11 @@ namespace DOL.GS.Commands
 
             if (scheduledPostings.Count == 0)
             {
-                DisplayMessage(client, "There are no scheduled groups for your realm.");
+                commandHandler.DisplayMessage(client, "There are no scheduled groups for your realm.");
                 return;
             }
 
-            DisplayMessage(client, "Upcoming Scheduled Groups:");
+            commandHandler.DisplayMessage(client, "Upcoming Scheduled Groups:");
             foreach (var posting in scheduledPostings)
             {
                 string activity = ((eLFGActivityType)posting.DBPosting.ActivityType).ToString();
@@ -161,9 +172,9 @@ namespace DOL.GS.Commands
                 string code = posting.DBPosting.ExternalCode;
                 string objective = string.IsNullOrWhiteSpace(posting.DBPosting.Objective) ? "" : $" - {posting.DBPosting.Objective}";
 
-                DisplayMessage(client, $"[{code}] {time} | {activity} (Leader: {leader}){objective}");
+                commandHandler.DisplayMessage(client, $"[{code}] {time} | {activity} (Leader: {leader}){objective}");
             }
-            DisplayMessage(client, "Use '/group apply <code>' to request to join a group.");
+            commandHandler.DisplayMessage(client, "Use '/gathering apply <code>' to request to join a group.");
         }
     }
 }
