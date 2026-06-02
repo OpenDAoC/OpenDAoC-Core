@@ -1197,6 +1197,15 @@ namespace DOL.GS
                 return false;
             }
 
+            if (!CanRefundInitialResources(player, order, out error))
+                return false;
+
+            if (!RefundInitialResources(player, order))
+            {
+                error = "Could not return the deposited keep reforge resources";
+                return false;
+            }
+
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
             {
                 item.OwnerID = StoredItemOwnerPrefix + order.OrderId;
@@ -1765,6 +1774,102 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(order);
 
             return total;
+        }
+
+        private static bool CanRefundInitialResources(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        {
+            error = null;
+            if (player?.Inventory == null || order == null)
+            {
+                error = "Player inventory unavailable";
+                return false;
+            }
+
+            (eRealm realm, int count)[] refunds =
+            [
+                (eRealm.Albion, Math.Max(0, order.AlbionResourcesStored)),
+                (eRealm.Midgard, Math.Max(0, order.MidgardResourcesStored)),
+                (eRealm.Hibernia, Math.Max(0, order.HiberniaResourcesStored)),
+            ];
+
+            int emptySlots = player.Inventory.CountSlots(false, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            int newStacksNeeded = 1; // Stored item returned by cancellation.
+
+            foreach ((eRealm realm, int count) in refunds)
+            {
+                if (count <= 0)
+                    continue;
+
+                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+                DbItemTemplate template = EnsureFrontierResourceTemplate(realm);
+                if (template == null)
+                {
+                    error = $"Could not find {info.name} for refund";
+                    return false;
+                }
+
+                int carried = GetCarriedFrontierResourcesForRealm(player, realm);
+                if (carried + count > FrontierResourceCarryCap)
+                {
+                    error = $"Make room for {count} {info.name} before cancelling this reforge.";
+                    return false;
+                }
+
+                int remaining = count;
+                foreach (DbInventoryItem item in player.Inventory
+                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    .Where(item => item != null && string.Equals(item.Id_nb, info.templateId, StringComparison.Ordinal)))
+                {
+                    remaining -= Math.Max(0, Math.Max(1, item.MaxCount) - Math.Max(1, item.Count));
+                    if (remaining <= 0)
+                        break;
+                }
+
+                if (remaining > 0)
+                    newStacksNeeded += (int)Math.Ceiling(remaining / (double)Math.Max(1, template.MaxCount));
+            }
+
+            if (newStacksNeeded > emptySlots)
+            {
+                error = "Make room in your backpack for the cancelled item and deposited keep reforge resources.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool RefundInitialResources(BTPlayer player, DbKeepReforgeOrder order)
+        {
+            if (player?.Inventory == null || order == null)
+                return false;
+
+            if (!RefundFrontierResource(player, eRealm.Albion, order.AlbionResourcesStored)
+                || !RefundFrontierResource(player, eRealm.Midgard, order.MidgardResourcesStored)
+                || !RefundFrontierResource(player, eRealm.Hibernia, order.HiberniaResourcesStored))
+            {
+                return false;
+            }
+
+            order.AlbionResourcesStored = 0;
+            order.MidgardResourcesStored = 0;
+            order.HiberniaResourcesStored = 0;
+            return true;
+        }
+
+        private static bool RefundFrontierResource(BTPlayer player, eRealm realm, int count)
+        {
+            count = Math.Max(0, count);
+            if (count <= 0)
+                return true;
+
+            DbItemTemplate template = EnsureFrontierResourceTemplate(realm);
+            if (template == null)
+                return false;
+
+            GameInventoryItem item = GameInventoryItem.Create(template);
+            item.Count = count;
+            item.Creator = GatherResourceCreator;
+            return player.Inventory.AddTemplate(item, count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
         }
 
         private static int TakeCarriedResourcesForTimer(BTPlayer player, out int albion, out int midgard, out int hibernia)
