@@ -33,14 +33,15 @@ namespace DOL.GS
 
             log.Info($"API search db Attempt");
 
-            MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body);
+            MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body) ?? new MarketSearchDto();
+            eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
 
             try
             {
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
                     name = searchDto.searchTerm ?? string.Empty,
-                    realm = Player.Realm,
+                    realm = effectiveRealm,
                     slot = 0, // MarketSearchDto doesn't have slot, using default
                     bonus1 = 0,
                     bonus1Value = 0,
@@ -153,7 +154,7 @@ namespace DOL.GS
                         zoneRealm = eRealm.None;
                     }
 
-                    if (zoneRealm == eRealm.None || zoneRealm == Player.Realm)
+                    if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm)
                     {
                         string zoneKey = $"zonedb_{zone.ID.ToString()}";
                         zoneData.Add(new
@@ -182,6 +183,20 @@ namespace DOL.GS
                     items = new List<AppInventoryItem>()
                 });
             }
+        }
+
+        private static eRealm GetEffectiveRealm(MarketSearchDto searchDto, BTPlayer player)
+        {
+            if (searchDto != null && Enum.IsDefined(typeof(eRealm), searchDto.realm))
+            {
+                eRealm requestedRealm = (eRealm)searchDto.realm;
+                if (requestedRealm is >= eRealm._FirstPlayerRealm and <= eRealm._LastPlayerRealm)
+                {
+                    return requestedRealm;
+                }
+            }
+
+            return player?.Realm ?? eRealm.None;
         }
     }
 }
