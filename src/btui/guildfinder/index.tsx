@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { getRealmName } from "../../util";
 import { httpGet, httpPost } from "../../http/http";
-import { getGuildWindowSnapshot } from "../api/guild";
 import GuildEmblem from "../components/GuildEmblem";
 
 type GuildAccess = "Open" | "Private";
@@ -111,7 +110,9 @@ const getRealmLabel = (realm: number) => {
 
 const getCurrentCharacter = (playerInfo?: PlayerInfo) => {
   const currentCharacter = playerInfo?.allCharactersInfo?.find(
-    (character) => character.name === playerInfo.name,
+    (character) =>
+      character.name?.trim().toLowerCase() ===
+      playerInfo.name?.trim().toLowerCase(),
   );
   return currentCharacter || playerInfo?.allCharactersInfo?.[0];
 };
@@ -129,6 +130,8 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   });
 
   const currentCharacter = getCurrentCharacter(playerInfo);
+  const currentGuildName = playerInfo?.guildName || "";
+  const currentGuildId = playerInfo?.guildId || "";
 
   const guildsQuery = useQuery({
     queryKey: ["guild-finder-listings"],
@@ -145,22 +148,27 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     staleTime: 30000,
   });
 
-  const guildSnapshotQuery = useQuery({
-    queryKey: ["guild-window"],
-    queryFn: getGuildWindowSnapshot,
-    retry: false,
-    staleTime: 30000,
-  });
-
   const guilds = guildsQuery.data?.length ? guildsQuery.data : previewGuilds;
   const usingPreviewData = !guildsQuery.data?.length;
-  const currentGuild = guildSnapshotQuery.data?.success
-    ? guildSnapshotQuery.data.guild
-    : undefined;
-  const currentGuildName = currentGuild?.name || "";
+  const ownListing = currentGuildId
+    ? guilds.find((guild) => guild.id === currentGuildId)
+    : guilds.find((guild) => guild.isOwnGuild);
+  const isEditingListing = Boolean(ownListing && !usingPreviewData);
 
   const selectedGuild =
     guilds.find((guild) => guild.id === selectedGuildId) || guilds[0];
+
+  useEffect(() => {
+    if (mode !== "Register" || !ownListing) {
+      return;
+    }
+
+    setForm({
+      access: ownListing.access,
+      bio: ownListing.bio,
+      tags: ownListing.tags.join(", "),
+    });
+  }, [mode, ownListing]);
 
   const filteredGuilds = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -257,11 +265,54 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
       if (!response?.success) {
         throw new Error(response?.error || "Request failed");
       }
-      setStatusMessage(`${guildName} added to the guild finder.`);
+      setStatusMessage(
+        `${guildName} ${isEditingListing ? "updated" : "added"} in the guild finder.`,
+      );
       setMode("Browse");
-      await guildsQuery.refetch();
+      const updated = await guildsQuery.refetch();
+      const updatedGuild = updated.data?.find(
+        (guild) => guild.id === currentGuildId,
+      );
+      if (updatedGuild) {
+        setSelectedGuildId(updatedGuild.id);
+      }
     } catch (error) {
-      setStatusMessage(`Preview: ${guildName} would be added to the finder.`);
+      setStatusMessage(
+        `Preview: ${guildName} would be ${
+          isEditingListing ? "updated" : "added"
+        } in the finder.`,
+      );
+      setMode("Browse");
+    }
+  };
+
+  const handleRemoveListing = async (listing = ownListing) => {
+    setStatusMessage("");
+    if (!listing) {
+      setStatusMessage("No guild finder listing found for your current guild.");
+      return;
+    }
+
+    try {
+      const response: any = await httpPost("guild-finder/remove", {
+        guildId: listing.id,
+      });
+      if (!response?.success) {
+        throw new Error(response?.error || "Request failed");
+      }
+      setStatusMessage(`${listing.name} removed from the guild finder.`);
+      setMode("Browse");
+      const updated = await guildsQuery.refetch();
+      setSelectedGuildId(updated.data?.[0]?.id || previewGuilds[0].id);
+      setForm({
+        access: "Open",
+        bio: "",
+        tags: "",
+      });
+    } catch (error) {
+      setStatusMessage(
+        `Preview: ${listing.name} would be removed from the finder.`,
+      );
       setMode("Browse");
     }
   };
@@ -296,7 +347,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
               className={`lfg-reference-primary ${mode === "Register" ? "text-white" : ""}`}
             >
               <span className="lfg-reference-plus">+</span>
-              Add Guild
+              {isEditingListing ? "Edit Guild" : "Add Guild"}
             </button>
           </div>
         </div>
@@ -506,7 +557,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                 </div>
 
                 <div className="p-4 border-t border-amber-200/10 flex items-center justify-between gap-3">
-                  <div className="text-xs text-amber-100/70 text-left">
+                  <div className="min-w-0 flex-1 text-xs text-amber-100/70 text-left">
                     {statusMessage ||
                       (authStatus === AuthStatus.Valid
                         ? "Choose a guild action."
@@ -521,13 +572,22 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                     className="lfg-reference-action w-[150px] disabled:opacity-40"
                   >
                     {selectedGuild.isOwnGuild
-                      ? "Your Guild"
+                      ? "Your Listing"
                       : selectedGuild.hasApplied
                         ? "Applied"
                         : selectedGuild.access === "Open"
                           ? "Join Guild"
                           : "Apply"}
                   </button>
+                  {selectedGuild.isOwnGuild && !usingPreviewData && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveListing(selectedGuild)}
+                      className="lfg-action-button lfg-action-button-danger px-3 py-2"
+                    >
+                      Remove Listing
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
@@ -546,10 +606,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
               <div className="lfg-subpanel p-4">
                 <div className="lfg-mini-label">Guild name</div>
                 <div className="lfg-field flex items-center text-white">
-                  {currentGuildName ||
-                    (guildSnapshotQuery.isLoading
-                      ? "Loading guild..."
-                      : "No guild data available")}
+                  {currentGuildName || "No active guild data available"}
                 </div>
               </div>
 
@@ -624,7 +681,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                 <div className="lfg-mini-label">Emblem preview</div>
                 <div className="mt-3 flex items-center gap-3">
                   <GuildEmblem
-                    emblem={currentGuild?.emblem}
+                    emblem={ownListing?.emblem}
                     fallbackLabel={currentGuildName || "Guild"}
                     className="w-[46px] h-[69px]"
                   />
@@ -647,8 +704,17 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                 disabled={!currentGuildName}
                 className="lfg-reference-action w-full disabled:opacity-40"
               >
-                Add Guild
+                {isEditingListing ? "Save Changes" : "Add Guild"}
               </button>
+              {isEditingListing && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveListing()}
+                  className="lfg-action-button lfg-action-button-danger w-full px-3 py-2"
+                >
+                  Remove Listing
+                </button>
+              )}
             </div>
           </div>
         </div>
