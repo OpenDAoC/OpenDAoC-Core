@@ -27,6 +27,20 @@ namespace DOL.GS.Spells
 			return ECSGameEffectFactory.Create(initParams, static (in i) => new SpeedEnhancementECSEffect(i));
 		}
 
+		public override bool HasConflictingEffectWith(ISpellHandler compare)
+		{
+			if (compare?.Spell == null)
+				return false;
+
+			if (base.HasConflictingEffectWith(compare))
+				return true;
+
+			return compare.Spell.SpellType is eSpellType.SpeedEnhancement
+				or eSpellType.SpeedGem
+				or eSpellType.SpeedOfTheRealm
+				or eSpellType.SpellcraftSpeedEnhancement;
+		}
+
 		protected override int CalculateEffectDuration(GameLiving target)
 		{
 			double duration = Spell.Duration;
