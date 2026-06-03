@@ -110,6 +110,20 @@ namespace DOL.GS.Scripts
             }
         }
 
+        public static void RemoveGuildFinderListing(string guildId)
+        {
+            if (string.IsNullOrWhiteSpace(guildId))
+                return;
+
+            EnsureGuildFinderCache();
+            lock (CacheLock)
+            {
+                GuildFinderListings.RemoveAll(existing =>
+                    string.Equals(existing.GuildId, guildId, StringComparison.OrdinalIgnoreCase));
+                GuildFinderListingsByGuildId.Remove(guildId);
+            }
+        }
+
         public static DbGuildFinderApplication GetGuildFinderApplication(string applicationId)
         {
             if (string.IsNullOrWhiteSpace(applicationId))
@@ -179,6 +193,20 @@ namespace DOL.GS.Scripts
                     GuildFinderApplicationsById[application.ObjectId] = application;
 
                 RebuildGuildFinderApplicationLookups();
+            }
+        }
+
+        public static void RemoveGuildFinderApplicationsForGuild(string guildId)
+        {
+            if (string.IsNullOrWhiteSpace(guildId))
+                return;
+
+            EnsureGuildFinderCache();
+            lock (CacheLock)
+            {
+                GuildFinderApplications.RemoveAll(application =>
+                    string.Equals(application.GuildId, guildId, StringComparison.OrdinalIgnoreCase));
+                RebuildGuildFinderLookups();
             }
         }
 
