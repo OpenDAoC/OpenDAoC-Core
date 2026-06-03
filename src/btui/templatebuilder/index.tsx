@@ -5960,11 +5960,27 @@ function TemplateBuilder() {
                 }
                 return (
                   <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-                    {RESIST_DEFINITIONS.left.map((resist, i) => {
+                    {Array.from({
+                      length: Math.max(
+                        RESIST_DEFINITIONS.left.length,
+                        RESIST_DEFINITIONS.right.length,
+                      ),
+                    }).map((_, i) => {
+                      const leftResist = RESIST_DEFINITIONS.left[i];
                       const rightResist = RESIST_DEFINITIONS.right[i];
                       return (
-                        <div key={resist.name} className="contents">
-                          {renderResist(resist, getBonus(resist.property))}
+                        <div
+                          key={leftResist?.name ?? rightResist?.name ?? i}
+                          className="contents"
+                        >
+                          {leftResist ? (
+                            renderResist(
+                              leftResist,
+                              getBonus(leftResist.property),
+                            )
+                          ) : (
+                            <div />
+                          )}
                           {rightResist &&
                             renderResist(
                               rightResist,

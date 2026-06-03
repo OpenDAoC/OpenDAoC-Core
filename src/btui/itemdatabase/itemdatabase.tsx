@@ -85,6 +85,14 @@ type ItemDbZone = {
   unlocked: boolean;
 };
 
+type TemplateBuilderItemDbFilter = {
+  openedFromTemplateBuilder?: boolean;
+  itemTypeToFind: eInventorySlot | null;
+  objectTypeToFind: eObjectType | null;
+  defaultMenuName: string | undefined;
+  templateRealm?: number;
+};
+
 function ItemDatabase({
   onItemSelect,
   itemTypeToFind,
@@ -392,21 +400,20 @@ function ItemDatabase({
 
   // Read the filter written by Rust into localStorage ('WindowExtraData') and apply it.
   // Called on cold start and warm-start event.
-  const applyFilterFromStorage = () => {
+  const applyFilterFromStorage = (
+    overrideFilter?: TemplateBuilderItemDbFilter | null,
+  ) => {
     try {
-      const stored = localStorage.getItem("WindowExtraData");
-      if (!stored) {
-        // No new payload available; keep current template context until explicitly replaced.
-        return;
+      let filter = overrideFilter ?? null;
+      if (!filter) {
+        const stored = localStorage.getItem("WindowExtraData");
+        if (!stored) {
+          // No new payload available; keep current template context until explicitly replaced.
+          return;
+        }
+        filter = JSON.parse(stored) as TemplateBuilderItemDbFilter;
+        localStorage.removeItem("WindowExtraData");
       }
-      const filter = JSON.parse(stored) as {
-        openedFromTemplateBuilder?: boolean;
-        itemTypeToFind: eInventorySlot | null;
-        objectTypeToFind: eObjectType | null;
-        defaultMenuName: string | undefined;
-        templateRealm?: number;
-      };
-      localStorage.removeItem("WindowExtraData");
       if (
         !filter?.openedFromTemplateBuilder ||
         filter?.itemTypeToFind == null
@@ -454,7 +461,11 @@ function ItemDatabase({
   // btui-window-extra-data synchronously in this window — before force_show.
   useEffect(() => {
     if (!isStandalone) return;
-    const handler = () => applyFilterFromStorage();
+    const handler = (event: Event) =>
+      applyFilterFromStorage(
+        (event as CustomEvent<TemplateBuilderItemDbFilter | undefined>)
+          .detail ?? null,
+      );
     window.addEventListener("btui-window-extra-data", handler);
     return () => window.removeEventListener("btui-window-extra-data", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -614,7 +625,7 @@ function ItemDatabase({
       searchTerm: sanitizedFilter.searchTerm,
       ...(overrideMenu?.searchData || selectedMenu?.searchData),
       ...sanitizedFilter,
-      realm: effectiveRealm,
+      ...(resolvedTemplateRealm ? { realm: resolvedTemplateRealm } : {}),
       btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
       btBonus1: stat1TypeRef.current?.value || 0,
       btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
