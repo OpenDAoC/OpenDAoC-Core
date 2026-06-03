@@ -252,6 +252,52 @@ namespace DOL.GS
 		}
 	}
 
+	[APIRoute(APIMethod.POST, "/guild-finder/remove", "Remove a guild finder listing")]
+	public class RemoveGuildFinderListing : InGameRouteHandler
+	{
+		public override bool RequiresPlayerInGame => false;
+
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			await base.HandleRequest(c, taskCompletionSource);
+			var dto = await GuildFinderApi.ReadDto<GuildFinderRemoveListingDto>(c);
+			if (dto == null || string.IsNullOrWhiteSpace(dto.guildId))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				taskCompletionSource.SetResult();
+				return;
+			}
+
+			GameLoopService.Instance.Post(static async state =>
+			{
+				var (context, accountName, dto, taskCompletionSource) = state;
+				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
+				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				if (listing == null || leader?.AccountName != accountName)
+				{
+					await context.Response.WriteAsJsonAsync(new { success = false, error = "You are not the leader of this guild listing" });
+					taskCompletionSource.SetResult();
+					return;
+				}
+
+				var applications = DOLDB<DbGuildFinderApplication>.SelectObjects(DB.Column("GuildId").IsEqualTo(listing.GuildId));
+				if (applications.Count > 0)
+				{
+					GameServer.Database.DeleteObject(applications);
+				}
+
+				GameServer.Database.DeleteObject(listing);
+				StartDbCache.RemoveGuildFinderApplicationsForGuild(listing.GuildId);
+				StartDbCache.RemoveGuildFinderListing(listing.GuildId);
+
+				await context.Response.WriteAsJsonAsync(new { success = true });
+				taskCompletionSource.SetResult();
+			}, (context: c, AccountName, dto, taskCompletionSource));
+
+			await taskCompletionSource.Task;
+		}
+	}
+
 	[APIRoute(APIMethod.POST, "/guild-finder/join", "Join an open guild finder guild")]
 	public class JoinGuildFinderGuild : InGameRouteHandler
 	{
@@ -462,6 +508,11 @@ namespace DOL.GS
 		public string access { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+	}
+
+	public class GuildFinderRemoveListingDto
+	{
+		public string guildId { get; set; }
 	}
 
 	public class GuildFinderGuildActionDto
