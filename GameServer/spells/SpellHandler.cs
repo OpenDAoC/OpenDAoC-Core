@@ -470,6 +470,7 @@ namespace DOL.GS.Spells
 					break;
 				}
 				case eSpellTarget.PET:
+				case eSpellTarget.CONTROLLED:
 				{
 					// Get the current target if we don't have one already.
 					Target ??= Caster.TargetObject as GameLiving;
@@ -675,6 +676,7 @@ namespace DOL.GS.Spells
 			switch (Spell.Target)
 			{
 				case eSpellTarget.PET:
+				case eSpellTarget.CONTROLLED:
 				{
 					if (Target == null || ((Target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner() != Caster)
 					{
@@ -966,7 +968,7 @@ namespace DOL.GS.Spells
 			}
 			else if (m_spell.Target is not eSpellTarget.SELF && m_spell.Target is not eSpellTarget.GROUP && m_spell.Target is not eSpellTarget.CONE && m_spell.Range > 0)
 			{
-				if (m_spell.Target is not eSpellTarget.PET)
+				if (m_spell.Target is not eSpellTarget.PET && m_spell.Target is not eSpellTarget.CONTROLLED)
 				{
 					// All other spells that need a target.
 					if (target == null || target.ObjectState is not GameObject.eObjectState.Active)
@@ -1561,7 +1563,7 @@ namespace DOL.GS.Spells
 			eSpellTarget modifiedTarget = Spell.Target;
 			ushort modifiedRadius = (ushort) Spell.Radius;
 
-			if (modifiedTarget is eSpellTarget.PET && !HasPositiveEffect)
+			if ((modifiedTarget is eSpellTarget.PET || modifiedTarget is eSpellTarget.CONTROLLED) && !HasPositiveEffect)
 				modifiedTarget = eSpellTarget.ENEMY;
 
 			switch (modifiedTarget)
@@ -1620,6 +1622,7 @@ namespace DOL.GS.Spells
 					break;
 				}
 				case eSpellTarget.PET:
+				case eSpellTarget.CONTROLLED:
 				{
 					// PBAE spells.
 					if (modifiedRadius > 0 && Spell.Range == 0)
@@ -3381,7 +3384,7 @@ namespace DOL.GS.Spells
 				eSpellTarget.REALM => 7,
 				eSpellTarget.SELF => 0,
 				eSpellTarget.ENEMY => 1,
-				eSpellTarget.PET => 6,
+				eSpellTarget.PET or eSpellTarget.CONTROLLED => 6,
 				eSpellTarget.GROUP => 3,
 				eSpellTarget.AREA => 0,// TODO
 				_ => 0
