@@ -14,7 +14,7 @@ namespace DOL.GS
 
     public class MarketSearchDto
     {
-        public int realm
+        public int? realm
         {
             get;
             set;

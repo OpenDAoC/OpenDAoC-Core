@@ -33,11 +33,11 @@ namespace DOL.GS
 
             log.Info($"API search db Attempt");
 
-            MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body) ?? new MarketSearchDto();
-            eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
-
             try
             {
+                MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body) ?? new MarketSearchDto();
+                eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
+
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
                     name = searchDto.searchTerm ?? string.Empty,
@@ -175,8 +175,9 @@ namespace DOL.GS
                     zoneData
                 });
                 }
-                catch (Exception)
+                catch (Exception ex)
             {
+                log.Error($"Item db search failed. body: {body}", ex);
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
@@ -187,12 +188,13 @@ namespace DOL.GS
 
         private static eRealm GetEffectiveRealm(MarketSearchDto searchDto, BTPlayer player)
         {
-            if (searchDto != null && Enum.IsDefined(typeof(eRealm), searchDto.realm))
+            if (searchDto?.realm != null)
             {
-                eRealm requestedRealm = (eRealm)searchDto.realm;
-                if (requestedRealm is >= eRealm._FirstPlayerRealm and <= eRealm._LastPlayerRealm)
+                int requestedRealmValue = searchDto.realm.Value;
+                if (requestedRealmValue >= (int)eRealm._FirstPlayerRealm
+                    && requestedRealmValue <= (int)eRealm._LastPlayerRealm)
                 {
-                    return requestedRealm;
+                    return (eRealm)(byte)requestedRealmValue;
                 }
             }
 
