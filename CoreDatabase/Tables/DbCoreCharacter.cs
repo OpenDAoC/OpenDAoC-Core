@@ -211,6 +211,8 @@ namespace DOL.Database
         private int m_currentMonthDeathsPvP;
         private int m_lastMonthDeathsPvP;
         private DateTime m_btLootRollCooldownUntil;
+        private DateTime m_btLootRollWindowStartedUtc;
+        private int m_btLootRollWindowRollCount;
 
         /// <summary>
         /// Create the character row in table
@@ -231,6 +233,8 @@ namespace DOL.Database
             m_lastLevelUp = DateTime.Now;
             m_specSwapId = 1;
             m_btLootRollCooldownUntil = DateTime.MinValue;
+            m_btLootRollWindowStartedUtc = DateTime.MinValue;
+            m_btLootRollWindowRollCount = 0;
         }
 
         [DataElement(AllowDbNull = false)]
@@ -240,6 +244,28 @@ namespace DOL.Database
             set
             {
                 m_btLootRollCooldownUntil = value;
+                Dirty = true;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime BTLootRollWindowStartedUtc
+        {
+            get => m_btLootRollWindowStartedUtc;
+            set
+            {
+                m_btLootRollWindowStartedUtc = value;
+                Dirty = true;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int BTLootRollWindowRollCount
+        {
+            get => m_btLootRollWindowRollCount;
+            set
+            {
+                m_btLootRollWindowRollCount = value;
                 Dirty = true;
             }
         }
