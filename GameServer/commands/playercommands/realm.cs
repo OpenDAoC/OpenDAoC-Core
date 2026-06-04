@@ -150,8 +150,8 @@ namespace DOL.GS.Commands
             // 	}
             // }
             var realmInfo = new List<string>();
-            realmInfo.Add($"Thidranki:");
-            realmInfo.Add(thidKeeps);
+            //realmInfo.Add($"Thidranki:");
+            //realmInfo.Add(thidKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.AlbKeeps") + ":");
             realmInfo.Add(albKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.MidKeeps") + ":");
