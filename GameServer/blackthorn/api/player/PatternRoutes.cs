@@ -101,6 +101,28 @@ namespace DOL.GS
                 && item.Object_Type != (int)eObjectType.Instrument;
         }
 
+        private static bool IsOneHandedWeaponSkinTarget(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isTwoHanded = item.Item_Type == (int)eInventorySlot.TwoHandWeapon && item.Object_Type != (int)eObjectType.Staff;
+            bool isRanged = item.Item_Type == (int)eInventorySlot.DistanceWeapon;
+            bool isShield = item.Object_Type == (int)eObjectType.Shield;
+            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
+
+            return isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
+        }
+
+        private static bool SkinOptionMatchesPatternTarget(DbSkinVendorItem option, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
+        {
+            if (IsOneHandedWeaponSkinTarget(targetItem))
+                return option.ObjectType == targetItem.Object_Type;
+
+            return option.ObjectType == pattern.Object_Type;
+        }
+
         internal static List<DbSkinVendorItem> GetSkinOptions(GamePlayer player, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
         {
             if (player == null || pattern == null || targetItem == null)
@@ -122,7 +144,7 @@ namespace DOL.GS
                 .createVendorItems()
                 .Where(option => option.Price != 2500 && option.Price != 7)
                 .Where(option => IsAllowedSkinRarity(pattern.Name, option.Price))
-                .Where(option => option.ObjectType == pattern.Object_Type)
+                .Where(option => SkinOptionMatchesPatternTarget(option, pattern, targetItem))
                 .Where(option => targetItem.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND
                     ? option.ItemType == targetItem.Item_Type || option.ItemType == Slot.RIGHTHAND
                     : option.ItemType == targetItem.Item_Type)
@@ -386,11 +408,7 @@ namespace DOL.GS
                     return;
                 }
 
-                DbInventoryItem selectedTarget = !string.IsNullOrWhiteSpace(patternRequestTargetObjectId)
-                    ? backpackItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
-                    : null;
-
-                var items = backpackItems
+                var itemCompatibility = backpackItems
                     .Where(item => item.ObjectId != pattern.ObjectId)
                     .Where(item => item.Item_Type >= (int)eInventorySlot.MinEquipable && item.Item_Type <= (int)eInventorySlot.MaxEquipable)
                     .Select(item =>
@@ -398,6 +416,7 @@ namespace DOL.GS
                         bool canApply = pattern.CanApplyToItem(item, out string failureReason);
                         return new
                         {
+                            sourceItem = item,
                             item = new AppInventoryItem(item)
                             {
                                 slot = item.SlotPosition
@@ -407,6 +426,10 @@ namespace DOL.GS
                         };
                     })
                     .ToList();
+
+                DbInventoryItem selectedTarget = !string.IsNullOrWhiteSpace(patternRequestTargetObjectId)
+                    ? backpackItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
+                    : itemCompatibility.FirstOrDefault(item => item.canApply)?.sourceItem;
 
                 var skinOptions = pattern is BlackthornPattern_Skin skinPattern && selectedTarget != null && skinPattern.CanApplyToItem(selectedTarget, out _)
                     ? GetSkinOptions(player, skinPattern, selectedTarget)
@@ -435,10 +458,17 @@ namespace DOL.GS
                     },
                     effectDescription = GetEffectDescription(pattern),
                     compatibilityDescription = pattern.GetCompatibilityDescription(),
-                    successChance = 100,
+                    successChance = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _)
+                        ? pattern.GetSuccessChance(selectedTarget)
+                        : 100,
                     skinOptions,
                     glowOptions,
-                    items
+                    items = itemCompatibility.Select(item => new
+                    {
+                        item.item,
+                        item.canApply,
+                        item.failureReason
+                    })
                 });
                 taskCompletionSource.SetResult();
             }, (context: c, Player, taskCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));

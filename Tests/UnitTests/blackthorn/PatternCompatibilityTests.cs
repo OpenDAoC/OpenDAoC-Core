@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using System.Reflection;
 
 namespace Blackthorn.UnitTests;
 
@@ -41,6 +42,44 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void BasePattern_RejectsPatternTargets()
+    {
+        var pattern = new BlackthornPattern();
+        var target = CreateEquippableItem();
+        target.PackageID = "BTPatterns";
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.False(canApply);
+        Assert.Equal("Patterns cannot be applied to other patterns.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void LevelAndMasterpiecePatterns_RejectPatternTargets()
+    {
+        BlackthornPattern[] patterns =
+        [
+            new BlackthornPattern_Level50(),
+            new BlackthornPattern_Level51(),
+            new BlackthornPattern_Masterpiece()
+        ];
+        var target = CreateEquippableItem();
+        target.PackageID = "BTPatterns";
+        target.Level = 50;
+        target.Quality = 99;
+
+        foreach (BlackthornPattern pattern in patterns)
+        {
+            bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+            Assert.False(canApply);
+            Assert.Equal("Patterns cannot be applied to other patterns.", failureReason);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void SpeedPattern_AllowsLeftAxeForLeftHandAxePattern()
     {
         var pattern = new BlackthornPattern_Speed
@@ -74,7 +113,7 @@ public sealed class PatternCompatibilityTests
         bool canApply = pattern.CanApplyToItem(target, out string failureReason);
 
         Assert.False(canApply);
-        Assert.Equal("This speed pattern is for a weapon used in another slot.", failureReason);
+        Assert.Equal("This speed pattern is only for right hand items.", failureReason);
     }
 
     [Fact]
@@ -113,6 +152,67 @@ public sealed class PatternCompatibilityTests
 
         Assert.False(canApply);
         Assert.Equal("This weapon skin requires a Crush weapon.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPattern_AllowsItemWithSpeedPatternFlag()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.RightHandWeapon,
+            Type_Damage = (int)eDamageType.Slash
+        };
+        var target = CreateEquippableItem();
+        target.Flags = (int)eItemFlags.MinusOneSpeedApplication;
+        target.Type_Damage = (int)eDamageType.Slash;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.True(canApply);
+        Assert.Equal(string.Empty, failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseConcreteOneHandedWeaponObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.RightHandWeapon,
+            Object_Type = (int)eObjectType.SlashingWeapon,
+            Type_Damage = (int)eDamageType.Slash
+        };
+        var target = CreateEquippableItem();
+        target.Object_Type = (int)eObjectType.Sword;
+        target.Type_Damage = (int)eDamageType.Slash;
+        var swordOption = CreateSkinVendorItem((int)eObjectType.Sword);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(
+            swordOption,
+            pattern,
+            target);
+
+        Assert.True(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GlowPattern_AllowsItemWithSpeedPatternFlag()
+    {
+        var pattern = new BlackthornPattern_Glow
+        {
+            SpellID = 1234
+        };
+        var target = CreateEquippableItem();
+        target.Object_Type = (int)eObjectType.Sword;
+        target.Flags = (int)eItemFlags.PlusOneSpeedApplication;
+        target.Effect = 0;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.True(canApply);
+        Assert.Equal(string.Empty, failureReason);
     }
 
     [Fact]
@@ -176,6 +276,23 @@ public sealed class PatternCompatibilityTests
         }
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 21, false, 18)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 21, true, 90)]
+    [InlineData(eSpellType.DamageOverTime, false, 66, false, 60)]
+    [InlineData(eSpellType.DamageOverTime, false, 66, true, 90)]
+    public void PatternHelper_ReturnsWeightedUpgradeSuccessChance(eSpellType spellType, bool aoe, double currentValue, bool isRare, double expected)
+    {
+        double result = BlackthornPatternHelper.GetUpgradeSuccessChanceForSpellType(
+            spellType,
+            isRare,
+            currentValue,
+            aoe);
+
+        Assert.Equal(expected, result);
+    }
+
     private static DbInventoryItem CreateEquippableItem()
     {
         return new DbInventoryItem
@@ -186,5 +303,39 @@ public sealed class PatternCompatibilityTests
             Name = "Test Item",
             DropsInGame = true
         };
+    }
+
+    private static DbSkinVendorItem CreateSkinVendorItem(int objectType)
+    {
+        return new DbSkinVendorItem(
+            "Test Skin",
+            123,
+            (int)eInventorySlot.RightHandWeapon,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (int)eRealm.None,
+            (int)eCharacterClass.Unknown,
+            objectType,
+            (int)eDamageType.Slash,
+            1);
+    }
+
+    private static bool InvokeSkinOptionMatchesPatternTarget(
+        DbSkinVendorItem option,
+        BlackthornPattern_Skin pattern,
+        DbInventoryItem target)
+    {
+        MethodInfo method = typeof(PatternPreviewRoute).GetMethod(
+            "SkinOptionMatchesPatternTarget",
+            BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingMethodException(nameof(PatternPreviewRoute), "SkinOptionMatchesPatternTarget");
+
+        object result = method.Invoke(null, new object[] { option, pattern, target })
+            ?? throw new InvalidOperationException("Skin option match helper returned null.");
+        return Assert.IsType<bool>(result);
     }
 }

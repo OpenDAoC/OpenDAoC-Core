@@ -140,6 +140,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/patterns"] = new EndpointRateLimit(30, 60); // Pattern preview/apply windows make several related requests
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
                 options.EndpointLimits["/forgot-password/request"] = new EndpointRateLimit(5, 60);
                 options.EndpointLimits["/forgot-password/confirm"] = new EndpointRateLimit(8, 60);
