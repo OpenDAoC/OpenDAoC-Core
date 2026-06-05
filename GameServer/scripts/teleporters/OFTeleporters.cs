@@ -13,6 +13,9 @@ namespace DOL.GS.Scripts
     {
         public override bool AddToWorld()
         {
+            if (Brain is not AssistantTeleporterBrain)
+                SetOwnBrain(new AssistantTeleporterBrain());
+
             if (!base.AddToWorld())
                 return false;
 
@@ -42,7 +45,6 @@ namespace DOL.GS.Scripts
             }
 
             BroadcastLivingEquipmentUpdate();
-            SetOwnBrain(new AssistantTeleporterBrain());
 
             return true;
         }
@@ -671,6 +673,9 @@ namespace DOL.GS.Scripts
         }
         public override bool AddToWorld()
         {
+            if (Brain is not MainTeleporterBrain)
+                SetOwnBrain(new MainTeleporterBrain());
+
             if (!base.AddToWorld())
                 return false;
 
@@ -729,7 +734,6 @@ namespace DOL.GS.Scripts
             }
 
             BroadcastLivingEquipmentUpdate();
-            SetOwnBrain(new MainTeleporterBrain());
 
             return true;
         }
