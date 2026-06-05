@@ -1136,7 +1136,7 @@ namespace DOL.GS
 			if (response == null || item == null)
 				return;
 
-			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill))
+			if (player?.CurrentRegionID != DarknessFallsSealEnhancementService.DarknessFallsRegionId)
 				return;
 
 			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out _))
@@ -1153,6 +1153,9 @@ namespace DOL.GS
 			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
 			response.SealCostCount = sealCost;
 			response.SealCount = sealCount;
+
+			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill, out string availabilityError))
+				response.Error = availabilityError;
 		}
 		public virtual bool HasItemCraftSkillCheck
 		{
