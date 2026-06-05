@@ -2,7 +2,7 @@ import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import BoringCheckbox from "./BoringCheckbox";
 import DAoCGold from "./DAoCGold";
-import ExperienceBar from "./ExperienceBar";
+import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
@@ -317,10 +317,7 @@ export default function DetailedQuest({
             <div className="flex flex-col gap-2 mt-2">
               <div className="flex justify-start gap-4">
                 {quest.expReward && quest.expReward > 0 ? (
-                  <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                    <ExperienceBar expPercentage={quest.expReward || 0} />
-                    <div className="ysabeauBold">XP</div>
-                  </div>
+                  <QuestExperienceReward expPercentage={quest.expReward} />
                 ) : null}
                 <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
                   <DAoCGold
