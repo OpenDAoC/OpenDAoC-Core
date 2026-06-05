@@ -124,7 +124,7 @@ namespace DOL.GS.Commands
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add("Blackthorn Relic Rules:");
-            relicInfo.Add($"- Holding any mounted relic grants +{RelicMgr.AnyRelicEconomyBonusPercent}% XP, RP, BP, and gold, plus +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed.");
+            relicInfo.Add($"- Holding an enemy mounted relic grants +{RelicMgr.AnyRelicEconomyBonusPercent}% XP, RP, BP, and gold, plus +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed.");
             relicInfo.Add($"- Holding an enemy Strength relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% melee damage.");
             relicInfo.Add($"- Holding an enemy Magic relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% spell damage and healing.");
             relicInfo.Add($"- Enemy relic power decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day after capture.");

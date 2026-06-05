@@ -161,8 +161,8 @@ public class Realm
             IsMounted = relic.IsMounted;
             DaysSinceCapture = RelicMgr.GetDaysSinceCapture(relic);
             EnemyPowerBonusPercent = RelicMgr.GetDecayedEnemyRelicBonusPercent(relic);
-            EconomyBonusPercent = relic.IsMounted ? RelicMgr.AnyRelicEconomyBonusPercent : 0;
-            CraftSpeedBonusPercent = relic.IsMounted ? RelicMgr.AnyRelicCraftSpeedBonusPercent : 0;
+            EconomyBonusPercent = relic.IsMounted && relic.Realm != relic.OriginalRealm ? RelicMgr.AnyRelicEconomyBonusPercent : 0;
+            CraftSpeedBonusPercent = relic.IsMounted && relic.Realm != relic.OriginalRealm ? RelicMgr.AnyRelicCraftSpeedBonusPercent : 0;
             StatusText = RelicMgr.GetRelicStatusText(relic);
         }
 

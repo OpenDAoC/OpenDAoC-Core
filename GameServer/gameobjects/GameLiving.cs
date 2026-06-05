@@ -819,6 +819,8 @@ namespace DOL.GS
             return (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0) * 0.01;
         }
 
+        private const int BowWeaponProcRange = 1500;
+
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
 		/// </summary>
@@ -931,11 +933,24 @@ namespace DOL.GS
 					{
 						bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && spellHandler.Spell.Range > 0;
 
-						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, procSpell.CalculateEffectiveRange(ad.Attacker)))
+						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, CalculateWeaponProcRange(weapon, ad, procSpell, ignoreLevel)))
 							spellHandler.StartSpell(ad.Target, weapon);
 					}
 				}
 			}
+		}
+
+		private static int CalculateWeaponProcRange(DbInventoryItem weapon, AttackData ad, Spell procSpell, bool ignoreLevel)
+		{
+			int range = procSpell.Range;
+
+			if (!ignoreLevel &&
+				range < BowWeaponProcRange &&
+				ad.AttackType is AttackData.eAttackType.Ranged &&
+				GlobalConstants.IsBowWeapon((eObjectType) weapon.Object_Type))
+				range = BowWeaponProcRange;
+
+			return Math.Max(32, (int) (range * ad.Attacker.GetModified(eProperty.SpellRange) * 0.01));
 		}
 
 		public virtual void OnArmorHit(AttackData ad, DbInventoryItem armor)

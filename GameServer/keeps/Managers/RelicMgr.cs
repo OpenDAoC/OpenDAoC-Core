@@ -152,12 +152,12 @@ namespace DOL.GS
 
         public static int GetRealmEconomyBonusPercent(eRealm realm)
         {
-            return RealmHoldsAnyMountedRelic(realm) ? AnyRelicEconomyBonusPercent : 0;
+            return RealmHoldsEnemyMountedRelic(realm) ? AnyRelicEconomyBonusPercent : 0;
         }
 
         public static int GetRealmCraftSpeedBonusPercent(eRealm realm)
         {
-            return RealmHoldsAnyMountedRelic(realm) ? AnyRelicCraftSpeedBonusPercent : 0;
+            return RealmHoldsEnemyMountedRelic(realm) ? AnyRelicCraftSpeedBonusPercent : 0;
         }
 
         public static double GetRealmRewardMultiplier(eRealm realm)
@@ -451,7 +451,7 @@ namespace DOL.GS
             return 1.0 + GetEnemyRelicBonusPercent(living.Realm, type) * 0.01;
         }
 
-        private static bool RealmHoldsAnyMountedRelic(eRealm realm)
+        public static bool RealmHoldsEnemyMountedRelic(eRealm realm)
         {
             if (realm is eRealm.None)
                 return false;
@@ -462,7 +462,7 @@ namespace DOL.GS
             {
                 GameRelic relic = snapshot[i];
 
-                if (relic.Realm == realm && relic.IsMounted)
+                if (relic.Realm == realm && relic.IsMounted && relic.OriginalRealm != realm)
                     return true;
             }
 

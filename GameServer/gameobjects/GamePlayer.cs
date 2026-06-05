@@ -11653,14 +11653,13 @@ namespace DOL.GS
             {
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
-                    var characterDataQuests = task2.Result;
+                    var characterDataQuests = task2.Result.ToList();
                     RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
+                    RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
                     return characterDataQuests
                         .Select(characterQuest =>
                         {
-                            var baseQuest = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
-                                ? DataQuestCache.FirstOrDefault(quest => quest?.DBDataQuest != null && string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal))
-                                : DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
+                            var baseQuest = FindBaseRewardQuest(characterQuest);
                             if (baseQuest == null)
                             {
                                 return null;
@@ -11671,6 +11670,78 @@ namespace DOL.GS
                         .Where(quest => quest != null)
                         .ToArray();
                 });
+            }
+
+            DQRewardQ FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)
+            {
+                if (!string.IsNullOrWhiteSpace(characterQuest.DataQuestCode))
+                {
+                    DQRewardQ questByCode = DataQuestCache.FirstOrDefault(quest =>
+                        quest?.DBDataQuest != null &&
+                        string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal));
+
+                    if (questByCode != null)
+                    {
+                        return questByCode;
+                    }
+                }
+
+                return DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
+            }
+
+            string GetRewardQuestRowIdentity(DbCharacterXRewardQuest characterQuest, DQRewardQ baseQuest)
+            {
+                string questCode = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
+                    ? characterQuest.DataQuestCode.Trim()
+                    : DQRewardQ.GetQuestIdentityCode(baseQuest);
+
+                return !string.IsNullOrWhiteSpace(questCode)
+                    ? $"code:{questCode}"
+                    : $"id:{characterQuest.DataQuestID}";
+            }
+
+            void RemoveCompletedRewardQuestActiveDuplicates(IList<DbCharacterXRewardQuest> characterDataQuests)
+            {
+                var duplicateRows = characterDataQuests
+                    .Select(quest => new { Row = quest, BaseQuest = FindBaseRewardQuest(quest) })
+                    .Where(quest => quest.BaseQuest != null)
+                    .GroupBy(quest => GetRewardQuestRowIdentity(quest.Row, quest.BaseQuest))
+                    .SelectMany(group =>
+                    {
+                        int maxQuestCount = group.First().BaseQuest.MaxQuestCount;
+                        int completedCount = group
+                            .Where(quest => quest.Row.Step == 0)
+                            .Sum(quest => Math.Max(0, (int)quest.Row.Count));
+
+                        var activeRows = group
+                            .Where(quest => quest.Row.Step > 0)
+                            .OrderBy(quest => quest.Row.ID)
+                            .ToList();
+
+                        if (activeRows.Count == 0)
+                        {
+                            return Enumerable.Empty<DbCharacterXRewardQuest>();
+                        }
+
+                        if (maxQuestCount != int.MaxValue && completedCount >= maxQuestCount)
+                        {
+                            return activeRows.Select(quest => quest.Row);
+                        }
+
+                        return activeRows.Skip(1).Select(quest => quest.Row);
+                    })
+                    .ToList();
+
+                foreach (DbCharacterXRewardQuest duplicateRow in duplicateRows)
+                {
+                    GameServer.Database.DeleteObject(duplicateRow);
+                    characterDataQuests.Remove(duplicateRow);
+                }
+
+                if (duplicateRows.Count > 0)
+                {
+                    log.Warn($"Removed {duplicateRows.Count} duplicate active reward quest rows for player {Name}");
+                }
             }
 
             void RemoveDuplicateActiveTaskmasterQuests(IList<DbCharacterXRewardQuest> characterDataQuests)

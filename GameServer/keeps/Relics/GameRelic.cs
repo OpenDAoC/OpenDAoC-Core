@@ -207,7 +207,7 @@ namespace DOL.GS
             if (Realm != eRealm.None && Realm != OriginalRealm)
                 messages.Add("Enemy relics must be held within captured keeps in their own frontier. Their power fades by 1% each day.");
             else
-                messages.Add("Holding any mounted relic grants realm XP, RP, BP, gold, and crafting bonuses.");
+                messages.Add("Holding an enemy mounted relic grants realm XP, RP, BP, gold, and crafting bonuses.");
 
             return messages;
         }

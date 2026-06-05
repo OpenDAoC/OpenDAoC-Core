@@ -294,7 +294,7 @@ namespace DOL.GS
                 }
 
                 relic.LastCaptureDate = DateTime.Now;
-                string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding a relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
+                string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding an enemy relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
 
                 foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
                     otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);

@@ -1,0 +1,156 @@
+{
+  "id": "morph_01_plated_fiend_specimens",
+  "name": "A Fiend's Easy Silence",
+  "storytext": "The seal merchants have learned that Darkness Falls notices the shape of a thing before it notices the truth beneath it. A potion can make a scout look like a plated fiend long enough to stand among them, listen to their armor-click language, and draw small specimens without starting a fight.",
+  "summary": "Use a plated fiend potion, collect ten specimens from plated fiends while holding still, and return the stack to a Darkness Falls seal merchant.",
+  "acceptText": "The merchant gives you a potion that smells of hot iron and old stone. Drink it, wear the plated fiend shape, and collect specimens from ten fiends without breaking the stillness.",
+  "finishText": "The merchant accepts the specimens and listens to the faint scrape of armor inside the vial stack. The first morph report is complete.",
+  "minLevel": 23,
+  "maxLevel": 31,
+  "recommendedLevel": 25,
+  "moneyReward": 0,
+  "expReward": 14000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 0,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameItemCurrencyMerchant"
+  },
+  "metadata": {
+    "chain": "Morph Intelligence",
+    "internalPrefix": "morph",
+    "chapterRole": "First monster-shape field collection",
+    "dbAnchors": "Verified in production MariaDB: plated fiend Realm=0 Region=249 level 25-30 count 162 model 657; Darkness Falls seal merchants in Region 249 use DOL.GS.GameEmeraldSealsMerchant, DOL.GS.GameSapphireSealsMerchant, and DOL.GS.GameDiamondSealsMerchant; no existing Morph_Plated_Fiend_Potion or Morph_Plated_Fiend_Specimen itemtemplates were found."
+  },
+  "steps": [
+    {
+      "stepId": "morph-01-briefing",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive a Plated Fiend Potion from a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameItemCurrencyMerchant",
+      "regionId": 249,
+      "itemId": "Morph_Plated_Fiend_Potion",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The fiends will not answer questions, but they will tolerate shape. Drink this and your outline will tell them you belong. Touch each fiend gently, hold still, and let the specimen draw itself out. Move too soon and the sample spoils."
+        }
+      ]
+    },
+    {
+      "stepId": "morph-01-drink",
+      "order": 2,
+      "type": "use_item",
+      "description": "Use the Plated Fiend Potion inside Darkness Falls to morph into a plated fiend.",
+      "targetCount": 1,
+      "itemId": "Morph_Plated_Fiend_Potion",
+      "zoneId": 249,
+      "zoneName": "Darkness Falls",
+      "prerequisite": {
+        "type": "BeInZone",
+        "failMessage": "The potion only takes the plated fiend shape inside Darkness Falls."
+      },
+      "triggerResults": [
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_InfiltrationPotion",
+          "data2": "657"
+        },
+        {
+          "type": "DestroyItem",
+          "data": "Morph_Plated_Fiend_Potion"
+        }
+      ]
+    },
+    {
+      "stepId": "morph-01-specimens",
+      "order": 3,
+      "type": "collect_specimens_from_mob",
+      "description": "Interact with plated fiends while morphed, then stand still for 10 seconds each time to collect 10 Plated Fiend Specimens.",
+      "targetCount": 10,
+      "mobName": "plated fiend",
+      "regionId": 249,
+      "itemId": "Morph_Plated_Fiend_Specimen",
+      "holdSeconds": 10
+    },
+    {
+      "stepId": "morph-01-return",
+      "order": 4,
+      "description": "Give the stack of 10 Plated Fiend Specimens to a Darkness Falls seal merchant.",
+      "targetCount": 1,
+      "triggers": [
+        {
+          "type": "GiveItemToNPC",
+          "target": "Darkness Falls seal merchant",
+          "customActionPredicate": "args => args.Target is GameItemCurrencyMerchant && ((GameNPC)args.Target).CurrentRegionID == 249 && args.Item.Id_nb == \"Morph_Plated_Fiend_Specimen\" && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"Morph_Plated_Fiend_Specimen\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) >= 10",
+          "results": [
+            {
+              "type": "AdvanceQuestStep"
+            },
+            {
+              "type": "CustomClass",
+              "data": "TriggerResultHandler_RemoveInfiltration"
+            },
+            {
+              "type": "DestroyItem",
+              "data": "Morph_Plated_Fiend_Specimen",
+              "data2": "10"
+            },
+            {
+              "type": "NPCSay",
+              "data": "Good. Ten touches, ten silences, and none of the fiends thought to question the armor walking beside them. The specimens carry heat, scrape, and a little habit. That is enough for a first report."
+            }
+          ]
+        },
+        {
+          "type": "InteractWithNPC",
+          "target": "Darkness Falls seal merchant",
+          "customActionPredicate": "args => args.Target is GameItemCurrencyMerchant && ((GameNPC)args.Target).CurrentRegionID == 249 && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"Morph_Plated_Fiend_Specimen\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 10",
+          "results": [
+            {
+              "type": "NPCSay",
+              "data": "Not yet. I need ten plated fiend specimens in one stack before the pattern is strong enough to read."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "Morph_Plated_Fiend_Potion",
+      "Name": "Plated Fiend Potion",
+      "Level": 25,
+      "Object_Type": 41,
+      "Item_Type": 40,
+      "Model": 1375,
+      "Quality": 100,
+      "Durability": 100,
+      "MaxDurability": 100,
+      "Weight": 1,
+      "IsDropable": false,
+      "IsPickable": true,
+      "IsTradable": false,
+      "Description": "A darkness-thick potion that temporarily gives you the shape of a plated fiend."
+    },
+    {
+      "Id_nb": "Morph_Plated_Fiend_Specimen",
+      "Name": "Plated Fiend Specimen",
+      "Level": 25,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "Quality": 100,
+      "Durability": 100,
+      "MaxDurability": 100,
+      "Weight": 1,
+      "PackSize": 10,
+      "IsDropable": false,
+      "IsPickable": true,
+      "IsTradable": false,
+      "Description": "A scraped, heat-humming specimen drawn from a plated fiend while wearing its shape."
+    }
+  ]
+}

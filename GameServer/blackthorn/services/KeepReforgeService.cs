@@ -148,7 +148,7 @@ namespace DOL.GS
         {
             int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
             if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
-                && RelicMgr.GetRelicCount(realm) > 0)
+                && RelicMgr.RealmHoldsEnemyMountedRelic(realm))
                 hours /= 2;
 
             return Math.Max(1, hours);

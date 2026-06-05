@@ -1,0 +1,436 @@
+{
+  "id": "alakazam_midgard_19_travelers_way",
+  "name": "Traveler's Way (Mid)",
+  "storytext": "At level 7, a Midgard guild trainer sends you beyond Jordheim as a sign of the house's good will. Val in East Svealand needs help with army ant workers, Lalida in Fort Atla has news that the need has passed, and Ruk closes the errand with a class-specific traveler's reward.",
+  "summary": "Speak with a Midgard trainer in Jordheim, aid Val near Dvalin by collecting army ant worker legs, carry Lalida's greeting to Ruk in Fort Atla, and receive the appropriate traveler's reward.",
+  "acceptText": "Your guild trainer asks whether you wish to explore these lands and aid those in other lands as a sign of your house's good faith.",
+  "finishText": "Ruk accepts Lalida's greeting and quietly gives you a reward for making the long road from Jordheim to East Svealand and Fort Atla.",
+  "minLevel": 7,
+  "maxLevel": 50,
+  "recommendedLevel": 7,
+  "moneyReward": 250,
+  "expReward": 2600,
+  "repeatable": false,
+  "category": "imported",
+  "realm": 2,
+  "startObject": {
+    "AssignableClassType": "DOL.GS.GameTrainer"
+  },
+  "metadata": {
+    "source": "Allakhazam",
+    "sourceUrl": "https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=19",
+    "sourceQuestId": 19,
+    "sourceLastUpdated": "Sun Sep 10 19:50:25 2006",
+    "importedFrom": "Traveler's Way (Mid) :: Quests :: Dark Age of Camelot :: ZAM",
+    "sourceChecklist": [
+      "Realm: Midgard; start zone: Jordheim; start NPC: Trainer; class: All; type: Regular.",
+      "Related zones: Gotar and Svealand East; minimum level 7; maximum level 50; grants XP and coin.",
+      "Disclaimer: Your steps and tasks may be different.",
+      "Characters created after Patch Version 1.79 do not receive this Epic quest.",
+      "At level 7, your guild trainer gives the Traveler's Way quest. There are two trainers for each class in Jordheim; one spends points and one gives the quest.",
+      "The description and reward varies by class, but is easy to follow and results in a decent class-specific magic item.",
+      "If the player has Shrouded Isles, they may start epic quests in Aegirhamn and not do this one.",
+      "Trainer dialogue asks the player to explore beyond Midgard and aid those they can.",
+      "Dialog box asks whether the player wishes to explore these lands and aid those in other lands as a sign of the house's good faith.",
+      "Quest grant line: You have been given the Traveler's Way quest.",
+      "Trainer sends the player to Val in the guard tower on the road to East Svealand.",
+      "Val is located inside the guard tower in East Svealand at loc 15375, 53282.",
+      "Val asks for some time, then asks the player to bring ant parts from army ant workers.",
+      "Val wants three army ant workers killed and the legs returned; afterward he rewards coin and sends the player to Lalida in Fort Atla in Gotar.",
+      "Lalida is the Skald trainer in Fort Atla.",
+      "Lalida recognizes a traveler, says Val must have sent the player, says her aid is no longer necessary, and asks the player to speak with Ruk.",
+      "Ruk is a merchant in the building just to the left as you enter Fort Atla.",
+      "The player must say Lalida says hello for Ruk to respond.",
+      "Ruk says hello, then gives a reward quietly.",
+      "The next epics are listed to the left; the player should pick the appropriate one for their class."
+    ],
+    "sourceDialog": [
+      "Trainer says, \"(your name here), it is time to send you out into the lands beyond ours. Explore these other lands and tell them of our house's good will and [aid those we can].\"",
+      "Dialog box: Do you wish to explore these lands and aid those in other lands as a sign of our house's good faith?",
+      "You have been given the Traveler's Way quest.",
+      "Trainer says, \"Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!\"",
+      "Val says, \"Aye there. You've come a ways, haven't you now? Spare me [some time], could you?\"",
+      "Val says, \"Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now.\"",
+      "Lalida says, \"You look a traveler from far off. What brings you to [Fort Atla]?\"",
+      "Lalida says, \"Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello.\"",
+      "Ruk says, \"Hello traveler. Can I help you?\"",
+      "You say, \"Lalida says hello.\"",
+      "Ruk says, \"Well! I am glad. Here, now don't be telling all your friends I've give you this now.\""
+    ],
+    "sourceRewards": {
+      "Cap of Mindbending": "Spiritmaster, Bonedancer, and Runemasters",
+      "Traveler's Cloak": "Hunters",
+      "Ring of Health": "Healers and Shamans",
+      "Ruby Studded Jerkin": "Berserkers, Thanes, Savages, Skalds, and Warriors",
+      "Ring of the Stealthy": "Shadowblades",
+      "Witchtorn Gloves": "Warlock"
+    },
+    "sourceCommentNotes": [
+      "Several comments describe a later or alternate route through Adriane, Sveck, and Pireda involving sveawolves instead of Val, Lalida, and Ruk.",
+      "One comment reports receiving a Green Traveler's Cloak with +4 dex from Ruk after the Hunter Trainer, Val, Lalida, and Ruk route.",
+      "One shaman comment says the army ant workers near Val can call for help and reports a Health Ring with +2 Piety and +2 Constitution.",
+      "One patch 1.78 comment reports Ring of Health with Constitution 6, Piety 3, Mending 1, and Augmentation 1 from the Adriane/Sveck/Pireda variant.",
+      "Comments warn that the quest covers a lot of territory for a level 7 and is easier with horse travel."
+    ],
+    "verifiedFriendlyNpcs": [
+      "Val Mob_ID=18cc9e78-8a0c-428d-bb11-51b8dfa3f852 Realm=2 Region=240 X=736372 Y=790585 Z=4767 Level=25",
+      "Lalida Mob_ID=90d1d151-9b48-41d7-8d27-126b90f41012 Realm=2 Region=240 X=747876 Y=815091 Z=4464 Level=20 ClassType=DOL.GS.Trainer.SkaldTrainer",
+      "Ruk Mob_ID=ce79e96a-598c-421b-89cb-57286f8cb566 Realm=2 Region=240 X=748092 Y=816319 Z=4424 Level=20 ClassType=DOL.GS.GameMerchant",
+      "Jordheim Midgard class trainers verified in production DB as Realm=2 Region=101 with two trainers each for Berserker, Bonedancer, Healer, Hunter, Runemaster, Savage, Shadowblade, Shaman, Skald, Spiritmaster, Thane, and Warrior."
+    ],
+    "verifiedHostiles": [
+      "army ant worker Realm=0 Region=240 Level=6; production DB contains many matching rows near Dvalin/East Svealand, including X=745315 Y=788739 Z=4691 and X=746938 Y=787891 Z=4664."
+    ],
+    "verifiedZones": [
+      "Jordheim ZoneID=120 RegionID=101 InGame=1",
+      "East Svealand ZoneID=101 RegionID=240 InGame=1",
+      "Gotar ZoneID=103 RegionID=240 InGame=1"
+    ],
+    "verifiedAreas": [
+      "Dvalin Area_ID=c28979dd-73cc-4331-b8e2-ba1183ba595b Region=240 X=725166 Y=789948 Z=4600 Radius=1500",
+      "Fort Atla Area_ID=5783ee28-0d53-4381-a848-5f7178ca3e83 Region=240 X=749260 Y=815624 Z=4408 Radius=4000"
+    ],
+    "verifiedItems": [
+      "Traveler's Cloak Id_nb=dbe_88835 Level=10 PackageID=Public_DB",
+      "Ruby Studded Jerkin Id_nb=dbe_140792 Level=10 PackageID=Yggdrasil",
+      "Cap of Mindbending Id_nb=dbe_164029 Level=10 PackageID=Yggdrasil",
+      "Ring of the Stealthy Id_nb=dbe_428866 Level=10 PackageID=Public_DB"
+    ],
+    "missingFromDb": [
+      "Exact item template 'Ring of Health' was not found; created BT_Travelers_Way_Ring_Of_Health for this quest.",
+      "Exact item template 'Witchtorn Gloves' was not found; created BT_Travelers_Way_Witchtorn_Gloves for this quest.",
+      "Quest-only item 'Army Ant Worker Legs' was not found; created BT_Travelers_Way_Ant_Legs for this quest."
+    ],
+    "substitutions": [
+      "The source start NPC is the generic Midgard class trainer. The quest start object and first step target DOL.GS.GameTrainer and metadata records the verified Jordheim trainer set.",
+      "The source says Val is on the road to East Svealand at loc 15375, 53282. Production DB places Val in Region 240 at X=736372 Y=790585 Z=4767, near the Dvalin area anchor.",
+      "Class-specific final rewards are implemented with custom Ruk triggers. Existing DB item templates are used for Traveler's Cloak, Ruby Studded Jerkin, Cap of Mindbending, and Ring of the Stealthy; missing exact templates are generated."
+    ],
+    "coverageAudit": "Every main Allakhazam quest line, dialogue line, system line, location note, level/coin/XP note, class reward variant, and relevant comment variant is represented in steps or metadata. Forum-only alternate Adriane/Sveck/Pireda routes are preserved as sourceCommentNotes, not implemented as the primary route because the page body for cquest=19 uses Val, Lalida, and Ruk."
+  },
+  "steps": [
+    {
+      "stepId": "travelers-way-trainer-offer",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Speak with a Midgard class trainer in Jordheim about exploring the lands beyond Midgard.",
+      "targetCount": 1,
+      "npcAssignableClassType": "DOL.GS.GameTrainer",
+      "regionId": 101,
+      "phrase": "aid those we can",
+      "prompt": "(your name here), it is time to send you out into the lands beyond ours. Explore these other lands and tell them of our house's good will and [aid those we can].",
+      "response": "Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_System",
+          "data2": "Dialog box: Do you wish to explore these lands and aid those in other lands as a sign of our house's good faith?"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You have been given the Traveler's Way quest."
+        }
+      ]
+    },
+    {
+      "stepId": "travelers-way-val",
+      "order": 2,
+      "type": "dialog_choice_to_npc",
+      "description": "Find Val inside the guard tower in East Svealand near Dvalin, source loc 15375, 53282.",
+      "targetCount": 1,
+      "npcId": "18cc9e78-8a0c-428d-bb11-51b8dfa3f852",
+      "npcName": "Val",
+      "regionId": 240,
+      "phrase": "some time",
+      "prompt": "Aye there. You've come a ways, haven't you now? Spare me [some time], could you?",
+      "response": "Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now."
+    },
+    {
+      "stepId": "travelers-way-ant-legs",
+      "order": 3,
+      "type": "recover_item_from_enemy",
+      "description": "Kill three army ant workers near East Svealand and recover their legs for Val.",
+      "targetCount": 3,
+      "mobName": "army ant worker",
+      "regionId": 240,
+      "itemId": "BT_Travelers_Way_Ant_Legs",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You recover army ant worker legs for Val."
+        }
+      ]
+    },
+    {
+      "stepId": "travelers-way-return-ant-legs",
+      "order": 4,
+      "description": "Return three army ant worker legs to Val so he can send you onward to Fort Atla.",
+      "targetCount": 1,
+      "triggers": [
+        {
+          "type": "GiveItemToNPC",
+          "target": "Val",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"18cc9e78-8a0c-428d-bb11-51b8dfa3f852\" && args.Item.Id_nb == \"BT_Travelers_Way_Ant_Legs\" && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"BT_Travelers_Way_Ant_Legs\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) >= 3",
+          "results": [
+            {
+              "type": "DestroyItem",
+              "data": "BT_Travelers_Way_Ant_Legs",
+              "data2": "3"
+            },
+            {
+              "type": "SendMessage",
+              "data": "CT_Important",
+              "data2": "Val rewards you with coin and sends you to Lalida, the Skald trainer in Fort Atla in Gotar."
+            },
+            {
+              "type": "AdvanceQuestStep"
+            }
+          ]
+        },
+        {
+          "type": "InteractWithNPC",
+          "target": "Val",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"18cc9e78-8a0c-428d-bb11-51b8dfa3f852\" && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"BT_Travelers_Way_Ant_Legs\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 3",
+          "results": [
+            {
+              "type": "NPCSay",
+              "data": "Just bring me a few of those ant parts; these little ant workers have been everywhere lately."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stepId": "travelers-way-fort-atla",
+      "order": 5,
+      "type": "travel_to_area",
+      "description": "Travel to Fort Atla in Gotar.",
+      "targetCount": 1,
+      "areaName": "Fort Atla",
+      "regionId": 240
+    },
+    {
+      "stepId": "travelers-way-lalida",
+      "order": 6,
+      "type": "dialog_choice_to_npc",
+      "description": "Speak with Lalida, the Skald trainer in Fort Atla.",
+      "targetCount": 1,
+      "npcId": "90d1d151-9b48-41d7-8d27-126b90f41012",
+      "npcName": "Lalida",
+      "regionId": 240,
+      "phrase": "Fort Atla",
+      "prompt": "You look a traveler from far off. What brings you to [Fort Atla]?",
+      "response": "Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello."
+    },
+    {
+      "stepId": "travelers-way-ruk",
+      "order": 7,
+      "description": "Find Ruk in the building just to the left as you enter Fort Atla and say, 'Lalida says hello.'",
+      "targetCount": 1,
+      "triggers": [
+        {
+          "type": "InteractWithNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\"",
+          "results": [
+            {
+              "type": "NPCSay",
+              "data": "Hello traveler. Can I help you?"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Hunter",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "dbe_88835"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && ((args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Berserker || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Thane || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Savage || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Skald || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Warrior)",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "dbe_140792"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && ((args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Spiritmaster || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Bonedancer || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Runemaster)",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "dbe_164029"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && ((args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Healer || (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Shaman)",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "BT_Travelers_Way_Ring_Of_Health"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Shadowblade",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "dbe_428866"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        },
+        {
+          "type": "WhisperToNPC",
+          "target": "Ruk",
+          "customActionPredicate": "args => args.Target is GameNPC npc && npc.InternalID == \"ce79e96a-598c-421b-89cb-57286f8cb566\" && args.Text != null && string.Equals(args.Text.Trim(), \"Lalida says hello\", StringComparison.OrdinalIgnoreCase) && (args.Source as BTPlayer).CharacterClass.ID == (int)eCharacterClass.Warlock",
+          "results": [
+            {
+              "type": "SendMessage",
+              "data": "CT_Say",
+              "data2": "You say, \"Lalida says hello.\""
+            },
+            {
+              "type": "NPCSay",
+              "data": "Well! I am glad. Here, now don't be telling all your friends I've give you this now."
+            },
+            {
+              "type": "GiveItem",
+              "data": "BT_Travelers_Way_Witchtorn_Gloves"
+            },
+            {
+              "type": "FinishQuestAtNPC"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Travelers_Way_Ant_Legs",
+      "Name": "Army Ant Worker Legs",
+      "Level": 7,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 488,
+      "Quality": 100,
+      "Durability": 100,
+      "MaxDurability": 100,
+      "Weight": 1,
+      "PackSize": 3,
+      "IsDropable": false,
+      "IsPickable": true,
+      "IsTradable": false,
+      "Description": "A bundle of ant parts taken from army ant workers for Val."
+    },
+    {
+      "Id_nb": "BT_Travelers_Way_Ring_Of_Health",
+      "Name": "Ring of Health",
+      "Level": 10,
+      "Object_Type": 41,
+      "Item_Type": 35,
+      "Model": 103,
+      "Quality": 100,
+      "Durability": 100,
+      "MaxDurability": 100,
+      "Weight": 1,
+      "IsDropable": true,
+      "IsPickable": true,
+      "IsTradable": true,
+      "Description": "The healer and shaman reward from Traveler's Way."
+    },
+    {
+      "Id_nb": "BT_Travelers_Way_Witchtorn_Gloves",
+      "Name": "Witchtorn Gloves",
+      "Level": 10,
+      "Object_Type": 32,
+      "Item_Type": 22,
+      "Model": 2936,
+      "Quality": 100,
+      "Durability": 100,
+      "MaxDurability": 100,
+      "Weight": 1,
+      "IsDropable": true,
+      "IsPickable": true,
+      "IsTradable": true,
+      "Description": "The warlock reward from Traveler's Way."
+    }
+  ]
+}

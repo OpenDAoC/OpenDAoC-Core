@@ -1477,6 +1477,19 @@ namespace DOL.GS.Quests
                 DB.Column(nameof(DbCharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID)
                     .And(DB.Column(nameof(DbCharacterXRewardQuest.DataQuestCode)).IsEqualTo(dataQuestCode)));
 
+            if (charQuest == null)
+            {
+                charQuest = DOLDB<DbCharacterXRewardQuest>.SelectObject(
+                    DB.Column(nameof(DbCharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID)
+                        .And(DB.Column(nameof(DbCharacterXRewardQuest.DataQuestID)).IsEqualTo(baseQuest.ID)));
+
+                if (charQuest != null && string.IsNullOrWhiteSpace(charQuest.DataQuestCode))
+                {
+                    charQuest.DataQuestCode = dataQuestCode;
+                    GameServer.Database.SaveObject(charQuest);
+                }
+            }
+
             if (charQuest == null && create)
             {
                 charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, baseQuest.ID, dataQuestCode);
@@ -1517,6 +1530,29 @@ namespace DOL.GS.Quests
             return string.IsNullOrWhiteSpace(baseQuest?.DBDataQuest?.UUID)
                 ? null
                 : baseQuest.DBDataQuest.UUID.Trim();
+        }
+
+        public static string GetQuestIdentityCode(DQRewardQ quest)
+        {
+            return NormalizeDataQuestCode(quest);
+        }
+
+        public static bool IsSameQuestIdentity(DQRewardQ first, DQRewardQ second)
+        {
+            if (first == null || second == null)
+            {
+                return false;
+            }
+
+            string firstCode = NormalizeDataQuestCode(first);
+            string secondCode = NormalizeDataQuestCode(second);
+
+            if (!string.IsNullOrWhiteSpace(firstCode) && !string.IsNullOrWhiteSpace(secondCode))
+            {
+                return string.Equals(firstCode, secondCode, StringComparison.Ordinal);
+            }
+
+            return first.ID == second.ID;
         }
         public EQuestType Type
         {
@@ -1579,7 +1615,7 @@ namespace DOL.GS.Quests
 
             foreach (AbstractQuest q in player.QuestList.Keys)
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
+                if (q is DQRewardQ rewardQuest && IsSameQuestIdentity(rewardQuest, this))
                 { 
                     return false;  // player is currently doing this quest
                 }
@@ -1587,9 +1623,9 @@ namespace DOL.GS.Quests
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
+                if (q is DQRewardQ rewardQuest && IsSameQuestIdentity(rewardQuest, this))
                 {
-                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= MaxQuestCount)
+                    if (q.IsDoingQuest() || rewardQuest.Count >= MaxQuestCount)
                     {
                         return false; // player has done this quest the max number of times
                     }
@@ -2767,10 +2803,10 @@ namespace DOL.GS.Quests
 
             foreach (AbstractQuest q in m_questPlayer.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
+                if (q is DQRewardQ rewardQuest && IsSameQuestIdentity(rewardQuest, this))
                 {
-                    (q as DQRewardQ).CharDataQuest.Step = 0;
-                    (q as DQRewardQ).CharDataQuest.Count++;
+                    rewardQuest.CharDataQuest.Step = 0;
+                    rewardQuest.CharDataQuest.Count++;
                     addq = false;
                     break;
                 }
