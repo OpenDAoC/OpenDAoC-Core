@@ -154,7 +154,7 @@ interface ActiveEnhancementTimer {
 }
 
 type ItemListFilter = "all" | "ready" | "blocked" | "enhanced";
-type EnhancementMode = "seals" | "materials";
+export type EnhancementMode = "seals" | "materials";
 
 interface EnhancementRequest {
   requestId: string;
@@ -247,7 +247,7 @@ const getEnhancementOptionsForSkill = (
   return options.filter((option) => option.skill === skill);
 };
 
-const getPreferredEnhancementOption = (
+export const getPreferredEnhancementOption = (
   item?: ItemToEnhance,
   skill?: eCraftingSkill,
   mode?: EnhancementMode,
@@ -364,12 +364,17 @@ const getCrafterQaSkillReward = (option?: EnhancePreviewResponse) =>
 const getEnhancerQaSkillReward = (option?: EnhancePreviewResponse) =>
   option?.preview?.enhancerSkillPointsOnCompletion || 0;
 
-const getEnhancementMaterialError = (option?: EnhancePreviewResponse) => {
+export const getEnhancementMaterialError = (
+  option?: EnhancePreviewResponse,
+) => {
   if (!option?.preview) return undefined;
   if (isDarknessFallsOption(option)) {
-    if (option.error) return option.error;
-    if (hasEnoughSeals(option)) return undefined;
-    return `You need ${getSealCostText(option)} in Darkness Falls, but you only have ${option.sealCount || 0}!`;
+    const sealError = hasEnoughSeals(option)
+      ? undefined
+      : `You need ${getSealCostText(option)} in Darkness Falls, but you only have ${option.sealCount || 0}!`;
+
+    const errors = [option.error, sealError].filter(Boolean);
+    return errors.length > 0 ? errors.join(" ") : undefined;
   }
   if ((option.preview.barsNeeded || 0) <= 0) {
     return undefined;
@@ -1651,6 +1656,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                       enhancementMode,
                     );
                     const isSelectable = !itemError && optionBadges.length > 0;
+                    const hasEnoughMaterials =
+                      getItemReadinessRank(
+                        item,
+                        listEnhancementSkill,
+                        enhancementMode,
+                      ) === 0;
 
                     return (
                       <Tooltip
@@ -1668,6 +1679,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               ""
                             }
                             item={item}
+                            preferredSkill={listEnhancementSkill}
+                            mode={enhancementMode}
                           />
                         }
                       >
@@ -1680,7 +1693,9 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           className={`grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-3 px-2 py-2 text-left enhance-item-row ${
                             isDarknessFallsOption(preferredOption)
                               ? "df-seal-item-row"
-                              : ""
+                              : hasEnoughMaterials
+                                ? "enhance-item-row-ready"
+                                : ""
                           } ${
                             isSelectable && !singleBusy && !bulkBusyPlayer
                               ? "text-white hover:bg-[rgba(36,36,36,0.62)]"
