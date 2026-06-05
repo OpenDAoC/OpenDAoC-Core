@@ -26,7 +26,6 @@ namespace DOL.GS
         /// </summary>
         public static int Random(int min, int max)
         {
-            2147483647
             return _random.Next(min, max + 1);
         }
 
