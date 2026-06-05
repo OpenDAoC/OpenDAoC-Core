@@ -305,7 +305,7 @@ function Login() {
     ? renderWebShellPage(location.pathname)
     : null;
 
-  // Play with pre-flight game path check — if DLL is gone, flip dllGood so
+  // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
   // the button switches back to "Install Game" reactively.
   const verifyAndPlay = async () => {
     if (isTauri) {
@@ -337,6 +337,14 @@ function Login() {
       console.error("[InstallGame] install failed:", error);
     } finally {
       setInstallStatus(null);
+    }
+  };
+
+  const onPatchClient = async () => {
+    try {
+      await invoke("patch_client");
+    } catch (error) {
+      console.error("[PatchClient] launch failed:", error);
     }
   };
 
@@ -394,6 +402,7 @@ function Login() {
             installStatus={installStatus}
             onOpenSetGamePath={openSetGamePath}
             onInstallGame={onInstallGame}
+            onPatchClient={onPatchClient}
             onOpenSettings={() => setState("settings")}
             onLogout={logoutToLogin}
             onMinimize={minimize}
@@ -429,6 +438,7 @@ function Login() {
               installStatus={installStatus}
               onOpenSetGamePath={openSetGamePath}
               onInstallGame={onInstallGame}
+              onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
               onLogout={logoutToLogin}
               onMinimize={minimize}
@@ -481,6 +491,7 @@ function Login() {
               installStatus={installStatus}
               onOpenSetGamePath={openSetGamePath}
               onInstallGame={onInstallGame}
+              onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
               onLogout={logoutToLogin}
               onMinimize={minimize}

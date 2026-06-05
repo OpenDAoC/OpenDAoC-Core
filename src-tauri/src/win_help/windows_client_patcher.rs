@@ -58,7 +58,7 @@ fn bundled_client_installer_path(app: &tauri::AppHandle) -> Option<PathBuf> {
     path.exists().then_some(path)
 }
 
-fn launch_camelot_exe(target_path: &Path) -> Result<()> {
+pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
     let camelot = target_path.join("camelot.exe");
     if !camelot.exists() {
         return Err(anyhow!(

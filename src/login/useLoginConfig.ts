@@ -95,13 +95,13 @@ export function useLoginConfig() {
   };
 
   const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for game.dll`);
+    console.debug(`[Login] checking "${selectedPath}" for camelot.exe`);
     let gameDllExists = false;
     if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "game.dll");
+      const gamePath = await path.join(selectedPath, "camelot.exe");
       console.debug("[Login] selected game path ", gamePath);
       gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] game.dll exists ${gameDllExists}`);
+      console.debug(`[Login] camelot.exe exists ${gameDllExists}`);
     }
     return gameDllExists;
   };

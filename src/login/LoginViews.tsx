@@ -585,6 +585,7 @@ interface LoggedInViewProps {
   installStatus?: string | null;
   onOpenSetGamePath: () => void;
   onInstallGame: () => void;
+  onPatchClient: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   onMinimize: () => void;
@@ -1043,6 +1044,7 @@ export function LoggedInView({
   dllGood,
   installStatus,
   onInstallGame,
+  onPatchClient,
   onLogout,
   onMinimize,
   onClose,
@@ -1250,6 +1252,28 @@ export function LoggedInView({
           )}
         </div>
         <div className="li-topbar-right">
+          <button
+            className={`li-wbtn${dllGood ? "" : " opacity-45"}`}
+            onClick={dllGood ? onPatchClient : undefined}
+            aria-label="Patch Client"
+            title="Patch Client"
+            disabled={!dllGood}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3.5 h-3.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M14.25 6.75a4.5 4.5 0 0 0-6 6L3 18l3 3 5.25-5.25a4.5 4.5 0 0 0 6-6l-2.25 2.25-3-3 2.25-2.25Z"
+              />
+            </svg>
+          </button>
           <button
             className="li-wbtn"
             onClick={onMinimize}

@@ -22,6 +22,9 @@ use tauri::{
 };
 
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
+use crate::win_help::windows_client_patcher::{
+    install_daoc_from_bundled_client, launch_camelot_exe, setup_daoc_base_client,
+};
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
@@ -34,9 +37,6 @@ use windows::{
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
-use crate::win_help::windows_client_patcher::{
-    install_daoc_from_bundled_client, setup_daoc_base_client,
-};
 
 #[cfg(windows)]
 const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
@@ -2904,6 +2904,14 @@ pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
     install_daoc_from_bundled_client(&app, config_state.clone())
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
+    let config_state = app.state::<ConfigState>();
+    let conf = get_config(config_state.clone());
+    let target_path = PathBuf::from(conf.game_path.clone());
+    launch_camelot_exe(&target_path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
