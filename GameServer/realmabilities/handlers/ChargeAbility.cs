@@ -14,7 +14,7 @@ namespace DOL.GS.RealmAbilities
         public const int SPELL_ID = 30_678;
         public const int CHARGE_DURATION = 15000; // in milliseconds
         private const int SPEED_DURATION = 7;     // in seconds
-        private const int UPGRADE_COSTS = 7;
+        private const int UPGRADE_COSTS = 5;
         private const int MAX_LEVEL = 1;
         private const int REQUIRED_PLAYER_LEVEL = 40;
 

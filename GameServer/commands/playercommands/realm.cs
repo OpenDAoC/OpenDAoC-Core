@@ -150,8 +150,8 @@ namespace DOL.GS.Commands
             // 	}
             // }
             var realmInfo = new List<string>();
-            realmInfo.Add($"Thidranki:");
-            realmInfo.Add(thidKeeps);
+            //realmInfo.Add($"Thidranki:");
+            //realmInfo.Add(thidKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.AlbKeeps") + ":");
             realmInfo.Add(albKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.MidKeeps") + ":");
@@ -233,17 +233,11 @@ namespace DOL.GS.Commands
                     }
                 }
                 
-                realmInfo.Add("\nCurrently available reinforcement location:\n");
-                
-                realmInfo.Add("Albion: " + (FrontierPortalService.AlbPrimaryActive ? "Hadrian's Wall (Primary)" :
-                    FrontierPortalService.AlbSecondaryActive ? "Pennine Mountains (Secondary)" :
-                    "The forces of Hibernia and Midgard have overrun the frontiers of Albion and no reinforcement is available."));
-                realmInfo.Add("Midgard: " + (FrontierPortalService.MidPrimaryActive ? "Odin's Gate (Primary)" :
-                        FrontierPortalService.MidSecondaryActive ? "Jamtland Mountains (Secondary)" :
-                        "The forces of Albion and Hibernia have overrun the frontiers of Midgard and no reinforcement is available."));
-                realmInfo.Add("Hibernia: " + (FrontierPortalService.HibPrimaryActive ? "Emain Macha (Primary)" :
-                        FrontierPortalService.HibSecondaryActive ? "Breifine (Secondary)" :
-                        "The forces of Albion and Midgard have overrun the frontiers of Hibernia and no reinforcement is available."));
+                realmInfo.Add("\nCurrent active zones:");
+                realmInfo.Add(ActiveCommandHandler.GetRealmStatusLine(eRealm.Albion));
+                realmInfo.Add(ActiveCommandHandler.GetRealmStatusLine(eRealm.Midgard));
+                realmInfo.Add(ActiveCommandHandler.GetRealmStatusLine(eRealm.Hibernia));
+                realmInfo.Add("Use /active for more information about active zones.");
             }
 
             realmInfo.Add(" ");
@@ -286,5 +280,6 @@ namespace DOL.GS.Commands
             buffer += "\n";
             return buffer;
         }
+
     }
 }

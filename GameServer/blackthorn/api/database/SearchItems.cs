@@ -33,14 +33,15 @@ namespace DOL.GS
 
             log.Info($"API search db Attempt");
 
-            MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body);
-
             try
             {
+                MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body) ?? new MarketSearchDto();
+                eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
+
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
                     name = searchDto.searchTerm ?? string.Empty,
-                    realm = Player.Realm,
+                    realm = effectiveRealm,
                     slot = 0, // MarketSearchDto doesn't have slot, using default
                     bonus1 = 0,
                     bonus1Value = 0,
@@ -153,7 +154,7 @@ namespace DOL.GS
                         zoneRealm = eRealm.None;
                     }
 
-                    if (zoneRealm == eRealm.None || zoneRealm == Player.Realm)
+                    if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm)
                     {
                         string zoneKey = $"zonedb_{zone.ID.ToString()}";
                         zoneData.Add(new
@@ -174,14 +175,30 @@ namespace DOL.GS
                     zoneData
                 });
                 }
-                catch (Exception)
+                catch (Exception ex)
             {
+                log.Error($"Item db search failed. body: {body}", ex);
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
                     items = new List<AppInventoryItem>()
                 });
             }
+        }
+
+        private static eRealm GetEffectiveRealm(MarketSearchDto searchDto, BTPlayer player)
+        {
+            if (searchDto?.realm != null)
+            {
+                int requestedRealmValue = searchDto.realm.Value;
+                if (requestedRealmValue >= (int)eRealm._FirstPlayerRealm
+                    && requestedRealmValue <= (int)eRealm._LastPlayerRealm)
+                {
+                    return (eRealm)(byte)requestedRealmValue;
+                }
+            }
+
+            return player?.Realm ?? eRealm.None;
         }
     }
 }

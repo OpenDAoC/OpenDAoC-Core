@@ -14,8 +14,8 @@ namespace DOL.GS.Scripts
 
         private const ushort THIDRANKI_REGION = 238;
         // Global locs
-        private const int RELIC_X = 549635;
-        private const int RELIC_Y = 620996;
+        private const int RELIC_X = 549089;
+        private const int RELIC_Y = 620851;
         private const int RELIC_Z = 5304;
         private const ushort RELIC_HEADING = 0;
 

@@ -14,6 +14,11 @@ namespace DOL.GS
 
     public class MarketSearchDto
     {
+        public int? realm
+        {
+            get;
+            set;
+        }
         public string searchTerm
         {
             get;

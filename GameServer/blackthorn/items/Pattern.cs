@@ -795,6 +795,18 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
+            if (targetItem == null)
+            {
+                failureReason = "This pattern can only be applied to equippable items.";
+                return false;
+            }
+
+            if (targetItem is BlackthornPattern || string.Equals(targetItem.PackageID, "BTPatterns", StringComparison.OrdinalIgnoreCase))
+            {
+                failureReason = "Patterns cannot be applied to other patterns.";
+                return false;
+            }
+
             if (targetItem.CanBeRefundedForPoints)
             {
                 failureReason = "This pattern cannot be applied to items that can be refunded for points.";
@@ -820,6 +832,11 @@ namespace DOL.GS
         public virtual string GetCompatibilityDescription()
         {
             return "Can be applied to equippable items.";
+        }
+
+        public virtual int GetSuccessChance(DbInventoryItem targetItem)
+        {
+            return 100;
         }
         
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
@@ -1120,6 +1137,109 @@ namespace DOL.GS
                 return $"Can be applied to items with {patternSpell.SpellType} procs or charges to upgrade them.";
             return "Can be applied to items with matching proc or charge types.";
         }
+
+        public override int GetSuccessChance(DbInventoryItem targetItem)
+        {
+            if (targetItem == null || !CanApplyToItem(targetItem, out _))
+                return 0;
+
+            var patternSpell = SkillBase.GetSpellByID(SpellID);
+            Spell procSpell = targetItem.ProcSpellID != 0 ? SkillBase.GetSpellByID(targetItem.ProcSpellID) : null;
+            Spell chargeSpell = targetItem.SpellID != 0 && targetItem.MaxCharges > 0 ? SkillBase.GetSpellByID(targetItem.SpellID) : null;
+
+            if (patternSpell == null)
+                return 0;
+
+            bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
+            bool isProc = procSpell != null && procSpell.SpellType == patternSpell.SpellType;
+            bool isCharge = chargeSpell != null && chargeSpell.SpellType == patternSpell.SpellType;
+
+            var optionChances = new List<double>();
+
+            double countOrChanceChance = CombineIndependentChances(
+                isProc && targetItem.ProcChance < 12 ? GetCountOrChanceUpgradeChance(isRare, targetItem.ProcChance, 11) : 0,
+                isCharge && targetItem.MaxCharges > 0 && targetItem.MaxCharges < 20 ? GetCountOrChanceUpgradeChance(isRare, targetItem.MaxCharges, 15) : 0);
+
+            if (countOrChanceChance > 0)
+                optionChances.Add(countOrChanceChance);
+
+            double damageChance = CombineIndependentChances(
+                GetSpellDamageUpgradeChance(procSpell, isProc, isRare),
+                GetSpellDamageUpgradeChance(chargeSpell, isCharge, isRare));
+
+            if (damageChance > 0)
+                optionChances.Add(damageChance);
+
+            double valueChance = CombineIndependentChances(
+                GetSpellValueUpgradeChance(procSpell, isProc, isRare),
+                GetSpellValueUpgradeChance(chargeSpell, isCharge, isRare));
+
+            if (valueChance > 0)
+                optionChances.Add(valueChance);
+
+            if (optionChances.Count == 0)
+                return 0;
+
+            double successChance = isRare
+                ? CombineIndependentChances(optionChances.ToArray())
+                : optionChances.Average();
+
+            return (int)Math.Round(successChance);
+        }
+
+        private static double GetCountOrChanceUpgradeChance(bool isRare, int currentValue, int lowUpgradeThreshold)
+        {
+            double lowUpgradeChance = isRare ? 50 : 15;
+            double highUpgradeChance = isRare ? 10 : 1;
+
+            if (currentValue < lowUpgradeThreshold)
+                return highUpgradeChance + (100 - highUpgradeChance) * lowUpgradeChance / 100;
+
+            return highUpgradeChance;
+        }
+
+        private static double GetSpellDamageUpgradeChance(Spell spell, bool applies, bool isRare)
+        {
+            if (!applies || spell == null || spell.Damage == 0)
+                return 0;
+
+            double maxDamage = BlackthornPatternHelper.GetMaxDamageForSpellType(spell.SpellType, spell.Radius > 0);
+            if (spell.Damage >= maxDamage)
+                return 0;
+
+            return BlackthornPatternHelper.GetUpgradeSuccessChanceForSpellType(
+                spell.SpellType,
+                isRare,
+                spell.Damage,
+                spell.Radius > 0);
+        }
+
+        private static double GetSpellValueUpgradeChance(Spell spell, bool applies, bool isRare)
+        {
+            if (!applies || spell == null || spell.Value == 0)
+                return 0;
+
+            double currentValue = spell.SpellType == eSpellType.Lifedrain ? Math.Abs(spell.Value) : spell.Value;
+            double maxValue = BlackthornPatternHelper.GetMaxValueForSpellType(spell.SpellType);
+            if (currentValue >= maxValue)
+                return 0;
+
+            return BlackthornPatternHelper.GetUpgradeSuccessChanceForSpellType(
+                spell.SpellType,
+                isRare,
+                currentValue,
+                spell.Radius > 0);
+        }
+
+        private static double CombineIndependentChances(params double[] chances)
+        {
+            double failureChance = 1;
+
+            foreach (double chance in chances.Where(chance => chance > 0))
+                failureChance *= 1 - chance / 100;
+
+            return (1 - failureChance) * 100;
+        }
     }
 
     public class BlackthornPattern_Skin : BlackthornPattern
@@ -1274,6 +1394,9 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
+
+            if (!base.CanApplyToItem(targetItem, out failureReason))
+                return false;
             
             if (targetItem.Quality == 100)
             {
@@ -1300,6 +1423,9 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
+
+            if (!base.CanApplyToItem(targetItem, out failureReason))
+                return false;
             
             if (targetItem.Level == 51)
             {
@@ -1327,6 +1453,9 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
+
+            if (!base.CanApplyToItem(targetItem, out failureReason))
+                return false;
 
             if (targetItem.Level >= 50)
             {
@@ -1428,15 +1557,40 @@ namespace DOL.GS
 
         public static double GenerateUpgradeForSpellType(eSpellType spellType, bool isRare, bool AoE = false)
         {
-            var (lowerbound, upperbound, arrayToUse) = spellType switch
+            var (lowerbound, upperbound, arrayToUse) = GetUpgradeRollDistribution(spellType, isRare, AoE);
+
+            return GenerateWeightedRandom(lowerbound, upperbound, arrayToUse);
+        }
+
+        public static double GetUpgradeSuccessChanceForSpellType(eSpellType spellType, bool isRare, double currentValue, bool AoE = false)
+        {
+            var (lowerBound, upperBound, probabilities) = GetUpgradeRollDistribution(spellType, isRare, AoE);
+            bool isIntegerRange = lowerBound == Math.Floor(lowerBound) && upperBound == Math.Floor(upperBound);
+            double successChance = 0;
+
+            for (int i = 0; i < probabilities.Length; i++)
+            {
+                double roll = isIntegerRange
+                    ? (int)lowerBound + i * ((int)upperBound - (int)lowerBound + 1) / probabilities.Length
+                    : lowerBound + i * (upperBound - lowerBound) / (probabilities.Length - 1);
+
+                if (roll > currentValue)
+                    successChance += probabilities[i] * 100;
+            }
+
+            return successChance;
+        }
+
+        private static (double lowerBound, double upperBound, double[] probabilities) GetUpgradeRollDistribution(eSpellType spellType, bool isRare, bool AoE)
+        {
+            return spellType switch
             {
                 eSpellType.DirectDamage => AoE ? (86, 91, isRare ? RareUpgradeArray : CommonUpgradeArray) : (96, 101, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.Lifedrain => (66, 71, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.DamageOverTime => (66, 71, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.DamageShield => (8.1, 8.9, isRare ? [0.05, 0.08, 0.10, 0.18, 0.24, 0.15, 0.10, 0.07, 0.03] : [0.27, 0.22, 0.18, 0.15, 0.07, 0.05, 0.03, 0.02, 0.01]),
                 eSpellType.DamageAdd => (11.4, 11.9, isRare ? RareUpgradeArray : CommonUpgradeArray),
-                eSpellType.AblativeArmor => (101, 115, isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01
-                ]),
+                eSpellType.AblativeArmor => (101, 115, isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01]),
                 eSpellType.Heal => (86, 91, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.EnduranceHeal => (71, 80, isRare ? [.22, .21, .18, .15, .09, .05, .04, .03, .02, .01] : [.05, .08, .1, .16, .18, .15, .12, .09, .04, .03]),
                 eSpellType.PowerHeal => (86, 95, isRare ? [.22, .21, .18, .15, .09, .05, .04, .03, .02, .01] : [.05, .08, .1, .16, .18, .15, .12, .09, .04, .03]),
@@ -1446,8 +1600,6 @@ namespace DOL.GS
                 eSpellType.StrengthConstitutionDebuff => (57, 61, isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02]),
                 _ => (0.0, 0.0, isRare ? RareUpgradeArray : CommonUpgradeArray)
             };
-
-            return GenerateWeightedRandom(lowerbound, upperbound, arrayToUse);
         }
 
         private static readonly double[] CommonUpgradeArray = {0.40, 0.32, 0.19, 0.06, 0.02, 0.01};

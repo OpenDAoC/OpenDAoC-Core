@@ -16,9 +16,11 @@ namespace DOL.GS
         public const int MinimumUtility = 60;
         public const int DecisionSeconds = 60;
         public const int CooldownSeconds = 60;
+        public const int RollsPerCooldownWindow = 2;
         public const int PityBonusPerPoint = 10;
 
         private static readonly object Sync = new();
+        private static readonly object RollQuotaSync = new();
         private static readonly Dictionary<string, LootRollSession> Sessions = new();
         private static readonly Dictionary<string, string> WorldItemSessionIds = new();
 
@@ -111,8 +113,7 @@ namespace DOL.GS
                 else if (string.Equals(choice, "Roll", StringComparison.OrdinalIgnoreCase))
                 {
                     DateTime now = DateTime.UtcNow;
-                    DateTime cooldownUntil = GetCooldownUntil(player);
-                    if (cooldownUntil > now)
+                    if (!TryConsumeRollQuota(player, now, out DateTime cooldownUntil))
                     {
                         error = $"You can roll again in {Math.Ceiling((cooldownUntil - now).TotalSeconds)} seconds";
                         state = BuildPlayerState(session, participant);
@@ -120,8 +121,7 @@ namespace DOL.GS
                     }
 
                     participant.Choice = LootRollChoice.Roll;
-                    participant.CooldownUntilUtc = now.AddSeconds(CooldownSeconds);
-                    SetCooldownUntil(player, participant.CooldownUntilUtc);
+                    participant.CooldownUntilUtc = cooldownUntil;
                     state = BuildPlayerState(session, participant);
                 }
                 else
@@ -172,8 +172,13 @@ namespace DOL.GS
             if (player?.DBCharacter == null)
                 return;
 
-            player.DBCharacter.BTLootRollCooldownUntil = DateTime.MinValue;
-            GameServer.Database.SaveObject(player.DBCharacter);
+            lock (RollQuotaSync)
+            {
+                player.DBCharacter.BTLootRollCooldownUntil = DateTime.MinValue;
+                player.DBCharacter.BTLootRollWindowStartedUtc = DateTime.MinValue;
+                player.DBCharacter.BTLootRollWindowRollCount = 0;
+                GameServer.Database.SaveObject(player.DBCharacter);
+            }
         }
 
         private static async Task ResolveAfterDelay(string rollId)
@@ -385,8 +390,16 @@ namespace DOL.GS
 
         private static DateTime GetCooldownUntil(BTPlayer player)
         {
-            DateTime cooldown = player?.DBCharacter?.BTLootRollCooldownUntil ?? DateTime.MinValue;
-            return cooldown.Kind == DateTimeKind.Utc ? cooldown : DateTime.SpecifyKind(cooldown, DateTimeKind.Utc);
+            if (player?.DBCharacter == null)
+                return DateTime.MinValue;
+
+            DateTime windowStarted = NormalizeUtc(player.DBCharacter.BTLootRollWindowStartedUtc);
+            int rollCount = Math.Max(0, player.DBCharacter.BTLootRollWindowRollCount);
+            if (windowStarted == DateTime.MinValue || rollCount < RollsPerCooldownWindow)
+                return DateTime.MinValue;
+
+            DateTime cooldownUntil = windowStarted.AddSeconds(CooldownSeconds);
+            return cooldownUntil > DateTime.UtcNow ? cooldownUntil : DateTime.MinValue;
         }
 
         private static Dictionary<string, int> LoadPityBonuses(IEnumerable<BTPlayer> players, string itemPityKey)
@@ -434,13 +447,51 @@ namespace DOL.GS
             GameServer.Database.SaveObject(pity);
         }
 
-        private static void SetCooldownUntil(BTPlayer player, DateTime cooldownUntilUtc)
+        private static bool TryConsumeRollQuota(BTPlayer player, DateTime nowUtc, out DateTime cooldownUntilUtc)
         {
+            cooldownUntilUtc = DateTime.MinValue;
             if (player?.DBCharacter == null)
-                return;
+                return true;
 
-            player.DBCharacter.BTLootRollCooldownUntil = cooldownUntilUtc;
-            GameServer.Database.SaveObject(player.DBCharacter);
+            lock (RollQuotaSync)
+            {
+                DateTime windowStarted = NormalizeUtc(player.DBCharacter.BTLootRollWindowStartedUtc);
+                int rollCount = Math.Max(0, player.DBCharacter.BTLootRollWindowRollCount);
+                DateTime windowExpires = windowStarted == DateTime.MinValue
+                    ? DateTime.MinValue
+                    : windowStarted.AddSeconds(CooldownSeconds);
+
+                if (windowStarted == DateTime.MinValue || windowExpires <= nowUtc)
+                {
+                    windowStarted = nowUtc;
+                    rollCount = 0;
+                    windowExpires = nowUtc.AddSeconds(CooldownSeconds);
+                }
+
+                if (rollCount >= RollsPerCooldownWindow)
+                {
+                    cooldownUntilUtc = windowExpires;
+                    player.DBCharacter.BTLootRollCooldownUntil = cooldownUntilUtc;
+                    GameServer.Database.SaveObject(player.DBCharacter);
+                    return false;
+                }
+
+                rollCount++;
+                cooldownUntilUtc = rollCount >= RollsPerCooldownWindow ? windowExpires : DateTime.MinValue;
+                player.DBCharacter.BTLootRollWindowStartedUtc = windowStarted;
+                player.DBCharacter.BTLootRollWindowRollCount = rollCount;
+                player.DBCharacter.BTLootRollCooldownUntil = cooldownUntilUtc;
+                GameServer.Database.SaveObject(player.DBCharacter);
+                return true;
+            }
+        }
+
+        private static DateTime NormalizeUtc(DateTime value)
+        {
+            if (value == DateTime.MinValue)
+                return DateTime.MinValue;
+
+            return value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
         }
 
         private static string GetWorldItemId(WorldInventoryItem item)
