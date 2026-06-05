@@ -11653,7 +11653,7 @@ namespace DOL.GS
             {
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
-                    var characterDataQuests = task2.Result;
+                    var characterDataQuests = task2.Result.ToList();
                     RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
                     RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
                     return characterDataQuests
