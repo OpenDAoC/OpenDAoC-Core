@@ -163,7 +163,7 @@ namespace DOL.GS.Scripts
             if (missing <= 0)
                 return changed;
 
-            List<KeepReforgeResourceAnchor> availableAnchors = anchors.OrderBy(_ => Util.Random(0, int.MaxValue)).ToList();
+            List<KeepReforgeResourceAnchor> availableAnchors = anchors.OrderBy(_ => Util.Random(int.MaxValue - 1)).ToList();
 
             for (int i = 0; i < availableAnchors.Count && missing > 0; i++)
             {
