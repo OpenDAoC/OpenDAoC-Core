@@ -1337,6 +1337,11 @@
   position: relative;
 }
 
+.li-topbar-drag {
+  flex: 1;
+  height: 100%;
+}
+
 .li-account-menu-trigger {
   display: flex;
   align-items: center;

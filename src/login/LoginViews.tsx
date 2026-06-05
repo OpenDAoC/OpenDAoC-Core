@@ -1151,7 +1151,7 @@ export function LoggedInView({
   return (
     <div className="li-layout">
       {/* ── Top bar ── */}
-      <div data-tauri-drag-region className="li-topbar">
+      <div className="li-topbar">
         <div className="li-topbar-left">
           <button
             className="li-account-menu-trigger"
@@ -1251,13 +1251,14 @@ export function LoggedInView({
             </>
           )}
         </div>
+        <div data-tauri-drag-region className="li-topbar-drag" />
         <div className="li-topbar-right">
           <button
-            className={`li-wbtn${dllGood ? "" : " opacity-45"}`}
-            onClick={dllGood ? onPatchClient : undefined}
+            className={`li-wbtn${hasGamePath ? "" : " opacity-45"}`}
+            onClick={hasGamePath ? onPatchClient : undefined}
             aria-label="Patch Client"
             title="Patch Client"
-            disabled={!dllGood}
+            disabled={!hasGamePath}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -1370,7 +1371,8 @@ export function LoggedInView({
                   >
                     {installStatus === "downloading"
                       ? "Downloading..."
-                      : installStatus === "launching"
+                      : installStatus === "launching" ||
+                          installStatus === "installing"
                         ? "Installing..."
                         : "Install Game"}
                   </button>

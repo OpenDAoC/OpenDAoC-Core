@@ -1,17 +1,42 @@
 use anyhow::{anyhow, Result};
+use include_dir::{include_dir, Dir};
 use tauri::{Emitter, Manager, State};
 
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 use winreg::enums::*;
 use winreg::RegKey;
 
-use crate::commands::get_config;
+use crate::commands::{get_config, shell_launch_file};
 use crate::ConfigState;
 
 const CLIENT_INSTALLER_DIR_NAME: &str = "client-installer";
+static EMBEDDED_CLIENT_INSTALLER: Dir<'_> =
+    include_dir!("$CARGO_MANIFEST_DIR/resources/client-installer");
+
+fn extract_embedded_dir(dir: &Dir<'_>, dst: &Path) -> Result<()> {
+    fs::create_dir_all(dst)?;
+
+    for file in dir.files() {
+        let dst_path = dst.join(file.path());
+        if let Some(parent) = dst_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+
+        fs::write(&dst_path, file.contents())
+            .map_err(|e| anyhow!("Failed to write {}: {}", dst_path.display(), e))?;
+    }
+
+    for child in dir.dirs() {
+        let child_dst = dst.join(child.path());
+        extract_embedded_dir(child, &child_dst)?;
+    }
+
+    Ok(())
+}
 
 fn move_dir_contents(src: &Path, dst: &Path) -> Result<()> {
     fs::create_dir_all(dst)?;
@@ -52,13 +77,11 @@ fn copy_dir_contents(src: &Path, dst: &Path) -> Result<()> {
     Ok(())
 }
 
-fn bundled_client_installer_path(app: &tauri::AppHandle) -> Option<PathBuf> {
-    let resource_dir = app.path().resource_dir().ok()?;
-    let path = resource_dir.join(CLIENT_INSTALLER_DIR_NAME);
-    path.exists().then_some(path)
+fn copy_embedded_client_installer(dst: &Path) -> Result<()> {
+    extract_embedded_dir(&EMBEDDED_CLIENT_INSTALLER, dst)
 }
 
-pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
+fn launch_camelot_exe_with_wait(target_path: &Path, wait: bool) -> Result<()> {
     let camelot = target_path.join("camelot.exe");
     if !camelot.exists() {
         return Err(anyhow!(
@@ -67,22 +90,61 @@ pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
         ));
     }
 
-    log::info!("Launching camelot.exe from '{}'.", target_path.display());
-    Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-Command",
-            &format!(
-                "Start-Process -FilePath '{}' -WorkingDirectory '{}' -Wait",
-                camelot.display(),
-                target_path.display()
-            ),
-        ])
-        .spawn()
-        .map_err(|e| anyhow!("Failed to launch camelot.exe: {}", e))?
-        .wait()?;
+    log::info!(
+        "Launching camelot.exe directly from '{}'{}.",
+        target_path.display(),
+        if wait { " and waiting for it to finish" } else { "" }
+    );
+    shell_launch_file(&camelot, Some(target_path), false, wait).map_err(|e| anyhow!(e))
+}
 
-    Ok(())
+pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
+    launch_camelot_exe_with_wait(target_path, false)
+}
+
+pub(crate) fn launch_camelot_exe_and_wait(target_path: &Path) -> Result<()> {
+    launch_camelot_exe_with_wait(target_path, true)
+}
+
+pub(crate) fn ensure_embedded_client_files(target_path: &Path) -> Result<()> {
+    if !target_path.exists() {
+        fs::create_dir_all(target_path)
+            .map_err(|e| anyhow!("Failed to create game directory: {}", e))?;
+    }
+
+    if target_path.join("camelot.exe").exists() {
+        return Ok(());
+    }
+
+    log::info!(
+        "camelot.exe missing in '{}', extracting embedded client files from launcher binary.",
+        target_path.display()
+    );
+    copy_embedded_client_installer(target_path)
+}
+
+async fn wait_for_game_dll(target_path: &Path) -> Result<()> {
+    let game_dll = target_path.join("game.dll");
+    let timeout = Duration::from_secs(30 * 60);
+    let interval = Duration::from_secs(1);
+    let started = std::time::Instant::now();
+
+    while started.elapsed() < timeout {
+        if game_dll.exists() {
+            log::info!(
+                "game.dll detected in '{}' after camelot.exe patching.",
+                target_path.display()
+            );
+            return Ok(());
+        }
+
+        tokio::time::sleep(interval).await;
+    }
+
+    Err(anyhow!(
+        "Timed out waiting for game.dll to appear in '{}'.",
+        target_path.display()
+    ))
 }
 
 pub async fn install_daoc_from_bundled_client(
@@ -92,27 +154,17 @@ pub async fn install_daoc_from_bundled_client(
     let conf = get_config(state.clone());
     let target_path = PathBuf::from(conf.game_path.clone());
 
-    let bundled_client_dir = bundled_client_installer_path(app).ok_or_else(|| {
-        anyhow!(
-            "Missing bundled client installer resource directory: {}",
-            CLIENT_INSTALLER_DIR_NAME
-        )
-    })?;
-
     if !target_path.exists() {
         fs::create_dir_all(&target_path)
             .map_err(|e| anyhow!("Failed to create game directory: {}", e))?;
     }
 
-    let _ = app.emit("install-game-status", "launching");
-    log::info!(
-        "Copying bundled client files from '{}' to '{}'.",
-        bundled_client_dir.display(),
-        target_path.display()
-    );
-    copy_dir_contents(&bundled_client_dir, &target_path)?;
+    let _ = app.emit("install-game-status", "installing");
+    log::info!("Preparing embedded client files in '{}'.", target_path.display());
+    ensure_embedded_client_files(&target_path)?;
 
-    launch_camelot_exe(&target_path)
+    launch_camelot_exe(&target_path)?;
+    wait_for_game_dll(&target_path).await
 }
 
 pub async fn setup_daoc_base_client(app: &tauri::AppHandle, state: State<'_, ConfigState>) -> Result<()> {
@@ -149,20 +201,9 @@ pub async fn setup_daoc_base_client(app: &tauri::AppHandle, state: State<'_, Con
     // 3. camelot.exe present but game.dll missing → patcher was cancelled, re-run it
     if target_path.join("camelot.exe").exists() {
         log::info!("camelot.exe found but game.dll missing — running DAoC patcher.");
-        let _ = app.emit("install-game-status", "launching");
-        Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                &format!(
-                    "Start-Process -FilePath '{}' -WorkingDirectory '{}' -Wait",
-                    target_path.join("camelot.exe").display(),
-                    target_path.display()
-                ),
-            ])
-            .spawn()
-            .map_err(|e| anyhow!("Failed to launch camelot.exe: {}", e))?
-            .wait()?;
+        let _ = app.emit("install-game-status", "installing");
+        launch_camelot_exe(&target_path)?;
+        wait_for_game_dll(&target_path).await?;
         return Ok(());
     }
 
@@ -180,16 +221,12 @@ pub async fn setup_daoc_base_client(app: &tauri::AppHandle, state: State<'_, Con
     }
 
     let _ = app.emit("install-game-status", "launching");
-    log::info!("Launching DAoC installer via PowerShell RunAs (elevation).");
-    Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-Command",
-            &format!(
-                "Start-Process -FilePath '{}' -Verb RunAs -Wait",
-                installer_path.display()
-            ),
-        ])
+    log::info!(
+        "Launching DAoC installer directly from '{}'.",
+        installer_path.display()
+    );
+    Command::new(&installer_path)
+        .current_dir(&target_path)
         .spawn()
         .map_err(|e| anyhow!("Failed to launch DAoC installer: {}", e))?
         .wait()?;
@@ -219,20 +256,10 @@ pub async fn setup_daoc_base_client(app: &tauri::AppHandle, state: State<'_, Con
 
     let camelot = target_path.join("camelot.exe");
     if camelot.exists() {
-        log::info!("Launching camelot.exe patcher from '{}'.", target_path.display());
-        Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                &format!(
-                    "Start-Process -FilePath '{}' -WorkingDirectory '{}' -Wait",
-                    camelot.display(),
-                    target_path.display()
-                ),
-            ])
-            .spawn()
-            .map_err(|e| anyhow!("Failed to launch camelot.exe: {}", e))?
-            .wait()?;
+        log::info!("Launching camelot.exe patcher directly from '{}'.", target_path.display());
+        let _ = app.emit("install-game-status", "installing");
+        launch_camelot_exe(&target_path)?;
+        wait_for_game_dll(&target_path).await?;
     } else {
         log::warn!("camelot.exe not found after install.");
     }

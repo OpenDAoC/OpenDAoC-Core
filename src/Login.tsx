@@ -327,6 +327,7 @@ function Login() {
   };
 
   const onInstallGame = async () => {
+    setInstallStatus("installing");
     try {
       await invoke("install_game");
       if (isTauri) {

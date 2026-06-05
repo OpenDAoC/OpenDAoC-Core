@@ -2,12 +2,13 @@ use ::serde::Serialize;
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
+    ffi::OsStr,
     env::{self},
     fs::{create_dir_all, File},
     io::Write,
     net::{Ipv4Addr, ToSocketAddrs},
     ops::Deref,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
@@ -16,6 +17,8 @@ use std::{
     thread,
     time::{Duration, SystemTime},
 };
+#[cfg(windows)]
+use std::os::windows::ffi::OsStrExt;
 use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
     WebviewWindowBuilder, Wry,
@@ -23,7 +26,8 @@ use tauri::{
 
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use crate::win_help::windows_client_patcher::{
-    install_daoc_from_bundled_client, launch_camelot_exe, setup_daoc_base_client,
+    ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
+    setup_daoc_base_client,
 };
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
@@ -34,53 +38,61 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::{
     Win32::Foundation::{HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
-    Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
+    Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE},
+    Win32::UI::Shell::{
+        SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
+    },
+    Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect, SW_SHOW},
+    core::PCWSTR,
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 
 #[cfg(windows)]
 const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
+#[cfg(windows)]
+const EMBEDDED_VC_REDIST_INSTALLER: &[u8] =
+    include_bytes!("../resources/VisualCppRedist_AIO_x86_x64.exe");
 
 #[cfg(windows)]
-fn bundled_vcredist_path(app: &AppHandle) -> Option<PathBuf> {
-    let resource_dir = app.path().resource_dir().ok()?;
-    let path = resource_dir.join(VC_REDIST_INSTALLER_NAME);
-    path.exists().then_some(path)
+fn extract_embedded_vcredist_to_temp() -> Result<PathBuf, String> {
+    let temp_root = env::temp_dir().join("BlackthornLauncher");
+    create_dir_all(&temp_root)
+        .map_err(|e| format!("Failed to create VC++ temp directory: {e}"))?;
+
+    let installer_path = temp_root.join(format!(
+        "{}-{}",
+        std::process::id(),
+        VC_REDIST_INSTALLER_NAME
+    ));
+
+    std::fs::write(&installer_path, EMBEDDED_VC_REDIST_INSTALLER)
+        .map_err(|e| format!("Failed to extract embedded VC++ installer: {e}"))?;
+
+    Ok(installer_path)
 }
 
 #[cfg(windows)]
-fn run_vcredist_installer(app: &AppHandle) -> Result<(), String> {
-    let installer_path = bundled_vcredist_path(app).ok_or_else(|| {
-        format!(
-            "Missing bundled VC++ installer resource: {VC_REDIST_INSTALLER_NAME}"
-        )
-    })?;
-    let installer_path_str = installer_path.to_string_lossy().replace("\\\\?\\", "");
+fn run_elevated_file(file_path: &Path, working_dir: Option<&Path>) -> Result<(), String> {
+    shell_launch_file(file_path, working_dir, true, true)
+}
+
+#[cfg(windows)]
+fn run_vcredist_installer(_app: &AppHandle) -> Result<(), String> {
+    let installer_path = extract_embedded_vcredist_to_temp()?;
 
     log::info!(
-        "[Prereqs] Launching bundled VC++ installer before updater: {}",
+        "[Prereqs] Launching embedded VC++ installer before updater: {}",
         installer_path.display()
     );
-
-    let ps_command = format!(
-        "$p = Start-Process -FilePath '{}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
-        installer_path_str.replace('\'', "''")
-    );
-
-    let status = Command::new("powershell")
-        .args(["-NoProfile", "-Command", &ps_command])
-        .status()
-        .map_err(|e| format!("Failed to launch VC++ installer with elevation: {e}"))?;
-
-    if status.success() {
-        log::info!("[Prereqs] VC++ installer completed successfully.");
-        return Ok(());
+    let launch_result = run_elevated_file(&installer_path, installer_path.parent());
+    if let Err(error) = std::fs::remove_file(&installer_path) {
+        log::warn!(
+            "[Prereqs] Failed to remove extracted VC++ installer '{}': {}",
+            installer_path.display(),
+            error
+        );
     }
-
-    Err(format!(
-        "VC++ installer did not complete successfully. Exit code: {:?}",
-        status.code()
-    ))
+    launch_result
 }
 
 #[cfg(windows)]
@@ -551,6 +563,57 @@ pub fn set_active_windows(val: Vec<String>, state: State<ActiveBTUIWindows>) {
 pub fn get_config(state: State<ConfigState>) -> Config {
     let config = state.0.lock().unwrap();
     config.clone()
+}
+
+#[cfg(windows)]
+pub(crate) fn shell_launch_file(
+    file_path: &Path,
+    working_dir: Option<&Path>,
+    elevate: bool,
+    wait: bool,
+) -> Result<(), String> {
+    let to_wide =
+        |value: &OsStr| value.encode_wide().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let file_wide = to_wide(file_path.as_os_str());
+    let verb_wide = to_wide(OsStr::new(if elevate { "runas" } else { "open" }));
+    let dir_wide = working_dir.map(|path| to_wide(path.as_os_str()));
+    let mut exec_info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: if wait {
+            SEE_MASK_NOCLOSEPROCESS
+        } else {
+            Default::default()
+        },
+        lpVerb: PCWSTR(verb_wide.as_ptr()),
+        lpFile: PCWSTR(file_wide.as_ptr()),
+        lpDirectory: dir_wide
+            .as_ref()
+            .map_or(PCWSTR::null(), |value| PCWSTR(value.as_ptr())),
+        nShow: SW_SHOW.0,
+        ..Default::default()
+    };
+
+    unsafe {
+        ShellExecuteExW(&mut exec_info)
+            .map_err(|e| format!("Failed to launch process: {e}"))?;
+
+        if wait {
+            let process = exec_info.hProcess;
+            WaitForSingleObject(process, INFINITE);
+            let mut exit_code: u32 = 0;
+            GetExitCodeProcess(process, &mut exit_code)
+                .map_err(|e| format!("Failed to read process exit code: {e}"))?;
+            let _ = windows::Win32::Foundation::CloseHandle(process);
+
+            if exit_code != 0 {
+                return Err(format!(
+                    "Process did not complete successfully. Exit code: {exit_code}"
+                ));
+            }
+        }
+    }
+
+    Ok(())
 }
 
 pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
@@ -2911,6 +2974,11 @@ pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
     let config_state = app.state::<ConfigState>();
     let conf = get_config(config_state.clone());
     let target_path = PathBuf::from(conf.game_path.clone());
+    log::info!(
+        "[Commands] patch_client invoked for '{}'",
+        target_path.display()
+    );
+    ensure_embedded_client_files(&target_path).map_err(|e| e.to_string())?;
     launch_camelot_exe(&target_path).map_err(|e| e.to_string())
 }
 
