@@ -1,8 +1,8 @@
 use anyhow::{anyhow, Result};
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use winreg::enums::*;
@@ -10,6 +10,8 @@ use winreg::RegKey;
 
 use crate::commands::get_config;
 use crate::ConfigState;
+
+const CLIENT_INSTALLER_DIR_NAME: &str = "client-installer";
 
 fn move_dir_contents(src: &Path, dst: &Path) -> Result<()> {
     fs::create_dir_all(dst)?;
@@ -29,6 +31,88 @@ fn move_dir_contents(src: &Path, dst: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn copy_dir_contents(src: &Path, dst: &Path) -> Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src).map_err(|e| anyhow!("Failed to read dir {}: {}", src.display(), e))? {
+        let entry = entry?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+        if src_path.is_dir() {
+            copy_dir_contents(&src_path, &dst_path)?;
+        } else {
+            if let Some(parent) = dst_path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::copy(&src_path, &dst_path)
+                .map_err(|e| anyhow!("Failed to copy {}: {}", src_path.display(), e))?;
+        }
+    }
+    Ok(())
+}
+
+fn bundled_client_installer_path(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let resource_dir = app.path().resource_dir().ok()?;
+    let path = resource_dir.join(CLIENT_INSTALLER_DIR_NAME);
+    path.exists().then_some(path)
+}
+
+fn launch_camelot_exe(target_path: &Path) -> Result<()> {
+    let camelot = target_path.join("camelot.exe");
+    if !camelot.exists() {
+        return Err(anyhow!(
+            "camelot.exe was not found in '{}' after copying the bundled client files.",
+            target_path.display()
+        ));
+    }
+
+    log::info!("Launching camelot.exe from '{}'.", target_path.display());
+    Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            &format!(
+                "Start-Process -FilePath '{}' -WorkingDirectory '{}' -Wait",
+                camelot.display(),
+                target_path.display()
+            ),
+        ])
+        .spawn()
+        .map_err(|e| anyhow!("Failed to launch camelot.exe: {}", e))?
+        .wait()?;
+
+    Ok(())
+}
+
+pub async fn install_daoc_from_bundled_client(
+    app: &tauri::AppHandle,
+    state: State<'_, ConfigState>,
+) -> Result<()> {
+    let conf = get_config(state.clone());
+    let target_path = PathBuf::from(conf.game_path.clone());
+
+    let bundled_client_dir = bundled_client_installer_path(app).ok_or_else(|| {
+        anyhow!(
+            "Missing bundled client installer resource directory: {}",
+            CLIENT_INSTALLER_DIR_NAME
+        )
+    })?;
+
+    if !target_path.exists() {
+        fs::create_dir_all(&target_path)
+            .map_err(|e| anyhow!("Failed to create game directory: {}", e))?;
+    }
+
+    let _ = app.emit("install-game-status", "launching");
+    log::info!(
+        "Copying bundled client files from '{}' to '{}'.",
+        bundled_client_dir.display(),
+        target_path.display()
+    );
+    copy_dir_contents(&bundled_client_dir, &target_path)?;
+
+    launch_camelot_exe(&target_path)
 }
 
 pub async fn setup_daoc_base_client(app: &tauri::AppHandle, state: State<'_, ConfigState>) -> Result<()> {

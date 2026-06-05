@@ -34,7 +34,9 @@ use windows::{
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect},
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
-use crate::win_help::windows_client_patcher::setup_daoc_base_client;
+use crate::win_help::windows_client_patcher::{
+    install_daoc_from_bundled_client, setup_daoc_base_client,
+};
 
 #[cfg(windows)]
 const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
@@ -2899,7 +2901,7 @@ pub fn set_window_geometry(
 #[tauri::command]
 pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
     let config_state = app.state::<ConfigState>();
-    setup_daoc_base_client(&app, config_state.clone())
+    install_daoc_from_bundled_client(&app, config_state.clone())
         .await
         .map_err(|e| e.to_string())
 }
