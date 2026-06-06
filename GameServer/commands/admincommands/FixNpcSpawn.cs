@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
+using DOL.GS.Keeps;
 using DOL.Logging;
 using static DOL.GS.GameNPC;
 
@@ -11,7 +12,7 @@ namespace DOL.GS.Commands
         "&fixnpcspawn",
         ePrivLevel.Admin,
         "Fix NPC positions and spawn points using navmesh.",
-        "/fixnpcspawn [target|zone|region|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
+        "/fixnpcspawn [target|zone|region|regionguards|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
         "/fixnpcspawn goto <index> - Teleport to a fixed NPC from the last run",
         "/fixnpcspawn result <page|clear> - Print results (2k per page) or clear memory")]
     public class FixNpcSpawnCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -177,6 +178,13 @@ namespace DOL.GS.Commands
 
                     break;
                 }
+                case "regionguards":
+                {
+                    if (client.Player.CurrentRegion != null)
+                        list.AddRange(GetKeepGuardsOfRegion(client.Player.CurrentRegion.ID));
+
+                    break;
+                }
                 case "world":
                 {
                     foreach (Region region in WorldMgr.GetAllRegions())
@@ -189,9 +197,25 @@ namespace DOL.GS.Commands
                 }
                 default:
                 {
-                    DisplayMessage(client, $"Unknown scope '{scope}'. Use: target, zone, region, world.");
+                    DisplayMessage(client, $"Unknown scope '{scope}'. Use: target, zone, region, regionguards, world.");
                     return null;
                 }
+            }
+
+            return list;
+        }
+
+        private static List<GameNPC> GetKeepGuardsOfRegion(ushort regionID)
+        {
+            List<GameNPC> list = GameLoop.GetListForTick<GameNPC>();
+
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(regionID))
+            {
+                if (keep?.Guards == null)
+                    continue;
+
+                foreach (GameKeepGuard guard in keep.Guards.Values)
+                    list.Add(guard);
             }
 
             return list;
@@ -310,7 +334,7 @@ namespace DOL.GS.Commands
                 (npc.Flags & (eFlags.FLYING | eFlags.SWIMMING)) != 0 ||
                 npc is GameConsignmentMerchant ||
                 npc.InHouse ||
-                npc.RespawnInterval == 0;
+                npc is not GameKeepGuard && npc.RespawnInterval == 0;
         }
 
         private void Log(GameClient client, string message)
