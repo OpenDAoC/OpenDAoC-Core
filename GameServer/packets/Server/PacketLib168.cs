@@ -4009,7 +4009,7 @@ namespace DOL.GS.PacketHandler
 								(byte) (updatedSlot - (int) eInventorySlot.Consignment_First + (int) eInventorySlot.HousingInventory_First));
 						else
 							pak.WriteByte((byte) (updatedSlot));
-						DbInventoryItem item = m_gameClient.Player.Inventory.GetItem((eInventorySlot) updatedSlot);
+						DbInventoryItem item = m_gameClient.Player.Inventory.GetVisualItem((eInventorySlot) updatedSlot);
 
 						if (item == null)
 						{

@@ -37,7 +37,47 @@ namespace DOL.GS
         public string failureReason { get; set; }
     }
 
-    [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible backpack items")]
+    internal static class PatternInventoryHelper
+    {
+        internal static bool IsPatternItem(DbInventoryItem item)
+        {
+            return item is BlackthornPattern
+                || string.Equals(item?.PackageID, "BTPatterns", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static List<DbInventoryItem> GetPatternSourceItems(GamePlayer player)
+        {
+            return player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(item => item.OwnerID == player.InternalID)
+                .ToList();
+        }
+
+        internal static List<DbInventoryItem> GetPatternTargetItems(GamePlayer player)
+        {
+            return player.Inventory
+                .GetItemRange(eInventorySlot.MinEquipable, eInventorySlot.MaxEquipable)
+                .Concat(player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                .Where(item => item.OwnerID == player.InternalID)
+                .Where(item => !IsPatternItem(item))
+                .ToList();
+        }
+
+        internal static bool IsEquippedItem(DbInventoryItem item)
+        {
+            return item?.SlotPosition >= (int)eInventorySlot.MinEquipable
+                && item.SlotPosition <= (int)eInventorySlot.MaxEquipable;
+        }
+
+        internal static eInventorySlot GetReplacementSlot(DbInventoryItem targetItem)
+        {
+            return IsEquippedItem(targetItem)
+                ? (eInventorySlot)targetItem.SlotPosition
+                : eInventorySlot.FirstEmptyBackpack;
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible items")]
     public class PatternPreviewRoute : InGameRouteHandler
     {
         private static string GetEffectDescription(BlackthornPattern pattern)
@@ -393,10 +433,8 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, player, taskCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
-                List<DbInventoryItem> backpackItems = player.Inventory
-                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .Where(item => item.OwnerID == player.InternalID)
-                    .ToList();
+                List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
+                List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
                 BlackthornPattern pattern = backpackItems
                     .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
@@ -408,7 +446,7 @@ namespace DOL.GS
                     return;
                 }
 
-                var itemCompatibility = backpackItems
+                var itemCompatibility = targetItems
                     .Where(item => item.ObjectId != pattern.ObjectId)
                     .Where(item => item.Item_Type >= (int)eInventorySlot.MinEquipable && item.Item_Type <= (int)eInventorySlot.MaxEquipable)
                     .Select(item =>
@@ -428,7 +466,7 @@ namespace DOL.GS
                     .ToList();
 
                 DbInventoryItem selectedTarget = !string.IsNullOrWhiteSpace(patternRequestTargetObjectId)
-                    ? backpackItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
+                    ? targetItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
                     : itemCompatibility.FirstOrDefault(item => item.canApply)?.sourceItem;
 
                 var skinOptions = pattern is BlackthornPattern_Skin skinPattern && selectedTarget != null && skinPattern.CanApplyToItem(selectedTarget, out _)
@@ -558,8 +596,11 @@ namespace DOL.GS
                 return false;
             }
 
-            eInventorySlot emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            if (emptySlot == eInventorySlot.Invalid)
+            eInventorySlot replacementSlot = PatternInventoryHelper.GetReplacementSlot(targetItem);
+            eInventorySlot availableSlot = PatternInventoryHelper.IsEquippedItem(targetItem)
+                ? replacementSlot
+                : player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (availableSlot == eInventorySlot.Invalid)
             {
                 failureReason = "You need an empty backpack slot to apply this skin.";
                 return false;
@@ -568,7 +609,7 @@ namespace DOL.GS
             DbInventoryItem newInventoryItem = CreateSkinnedItem(targetItem, selectedOption.ModelID);
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Inventory.AddItem(replacementSlot, newInventoryItem);
             player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
             player.SaveIntoDatabase();
             return true;
@@ -596,10 +637,20 @@ namespace DOL.GS
                 return false;
             }
 
+            eInventorySlot replacementSlot = PatternInventoryHelper.GetReplacementSlot(targetItem);
+            eInventorySlot availableSlot = PatternInventoryHelper.IsEquippedItem(targetItem)
+                ? replacementSlot
+                : player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (availableSlot == eInventorySlot.Invalid)
+            {
+                failureReason = "You need an empty backpack slot to apply this glow.";
+                return false;
+            }
+
             DbInventoryItem newInventoryItem = CreateGlowingItem(targetItem, effectId);
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Inventory.AddItem(replacementSlot, newInventoryItem);
             player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
             player.SaveIntoDatabase();
             return true;
@@ -623,14 +674,12 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, player, taskCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
-                List<DbInventoryItem> backpackItems = player.Inventory
-                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .Where(item => item.OwnerID == player.InternalID)
-                    .ToList();
+                List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
+                List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
                 BlackthornPattern pattern = backpackItems
                     .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
-                DbInventoryItem targetItem = backpackItems.FirstOrDefault(item => item.ObjectId == targetObjectId);
+                DbInventoryItem targetItem = targetItems.FirstOrDefault(item => item.ObjectId == targetObjectId);
 
                 if (pattern == null || targetItem == null)
                 {
@@ -708,9 +757,8 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, player, taskCompletionSource, targetObjectId, modelId, effectId) = state;
-                DbInventoryItem targetItem = player.Inventory
-                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .FirstOrDefault(item => item.OwnerID == player.InternalID && item.ObjectId == targetObjectId);
+                DbInventoryItem targetItem = PatternInventoryHelper.GetPatternTargetItems(player)
+                    .FirstOrDefault(item => item.ObjectId == targetObjectId);
 
                 if (targetItem == null)
                 {
@@ -720,17 +768,11 @@ namespace DOL.GS
                 }
 
                 eInventorySlot visualSlot = (eInventorySlot)targetItem.Item_Type;
-                DbInventoryItem previewItem = (DbInventoryItem)targetItem.Clone();
-                if (modelId > 0)
-                    previewItem.Model = modelId;
-                if (effectId > 0)
-                    previewItem.Effect = effectId;
-                previewItem.SlotPosition = (int)visualSlot;
-                previewItem.Item_Type = (int)visualSlot;
-                previewItem.OwnerID = player.InternalID;
-
-                player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", previewItem);
-                player.Out.SendInventoryItemsUpdate(new[] { previewItem });
+                player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", new PatternVisualOverride
+                {
+                    ModelId = modelId,
+                    EffectId = effectId,
+                });
                 player.Out.SendInventorySlotsUpdate(new[] { visualSlot });
                 player.Out.SendUpdateWeaponAndArmorStats();
                 player.BroadcastLivingEquipmentUpdate();
@@ -759,7 +801,7 @@ namespace DOL.GS
                 for (int slot = (int)eInventorySlot.MinEquipable; slot <= (int)eInventorySlot.MaxEquipable; slot++)
                 {
                     string key = $"visual_item_{slot}";
-                    if (player.TempProperties.GetProperty<DbInventoryItem>(key) == null)
+                    if (player.TempProperties.GetProperty<PatternVisualOverride>(key) == null)
                         continue;
 
                     player.TempProperties.RemoveProperty(key);

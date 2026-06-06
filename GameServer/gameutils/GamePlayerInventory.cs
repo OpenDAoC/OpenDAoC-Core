@@ -9,6 +9,37 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
+    public sealed class PatternVisualOverride
+    {
+        public int ModelId { get; set; }
+        public int EffectId { get; set; }
+    }
+
+    internal sealed class PatternVisualInventoryItem : DbInventoryItem
+    {
+        private readonly int _model;
+        private readonly int _effect;
+
+        public PatternVisualInventoryItem(DbInventoryItem sourceItem, PatternVisualOverride visualOverride)
+            : base(sourceItem)
+        {
+            _model = visualOverride.ModelId > 0 ? visualOverride.ModelId : sourceItem.Model;
+            _effect = visualOverride.EffectId > 0 ? visualOverride.EffectId : sourceItem.Effect;
+        }
+
+        public override int Model
+        {
+            get => _model;
+            set { }
+        }
+
+        public override int Effect
+        {
+            get => _effect;
+            set { }
+        }
+    }
+
     /// <summary>
     /// This class represents a full player inventory
     /// and contains functions that can be used to
@@ -1272,11 +1303,34 @@ namespace DOL.GS
 
 
         //[BT] FOR PATTERNS VISUALIZATION
+        public override ICollection<DbInventoryItem> VisibleItems
+        {
+            get
+            {
+                var items = new List<DbInventoryItem>(VISIBLE_SLOTS.Length);
+
+                lock (Lock)
+                {
+                    foreach (eInventorySlot slot in VISIBLE_SLOTS)
+                    {
+                        DbInventoryItem item = GetVisualItem(slot);
+                        if (item != null)
+                        {
+                            items.Add(item);
+                        }
+                    }
+                }
+
+                return items;
+            }
+        }
+
         public override DbInventoryItem GetVisualItem(eInventorySlot updatedSlot)
         {
-            if (m_player.TempProperties.GetProperty<DbInventoryItem>($"visual_item_{(int)updatedSlot}") is DbInventoryItem visualItem && visualItem.SlotPosition == (int)updatedSlot)
+            if (m_player.TempProperties.GetProperty<PatternVisualOverride>($"visual_item_{(int)updatedSlot}") is PatternVisualOverride visualOverride
+                && GetItem(updatedSlot) is DbInventoryItem item)
             {
-                return visualItem;
+                return new PatternVisualInventoryItem(item, visualOverride);
             }
             return GetItem(updatedSlot);
         }
