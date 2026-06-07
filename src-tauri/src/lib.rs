@@ -322,7 +322,7 @@ fn default_linux_game_launch_mode() -> String {
 }
 
 fn default_house_model_mode() -> String {
-    "new".to_string()
+    "old".to_string()
 }
 
 fn default_nameplate_player_range() -> f32 {
@@ -908,6 +908,7 @@ pub fn run() {
             set_window_geometry,
             set_runtime_hotkeys,
             install_game,
+            is_camelot_exe_running,
             patch_client,
             client_update,
             apply_nameplate_distance_patch,

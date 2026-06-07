@@ -29,7 +29,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
-    houseModelMode: "new",
+    houseModelMode: "old",
     nameplateDistancePatch: {
       enabled: true,
       playerRange: 1800,

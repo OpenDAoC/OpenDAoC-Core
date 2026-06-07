@@ -26,9 +26,8 @@ use windows::Win32::System::Memory::{
     VirtualAllocEx, VirtualFreeEx, MEM_COMMIT, MEM_RELEASE, PAGE_READWRITE,
 };
 use windows::Win32::System::Threading::{
-    CreateRemoteThread, GetExitCodeThread, OpenProcess, WaitForSingleObject,
-    PROCESS_CREATE_THREAD, PROCESS_QUERY_INFORMATION, PROCESS_VM_OPERATION, PROCESS_VM_READ,
-    PROCESS_VM_WRITE,
+    CreateRemoteThread, GetExitCodeThread, OpenProcess, WaitForSingleObject, PROCESS_CREATE_THREAD,
+    PROCESS_QUERY_INFORMATION, PROCESS_VM_OPERATION, PROCESS_VM_READ, PROCESS_VM_WRITE,
 };
 
 /// Arguments passed to the DLL injection routine.
@@ -49,10 +48,7 @@ pub struct InjectResult {
 ///
 /// Logs: PID, target bitness, DLL path, file-exists check, LoadLibrary exit
 /// code, module-list verification, and any Win32 errors encountered.
-pub fn inject_dll(
-    process_id: u32,
-    args: &BlackthornArgs,
-) -> Result<InjectResult, String> {
+pub fn inject_dll(process_id: u32, args: &BlackthornArgs) -> Result<InjectResult, String> {
     let dll_path_str = args.dll_path.to_string_lossy().to_string();
     let dll_exists = args.dll_path.exists();
 
@@ -83,10 +79,7 @@ pub fn inject_dll(
         | PROCESS_VM_READ;
     let handle = unsafe {
         OpenProcess(access, false, process_id).map_err(|e| {
-            let msg = format!(
-                "[Blackthorn] OpenProcess(PID={}) failed: {}",
-                process_id, e
-            );
+            let msg = format!("[Blackthorn] OpenProcess(PID={}) failed: {}", process_id, e);
             log::error!("{}", msg);
             msg
         })?
@@ -97,7 +90,9 @@ pub fn inject_dll(
     log::info!("[Blackthorn] PID={} arch=x86 (32-bit target)", process_id);
 
     let inject_result = do_inject(handle, process_id, &dll_path_str);
-    unsafe { let _ = CloseHandle(handle); }
+    unsafe {
+        let _ = CloseHandle(handle);
+    }
 
     match inject_result {
         Ok(status) => {
@@ -133,16 +128,11 @@ fn do_inject(handle: HANDLE, process_id: u32, dll_path: &str) -> Result<String, 
     let load_library_va = find_loadlibraryw_va(handle, process_id)?;
 
     // Encode the DLL path as a null-terminated UTF-16 string.
-    let dll_wide: Vec<u16> = OsStr::new(dll_path)
-        .encode_wide()
-        .chain(Some(0))
-        .collect();
+    let dll_wide: Vec<u16> = OsStr::new(dll_path).encode_wide().chain(Some(0)).collect();
     let dll_bytes = dll_wide.len() * std::mem::size_of::<u16>();
 
     // Allocate memory in the target process for the path string.
-    let remote_buf = unsafe {
-        VirtualAllocEx(handle, None, dll_bytes, MEM_COMMIT, PAGE_READWRITE)
-    };
+    let remote_buf = unsafe { VirtualAllocEx(handle, None, dll_bytes, MEM_COMMIT, PAGE_READWRITE) };
     if remote_buf.is_null() {
         return Err("[Blackthorn] VirtualAllocEx failed".to_string());
     }
@@ -158,7 +148,9 @@ fn do_inject(handle: HANDLE, process_id: u32, dll_path: &str) -> Result<String, 
         )
     };
     if let Err(e) = write_result {
-        unsafe { let _ = VirtualFreeEx(handle, remote_buf, 0, MEM_RELEASE); }
+        unsafe {
+            let _ = VirtualFreeEx(handle, remote_buf, 0, MEM_RELEASE);
+        }
         return Err(format!("[Blackthorn] WriteProcessMemory failed: {}", e));
     }
 
@@ -170,25 +162,21 @@ fn do_inject(handle: HANDLE, process_id: u32, dll_path: &str) -> Result<String, 
         unsafe { std::mem::transmute(load_library_va as usize) };
 
     let remote_thread = unsafe {
-        CreateRemoteThread(
-            handle,
-            None,
-            0,
-            Some(thread_fn),
-            Some(remote_buf),
-            0,
-            None,
-        )
-        .map_err(|e| {
-            let _ = unsafe { VirtualFreeEx(handle, remote_buf, 0, MEM_RELEASE) };
-            format!("[Blackthorn] CreateRemoteThread failed: {}", e)
-        })?
+        CreateRemoteThread(handle, None, 0, Some(thread_fn), Some(remote_buf), 0, None).map_err(
+            |e| {
+                let _ = unsafe { VirtualFreeEx(handle, remote_buf, 0, MEM_RELEASE) };
+                format!("[Blackthorn] CreateRemoteThread failed: {}", e)
+            },
+        )?
     };
 
     // Wait up to 15 seconds for LoadLibraryW (and DllMain) to complete.
     let wait_result = unsafe { WaitForSingleObject(remote_thread, 15_000) };
     if wait_result.0 != 0 {
-        log::warn!("[Blackthorn] WaitForSingleObject returned {:#x}", wait_result.0);
+        log::warn!(
+            "[Blackthorn] WaitForSingleObject returned {:#x}",
+            wait_result.0
+        );
     }
 
     // Read the LoadLibrary return value. Non-zero = HMODULE (success); 0 = failure.
@@ -199,7 +187,11 @@ fn do_inject(handle: HANDLE, process_id: u32, dll_path: &str) -> Result<String, 
     log::info!(
         "[Blackthorn] LoadLibrary remote thread exit code: {:#x} ({})",
         exit_code,
-        if exit_code != 0 { "non-zero = HMODULE, success" } else { "zero = NULL, LoadLibrary FAILED" },
+        if exit_code != 0 {
+            "non-zero = HMODULE, success"
+        } else {
+            "zero = NULL, LoadLibrary FAILED"
+        },
     );
 
     unsafe {
@@ -224,7 +216,8 @@ fn do_inject(handle: HANDLE, process_id: u32, dll_path: &str) -> Result<String, 
         Ok(base) => {
             log::info!(
                 "[Blackthorn] {} confirmed in module list at base {:#x}",
-                dll_name, base
+                dll_name,
+                base
             );
             true
         }
@@ -400,12 +393,7 @@ fn rpm(handle: HANDLE, address: usize, count: usize) -> Result<Vec<u8>, String> 
             count,
             Some(&mut bytes_read),
         )
-        .map_err(|e| {
-            format!(
-                "[Blackthorn] ReadProcessMemory@{:#x}: {}",
-                address, e
-            )
-        })?;
+        .map_err(|e| format!("[Blackthorn] ReadProcessMemory@{:#x}: {}", address, e))?;
     }
     if bytes_read != count {
         return Err(format!(

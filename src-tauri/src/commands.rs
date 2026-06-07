@@ -1,9 +1,11 @@
 use ::serde::Serialize;
 use pathdiff::diff_paths;
 use serde_json::json;
+#[cfg(windows)]
+use std::os::windows::ffi::OsStrExt;
 use std::{
-    ffi::OsStr,
     env::{self},
+    ffi::OsStr,
     fs::{create_dir_all, File},
     io::Write,
     net::{Ipv4Addr, ToSocketAddrs},
@@ -17,8 +19,6 @@ use std::{
     thread,
     time::{Duration, SystemTime},
 };
-#[cfg(windows)]
-use std::os::windows::ffi::OsStrExt;
 use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
     WebviewWindowBuilder, Wry,
@@ -36,14 +36,12 @@ use tokio;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use windows::{
+    core::PCWSTR,
     Win32::Foundation::{HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE},
-    Win32::UI::Shell::{
-        SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
-    },
+    Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW},
     Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect, SW_SHOW},
-    core::PCWSTR,
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 
@@ -56,8 +54,7 @@ const EMBEDDED_VC_REDIST_INSTALLER: &[u8] =
 #[cfg(windows)]
 fn extract_embedded_vcredist_to_temp() -> Result<PathBuf, String> {
     let temp_root = env::temp_dir().join("BlackthornLauncher");
-    create_dir_all(&temp_root)
-        .map_err(|e| format!("Failed to create VC++ temp directory: {e}"))?;
+    create_dir_all(&temp_root).map_err(|e| format!("Failed to create VC++ temp directory: {e}"))?;
 
     let installer_path = temp_root.join(format!(
         "{}-{}",
@@ -265,6 +262,24 @@ fn find_daoc_process_id(sys: &System) -> Option<u32> {
     }
 
     None
+}
+
+fn is_camelot_process_name(value: &str) -> bool {
+    value.eq_ignore_ascii_case("camelot.exe") || value.eq_ignore_ascii_case("camelot.bin")
+}
+
+fn camelot_process_running(sys: &System) -> bool {
+    sys.processes().values().any(|process| {
+        if is_camelot_process_name(&process.name().to_string_lossy()) {
+            return true;
+        }
+
+        process
+            .exe()
+            .and_then(|path| path.file_name())
+            .map(|file_name| is_camelot_process_name(&file_name.to_string_lossy()))
+            .unwrap_or(false)
+    })
 }
 
 fn shell_quote(value: &str) -> String {
@@ -572,8 +587,12 @@ pub(crate) fn shell_launch_file(
     elevate: bool,
     wait: bool,
 ) -> Result<(), String> {
-    let to_wide =
-        |value: &OsStr| value.encode_wide().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let to_wide = |value: &OsStr| {
+        value
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    };
     let file_wide = to_wide(file_path.as_os_str());
     let verb_wide = to_wide(OsStr::new(if elevate { "runas" } else { "open" }));
     let dir_wide = working_dir.map(|path| to_wide(path.as_os_str()));
@@ -594,8 +613,7 @@ pub(crate) fn shell_launch_file(
     };
 
     unsafe {
-        ShellExecuteExW(&mut exec_info)
-            .map_err(|e| format!("Failed to launch process: {e}"))?;
+        ShellExecuteExW(&mut exec_info).map_err(|e| format!("Failed to launch process: {e}"))?;
 
         if wait {
             let process = exec_info.hProcess;
@@ -1405,7 +1423,7 @@ pub async fn run_command(
         realm: None,
         char_patch: char_select_combos,
         button_patch: class_buttons,
-        house_model_mode: "new".to_string(),
+        house_model_mode: "old".to_string(),
         nameplate_distance_patch: None,
         #[cfg(target_os = "linux")]
         custom_command: None,
@@ -2967,6 +2985,13 @@ pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
     install_daoc_from_bundled_client(&app, config_state.clone())
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn is_camelot_exe_running() -> bool {
+    let mut sys = System::new_all();
+    sys.refresh_all();
+    camelot_process_running(&sys)
 }
 
 #[tauri::command]

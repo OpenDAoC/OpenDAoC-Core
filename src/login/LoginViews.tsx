@@ -2033,7 +2033,7 @@ export function SettingsPanel({
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
-  const houseModelMode = config.uiOptions?.houseModelMode ?? "new";
+  const houseModelMode = config.uiOptions?.houseModelMode ?? "old";
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),

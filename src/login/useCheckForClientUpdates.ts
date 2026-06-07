@@ -84,7 +84,8 @@ export function useCheckForClientUpdates() {
     try {
       await invoke("client_update", { onEvent });
     } catch (e) {
-      console.error("[ClientUpdate] update failed (soft-fail):", e);
+      console.error("[ClientUpdate] update failed:", e);
+      throw e;
     } finally {
       setClientUpdateState({
         status: "idle",

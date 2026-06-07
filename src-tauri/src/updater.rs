@@ -153,7 +153,11 @@ pub async fn start_client_update(
     let client_json_path = PathBuf::from(&conf.game_path).join("client.json");
     match fs::write(&client_json_path, &json_bytes) {
         Ok(_) => log::info!("[Updater] Saved client.json to {:?}", client_json_path),
-        Err(e) => log::error!("[Updater] Failed to save client.json to {:?}: {}", client_json_path, e),
+        Err(e) => log::error!(
+            "[Updater] Failed to save client.json to {:?}: {}",
+            client_json_path,
+            e
+        ),
     }
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
     let mut file_count = 0;
@@ -216,18 +220,32 @@ pub async fn start_client_update(
         let connecting = match endpoint.connect(remote_addr, domain) {
             Ok(c) => c,
             Err(e) => {
-                log::error!("[Updater] QUIC connect error (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                log::error!(
+                    "[Updater] QUIC connect error (attempt {}/{}): {}",
+                    i + 1,
+                    MAX_RETRIES + 1,
+                    e
+                );
                 break;
             }
         };
         let connection = match timeout(std::time::Duration::from_secs(8), connecting).await {
             Ok(Ok(conn)) => conn,
             Ok(Err(e)) => {
-                log::error!("[Updater] QUIC handshake failed (attempt {}/{}): {}", i + 1, MAX_RETRIES + 1, e);
+                log::error!(
+                    "[Updater] QUIC handshake failed (attempt {}/{}): {}",
+                    i + 1,
+                    MAX_RETRIES + 1,
+                    e
+                );
                 break;
             }
             Err(_) => {
-                log::error!("[Updater] QUIC connection timed out after 8s (attempt {}/{})", i + 1, MAX_RETRIES + 1);
+                log::error!(
+                    "[Updater] QUIC connection timed out after 8s (attempt {}/{})",
+                    i + 1,
+                    MAX_RETRIES + 1
+                );
                 break;
             }
         };
