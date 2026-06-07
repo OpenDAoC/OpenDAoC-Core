@@ -1010,16 +1010,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("rates", "shield_swap_endo_cost", "The amount of endurance it costs to swap a shield in with weapon sets.", (short)10)]
         public static short SHIELD_SWAP_ENDURANCE_COST;
 
-        /// <summary>
-        /// Poison Swap Endurance Cost
-        /// </summary>
-        [ServerProperty("rates", "poison_swap_endo_cost", "The amount of endurance it costs to apply poison in combat.", (short)10)]
-        public static short POISON_SWAP_ENDURANCE_COST;
-
-
-
-
-
         #endregion
 
         #region NPCs

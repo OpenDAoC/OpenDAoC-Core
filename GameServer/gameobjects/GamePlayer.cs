@@ -8196,16 +8196,10 @@ namespace DOL.GS
                 return false;
             }
 
-            // Check for endurance cost if in combat
             if (InCombat)
             {
-                if (Endurance < Properties.POISON_SWAP_ENDURANCE_COST)
-                {
-                    Out.SendMessage("You don't have enough endurance to apply poison while in combat!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-                Endurance -= Properties.POISON_SWAP_ENDURANCE_COST;
-                Out.SendUpdatePlayer();
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
             }
 
             //if (toItem.PoisonCharges > 0)

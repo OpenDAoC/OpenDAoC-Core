@@ -238,8 +238,6 @@ namespace DOL.GS.Commands
             // Check if switching from non-shield to shield (Task 7.2)
             // Handled in BTPlayerInventory
 
-            // Task 8.3: Remove poison when weapons are swapped in combat
-            // Handled in BTPlayerInventory
 
             // Count slots needed
             var slotsNeeded = 0;
