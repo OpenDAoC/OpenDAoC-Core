@@ -1,8 +1,9 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace DOL.GS
 {
-    // SequenceSpecialization removed
-    /*
-    public class SequenceSpecialization_REMOVED
+    public class SequenceSpecialization : Specialization
     {
         private const int SequenceSpecializationId = 900001;
         private const int SequenceSpellLineId = 900002;
@@ -18,7 +19,7 @@ namespace DOL.GS
 
         public static bool HasVisibleSequences(GamePlayer player)
         {
-            return player?.castingComponent?.CastSequences.Any(entry => entry.Value?.Count > 0) == true;
+            return player?.castingComponent?.CastSequences.Any(entry => entry.Value?.Spell1 != null) == true;
         }
 
         public override IDictionary<SpellLine, List<Skill>> GetLinesSpellsForLiving(GameLiving living)
@@ -32,12 +33,14 @@ namespace DOL.GS
             int level = 1;
 
             foreach (var binding in player.castingComponent.CastSequences
-                         .Where(entry => entry.Value?.Count > 0)
+                         .Where(entry => entry.Value?.Spell1 != null)
                          .OrderBy(entry => entry.Key))
             {
-                var firstSkill = binding.Value[0].Item1;
-                ushort icon = firstSkill?.Icon ?? 1;
-                skills.Add(new SequenceSpell($"Sequence {binding.Key}", SequenceSpellIdBase + binding.Key, icon, level++, binding.Key));
+                ushort icon = binding.Value.Spell1?.Icon ?? 1;
+                string name = binding.Value.Spell2 != null
+                    ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
+                    : binding.Value.Spell1.Name;
+                skills.Add(new SequenceSpell(name, SequenceSpellIdBase + binding.Key, icon, level++, binding.Key));
             }
 
             if (skills.Count > 0)
@@ -57,5 +60,4 @@ namespace DOL.GS
             };
         }
     }
-    */
 }

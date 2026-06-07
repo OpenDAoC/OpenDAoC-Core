@@ -22,6 +22,9 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
+            client.Out.SendMessage("The /wepset command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return;
+
             if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 

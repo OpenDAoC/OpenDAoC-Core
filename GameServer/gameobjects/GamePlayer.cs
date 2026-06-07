@@ -565,6 +565,7 @@ namespace DOL.GS
             set { if (DBCharacter != null) DBCharacter.RPFlag = value; }
         }
 
+
         /// <summary>
         /// Gets or sets the hardcore flag for this player
         /// (delegate to property in DBCharacter)
@@ -3417,6 +3418,9 @@ namespace DOL.GS
                 // sort by Level and ID to simulate "addition" order... (try to sort your DB if you want to change this !)
                 list = m_specialization.Select(item => item.Value).OrderBy(it => it.LevelRequired).ThenBy(it => it.ID).ToList();
             }
+
+            if (SequenceSpecialization.HasVisibleSequences(this))
+                list.Add(new SequenceSpecialization());
 
             return list;
         }
@@ -11641,6 +11645,7 @@ namespace DOL.GS
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
+            castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
 
             // Load ELO data
             if (Properties.ENABLE_ELO_RATING_SYSTEM)
@@ -12428,6 +12433,7 @@ namespace DOL.GS
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
 
                 styleComponent.OnPlayerSaveIntoDatabase();
+                castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
