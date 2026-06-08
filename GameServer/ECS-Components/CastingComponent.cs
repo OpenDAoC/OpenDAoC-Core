@@ -123,6 +123,16 @@ namespace DOL.GS
             }
             else if (entry.Spell2 == null)
             {
+                bool bothHarmful = entry.Spell1.IsHarmful && spell.IsHarmful;
+                bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
+
+                if ((bothHarmful || bothHelpful) && !(entry.Spell1.IsInstantCast && spell.IsInstantCast))
+                {
+                    string type = bothHarmful ? "offensive" : "defensive";
+                    player.Out.SendMessage($"You cannot bind two {type} spells unless both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 entry.Spell2 = spell;
                 entry.Line2 = line;
                 player.Out.SendMessage($"Bound {spell.Name} as spell 2. Doublebind {bindingNumber} complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
