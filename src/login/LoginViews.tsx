@@ -1411,7 +1411,7 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
-                        Checking...
+                        Verifying files...
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">

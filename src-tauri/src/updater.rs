@@ -24,6 +24,14 @@ struct FileHashInfo {
     size: u64,
 }
 
+#[derive(Deserialize, Debug, Clone, Default)]
+struct DeleteManifest {
+    #[serde(default)]
+    files: Vec<String>,
+    #[serde(default)]
+    folders: Vec<String>,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(
     rename_all = "camelCase",
@@ -47,6 +55,124 @@ pub enum ClientFileDownloadEvent {
 }
 
 const MAX_RETRIES: u8 = 3;
+
+fn ensure_relative_manifest_path(path: &str) -> Result<&Path> {
+    let candidate = Path::new(path);
+    if candidate.is_absolute() {
+        return Err(anyhow!("Manifest path '{}' must be relative", path));
+    }
+
+    for component in candidate.components() {
+        match component {
+            std::path::Component::Normal(_) => {}
+            _ => {
+                return Err(anyhow!(
+                    "Manifest path '{}' contains unsupported path components",
+                    path
+                ));
+            }
+        }
+    }
+
+    Ok(candidate)
+}
+
+async fn fetch_delete_manifest(domain: &str) -> Result<DeleteManifest> {
+    let delete_url = format!("https://{}/delete.json", domain);
+    log::info!("Fetching delete manifest from {}", delete_url);
+
+    let response = reqwest::get(&delete_url).await?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        log::info!("[Updater] No delete.json found. Skipping file deletion step.");
+        return Ok(DeleteManifest::default());
+    }
+
+    if !response.status().is_success() {
+        return Err(anyhow!(
+            "Failed to fetch delete manifest: HTTP Status {}",
+            response.status()
+        ));
+    }
+
+    Ok(serde_json::from_slice(&response.bytes().await?)?)
+}
+
+fn apply_delete_manifest(game_path: &Path, manifest: &DeleteManifest) -> Result<()> {
+    for relative_path in &manifest.files {
+        let relative_path = ensure_relative_manifest_path(relative_path)?;
+        let target_path = game_path.join(relative_path);
+
+        if !target_path.exists() {
+            log::info!(
+                "[Updater] Delete manifest entry not present locally, skipping: {}",
+                relative_path.display()
+            );
+            continue;
+        }
+
+        if target_path.is_dir() {
+            return Err(anyhow!(
+                "Delete manifest entry '{}' resolved to a directory; only files are supported",
+                relative_path.display()
+            ));
+        }
+
+        fs::remove_file(&target_path)?;
+        log::info!("[Updater] Deleted '{}'", relative_path.display());
+
+        let mut current = target_path.parent();
+        while let Some(dir) = current {
+            if dir == game_path {
+                break;
+            }
+
+            match fs::remove_dir(dir) {
+                Ok(_) => current = dir.parent(),
+                Err(_) => break,
+            }
+        }
+    }
+
+    for relative_path in &manifest.folders {
+        let relative_path = ensure_relative_manifest_path(relative_path)?;
+        let target_path = game_path.join(relative_path);
+
+        if !target_path.exists() {
+            log::info!(
+                "[Updater] Delete manifest folder not present locally, skipping: {}",
+                relative_path.display()
+            );
+            continue;
+        }
+
+        if !target_path.is_dir() {
+            return Err(anyhow!(
+                "Delete manifest folder entry '{}' resolved to a file; expected a directory",
+                relative_path.display()
+            ));
+        }
+
+        fs::remove_dir_all(&target_path)?;
+        log::info!(
+            "[Updater] Deleted folder '{}' and all contents",
+            relative_path.display()
+        );
+
+        let mut current = target_path.parent();
+        while let Some(dir) = current {
+            if dir == game_path {
+                break;
+            }
+
+            match fs::remove_dir(dir) {
+                Ok(_) => current = dir.parent(),
+                Err(_) => break,
+            }
+        }
+    }
+
+    Ok(())
+}
 
 /// Receives a file, verifies its hash, and sends an ACK back to the server.
 /// Returns Ok((path, success_status))
@@ -147,10 +273,14 @@ pub async fn start_client_update(
     );
 
     fs::create_dir_all(conf.game_path.clone())?;
+    let game_path = PathBuf::from(&conf.game_path);
+
+    let delete_manifest = fetch_delete_manifest(domain).await?;
+    apply_delete_manifest(&game_path, &delete_manifest)?;
 
     // Save client.json from the HTTP response directly — it self-references its own hash
     // so it can never pass QUIC verification. Write the authoritative HTTP copy to disk.
-    let client_json_path = PathBuf::from(&conf.game_path).join("client.json");
+    let client_json_path = game_path.join("client.json");
     match fs::write(&client_json_path, &json_bytes) {
         Ok(_) => log::info!("[Updater] Saved client.json to {:?}", client_json_path),
         Err(e) => log::error!(
@@ -166,7 +296,7 @@ pub async fn start_client_update(
         if path_str == "client.json" {
             continue;
         }
-        let local_path = PathBuf::from(conf.game_path.clone()).join(path_str);
+        let local_path = game_path.join(path_str);
         if local_path.exists() {
             match hash_file(&local_path) {
                 Ok(local_hash) if local_hash == info.hash => {}
