@@ -307,6 +307,16 @@ function Login() {
     ? renderWebShellPage(location.pathname)
     : null;
 
+  const handleOpenSetGamePath = async () => {
+    const selectedPath = await openSetGamePath();
+    if (!selectedPath) {
+      return;
+    }
+
+    const valid = await getExeExists(selectedPath);
+    setDllGood(valid);
+  };
+
   // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
   // the button switches back to "Install Game" reactively.
   const verifyAndPlay = async () => {
@@ -444,7 +454,7 @@ function Login() {
             gamePath={config.gamePath}
             dllGood={dllGood}
             installStatus={installStatus}
-            onOpenSetGamePath={openSetGamePath}
+            onOpenSetGamePath={handleOpenSetGamePath}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
             onOpenSettings={() => setState("settings")}
@@ -480,7 +490,7 @@ function Login() {
               gamePath={config.gamePath}
               dllGood={dllGood}
               installStatus={installStatus}
-              onOpenSetGamePath={openSetGamePath}
+              onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
@@ -495,7 +505,7 @@ function Login() {
               onSwitchMode={(mode) =>
                 setState(mode === "game" ? "game settings" : "settings")
               }
-              onOpenSetGamePath={openSetGamePath}
+              onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}
               onSaveConfig={saveConfig}
@@ -533,7 +543,7 @@ function Login() {
               gamePath={config.gamePath}
               dllGood={dllGood}
               installStatus={installStatus}
-              onOpenSetGamePath={openSetGamePath}
+              onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
@@ -549,7 +559,7 @@ function Login() {
               onSwitchMode={(mode) =>
                 setState(mode === "game" ? "game settings" : "settings")
               }
-              onOpenSetGamePath={openSetGamePath}
+              onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}
               onSaveConfig={saveConfig}

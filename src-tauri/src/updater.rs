@@ -55,6 +55,8 @@ pub enum ClientFileDownloadEvent {
 }
 
 const MAX_RETRIES: u8 = 3;
+const CLIENT_MANIFEST_PATH: &str = "client.json";
+const DELETE_MANIFEST_PATH: &str = "delete.json";
 
 fn ensure_relative_manifest_path(path: &str) -> Result<&Path> {
     let candidate = Path::new(path);
@@ -78,12 +80,15 @@ fn ensure_relative_manifest_path(path: &str) -> Result<&Path> {
 }
 
 async fn fetch_delete_manifest(domain: &str) -> Result<DeleteManifest> {
-    let delete_url = format!("https://{}/delete.json", domain);
+    let delete_url = format!("https://{}/{}", domain, DELETE_MANIFEST_PATH);
     log::info!("Fetching delete manifest from {}", delete_url);
 
     let response = reqwest::get(&delete_url).await?;
     if response.status() == reqwest::StatusCode::NOT_FOUND {
-        log::info!("[Updater] No delete.json found. Skipping file deletion step.");
+        log::info!(
+            "[Updater] No {} found. Skipping file deletion step.",
+            DELETE_MANIFEST_PATH
+        );
         return Ok(DeleteManifest::default());
     }
 
@@ -249,7 +254,7 @@ pub async fn start_client_update(
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let domain = "client.blackthorn-daoc.com"; // Replace with your domain
-    let http_url = format!("https://{}/client.json", domain);
+    let http_url = format!("https://{}/{}", domain, CLIENT_MANIFEST_PATH);
     log::info!("Fetching file hash list from {}", http_url);
     let response = reqwest::get(&http_url).await?;
     if !response.status().is_success() {
@@ -278,22 +283,11 @@ pub async fn start_client_update(
     let delete_manifest = fetch_delete_manifest(domain).await?;
     apply_delete_manifest(&game_path, &delete_manifest)?;
 
-    // Save client.json from the HTTP response directly — it self-references its own hash
-    // so it can never pass QUIC verification. Write the authoritative HTTP copy to disk.
-    let client_json_path = game_path.join("client.json");
-    match fs::write(&client_json_path, &json_bytes) {
-        Ok(_) => log::info!("[Updater] Saved client.json to {:?}", client_json_path),
-        Err(e) => log::error!(
-            "[Updater] Failed to save client.json to {:?}: {}",
-            client_json_path,
-            e
-        ),
-    }
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
     let mut file_count = 0;
     for (path_str, info) in server_files_map.iter() {
-        // Skip client.json — already written from the HTTP response above
-        if path_str == "client.json" {
+        // Manifest files are fetched over HTTP and are not part of the QUIC sync set.
+        if path_str == CLIENT_MANIFEST_PATH || path_str == DELETE_MANIFEST_PATH {
             continue;
         }
         let local_path = game_path.join(path_str);
@@ -385,28 +379,6 @@ pub async fn start_client_update(
             remote_addr,
         );
 
-        // let mut download_futures = Vec::new();
-        // for (path, size) in downloads_needed {
-        //     let future = download_file_quic(&connection, path, size);
-        //     download_futures.push(future);
-        // }
-
-        // let results = futures::future::join_all(download_futures).await;
-        // let mut failed_downloads = 0;
-        // for result in results {
-        //     if let Err(e) = result {
-        //         log::error!("A file download failed: {}", e);
-        //         failed_downloads += 1;
-        //     }
-        // }
-
-        // if failed_downloads > 0 {
-        //     return Err(anyhow!("{} files failed to download.", failed_downloads));
-        // }
-
-        // log::info!("All necessary files have been downloaded successfully.");
-        // Ok(())
-
         // Send the list of needed files to the server.
         let paths_to_request: Vec<String> = downloads_to_request
             .iter()
@@ -455,7 +427,7 @@ pub async fn start_client_update(
         let mut failed_downloads = Vec::new();
         for result in results {
             match result {
-                Ok((_, Ok(true))) => { /* Success */ }
+                Ok((_, Ok(true))) => {}
                 Ok((path, Ok(false))) => {
                     failed_downloads.push(server_files_map.get(&path).unwrap().clone());
                 }

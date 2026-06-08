@@ -8,12 +8,10 @@ import {
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
 import { open } from "@tauri-apps/plugin-dialog";
-import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import * as path from "@tauri-apps/api/path";
 import { isTauri } from "../http/http";
 import { Config, LogFilter } from "../models/config";
-import { getApiUrl } from "../config";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
@@ -105,30 +103,13 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     setCVersion("0");
     if (!selectedPath) {
       setCVersion("0");
-      return false;
+      return;
     }
-    const clientVersion: number = await invoke("get_client_version", {
+    const clientVersion: string = await invoke("get_client_version", {
       gamePath: await path.join(selectedPath),
     });
     console.log("clientVersion", clientVersion);
-    const response = await fetch(getApiUrl("minimum-client-version"), {
-      method: "GET",
-    });
-    const data = await response.json();
-    console.debug("[Login] data json", JSON.stringify(data));
     setCVersion(clientVersion.toString());
-    if (clientVersion < data.version) {
-      console.log(
-        "[Login] clientVersion < minVersion",
-        clientVersion,
-        data.version,
-      );
-      setPathError(
-        "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
-      );
-      return false;
-    }
-    return true;
   };
 
   const openSetGamePath = async () => {
@@ -142,22 +123,17 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       multiple: false,
       defaultPath: config.gamePath || (await path.join(".")),
     });
-    if (selectedPath && (await !getExeExists(selectedPath))) {
-      setPathError("Please select a valid Blackthorn directory");
+    if (!selectedPath) {
       return;
     }
-    if (selectedPath && (await !getClientVersion(selectedPath))) {
-      setPathError(
-        "Please select a valid Blackthorn directory with the latest client version",
-      );
-      return;
-    }
+    const normalizedPath = await path.join(selectedPath);
     const conf = {
       ...config,
-      gamePath: selectedPath ? await path.join(selectedPath) : "",
+      gamePath: normalizedPath,
     };
     setConfig(conf);
     await saveConfig(conf);
+    await getClientVersion(normalizedPath);
     console.log("Done", selectedPath?.toString());
     setPathError("");
   };
@@ -276,10 +252,8 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)
     ) {
       setState("patching");
-    } else if (dllGood) {
-      setState("ready to login");
     } else {
-      setPathError("Please select a valid Blackthorn directory");
+      setState("ready to login");
     }
   };
 

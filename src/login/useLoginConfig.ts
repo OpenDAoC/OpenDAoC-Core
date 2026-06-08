@@ -7,13 +7,11 @@ import {
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
 import { open } from "@tauri-apps/plugin-dialog";
-import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/window";
 import { Config, KeyBindings, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
-import { getApiUrl } from "../config";
 import * as path from "@tauri-apps/api/path";
 import {
   DEFAULT_KEY_BINDINGS,
@@ -110,40 +108,20 @@ export function useLoginConfig() {
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
     setCVersion("0");
     if (selectedPath) {
-      const clientVersion: number = await invoke("get_client_version", {
+      const clientVersion: string = await invoke("get_client_version", {
         gamePath: await path.join(selectedPath),
       });
       console.log("clientVersion", clientVersion);
-
-      const response = await fetch(getApiUrl("minimum-client-version"), {
-        method: "GET",
-      });
-      const data = await response.json();
-      console.debug("[Login] data json", JSON.stringify(data));
-      const minVersion = data.version;
       setCVersion(clientVersion.toString());
-      if (clientVersion < minVersion) {
-        console.log(
-          "[Login] clientVersion < minVersion",
-          clientVersion,
-          minVersion,
-        );
-        setPathError(
-          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
-        );
-        return false;
-      }
-      return true;
     } else {
       setCVersion("0");
-      return false;
     }
   };
 
-  const openSetGamePath = async () => {
+  const openSetGamePath = async (): Promise<string | null> => {
     if (!isTauri) {
       console.log("openSetGamePath called from browser");
-      return;
+      return null;
     }
     console.debug("[Login] open set game path");
     const selectedPath = await open({
@@ -152,16 +130,21 @@ export function useLoginConfig() {
       defaultPath: config.gamePath || (await path.join(".")),
     });
 
-    if (selectedPath) {
-      const conf = {
-        ...config,
-        gamePath: await path.join(selectedPath),
-      };
-      setConfig(conf);
-      await saveConfig(conf);
-      console.log("Done", selectedPath?.toString());
-      setPathError("");
+    if (!selectedPath) {
+      return null;
     }
+
+    const normalizedPath = await path.join(selectedPath);
+    const conf = {
+      ...config,
+      gamePath: normalizedPath,
+    };
+    setConfig(conf);
+    await saveConfig(conf);
+    await getClientVersion(normalizedPath);
+    console.log("Done", selectedPath.toString());
+    setPathError("");
+    return normalizedPath;
   };
 
   const initialize = async (): Promise<InitResult> => {
