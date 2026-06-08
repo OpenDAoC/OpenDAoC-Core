@@ -10,9 +10,9 @@ namespace DOL.GS
         private const int SequenceSpellIdBase = 190000;
         private readonly SpellLine _line;
 
-        public SequenceSpecialization() : base("Sequence", "Sequence", 1, SequenceSpecializationId)
+        public SequenceSpecialization() : base("Doublebind", "Doublebind", 1, SequenceSpecializationId)
         {
-            _line = new SpellLine("Sequence", "Sequence", SequenceSpellLineId, "Sequence", true);
+            _line = new SpellLine("Doublebind", "Doublebind", SequenceSpellLineId, "Doublebind", true);
         }
 
         public override bool Trainable => false;
