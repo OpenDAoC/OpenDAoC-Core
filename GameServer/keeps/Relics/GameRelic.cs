@@ -67,6 +67,8 @@ namespace DOL.GS
             if (!base.Interact(player))
                 return false;
 
+            bool isGameMaster = player.Client.Account.PrivLevel > (uint) ePrivLevel.Player;
+
             if (player.TempProperties.GetProperty<GameRelic>(PLAYER_CARRY_RELIC_WEAK) != null)
             {
                 player.Out.SendMessage("You are already carrying a relic.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -85,7 +87,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (IsMounted)
+            if (IsMounted && !isGameMaster)
             {
                 DOL.GS.Keeps.AbstractGameKeep controllingKeep = CurrentRelicPad?.GetControllingKeep();
 
@@ -126,9 +128,9 @@ namespace DOL.GS
                 }
             }
 
-            if ((ePrivLevel)player.Client.Account.PrivLevel == ePrivLevel.Player)
+            if (!isGameMaster)
             {
-                if (IsMounted && CurrentRelicPad.GetEnemiesOnPad() < Properties.RELIC_PLAYERS_REQUIRED_ON_PAD)
+                if (IsMounted && CurrentRelicPad.GetHostilePlayersOnPad(Realm) < Properties.RELIC_PLAYERS_REQUIRED_ON_PAD)
                 {
                     player.Out.SendMessage($"You must have {Properties.RELIC_PLAYERS_REQUIRED_ON_PAD} players nearby the pad before taking a relic.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;

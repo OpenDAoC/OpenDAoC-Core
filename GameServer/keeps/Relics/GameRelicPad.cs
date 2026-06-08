@@ -343,20 +343,20 @@ namespace DOL.GS
             UpdateRelicPositions();
         }
 
-        public int GetEnemiesOnPad()
+        public int GetHostilePlayersOnPad(eRealm relicOwnerRealm)
         {
             ICollection<GamePlayer> players = GetPlayersInRadius(500);
-            int enemyNearby = 0;
+            int hostileNearby = 0;
 
             foreach (GamePlayer player in players)
             {
-                if (player.Realm == Realm)
+                if (player.Realm == eRealm.None || player.Realm == relicOwnerRealm)
                     continue;
 
-                enemyNearby++;
+                hostileNearby++;
             }
 
-            return enemyNearby;
+            return hostileNearby;
         }
 
         public void RemoveRelics()
