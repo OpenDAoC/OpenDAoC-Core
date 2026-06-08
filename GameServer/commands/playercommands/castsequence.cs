@@ -5,14 +5,14 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&castsequence", ePrivLevel.Player,
+    [CmdAttribute("&doublebind", ePrivLevel.Player,
         "Manage spell doublebinds.",
-        "/castsequence set # - Bind the next two spells you cast to a slot.",
-        "/castsequence # - Fire a doublebind.",
-        "/castsequence list - Show all doublebinds.",
-        "/castsequence clear # - Clear a slot.",
-        "/castsequence finish - Cancel binding.",
-        "You can shorten these commands to /casts")]
+        "/doublebind set # - Bind the next two spells you cast to a slot.",
+        "/doublebind # - Fire a doublebind.",
+        "/doublebind list - Show all doublebinds.",
+        "/doublebind clear # - Clear a slot.",
+        "/doublebind cancel - Cancel binding.",
+        "You can shorten these commands to /db")]
     public class CastSequenceCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -44,7 +44,7 @@ namespace DOL.GS.Commands
                     client.Player.castingComponent.SequenceBindingNumber = bindingTarget;
                     client.Out.SendUpdatePlayerSkills(true);
 
-                    client.Out.SendMessage($"Binding slot {bindingTarget}. Cast the next two spells to bind them. Type '/castsequence finish' to finish early.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage($"Binding slot {bindingTarget}. Cast the next two spells to bind them. Type '/doublebind cancel' to cancel.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     break;
                 }
                 case "clear":
@@ -83,7 +83,7 @@ namespace DOL.GS.Commands
                     }
                     break;
                 }
-                case "finish":
+                case "cancel":
                 {
                     client.Player.castingComponent.CancelSequenceBinding();
                     break;
@@ -93,7 +93,7 @@ namespace DOL.GS.Commands
                     try
                     {
                         int sequenceNumber = Convert.ToInt32(args[1]);
-                        if (IsSpammingCommand(client.Player, $"castsequence{sequenceNumber}", 200))
+                        if (IsSpammingCommand(client.Player, $"doublebind{sequenceNumber}", 200))
                             return;
 
                         if (client.Player.castingComponent.IsCasting)

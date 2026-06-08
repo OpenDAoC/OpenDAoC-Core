@@ -164,7 +164,7 @@ namespace DOL.GS.Spells
         public override bool StartSpell(GameLiving target)
         {
             if (Caster is GamePlayer p)
-                p.Out.SendMessage("Macros are currently disabled. Use /castsequence for doublebinds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                p.Out.SendMessage("Macros are currently disabled. Use /doublebind for doublebinds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return true;
 
             MacroSpell macroSpell = Spell as MacroSpell;
