@@ -10,6 +10,7 @@ namespace DOL.GS
         private const byte TempleCasterLevel = 69;
         private const int TempleCasterAggroLevel = 100;
         private const int TempleCasterAggroRange = 500;
+        private const int TempleCasterSpellRadius = 500;
 
         private static readonly Spell AlbionSpell = new(CreateAlbionSpell(), 0);
         private static readonly Spell MidgardSpell = new(CreateMidgardSpell(), 0);
@@ -34,6 +35,20 @@ namespace DOL.GS
         {
             RelicMgr.BroadcastTempleGuardDeath(this, RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius));
             base.Die(killer);
+        }
+
+        public override void OnAttackEnemy(AttackData ad)
+        {
+            long previousLastAttackTickPvE = LastAttackTickPvE;
+            long previousLastAttackTickPvP = LastAttackTickPvP;
+
+            base.OnAttackEnemy(ad);
+
+            if (ad?.AttackResult is eAttackResult.OutOfRange or eAttackResult.TargetNotVisible)
+            {
+                LastAttackTickPvE = previousLastAttackTickPvE;
+                LastAttackTickPvP = previousLastAttackTickPvP;
+            }
         }
 
         private void ApplyTempleDefaults()
@@ -185,8 +200,9 @@ namespace DOL.GS
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.DirectDamage.ToString(),
+                Radius = TempleCasterSpellRadius,
+                Target = eSpellTarget.AREA.ToString(),
+                Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Heat,
                 Uninterruptible = true
             };
@@ -203,8 +219,9 @@ namespace DOL.GS
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.DirectDamage.ToString(),
+                Radius = TempleCasterSpellRadius,
+                Target = eSpellTarget.AREA.ToString(),
+                Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Cold,
                 Uninterruptible = true
             };
@@ -221,8 +238,9 @@ namespace DOL.GS
                 Name = string.Empty,
                 Description = string.Empty,
                 Range = 1500,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.DirectDamage.ToString(),
+                Radius = TempleCasterSpellRadius,
+                Target = eSpellTarget.AREA.ToString(),
+                Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Energy,
                 Uninterruptible = true
             };
@@ -231,6 +249,11 @@ namespace DOL.GS
         private sealed class RelicTempleCasterBrain : StandardMobBrain
         {
             public override int ThinkInterval => 500;
+
+            public RelicTempleCasterBrain()
+            {
+                FSM.Add(new GuardState_RETURN_TO_SPAWN(this));
+            }
 
             public void ApplyAggroDefaults()
             {

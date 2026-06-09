@@ -1,5 +1,6 @@
 using System;
 using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
@@ -11,11 +12,15 @@ namespace DOL.GS
         private const byte TempleHealerLevel = 69;
         private const int TempleHealerAggroLevel = 100;
         private const int TempleHealerAggroRange = 500;
+        private const int TempleHealerScanRange = 3500;
         private const int TempleHealerHealRange = 2000;
-        private const int TempleHealerPursuitRange = RelicMgr.RelicTempleLordLinkRadius;
+        private const int TempleHealerMaxChaseRangeFromSpawn = 5000;
         private const int TempleHealerHealScanInterval = 1000;
-        private const int TempleHealerMeleeModeDuration = 10 * 1000;
-
+        private const int TempleHealerFollowSlack = 50;
+        
+        private static readonly Spell AlbionHealSpell = new(CreateAlbionHealSpell(), 0);
+        private static readonly Spell MidgardHealSpell = new(CreateMidgardHealSpell(), 0);
+        private static readonly Spell HiberniaHealSpell = new(CreateHiberniaHealSpell(), 0);
         private GameLiving _pendingHealTarget;
 
         public override bool AddToWorld()
@@ -28,21 +33,35 @@ namespace DOL.GS
             return success;
         }
 
+        public override void Die(GameObject killer)
+        {
+            RelicMgr.BroadcastTempleGuardDeath(this, RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius));
+            base.Die(killer);
+        }
+
         public override void OnCastSpellLosCheckFail(GameObject target)
         {
-            if (target != null && target == _pendingHealTarget)
+            if (target is GameLiving livingTarget && livingTarget == _pendingHealTarget)
             {
-                Follow(target, StickMinimumRange, StickMaximumRange);
+                FollowHealTarget(livingTarget, moveIntoLos: true);
                 return;
             }
 
             base.OnCastSpellLosCheckFail(target);
         }
 
-        public override void Die(GameObject killer)
+        public override void OnAttackEnemy(AttackData ad)
         {
-            RelicMgr.BroadcastTempleGuardDeath(this, RelicMgr.GetNearestTemplePad(this, RelicMgr.RelicTempleLordLinkRadius));
-            base.Die(killer);
+            long previousLastAttackTickPvE = LastAttackTickPvE;
+            long previousLastAttackTickPvP = LastAttackTickPvP;
+
+            base.OnAttackEnemy(ad);
+
+            if (ad?.AttackResult is eAttackResult.OutOfRange or eAttackResult.TargetNotVisible)
+            {
+                LastAttackTickPvE = previousLastAttackTickPvE;
+                LastAttackTickPvP = previousLastAttackTickPvP;
+            }
         }
 
         private void ApplyTempleDefaults()
@@ -67,6 +86,7 @@ namespace DOL.GS
             ApplyRealmEquipment();
             ApplyKeepHealerCombatTemplate();
             ApplyTempleBrain();
+            SetSpells();
             Health = MaxHealth;
 
             if (ObjectState == eObjectState.Active)
@@ -164,10 +184,17 @@ namespace DOL.GS
             newBrain.ApplyAggroDefaults();
         }
 
+        private void SetSpells()
+        {
+            HealSpells = [GetScaledSpell(GetHealSpell())];
+        }
+
         private bool TryHealNearbyAlly()
         {
-            if (CurrentSpellHandler != null)
-                return true;
+            Spell spell = GetScaledSpell(GetHealSpell());
+
+            if (spell == null)
+                return false;
 
             GameLiving target = FindHealTarget();
 
@@ -175,63 +202,116 @@ namespace DOL.GS
             {
                 _pendingHealTarget = null;
                 StopFollowing();
+                StopMoving();
                 return false;
             }
-
-            Spell spell = GetHealSpell();
-
-            if (spell == null)
-                return false;
 
             _pendingHealTarget = target;
-            StopAttack();
+            CancelReturnToSpawnPoint();
+            LeaveReturnStateIfNeeded();
 
-            if (!IsWithinRadius(target, spell.CalculateEffectiveRange(this)))
-            {
-                Follow(target, StickMinimumRange, StickMaximumRange);
+            if (CurrentSpellHandler != null)
                 return true;
-            }
+
+            StopAttack();
 
             GameObject oldTarget = TargetObject;
             TargetObject = target;
-            StopFollowing();
-            StopMoving();
-            bool cast = CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), true);
+            bool castStarted = CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), true);
             TargetObject = oldTarget;
 
-            if (cast)
+            if (castStarted)
                 return true;
 
-            Follow(target, StickMinimumRange, StickMaximumRange);
+            if (!CanHealTargetInRange(target, TempleHealerScanRange))
+                return false;
+
+            FollowHealTarget(target, spell);
             return true;
+        }
+
+        private bool HasPendingHealTarget()
+        {
+            return CanHealTargetInRange(_pendingHealTarget, TempleHealerScanRange);
+        }
+
+        private void FollowHealTarget(GameLiving target, Spell spell = null, bool moveIntoLos = false)
+        {
+            if (target == null || !CanHealTargetInRange(target, TempleHealerScanRange))
+                return;
+
+            spell ??= GetScaledSpell(GetHealSpell());
+
+            if (spell == null)
+                return;
+
+            int followDistance = moveIntoLos ? 0 : Math.Max(0, spell.CalculateEffectiveRange(this) - TempleHealerFollowSlack);
+            Follow(target, followDistance, StickMaximumRange);
         }
 
         private GameLiving FindHealTarget()
         {
-            GameLiving target = null;
-            int lowestHealthPercent = 101;
+            GameLiving lowestPlayer = null;
+            int lowestPlayerHealthPercent = 101;
+            GameLiving lowestLord = null;
+            int lowestLordHealthPercent = 101;
+            GameLiving lowestGuard = null;
+            int lowestGuardHealthPercent = 101;
 
-            TrySelectBetterHealTarget(_pendingHealTarget, TempleHealerPursuitRange, ref target, ref lowestHealthPercent);
+            TrySelectBetterPlayerHealTarget(_pendingHealTarget, TempleHealerScanRange, ref lowestPlayer, ref lowestPlayerHealthPercent);
+            TrySelectBetterLordHealTarget(_pendingHealTarget, TempleHealerScanRange, ref lowestLord, ref lowestLordHealthPercent);
+            TrySelectBetterGuardHealTarget(_pendingHealTarget, TempleHealerScanRange, ref lowestGuard, ref lowestGuardHealthPercent);
 
-            foreach (GamePlayer player in GetPlayersInRadius(TempleHealerHealRange))
+            foreach (GamePlayer player in GetPlayersInRadius(TempleHealerScanRange))
             {
-                TrySelectBetterHealTarget(player, TempleHealerHealRange, ref target, ref lowestHealthPercent);
+                TrySelectBetterPlayerHealTarget(player, TempleHealerScanRange, ref lowestPlayer, ref lowestPlayerHealthPercent);
             }
 
-            foreach (GameNPC npc in GetNPCsInRadius(TempleHealerHealRange))
+            foreach (GameNPC npc in GetNPCsInRadius(TempleHealerScanRange))
             {
                 if (npc == this || npc is GameSiegeWeapon)
                     continue;
 
-                TrySelectBetterHealTarget(npc, TempleHealerHealRange, ref target, ref lowestHealthPercent);
+                TrySelectBetterLordHealTarget(npc, TempleHealerScanRange, ref lowestLord, ref lowestLordHealthPercent);
+                TrySelectBetterGuardHealTarget(npc, TempleHealerScanRange, ref lowestGuard, ref lowestGuardHealthPercent);
             }
 
-            return target;
+            return lowestPlayer ?? lowestLord ?? lowestGuard;
         }
 
-        private void TrySelectBetterHealTarget(GameLiving candidate, int range, ref GameLiving currentBestTarget, ref int currentLowestHealthPercent)
+        private void TrySelectBetterPlayerHealTarget(GameLiving candidate, int scanRange, ref GameLiving currentBestTarget, ref int currentLowestHealthPercent)
         {
-            if (!CanHealTargetInRange(candidate, range))
+            if (candidate is not GamePlayer || !CanHealTargetInRange(candidate, scanRange))
+                return;
+
+            if (candidate.HealthPercent >= currentLowestHealthPercent)
+                return;
+
+            currentBestTarget = candidate;
+            currentLowestHealthPercent = candidate.HealthPercent;
+        }
+
+        private void TrySelectBetterGuardHealTarget(GameLiving candidate, int scanRange, ref GameLiving currentBestTarget, ref int currentLowestHealthPercent)
+        {
+            if (candidate is not RelicTempleFighter and not RelicTempleCaster and not RelicTempleHealer)
+                return;
+
+            if (!CanHealTargetInRange(candidate, scanRange))
+                return;
+
+            if (candidate.HealthPercent >= currentLowestHealthPercent)
+                return;
+
+            currentBestTarget = candidate;
+            currentLowestHealthPercent = candidate.HealthPercent;
+        }
+
+        private void TrySelectBetterLordHealTarget(GameLiving candidate, int scanRange, ref GameLiving currentBestTarget, ref int currentLowestHealthPercent)
+        {
+            if (candidate is not RelicTempleLord)
+                return;
+
+            if (!CanHealTargetInRange(candidate, scanRange))
                 return;
 
             if (candidate.HealthPercent >= currentLowestHealthPercent)
@@ -246,26 +326,75 @@ namespace DOL.GS
             return target != null &&
                    target.IsAlive &&
                    target.HealthPercent < Properties.KEEP_HEAL_THRESHOLD &&
+                   target != this &&
                    IsWithinRadius(target, range) &&
+                   target.IsWithinRadius(SpawnPoint, TempleHealerMaxChaseRangeFromSpawn) &&
                    GameServer.ServerRules.IsSameRealm(target, this, true);
+        }
+
+        private void LeaveReturnStateIfNeeded()
+        {
+            if (Brain is not RelicTempleHealerBrain healerBrain)
+                return;
+
+            if (healerBrain.FSM.GetCurrentState()?.StateType != eFSMStateType.RETURN_TO_SPAWN)
+                return;
+
+            healerBrain.FSM.SetCurrentState(healerBrain.HasAggro ? eFSMStateType.AGGRO : eFSMStateType.IDLE);
         }
 
         private Spell GetHealSpell()
         {
             return Realm switch
             {
-                eRealm.Midgard => GuardSpellDB.MidGuardHealSmallSpell,
-                eRealm.Hibernia => GuardSpellDB.HibGuardHealSmallSpell,
-                _ => GuardSpellDB.AlbGuardHealSmallSpell
+                eRealm.Midgard => MidgardHealSpell,
+                eRealm.Hibernia => HiberniaHealSpell,
+                _ => AlbionHealSpell
+            };
+        }
+
+        private static DbSpell CreateAlbionHealSpell()
+        {
+            return CreateHealSpell(1340, 91004);
+        }
+
+        private static DbSpell CreateMidgardHealSpell()
+        {
+            return CreateHealSpell(3011, 91005);
+        }
+
+        private static DbSpell CreateHiberniaHealSpell()
+        {
+            return CreateHealSpell(3030, 91006);
+        }
+
+        private static DbSpell CreateHealSpell(int clientEffect, int spellId)
+        {
+            return new DbSpell
+            {
+                AllowAdd = false,
+                CastTime = 3,
+                ClientEffect = clientEffect,
+                Value = 100,
+                Name = "Guard Heal",
+                Range = TempleHealerHealRange,
+                SpellID = spellId,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.Heal.ToString(),
+                Uninterruptible = true
             };
         }
 
         private sealed class RelicTempleHealerBrain : StandardMobBrain
         {
-            private long _healSuppressedUntil;
             private long _nextHealScanTick;
 
             public override int ThinkInterval => 500;
+
+            public RelicTempleHealerBrain()
+            {
+                FSM.Add(new GuardState_RETURN_TO_SPAWN(this));
+            }
 
             public void ApplyAggroDefaults()
             {
@@ -281,19 +410,30 @@ namespace DOL.GS
                     return;
                 }
 
-                if (healer.IsBeingInterruptedByOther || GameLoop.GameLoopTime - healer.LastAttackedByEnemyTick < TempleHealerMeleeModeDuration)
-                {
-                    _healSuppressedUntil = GameLoop.GameLoopTime + TempleHealerMeleeModeDuration;
-                    healer._pendingHealTarget = null;
-                    healer.StopFollowing();
-                }
-
-                if (GameLoop.GameLoopTime >= _healSuppressedUntil && GameLoop.GameLoopTime >= _nextHealScanTick)
+                if (GameLoop.GameLoopTime >= _nextHealScanTick)
                 {
                     _nextHealScanTick = GameLoop.GameLoopTime + TempleHealerHealScanInterval;
 
                     if (healer.TryHealNearbyAlly())
+                    {
+                        healer.CancelReturnToSpawnPoint();
                         return;
+                    }
+                }
+                else if (healer.HasPendingHealTarget() && healer.TryHealNearbyAlly())
+                {
+                    return;
+                }
+
+                if (HasAggro && FSM.GetCurrentState()?.StateType == eFSMStateType.RETURN_TO_SPAWN)
+                {
+                    healer.CancelReturnToSpawnPoint();
+                    FSM.SetCurrentState(eFSMStateType.AGGRO);
+                }
+                else if (!HasAggro && !healer.IsNearSpawn &&
+                         FSM.GetCurrentState()?.StateType != eFSMStateType.RETURN_TO_SPAWN)
+                {
+                    FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
                 }
 
                 base.Think();
