@@ -334,18 +334,24 @@ namespace Blackthorn.GS
         {
             public static readonly CreatureTypeRuleCache Empty = new CreatureTypeRuleCache(
                 Array.Empty<CreatureTypeRule>(),
+                Array.Empty<CreatureTypeRule>(),
                 new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
 
             private readonly CreatureTypeRule[] _rules;
+            private readonly CreatureTypeRule[] _fallbackRules;
             private readonly Dictionary<string, int> _creatureTypeWorldCounts;
 
             public int RuleCount { get; }
 
-            private CreatureTypeRuleCache(CreatureTypeRule[] rules, Dictionary<string, int> creatureTypeWorldCounts)
+            private CreatureTypeRuleCache(
+                CreatureTypeRule[] rules,
+                CreatureTypeRule[] fallbackRules,
+                Dictionary<string, int> creatureTypeWorldCounts)
             {
                 _rules = rules;
+                _fallbackRules = fallbackRules;
                 _creatureTypeWorldCounts = creatureTypeWorldCounts;
-                RuleCount = rules.Length;
+                RuleCount = rules.Length + fallbackRules.Length;
             }
 
             public static CreatureTypeRuleCache Build(IList<DbMobCreatureTypeRule> rules, IEnumerable<GameNPC> worldNpcsForRarity)
@@ -406,17 +412,31 @@ namespace Blackthorn.GS
                         op.Equals("Equals", StringComparison.OrdinalIgnoreCase) &&
                         TryParseBodyType(value, out ushort bodyType))
                     {
-                        parsedRules.Add(new CreatureTypeRule(rule.Priority, creatureType, field, op, bodyType));
+                        parsedRules.Add(new CreatureTypeRule(
+                            rule.Priority,
+                            creatureType,
+                            field,
+                            op,
+                            bodyType,
+                            isFallback: rule.Priority >= 100));
                     }
                 }
 
                 CreatureTypeRule[] orderedRules = parsedRules
+                    .Where(rule => !rule.IsFallback)
+                    .OrderBy(rule => rule.Priority)
+                    .ThenBy(rule => rule.CreatureType)
+                    .ToArray();
+
+                CreatureTypeRule[] fallbackRules = parsedRules
+                    .Where(rule => rule.IsFallback)
                     .OrderBy(rule => rule.Priority)
                     .ThenBy(rule => rule.CreatureType)
                     .ToArray();
 
                 return new CreatureTypeRuleCache(
                     orderedRules,
+                    fallbackRules,
                     CountCreatureTypesInWorld(orderedRules, worldNpcsForRarity));
             }
 
@@ -436,7 +456,7 @@ namespace Blackthorn.GS
                 }
 
                 if (matches.Count == 0)
-                    return new List<string>();
+                    return GetFallbackMatches(mob);
 
                 CreatureTypeMatch rarest = matches
                     .OrderBy(match => match.WorldCount)
@@ -445,6 +465,17 @@ namespace Blackthorn.GS
                     .First();
 
                 return new List<string> { rarest.CreatureType };
+            }
+
+            private List<string> GetFallbackMatches(GameNPC mob)
+            {
+                foreach (CreatureTypeRule rule in _fallbackRules)
+                {
+                    if (rule.IsMatch(mob))
+                        return new List<string> { rule.CreatureType };
+                }
+
+                return new List<string>();
             }
 
             private int GetCreatureTypeWorldCount(string creatureType)
@@ -521,17 +552,25 @@ namespace Blackthorn.GS
             private readonly string _field;
             private readonly string _operator;
 
-            public CreatureTypeRule(int priority, string creatureType, string field, string op, object matchValue)
+            public CreatureTypeRule(
+                int priority,
+                string creatureType,
+                string field,
+                string op,
+                object matchValue,
+                bool isFallback = false)
             {
                 Priority = priority;
                 CreatureType = creatureType;
                 _field = field;
                 _operator = op;
                 _matchValue = matchValue;
+                IsFallback = isFallback;
             }
 
             public int Priority { get; }
             public string CreatureType { get; }
+            public bool IsFallback { get; }
 
             public bool IsMatch(GameNPC mob)
             {

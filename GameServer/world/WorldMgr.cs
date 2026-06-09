@@ -427,7 +427,6 @@ namespace DOL.GS
 			{
 				LootMgr.Init();
 				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
-				global::Blackthorn.GS.GroupTaskQuestManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				long mobs = 0;
 				long merchants = 0;
@@ -439,6 +438,8 @@ namespace DOL.GS
 					if (m_regions.TryGetValue(data.Id, out Region region))
 						region.LoadFromDatabase(data.Mobs, ref mobs, ref merchants, ref items, ref bindpoints);
 				}
+
+				global::Blackthorn.GS.GroupTaskQuestManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				if (log.IsInfoEnabled)
 				{
