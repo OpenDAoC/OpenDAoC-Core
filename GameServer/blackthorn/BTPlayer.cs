@@ -2213,6 +2213,8 @@ namespace DOL.GS
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
+            castingComponent?.UpdateSequences();
+
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));

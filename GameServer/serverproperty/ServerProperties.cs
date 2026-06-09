@@ -1010,16 +1010,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("rates", "shield_swap_endo_cost", "The amount of endurance it costs to swap a shield in with weapon sets.", (short)10)]
         public static short SHIELD_SWAP_ENDURANCE_COST;
 
-        /// <summary>
-        /// Poison Swap Endurance Cost
-        /// </summary>
-        [ServerProperty("rates", "poison_swap_endo_cost", "The amount of endurance it costs to apply poison in combat.", (short)10)]
-        public static short POISON_SWAP_ENDURANCE_COST;
-
-
-
-
-
         #endregion
 
         #region NPCs
@@ -3627,6 +3617,12 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
 		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
+
+        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /doublebind.", false)]
+        public static bool ALLOW_SPELL_SEQUENCES;
+
+        [ServerProperty("controls_automation", "clear_spell_sequences_on_respec", "If true, cast sequences will be automatically cleared whenever the player respecs.", false)]
+        public static bool CLEAR_SPELL_SEQUENCES_ON_RESPEC;
 
         #endregion
 
