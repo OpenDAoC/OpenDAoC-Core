@@ -493,7 +493,7 @@ namespace Blackthorn.GS.Tasks
 
             // Award XP (reduced to 50% of original)
             long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(player.Level) * 7.5);
-            player.GainExperience(eXPSource.Quest, xpReward);
+            player.GainExperience(eXPSource.BtTask, xpReward);
 
             // Increment tier
             item.Tier++;

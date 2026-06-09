@@ -2112,6 +2112,7 @@ namespace DOL.GS
                 eXPSource.XPItem => "xpItem",
                 eXPSource.Keep => "keep",
                 eXPSource.FirstKill => "firstKill",
+                eXPSource.BtTask => "bttask",
                 _ => "other"
             };
         }
