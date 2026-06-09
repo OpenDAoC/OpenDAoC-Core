@@ -44,6 +44,21 @@ const clampWindowOpacity = (opacity: number) =>
 const getWindowOpacityStorageKey = (type: WindowType) =>
   `${WINDOW_OPACITY_STORAGE_PREFIX}:${WindowType[type]}`;
 
+const readWindowScaleFromQuery = () => {
+  try {
+    const queryValue = Number(
+      new URLSearchParams(window.location.search).get("windowScale"),
+    );
+    if (!Number.isFinite(queryValue)) {
+      return null;
+    }
+
+    return clampWindowScale(queryValue);
+  } catch (_error) {
+    return null;
+  }
+};
+
 const readStoredWindowScale = (type: WindowType) => {
   try {
     const storedValue = localStorage.getItem(getWindowScaleStorageKey(type));
@@ -79,6 +94,12 @@ const readStoredWindowOpacity = (type: WindowType) => {
     return null;
   }
 };
+
+const resolveInitialWindowScale = (type: WindowType) =>
+  readWindowScaleFromQuery() ?? readStoredWindowScale(type) ?? 1;
+
+const resolveInitialWindowOpacity = (type: WindowType) =>
+  readStoredWindowOpacity(type) ?? 1;
 
 const persistWindowScale = (type: WindowType, scale: number) => {
   try {
@@ -151,8 +172,12 @@ export default function BTUIWindow({
     null,
   );
   const lastWindowScale = useRef<number>(1);
-  const [windowScale, setWindowScale] = useState<number>(1);
-  const [windowOpacity, setWindowOpacity] = useState<number>(1);
+  const [windowScale, setWindowScale] = useState<number>(() =>
+    resolveInitialWindowScale(type),
+  );
+  const [windowOpacity, setWindowOpacity] = useState<number>(() =>
+    resolveInitialWindowOpacity(type),
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const windowScaleRef = useRef(windowScale);
   // RAF throttle refs for smooth resize
@@ -160,24 +185,16 @@ export default function BTUIWindow({
   const pendingScaleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const queryString = window.location.search;
-    const urlParams = new URLSearchParams(queryString);
-    const queryScale = Number(urlParams.get("windowScale"));
-    const storedScale = readStoredWindowScale(type);
-    /*const wss = Number.isFinite(queryScale)
-      ? clampWindowScale(queryScale)
-      : storedScale || 1;*/
+    const nextScale = resolveInitialWindowScale(type);
+    setWindowScale(nextScale);
+    windowScaleRef.current = nextScale;
+    lastWindowScale.current = nextScale;
+    ws = nextScale;
+    persistWindowScale(type, nextScale);
 
-    const wss = storedScale || 1;
-    setWindowScale(wss);
-    ws = wss;
-    persistWindowScale(type, wss);
-  }, [type, window.location]);
-
-  useEffect(() => {
-    const storedOpacity = readStoredWindowOpacity(type) || 1;
-    setWindowOpacity(storedOpacity);
-    persistWindowOpacity(type, storedOpacity);
+    const nextOpacity = resolveInitialWindowOpacity(type);
+    setWindowOpacity(nextOpacity);
+    persistWindowOpacity(type, nextOpacity);
   }, [type]);
 
   useEffect(() => {
@@ -808,9 +825,12 @@ export default function BTUIWindow({
         tabIndex={-1}
         style={{
           ...style,
+          width: width ? `${width}px` : "100%",
+          height: height ? `${height}px` : "100%",
           transform: `scale(${windowScale})`,
           transformOrigin: "top left",
           opacity: effectiveOpacity,
+          overflow: "hidden",
         }}
         onFocus={(_e) => {
           /*e.target.blur()*/
