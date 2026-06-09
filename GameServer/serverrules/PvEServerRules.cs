@@ -61,6 +61,9 @@ namespace DOL.GS.ServerRules
 				if (attacker is GameNPC && (attacker as GameNPC).IsConfused)
 					return true;
 
+				if (defender is GameNPC npcDef && npcDef.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+					return true;
+
 				// else, don't allow mobs to attack mobs
 				if (attacker.Realm == eRealm.None)
 				{

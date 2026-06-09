@@ -76,6 +76,9 @@ namespace DOL.GS.ServerRules
 						return FactionMgr.CanLivingAttack(attacker, defender);
 				}
 
+				if (defender is GameNPC npcDef && npcDef.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+					return true;
+
 				if (!quiet)
 					MessageToLiving(attacker, "You can't attack a member of your realm!");
 
