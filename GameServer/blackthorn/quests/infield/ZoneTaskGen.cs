@@ -28,6 +28,10 @@ namespace Blackthorn.GS
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
+        private const int GeneratedQuestMinLevelOffset = 3;
+        private const int GeneratedQuestMaxLevelOffset = 4;
+        private const int AreaQuestMinLevelOffset = 8;
+        private const int AreaQuestMaxLevelOffset = 10;
         private const int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * 2;
         private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
@@ -815,7 +819,7 @@ namespace Blackthorn.GS
 
             int targetLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel + (objective.IsNamed ? 1 : 0));
-            long rewardXp = CalculateRewardXp(targetLevel, objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery);
+            double rewardForLevelXp = CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery, targetLevel);
             long rewardMoney = isAreaQuest ? 0 : CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
             ushort questZoneId = objective.Target.CurrentZone?.ID ?? zone.ID;
             if (questZoneId == 0)
@@ -852,6 +856,8 @@ namespace Blackthorn.GS
 
             DateTime createdAt = DateTime.UtcNow;
             DateTime endTime = DateTime.MinValue;
+            int minLevelOffset = isAreaQuest ? AreaQuestMinLevelOffset : GeneratedQuestMinLevelOffset;
+            int maxLevelOffset = isAreaQuest ? AreaQuestMaxLevelOffset : GeneratedQuestMaxLevelOffset;
 
             DBRewardQuest dbQuest = new DBRewardQuest
             {
@@ -861,12 +867,13 @@ namespace Blackthorn.GS
                 StoryText = narrative.Story,
                 AcceptText = "",
                 MaxCount = 1,
-                MinLevel = (byte)Math.Max(1, recommendedLevel - 3),
-                MaxLevel = (byte)Math.Min(65, recommendedLevel + 4),
+                MinLevel = (byte)Math.Max(1, recommendedLevel - minLevelOffset),
+                MaxLevel = (byte)Math.Min(65, recommendedLevel + maxLevelOffset),
                 RecommendedLevel = (byte)Math.Min(65, recommendedLevel),
                 Realm = (byte)questRealm,
                 RewardMoney = rewardMoney,
-                RewardXP = rewardXp,
+                RewardXP = 0,
+                RewardForLevelXP = rewardForLevelXp,
                 FinishType = (int)eQuestFinishType.Button,
                 Type = (int)EQuestType.DynamicTimed,
                 RewardQuestType = "task",
@@ -1016,15 +1023,14 @@ namespace Blackthorn.GS
             };
         }
 
-        private static long CalculateRewardXp(int targetLevel, int killCount, bool isNamed, bool isAreaQuest, bool isBookRecovery)
+        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest, bool isBookRecovery, int targetLevel)
         {
-            long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max(1, targetLevel));
             double countMultiplier = isBookRecovery
                 ? GetExpectedBookRecoveryKillCount(targetLevel)
                 : Math.Max(1.0, killCount);
-            double namedMultiplier = isNamed ? 4 : 1.0;
-            double areaMultiplier = isAreaQuest ? 3: 3;
-            return (long)(baseExp * countMultiplier * namedMultiplier * areaMultiplier);
+            double namedMultiplier = isNamed ? 3 : 1.0;
+            double areaMultiplier = isAreaQuest ? 2: 3;
+            return countMultiplier * namedMultiplier * areaMultiplier;
         }
 
         private static double GetExpectedBookRecoveryKillCount(int targetLevel)

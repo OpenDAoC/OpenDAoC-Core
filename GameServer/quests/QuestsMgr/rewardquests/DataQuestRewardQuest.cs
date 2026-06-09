@@ -67,9 +67,11 @@ namespace DOL.GS.Quests
         private ushort m_clientQuestID;
         private int m_minLevel;
         private int m_maxLevel;
+        private int m_recommendedLevel;
         private int m_maxCount;
         private long m_rewardMoney;
         private long m_rewardXP;
+        private double m_rewardForLevelXP;
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
@@ -424,9 +426,11 @@ namespace DOL.GS.Quests
                 m_clientQuestID = baseQuest.m_clientQuestID;
                 m_minLevel = baseQuest.m_minLevel;
                 m_maxLevel = baseQuest.m_maxLevel;
+                m_recommendedLevel = baseQuest.m_recommendedLevel;
                 m_maxCount = baseQuest.m_maxCount;
                 m_rewardMoney = baseQuest.m_rewardMoney;
                 m_rewardXP = baseQuest.m_rewardXP;
+                m_rewardForLevelXP = baseQuest.m_rewardForLevelXP;
                 m_rewardCLXP = baseQuest.m_rewardCLXP;
                 m_rewardRP = baseQuest.m_rewardRP;
                 m_rewardBP = baseQuest.m_rewardBP;
@@ -598,9 +602,11 @@ namespace DOL.GS.Quests
             m_clientQuestID = (ushort)(dataQuest.ID + DQREWARDQ_CLIENTOFFSET);
             m_minLevel = dataQuest.MinLevel;
             m_maxLevel = dataQuest.MaxLevel;
+            m_recommendedLevel = dataQuest.RecommendedLevel;
             m_maxCount = dataQuest.MaxCount;
             m_rewardMoney = dataQuest.RewardMoney;
             m_rewardXP = dataQuest.RewardXP;
+            m_rewardForLevelXP = dataQuest.RewardForLevelXP;
             m_rewardCLXP = dataQuest.RewardCLXP;
             m_rewardRP = dataQuest.RewardRP;
             m_rewardBP = dataQuest.RewardBP;
@@ -1716,7 +1722,16 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual long RewardXP
         {
-            get { return m_rewardXP; }
+            get
+            {
+                if (m_rewardForLevelXP <= 0)
+                {
+                    return m_rewardXP;
+                }
+
+                int rewardLevel = GetRewardForLevel();
+                return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
+            }
         }
 
         public virtual long EffectiveRewardXP(GamePlayer player)
@@ -1736,10 +1751,16 @@ namespace DOL.GS.Quests
 
         public virtual long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
         {
-            long baseRewardXp = RewardXP;
+            long baseRewardXp = GetRewardXPForRewardLevel();
             if (!capRewardToPlayerLevel)
             {
                 return baseRewardXp;
+            }
+
+            if (m_rewardForLevelXP > 0)
+            {
+                long playerLevelCap = CalculateRewardForLevelXpCap(playerLevel);
+                return Math.Min(baseRewardXp, playerLevelCap);
             }
 
             long levelSpanXp = GetExperienceSpanForLevel(playerLevel);
@@ -1751,6 +1772,50 @@ namespace DOL.GS.Quests
             int maxBubblePercent = GetQuestMaxBubblePercent(playerLevel);
             long inFieldXpCap = (long)(levelSpanXp * (maxBubblePercent / 100.0));
             return Math.Min(baseRewardXp, inFieldXpCap);
+        }
+
+        private long GetRewardXPForRewardLevel()
+        {
+            if (m_rewardForLevelXP <= 0)
+            {
+                return m_rewardXP;
+            }
+
+            int rewardLevel = GetRewardForLevel();
+            return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
+        }
+
+        private int GetRewardForLevel()
+        {
+            return Math.Max(1, m_recommendedLevel > 0 ? m_recommendedLevel : m_minLevel);
+        }
+
+        private long CalculateRewardForLevelXpCap(int playerLevel)
+        {
+            long xpCap = GetExperienceForLiving(playerLevel);
+            return (long)(xpCap * GetXpCapPercent() / 100.0 * m_rewardForLevelXP);
+        }
+
+        private static int GetXpCapPercent()
+        {
+            return ServerProperties.Properties.XP_CAP_PERCENT > 0
+                ? ServerProperties.Properties.XP_CAP_PERCENT
+                : 125;
+        }
+
+        private static long GetExperienceForLiving(int level)
+        {
+            try
+            {
+                return GameServer.ServerRules.GetExperienceForLiving(level);
+            }
+            catch (NullReferenceException)
+            {
+                level = Math.Max(0, level);
+                return level < GameLiving.XPForLiving.Length
+                    ? GameLiving.XPForLiving[level]
+                    : 0;
+            }
         }
 
         private static int GetQuestMaxBubblePercent(int playerLevel)

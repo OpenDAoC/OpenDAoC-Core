@@ -27,15 +27,6 @@ namespace DOL.GS
                 ShieldEquipEnduranceCost();
             }
 
-            // Do poison removal check
-            if (owner.CharacterClass.IsAssassin && owner.InCombat)
-            {
-                if (toSlot == eInventorySlot.RightHandWeapon || toSlot == eInventorySlot.LeftHandWeapon || toSlot == eInventorySlot.TwoHandWeapon)
-                {
-                    RemovePoisonFromWeapon(itemBeingEquipped);
-                }
-            }
-
             return base.SwapItems(fromSlot, toSlot);
         }
 
@@ -62,16 +53,5 @@ namespace DOL.GS
             owner.Out.SendMessage($"Equipping a shield costs up to {Properties.SHIELD_SWAP_ENDURANCE_COST} endurance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        private void RemovePoisonFromWeapon(DbInventoryItem weapon)
-        {
-            if (weapon == null || weapon.PoisonSpellID == 0)
-                return;
-
-            weapon.PoisonSpellID = 0;
-            weapon.PoisonCharges = 0;
-            weapon.PoisonMaxCharges = 0;
-
-            owner.Out.SendMessage($"The poison on your {weapon.Name} has been removed due to weapon swapping in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        }
     }
 }

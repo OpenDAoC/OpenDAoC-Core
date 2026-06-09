@@ -2955,7 +2955,8 @@ namespace DOL.GS
 			if (QuestsPartOf.Count > 0 && player.GetCharacterConLevel(this) > (int)ConColor.GREY)
             {
                 var finishedQuests = player.GetFinishedQuests();
-                var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive
+                var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive && a.DBDataQuest?.Realm == (byte)player.Realm
+                    && IsPlayerInQuestLevelRange(a, player)
                     && !finishedQuests.Any(fq => fq is DQRewardQ dqfq && dqfq.ID == a.ID && dqfq.Count >= a.MaxQuestCount)).ToArray();
                 if (activeQuests.Length == 1)
                 {
@@ -3007,6 +3008,11 @@ namespace DOL.GS
             }
 
             return list;
+		}
+
+		private static bool IsPlayerInQuestLevelRange(DQRewardQ quest, GamePlayer player)
+		{
+			return player.LevelToUse >= quest.Level && player.LevelToUse <= quest.MaxLevel;
 		}
 
 		private bool m_isNamed = false;

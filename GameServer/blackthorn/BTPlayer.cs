@@ -2081,6 +2081,10 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
+            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+            breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
+            breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
+
             settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
             settings.Dirty = true;
         }
@@ -2108,6 +2112,7 @@ namespace DOL.GS
                 eXPSource.XPItem => "xpItem",
                 eXPSource.Keep => "keep",
                 eXPSource.FirstKill => "firstKill",
+                eXPSource.BtTask => "bttask",
                 _ => "other"
             };
         }
@@ -2120,6 +2125,9 @@ namespace DOL.GS
             [JsonProperty("sources")]
             public Dictionary<string, long> Sources { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
+            [JsonProperty("groupSize")]
+            public Dictionary<string, long> GroupSize { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
             public static ExperienceSourceBreakdown FromJson(string json)
             {
                 if (string.IsNullOrWhiteSpace(json))
@@ -2130,6 +2138,7 @@ namespace DOL.GS
                     ExperienceSourceBreakdown breakdown = JsonConvert.DeserializeObject<ExperienceSourceBreakdown>(json);
                     breakdown ??= new ExperienceSourceBreakdown();
                     breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     return breakdown;
                 }
                 catch (JsonException)
@@ -2203,6 +2212,8 @@ namespace DOL.GS
                 Console.WriteLine($"This shouldn't be happening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
+
+            castingComponent?.UpdateSequences();
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {

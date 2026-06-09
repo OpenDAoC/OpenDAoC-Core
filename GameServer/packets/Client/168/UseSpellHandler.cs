@@ -91,6 +91,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (sk is Spell spell && sl != null)
             {
+                // [BT] castsequence
+                if (player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    player.castingComponent.HandleBinding(spell, sl);
+                    return;
+                }
+
                 measure.Start($"CastSpell");
                 player.CastSpell(spell, sl);
                 measure.End($"CastSpell");

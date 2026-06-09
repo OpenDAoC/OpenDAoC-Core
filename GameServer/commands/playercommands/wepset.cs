@@ -22,6 +22,9 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
+            client.Out.SendMessage("The /wepset command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return;
+
             if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 
@@ -235,8 +238,6 @@ namespace DOL.GS.Commands
             // Check if switching from non-shield to shield (Task 7.2)
             // Handled in BTPlayerInventory
 
-            // Task 8.3: Remove poison when weapons are swapped in combat
-            // Handled in BTPlayerInventory
 
             // Count slots needed
             var slotsNeeded = 0;

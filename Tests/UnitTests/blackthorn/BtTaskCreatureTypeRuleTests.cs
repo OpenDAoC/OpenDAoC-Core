@@ -151,6 +151,77 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetCreatureTypeNames_WhenSpecificRuleAndLegacyBodyFallbackMatch_ReturnsSpecificType()
+    {
+        GameNPC targetMob = CreateMob(
+            name: "the moorlich",
+            bodyType: NpcTemplateMgr.eBodyType.Undead);
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        [
+            CreateRule(
+                creatureType: "lich",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "lich",
+                priority: 0),
+            CreateRule(
+                creatureType: "undead",
+                matchField: "BodyType",
+                matchOperator: "Equals",
+                matchValue: "Undead",
+                priority: 100)
+        ],
+        [
+            targetMob,
+            CreateMob(name: "barrow lich", bodyType: NpcTemplateMgr.eBodyType.Undead),
+            CreateMob(name: "cave lich", bodyType: NpcTemplateMgr.eBodyType.Undead),
+            CreateMob(name: "forgotten lich", bodyType: NpcTemplateMgr.eBodyType.Undead)
+        ]);
+
+        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+
+        Assert.Equal(["lich"], types);
+    }
+
+    [Fact]
+    public void BTBodyTypes_WhenCreatureTypeRuleCacheIsRebuilt_RefreshesRaritySelection()
+    {
+        GameNPC targetMob = CreateMob(
+            name: "stinky pig",
+            bodyType: NpcTemplateMgr.eBodyType.Animal);
+        DbMobCreatureTypeRule[] rules =
+        [
+            CreateRule(
+                creatureType: "pig",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "pig",
+                priority: 1),
+            CreateRule(
+                creatureType: "stinky",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "stinky",
+                priority: 50)
+        ];
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(rules);
+        Assert.Equal(["pig"], targetMob.BTBodyTypes);
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+            rules,
+            [
+                targetMob,
+                CreateMob(name: "pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+                CreateMob(name: "muddy pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+                CreateMob(name: "old pig", bodyType: NpcTemplateMgr.eBodyType.Animal)
+            ]);
+
+        Assert.Equal(["stinky"], targetMob.BTBodyTypes);
+    }
+
+    [Fact]
     public void BTBodyTypes_WhenCachedBodyTypeIsStale_RefreshesFromCustomRules()
     {
         GroupTaskQuestManager.InitializeCreatureTypeRuleCache(

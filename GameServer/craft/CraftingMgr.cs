@@ -527,7 +527,7 @@ namespace DOL.GS
                     pl = blueConMobConLevel;
             }
 
-			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 1;
+			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 2;
 
 			// Apply modification based on base crafting time
 			// We use the base crafting time, which is before any reductions from con, speed bonuses, etc.

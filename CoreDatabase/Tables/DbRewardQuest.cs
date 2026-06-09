@@ -41,6 +41,7 @@ namespace DOL.Database
         private byte m_recommendedLevel;
         private long m_rewardMoney;
         private long m_rewardXP;
+        private double m_rewardForLevelXP;
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
@@ -193,6 +194,16 @@ namespace DOL.Database
         {
             get { return m_rewardXP; }
             set { m_rewardXP = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Generated quest XP reward calculated from the quest's target level and step count.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public double RewardForLevelXP
+        {
+            get { return m_rewardForLevelXP; }
+            set { m_rewardForLevelXP = value; Dirty = true; }
         }
 
         /// <summary>
