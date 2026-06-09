@@ -1,9 +1,10 @@
+using DOL.GS.PacketHandler;
+using System.Collections.Generic;
+
 namespace DOL.GS.Spells
 {
-    // Sequence spell handler removed
-    /*
     [SpellHandlerAttribute(eSpellType.Sequence)]
-    public class Sequence_REMOVED : SpellHandler
+    public class Sequence : SpellHandler
     {
         public Sequence(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
         {
@@ -25,31 +26,26 @@ namespace DOL.GS.Spells
                 delveInfo.Add(" ");
                 delveInfo.Add($"Sequence Slot: {sequenceSpell.SequenceNumber}");
 
-                if (!player.castingComponent.CastSequences.TryGetValue(sequenceSpell.SequenceNumber, out List<System.Tuple<Skill, Skill>> sequence)
-                    || sequence == null
-                    || sequence.Count == 0)
+                if (!player.castingComponent.CastSequences.TryGetValue(sequenceSpell.SequenceNumber, out DoublebindEntry entry)
+                    || entry == null
+                    || entry.Spell1 == null)
                 {
-                    delveInfo.Add("No skills are currently bound to this sequence.");
+                    delveInfo.Add("No spells are currently bound to this doublebind.");
                     return delveInfo;
                 }
 
                 delveInfo.Add("Contains:");
 
-                for (int i = 0; i < sequence.Count; i++)
+                if (entry.Spell1 != null)
                 {
-                    System.Tuple<Skill, Skill> entry = sequence[i];
-                    if (entry?.Item1 == null)
-                    {
-                        continue;
-                    }
+                    string name = entry.Line1 != null ? $"{entry.Spell1.Name} ({entry.Line1.Name})" : entry.Spell1.Name;
+                    delveInfo.Add($"1. {name}");
+                }
 
-                    string skillName = entry.Item1.Name;
-                    if (entry.Item1 is Spell && entry.Item2 is SpellLine spellLine && !string.IsNullOrWhiteSpace(spellLine.Name))
-                    {
-                        skillName = $"{skillName} ({spellLine.Name})";
-                    }
-
-                    delveInfo.Add($"{i + 1}. {skillName}");
+                if (entry.Spell2 != null)
+                {
+                    string name = entry.Line2 != null ? $"{entry.Spell2.Name} ({entry.Line2.Name})" : entry.Spell2.Name;
+                    delveInfo.Add($"2. {name}");
                 }
 
                 return delveInfo;
@@ -65,17 +61,12 @@ namespace DOL.GS.Spells
                 }
                 if (Caster is GamePlayer player && player.castingComponent != null)
                 {
-                    var sequence = player.castingComponent.CastSequences[sequenceSpell.SequenceNumber];
-                    if (sequence == null)
-                    {
-                        return $"Sequence not found";
-                    } 
-                    string txt = "Sequence:\n";
-                    foreach(var binding in sequence)
-                    { 
-                        txt += $"{binding.Item1.Name}\n";
-                        
-                    }
+                    if (!player.castingComponent.CastSequences.TryGetValue(sequenceSpell.SequenceNumber, out var entry) || entry == null)
+                        return "Doublebind not found";
+
+                    string txt = "Doublebind:\n";
+                    if (entry.Spell1 != null) txt += $"{entry.Spell1.Name}\n";
+                    if (entry.Spell2 != null) txt += $"{entry.Spell2.Name}\n";
                     return txt;
                 }
 
@@ -94,9 +85,8 @@ namespace DOL.GS.Spells
                 return true;
             }
 
-            player.castingComponent.CastSequence(sequenceSpell.SequenceNumber);
+            player.castingComponent.CastDoublebind(sequenceSpell.SequenceNumber);
             return true;
         }
     }
-    */
 }
