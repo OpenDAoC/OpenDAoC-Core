@@ -37,7 +37,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&sequence",
-        ePrivLevel.Player,
+        ePrivLevel.Admin,
         "sequence.",
         "sequence"
         )]
