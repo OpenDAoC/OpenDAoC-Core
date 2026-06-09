@@ -18,6 +18,21 @@ namespace DOL.GS.PlayerCommands
             GamePlayer player = client.Player;
             var rested = player.RestedExperience;
 
+            if (args.Length > 1 && args[1].Equals("reset", StringComparison.OrdinalIgnoreCase))
+            {
+                if ((ePrivLevel)client.Account.PrivLevel != ePrivLevel.Admin)
+                {
+                    player.Out.SendMessage("You do not have permission to reset rested buffer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                rested.RestedBuffer = 0;
+                GameServer.Database.SaveObject(rested);
+                player.UpdateRestedEffect();
+                player.Out.SendMessage("Rested buffer has been reset to 0.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             double percentage = (rested.RestedBuffer / (double)RestedExperienceUtil.MAX_RESTED_BUFFER) * 100;
             player.Out.SendMessage($"Rested Buffer: {percentage:F1}% remaining", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
