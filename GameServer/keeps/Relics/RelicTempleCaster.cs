@@ -201,7 +201,7 @@ namespace DOL.GS
                 Description = string.Empty,
                 Range = 1500,
                 Radius = TempleCasterSpellRadius,
-                Target = eSpellTarget.AREA.ToString(),
+                Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Heat,
                 Uninterruptible = true
@@ -220,7 +220,7 @@ namespace DOL.GS
                 Description = string.Empty,
                 Range = 1500,
                 Radius = TempleCasterSpellRadius,
-                Target = eSpellTarget.AREA.ToString(),
+                Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Cold,
                 Uninterruptible = true
@@ -239,7 +239,7 @@ namespace DOL.GS
                 Description = string.Empty,
                 Range = 1500,
                 Radius = TempleCasterSpellRadius,
-                Target = eSpellTarget.AREA.ToString(),
+                Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.DirectDamageNoVariance.ToString(),
                 DamageType = (int) eDamageType.Energy,
                 Uninterruptible = true
