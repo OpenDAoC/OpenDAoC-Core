@@ -12,7 +12,7 @@ namespace DOL.GS
 
         public SequenceSpecialization() : base("Doublebind", "Doublebind", 1, SequenceSpecializationId)
         {
-            _line = new SpellLine("Doublebind", "Doublebind", SequenceSpellLineId, "Doublebind", true);
+            _line = new SpellLine("Doublebind", "Doublebind", SequenceSpellLineId, "Doublebind", false);
         }
 
         public override bool Trainable => false;
