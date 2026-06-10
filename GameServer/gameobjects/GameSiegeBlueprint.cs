@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -104,6 +105,48 @@ namespace DOL.GS
 			return GameSiegeRam.GetAttackRangeForLevel(level);
 		}
 
+		private static GameKeepDoor FindNearestValidRamDoor(GamePlayer player, KeepArea keepArea)
+		{
+			if (player == null || keepArea?.Keep == null)
+				return null;
+
+			return keepArea.Keep.Doors.Values
+				.Where(door => door != null
+					&& door.IsAttackableDoor
+					&& door.Health > 0
+					&& GameServer.ServerRules.IsAllowedToAttack(player, door, true))
+				.OrderBy(player.GetDistanceTo)
+				.FirstOrDefault();
+		}
+
+		private static bool HasSameRealmRamAtDoor(GameKeepDoor door, eRealm realm)
+		{
+			if (door == null)
+				return false;
+
+			foreach (GameNPC npc in door.GetNPCsInRadius(600))
+			{
+				if (npc is GameSiegeRam existingRam && existingRam.Realm == realm)
+					return true;
+			}
+
+			return false;
+		}
+
+		private static bool HasSameRealmRamBuildSiteAtDoor(GameKeepDoor door, eRealm realm)
+		{
+			if (door == null)
+				return false;
+
+			foreach (GameObject obj in door.GetItemsInRadius(600))
+			{
+				if (obj is GameSiegeBuildSite { SiegeType: eObjectType.SiegeRam } existingBuild && existingBuild.Realm == realm)
+					return true;
+			}
+
+			return false;
+		}
+
 		public override bool Use(GamePlayer player)
 		{
 			if (player == null || player.ObjectState != GameObject.eObjectState.Active)
@@ -123,45 +166,42 @@ namespace DOL.GS
 				return true;
 			}
 
-			// Rams must be placed within range of an enemy keep door
+			// Rams must be placed inside an enemy keep area.
 			if (siegeType == eObjectType.SiegeRam)
 			{
-				int ramRange = GetRamRangeForLevel(SiegeLevel);
-				GameKeepDoor nearestDoor = null;
-				int nearestDistance = int.MaxValue;
+				KeepArea enemyKeepArea = player.CurrentAreas?
+					.OfType<KeepArea>()
+					.FirstOrDefault(area => area.Keep != null && area.Keep.Realm != player.Realm);
 
-				foreach (GameKeepDoor door in player.CurrentRegion.GetDoorsInRadius(player, (ushort)(ramRange + 100)))
+				if (enemyKeepArea == null)
 				{
-					if (door is GameKeepDoor keepDoor && GameServer.ServerRules.IsAllowedToAttack(player, keepDoor, true))
-					{
-						int distance = player.GetDistanceTo(keepDoor);
-						if (distance < nearestDistance)
-						{
-							nearestDistance = distance;
-							nearestDoor = keepDoor;
-						}
-					}
-				}
-
-				if (nearestDoor == null || nearestDistance > ramRange)
-				{
-					player.Out.SendMessage($"You must place a ram blueprint within {ramRange} units of an enemy keep door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage("You must place a ram blueprint inside an enemy keep area!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return true;
 				}
 
-				// Check for existing rams or ram build sites at this door (limit 1 per door)
-				foreach (GameNPC npc in nearestDoor.GetNPCsInRadius(600))
+				GameKeepDoor nearestDoor = FindNearestValidRamDoor(player, enemyKeepArea);
+				if (nearestDoor == null)
 				{
-					if (npc is GameSiegeRam existingRam && existingRam.Realm == player.Realm)
+					player.Out.SendMessage("No valid enemy keep door could be found for this ram!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
+				}
+
+				bool hasAvailableDoor = enemyKeepArea.Keep.Doors.Values
+					.Where(door => door != null
+						&& door.IsAttackableDoor
+						&& door.Health > 0
+						&& GameServer.ServerRules.IsAllowedToAttack(player, door, true))
+					.Any(door => !HasSameRealmRamAtDoor(door, player.Realm) && !HasSameRealmRamBuildSiteAtDoor(door, player.Realm));
+
+				if (!hasAvailableDoor)
+				{
+					if (HasSameRealmRamAtDoor(nearestDoor, player.Realm))
 					{
 						player.Out.SendMessage("There is already a ram at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						return true;
 					}
-				}
 
-				foreach (GameObject obj in nearestDoor.GetItemsInRadius(600))
-				{
-					if (obj is GameSiegeBuildSite {SiegeType: eObjectType.SiegeRam} existingBuild && existingBuild.Realm == player.Realm)
+					if (HasSameRealmRamBuildSiteAtDoor(nearestDoor, player.Realm))
 					{
 						player.Out.SendMessage("There is already a ram blueprint being built at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						return true;

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -6,6 +9,12 @@ namespace DOL.GS
 {
 	public class GameSiegeRam : GameSiegeWeapon
 	{
+		private const int DOOR_SEARCH_RADIUS = 5000;
+		private const int DOOR_OCCUPANCY_RADIUS = 600;
+		private const int DESTINATION_SNAP_DISTANCE = 500;
+		private const int DESTINATION_DOOR_OFFSET = 50;
+		private const int DESTINATION_DOOR_DISTANCE = 200;
+
 		public GameSiegeRam() : base()
 		{
 			MeleeDamageType = eDamageType.Crush;
@@ -15,7 +24,7 @@ namespace DOL.GS
 			//this.Effect = 0x8A1;
 			AmmoType = 0x26;
 			this.Model = 0xA2A;//0xA28
-			EnableToMove = false; // Rams cannot move - must be built in place near doors
+			EnableToMove = true;
 			//TODO find all value for ram
 			ActionDelay = new int[]
 			{
@@ -67,32 +76,35 @@ namespace DOL.GS
 
 		public override void Aim()
 		{
-			if (Owner.TargetObject == null)
+			if (!CanUse())
+				return;
+
+			GameKeepDoor nearestDoor = FindNearestAttackableDoor(requireUnoccupiedDoor: false);
+			if (nearestDoor == null)
 			{
-				Owner.Out.SendMessage("You must target a door first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("No enemy keep door is close enough for this ram to aim at.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
-			//Only allow rams to attack keep or relic doors
-			if (!(Owner.TargetObject is GameKeepDoor) && !(Owner.TargetObject is GameRelicDoor))
-			{
-				Owner.Out.SendMessage("Rams can only attack doors!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
+
+			Owner.TargetObject = nearestDoor;
+			TargetObject = nearestDoor;
+
 			//Range Check
-			if (!this.IsWithinRadius(Owner.TargetObject, attackComponent.AttackRange))
+			if (!this.IsWithinRadius(nearestDoor, attackComponent.AttackRange))
 			{
-				if(Owner != null)
-					Owner.Out.SendMessage("You are too far away to attack " + Owner.TargetObject.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (Owner != null)
+					Owner.Out.SendMessage("You are too far away to attack " + nearestDoor.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
+
 			//Limit 2 Rams aimed at door at a time
 			//Check # of rams on the target
-			int ramsAimedAtTarget=0;
-			foreach (GameNPC npc in Owner.TargetObject.GetNPCsInRadius(600))
+			int ramsAimedAtTarget = 0;
+			foreach (GameNPC npc in nearestDoor.GetNPCsInRadius(600))
 			{
-				if(npc is GameSiegeRam ram)
+				if (npc is GameSiegeRam ram)
 				{
-					if (ram != this && ram.TargetObject == Owner.TargetObject)
+					if (ram != this && ram.TargetObject == nearestDoor)
 					{
 						ramsAimedAtTarget++;
 					}
@@ -101,12 +113,44 @@ namespace DOL.GS
 
 			if (ramsAimedAtTarget >= MAX_RAMS_ATTACKING_TARGET)
 			{
-				if(Owner != null)
-					Owner.Out.SendMessage("Too many rams already attacking   " + TargetObject?.Name, eChatType.CT_System,eChatLoc.CL_SystemWindow);
+				if (Owner != null)
+					Owner.Out.SendMessage("Too many rams already attacking " + nearestDoor.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
 			base.Aim();
+		}
+
+		public override void Move()
+		{
+			if (!CanUse())
+				return;
+
+			if (Owner == null)
+				return;
+
+			if (!TryFindMoveDestination(out GameKeepDoor targetDoor, out Point3D destination))
+			{
+				Owner.Out.SendMessage("No valid enemy keep door could be found for this ram to move to.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (SiegeWeaponTimer.IsAlive)
+				SiegeWeaponTimer.Stop();
+
+			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.None;
+			CurrentState &= ~eState.Armed;
+			CurrentState &= ~eState.Aimed;
+			StopMoving();
+			TargetObject = targetDoor;
+			m_cachedFireTarget = null;
+			Owner.Out.SendSiegeWeaponInterface(this, 0);
+			BroadcastSiegeState();
+
+			if (CurrentZone?.IsPathfindingEnabled == true)
+				PathTo(destination, 100);
+			else
+				WalkTo(destination, 100);
 		}
 
 		public override void Fire()
@@ -280,6 +324,123 @@ namespace DOL.GS
 
 				return (short) speed;
 			}
+		}
+
+		private bool TryFindMoveDestination(out GameKeepDoor targetDoor, out Point3D destination)
+		{
+			targetDoor = null;
+			destination = null;
+
+			foreach (GameKeepDoor door in GetCandidateDoors())
+			{
+				if (IsDoorOccupied(door))
+					continue;
+
+				if (!TryGetDoorDestination(door, out Point3D candidate))
+					continue;
+
+				targetDoor = door;
+				destination = candidate;
+				return true;
+			}
+
+			return false;
+		}
+
+		private GameKeepDoor FindNearestAttackableDoor(bool requireUnoccupiedDoor)
+		{
+			foreach (GameKeepDoor door in GetCandidateDoors())
+			{
+				if (requireUnoccupiedDoor && IsDoorOccupied(door))
+					continue;
+
+				return door;
+			}
+
+			return null;
+		}
+
+		private IEnumerable<GameKeepDoor> GetCandidateDoors()
+		{
+			if (Owner == null || CurrentRegion == null)
+				return Enumerable.Empty<GameKeepDoor>();
+
+			return CurrentRegion
+				.GetDoorsInRadius(this, DOOR_SEARCH_RADIUS)
+				.OfType<GameKeepDoor>()
+				.Where(IsValidDoorTarget)
+				.OrderBy(GetDistanceTo);
+		}
+
+		private bool IsValidDoorTarget(GameKeepDoor door)
+		{
+			return door != null
+				&& door.IsAttackableDoor
+				&& door.Health > 0
+				&& GameServer.ServerRules.IsAllowedToAttack(Owner, door, true);
+		}
+
+		private bool IsDoorOccupied(GameKeepDoor door)
+		{
+			foreach (GameNPC npc in door.GetNPCsInRadius(DOOR_OCCUPANCY_RADIUS))
+			{
+				if (npc is GameSiegeRam existingRam && existingRam != this && existingRam.Realm == Realm)
+					return true;
+			}
+
+			foreach (GameObject obj in door.GetItemsInRadius(DOOR_OCCUPANCY_RADIUS))
+			{
+				if (obj is GameSiegeBuildSite { SiegeType: eObjectType.SiegeRam } existingBuild && existingBuild.Realm == Realm)
+					return true;
+			}
+
+			return false;
+		}
+
+		private bool TryGetDoorDestination(GameKeepDoor door, out Point3D destination)
+		{
+			destination = null;
+
+			int distance = DESTINATION_DOOR_DISTANCE;
+			Point2D candidateA = door.GetPointFromHeading(door.Heading, distance);
+			Point2D candidateB = door.GetPointFromHeading(door.Heading, -distance);
+			var candidates = new List<Point2D> { candidateA, candidateB };
+			candidates.Sort((left, right) => GetDistanceTo2D(left).CompareTo(GetDistanceTo2D(right)));
+
+			foreach (Point2D candidate in candidates)
+			{
+				int candidateZ = door.Z;
+				if (CurrentZone != null && CurrentZone.IsPathfindingEnabled)
+				{
+					Vector3 snapPos = new(candidate.X, candidate.Y, door.Z);
+					if (!PathfindingProvider.Instance.TrySnapToMesh(CurrentZone, ref snapPos, DESTINATION_SNAP_DISTANCE))
+						continue;
+
+					candidateZ = (int)System.Math.Round(snapPos.Z);
+				}
+
+				Point3D point = new(candidate.X, candidate.Y, candidateZ);
+				if (!door.IsWithinRadius(point, attackComponent.AttackRange))
+					continue;
+
+				destination = point;
+				return true;
+			}
+
+			return false;
+		}
+
+		private void BroadcastSiegeState()
+		{
+			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+				player.Out.SendSiegeWeaponAnimation(this);
+		}
+
+		private int GetDistanceTo2D(Point2D point)
+		{
+			int xdiff = point.X - X;
+			int ydiff = point.Y - Y;
+			return xdiff * xdiff + ydiff * ydiff;
 		}
 	}
 }
