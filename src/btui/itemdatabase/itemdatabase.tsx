@@ -27,6 +27,13 @@ import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
 import SaveFilterModal from "../auctionhouse/SaveFilterModal";
 import SearchResultsPanel from "../auctionhouse/SearchResultsPanel";
 import { SearchFilter, DefaultSearchFilter, Menu } from "../auctionhouse/types";
+import {
+  normalizeSavedFilters,
+  parseSavedFilters,
+  sanitizeSearchFilter,
+  toFiniteNumber,
+  type SavedSearchFilter,
+} from "../auctionhouse/savedFilters";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import zoneCatalog from "../../data/zone_data.json";
@@ -129,9 +136,7 @@ function ItemDatabase({
   const [showSaveFilterModal, setShowSaveFilterModal] =
     useState<boolean>(false);
   const [filterName, setFilterName] = useState<string>("");
-  const [savedFilters, setSavedFilters] = useState<
-    Array<{ name: string; filter: SearchFilter }>
-  >([]);
+  const [savedFilters, setSavedFilters] = useState<SavedSearchFilter[]>([]);
   const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
 
   const [zoneData, setZoneData] = useState<ItemDbZone[]>([]);
@@ -507,12 +512,10 @@ function ItemDatabase({
   // Load saved filters from localStorage
   useEffect(() => {
     const stored = localStorage.getItem("auctionFilters");
+    const filters = parseSavedFilters(stored);
+    setSavedFilters(filters);
     if (stored) {
-      try {
-        setSavedFilters(JSON.parse(stored));
-      } catch (e) {
-        console.error("[Auction] Failed to load saved filters", e);
-      }
+      localStorage.setItem("auctionFilters", JSON.stringify(filters));
     }
   }, []);
 
@@ -539,21 +542,23 @@ function ItemDatabase({
       return;
     }
 
-    const newFilter = {
+    const newFilter: SavedSearchFilter = {
       name: filterName.trim(),
-      filter: {
+      filter: sanitizeSearchFilter({
         ...searchFilter,
-        btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
-        btBonus1: stat1TypeRef.current?.value || 0,
-        btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
-        btBonus2: stat2TypeRef.current?.value || 0,
-        btBonus3Value: stat3Ref.current?.valueAsNumber || 0,
-        btBonus3: stat3TypeRef.current?.value || 0,
-      },
+        btBonus1Value: toFiniteNumber(stat1Ref.current),
+        btBonus1: toFiniteNumber(stat1TypeRef.current),
+        btBonus2Value: toFiniteNumber(stat2Ref.current),
+        btBonus2: toFiniteNumber(stat2TypeRef.current),
+        btBonus3Value: toFiniteNumber(stat3Ref.current),
+        btBonus3: toFiniteNumber(stat3TypeRef.current),
+      }),
     };
 
     const updatedFilters = [
-      ...savedFilters.filter((f) => f.name !== filterName.trim()),
+      ...normalizeSavedFilters(savedFilters).filter(
+        (f) => f.name !== filterName.trim(),
+      ),
       newFilter,
     ];
     console.log("newfilter", newFilter);
@@ -565,22 +570,23 @@ function ItemDatabase({
     success(`Filter "${newFilter.name}" saved!`);
   };
 
-  const loadFilter = (filterData: { name: string; filter: SearchFilter }) => {
-    setSearchFilter(filterData.filter);
+  const loadFilter = (filterData: SavedSearchFilter) => {
+    const normalizedFilter = sanitizeSearchFilter(filterData.filter);
+    setSearchFilter(normalizedFilter);
 
     // Update stat input elements and type refs without replacing the DOM element refs
     if (stat1Ref.current)
-      stat1Ref.current.value = String(filterData.filter.btBonus1Value || "");
+      stat1Ref.current.value = String(normalizedFilter.btBonus1Value || "");
     if (stat1TypeRef.current)
-      stat1TypeRef.current.value = filterData.filter.btBonus1 ?? 0;
+      stat1TypeRef.current.value = normalizedFilter.btBonus1 ?? 0;
     if (stat2Ref.current)
-      stat2Ref.current.value = String(filterData.filter.btBonus2Value || "");
+      stat2Ref.current.value = String(normalizedFilter.btBonus2Value || "");
     if (stat2TypeRef.current)
-      stat2TypeRef.current.value = filterData.filter.btBonus2 ?? 0;
+      stat2TypeRef.current.value = normalizedFilter.btBonus2 ?? 0;
     if (stat3Ref.current)
-      stat3Ref.current.value = String(filterData.filter.btBonus3Value || "");
+      stat3Ref.current.value = String(normalizedFilter.btBonus3Value || "");
     if (stat3TypeRef.current)
-      stat3TypeRef.current.value = filterData.filter.btBonus3 ?? 0;
+      stat3TypeRef.current.value = normalizedFilter.btBonus3 ?? 0;
 
     setShowLoadFilterMenu(false);
     success(`Filter "${filterData.name}" loaded!`);
@@ -592,7 +598,7 @@ function ItemDatabase({
   };
 
   const deleteFilter = (filterNameToDelete: string) => {
-    const updatedFilters = savedFilters.filter(
+    const updatedFilters = normalizeSavedFilters(savedFilters).filter(
       (f) => f.name !== filterNameToDelete,
     );
     setSavedFilters(updatedFilters);
@@ -626,12 +632,12 @@ function ItemDatabase({
       ...(overrideMenu?.searchData || selectedMenu?.searchData),
       ...sanitizedFilter,
       ...(resolvedTemplateRealm ? { realm: resolvedTemplateRealm } : {}),
-      btBonus1Value: stat1Ref.current?.valueAsNumber || 0,
-      btBonus1: stat1TypeRef.current?.value || 0,
-      btBonus2Value: stat2Ref.current?.valueAsNumber || 0,
-      btBonus2: stat2TypeRef.current?.value || 0,
-      btBonus3Value: stat3Ref.current?.valueAsNumber || 0,
-      btBonus3: stat3TypeRef.current?.value || 0,
+      btBonus1Value: toFiniteNumber(stat1Ref.current),
+      btBonus1: toFiniteNumber(stat1TypeRef.current),
+      btBonus2Value: toFiniteNumber(stat2Ref.current),
+      btBonus2: toFiniteNumber(stat2TypeRef.current),
+      btBonus3Value: toFiniteNumber(stat3Ref.current),
+      btBonus3: toFiniteNumber(stat3TypeRef.current),
       page,
     };
 

@@ -28,6 +28,13 @@ import CategoryMenu from "./CategoryMenu";
 import AdvancedFiltersPanel from "./AdvancedFiltersPanel";
 import SearchResultsPanel from "./SearchResultsPanel";
 import BottomActionBar from "./BottomActionBar";
+import {
+  normalizeSavedFilters,
+  parseSavedFilters,
+  sanitizeSearchFilter,
+  toFiniteNumber,
+  type SavedSearchFilter,
+} from "./savedFilters";
 
 // Re-export InventoryItem for backwards compatibility
 export { InventoryItem } from "./types";
@@ -63,9 +70,7 @@ function AuctionHouse() {
   const [showSaveFilterModal, setShowSaveFilterModal] =
     useState<boolean>(false);
   const [filterName, setFilterName] = useState<string>("");
-  const [savedFilters, setSavedFilters] = useState<
-    Array<{ name: string; filter: SearchFilter }>
-  >([]);
+  const [savedFilters, setSavedFilters] = useState<SavedSearchFilter[]>([]);
   const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
 
   let { playerInfo } = usePlayerInfo();
@@ -81,12 +86,10 @@ function AuctionHouse() {
   // Load saved filters from localStorage
   useEffect(() => {
     const stored = localStorage.getItem("auctionFilters");
+    const filters = parseSavedFilters(stored);
+    setSavedFilters(filters);
     if (stored) {
-      try {
-        setSavedFilters(JSON.parse(stored));
-      } catch (e) {
-        console.error("[Auction] Failed to load saved filters", e);
-      }
+      localStorage.setItem("auctionFilters", JSON.stringify(filters));
     }
   }, []);
 
@@ -113,21 +116,23 @@ function AuctionHouse() {
       return;
     }
 
-    const newFilter = {
+    const newFilter: SavedSearchFilter = {
       name: filterName.trim(),
-      filter: {
+      filter: sanitizeSearchFilter({
         ...searchFilter,
-        stat1Value: stat1Ref.current || 0,
-        stat1Type: stat1TypeRef.current || 0,
-        stat2Value: stat2Ref.current || 0,
-        stat2Type: stat2TypeRef.current || 0,
-        stat3Value: stat3Ref.current || 0,
-        stat3Type: stat3TypeRef.current || 0,
-      },
+        btBonus1Value: toFiniteNumber(stat1Ref.current),
+        btBonus1: toFiniteNumber(stat1TypeRef.current),
+        btBonus2Value: toFiniteNumber(stat2Ref.current),
+        btBonus2: toFiniteNumber(stat2TypeRef.current),
+        btBonus3Value: toFiniteNumber(stat3Ref.current),
+        btBonus3: toFiniteNumber(stat3TypeRef.current),
+      }),
     };
 
     const updatedFilters = [
-      ...savedFilters.filter((f) => f.name !== filterName.trim()),
+      ...normalizeSavedFilters(savedFilters).filter(
+        (f) => f.name !== filterName.trim(),
+      ),
       newFilter,
     ];
     setSavedFilters(updatedFilters);
@@ -138,22 +143,23 @@ function AuctionHouse() {
     success(`Filter "${newFilter.name}" saved!`);
   };
 
-  const loadFilter = (filterData: { name: string; filter: SearchFilter }) => {
-    setSearchFilter(filterData.filter);
+  const loadFilter = (filterData: SavedSearchFilter) => {
+    const normalizedFilter = sanitizeSearchFilter(filterData.filter);
+    setSearchFilter(normalizedFilter);
 
     // Update stat refs
-    if (stat1Ref.current !== undefined)
-      (stat1Ref as any).current = filterData.filter.btBonus1Value || null;
-    if (stat1TypeRef.current !== undefined)
-      (stat1TypeRef as any).current = filterData.filter.btBonus1 || null;
-    if (stat2Ref.current !== undefined)
-      (stat2Ref as any).current = filterData.filter.btBonus2Value || null;
-    if (stat2TypeRef.current !== undefined)
-      (stat2TypeRef as any).current = filterData.filter.btBonus2 || null;
-    if (stat3Ref.current !== undefined)
-      (stat3Ref as any).current = filterData.filter.btBonus3Value || null;
-    if (stat3TypeRef.current !== undefined)
-      (stat3TypeRef as any).current = filterData.filter.btBonus3 || null;
+    if (stat1Ref.current)
+      stat1Ref.current.value = String(normalizedFilter.btBonus1Value || "");
+    stat1TypeRef.current.value = normalizedFilter.btBonus1 || 0;
+    stat1TypeRef.current.text = "";
+    if (stat2Ref.current)
+      stat2Ref.current.value = String(normalizedFilter.btBonus2Value || "");
+    stat2TypeRef.current.value = normalizedFilter.btBonus2 || 0;
+    stat2TypeRef.current.text = "";
+    if (stat3Ref.current)
+      stat3Ref.current.value = String(normalizedFilter.btBonus3Value || "");
+    stat3TypeRef.current.value = normalizedFilter.btBonus3 || 0;
+    stat3TypeRef.current.text = "";
 
     setShowLoadFilterMenu(false);
     success(`Filter "${filterData.name}" loaded!`);
@@ -165,7 +171,7 @@ function AuctionHouse() {
   };
 
   const deleteFilter = (filterNameToDelete: string) => {
-    const updatedFilters = savedFilters.filter(
+    const updatedFilters = normalizeSavedFilters(savedFilters).filter(
       (f) => f.name !== filterNameToDelete,
     );
     setSavedFilters(updatedFilters);
@@ -182,12 +188,12 @@ function AuctionHouse() {
       searchTerm: searchFilter.searchTerm,
       ...selectedMenu?.searchData,
       ...searchFilter,
-      btBonus1Value: stat1Ref.current?.valueOf() || 0,
-      btBonus1: stat1TypeRef.current?.valueOf() || 0,
-      btBonus2Value: stat2Ref.current?.valueOf() || 0,
-      btBonus2: stat2TypeRef.current?.valueOf() || 0,
-      btBonus3Value: stat3Ref.current?.valueOf() || 0,
-      btBonus3: stat3TypeRef.current?.valueOf() || 0,
+      btBonus1Value: toFiniteNumber(stat1Ref.current),
+      btBonus1: toFiniteNumber(stat1TypeRef.current),
+      btBonus2Value: toFiniteNumber(stat2Ref.current),
+      btBonus2: toFiniteNumber(stat2TypeRef.current),
+      btBonus3Value: toFiniteNumber(stat3Ref.current),
+      btBonus3: toFiniteNumber(stat3TypeRef.current),
       page,
     };
 
@@ -339,11 +345,20 @@ function AuctionHouse() {
   }, [minPrice, maxPrice]);
 
   const stat1Ref = useRef<HTMLInputElement>(null);
-  const stat1TypeRef = useRef<{ value: number; text: string } | null>(null);
+  const stat1TypeRef = useRef<{ value: number; text: string }>({
+    value: 0,
+    text: "",
+  });
   const stat2Ref = useRef<HTMLInputElement>(null);
-  const stat2TypeRef = useRef<{ value: number; text: string } | null>(null);
+  const stat2TypeRef = useRef<{ value: number; text: string }>({
+    value: 0,
+    text: "",
+  });
   const stat3Ref = useRef<HTMLInputElement>(null);
-  const stat3TypeRef = useRef<{ value: number; text: string } | null>(null);
+  const stat3TypeRef = useRef<{ value: number; text: string }>({
+    value: 0,
+    text: "",
+  });
 
   const SIZE = {
     Width: 943,
