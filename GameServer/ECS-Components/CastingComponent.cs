@@ -263,8 +263,24 @@ namespace DOL.GS
             if (!CastSequences.TryGetValue(slotNumber, out var entry))
                 return;
 
+            GamePlayer player = Owner as GamePlayer;
+
+            if (player != null && Commands.AbstractCommandHandler.IsSpammingCommand(player, $"doublebind{slotNumber}", 200))
+                return;
+
             if (IsCasting)
-                InterruptCasting(false);
+            {
+                SpellHandler currentHandler = SpellHandler;
+
+                // Only focus spells may be interrupted by a doublebind.
+                if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
+                    InterruptCasting(false);
+                else
+                {
+                    player?.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+            }
 
             if (entry.Spell1 != null)
                 RequestCastSpell(entry.Spell1, entry.Line1);
