@@ -101,6 +101,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (IsCharmSpell(spell, line))
+            {
+                player.Out.SendMessage("Charm spells cannot be doublebound.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             var bindingNumber = SequenceBindingNumber;
             if (bindingNumber == 0)
             {
@@ -513,6 +519,13 @@ namespace DOL.GS
                     var (spell1, line1) = sequence.Bind1Skill != 0 ? getFromSnap(sequence.Bind1Skill) : (null, null);
                     var (spell2, line2) = sequence.Bind2Skill != 0 ? getFromSnap(sequence.Bind2Skill) : (null, null);
 
+                    if ((spell1 != null && IsCharmSpell(spell1, line1)) || (spell2 != null && IsCharmSpell(spell2, line2)))
+                    {
+                        player.Out.SendMessage($"Doublebind {sequence.BindingSlot} contained a charm spell and has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        GameServer.Database.DeleteObject(sequence);
+                        continue;
+                    }
+
                     if (spell1 != null && line1 != null)
                     {
                         var entry = new DoublebindEntry { Spell1 = spell1, Line1 = line1 };
@@ -532,6 +545,11 @@ namespace DOL.GS
             }
         }
         
+
+        private static bool IsCharmSpell(Spell spell, SpellLine line)
+        {
+            return spell.SpellType is eSpellType.Charm && line?.Spec == Specs.Instruments;
+        }
 
         protected virtual bool CanCastSpell()
         {
