@@ -404,16 +404,27 @@ namespace DOL.GS
                 return;
 
             var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)) ?? new List<DBCharacterXSequenceBinding>();
-            var newBindings = new List<DBCharacterXSequenceBinding>();
             var activeSpecId = player.SpecIdBeforeSwitching;
+            var activeBindings = player.castingComponent.CastSequences
+                .Where(sequence => sequence.Value?.Spell1 != null)
+                .ToList();
+            var activeBindingSlots = activeBindings
+                .Select(sequence => sequence.Key)
+                .ToHashSet();
 
-            foreach (var sequence in player.castingComponent.CastSequences)
+            foreach (var existingBinding in existingSequences)
+            {
+                if (existingBinding.SpecId != activeSpecId)
+                    continue;
+
+                if (!activeBindingSlots.Contains(existingBinding.BindingSlot))
+                    GameServer.Database.DeleteObject(existingBinding);
+            }
+
+            foreach (var sequence in activeBindings)
             {
                 try
                 {
-                    if (sequence.Value?.Spell1 == null)
-                        continue;
-
                     var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId)
                                      ?? new DBCharacterXSequenceBinding
                                      {
@@ -422,12 +433,9 @@ namespace DOL.GS
                                          LastModifiedTime = DateTime.Now,
                                          SpecId = activeSpecId
                                      };
+                    bool isNewBinding = currentSeq.DOLCharactersXSequenceBinding_ID == 0;
 
                     currentSeq.SpecId = activeSpecId;
-
-                    if (currentSeq.Bind1Skill == 0)
-                        newBindings.Add(currentSeq);
-
                     currentSeq.Bind1Skill = sequence.Value.Spell1.ID;
                     currentSeq.Bind1Line = sequence.Value.Line1.Name.TrimEnd('?');
                     currentSeq.Bind1SkillType = (int)sequence.Value.Spell1.SkillType;
@@ -450,40 +458,21 @@ namespace DOL.GS
                     currentSeq.Bind3SkillType = 0;
 
                     currentSeq.LastModifiedTime = DateTime.Now;
+
+                    if (isNewBinding)
+                        GameServer.Database.AddObject(currentSeq);
+                    else
+                        GameServer.Database.SaveObject(currentSeq);
                 }
                 catch (Exception)
                 {
                     player.Out.SendMessage($"Error saving doublebind {sequence.Key} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    GameServer.Database.DeleteObject(existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key));
+                    var existingBinding = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId);
+                    if (existingBinding != null)
+                        GameServer.Database.DeleteObject(existingBinding);
+                    player.castingComponent.CastSequences.Remove(sequence.Key);
                 }
             }
-
-            // Remove the existing sequences now
-            GameServer.Database.DeleteObject(existingSequences);
-
-            // Flag any existing ones that aren't in our current cast sequences for the active spec to be skipped from being saved
-            List<DBCharacterXSequenceBinding> bindingsToSkip = new();
-            foreach (var existingBinding in existingSequences)
-            {
-                // don't remove bindings tied to the other spec
-                if (existingBinding.SpecId != activeSpecId)
-                    continue;
-
-                // this check ensures that we only delete bindings that are not present in the current cast sequences for the active spec
-                if (player.castingComponent.CastSequences.All(currentBinding => currentBinding.Key != existingBinding.BindingSlot))
-                    bindingsToSkip.Add(existingBinding);
-            }
-
-            // add any existing sequences aren't being skipped to the new bindings list to be saved
-            foreach (var binding in existingSequences)
-            {
-                if (bindingsToSkip.Contains(binding))
-                    continue;
-
-                newBindings.Add(binding);
-            }
-           
-            GameServer.Database.AddObject(newBindings);
         }
 
         public void OnPlayerLoadFromDatabase()
