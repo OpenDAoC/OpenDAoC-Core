@@ -1501,7 +1501,7 @@ namespace DOL.GS
 		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
         {
 			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
-			if (!string.IsNullOrEmpty(response.Error)) return response;
+			if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
 			List<eProperty> previewProperties = new List<eProperty>();
 			if (response.Preview != null)
 			{

@@ -635,6 +635,10 @@ namespace Blackthorn.GS
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+                var existingItemIds = player.Inventory.AllItems
+                    .Where(invItem => invItem != null)
+                    .Select(invItem => invItem.ObjectId)
+                    .ToHashSet();
                 var item = GameInventoryItem.Create(template);
 
                 // Check if player has inventory space
@@ -645,6 +649,13 @@ namespace Blackthorn.GS
                         "GameMerchant.OnPlayerBuy.NotInventorySpace"), 
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
+                }
+                foreach (var boughtItem in player.Inventory.AllItems.Where(invItem =>
+                    invItem != null
+                    && invItem.Id_nb == template.Id_nb
+                    && !existingItemIds.Contains(invItem.ObjectId)))
+                {
+                    DarknessFallsSealEnhancementService.TryApplyMerchantAutoEnhancement(player, boughtItem);
                 }
 
                 // Remove money from player
@@ -702,4 +713,4 @@ namespace Blackthorn.GS
             return list;
         }
     }
-} 
+}

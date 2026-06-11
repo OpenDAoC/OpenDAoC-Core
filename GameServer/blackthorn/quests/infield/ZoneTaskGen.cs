@@ -168,9 +168,9 @@ namespace Blackthorn.GS
         {
             if (zone.IsDungeon)
             {
-                return 6;
+                return 4;
             }
-            return 15;
+            return 11;
         }
 
         private static bool IsValidGenerationZone(Zone zone)
