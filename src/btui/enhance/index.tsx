@@ -48,6 +48,7 @@ export class EnhancePreviewResponse {
   sealCostName?: string;
   sealCostCount?: number;
   sealCount?: number;
+  addsVisualGlow?: boolean;
 }
 
 export class ItemToEnhance {
@@ -264,6 +265,9 @@ const getSealCostText = (option?: EnhancePreviewResponse) =>
 const hasEnoughSeals = (option?: EnhancePreviewResponse) =>
   (option?.sealCount || 0) >= (option?.sealCostCount || 0);
 
+const addsVisualGlow = (option?: EnhancePreviewResponse) =>
+  !!option?.addsVisualGlow;
+
 const getEnhancementTypeLabels = (item?: ItemToEnhance) =>
   getAllEnhancementOptions(item).map((option) =>
     getCraftSkillName(option.skill || eCraftingSkill.NoCrafting),
@@ -293,7 +297,7 @@ const getEnhancementChoiceSummary = (option?: EnhancePreviewResponse) => {
   if (isDarknessFallsOption(option)) {
     return option.completedMasterpieceBonus
       ? "Consumes raw Darkness Falls seals to grant the bonus quality assessment rewards this masterpiece would have earned from the start."
-      : "Consumes raw Darkness Falls seals instead of materials, adds a weapon glow, and doubles quality assessment rewards.";
+      : "Consumes raw Darkness Falls seals instead of materials and doubles quality assessment rewards.";
   }
 
   switch (option.skill) {
@@ -339,7 +343,9 @@ const getEnhancementChoiceDetails = (option?: EnhancePreviewResponse) => {
 
   if (isDarknessFallsOption(option)) {
     details.push(`${option.rewardMultiplier || 2}x quality assessment rewards`);
-    details.push("Basic weapon glow");
+    details.push(
+      addsVisualGlow(option) ? "Basic weapon glow" : "No armor glow",
+    );
     if (option.completedMasterpieceBonus) details.push("Rewards paid now");
   }
 
@@ -364,10 +370,20 @@ const getCrafterQaSkillReward = (option?: EnhancePreviewResponse) =>
 const getEnhancerQaSkillReward = (option?: EnhancePreviewResponse) =>
   option?.preview?.enhancerSkillPointsOnCompletion || 0;
 
+const getDisplayedEnhancerQaSkillReward = (option?: EnhancePreviewResponse) => {
+  const baseReward = getEnhancerQaSkillReward(option);
+  if (isDarknessFallsOption(option)) {
+    return baseReward * (option?.rewardMultiplier || 2);
+  }
+
+  return baseReward;
+};
+
 export const getEnhancementMaterialError = (
   option?: EnhancePreviewResponse,
 ) => {
   if (!option?.preview) return undefined;
+  if (option.error && !isDarknessFallsOption(option)) return option.error;
   if (isDarknessFallsOption(option)) {
     const sealError = hasEnoughSeals(option)
       ? undefined
@@ -803,18 +819,24 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   };
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
-    if (
-      getEnhancementOptionsForSkill(
-        item,
-        eCraftingSkill.NoCrafting,
-        enhancementMode,
-      ).length === 0
-    )
-      return;
+    const options = getEnhancementOptionsForSkill(
+      item,
+      eCraftingSkill.NoCrafting,
+      enhancementMode,
+    );
+    if (options.length === 0) return;
 
     setEnhanceError("");
     setIsComplete(false);
-    setChosenItem({ player, item });
+    const sealOption =
+      enhancementMode === "seals"
+        ? options.find((option) => !option.error) || options[0]
+        : undefined;
+    setChosenItem({
+      player,
+      item,
+      skill: sealOption?.skill,
+    });
   };
 
   const selectedOptions = getEnhancementOptionsForSkill(
@@ -1184,6 +1206,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     const rewardMultiplier = selectedOption.rewardMultiplier || 2;
     const enhancerReward = getEnhancerQaSkillReward(selectedOption);
     const crafterReward = getCrafterQaSkillReward(selectedOption);
+    const preview = selectedOption.preview;
+    const displayedEnhancerReward =
+      getDisplayedEnhancerQaSkillReward(selectedOption);
+    const skillName = getCraftSkillName(
+      selectedOption.skill || eCraftingSkill.NoCrafting,
+    );
 
     return (
       <div className="df-seal-panel">
@@ -1191,7 +1219,19 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           DF
         </div>
         <div className="min-w-0">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
+            <div className="df-seal-metric">
+              <small>Enhancement</small>
+              <span>
+                +{preview?.levelIncrease || 0} / +
+                {preview?.qualityIncrease || 0}%
+              </span>
+              <em>
+                {getCraftSkillName(
+                  selectedOption.skill || eCraftingSkill.NoCrafting,
+                )}
+              </em>
+            </div>
             <div className="df-seal-metric">
               <small>Seal Cost</small>
               <span>{getSealCostText(selectedOption)}</span>
@@ -1208,19 +1248,27 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             <div className="df-seal-metric">
               <small>QA Rewards</small>
               <span>{rewardMultiplier}x</span>
-              <em>+{enhancerReward * (rewardMultiplier - 1)} skill bonus</em>
+              <em>
+                +{displayedEnhancerReward} {skillName} skill pts
+              </em>
             </div>
             <div className="df-seal-metric">
               <small>
                 {selectedOption.completedMasterpieceBonus ? "Payout" : "Visual"}
               </small>
               <span>
-                {selectedOption.completedMasterpieceBonus ? "Now" : "Glow"}
+                {selectedOption.completedMasterpieceBonus
+                  ? "Now"
+                  : addsVisualGlow(selectedOption)
+                    ? "Glow"
+                    : "None"}
               </span>
               <em>
                 {selectedOption.completedMasterpieceBonus
                   ? "100% QA"
-                  : "basic weapon aura"}
+                  : addsVisualGlow(selectedOption)
+                    ? "basic weapon aura"
+                    : "armor cannot glow"}
               </em>
             </div>
           </div>
@@ -1537,7 +1585,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </div>
                 <div className="mt-1 text-[10px] leading-snug text-neutral-400">
                   Uses raw Darkness Falls seals, consumes no salvage materials,
-                  adds the basic glow, and doubles QA craft rewards.
+                  and doubles QA craft rewards. Weapon glows only apply to
+                  weapons and instruments.
                 </div>
               </button>
               <button
@@ -1655,6 +1704,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                       listEnhancementSkill,
                       enhancementMode,
                     );
+                    const optionError =
+                      getEnhancementMaterialError(preferredOption);
                     const isSelectable = !itemError && optionBadges.length > 0;
                     const hasEnoughMaterials =
                       getItemReadinessRank(
@@ -1671,17 +1722,24 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         placement="top"
                         trigger={["hover"]}
                         overlay={
-                          <EnhanceItemTooltip
-                            playerCrafterName={
-                              item?.baseEnhancementPreview?.crafterName ||
-                              item?.alchemyEnhancementPreview?.crafterName ||
-                              item?.spellcraftEnhancementPreview?.crafterName ||
-                              ""
-                            }
-                            item={item}
-                            preferredSkill={listEnhancementSkill}
-                            mode={enhancementMode}
-                          />
+                          optionError ? (
+                            <div className="max-w-[260px] border border-neutral-600 bg-[rgba(8,8,8,0.96)] px-3 py-2 text-xs leading-snug text-neutral-200 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+                              {optionError}
+                            </div>
+                          ) : (
+                            <EnhanceItemTooltip
+                              playerCrafterName={
+                                item?.baseEnhancementPreview?.crafterName ||
+                                item?.alchemyEnhancementPreview?.crafterName ||
+                                item?.spellcraftEnhancementPreview
+                                  ?.crafterName ||
+                                ""
+                              }
+                              item={item}
+                              preferredSkill={listEnhancementSkill}
+                              mode={enhancementMode}
+                            />
+                          )
                         }
                       >
                         <button
@@ -1891,7 +1949,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         {isDarknessFallsOption(selectedOption)
                           ? selectedOption.completedMasterpieceBonus
                             ? `Seal cost: ${getSealCostText(selectedOption)}. The missed quality assessment rewards pay immediately.`
-                            : `Seal cost: ${getSealCostText(selectedOption)}. The item takes a basic glow and earns doubled quality assessment rewards.`
+                            : `Seal cost: ${getSealCostText(selectedOption)}. The item gains +${selectedOption.preview?.levelIncrease || 0} levels and +${selectedOption.preview?.qualityIncrease || 0}% quality, earns doubled quality assessment rewards, and ${addsVisualGlow(selectedOption) ? "takes a basic weapon glow." : "does not receive a glow because armor cannot glow."}`
                           : `Kills with this item equipped feed quality assessment progress.${
                               selectedAllowsCompletionXp
                                 ? " Keeps normal completion experience."
@@ -1918,13 +1976,16 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                 ? `Cost: ${selectedOption.preview?.barsNeeded || 0} ${selectedOption.preview?.name || "materials"}`
                                 : "Cost: none"}
                           </div>
-                          {getEnhancerQaSkillReward(selectedOption) > 0 ? (
+                          {getDisplayedEnhancerQaSkillReward(selectedOption) >
+                          0 ? (
                             <div className="bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200">
-                              {`Reward: +${getEnhancerQaSkillReward(selectedOption)} ${getCraftSkillName(
+                              {`Reward: +${getDisplayedEnhancerQaSkillReward(selectedOption)} ${getCraftSkillName(
                                 selectedOption?.skill ||
                                   eCraftingSkill.NoCrafting,
                               )} skill point${
-                                getEnhancerQaSkillReward(selectedOption) === 1
+                                getDisplayedEnhancerQaSkillReward(
+                                  selectedOption,
+                                ) === 1
                                   ? ""
                                   : "s"
                               }`}
@@ -1991,9 +2052,13 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                     type="button"
                     disabled={singleBusy || !!bulkBusyPlayer}
                     onClick={() => {
-                      setChosenItem((current) =>
-                        current ? { ...current, skill: undefined } : current,
-                      );
+                      if (enhancementMode === "seals") {
+                        setChosenItem(undefined);
+                      } else {
+                        setChosenItem((current) =>
+                          current ? { ...current, skill: undefined } : current,
+                        );
+                      }
                       setEnhanceError("");
                       setIsComplete(false);
                     }}
@@ -2003,24 +2068,49 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         : "border-neutral-600 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
                     }`}
                   >
-                    Back To Options
+                    {enhancementMode === "seals"
+                      ? "Back To Targets"
+                      : "Back To Options"}
                   </button>
                   {!isComplete && (
-                    <DAoCButton
-                      onClick={() => {
-                        enhanceItem();
-                      }}
-                      disabled={singleBusy || !!bulkBusyPlayer}
-                      className="h-[28px] w-[190px] whitespace-nowrap border border-neutral-600 px-3 py-1 text-[11px]"
+                    <Tooltip
+                      overlayClassName="pop-in pointer-events-none"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={["hover"]}
+                      overlay={
+                        getEnhancementMaterialError(selectedOption) ? (
+                          <div className="max-w-[260px] border border-neutral-600 bg-[rgba(8,8,8,0.96)] px-3 py-2 text-xs leading-snug text-neutral-200 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+                            {getEnhancementMaterialError(selectedOption)}
+                          </div>
+                        ) : (
+                          <></>
+                        )
+                      }
                     >
-                      {singleBusy
-                        ? "Enhancing..."
-                        : isDarknessFallsOption(selectedOption)
-                          ? "Invoke Seal Rite"
-                          : `Enhance ${getCraftSkillName(
-                              selectedOption.skill || eCraftingSkill.NoCrafting,
-                            )}`}
-                    </DAoCButton>
+                      <span>
+                        <DAoCButton
+                          onClick={() => {
+                            enhanceItem();
+                          }}
+                          disabled={
+                            singleBusy ||
+                            !!bulkBusyPlayer ||
+                            !!getEnhancementMaterialError(selectedOption)
+                          }
+                          className="h-[28px] w-[190px] whitespace-nowrap border border-neutral-600 px-3 py-1 text-[11px]"
+                        >
+                          {singleBusy
+                            ? "Enhancing..."
+                            : isDarknessFallsOption(selectedOption)
+                              ? "Invoke Seal Rite"
+                              : `Enhance ${getCraftSkillName(
+                                  selectedOption.skill ||
+                                    eCraftingSkill.NoCrafting,
+                                )}`}
+                        </DAoCButton>
+                      </span>
+                    </Tooltip>
                   )}
                 </div>
               )}
