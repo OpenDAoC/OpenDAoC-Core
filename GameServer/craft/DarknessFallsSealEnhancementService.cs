@@ -129,11 +129,89 @@ namespace DOL.GS
             if (item == null)
                 return;
 
-            if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type))
+            if (CanApplyVisualGlow(item))
             {
                 item.Effect = BasicWeaponGlowEffect;
                 player?.Out.SendInventoryItemsUpdate(new[] { item });
             }
+        }
+
+        public static bool CanApplyVisualGlow(DbInventoryItem item)
+        {
+            return item != null && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type));
+        }
+
+        public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)
+        {
+            if (player == null || item == null || !string.Equals(item.PackageID, "darknessfallsmerchants", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
+                return false;
+
+            eCraftingSkill baseSkill = CraftingMgr.GetCraftingSkill(item);
+            if (!IsBaseEnhancementSkill(baseSkill))
+                return false;
+
+            if (QualityAssessmentService.HasAnyEnhancement(item.ItemData))
+                return false;
+
+            bool createdItemData = item.ItemData == null;
+            DbItemData itemData = item.ItemData ?? new DbItemData
+            {
+                ObjectId = item.ObjectId,
+                IsCrafted = item.IsCrafted,
+                CraftedBy = item.Creator ?? string.Empty,
+                AccountCraftedBy = player.Client?.Account?.Name ?? string.Empty
+            };
+
+            itemData.ObjectId = item.ObjectId;
+            itemData.BaseEnhancementType = (int)baseSkill;
+            itemData.EnhancedBy = "Darkness Falls";
+            itemData.AccountEnhancedBy = "Darkness Falls";
+            itemData.QualityAssessmentXP = 0;
+            itemData.QualityAssessmentCompleted = false;
+            itemData.ItemLevelPreEnhancement = item.Level;
+
+            bool addSpellcraft = Util.Chance(50);
+            if (addSpellcraft)
+            {
+                itemData.HasSpellcraftEnhancement = true;
+                itemData.SpellcraftEnhancedBy = "Darkness Falls";
+                itemData.AccountSpellcraftEnhancedBy = "Darkness Falls";
+            }
+            else
+            {
+                itemData.HasAlchemyEnhancement = true;
+                itemData.AlchemyEnhancedBy = "Darkness Falls";
+                itemData.AccountAlchemyEnhancedBy = "Darkness Falls";
+                Alchemy.ApplyRandomEnhancementProc(item, item.Level);
+            }
+
+            ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
+            metadata.OriginalLevel = item.Level;
+            metadata.OriginalQuality = item.Quality;
+            metadata.CurrentLevel = item.Level;
+            metadata.CurrentQuality = item.Quality;
+            QualityAssessmentService.SetEnhancementRewardPolicy(metadata, false, false);
+            itemData.SetMetadata(metadata);
+            if (addSpellcraft)
+                SpellCrafting.SetSpellcraftEnhancementTier(itemData, SpellCrafting.GetEnhancementTierForLevel(item.Level));
+
+            itemData.AllowAdd = true;
+            itemData.Dirty = true;
+            item.ItemData = itemData;
+            if (createdItemData)
+                GameServer.Database.AddObject(itemData);
+            return true;
+        }
+
+        private static bool IsBaseEnhancementSkill(eCraftingSkill skill)
+        {
+            return skill == eCraftingSkill.ArmorCrafting
+                || skill == eCraftingSkill.Fletching
+                || skill == eCraftingSkill.Tailoring
+                || skill == eCraftingSkill.WeaponCrafting;
         }
 
         public static bool TryGetSealCost(DbInventoryItem item, out string sealId, out int amount, out string error)

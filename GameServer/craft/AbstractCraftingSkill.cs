@@ -977,11 +977,13 @@ namespace DOL.GS
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
 			var error = CanEnhanceItem(player, weapon, eSkill, silent);
-            if (error != null)
+            if (error != null && error is not EnhancementError_SkillTooLow)
             {
 				return new EnhancementPreviewResponse()
 				{
-					Error = error.Error 
+					Skill = eSkill,
+					CrafterName = crafterName,
+					Error = error.Error
 				};
             }
 			targetPlayer ??= player;
@@ -1127,6 +1129,8 @@ namespace DOL.GS
             response.Preview = preview;
             response.Skill = eSkill;
             response.CrafterName = crafterName;
+			if (error is EnhancementError_SkillTooLow)
+				response.Error = error.Error;
 			ApplyDarknessFallsSealPreview(player, weapon, eSkill, response);
             return response;
         }
@@ -1134,9 +1138,6 @@ namespace DOL.GS
 		public static void ApplyDarknessFallsSealPreview(BTPlayer player, DbInventoryItem item, eCraftingSkill skill, EnhancementPreviewResponse response)
 		{
 			if (response == null || item == null)
-				return;
-
-			if (player?.CurrentRegionID != DarknessFallsSealEnhancementService.DarknessFallsRegionId)
 				return;
 
 			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out _))
@@ -1153,6 +1154,7 @@ namespace DOL.GS
 			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
 			response.SealCostCount = sealCost;
 			response.SealCount = sealCount;
+			response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
 			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill, out string availabilityError))
 				response.Error = availabilityError;
@@ -1299,7 +1301,7 @@ namespace DOL.GS
 			 
             // Check skill requirements - player must be within 200 points of required skill
             int itemCraftSkillLevel = item.Level * 20;
-            int playerCraftSkillLevel = player.GetCraftingSkillValue(itemCraftSkill);
+            int playerCraftSkillLevel = player.GetCraftingSkillValue(eSkill);
 			if (!silent)
 			{
 				player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
