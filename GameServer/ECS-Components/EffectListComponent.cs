@@ -18,12 +18,22 @@ namespace DOL.GS
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
         // 30 = Focus damage shields, 4211 = mentalist charm, 1081 = paladin chants.
-        private static readonly HashSet<int> PulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081];
+        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081];
+        private static Comparison<ECSGameEffect> _effectSortComparison = static (e1, e2) =>
+        {
+            int tickCompare = e1.StartTick.CompareTo(e2.StartTick);
+
+            if (tickCompare != 0)
+                return tickCompare;
+
+            // ServiceObjectId.Value would be ideal, but it may not be set yet.
+            return e1.Icon.CompareTo(e2.Icon);
+        };
 
         // Active and pending effects.
         private readonly Dictionary<eEffect, List<ECSGameEffect>> _effects = new();  // Dictionary of effects by their type.
-        private Queue<PendingEffect> _pendingEffects = new();                        // Queue for effects to be started, stopped.
-        private Queue<PendingEffect> _effectsToProcess = new();                      // Temporary queue for processing pending effects.
+        private List<PendingEffect> _pendingEffects = new();                         // Queue for effects to be started, stopped.
+        protected List<PendingEffect> _effectsToProcess = new();                     // Temporary queue for processing pending effects.
 
         // Concentration.
         private readonly List<ECSGameSpellEffect> _concentrationEffects = new(20);   // List of concentration effects currently active on the player.
@@ -51,7 +61,7 @@ namespace DOL.GS
                 return new EffectListComponent(living);
         }
 
-        public virtual void BeginTick()
+        public void BeginTick()
         {
             // This can become an infinite loop if effects add pending effects recursively during processing.
             // It's however important for immunity effects to be started immediately and not leave a gap.
@@ -69,10 +79,12 @@ namespace DOL.GS
 
                     // Process effects outside of the lock for safety. Some effects may try to acquire locks on other components.
                     // Currently the case for Guard, Intercept, and Protect.
-                    while (_effectsToProcess.TryDequeue(out PendingEffect pendingEffect))
-                        pendingEffect.Process();
+                    foreach (PendingEffect effectToProcess in _effectsToProcess)
+                        effectToProcess.Process();
                 } while (true);
             }
+
+            OnEffectsProcessed();
 
             // At this point, new effects can still be enqueued by other components, but they'll be processed on the next tick.
         }
@@ -183,18 +195,44 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) =>
+            return temp;
+        }
+
+        public List<ECSGameEffect> GetEffects(Predicate<ECSGameEffect> predicate)
+        {
+            List<ECSGameEffect> temp = GameLoop.GetListForTick<ECSGameEffect>();
+
+            lock (_effectsLock)
             {
-                int tickCompare = e1.StartTick.CompareTo(e2.StartTick);
+                foreach (var pair in _effects)
+                {
+                    List<ECSGameEffect> effects = pair.Value;
 
-                if (tickCompare != 0)
-                    return tickCompare;
+                    for (int i = effects.Count - 1; i >= 0; i--)
+                    {
+                        ECSGameEffect effect = effects[i];
 
-                // ServiceObjectId.Value would be ideal, but it may not be set yet.
-                return e1.Icon.CompareTo(e2.Icon);
-            });
+                        if (effect is not ECSPulseEffect && predicate(effect))
+                            temp.Add(effects[i]);
+                    }
+                }
+            }
 
             return temp;
+        }
+
+        public List<ECSGameEffect> GetSortedEffects()
+        {
+            List<ECSGameEffect> effects = GetEffects();
+            effects.Sort(_effectSortComparison);
+            return effects;
+        }
+
+        public List<ECSGameEffect> GetSortedEffects(Predicate<ECSGameEffect> predicate)
+        {
+            List<ECSGameEffect> effects = GetEffects(predicate);
+            effects.Sort(_effectSortComparison);
+            return effects;
         }
 
         public List<ECSGameEffect> GetEffects(eEffect effectType)
@@ -213,7 +251,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -285,7 +322,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -305,7 +341,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -327,7 +362,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -347,7 +381,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -373,9 +406,9 @@ namespace DOL.GS
 
         public void CancelIncompatiblePulseEffects(ISpellHandler spellHandler)
         {
-            if (!PulseSpellGroupsIgnoringOtherPulseSpells.Contains(spellHandler.Spell.Group))
+            if (!_pulseSpellGroupsIgnoringOtherPulseSpells.Contains(spellHandler.Spell.Group))
             {
-                IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
+                IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !_pulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
                 foreach (ECSPulseEffect otherPulseEffect in otherPulseEffects)
                     otherPulseEffect.End();
@@ -462,6 +495,11 @@ namespace DOL.GS
             }
         }
 
+        protected virtual void OnEffectsProcessed()
+        {
+            _effectsToProcess.Clear();
+        }
+
         protected virtual void MapTooltipIdToEffect(ECSGameEffect effect)
         {
             // Only used by players.
@@ -487,7 +525,7 @@ namespace DOL.GS
                 {
                     bool start = effect.FinalizeState(result);
 
-                    component._pendingEffects.Enqueue(new(effect, static (effect, start) =>
+                    component._pendingEffects.Add(new(effect, static (effect, start) =>
                     {
                         try
                         {
@@ -542,7 +580,7 @@ namespace DOL.GS
             {
                 try
                 {
-                    component._pendingEffects.Enqueue(new(effect, static (effect, _) =>
+                    component._pendingEffects.Add(new(effect, static (effect, _) =>
                     {
                         try
                         {
@@ -877,7 +915,7 @@ namespace DOL.GS
                 {
                     bool stop = effect.FinalizeState(result);
 
-                    component._pendingEffects.Enqueue(new(effect, static (effect, stop) =>
+                    component._pendingEffects.Add(new(effect, static (effect, stop) =>
                     {
                         try
                         {
@@ -998,7 +1036,7 @@ namespace DOL.GS
             Failed
         }
 
-        private readonly record struct PendingEffect(ECSGameEffect Effect, Action<ECSGameEffect, bool> Action, bool State)
+        protected readonly record struct PendingEffect(ECSGameEffect Effect, Action<ECSGameEffect, bool> Action, bool State)
         {
             public void Process()
             {

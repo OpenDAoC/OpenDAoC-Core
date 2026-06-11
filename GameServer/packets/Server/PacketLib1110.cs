@@ -62,16 +62,28 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(Icons); // unknown
 				pak.WriteByte(0); // unknown
 
-				foreach (ECSGameEffect effect in m_gameClient.Player.effectListComponent.GetEffects().Where(e => e.EffectType != eEffect.Pulse))
+				foreach (ECSGameEffect effect in m_gameClient.Player.effectListComponent.GetSortedEffects(static e => e.EffectType is not eEffect.Pulse))
 				{
 					if (effect.Icon == 0)
 						continue;
 
 					fxcount++;
-					if (changedEffects != null && !changedEffects.Contains(effect))
+					int currentClientIndex = fxcount - 1;
+					bool needsUpdate = false;
+
+					// Did the effect's data change?
+					if (changedEffects != null && changedEffects.Contains(effect))
+						needsUpdate = true;
+
+					// Did the effect's position shift because an earlier effect was removed?
+					if (effect.LastClientIndex != currentClientIndex)
 					{
-						continue;
+						needsUpdate = true;
+						effect.LastClientIndex = currentClientIndex;
 					}
+
+					if (!needsUpdate)
+						continue;
 
 					// store tooltip update for gamespelleffect.
 					if (ForceTooltipUpdate && effect is ECSGameSpellEffect gameEffect)
