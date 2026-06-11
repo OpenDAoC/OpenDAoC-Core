@@ -19,15 +19,13 @@
 
     <!-- Directory structure -->
     <Directory Id="TARGETDIR" Name="SourceDir">
-      <Directory Id="{{program_files_dir}}" Name="{{program_files_name}}">
-        <Directory Id="APPLICATIONFOLDER" Name="{{product_name}}">
-          <!-- Application files will be placed here -->
-        </Directory>
-      </Directory>
+      <Directory Id="APPLICATIONFOLDER" />
       <Directory Id="ProgramMenuFolder">
         <Directory Id="ApplicationProgramsFolder" Name="{{product_name}}" />
       </Directory>
     </Directory>
+
+    <SetDirectory Id="APPLICATIONFOLDER" Value="[WindowsVolume]Blackthorn" />
 
     <!-- Component group for application files -->
     <ComponentGroup Id="ProductComponents" Directory="APPLICATIONFOLDER">
