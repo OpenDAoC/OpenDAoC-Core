@@ -11,6 +11,13 @@ namespace DOL.GS
         private const byte TempleFighterLevel = 69;
         private const int TempleFighterAggroLevel = 99;
         private const int TempleFighterAggroRange = 1000;
+        private const int TempleFighterRespawnInterval = 10 * 60 * 1000;
+
+        public override int RespawnInterval
+        {
+            get => TempleFighterRespawnInterval;
+            set => base.RespawnInterval = value;
+        }
 
         public override int MaxHealth => (base.MaxHealth + Level * 2) * 2;
 

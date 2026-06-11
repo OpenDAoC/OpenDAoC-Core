@@ -11,6 +11,13 @@ namespace DOL.GS
         private const int TempleCasterAggroLevel = 100;
         private const int TempleCasterAggroRange = 500;
         private const int TempleCasterSpellRadius = 500;
+        private const int TempleCasterRespawnInterval = 15 * 60 * 1000;
+
+        public override int RespawnInterval
+        {
+            get => TempleCasterRespawnInterval;
+            set => base.RespawnInterval = value;
+        }
 
         private static readonly Spell AlbionSpell = new(CreateAlbionSpell(), 0);
         private static readonly Spell MidgardSpell = new(CreateMidgardSpell(), 0);

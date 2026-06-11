@@ -17,6 +17,13 @@ namespace DOL.GS
         private const int TempleHealerMaxChaseRangeFromSpawn = 5000;
         private const int TempleHealerHealScanInterval = 1000;
         private const int TempleHealerFollowSlack = 50;
+        private const int TempleHealerRespawnInterval = 5 * 60 * 1000;
+
+        public override int RespawnInterval
+        {
+            get => TempleHealerRespawnInterval;
+            set => base.RespawnInterval = value;
+        }
         
         private static readonly Spell AlbionHealSpell = new(CreateAlbionHealSpell(), 0);
         private static readonly Spell MidgardHealSpell = new(CreateMidgardHealSpell(), 0);
