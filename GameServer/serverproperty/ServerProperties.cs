@@ -1479,6 +1479,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("pvp", "enable_elo_rating_system", "Enable ELO rating calculation for 1v1 PvP fights", true)]
 		public static bool ENABLE_ELO_RATING_SYSTEM;
 
+		[ServerProperty("pvp", "enable_group_fight_tracking", "Enable tracking of group PvP fight metrics to database", true)]
+		public static bool ENABLE_GROUP_FIGHT_TRACKING;
+
 		#endregion
 
 		#region Daily / Weekly / Monthly / Beetle Quest

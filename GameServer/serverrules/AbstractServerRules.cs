@@ -2291,6 +2291,11 @@ namespace DOL.GS.ServerRules
                 }
             }
 
+            if (Properties.ENABLE_GROUP_FIGHT_TRACKING)
+            {
+                Services.PvPFightTrackingService.OnGroupPlayerDeath(killedPlayer);
+            }
+
             if (isWorthAnything)
                 killedPlayer.LastDeathRealmPoints = killedPlayer.RealmPointsValue;
 

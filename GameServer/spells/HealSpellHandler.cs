@@ -226,6 +226,9 @@ namespace DOL.GS.Spells
             if (Caster is GamePlayer healerPlayer && target is GameLiving)
                 KeepSiegeService.TrackHealingDone(healerPlayer, target, effectiveAmount);
 
+            if (Caster is GamePlayer gfHealer && target is GamePlayer gfHealTarget)
+                Services.PvPFightTrackingService.OnGroupPlayerHeal(gfHealer, gfHealTarget, effectiveAmount);
+
             return true;
         }
 
