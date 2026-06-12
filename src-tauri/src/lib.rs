@@ -912,6 +912,8 @@ pub fn run() {
             patch_client,
             client_update,
             apply_nameplate_distance_patch,
+            swap_housing_model_folders,
+            get_housing_model_mode,
             get_chat_input_top_y,
             find_chat_input_text_address,
             get_chat_input_text_address,

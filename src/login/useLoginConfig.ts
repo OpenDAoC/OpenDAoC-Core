@@ -236,6 +236,20 @@ export function useLoginConfig() {
     };
     const gamePath = conf.gamePath ? await path.join(conf.gamePath) : "";
 
+    // Detect actual housing model mode from game files (ignore stored config if possible)
+    try {
+      const detectedMode: string = await invoke("get_housing_model_mode", {
+        gamePath: conf.gamePath || "",
+      });
+      if (detectedMode === "old" || detectedMode === "new") {
+        conf.uiOptions!.houseModelMode = detectedMode as "old" | "new";
+      }
+    } catch (err) {
+      console.debug(
+        "Could not detect housing model mode, using config value",
+        err,
+      );
+    }
     // Parallelize: check DLL, get client version, and get HWID in parallel
     const [dllGood, , hwid] = await Promise.all([
       getExeExists(gamePath),
