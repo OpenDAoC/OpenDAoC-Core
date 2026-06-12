@@ -198,6 +198,52 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseConcreteTwoHandedWeaponObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = (int)eObjectType.TwoHandedWeapon,
+            Type_Damage = (int)eDamageType.Crush
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+        target.Object_Type = (int)eObjectType.Hammer;
+        target.Type_Damage = (int)eDamageType.Crush;
+        var hammerOption = CreateSkinVendorItem((int)eObjectType.Hammer);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(
+            hammerOption,
+            pattern,
+            target);
+
+        Assert.True(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseConcreteShieldObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.GenericItem
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.LeftHandWeapon;
+        target.Object_Type = (int)eObjectType.Shield;
+        var shieldOption = CreateSkinVendorItem((int)eObjectType.Shield);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(
+            shieldOption,
+            pattern,
+            target);
+
+        Assert.True(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void GlowPattern_AllowsItemWithSpeedPatternFlag()
     {
         var pattern = new BlackthornPattern_Glow
