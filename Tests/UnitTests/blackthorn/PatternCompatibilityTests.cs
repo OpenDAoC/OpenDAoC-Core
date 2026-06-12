@@ -118,6 +118,40 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SpeedPattern_AllowsHandToHandInEitherWeaponHand()
+    {
+        var pattern = new BlackthornPattern_Speed
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.HandToHand
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        target.Object_Type = (int)eObjectType.HandToHand;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.True(canApply);
+        Assert.Equal(string.Empty, failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SpeedPattern_DescribesHandToHandAsEitherHand()
+    {
+        var pattern = new BlackthornPattern_Speed
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.HandToHand
+        };
+
+        string description = pattern.GetCompatibilityDescription();
+
+        Assert.Equal("Can be applied only to hand-to-hand weapons in either hand slot.", description);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void RechargePattern_RejectsFullyChargedItems()
     {
         var pattern = new BlackthornRecharge();

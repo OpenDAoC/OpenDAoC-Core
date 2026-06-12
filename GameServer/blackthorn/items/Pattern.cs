@@ -992,6 +992,13 @@ namespace DOL.GS
                 _ => FormatEnumName(((eInventorySlot)itemType).ToString())
             };
         }
+
+        private bool IsHandToHandEitherHandSlot(DbInventoryItem targetItem)
+        {
+            return Object_Type == (int)eObjectType.HandToHand
+                && targetItem.Object_Type == (int)eObjectType.HandToHand
+                && targetItem.Item_Type is (int)eInventorySlot.RightHandWeapon or (int)eInventorySlot.LeftHandWeapon;
+        }
         
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
@@ -1007,7 +1014,7 @@ namespace DOL.GS
             }
 
             // Right Hand Blade != Left Hand Blade
-            if (targetItem.Item_Type != Item_Type)
+            if (targetItem.Item_Type != Item_Type && !IsHandToHandEitherHandSlot(targetItem))
             {
                 failureReason = $"This speed pattern is only for {FormatInventorySlot(Item_Type)} items.";
                 return false;
@@ -1033,6 +1040,9 @@ namespace DOL.GS
         
         public override string GetCompatibilityDescription()
         {
+            if (Object_Type == (int)eObjectType.HandToHand)
+                return "Can be applied only to hand-to-hand weapons in either hand slot.";
+
             return $"Can be applied only to {FormatObjectType(Object_Type)} in the {FormatInventorySlot(Item_Type)} slot.";
         }
     }
