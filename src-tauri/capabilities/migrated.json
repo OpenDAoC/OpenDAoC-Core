@@ -25,7 +25,8 @@
     "keybindings",
     "keepreforge",
     "lootchest",
-    "lootroll"
+    "lootroll",
+    "loyalty"
   ],
   "permissions": [
     {
