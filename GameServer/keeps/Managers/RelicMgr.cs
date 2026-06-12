@@ -80,7 +80,7 @@ namespace DOL.GS
 
                     if (pad != null)
                     {
-                        if (relic.RelicType == pad.PadType)
+                        if (PadAcceptsRelic(pad, relic))
                         {
                             relic.RelicPadTakesOver(pad, true);
 
@@ -101,7 +101,7 @@ namespace DOL.GS
 
                     foreach (GameRelicPad pad in _relicPads)
                     {
-                        if (pad.Realm == returnRealm && pad.PadType == lostRelic.RelicType && lostRelic.RelicPadTakesOver(pad, true))
+                        if (pad.Realm == returnRealm && PadAcceptsRelic(pad, lostRelic) && lostRelic.RelicPadTakesOver(pad, true))
                         {
                             if (log.IsDebugEnabled)
                                 log.Debug($"Lost relic '{lostRelic.Name}' has returned to last pad '{pad.Name}'");
@@ -115,7 +115,7 @@ namespace DOL.GS
                     {
                         foreach (GameRelicPad pad in _relicPads)
                         {
-                            if (pad.PadType == lostRelic.RelicType && lostRelic.RelicPadTakesOver(pad, true))
+                            if (PadAcceptsRelic(pad, lostRelic) && lostRelic.RelicPadTakesOver(pad, true))
                             {
                                 if (log.IsDebugEnabled)
                                     log.Debug($"Lost relic '{lostRelic.Name}' auto assigned to pad '{pad.Name}'");
@@ -134,6 +134,14 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        private static bool PadAcceptsRelic(GameRelicPad pad, GameRelic relic)
+        {
+            if (pad == null || relic == null)
+                return false;
+
+            return !pad.IsTemplePad || relic.RelicType == pad.PadType;
         }
 
         public static int GetDaysSinceCapture(GameRelic relic)
