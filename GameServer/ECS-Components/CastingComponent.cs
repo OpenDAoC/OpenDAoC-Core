@@ -101,6 +101,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (spell.SpellType == eSpellType.Sequence)
+            {
+                player.Out.SendMessage("A doublebind cannot be bound to another doublebind.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (IsCharmSpell(spell, line))
             {
                 player.Out.SendMessage("Charm spells cannot be doublebound.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
