@@ -1,7 +1,6 @@
 //! src/main.rs
 use crate::commands::set_daoc_pid;
 
-use crate::win_help::blackthorn::BlackthornArgs;
 use crate::win_help::nameplate_patch::NameplateDistanceOptions;
 use crate::win_help::patcher;
 use crate::{DAOCProcessId, APP_HANDLE};
@@ -272,21 +271,6 @@ pub fn start_daoc(
         log::error!("Failed to apply character select patches: {}", e);
     }
 
-    // Inject blackthorn.dll unconditionally.
-    // game1127.dll is now loaded (apply_char_select_patches waited for it),
-    // so the DLL's DllMain can immediately hook Winsock recv.
-    let blackthorn_args = BlackthornArgs {
-        dll_path: working_dir.join("blackthorn.dll"),
-    };
-    match crate::win_help::blackthorn::inject_dll(pi.dwProcessId, &blackthorn_args) {
-        Ok(result) => log::info!(
-            "[Blackthorn] {} pid={} dll=\"{}\"",
-            result.status,
-            result.process_id,
-            result.dll_path
-        ),
-        Err(err) => log::error!("[Blackthorn] Injection failed: {}", err),
-    }
 
     // 5. Wait for the game to exit and clean up handles
     log::info!("DAOC is running. Waiting for exit...");

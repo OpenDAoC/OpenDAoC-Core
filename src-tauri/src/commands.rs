@@ -1353,24 +1353,9 @@ pub async fn run_command(
                 ),
                 Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
             }
-            if let Some(game_dir) = std::path::Path::new(&args[0]).parent() {
-                let blackthorn_args = crate::win_help::blackthorn::BlackthornArgs {
-                    dll_path: game_dir.join("blackthorn.dll"),
-                };
-                match crate::win_help::blackthorn::inject_dll(p, &blackthorn_args) {
-                    Ok(result) => log::info!("[Blackthorn] {}", result.status),
-                    Err(err) => log::error!("[Blackthorn] {}", err),
-                }
-            }
-            if let Some(game_dir) = std::path::Path::new(&args[0]).parent() {
-                let blackthorn_args = crate::win_help::blackthorn::BlackthornArgs {
-                    dll_path: game_dir.join("blackthorn.dll"),
-                };
-                match crate::win_help::blackthorn::inject_dll(p, &blackthorn_args) {
-                    Ok(result) => log::info!("[Blackthorn] {}", result.status),
-                    Err(err) => log::error!("[Blackthorn] {}", err),
-                }
-            }
+            log::info!(
+                "[Blackthorn] DLL injection disabled; skipping blackthorn.dll attach for running client."
+            );
         }
         log::info!(
             "[Commands] Game is already running with PID {}, ignoring launch request",
