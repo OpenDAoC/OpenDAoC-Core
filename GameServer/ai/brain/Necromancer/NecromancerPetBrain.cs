@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.PacketHandler;
@@ -45,7 +44,7 @@ namespace DOL.AI.Brain
 
         public void OnOwnerFinishPetSpellCast(Spell spell, SpellLine spellLine, GameLiving target)
         {
-            if (Body.IsCasting || Body.attackComponent.weaponAction?.IsAttackRoundFinished == false)
+            if (Body.IsCasting)
                 MessageToOwner(LanguageMgr.GetTranslation((Owner as GamePlayer).Client.Account.Language, "AI.Brain.Necromancer.CastSpellAfterAction", Body.Name), eChatType.CT_System, Owner as GamePlayer);
 
             if (spell.IsInstantCast)
@@ -115,7 +114,10 @@ namespace DOL.AI.Brain
             // Only start casting if the pet has finished his attack round.
             // This will be false most of the time, unless called from the attack component directly.
             if (Body.attackComponent.weaponAction?.IsAttackRoundFinished == false)
+            {
+                MessageToOwner(LanguageMgr.GetTranslation((Owner as GamePlayer).Client.Account.Language, "AI.Brain.Necromancer.CastSpellAfterAction", Body.Name), eChatType.CT_System, Owner as GamePlayer);
                 return false;
+            }
 
             // Check the attack spell queue before casting spells.
             // This allows instant spells such as FP to be activated first.
@@ -408,9 +410,9 @@ namespace DOL.AI.Brain
                     return;
 
                 shadeEffect.SetTetherTimer(duration);
-                ECSGameEffect[] effectList = [shadeEffect];
+                shadeEffect.NeedsClientUpdate = true;
                 int effectsCount = 1;
-                _playerOwner.Out.SendUpdateIcons(effectList, ref effectsCount);
+                _playerOwner.Out.SendUpdateIcons(ref effectsCount);
             }
         }
 

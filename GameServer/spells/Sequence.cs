@@ -12,6 +12,10 @@ namespace DOL.GS.Spells
 
         public override bool CanCastWhileSitting => true;
 
+        public override int PowerCost(GameLiving target) => 0;
+
+        public override int CalculateEnduranceCost() => 0;
+
         public override IList<string> DelveInfo
         {
             get

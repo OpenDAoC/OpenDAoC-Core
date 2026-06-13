@@ -17,6 +17,12 @@ namespace DOL.GS
             _owner = owner;
         }
 
+        public override void BeginTick()
+        {
+            base.BeginTick();
+            SendPlayerUpdates();
+        }
+
         public override void RequestPlayerUpdate(EffectHelper.PlayerUpdate playerUpdate)
         {
             lock (_playerUpdatesLock)
@@ -36,12 +42,6 @@ namespace DOL.GS
             }
 
             return effect;
-        }
-
-        protected override void OnEffectsProcessed()
-        {
-            SendPlayerUpdates(); // Accesses _effectsToProcess.
-            base.OnEffectsProcessed(); // Clears _effectsToProcess.
         }
 
         protected override void MapTooltipIdToEffect(ECSGameEffect effect)
@@ -75,7 +75,7 @@ namespace DOL.GS
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Icons) != 0)
             {
                 _owner.Group?.UpdateMember(_owner, true, false);
-                _owner.Out.SendUpdateIcons(_effectsToProcess, ref _lastUpdateEffectsCount);
+                _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount);
             }
 
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Status) != 0)
