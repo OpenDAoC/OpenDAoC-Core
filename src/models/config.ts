@@ -20,6 +20,7 @@ export enum LogFilter {
 export interface DevOptions {
   logLevel: LogFilter;
   localServer: boolean;
+  skipClientPatcher?: boolean;
 }
 
 export interface LoginOptions {

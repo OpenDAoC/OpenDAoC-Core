@@ -45,6 +45,7 @@ export const CONFIG = {
     env.VITE_ENABLE_EMAIL_RECOVERY_UI,
     true,
   ),
+  SKIP_CLIENT_PATCHER: readBoolean(env.VITE_SKIP_CLIENT_PATCHER, false),
 };
 
 export const getApiUrl = (path: string): string => {

@@ -331,7 +331,9 @@ function Login() {
 
     setError("");
     try {
-      await checkForClientUpdates();
+      if (!CONFIG.SKIP_CLIENT_PATCHER) {
+        await checkForClientUpdates();
+      }
     } catch (error) {
       console.error("[ClientUpdate] patch check failed, aborting play:", error);
       setError(
