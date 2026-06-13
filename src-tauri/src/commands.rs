@@ -729,6 +729,8 @@ pub struct OpenWindowDto {
 pub struct OpenWindowExtra {
     scale: Option<f64>,
     payload: Option<serde_json::Value>,
+    #[serde(rename = "forceShow")]
+    force_show: Option<bool>,
 }
 
 #[derive(serde::Deserialize, Debug)]
@@ -1023,11 +1025,24 @@ pub async fn open_webview_window(
 
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
-        log::info!("[WindowHandler] found open window... using magic to unminiimize");
+        let force_show = extra_data
+            .as_ref()
+            .and_then(|extra| extra.force_show)
+            .unwrap_or(false);
+        let is_visible = win.is_visible().unwrap_or(false);
+        log::info!(
+            "[WindowHandler] found existing window label={} requested={} visible={} force_show={} extra_data={:?}",
+            label_lower,
+            dto.window_name,
+            is_visible,
+            force_show,
+            extra_data
+        );
         let is_plain_toggle_request =
             matches!(dto.window_name.as_str(), "Map" | "Craft" | "MiniMenu")
-                && extra_data.is_none();
-        if is_plain_toggle_request && win.is_visible().unwrap_or(false) {
+                && extra_data.is_none()
+                && !force_show;
+        if is_plain_toggle_request && is_visible {
             log::info!(
                 "[WindowHandler] hiding visible {} window for toggle request",
                 window_name_label

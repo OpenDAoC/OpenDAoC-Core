@@ -7,6 +7,10 @@ type WindowRoute = {
   localStorage?: Record<string, unknown>;
 };
 
+type OpenWindowOptions = {
+  forceShow?: boolean;
+};
+
 const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Items: { path: "/btui/itemdatabase" },
   MarketExplorer: { path: "/btui/auctionhouse" },
@@ -105,10 +109,14 @@ function navigateWebShell(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
 }
 
-export const openWindow = async (dto: Dto, extraData?: any) => {
+export const openWindow = async (
+  dto: Dto,
+  extraData?: any,
+  options: OpenWindowOptions = {},
+) => {
   console.log(
     `[${new Date().toISOString()}] openWindow Rust ${dto.WindowName}`,
-    extraData,
+    { extraData, options },
   );
 
   if (!isTauri) {
@@ -129,17 +137,20 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
   try {
     const rustExtraData =
       extraData == null
-        ? undefined
+        ? options.forceShow
+          ? { forceShow: true }
+          : undefined
         : "payload" in extraData
-          ? extraData
+          ? { ...extraData, forceShow: options.forceShow }
           : "scale" in extraData
             ? {
                 scale: extraData.scale,
+                forceShow: options.forceShow,
                 payload: Object.fromEntries(
                   Object.entries(extraData).filter(([key]) => key !== "scale"),
                 ),
               }
-            : { payload: extraData };
+            : { payload: extraData, forceShow: options.forceShow };
 
     console.log("[WindowHandler] invoking open_webview_window", {
       dto,
@@ -151,6 +162,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     await invoke("open_webview_window", {
       dto: dto,
       extraData: rustExtraData,
+    });
+    console.info("[WindowHandler] open_webview_window completed", {
+      dto,
+      rustExtraData,
     });
   } catch (e) {
     console.error(`[WindowHandler] got error opening ${dto.WindowName}: ${e}`);
