@@ -92,7 +92,7 @@ namespace DOL.GS.Keeps
                 DbKeepReforgeOrder order = KeepReforgeService.CreateDraftFromTurnIn(reforgePlayer, this, reforgeItem, out string reforgeError);
                 if (order != null)
                 {
-                    SayTo(reforgePlayer, $"I have taken {order.ItemName} into the keep forge. Open the Keep Reforge window to choose a new pattern, gather {order.RequiredMaterialName}, and find a {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} to begin the work.");
+                    SayTo(reforgePlayer, $"I have taken {order.ItemName} into the keep forge. Open the Keep Reforge window to add resources, find a {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} to begin the work, then choose the final stats after the reforge completes.");
                     return true;
                 }
 

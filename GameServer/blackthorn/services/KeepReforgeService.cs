@@ -30,6 +30,7 @@ namespace DOL.GS
     {
         public int property { get; set; }
         public int value { get; set; }
+        public bool locked { get; set; }
     }
 
     public sealed class KeepReforgeValidationResult
@@ -503,7 +504,7 @@ namespace DOL.GS
 
         public static int TurnInCarriedResourcesToKeep(BTPlayer player, AbstractGameKeep keep)
         {
-            player?.Out.SendMessage("Select a keep reforge order and use Deposit to add resources directly to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player?.Out.SendMessage("Select a keep reforge order and use Add Resources to add resources directly to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return 0;
         }
 
@@ -685,13 +686,23 @@ namespace DOL.GS
             if (!IsEligibleItem(item, out string itemError))
                 return Error(itemError);
 
+            Dictionary<int, int> currentStatsByProperty = GetCurrentStatLines(item)
+                .GroupBy(line => line.property)
+                .ToDictionary(group => group.Key, group => group.Sum(line => Math.Max(0, line.value)));
+
             List<KeepReforgeStatLine> stats = (requestedStats ?? Enumerable.Empty<KeepReforgeStatLine>())
                 .Where(line => line != null && line.property > 0 && line.value > 0)
                 .GroupBy(line => line.property)
-                .Select(group => new KeepReforgeStatLine
+                .Select(group =>
                 {
-                    property = group.Key,
-                    value = group.Sum(line => Math.Max(0, line.value))
+                    int value = group.Sum(line => Math.Max(0, line.value));
+                    bool locked = group.Any(line => line.locked);
+                    return new KeepReforgeStatLine
+                    {
+                        property = group.Key,
+                        value = value,
+                        locked = locked,
+                    };
                 })
                 .OrderBy(line => line.property)
                 .ToList();
@@ -706,6 +717,15 @@ namespace DOL.GS
             {
                 if (!IsAllowedProperty((eProperty)line.property))
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} cannot be used for keep reforging");
+
+                if (line.locked)
+                {
+                    if (!currentStatsByProperty.TryGetValue(line.property, out int currentValue)
+                        || currentValue != line.value)
+                    {
+                        return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} can only be locked at its original value");
+                    }
+                }
 
                 int cap = GetLineCap((eProperty)line.property, item.Level);
                 if (line.value > cap)
@@ -821,7 +841,7 @@ namespace DOL.GS
 
             GameServer.Database.AddObject(order);
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. The keep needs 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber before you can set the final stat pattern and a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -903,7 +923,7 @@ namespace DOL.GS
 
             AwardResourceContribution(player, deposited);
             AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
-            player.Out.SendMessage($"You deposit {deposited} frontier resources into {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (OrderHasInitialResources(order))
             {
@@ -933,9 +953,9 @@ namespace DOL.GS
                 return false;
             }
 
-            if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
+            if (order.Status != (int)KeepReforgeOrderStatus.Complete)
             {
-                error = "Stats can only be changed after the frontier resources are gathered and before the crafter starts";
+                error = "Stats can only be changed after the reforge is complete and before the item is claimed";
                 return false;
             }
 
@@ -960,8 +980,8 @@ namespace DOL.GS
             if (order == null || player == null || order.OwnerPlayerId != player.ObjectId)
                 return Error("That is not your reforge order");
 
-            if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
-                return Error("Final stats can only be checked after the frontier resources are gathered and before the crafter starts");
+            if (order.Status != (int)KeepReforgeOrderStatus.Complete)
+                return Error("Final stats can only be checked after the reforge is complete and before the item is claimed");
 
             return ValidateStats(GetStoredItem(order), stats);
         }
@@ -1009,6 +1029,12 @@ namespace DOL.GS
             if (!EnsureCapacityForStart(player, keep, order, out error))
                 return false;
 
+            if (!HasCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
+            {
+                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
+                return false;
+            }
+
             if (!ConsumeCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
             {
                 error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
@@ -1027,6 +1053,7 @@ namespace DOL.GS
             order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
+            order.MaterialsDeposited = order.MaterialsRequired;
             GameServer.Database.SaveObject(order);
 
             player.Out.SendMessage($"You begin the 10 second initiation craft for {order.ItemName}. Stand still and keep the forge work steady.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1083,10 +1110,12 @@ namespace DOL.GS
                 return false;
             }
 
-            List<KeepReforgeStatLine> savedStats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
-                ? GetCurrentStatLines(item).Take(MaxLines).ToList()
-                : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
-            KeepReforgeValidationResult validation = ValidateStats(item, savedStats);
+            List<KeepReforgeStatLine> requestedStats = (stats ?? Enumerable.Empty<KeepReforgeStatLine>()).Any()
+                ? stats.ToList()
+                : string.IsNullOrWhiteSpace(order.RequestedStatsJson)
+                    ? GetCurrentStatLines(item).Take(MaxLines).ToList()
+                    : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
+            KeepReforgeValidationResult validation = ValidateStats(item, requestedStats);
             if (!validation.success)
             {
                 error = validation.error;
@@ -1449,6 +1478,59 @@ namespace DOL.GS
             return true;
         }
 
+        public static List<string> DebugFinishAllCookingOrders()
+        {
+            return DebugFinishCookingOrders(null);
+        }
+
+        public static List<string> DebugFinishCookingOrdersForOwner(BTPlayer player)
+        {
+            if (player == null)
+                return new List<string>();
+
+            return DebugFinishCookingOrders(player.ObjectId);
+        }
+
+        private static List<string> DebugFinishCookingOrders(string ownerPlayerId)
+        {
+            List<int> cookingStatuses =
+            [
+                (int)KeepReforgeOrderStatus.Initiating,
+                (int)KeepReforgeOrderStatus.InProgress,
+            ];
+
+            IEnumerable<DbKeepReforgeOrder> query = GameServer.Database
+                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.Status)).IsIn(cookingStatuses));
+
+            if (!string.IsNullOrWhiteSpace(ownerPlayerId))
+                query = query.Where(order => order.OwnerPlayerId == ownerPlayerId);
+
+            List<DbKeepReforgeOrder> orders = query
+                .OrderBy(order => order.KeepName)
+                .ThenBy(order => order.OwnerName)
+                .ThenBy(order => order.ItemName)
+                .ToList();
+
+            DateTime now = DateTime.UtcNow;
+            List<string> completed = new();
+            foreach (DbKeepReforgeOrder order in orders)
+            {
+                order.Status = (int)KeepReforgeOrderStatus.Complete;
+                order.FeedBlocksRequired = 0;
+                order.FeedBlocksCompleted = 0;
+                order.FeedBlockSeconds = 0;
+                order.NextFeedAt = DateTime.MinValue;
+                order.CompletesAt = now;
+                GameServer.Database.SaveObject(order);
+
+                string line = $"{order.ItemName} for {order.OwnerName} at {order.KeepName}";
+                completed.Add(line);
+                NotifyOwner(order, $"{order.ItemName} has finished reforging at {order.KeepName}. It can now be claimed.");
+            }
+
+            return completed;
+        }
+
         public static List<KeepReforgeStatLine> GetCurrentStatLines(DbInventoryItem item)
         {
             List<KeepReforgeStatLine> stats = new();
@@ -1467,7 +1549,12 @@ namespace DOL.GS
             void AddLine(int property, int value)
             {
                 if (property > 0 && value > 0 && IsAllowedProperty((eProperty)property))
-                    stats.Add(new KeepReforgeStatLine { property = property, value = value });
+                    stats.Add(new KeepReforgeStatLine
+                    {
+                        property = property,
+                        value = value,
+                        locked = IsAllSkillsProperty((eProperty)property),
+                    });
             }
         }
 
@@ -1489,13 +1576,18 @@ namespace DOL.GS
             {
                 eProperty.MaxMana => value * 2.0,
                 eProperty.MaxHealth => value * 0.25,
-                eProperty.AllMagicSkills or
-                eProperty.AllMeleeWeaponSkills or
-                eProperty.AllDualWieldingSkills or
-                eProperty.AllArcherySkills or
-                eProperty.AllSkills => value * 5.0,
+                _ when IsAllSkillsProperty(property) => value * 5.0,
                 _ => 0,
             };
+        }
+
+        private static bool IsAllSkillsProperty(eProperty property)
+        {
+            return property is eProperty.AllMagicSkills
+                or eProperty.AllMeleeWeaponSkills
+                or eProperty.AllDualWieldingSkills
+                or eProperty.AllArcherySkills
+                or eProperty.AllSkills;
         }
 
         private static KeepReforgeValidationResult Error(string error)
@@ -2015,14 +2107,33 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
-        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
+        private static bool HasCraftMaterials(GamePlayer player, string materialId, int count)
         {
             if (player?.Inventory == null || string.IsNullOrWhiteSpace(materialId) || count <= 0)
                 return false;
 
-            List<DbInventoryItem> matching = player.Inventory
+            return player.Inventory
                 .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                 .Where(item => item != null && string.Equals(item.Id_nb, materialId, StringComparison.Ordinal))
+                .Sum(item => Math.Max(1, item.Count)) >= count;
+        }
+
+        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
+        {
+            return ConsumeItems(player, materialId, count);
+        }
+
+        private static bool ConsumeItems(GamePlayer player, string itemId, int count)
+        {
+            if (count <= 0)
+                return true;
+
+            if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemId))
+                return false;
+
+            List<DbInventoryItem> matching = player.Inventory
+                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                .Where(item => item != null && string.Equals(item.Id_nb, itemId, StringComparison.Ordinal))
                 .ToList();
 
             if (matching.Sum(item => Math.Max(1, item.Count)) < count)
@@ -2306,7 +2417,7 @@ namespace DOL.GS
 
         private static void FeedKeepReforges(AbstractGameKeep keep)
         {
-            // Keep reforge resources are deposited directly into selected orders.
+            // Keep reforge resources are handled by selected orders.
         }
 
         private static void PullCampResourcesIntoKeep(AbstractGameKeep keep)

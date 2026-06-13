@@ -81,7 +81,7 @@ namespace DOL.GS
             requiredMaterialId = order.RequiredMaterialId;
             requiredMaterialName = order.RequiredMaterialName;
             materialsRequired = order.MaterialsRequired;
-            materialsDeposited = order.MaterialsDeposited;
+            materialsDeposited = System.Math.Max(0, order.MaterialsDeposited);
             albionResourcesRequired = order.AlbionResourcesRequired;
             midgardResourcesRequired = order.MidgardResourcesRequired;
             hiberniaResourcesRequired = order.HiberniaResourcesRequired;
@@ -117,7 +117,7 @@ namespace DOL.GS
                 && order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter;
             canClaim = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
             canCancel = isMine && order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials or (int)KeepReforgeOrderStatus.ReadyForCrafter;
-            canEditStats = isMine && order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter;
+            canEditStats = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
             canBuyPriorityContract = isMine
                 && priorityContractSeconds <= 0
                 && (order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials

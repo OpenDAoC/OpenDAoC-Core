@@ -15,6 +15,9 @@ namespace DOL.GS.Commands
         "/resourcegather spawn - Ensure keep reforge resource nodes are spawned in each configured frontier zone",
         "/resourcegather spawn <auto|ore|wood|leather|herb> [nodesPerMob] [mobRadius] [spawnRadius] - Spawn resource nodes around nearby mobs",
         "/resourcegather target <auto|ore|wood|leather|herb> [count] [spawnRadius] - Spawn resource nodes around the targeted mob",
+        "/resourcegather giveresources - Give yourself 5 of each keep reforge frontier resource",
+        "/resourcegather finishall - Finish all cooking keep reforge orders",
+        "/resourcegather finishmine - Finish your cooking keep reforge orders",
         "/resourcegather despawnall - Admin only: delete every resource node from the world and database",
         "/resourcegather nearest [maxRadius] - Admin only: jump to the nearest active resource node in this region",
         "/resourcegather info - Show resource node info for the targeted node")]
@@ -44,6 +47,15 @@ namespace DOL.GS.Commands
                     break;
                 case "target":
                     SpawnAroundTarget(client, args);
+                    break;
+                case "giveresources":
+                    GiveResources(client);
+                    break;
+                case "finishall":
+                    FinishAll(client);
+                    break;
+                case "finishmine":
+                    FinishMine(client);
                     break;
                 case "despawnall":
                     DespawnAll(client);
@@ -101,6 +113,63 @@ namespace DOL.GS.Commands
 
             int spawned = ResourceGatheringSpawner.SpawnAroundMobs([mob], kind, count, spawnRadius);
             client.Out.SendMessage($"Spawned {spawned} resource nodes around {mob.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void GiveResources(GameClient client)
+        {
+            if (client?.Player == null)
+                return;
+
+            int albionGiven = GiveResource(client, eRealm.Albion);
+            int midgardGiven = GiveResource(client, eRealm.Midgard);
+            int hiberniaGiven = GiveResource(client, eRealm.Hibernia);
+
+            client.Out.SendMessage(
+                $"Granted keep reforge resources: {albionGiven} Highland Lumber, {midgardGiven} Runic Ore, {hiberniaGiven} Verdant Fiber.",
+                eChatType.CT_System,
+                eChatLoc.CL_SystemWindow);
+        }
+
+        private static int GiveResource(GameClient client, eRealm realm)
+        {
+            KeepReforgeService.TryGiveFrontierResource(
+                client.Player,
+                realm,
+                KeepReforgeService.FrontierResourceCarryCap,
+                out int given);
+
+            return given;
+        }
+
+        private static void FinishAll(GameClient client)
+        {
+            List<string> completed = KeepReforgeService.DebugFinishAllCookingOrders();
+            SendFinishedOrders(client, completed, "No cooking keep reforge orders were found.");
+        }
+
+        private static void FinishMine(GameClient client)
+        {
+            if (client.Player is not BTPlayer player)
+            {
+                client.Out.SendMessage("Only Blackthorn players can finish keep reforge orders.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            List<string> completed = KeepReforgeService.DebugFinishCookingOrdersForOwner(player);
+            SendFinishedOrders(client, completed, "You have no cooking keep reforge orders.");
+        }
+
+        private static void SendFinishedOrders(GameClient client, List<string> completed, string emptyMessage)
+        {
+            if (completed.Count == 0)
+            {
+                client.Out.SendMessage(emptyMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            client.Out.SendMessage($"Finished {completed.Count} cooking keep reforge order(s):", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            foreach (string line in completed)
+                client.Out.SendMessage(line, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void DespawnAll(GameClient client)
