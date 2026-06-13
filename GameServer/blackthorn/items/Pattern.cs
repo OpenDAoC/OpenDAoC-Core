@@ -497,7 +497,7 @@ namespace DOL.GS
                         return false;
                     }
 
-                    Spell upgradedSpell = SkillBase.GetSpellByAttributes(spellToUpgrade.SpellType, spellToUpgrade.Damage, newValue, spellToUpgrade.DamageType);
+                    Spell upgradedSpell = SkillBase.GetSpellByAttributes(spellToUpgrade.SpellType, spellToUpgrade.Damage, newValue, spellToUpgrade.DamageType, spellToUpgrade.Duration);
                     if(upgradedSpell == null)
                     {
                         log.Error($"Error trying to upgrade spell {spellToUpgrade.ID} querying for damage {spellToUpgrade.Damage} and value {newValue} and DamageType {spellToUpgrade.DamageType} for player {player.Name}.");
