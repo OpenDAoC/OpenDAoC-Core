@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Tooltip from "rc-tooltip";
-import {
-  FaBoxOpen,
-  FaCoins,
-  FaHammer,
-  FaTimes,
-} from "react-icons/fa";
+import { FaBoxOpen, FaCoins, FaHammer, FaTimes } from "react-icons/fa";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import {
-  WindowType,
-  eProperty,
-  getItemImageUrl2,
-} from "../../util";
+import { WindowType, eProperty, getItemImageUrl2 } from "../../util";
 import propertyData from "../../data/property_data.json";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
@@ -93,7 +84,8 @@ const PROPERTY_OPTIONS = (
       name === eProperty.MaxMana ||
       name === eProperty.MaxHealth ||
       (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
-      (name >= eProperty.Skill_First && name <= eProperty.Skill_Last)
+      (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
+      isAllSkillsProperty(name)
     );
   })
   .sort((a, b) => a.value.localeCompare(b.value));
@@ -190,8 +182,8 @@ const MOCK_STATE: KeepReforgeState = {
       canCancel: false,
       canEditStats: false,
       stats: [
-        { property: eProperty.Strength, value: 21 },
-        { property: eProperty.Constitution, value: 21 },
+        { property: eProperty.Strength, value: 21, locked: false },
+        { property: eProperty.Constitution, value: 21, locked: false },
         { property: eProperty.Resist_Body, value: 7 },
         { property: eProperty.Resist_Slash, value: 7 },
         { property: eProperty.Skill_Parry, value: 3 },
@@ -227,7 +219,25 @@ function statUtility(line: KeepReforgeStatLine) {
   if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) {
     return value * 5;
   }
+  if (isAllSkillsProperty(property)) return value * 5;
   return 0;
+}
+
+function isAllSkillsProperty(property: number) {
+  return (
+    property === eProperty.AllMagicSkills ||
+    property === eProperty.AllMeleeWeaponSkills ||
+    property === eProperty.AllDualWieldingSkills ||
+    property === eProperty.AllArcherySkills ||
+    property === eProperty.AllSkills
+  );
+}
+
+function withDefaultStatLocks(lines?: KeepReforgeStatLine[]) {
+  return (lines || []).map((line) => ({
+    ...line,
+    locked: line.locked ?? isAllSkillsProperty(line.property),
+  }));
 }
 
 function itemIconStyle(model?: number) {
@@ -268,9 +278,7 @@ function CookTimeBadge({
       trigger={["hover"]}
       overlay={
         <div className="w-[292px] border border-[#604225]/80 bg-black/95 px-[10px] py-[8px] text-[13px] leading-[17px] text-[#d8d1c3] shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-          <div className={`mb-[4px] text-[15px] ${GOLD_TEXT}`}>
-            Cook time
-          </div>
+          <div className={`mb-[4px] text-[15px] ${GOLD_TEXT}`}>Cook time</div>
           <div>
             Active frontier keep base cook time: {hoursToLabel(activeHours)}.
           </div>
@@ -398,14 +406,16 @@ function ActionButton({
   onClick,
   className = "",
   icon,
+  tooltip,
 }: {
   children: ReactNode;
   disabled?: boolean;
   onClick: () => void;
   className?: string;
   icon?: ReactNode;
+  tooltip?: string;
 }) {
-  return (
+  const button = (
     <button
       className={`${ACTION_CLASSES} flex items-center justify-center gap-[7px] ${className}`}
       disabled={disabled}
@@ -414,6 +424,24 @@ function ActionButton({
       {icon && <span className="text-[15px] opacity-75">{icon}</span>}
       {children}
     </button>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement="top"
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-[#604225]/80 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-[#d8d1c3] shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          {tooltip}
+        </div>
+      }
+    >
+      <span className="block">{button}</span>
+    </Tooltip>
   );
 }
 
@@ -461,7 +489,26 @@ export default function KeepReforgeWindow() {
     !!selectedOrder &&
     !canEditStats &&
     selectedOrderResourcesStored < selectedOrderResourcesRequired;
-  const utilityBudget = canEditStats ? selectedOrder?.originalUtility ?? 0 : 0;
+  const selectedOrderAtCurrentKeep =
+    !!state?.keep &&
+    !!selectedOrder &&
+    state.keep.keepId === selectedOrder.keepId;
+  const addResourcesDisabledReason = !selectedOrder
+    ? "Select a forge order."
+    : busy
+      ? "The forge is already working."
+      : selectedOrder.canDeposit
+        ? ""
+        : !state?.keep
+          ? `Stand near the lord at ${selectedOrder.keepName} to add resources.`
+          : !selectedOrderAtCurrentKeep
+            ? `Travel to ${selectedOrder.keepName} to add resources.`
+            : !isAwaitingResources
+              ? "This order already has its frontier resources."
+              : "This order is not accepting resources.";
+  const utilityBudget = canEditStats
+    ? (selectedOrder?.originalUtility ?? 0)
+    : 0;
   const visibleStats = canEditStats ? stats : [];
   const usedUtility = visibleStats.reduce(
     (sum, line) => sum + statUtility(line),
@@ -517,7 +564,7 @@ export default function KeepReforgeWindow() {
 
   useEffect(() => {
     if (selectedOrder?.canEditStats) {
-      setStats(selectedOrder.stats || []);
+      setStats(withDefaultStatLocks(selectedOrder.stats));
     } else {
       setStats([]);
     }
@@ -544,7 +591,10 @@ export default function KeepReforgeWindow() {
   const addLine = () => {
     if (!canEditStats) return;
     if (stats.length >= (state?.maxLines || 10)) return;
-    setStats([...stats, { property: eProperty.Strength, value: 1 }]);
+    setStats([
+      ...stats,
+      { property: eProperty.Strength, value: 1, locked: false },
+    ]);
   };
 
   const updateLine = (index: number, patch: Partial<KeepReforgeStatLine>) => {
@@ -610,7 +660,7 @@ export default function KeepReforgeWindow() {
         <div className="flex min-w-0 items-center justify-end gap-[12px]">
           <div className="min-w-0 text-right">
             <div className="oldStyle3 truncate text-[22px] leading-[24px] tracking-[0.08em] text-[#d8c39b]">
-              {state?.keep ? state.keep.name : "Friendly Keep"}
+              {state?.keep ? state.keep.name : "No Friendly Keep"}
             </div>
             {intel && (
               <div className="truncate text-[15px] leading-[18px] text-[#9d9485]">
@@ -738,7 +788,7 @@ export default function KeepReforgeWindow() {
                     ? `${Math.abs(remainingUtility).toFixed(2)} ${
                         overBudget ? "over" : "remain"
                       }`
-                    : "Awaiting resources"}
+                    : "Awaiting completion"}
                 </span>
               </div>
             </div>
@@ -760,9 +810,9 @@ export default function KeepReforgeWindow() {
                   "Gather 5 Highland Lumber from Albion frontier lumber nodes.",
                   "Gather 5 Runic Ore from Midgard frontier rockpiles.",
                   "Gather 5 Verdant Fiber from Hibernia frontier plant nodes.",
-                  "Return to this keep and deposit all three resources.",
-                  "Choose final stats, then save the pattern.",
-                  "A qualified crafter starts the timer; extra resources cut 15 minutes each.",
+                  "Return to this keep and add all three resources.",
+                  "A qualified crafter starts the timer.",
+                  "When complete, choose final stats and claim the item.",
                 ].map((step, index) => (
                   <div
                     key={step}
@@ -778,7 +828,7 @@ export default function KeepReforgeWindow() {
                 ))}
               </div>
               <div className="mt-[8px] text-center text-[15px] leading-[18px] text-[#b9ad9d]">
-                Stats stay hidden until the resource step is complete.
+                Stats stay hidden until the reforge is complete.
               </div>
             </div>
           ) : isAwaitingResources && selectedOrder ? (
@@ -788,7 +838,8 @@ export default function KeepReforgeWindow() {
                   Gathering resources for {selectedOrder.itemName}
                 </div>
                 <div className="truncate text-[14px] leading-[17px] text-[#b9ad9d]">
-                  Deposit all three frontier resources to unlock stat editing.
+                  Add all three frontier resources to move the order to a
+                  crafter.
                 </div>
               </div>
               <div className="mb-[10px] grid h-[64px] grid-cols-3 gap-[7px]">
@@ -807,8 +858,8 @@ export default function KeepReforgeWindow() {
                   "Gather any missing Runic Ore from Midgard frontier rockpiles.",
                   "Gather any missing Verdant Fiber from Hibernia frontier plant nodes.",
                   "Return to this keep once the resource counts are ready.",
-                  "Use Deposit on the selected forge order to turn them in.",
-                  "After deposit, choose final stats and save the pattern.",
+                  "Use Add Resources on the selected forge order to turn them in.",
+                  "Once all resources are added, a crafter can start the work.",
                 ].map((step, index) => (
                   <div
                     key={step}
@@ -824,32 +875,33 @@ export default function KeepReforgeWindow() {
                 ))}
               </div>
               <div className="mt-[8px] text-center text-[15px] leading-[18px] text-[#b9ad9d]">
-                Stats stay hidden until all required resources are deposited.
+                Stats stay hidden until the reforge is complete.
               </div>
             </div>
           ) : (
             <>
-              <div className="mb-[8px] grid grid-cols-[42px_1fr_82px_78px_42px] gap-[8px] px-[6px] text-center text-[16px] text-[#b9ad9d]">
+              <div className="mb-[8px] grid grid-cols-[32px_1fr_68px_62px_34px_64px] gap-[6px] px-[6px] text-center text-[16px] text-[#b9ad9d]">
                 <div>#</div>
                 <div>Stat</div>
                 <div>Value</div>
                 <div>Util</div>
                 <div />
+                <div>Lock stat</div>
               </div>
 
               <div className="h-[250px] overflow-y-auto pr-[4px]">
                 {visibleStats.map((line, index) => (
                   <div
                     key={`${line.property}-${index}`}
-                    className="mb-[8px] grid h-[48px] grid-cols-[42px_1fr_82px_78px_42px] gap-[8px] border border-[#3f2d1d]/70 bg-black/40 p-[6px]"
+                    className="mb-[8px] grid h-[48px] grid-cols-[32px_1fr_68px_62px_34px_64px] gap-[6px] border border-[#3f2d1d]/70 bg-black/40 p-[6px]"
                   >
                     <div className="flex h-[34px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[18px] text-[#efe4cf]">
                       {index + 1}
                     </div>
                     <select
-                      className={`${FIELD_CLASSES} min-w-0 px-[12px]`}
+                      className={`${FIELD_CLASSES} min-w-0 px-[8px]`}
                       value={line.property}
-                      disabled={!canEditStats}
+                      disabled={!canEditStats || !!line.locked}
                       onChange={(event) =>
                         updateLine(index, {
                           property: Number(event.target.value),
@@ -863,10 +915,10 @@ export default function KeepReforgeWindow() {
                       ))}
                     </select>
                     <BTInput
-                      className={`${FIELD_CLASSES} px-[10px] text-center`}
+                      className={`${FIELD_CLASSES} px-[6px] text-center`}
                       type="number"
                       value={line.value}
-                      disabled={!canEditStats}
+                      disabled={!canEditStats || !!line.locked}
                       onChange={(event) =>
                         updateLine(index, { value: Number(event.target.value) })
                       }
@@ -875,19 +927,32 @@ export default function KeepReforgeWindow() {
                       {statUtility(line).toFixed(2)}
                     </div>
                     <button
-                      className="flex h-[38px] w-[42px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[19px] text-[#b1834f] hover:border-[#a87842]/70 hover:text-[#ffd18a] disabled:text-[#5f564b]"
-                      disabled={!canEditStats}
+                      className="flex h-[38px] w-[34px] items-center justify-center border border-[#503722]/70 bg-black/60 text-[18px] text-[#b1834f] hover:border-[#a87842]/70 hover:text-[#ffd18a] disabled:text-[#5f564b]"
+                      disabled={!canEditStats || !!line.locked}
                       onClick={() => removeLine(index)}
                     >
                       <FaTimes />
                     </button>
+                    <label className="flex h-[38px] items-center justify-center border border-[#503722]/70 bg-black/60">
+                      <input
+                        className="h-[18px] w-[18px] accent-[#c9974e]"
+                        type="checkbox"
+                        checked={!!line.locked}
+                        disabled={!canEditStats}
+                        title="Lock stat"
+                        aria-label="Lock stat"
+                        onChange={(event) =>
+                          updateLine(index, { locked: event.target.checked })
+                        }
+                      />
+                    </label>
                   </div>
                 ))}
                 {visibleStats.length === 0 && (
                   <div className="flex h-full items-center justify-center text-center text-[15px] text-[#948a7d]">
                     {selectedOrder
-                      ? "Gather and deposit the frontier resources to unlock stat selection."
-                      : "Select a ready order to set stats."}
+                      ? "Gather and add the frontier resources to unlock the crafter step."
+                      : "Select a completed order to set stats."}
                   </div>
                 )}
               </div>
@@ -910,13 +975,13 @@ export default function KeepReforgeWindow() {
               </div>
               <div className="truncate text-[16px] leading-[20px] text-[#d8d1c3]">
                 {selectedOrder?.canEditStats
-                  ? "Choose final stats before the crafter starts"
-                  : "Final stats unlock after resources are gathered"}
+                  ? "Choose final stats before claiming"
+                  : "Final stats unlock after the reforge completes"}
               </div>
               <div className="line-clamp-2 text-[15px] leading-[19px] text-[#b9ad9d]">
                 {selectedOrder
                   ? selectedOrder.canEditStats
-                    ? `Choose final stats now, then a ${selectedOrder.requiredCraftSkillName} crafter can start.`
+                    ? "Choose final stats now, then claim the finished item."
                     : `${selectedOrder.requiredCraftSkillName}, keep reforge ${selectedOrder.requiredMaterialName}.`
                   : "Select an item or order."}
               </div>
@@ -1031,11 +1096,11 @@ export default function KeepReforgeWindow() {
                   </span>
                   {order.statusName === "InProgress" &&
                     order.secondsRemaining > 0 && (
-                    <span className={`block text-[15px] ${BODY_TEXT}`}>
-                      Timer {secondsToLabel(order.secondsRemaining)} - each
-                      resource cuts 15m
-                    </span>
-                  )}
+                      <span className={`block text-[15px] ${BODY_TEXT}`}>
+                        Timer {secondsToLabel(order.secondsRemaining)} - each
+                        resource cuts 15m
+                      </span>
+                    )}
                   <span className="mt-[8px] block h-[7px] border border-[#3f2d1d]/70 bg-black/70 p-[1px]">
                     <span
                       className="block h-full bg-[#718b52]"
@@ -1098,16 +1163,17 @@ export default function KeepReforgeWindow() {
               className="h-[74px] flex-col uppercase tracking-[0.04em]"
               icon={<FaCoins />}
               disabled={busy || !selectedOrder?.canDeposit}
+              tooltip={addResourcesDisabledReason}
               onClick={() =>
                 selectedOrder &&
                 orderAction(
                   selectedOrder,
                   depositKeepReforgeMaterials,
-                  "Keep reforge materials deposited.",
+                  "Keep reforge resources added.",
                 )
               }
             >
-              Deposit
+              Add Resources
             </ActionButton>
             <ActionButton
               className="h-[74px] flex-col uppercase tracking-[0.04em]"
@@ -1173,7 +1239,7 @@ export default function KeepReforgeWindow() {
         <span className="truncate">
           {message ||
             (!canEditStats
-              ? "Place an item, gather resources, then choose stats."
+              ? "Place an item, add resources, wait for completion, then choose stats."
               : overBudget
                 ? "The selected pattern exceeds the item utility."
                 : `${remainingUtility.toFixed(2)} utility remains.`)}
