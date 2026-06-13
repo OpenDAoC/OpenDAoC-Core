@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -23,6 +24,9 @@ namespace DOL.GS
         private const int DefaultRespawnMaxSeconds = 1800;
         private const int GatherMoveTolerance = 120;
         private const string GatherTimerProperty = "BLACKTHORN_RESOURCE_GATHER_TIMER";
+        private const float GroundSnapSearchUp = 4096f;
+        private const float GroundSnapSearchDown = 8192f;
+        private const float GroundSnapClosestRange = 8192f;
         private readonly object _gatherLock = new();
         private bool _isBeingGathered;
 
@@ -83,11 +87,40 @@ namespace DOL.GS
 
         public override bool AddToWorld()
         {
+            if (ObjectState == eObjectState.Active)
+                return false;
+
             lock (_gatherLock)
                 _isBeingGathered = false;
 
+            SnapToGround();
             SetAppearance();
             return base.AddToWorld();
+        }
+
+        public void SnapToGround(int? hintZ = null)
+        {
+            Zone zone = WorldMgr.GetRegion(CurrentRegionID)?.GetZone(X, Y);
+            if (zone == null || !zone.IsPathfindingEnabled)
+                return;
+
+            int searchZ = hintZ ?? Z;
+            EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3 searchFrom = new(X, Y, searchZ + GroundSnapSearchUp);
+            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters);
+
+            if (!fixedPos.HasValue)
+                fixedPos = PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(X, Y, searchZ), GroundSnapSearchUp, filters);
+
+            if (!fixedPos.HasValue)
+                fixedPos = PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(X, Y, searchZ), 32f, 32f, GroundSnapClosestRange, filters);
+
+            if (!fixedPos.HasValue)
+                return;
+
+            X = (int)Math.Round(fixedPos.Value.X);
+            Y = (int)Math.Round(fixedPos.Value.Y);
+            Z = (int)Math.Round(fixedPos.Value.Z);
         }
 
         public override bool Interact(GamePlayer player)

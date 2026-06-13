@@ -72,6 +72,7 @@ namespace DOL.GS
             }
 
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
+            bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -134,13 +135,13 @@ namespace DOL.GS
                     if (dbItem == null)
                         continue;
 
-                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill);
-                    bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
+                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill, useDarknessFallsSeals);
+                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
                     if (choice == null || !string.IsNullOrEmpty(choice.Preview?.Error) || (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out _)))
                         continue;
 
                     requestedItems.Add(dbItem.Name);
-                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill);
+                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, useDarknessFallsSeals);
                 }
 
                 if (requestedItems.Count == 0)
@@ -174,7 +175,7 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, completionSource, enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill) = state;
+                var (context, completionSource, enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals) = state;
 
                 if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
                 {
@@ -207,7 +208,7 @@ namespace DOL.GS
                         continue;
                     }
 
-                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill);
+                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, useDarknessFallsSeals);
                     if (choice == null)
                     {
                         results.Add(new BulkEnhanceItemResult
@@ -235,7 +236,7 @@ namespace DOL.GS
                         continue;
                     }
 
-                    bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
+                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
                     if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
                     {
                         results.Add(new BulkEnhanceItemResult
@@ -261,7 +262,8 @@ namespace DOL.GS
                         enhancerPlayer,
                         queuedEnhancement.targetPlayer,
                         queuedEnhancement.item,
-                        queuedEnhancement.craftSkill);
+                        queuedEnhancement.craftSkill,
+                        useDarknessFallsSeals);
 
                     if (result?.Success == true)
                         successCount++;
@@ -301,18 +303,19 @@ namespace DOL.GS
                 });
 
                 completionSource.SetResult();
-            }, (c, taskCompletionSource, enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill));
+            }, (c, taskCompletionSource, enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals));
 
             await taskCompletionSource.Task;
         }
 
-        private static EnhancementChoice ResolvePreferredEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, AbstractCraftingSkill selectedCraftSkill)
+        private static EnhancementChoice ResolvePreferredEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, AbstractCraftingSkill selectedCraftSkill, bool useDarknessFallsSeals)
         {
             if (item == null)
                 return null;
 
             GameInventoryItem previewItem = new GameInventoryItem(item);
-            if (DarknessFallsSealEnhancementService.CanApplySealRewards(previewItem)
+            if (useDarknessFallsSeals
+                && DarknessFallsSealEnhancementService.CanApplySealRewards(previewItem)
                 && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, previewItem, selectedCraftSkill.eSkill))
             {
                 return new EnhancementChoice(selectedCraftSkill, new EnhancementPreviewResponse
@@ -323,7 +326,7 @@ namespace DOL.GS
                 });
             }
 
-            EnhancementPreviewResponse preview = selectedCraftSkill.PreviewEnhancement(enhancerPlayer, previewItem, false, true, targetPlayer);
+            EnhancementPreviewResponse preview = selectedCraftSkill.PreviewEnhancement(enhancerPlayer, previewItem, false, true, targetPlayer, useDarknessFallsSeals);
             if (preview != null)
                 return new EnhancementChoice(selectedCraftSkill, preview);
 
@@ -347,6 +350,7 @@ namespace DOL.GS
     {
         public string player { get; set; }
         public eCraftingSkill craftSkillValue { get; set; }
+        public string enhancementMode { get; set; }
     }
 
     public class BulkEnhanceItemResult

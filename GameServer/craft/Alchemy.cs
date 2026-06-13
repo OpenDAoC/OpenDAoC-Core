@@ -267,9 +267,9 @@ namespace DOL.GS
 			return item.Quality - 92;
 		}
 
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
         {
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
             if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
             if (response.Preview != null)
             {

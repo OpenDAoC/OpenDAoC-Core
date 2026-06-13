@@ -141,9 +141,9 @@ namespace DOL.GS
 		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 		}
-		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
-        {
-			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
+		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
+		{
+			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
             if (!string.IsNullOrEmpty(response.Error)) return response;
             if (response.Preview != null)
             {

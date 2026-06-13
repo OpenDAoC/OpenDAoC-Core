@@ -969,7 +969,7 @@ namespace DOL.GS
         #endregion
 
 
-		public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
+		public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
         {
             EnhancementPreviewResponse response = new EnhancementPreviewResponse();
             //SalvageCalculator calc = new SalvageCalculator();
@@ -987,7 +987,7 @@ namespace DOL.GS
 				};
             }
 			targetPlayer ??= player;
-			bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(player, weapon, eSkill);
+			bool usesDarknessFallsSeals = allowDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(player, weapon, eSkill);
 			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(player, targetPlayer, eSkill);
 			bool grantsSkillRewards = GrantsEnhancementSkillRewards(player, eSkill);
             SalvageCalculator calc = new SalvageCalculator();
@@ -1131,7 +1131,8 @@ namespace DOL.GS
             response.CrafterName = crafterName;
 			if (error is EnhancementError_SkillTooLow)
 				response.Error = error.Error;
-			ApplyDarknessFallsSealPreview(player, weapon, eSkill, response);
+			if (allowDarknessFallsSeals)
+				ApplyDarknessFallsSealPreview(player, weapon, eSkill, response);
             return response;
         }
 
@@ -1414,7 +1415,7 @@ namespace DOL.GS
             }
         }
 
-        public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills)
+        public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, bool allowDarknessFallsSeals = true)
         {
 			if (weapon == null)
 			{
@@ -1434,7 +1435,7 @@ namespace DOL.GS
 				};
             }
 
-			EnhancementPreviewResponse previewResponse = PreviewEnhancement(enhancerPlayer, weapon, false, true, playerWithItemBeingEnhanced);
+			EnhancementPreviewResponse previewResponse = PreviewEnhancement(enhancerPlayer, weapon, false, true, playerWithItemBeingEnhanced, allowDarknessFallsSeals);
 			if (!string.IsNullOrEmpty(previewResponse?.Error))
 			{
 				return new EnhancementResult()
@@ -1444,7 +1445,7 @@ namespace DOL.GS
 			}
 
 			EnhancementPreview preview = previewResponse?.Preview ?? new EnhancementPreview();
-			bool usesDarknessFallsSeals = DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, weapon, eSkill);
+			bool usesDarknessFallsSeals = allowDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, weapon, eSkill);
 			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
 
 			// Calculate materials needed (2x salvage value)
