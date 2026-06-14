@@ -267,10 +267,10 @@ namespace DOL.GS
 			return item.Quality - 92;
 		}
 
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
         {
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
-            if (!string.IsNullOrEmpty(response.Error)) return response;
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer, allowDarknessFallsSeals);
+            if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
             if (response.Preview != null)
             {
                 if (response.Preview.EffectiveTierDifference < -4)
@@ -314,14 +314,70 @@ namespace DOL.GS
 
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
         {
+            string procType = ApplyRandomEnhancementProc(weapon, weapon.Level, preview);
+            if (string.IsNullOrEmpty(procType))
+            {
+                string msg = $"No valid alchemy proc was available for {weapon.Name}";
+                log.Error($"EnhancementManager - Alchemy - {msg}");
+                playerWithItemBeingEnhanced.Debug(msg);
+                return new EnhancementResult
+                {
+                    Error = "No valid alchemy proc was available for this enhancement"
+                };
+            }
+
+            return new AlchemyEnhancementResult()
+            {
+                procType = procType
+            };
+
+        }
+
+        public static string ApplyRandomEnhancementProc(DbItemTemplate weapon, int itemLevel, EnhancementPreview preview = null)
+        {
+            if (weapon == null)
+                return string.Empty;
+
+            return ApplyRandomEnhancementProc(
+                weapon.Object_Type,
+                weapon.Level,
+                itemLevel,
+                preview,
+                (spellId, levelRequirement) =>
+                {
+                    weapon.ProcSpellID = spellId;
+                    weapon.LevelRequirement = levelRequirement;
+                });
+        }
+
+        public static string ApplyRandomEnhancementProc(DbInventoryItem weapon, int itemLevel, EnhancementPreview preview = null)
+        {
+            if (weapon == null)
+                return string.Empty;
+
+            return ApplyRandomEnhancementProc(
+                weapon.Object_Type,
+                weapon.Level,
+                itemLevel,
+                preview,
+                (spellId, levelRequirement) =>
+                {
+                    weapon.ProcSpellID = spellId;
+                    weapon.LevelRequirement = levelRequirement;
+                });
+        }
+
+        private static string ApplyRandomEnhancementProc(int objectType, int level, int itemLevel, EnhancementPreview preview, Action<int, int> applyProc)
+        {
             if (EnhancementSpells.Count == 0)
             {
                 EnhancementSpells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("PackageID").IsEqualTo("ENHANCEMENT_PROCS")).ToList();
             }
+
             int procValue = -1;
             string procType = "";
             int rnd = Util.Random(1, 100);
-            if (weapon.Object_Type >= (int)eObjectType._FirstArmor && weapon.Object_Type <= (int)eObjectType._LastArmor)
+            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
             {
                 if (rnd < 45)
                 {
@@ -340,7 +396,7 @@ namespace DOL.GS
                     procType = "Lifedrain";
                 }
             }
-            else if ((weapon.Object_Type >= (int)eObjectType._FirstWeapon && weapon.Object_Type <= (int)eObjectType._LastWeapon) || weapon.Object_Type == (int)eObjectType.Shield)
+            else if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
             {
                 if (rnd <= 15)
                 {
@@ -368,19 +424,16 @@ namespace DOL.GS
                 }
             }
 
-            if (preview?.procValues == null || !preview.procValues.ContainsKey(procType))
+            Dictionary<string, int> procValues = preview?.procValues ?? BuildEnhancementProcValues(objectType, itemLevel);
+            if (procValues == null || !procValues.ContainsKey(procType))
             {
-                string msg = $"Unable to resolve enhancement proc values for {procType}. {enhancerPlayer.Name} - level {enhancerPlayer.Level} - itemLevel - {weapon.Level}";
+                string msg = $"Unable to resolve enhancement proc values for {procType}. itemLevel - {itemLevel}";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
-                playerWithItemBeingEnhanced.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return new EnhancementResult
-                {
-                    Error = msg
-                };
+                return string.Empty;
             }
-            procValue = preview.procValues[procType];
+            procValue = procValues[procType];
             Console.WriteLine($"ProcValue was {procValue}");
-            if (preview.EffectiveTierDifference < 0)
+            if (preview != null && preview.EffectiveTierDifference < 0)
             {
                 procValue = (int)((double)procValue * (Math.Pow(0.85d, Math.Abs((double)preview.EffectiveTierDifference))));
             }
@@ -419,20 +472,34 @@ namespace DOL.GS
             {
                 string msg = $"Can't find proc spell for value {procValue} procType {procType} EnhancementSpells {EnhancementSpells.Count}";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
-                playerWithItemBeingEnhanced.Debug(msg);
-                return new EnhancementResult
-                {
-                    Error = "No valid alchemy proc was available for this enhancement"
-                };
+                return string.Empty;
             }
-            weapon.ProcSpellID = procSpell.SpellID;
-            weapon.LevelRequirement = weapon.Level - 4; 
+            applyProc(procSpell.SpellID, level - 4);
 
-            return new AlchemyEnhancementResult()
+            return procType;
+        }
+
+        private static Dictionary<string, int> BuildEnhancementProcValues(int objectType, int itemLevel)
+        {
+            Dictionary<string, int> procValues = new Dictionary<string, int>();
+            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
             {
-                procType = procType
-            };
+                procValues.Add("Melee Health Buffer", (int)((double)itemLevel * 1.5));
+                procValues.Add("Heal", (int)((double)itemLevel * 1.25));
+                procValues.Add("DoT", (int)((double)itemLevel * 1.1));
+                procValues.Add("Lifedrain", (int)((double)itemLevel * 1.1));
+            }
+            else if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
+            {
+                procValues.Add("Cold DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Heat DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Spirit DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("Energy DD", (int)((double)itemLevel * 1.5));
+                procValues.Add("DoT", (int)((double)itemLevel * 1.1));
+                procValues.Add("Lifedrain", (int)((double)itemLevel * 1.1));
+            }
 
+            return procValues;
         }
         public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
         {

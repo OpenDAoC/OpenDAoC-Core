@@ -23,6 +23,7 @@ namespace DOL.GS
         private const int    RELIC_DURATION_MS       = 900000; // 15 min
         private const int    RELIC_DURATION_MINUTES  = RELIC_DURATION_MS / 60000;
         private const int    BAR_TICK_MS             = 1000;   // tick interval for bar update
+        private const int    FLOOR_DECAY_MULTIPLIER  = 5;      // dropped relic burns time 5x faster than a carried relic
         private const int    BAR_MAX                 = (int)MinotaurRelicManager.MAX_RELIC_EXP; // 3750 is the value where the minotaur relic bar is full
         public  const ushort BUFF_ICON               = 10737;
         private const int    BEAM                    = 0;   // 0 = no beam, 159 = red, 160 = white, 161 = gold
@@ -174,7 +175,9 @@ namespace DOL.GS
         private int OnTick(ECSGameTimer timer)
         {
             if (_currentCarrier == null && _pickupTime > 0)
-                _pickupTime -= BAR_TICK_MS;
+                // Wall-clock time already advances the cycle by 1x. Move pickupTime backward by
+                // the extra 4x so a dropped relic burns down at a total 5x rate.
+                _pickupTime -= BAR_TICK_MS * (FLOOR_DECAY_MULTIPLIER - 1);
 
             SyncGroupBonuses();
 

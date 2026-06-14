@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
@@ -214,7 +213,7 @@ namespace DOL.GS.Scripts
                 node.CurrentRegionID = anchor.CurrentRegionID;
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
-                SnapNodeToGround(node, anchor.Z);
+                node.SnapToGround(anchor.Z);
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -251,7 +250,7 @@ namespace DOL.GS.Scripts
                 node.CurrentRegionID = zone.ZoneRegion.ID;
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
-                SnapNodeToGround(node, node.Z);
+                node.SnapToGround(node.Z);
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -352,7 +351,7 @@ namespace DOL.GS.Scripts
                 node.CurrentRegionID = mob.CurrentRegionID;
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
-                SnapNodeToGround(node, mob.Z);
+                node.SnapToGround(mob.Z);
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -382,7 +381,7 @@ namespace DOL.GS.Scripts
                 node.CurrentRegionID = keep.Region;
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
-                SnapNodeToGround(node, keep.Z);
+                node.SnapToGround(keep.Z);
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -395,31 +394,6 @@ namespace DOL.GS.Scripts
         {
             return obj != null
                 && GameServer.KeepManager.GetClosestKeepToSpot(obj.CurrentRegionID, obj.X, obj.Y, obj.Z, KeepExclusionRadius) != null;
-        }
-
-        private static void SnapNodeToGround(ResourceGatheringNode node, int hintZ)
-        {
-            Zone zone = WorldMgr.GetRegion(node.CurrentRegionID)?.GetZone(node.X, node.Y);
-            if (zone == null || !zone.IsPathfindingEnabled)
-                return;
-
-            const float snapUp = 4096f;
-            const float snapDown = 8192f;
-            const float closestRange = 8192f;
-            EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
-            Vector3 searchFrom = new(node.X, node.Y, hintZ + snapUp);
-            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, snapDown, filters);
-
-            if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(node.X, node.Y, hintZ), snapUp, filters);
-
-            if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(node.X, node.Y, hintZ), 32f, 32f, closestRange, filters);
-
-            if (!fixedPos.HasValue)
-                return;
-
-            node.Z = (int)Math.Round(fixedPos.Value.Z);
         }
 
         private static bool IsValidAnchorMob(GameNPC mob)

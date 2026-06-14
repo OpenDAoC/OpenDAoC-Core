@@ -576,7 +576,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						// 		}
 						// 	}
 						// }
-						ECSGameEffect foundEffect = client.Player.effectListComponent.TryGetEffectFromEffectId(objectId);
+						ECSGameEffect foundEffect = client.Player.effectListComponent.TryGetEffectByTooltipId(objectId);
 						ECSGameSpellEffect spellEffect = foundEffect as ECSGameSpellEffect;
 						if (foundEffect == null && spellEffect == null)
                         {
@@ -964,6 +964,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						var spell = SkillBase.GetSpellByTooltipID(objectId);
 
+						if (client.Player is BTPlayer btPlayer)
+						{
+							var doublebindSpell = btPlayer.castingComponent.FindVisibleDoublebindSpellByInternalId(objectId);
+							if (doublebindSpell != null)
+								spell = doublebindSpell;
+						}
+
 						if (spell == null)
 						{
 							// Workaround for dynamically created spell that couldn't be retrieved from SkillBase.
@@ -986,12 +993,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 									client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 									break;
 								}
-							}
-
-							// [BT] Fallback: look up MacroSpells in the player's spellbook by InternalID.
-							if (spell == null && client.Player is BTPlayer btPlayer)
-							{
-								spell = btPlayer.SpellMacros.Find(s => s.InternalID == objectId);
 							}
 						}
 

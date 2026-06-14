@@ -263,57 +263,8 @@ namespace DOL.GS.PacketHandler
 					pak.WritePascalString(name);
 				}
 
-				// ── KeepRelicWarmap extension ──────────────────────────────────────────
-				// Magic marker + version so the DLL can detect and skip the tail safely.
-				// Count byte is written as a placeholder and patched in-place after the
-				// loop; PacketOut extends MemoryStream so Position is seekable.
-				pak.WriteByte((byte)'K');
-				pak.WriteByte((byte)'R');
-				pak.WriteByte((byte)'W');
-				pak.WriteByte((byte)'M');
-				pak.WriteByte(1); // version
-				long countPos = pak.Position;
-				pak.WriteByte(0); // placeholder — patched below
-				GameRelic[] relics = RelicMgr.GetRelics();
-				int relicEntryCount = 0;
-				foreach (GameRelic relic in relics)
-				{
-					if (relicEntryCount >= 255) break;
-					GameRelicPad pad = relic.CurrentRelicPad;
-					if (pad == null || string.IsNullOrEmpty(pad.Name) || string.IsNullOrEmpty(relic.Name))
-						continue;
-					byte slot = GetWarmapRelicSlot(relic);
-					if (slot == 0xFF)
-						continue;
-					pak.WriteByte(slot);
-					pak.WritePascalString(pad.Name);
-					pak.WritePascalString(relic.Name);
-					relicEntryCount++;
-				}
-				long endPos = pak.Position;
-				pak.Position = countPos;
-				pak.WriteByte((byte)relicEntryCount);
-				pak.Position = endPos;
-				// ── end KeepRelicWarmap extension ──────────────────────────────────────
-
 				SendTCP(pak);
 			}
 		}
-		/// <summary>
-		/// Returns the warmap relic-slot index matching the order of the six
-		/// realm-ownership bytes already written in the packet header:
-		/// 0=AlbStr  1=MidStr  2=HibStr  3=AlbMag  4=MidMag  5=HibMag
-		/// </summary>
-		private static byte GetWarmapRelicSlot(GameRelic relic) =>
-			(relic.OriginalRealm, relic.RelicType) switch
-			{
-				(eRealm.Albion,   eRelicType.Strength) => 0,
-				(eRealm.Midgard,  eRelicType.Strength) => 1,
-				(eRealm.Hibernia, eRelicType.Strength) => 2,
-				(eRealm.Albion,   eRelicType.Magic)    => 3,
-				(eRealm.Midgard,  eRelicType.Magic)    => 4,
-				(eRealm.Hibernia, eRelicType.Magic)    => 5,
-				_                                       => 0xFF,
-			};
 	}
 }

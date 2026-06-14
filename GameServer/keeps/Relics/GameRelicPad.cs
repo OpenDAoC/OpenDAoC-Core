@@ -294,10 +294,14 @@ namespace DOL.GS
                 }
 
                 relic.LastCaptureDate = DateTime.Now;
-                string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding an enemy relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
 
-                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
-                    otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (relic.CurrentCarrier.Realm != relic.OriginalRealm)
+                {
+                    string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding an enemy relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
+
+                    foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+                        otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
 
                 Notify(RelicPadEvent.RelicMounted, this, new RelicPadEventArgs(relic.CurrentCarrier, relic));
             }
@@ -343,20 +347,20 @@ namespace DOL.GS
             UpdateRelicPositions();
         }
 
-        public int GetEnemiesOnPad()
+        public int GetHostilePlayersOnPad(eRealm relicOwnerRealm)
         {
             ICollection<GamePlayer> players = GetPlayersInRadius(500);
-            int enemyNearby = 0;
+            int hostileNearby = 0;
 
             foreach (GamePlayer player in players)
             {
-                if (player.Realm == Realm)
+                if (player.Realm == eRealm.None || player.Realm == relicOwnerRealm)
                     continue;
 
-                enemyNearby++;
+                hostileNearby++;
             }
 
-            return enemyNearby;
+            return hostileNearby;
         }
 
         public void RemoveRelics()

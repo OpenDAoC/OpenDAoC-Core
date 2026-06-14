@@ -2947,6 +2947,30 @@ namespace DOL.GS
             return null;
         }
 
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration)
+        {
+            Spell spell;
+            m_syncLockUpdates.EnterReadLock();
+            try
+            {
+                spell = m_spellIndex.Values.FirstOrDefault(s =>
+                    s.SpellType == spellType &&
+                    Math.Abs(s.Damage - damage) < .01 &&
+                    Math.Abs(s.Value - value) < .01 &&
+                    s.DamageType == damageType &&
+                    s.Duration == duration);
+            }
+            finally
+            {
+                m_syncLockUpdates.ExitReadLock();
+            }
+
+            if (spell != null)
+                return (Spell)spell.Clone();
+
+            return null;
+        }
+
 		/// <summary>
 		/// Will attempt to find either in the spell line given or in the list of all spells
 		/// </summary>

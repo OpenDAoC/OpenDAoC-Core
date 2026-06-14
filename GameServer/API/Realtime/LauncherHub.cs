@@ -19,7 +19,7 @@ namespace DOL.GS.API.Realtime
             string token = ResolveToken();
             if (string.IsNullOrWhiteSpace(token) || !BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
             {
-                log.Warn($"SignalR launcher connection rejected for connection '{Context.ConnectionId}' because token resolution failed");
+                log.Warn($"SignalR launcher connection rejected for connection '{Context.ConnectionId}' because token resolution failed: {DescribeTokenResolutionFailure(token)}");
                 Context.Abort();
                 return;
             }
@@ -206,6 +206,22 @@ namespace DOL.GS.API.Realtime
             }
 
             return string.Empty;
+        }
+
+        private static string DescribeTokenResolutionFailure(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return "token=empty";
+            }
+
+            if (!BlackthornJwtHelper.TryDecode(token, out BlackthornJwtClaims claims, out string error))
+            {
+                return $"token=unreadable ({error})";
+            }
+
+            string currentToken = BlackthornWebSocket.GetAccountToken(claims.AccountName);
+            return $"account='{claims.AccountName}', tokenIsCurrent={string.Equals(currentToken, token, StringComparison.Ordinal)}, hasCurrentToken={!string.IsNullOrWhiteSpace(currentToken)}";
         }
     }
 

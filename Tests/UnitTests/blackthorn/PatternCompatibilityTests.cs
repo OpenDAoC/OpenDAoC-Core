@@ -118,6 +118,40 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SpeedPattern_AllowsHandToHandInEitherWeaponHand()
+    {
+        var pattern = new BlackthornPattern_Speed
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.HandToHand
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        target.Object_Type = (int)eObjectType.HandToHand;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.True(canApply);
+        Assert.Equal(string.Empty, failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SpeedPattern_DescribesHandToHandAsEitherHand()
+    {
+        var pattern = new BlackthornPattern_Speed
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.HandToHand
+        };
+
+        string description = pattern.GetCompatibilityDescription();
+
+        Assert.Equal("Can be applied only to hand-to-hand weapons in either hand slot.", description);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void RechargePattern_RejectsFullyChargedItems()
     {
         var pattern = new BlackthornRecharge();
@@ -190,6 +224,52 @@ public sealed class PatternCompatibilityTests
 
         bool matches = InvokeSkinOptionMatchesPatternTarget(
             swordOption,
+            pattern,
+            target);
+
+        Assert.True(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseConcreteTwoHandedWeaponObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = (int)eObjectType.TwoHandedWeapon,
+            Type_Damage = (int)eDamageType.Crush
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+        target.Object_Type = (int)eObjectType.Hammer;
+        target.Type_Damage = (int)eDamageType.Crush;
+        var hammerOption = CreateSkinVendorItem((int)eObjectType.Hammer);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(
+            hammerOption,
+            pattern,
+            target);
+
+        Assert.True(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseConcreteShieldObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.GenericItem
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.LeftHandWeapon;
+        target.Object_Type = (int)eObjectType.Shield;
+        var shieldOption = CreateSkinVendorItem((int)eObjectType.Shield);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(
+            shieldOption,
             pattern,
             target);
 
@@ -293,6 +373,28 @@ public sealed class PatternCompatibilityTests
         Assert.Equal(expected, result);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SpellAttributeLookup_WithDurationPreservesChargeDuration()
+    {
+        Spell shortHaste = CreateSpell(1724, "Speed of the Archangel", eSpellType.CombatSpeedBuff, value: 23, durationSeconds: 30);
+        Spell longHaste = CreateSpell(1942, "23% Haste 60 sec", eSpellType.CombatSpeedBuff, value: 23, durationSeconds: 60);
+
+        WithIndexedSpells([shortHaste, longHaste], () =>
+        {
+            Spell result = SkillBase.GetSpellByAttributes(
+                eSpellType.CombatSpeedBuff,
+                damage: 0,
+                value: 23,
+                eDamageType.Natural,
+                duration: 60000);
+
+            Assert.NotNull(result);
+            Assert.Equal(longHaste.ID, result.ID);
+            Assert.Equal(60000, result.Duration);
+        });
+    }
+
     private static DbInventoryItem CreateEquippableItem()
     {
         return new DbInventoryItem
@@ -337,5 +439,53 @@ public sealed class PatternCompatibilityTests
         object result = method.Invoke(null, new object[] { option, pattern, target })
             ?? throw new InvalidOperationException("Skin option match helper returned null.");
         return Assert.IsType<bool>(result);
+    }
+
+    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds)
+    {
+        return new Spell(new DbSpell
+        {
+            SpellID = spellId,
+            Name = name,
+            Target = "Self",
+            Type = spellType.ToString(),
+            Damage = 0,
+            Value = value,
+            DamageType = (int)eDamageType.Natural,
+            Duration = durationSeconds
+        }, requiredLevel: 1);
+    }
+
+    private static void WithIndexedSpells(IReadOnlyCollection<Spell> spells, Action action)
+    {
+        FieldInfo field = typeof(SkillBase).GetField("m_spellIndex", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingFieldException(nameof(SkillBase), "m_spellIndex");
+        var index = (Dictionary<int, Spell>)(field.GetValue(null)
+            ?? throw new InvalidOperationException("SkillBase spell index was not initialized."));
+
+        var previousValues = new Dictionary<int, Spell>();
+        foreach (Spell spell in spells)
+        {
+            if (index.TryGetValue(spell.ID, out Spell? existing) && existing != null)
+                previousValues[spell.ID] = existing;
+        }
+
+        try
+        {
+            foreach (Spell spell in spells)
+                index[spell.ID] = spell;
+
+            action();
+        }
+        finally
+        {
+            foreach (Spell spell in spells)
+            {
+                if (previousValues.TryGetValue(spell.ID, out Spell? previous) && previous != null)
+                    index[spell.ID] = previous;
+                else
+                    index.Remove(spell.ID);
+            }
+        }
     }
 }

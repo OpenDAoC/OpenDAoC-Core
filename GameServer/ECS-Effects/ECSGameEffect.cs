@@ -26,7 +26,26 @@ namespace DOL.GS
         public GamePlayer OwnerPlayer;
         public long NextTick;
         public ISpellHandler SpellHandler { get; protected set; }
-        public virtual ushort Icon => 0;
+        public virtual ushort Icon => SpellHandler != null ? SpellHandler.Spell.Icon : (ushort) 0;
+        public virtual ushort TooltipId
+        {
+            get
+            {
+                // Workaround for abilities that don't define a tooltip ID.
+                // Get it from SpellHandler or default to Icon.
+                // Needed for cancel via shift + right click to work. Can cause collisions.
+
+                ushort tooltipId = 0;
+
+                if (SpellHandler != null)
+                    tooltipId = (ushort) SpellHandler.Spell.InternalID;
+
+                if (tooltipId == 0)
+                    tooltipId = Icon;
+
+                return tooltipId;
+            }
+        }
         public virtual string Name => "Default Effect Name";
         public virtual string OwnerName => Owner != null ? Owner.Name : string.Empty;
         public virtual bool HasPositiveEffect => false;
@@ -34,6 +53,8 @@ namespace DOL.GS
         public bool TriggersImmunity { get; set; }
         public int ImmunityDuration { get; protected set; } = 60000;
         public bool IsBeingReplaced { get; set; } // Used externally to force an effect to be silent (no message, no immunity) when being refreshed.
+        public int LastClientIndex { get; set; } = -1; // Used eternally for effect list updates.
+        public bool NeedsClientUpdate { get; set; } // Used eternally for effect list updates.
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Effect);
 
         // State properties.

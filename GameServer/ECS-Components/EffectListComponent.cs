@@ -18,12 +18,22 @@ namespace DOL.GS
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
         // 30 = Focus damage shields, 4211 = mentalist charm, 1081 = paladin chants.
-        private static readonly HashSet<int> PulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081];
+        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081];
+        private static Comparison<ECSGameEffect> _effectSortComparison = static (e1, e2) =>
+        {
+            int tickCompare = e1.StartTick.CompareTo(e2.StartTick);
+
+            if (tickCompare != 0)
+                return tickCompare;
+
+            // ServiceObjectId.Value would be ideal, but it may not be set yet.
+            return e1.Icon.CompareTo(e2.Icon);
+        };
 
         // Active and pending effects.
         private readonly Dictionary<eEffect, List<ECSGameEffect>> _effects = new();  // Dictionary of effects by their type.
         private Queue<PendingEffect> _pendingEffects = new();                        // Queue for effects to be started, stopped.
-        private Queue<PendingEffect> _effectsToProcess = new();                      // Temporary queue for processing pending effects.
+        protected Queue<PendingEffect> _effectsToProcess = new();                    // Temporary queue for processing pending effects.
 
         // Concentration.
         private readonly List<ECSGameSpellEffect> _concentrationEffects = new(20);   // List of concentration effects currently active on the player.
@@ -69,8 +79,8 @@ namespace DOL.GS
 
                     // Process effects outside of the lock for safety. Some effects may try to acquire locks on other components.
                     // Currently the case for Guard, Intercept, and Protect.
-                    while (_effectsToProcess.TryDequeue(out PendingEffect pendingEffect))
-                        pendingEffect.Process();
+                    while (_effectsToProcess.TryDequeue(out PendingEffect effectToProcess))
+                        effectToProcess.Process();
                 } while (true);
             }
 
@@ -183,8 +193,44 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
+        }
+
+        public List<ECSGameEffect> GetEffects(Predicate<ECSGameEffect> predicate)
+        {
+            List<ECSGameEffect> temp = GameLoop.GetListForTick<ECSGameEffect>();
+
+            lock (_effectsLock)
+            {
+                foreach (var pair in _effects)
+                {
+                    List<ECSGameEffect> effects = pair.Value;
+
+                    for (int i = effects.Count - 1; i >= 0; i--)
+                    {
+                        ECSGameEffect effect = effects[i];
+
+                        if (effect is not ECSPulseEffect && predicate(effect))
+                            temp.Add(effects[i]);
+                    }
+                }
+            }
+
+            return temp;
+        }
+
+        public List<ECSGameEffect> GetSortedEffects()
+        {
+            List<ECSGameEffect> effects = GetEffects();
+            effects.Sort(_effectSortComparison);
+            return effects;
+        }
+
+        public List<ECSGameEffect> GetSortedEffects(Predicate<ECSGameEffect> predicate)
+        {
+            List<ECSGameEffect> effects = GetEffects(predicate);
+            effects.Sort(_effectSortComparison);
+            return effects;
         }
 
         public List<ECSGameEffect> GetEffects(eEffect effectType)
@@ -203,7 +249,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -275,7 +320,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -295,7 +339,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -317,7 +360,6 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
@@ -337,11 +379,10 @@ namespace DOL.GS
                 }
             }
 
-            temp.Sort(static (e1, e2) => e1.StartTick.CompareTo(e2.StartTick));
             return temp;
         }
 
-        public virtual ECSGameEffect TryGetEffectFromEffectId(int effectId)
+        public virtual ECSGameEffect TryGetEffectByTooltipId(int effectId)
         {
             // Only used by players.
             return null;
@@ -363,9 +404,9 @@ namespace DOL.GS
 
         public void CancelIncompatiblePulseEffects(ISpellHandler spellHandler)
         {
-            if (!PulseSpellGroupsIgnoringOtherPulseSpells.Contains(spellHandler.Spell.Group))
+            if (!_pulseSpellGroupsIgnoringOtherPulseSpells.Contains(spellHandler.Spell.Group))
             {
-                IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
+                IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !_pulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
                 foreach (ECSPulseEffect otherPulseEffect in otherPulseEffects)
                     otherPulseEffect.End();
@@ -452,12 +493,12 @@ namespace DOL.GS
             }
         }
 
-        protected virtual void SetEffectIdToEffect(ECSGameEffect effect)
+        protected virtual void MapTooltipIdToEffect(ECSGameEffect effect)
         {
             // Only used by players.
         }
 
-        protected virtual void RemoveEffectIdToEffect(ECSGameEffect effect)
+        protected virtual void UnmapTooltipIdToEffect(ECSGameEffect effect)
         {
             // Only used by players.
         }
@@ -599,7 +640,7 @@ namespace DOL.GS
                     else
                         _effects.TryAdd(effect.EffectType, [effect]);
 
-                    SetEffectIdToEffect(effect);
+                    MapTooltipIdToEffect(effect);
                     return AddEffectResult.Added;
                 }
 
@@ -616,7 +657,7 @@ namespace DOL.GS
                     _effects.TryAdd(effect.EffectType, [effect]);
 
                     if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
-                        SetEffectIdToEffect(effect);
+                        MapTooltipIdToEffect(effect);
 
                     return AddEffectResult.Added;
                 }
@@ -684,7 +725,7 @@ namespace DOL.GS
                     }
 
                     _effects.TryAdd(effect.EffectType, existingEffects);
-                    SetEffectIdToEffect(effect);
+                    MapTooltipIdToEffect(effect);
                     return result;
                 }
 
@@ -789,7 +830,7 @@ namespace DOL.GS
                 _effects.TryAdd(effect.EffectType, existingEffects);
 
                 if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
-                    SetEffectIdToEffect(effect);
+                    MapTooltipIdToEffect(effect);
 
                 // Disabling and stopping weaker effects must be done after the current effect has been added to the list.
 
@@ -914,7 +955,7 @@ namespace DOL.GS
                 if (effect.IsEnding)
                 {
                     existingEffects.Remove(effect);
-                    RemoveEffectIdToEffect(effect);
+                    UnmapTooltipIdToEffect(effect);
 
                     if (existingEffects.Count == 0)
                         _effects.Remove(effect.EffectType);
@@ -988,10 +1029,11 @@ namespace DOL.GS
             Failed
         }
 
-        private readonly record struct PendingEffect(ECSGameEffect Effect, Action<ECSGameEffect, bool> Action, bool State)
+        protected readonly record struct PendingEffect(ECSGameEffect Effect, Action<ECSGameEffect, bool> Action, bool State)
         {
             public void Process()
             {
+                Effect.NeedsClientUpdate = true; // Allows IPacketLib.SendUpdateIcons to only send updates for effects that have changed.
                 Action(Effect, State);
                 Effect.IsBeingReplaced = false; // This needs to always be set to false.
             }

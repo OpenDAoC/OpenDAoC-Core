@@ -34,7 +34,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (player.SiegeWeapon != null && player.SiegeWeapon.Owner == player)
             {
-                player.SiegeWeapon.Move();
+                if (player.SiegeWeapon is not GameSiegeRam)
+                    player.SiegeWeapon.Move();
                 return;
             }
 

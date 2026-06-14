@@ -492,7 +492,7 @@ namespace DOL.GS
             if (task == null || task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS) return;
 
             // Main reward: XP equivalent to killing yellow con mobs (same level as player)
-            long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT;
+            long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT * 30 / 100;
             long awardRP = ServerProperties.Properties.FRONTIER_PARTICIPATION_RP_REWARD * 2;
             
             if(awardXP > 0) player.GainExperience(eXPSource.Task, awardXP, false);

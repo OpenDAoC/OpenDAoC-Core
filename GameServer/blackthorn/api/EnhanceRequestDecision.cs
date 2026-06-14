@@ -60,7 +60,8 @@ namespace DOL.GS
             {
                 var (context, completionSource, request, enhancerPlayer, targetPlayer, dbItem, craftSkill) = state;
                 GameInventoryItem item = new GameInventoryItem(dbItem);
-                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer);
+                bool useDarknessFallsSeals = request.UseDarknessFallsSeals;
+                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer, useDarknessFallsSeals);
                 if (!string.IsNullOrEmpty(preview?.Error))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = preview.Error });
@@ -68,7 +69,8 @@ namespace DOL.GS
                     return;
                 }
 
-                if (EnhanceComplete.TryGetMaterialError(preview, out string materialError, enhancerPlayer.Name))
+                bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
+                if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(preview, out string materialError, enhancerPlayer.Name))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = materialError });
                     completionSource.SetResult();
@@ -84,7 +86,7 @@ namespace DOL.GS
 
                 enhancerPlayer.Out.SendMessage($"{targetPlayer.Name} accepted your enhancement request for {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", 3);
-                EnhancementResult result = await EnhanceComplete.ScheduleEnhancement(enhancerPlayer, targetPlayer, item, craftSkill);
+                EnhancementResult result = await EnhanceComplete.ScheduleEnhancement(enhancerPlayer, targetPlayer, item, craftSkill, useDarknessFallsSeals);
                 await context.Response.WriteAsJsonAsync(result);
                 completionSource.SetResult();
             }, (c, taskCompletionSource, request, enhancerPlayer, targetPlayer, dbItem, craftSkill));

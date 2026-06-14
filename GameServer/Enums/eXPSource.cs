@@ -21,6 +21,7 @@ namespace DOL.GS
         XPItem,
         Keep,
         FirstKill,
+        BtTask,
         Other
     }
 }

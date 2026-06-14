@@ -526,7 +526,11 @@ namespace DOL.GS
 		{
 			Post = post;
 		}
+		public GameScoutingPostBanner()
+			:base()
+		{
 
+		}
 		public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player))

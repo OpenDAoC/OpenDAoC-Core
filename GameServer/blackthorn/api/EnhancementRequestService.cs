@@ -17,7 +17,8 @@ namespace DOL.GS
             BTPlayer enhancerPlayer,
             BTPlayer targetPlayer,
             DbInventoryItem item,
-            eCraftingSkill craftSkill)
+            eCraftingSkill craftSkill,
+            bool useDarknessFallsSeals = true)
         {
             if (enhancerPlayer == null || targetPlayer == null || item == null)
                 return null;
@@ -37,6 +38,7 @@ namespace DOL.GS
                     existing.ExpiresAtUtc = DateTime.UtcNow.AddSeconds(RequestTimeoutSeconds);
                     existing.ItemName = item.Name;
                     existing.ItemSlot = item.SlotPosition;
+                    existing.UseDarknessFallsSeals = useDarknessFallsSeals;
                     return existing;
                 }
 
@@ -49,6 +51,7 @@ namespace DOL.GS
                     ItemName = item.Name,
                     ItemSlot = item.SlotPosition,
                     CraftSkill = craftSkill,
+                    UseDarknessFallsSeals = useDarknessFallsSeals,
                     CreatedAtUtc = DateTime.UtcNow,
                     ExpiresAtUtc = DateTime.UtcNow.AddSeconds(RequestTimeoutSeconds),
                 };
@@ -125,6 +128,7 @@ namespace DOL.GS
         public string ItemName { get; set; }
         public int ItemSlot { get; set; }
         public eCraftingSkill CraftSkill { get; set; }
+        public bool UseDarknessFallsSeals { get; set; } = true;
         public DateTime CreatedAtUtc { get; set; }
         public DateTime ExpiresAtUtc { get; set; }
 

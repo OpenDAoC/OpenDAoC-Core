@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Commands;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -151,6 +152,77 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetCreatureTypeNames_WhenSpecificRuleAndLegacyBodyFallbackMatch_ReturnsSpecificType()
+    {
+        GameNPC targetMob = CreateMob(
+            name: "the moorlich",
+            bodyType: NpcTemplateMgr.eBodyType.Undead);
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        [
+            CreateRule(
+                creatureType: "lich",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "lich",
+                priority: 0),
+            CreateRule(
+                creatureType: "undead",
+                matchField: "BodyType",
+                matchOperator: "Equals",
+                matchValue: "Undead",
+                priority: 100)
+        ],
+        [
+            targetMob,
+            CreateMob(name: "barrow lich", bodyType: NpcTemplateMgr.eBodyType.Undead),
+            CreateMob(name: "cave lich", bodyType: NpcTemplateMgr.eBodyType.Undead),
+            CreateMob(name: "forgotten lich", bodyType: NpcTemplateMgr.eBodyType.Undead)
+        ]);
+
+        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+
+        Assert.Equal(["lich"], types);
+    }
+
+    [Fact]
+    public void BTBodyTypes_WhenCreatureTypeRuleCacheIsRebuilt_RefreshesRaritySelection()
+    {
+        GameNPC targetMob = CreateMob(
+            name: "stinky pig",
+            bodyType: NpcTemplateMgr.eBodyType.Animal);
+        DbMobCreatureTypeRule[] rules =
+        [
+            CreateRule(
+                creatureType: "pig",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "pig",
+                priority: 1),
+            CreateRule(
+                creatureType: "stinky",
+                matchField: "Name",
+                matchOperator: "Contains",
+                matchValue: "stinky",
+                priority: 50)
+        ];
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(rules);
+        Assert.Equal(["pig"], targetMob.BTBodyTypes);
+
+        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+            rules,
+            [
+                targetMob,
+                CreateMob(name: "pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+                CreateMob(name: "muddy pig", bodyType: NpcTemplateMgr.eBodyType.Animal),
+                CreateMob(name: "old pig", bodyType: NpcTemplateMgr.eBodyType.Animal)
+            ]);
+
+        Assert.Equal(["stinky"], targetMob.BTBodyTypes);
+    }
+
+    [Fact]
     public void BTBodyTypes_WhenCachedBodyTypeIsStale_RefreshesFromCustomRules()
     {
         GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
@@ -293,6 +365,34 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         Assert.Equal(MobTypeTaskHandler.CalculateTargetForTier(2), item.Max);
     }
 
+    [Fact]
+    public void BuildTaskLines_WhenCreatureAndLocationTasksExist_SeparatesTaskGroups()
+    {
+        List<TaskCurrentTypeProgressItem> items =
+        [
+            CreateProgressItem("humanoid", tier: 1, current: 2, category: EBlackthornDailyTaskCategory.mobtype),
+            CreateProgressItem("monsters in an RvR zone", tier: 1, current: 0, category: EBlackthornDailyTaskCategory.rvrzone),
+            CreateProgressItem("bear", tier: 1, current: 0, category: EBlackthornDailyTaskCategory.mobtype),
+            CreateProgressItem("dungeon monsters", tier: 1, current: 0, category: EBlackthornDailyTaskCategory.dungeon),
+            CreateProgressItem("horse", tier: 1, current: 0, category: EBlackthornDailyTaskCategory.mobtype)
+        ];
+
+        List<string> lines = BtTaskCommandHandler.BuildTaskLines(items);
+
+        Assert.Equal(
+        [
+            "=== Personal Tasks ===",
+            "Slay 0/10 bear (Tier 1)",
+            "Slay 0/10 horse (Tier 1)",
+            "Slay 2/10 humanoid (Tier 1)",
+            " ",
+            "Slay 0/10 dungeon monsters (Tier 1)",
+            "Slay 0/10 monsters in an RvR zone (Tier 1)"
+        ],
+        lines);
+    }
+
+
     private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType)
     {
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
@@ -333,12 +433,16 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         };
     }
 
-    private static TaskCurrentTypeProgressItem CreateProgressItem(string type, int tier, int current)
+    private static TaskCurrentTypeProgressItem CreateProgressItem(
+        string type,
+        int tier,
+        int current,
+        EBlackthornDailyTaskCategory category = EBlackthornDailyTaskCategory.mobtype)
     {
         return new TaskCurrentTypeProgressItem
         {
             Type = type,
-            Category = EBlackthornDailyTaskCategory.mobtype,
+            Category = category,
             Tier = tier,
             Current = current,
             Max = 10

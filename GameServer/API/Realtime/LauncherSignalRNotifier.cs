@@ -103,8 +103,8 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)
         {
-            log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}");
-            return SendToTokenConnections(token, "OpenWindowRequested", client => client.OpenWindowRequested(new OpenWindowUpdateMessage
+            log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}, connections={DescribeConnectionLookup(token)}");
+            return SendToTokenOrAccountConnections(token, "OpenWindowRequested", client => client.OpenWindowRequested(new OpenWindowUpdateMessage
             {
                 WindowName = windowName,
                 Scale = scale,
@@ -184,6 +184,22 @@ namespace DOL.GS.API.Realtime
             return true;
         }
 
+        private static async Task<bool> SendToTokenOrAccountConnections(string token, string methodName, Func<ILauncherHubClient, Task> sendAction)
+        {
+            if (!TryGetConnectionsForTokenOrAccount(token, out IReadOnlyCollection<string> connectionIds))
+            {
+                log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token or account: recipient={DescribeTokenRecipient(token)}, connections={DescribeConnectionLookup(token)}");
+                return false;
+            }
+
+            log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
+            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
+                connectionId,
+                methodName,
+                () => sendAction(_hubContext.Clients.Client(connectionId)))));
+            return true;
+        }
+
         private static async Task<bool> SendToTokenConnectionsWithOpenWindow(string token, string windowName, string methodName, Func<ILauncherHubClient, Task> sendAction)
         {
             if (!TryGetConnectionsForTokenWithOpenWindow(token, windowName, out IReadOnlyCollection<string> connectionIds))
@@ -255,6 +271,32 @@ namespace DOL.GS.API.Realtime
             }
         }
 
+        private static string DescribeConnectionLookup(string token)
+        {
+            if (_hubContext == null)
+            {
+                return "hubContext=missing";
+            }
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return "token=empty";
+            }
+
+            int tokenConnectionCount = LauncherHubConnectionStore.GetConnectionsForToken(token).Count;
+            string accountName = null;
+            int accountConnectionCount = 0;
+
+            if (BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims) &&
+                !string.IsNullOrWhiteSpace(claims.AccountName))
+            {
+                accountName = claims.AccountName;
+                accountConnectionCount = LauncherHubConnectionStore.GetConnections(claims.AccountName).Count;
+            }
+
+            return $"tokenConnections={tokenConnectionCount}, account='{accountName ?? "unresolved"}', accountConnections={accountConnectionCount}, totalConnections={LauncherHubConnectionStore.CountConnections()}";
+        }
+
         private static string DescribeMessageType(JToken typeToken)
         {
             if (typeToken == null || typeToken.Type == JTokenType.Null)
@@ -318,6 +360,27 @@ namespace DOL.GS.API.Realtime
             }
 
             return true;
+        }
+
+        private static bool TryGetConnectionsForTokenOrAccount(string token, out IReadOnlyCollection<string> connectionIds)
+        {
+            connectionIds = Array.Empty<string>();
+            IHubContext<LauncherHub, ILauncherHubClient> hubContext = _hubContext;
+            if (hubContext == null || string.IsNullOrWhiteSpace(token))
+            {
+                return false;
+            }
+
+            HashSet<string> connections = new HashSet<string>(LauncherHubConnectionStore.GetConnectionsForToken(token), StringComparer.Ordinal);
+
+            if (BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims) &&
+                !string.IsNullOrWhiteSpace(claims.AccountName))
+            {
+                connections.UnionWith(LauncherHubConnectionStore.GetConnections(claims.AccountName));
+            }
+
+            connectionIds = connections.ToArray();
+            return connectionIds.Count > 0;
         }
 
         private static bool TryGetConnectionsForTokenWithOpenWindow(string token, string windowName, out IReadOnlyCollection<string> connectionIds)

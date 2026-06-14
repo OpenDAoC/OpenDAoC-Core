@@ -101,6 +101,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (spell.SpellType == eSpellType.Sequence)
+            {
+                player.Out.SendMessage("A doublebind cannot be bound to another doublebind.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (IsCharmSpell(spell, line))
             {
                 player.Out.SendMessage("Charm spells cannot be doublebound.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -315,6 +321,25 @@ namespace DOL.GS
             }
         }
 
+        public Spell FindVisibleDoublebindSpellByInternalId(int internalId)
+        {
+            foreach (var binding in CastSequences
+                         .Where(entry => entry.Value?.Spell1 != null)
+                         .OrderBy(entry => entry.Key))
+            {
+                ushort icon = binding.Value.Spell1?.Icon ?? 1;
+                string name = binding.Value.Spell2 != null
+                    ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
+                    : binding.Value.Spell1.Name;
+
+                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, 1, binding.Key);
+                if (spell.InternalID == internalId)
+                    return spell;
+            }
+
+            return null;
+        }
+
         public void RequestUseAbility(Ability ability)
         {
             // Always allowed. The handler will check if the ability can be used or not.
@@ -404,16 +429,27 @@ namespace DOL.GS
                 return;
 
             var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)) ?? new List<DBCharacterXSequenceBinding>();
-            var newBindings = new List<DBCharacterXSequenceBinding>();
             var activeSpecId = player.SpecIdBeforeSwitching;
+            var activeBindings = player.castingComponent.CastSequences
+                .Where(sequence => sequence.Value?.Spell1 != null)
+                .ToList();
+            var activeBindingSlots = activeBindings
+                .Select(sequence => sequence.Key)
+                .ToHashSet();
 
-            foreach (var sequence in player.castingComponent.CastSequences)
+            foreach (var existingBinding in existingSequences)
+            {
+                if (existingBinding.SpecId != activeSpecId)
+                    continue;
+
+                if (!activeBindingSlots.Contains(existingBinding.BindingSlot))
+                    GameServer.Database.DeleteObject(existingBinding);
+            }
+
+            foreach (var sequence in activeBindings)
             {
                 try
                 {
-                    if (sequence.Value?.Spell1 == null)
-                        continue;
-
                     var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId)
                                      ?? new DBCharacterXSequenceBinding
                                      {
@@ -422,12 +458,9 @@ namespace DOL.GS
                                          LastModifiedTime = DateTime.Now,
                                          SpecId = activeSpecId
                                      };
+                    bool isNewBinding = currentSeq.DOLCharactersXSequenceBinding_ID == 0;
 
                     currentSeq.SpecId = activeSpecId;
-
-                    if (currentSeq.Bind1Skill == 0)
-                        newBindings.Add(currentSeq);
-
                     currentSeq.Bind1Skill = sequence.Value.Spell1.ID;
                     currentSeq.Bind1Line = sequence.Value.Line1.Name.TrimEnd('?');
                     currentSeq.Bind1SkillType = (int)sequence.Value.Spell1.SkillType;
@@ -450,40 +483,21 @@ namespace DOL.GS
                     currentSeq.Bind3SkillType = 0;
 
                     currentSeq.LastModifiedTime = DateTime.Now;
+
+                    if (isNewBinding)
+                        GameServer.Database.AddObject(currentSeq);
+                    else
+                        GameServer.Database.SaveObject(currentSeq);
                 }
                 catch (Exception)
                 {
                     player.Out.SendMessage($"Error saving doublebind {sequence.Key} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    GameServer.Database.DeleteObject(existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key));
+                    var existingBinding = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId);
+                    if (existingBinding != null)
+                        GameServer.Database.DeleteObject(existingBinding);
+                    player.castingComponent.CastSequences.Remove(sequence.Key);
                 }
             }
-
-            // Remove the existing sequences now
-            GameServer.Database.DeleteObject(existingSequences);
-
-            // Flag any existing ones that aren't in our current cast sequences for the active spec to be skipped from being saved
-            List<DBCharacterXSequenceBinding> bindingsToSkip = new();
-            foreach (var existingBinding in existingSequences)
-            {
-                // don't remove bindings tied to the other spec
-                if (existingBinding.SpecId != activeSpecId)
-                    continue;
-
-                // this check ensures that we only delete bindings that are not present in the current cast sequences for the active spec
-                if (player.castingComponent.CastSequences.All(currentBinding => currentBinding.Key != existingBinding.BindingSlot))
-                    bindingsToSkip.Add(existingBinding);
-            }
-
-            // add any existing sequences aren't being skipped to the new bindings list to be saved
-            foreach (var binding in existingSequences)
-            {
-                if (bindingsToSkip.Contains(binding))
-                    continue;
-
-                newBindings.Add(binding);
-            }
-           
-            GameServer.Database.AddObject(newBindings);
         }
 
         public void OnPlayerLoadFromDatabase()
@@ -496,7 +510,12 @@ namespace DOL.GS
             var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
 
-            var snap = player.GetAllUsableListSpells();
+            CastSequences.Clear();
+
+            // Force a fresh snapshot during login load. The non-updating accessors can return
+            // a stale cached view if another subsystem touched usable skills earlier in init.
+            var listSpellSnap = player.GetAllUsableListSpells(true);
+            var skillSnap = player.GetAllUsableSkills(true);
             foreach (var sequence in sequences)
             {
                 if (sequence.SpecId != activeSpecId)
@@ -504,20 +523,59 @@ namespace DOL.GS
 
                 try
                 {
-                    (Spell spell, SpellLine line) getFromSnap(int id)
+                    static string NormalizeLineName(string lineName)
                     {
-                        foreach (var list in snap)
+                        return string.IsNullOrWhiteSpace(lineName) ? null : lineName.TrimEnd('?');
+                    }
+
+                    (Spell spell, SpellLine line) resolveSpell(int id, string expectedLineName, int expectedSkillType)
+                    {
+                        if (id == 0)
+                            return (null, null);
+
+                        string normalizedLineName = NormalizeLineName(expectedLineName);
+                        List<(Spell spell, SpellLine line)> candidates = new();
+
+                        foreach (var list in listSpellSnap)
                         {
                             foreach (var skill in list.Item2)
                             {
-                                if (skill is Spell s && s.ID == id) return (s, list.Item1);
+                                if (skill is Spell s && s.ID == id)
+                                    candidates.Add((s, list.Item1));
                             }
                         }
-                        return (null, null);
+
+                        foreach (var tuple in skillSnap)
+                        {
+                            if (tuple.Item1 is Spell s && s.ID == id && tuple.Item2 is SpellLine line)
+                                candidates.Add((s, line));
+                        }
+
+                        if (candidates.Count == 0)
+                            return (null, null);
+
+                        return candidates
+                            .OrderByDescending(candidate =>
+                            {
+                                int score = 0;
+
+                                if (candidate.line != null && normalizedLineName != null
+                                    && string.Equals(NormalizeLineName(candidate.line.Name), normalizedLineName, StringComparison.Ordinal))
+                                {
+                                    score += 4;
+                                }
+
+                                if (expectedSkillType != 0 && (int)candidate.spell.SkillType == expectedSkillType)
+                                    score += 2;
+
+                                return score;
+                            })
+                            .ThenByDescending(candidate => candidate.spell.Level)
+                            .First();
                     }
 
-                    var (spell1, line1) = sequence.Bind1Skill != 0 ? getFromSnap(sequence.Bind1Skill) : (null, null);
-                    var (spell2, line2) = sequence.Bind2Skill != 0 ? getFromSnap(sequence.Bind2Skill) : (null, null);
+                    var (spell1, line1) = resolveSpell(sequence.Bind1Skill, sequence.Bind1Line, sequence.Bind1SkillType);
+                    var (spell2, line2) = resolveSpell(sequence.Bind2Skill, sequence.Bind2Line, sequence.Bind2SkillType);
 
                     if ((spell1 != null && IsCharmSpell(spell1, line1)) || (spell2 != null && IsCharmSpell(spell2, line2)))
                     {

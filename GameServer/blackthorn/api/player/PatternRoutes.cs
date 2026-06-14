@@ -155,9 +155,27 @@ namespace DOL.GS
             return isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
         }
 
+        private static bool IsTwoHandedWeaponSkinTarget(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
+
+            return isWeapon
+                && !isStaff
+                && item.Item_Type == (int)eInventorySlot.TwoHandWeapon;
+        }
+
+        private static bool IsShieldSkinTarget(DbInventoryItem item)
+        {
+            return item?.Object_Type == (int)eObjectType.Shield;
+        }
+
         private static bool SkinOptionMatchesPatternTarget(DbSkinVendorItem option, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
         {
-            if (IsOneHandedWeaponSkinTarget(targetItem))
+            if (IsOneHandedWeaponSkinTarget(targetItem) || IsTwoHandedWeaponSkinTarget(targetItem) || IsShieldSkinTarget(targetItem))
                 return option.ObjectType == targetItem.Object_Type;
 
             return option.ObjectType == pattern.Object_Type;

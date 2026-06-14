@@ -341,7 +341,7 @@ namespace DOL.GS
 			}
 
 		}
-		public void Move()
+		public virtual void Move()
 		{
 			if (!CanUse()) return;
 			if (!EnableToMove)

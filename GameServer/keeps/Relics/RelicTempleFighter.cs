@@ -11,6 +11,13 @@ namespace DOL.GS
         private const byte TempleFighterLevel = 69;
         private const int TempleFighterAggroLevel = 99;
         private const int TempleFighterAggroRange = 1000;
+        private const int TempleFighterRespawnInterval = 10 * 60 * 1000;
+
+        public override int RespawnInterval
+        {
+            get => TempleFighterRespawnInterval;
+            set => base.RespawnInterval = value;
+        }
 
         public override int MaxHealth => (base.MaxHealth + Level * 2) * 2;
 
@@ -26,6 +33,9 @@ namespace DOL.GS
 
         public override void OnAttackEnemy(AttackData ad)
         {
+            long previousLastAttackTickPvE = LastAttackTickPvE;
+            long previousLastAttackTickPvP = LastAttackTickPvP;
+
             if (ad != null && ad.Attacker == this && ad.IsMeleeAttack)
             {
                 ad.Damage *= 2;
@@ -36,6 +46,12 @@ namespace DOL.GS
             }
 
             base.OnAttackEnemy(ad);
+
+            if (ad?.AttackResult is eAttackResult.OutOfRange or eAttackResult.TargetNotVisible)
+            {
+                LastAttackTickPvE = previousLastAttackTickPvE;
+                LastAttackTickPvP = previousLastAttackTickPvP;
+            }
         }
 
         public override void Die(GameObject killer)
@@ -178,6 +194,11 @@ namespace DOL.GS
         private sealed class RelicTempleFighterBrain : StandardMobBrain
         {
             public override int ThinkInterval => 500;
+
+            public RelicTempleFighterBrain()
+            {
+                FSM.Add(new GuardState_RETURN_TO_SPAWN(this));
+            }
 
             public void ApplyAggroDefaults()
             {
