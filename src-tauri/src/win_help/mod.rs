@@ -6,6 +6,7 @@ pub mod game_dll;
 pub mod game_state;
 pub mod hwid;
 pub mod nameplate_patch;
+pub mod nameplate_table_patch;
 pub mod overlay_focus;
 mod patcher;
 mod scanner;

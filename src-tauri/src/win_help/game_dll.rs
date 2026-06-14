@@ -243,6 +243,27 @@ pub fn start_daoc(
         Err(e) => log::error!("❌ Failed to apply patch: {:?}", e),
     }
 
+    match crate::win_help::nameplate_table_patch::apply_nameplate_table_patch(pi.dwProcessId) {
+        Ok(result) => log::info!(
+            "[NameplateTablePatch] {} table_base={:#x} table_count={} usable_slots={} patches={}",
+            result.status,
+            result.table_base,
+            result.table_count,
+            result.usable_slots,
+            result.patches_written
+        ),
+        Err(e) => {
+            log::error!("[NameplateTablePatch] Failed to apply patch: {}", e);
+            unsafe {
+                use windows::Win32::System::Threading::TerminateProcess;
+                let _ = TerminateProcess(pi.hProcess, 1);
+                let _ = CloseHandle(pi.hProcess);
+                let _ = CloseHandle(pi.hThread);
+            }
+            return Err(format!("nameplate table patch failed: {e}").into());
+        }
+    }
+
     if let Some(options) = args.nameplate_distance_patch {
         match crate::win_help::nameplate_patch::apply_nameplate_distance_patch(
             pi.dwProcessId,
@@ -270,7 +291,6 @@ pub fn start_daoc(
     {
         log::error!("Failed to apply character select patches: {}", e);
     }
-
 
     // 5. Wait for the game to exit and clean up handles
     log::info!("DAOC is running. Waiting for exit...");
