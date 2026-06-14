@@ -1,5 +1,6 @@
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using JNogueira.Discord.WebhookClient;
 using System.Threading.Tasks;
 
@@ -9,6 +10,9 @@ namespace DOL.GS.Scripts.discord
     {
         public static void SendMessage(DiscordWebhookClient discordClient, string message, string avatar = null, string userName = "Server Bot")
         {
+            if (!DiscordRuntimeSettings.NotificationsEnabled)
+                return;
+
             var msg = new DiscordMessage(
                 content: message,
                 username: userName,
@@ -83,6 +87,9 @@ namespace DOL.GS.Scripts.discord
 
         public static async Task LogError(string message)
         {
+            if (!DiscordRuntimeSettings.NotificationsEnabled)
+                return;
+
             string avatar = string.Empty;
             var discordWebhook = new DiscordWebhook(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK);
 

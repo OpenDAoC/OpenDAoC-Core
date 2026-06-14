@@ -26,6 +26,7 @@
         <DBAutosaveInterval>10</DBAutosaveInterval>
         <OpenAIApiKey></OpenAIApiKey>
         <OpenAIQuestNarrativesEnabled>False</OpenAIQuestNarrativesEnabled>
+        <DiscordNotificationsEnabled>False</DiscordNotificationsEnabled>
         <CpuUse>8</CpuUse>
     </Server>
 </root>

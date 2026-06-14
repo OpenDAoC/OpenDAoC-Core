@@ -137,6 +137,7 @@ namespace DOL.GS
 
 		protected string m_openAiApiKey;
 		protected bool m_openAiQuestNarrativesEnabled;
+		protected bool m_discordNotificationsEnabled;
 
 		#endregion
 		#region Load/Save
@@ -223,6 +224,7 @@ namespace DOL.GS
             m_saveInterval = root["Server"]["DBAutosaveInterval"].GetInt(m_saveInterval);
             m_openAiApiKey = root["Server"]["OpenAIApiKey"].GetString(m_openAiApiKey);
             m_openAiQuestNarrativesEnabled = root["Server"]["OpenAIQuestNarrativesEnabled"].GetBoolean(m_openAiQuestNarrativesEnabled);
+            m_discordNotificationsEnabled = root["Server"]["DiscordNotificationsEnabled"].GetBoolean(m_discordNotificationsEnabled);
 
             // Parse UDP out endpoint
             IPAddress address = null;
@@ -355,6 +357,7 @@ namespace DOL.GS
 			root["Server"]["DBAutosaveInterval"].Set(m_saveInterval);
 			root["Server"]["OpenAIApiKey"].Set(m_openAiApiKey);
 			root["Server"]["OpenAIQuestNarrativesEnabled"].Set(m_openAiQuestNarrativesEnabled);
+			root["Server"]["DiscordNotificationsEnabled"].Set(m_discordNotificationsEnabled);
 
 			// Store UDP out endpoint
 			if (m_udpOutEndpoint != null)
@@ -399,6 +402,7 @@ namespace DOL.GS
 			m_saveInterval = 10;
 			m_openAiApiKey = string.Empty;
 			m_openAiQuestNarrativesEnabled = false;
+			m_discordNotificationsEnabled = false;
         }
 
 		#endregion
@@ -593,6 +597,12 @@ namespace DOL.GS
 		{
 			get { return m_openAiQuestNarrativesEnabled; }
 			set { m_openAiQuestNarrativesEnabled = value; }
+		}
+
+		public bool DiscordNotificationsEnabled
+		{
+			get { return m_discordNotificationsEnabled; }
+			set { m_discordNotificationsEnabled = value; }
 		}
 	}
 }
