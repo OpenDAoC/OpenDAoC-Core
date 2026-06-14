@@ -309,6 +309,34 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetTargetProgressLabel_WhenMobConsGreen_ReturnsNull()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "mud frog",
+            bodyType: NpcTemplateMgr.eBodyType.Animal,
+            level: 40);
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Null(label);
+    }
+
+    [Fact]
+    public void GetTargetProgressLabel_WhenMobConsBlue_ReturnsDisplayProgress()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "mud frog",
+            bodyType: NpcTemplateMgr.eBodyType.Animal,
+            level: 41);
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Equal("Animal 0/10", label);
+    }
+
+    [Fact]
     public void GetWorldMobTasks_WhenMobIsInDungeon_ReturnsDungeonTask()
     {
         IReadOnlyList<WorldMobTaskDefinition> tasks = MobTypeTaskHandler.GetWorldMobTasks(
@@ -393,17 +421,19 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
 
-    private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType)
+    private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType, byte level = 0)
     {
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
         mob.Name = name;
         mob.BodyType = (ushort)bodyType;
+        SetObjectLevel(mob, level);
         return mob;
     }
 
-    private static GamePlayer CreatePlayer(List<TaskCurrentTypeProgressItem> progressItems)
+    private static GamePlayer CreatePlayer(List<TaskCurrentTypeProgressItem> progressItems, byte levelToUse = 0)
     {
-        var player = (GamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(GamePlayer));
+        var player = (TestGamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(TestGamePlayer));
+        player.TestLevelToUse = levelToUse;
         player.MobTypeTaskProgressItems = progressItems;
         return player;
     }
@@ -413,6 +443,13 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         FieldInfo? field = typeof(GameNPC).GetField("m_BTBodyTypes", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(field);
         field.SetValue(mob, bodyTypes);
+    }
+
+    private static void SetObjectLevel(GameObject gameObject, byte level)
+    {
+        FieldInfo? field = typeof(GameObject).GetField("m_level", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(gameObject, level);
     }
 
     private static DbMobCreatureTypeRule CreateRule(
@@ -447,5 +484,16 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             Current = current,
             Max = 10
         };
+    }
+
+    private sealed class TestGamePlayer : GamePlayer
+    {
+        public TestGamePlayer() : base(null!, null!)
+        {
+        }
+
+        public byte TestLevelToUse { get; set; }
+
+        public override byte LevelToUse => TestLevelToUse;
     }
 }
