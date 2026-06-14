@@ -23,10 +23,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 				client.Out.SendKeepComponentHookPoint(((GameKeepComponent)keep.KeepComponents[wallId]), HPindex);
 			else if (responce == 0x02)//select an hookpoint
 			{
+				GameKeepComponent hp = keep.KeepComponents[wallId];
+				if (client.Account.PrivLevel == 1 && !client.Player.IsWithinRadius(hp, hp.InteractDistance))
+					return;
+
 				if (client.Account.PrivLevel > 1)
 					client.Out.SendMessage("DEBUG : selected hookpoint id " + HPindex, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 
-				GameKeepComponent hp = keep.KeepComponents[wallId];
 				client.Out.SendClearKeepComponentHookPoint(hp, HPindex);
 				client.Out.SendHookPointStore(hp.HookPoints[HPindex]);
 			}
