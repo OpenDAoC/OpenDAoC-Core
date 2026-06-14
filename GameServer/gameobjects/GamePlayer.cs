@@ -12756,6 +12756,12 @@ namespace DOL.GS
                     return;
                 }
 
+                if (effectListComponent.ContainsEffectForEffectType(eEffect.StealthPrevention))
+                {
+                    Out.SendMessage("You cannot hide right now!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 if (IsOnHorse || IsSummoningMount)
                     IsOnHorse = false;
 

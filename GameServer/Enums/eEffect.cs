@@ -175,6 +175,7 @@ namespace DOL.GS
         LoadTest,
         LoadTestHeal,
         BattleYellTaunt,
+        StealthPrevention,
 
 
         HeatColdMatterDebuff,
