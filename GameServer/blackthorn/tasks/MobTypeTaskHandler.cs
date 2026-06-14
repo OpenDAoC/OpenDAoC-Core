@@ -229,6 +229,7 @@ namespace Blackthorn.GS.Tasks
         public static string GetTargetProgressLabel(GamePlayer player, GameNPC mob)
         {
             if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
+            if (!CanPlayerProgressMobTaskFromTarget(player, mob)) return null;
 
             string mobType = SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, mob.BTBodyTypes);
             if (string.IsNullOrWhiteSpace(mobType)) return null;
@@ -238,6 +239,12 @@ namespace Blackthorn.GS.Tasks
             int max = progress?.Max ?? CalculateTargetForTier(progress?.Tier ?? 1);
 
             return $"{FormatTaskTypeForTarget(mobType)} {current}/{max}";
+        }
+
+        private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
+        {
+            ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, mob.LevelToUse);
+            return color >= GetRequiredConColor(1);
         }
 
         private static string FormatTaskTypeForTarget(string taskType)

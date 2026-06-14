@@ -83,6 +83,7 @@ namespace DOL.GS.SkillHandler
                 {
                     // Add charges to existing effect
                     craftEffect.RemainingCharges += charges;
+                    craftEffect.NeedsClientUpdate = true;
                     
                     // Refresh the duration if the new duration is longer
                     long newExpireTick = GameLoop.GameLoopTime + duration;

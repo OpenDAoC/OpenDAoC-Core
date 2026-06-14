@@ -179,6 +179,7 @@ namespace DOL.GS
                         
                         // Decrement charges
                         craftEffect.RemainingCharges--;
+                        craftEffect.NeedsClientUpdate = true;
                         
                         string skillName = GetCraftingSkillName(skill);
                         player.Out.SendMessage($"Your enhanced {skillName} grants you an additional craft point! ({craftEffect.RemainingCharges} charges remaining)", 
