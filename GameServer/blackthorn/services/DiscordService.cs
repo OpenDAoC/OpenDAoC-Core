@@ -28,6 +28,9 @@ namespace DOL.GS.Services
         {
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return;
+
                 // Initialize the Discord Gateway service
                 await DiscordGatewayService.Initialize();
 
@@ -157,6 +160,9 @@ namespace DOL.GS.Services
         {
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return null;
+
                 if (string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BUG_REPORTS_CHANNEL_ID) || string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
                 {
                     log.Error("Discord bug reports channel ID or bot token not configured");
@@ -222,6 +228,9 @@ namespace DOL.GS.Services
         {
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return false;
+
                 if (string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
                 {
                     log.Error("Discord bot token not configured");
@@ -400,6 +409,9 @@ namespace DOL.GS.Services
         {
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return false;
+
                 if (string.IsNullOrEmpty(ticket.DiscordThreadID) || string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
                 {
                     log.Error("Discord thread ID or bot token not configured");
@@ -488,6 +500,9 @@ namespace DOL.GS.Services
         {
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return null;
+
                 if (string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
                 {
                     return null;
