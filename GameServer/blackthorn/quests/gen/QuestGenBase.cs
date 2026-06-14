@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.Keeps;
 using DOL.GS.Quests;
+using DOL.GS.Services;
 using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Generic;
@@ -496,10 +497,16 @@ namespace Blackthorn.GS
 
         public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget, int maxStoryChars = 240)
         {
-            string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
+            string apiKey = OpenAiRuntimeSettings.ApiKey;
             if (string.IsNullOrEmpty(apiKey) || apiKey == "fallback")
             {
                 Debug("OpenAI API key not configured, using fallback generation");
+                return await GenerateFallbackQuestInfo(startnpc, zone, race, target, count, questType);
+            }
+
+            if (!OpenAiRuntimeSettings.QuestNarrativesEnabled)
+            {
+                Debug("OpenAI quest narratives disabled, using fallback generation");
                 return await GenerateFallbackQuestInfo(startnpc, zone, race, target, count, questType);
             }
 

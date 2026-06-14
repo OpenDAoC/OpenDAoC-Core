@@ -24,6 +24,8 @@
         <DBConnectionString>server=192.168.0.171;port=3306;database=blackthorn;userid=root;password=w0rldD1sney!;treattinyasboolean=false</DBConnectionString>
         <DBAutosave>True</DBAutosave>
         <DBAutosaveInterval>10</DBAutosaveInterval>
+        <OpenAIApiKey></OpenAIApiKey>
+        <OpenAIQuestNarrativesEnabled>False</OpenAIQuestNarrativesEnabled>
         <CpuUse>8</CpuUse>
     </Server>
 </root>

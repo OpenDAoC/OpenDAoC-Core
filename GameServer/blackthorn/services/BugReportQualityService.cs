@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using DOL.GS.ServerProperties;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -21,7 +20,7 @@ namespace DOL.GS.Services
         {
             request ??= new BugReportQualityRequest();
 
-            string apiKey = Properties.OPENAI_API_KEY ?? string.Empty;
+            string apiKey = OpenAiRuntimeSettings.ApiKey;
             if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Equals("fallback", StringComparison.OrdinalIgnoreCase))
             {
                 return BuildHeuristicResult(request, "LLM review is not configured, so this was checked locally.");

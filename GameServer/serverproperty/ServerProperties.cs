@@ -3246,9 +3246,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
         public static bool ENABLE_DYNAMIC_QUEST_GEN;
 
-        [ServerProperty("blackthorn", "openai_api_key", "openai api key", "")]
-        public static string OPENAI_API_KEY;
-
         [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
         public static string BTAPI_KEY;
 
