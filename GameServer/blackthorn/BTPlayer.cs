@@ -2085,6 +2085,12 @@ namespace DOL.GS
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
 
+            foreach (string groupMemberName in GetCurrentGroupMemberNamesForExperienceTracking())
+            {
+                breakdown.GroupMemberNames.TryGetValue(groupMemberName, out long existingForGroupMember);
+                breakdown.GroupMemberNames[groupMemberName] = existingForGroupMember + expTotal;
+            }
+
             settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
             settings.Dirty = true;
         }
@@ -2117,6 +2123,18 @@ namespace DOL.GS
             };
         }
 
+        private IEnumerable<string> GetCurrentGroupMemberNamesForExperienceTracking()
+        {
+            if (Group == null || Group.MemberCount <= 1)
+                return Enumerable.Empty<string>();
+
+            return Group.GetPlayersInTheGroup()
+                .Where(player => player != null && !ReferenceEquals(player, this) && !string.IsNullOrWhiteSpace(player.Name))
+                .Select(player => player.Name.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
+        }
+
         private sealed class ExperienceSourceBreakdown
         {
             [JsonProperty("total")]
@@ -2127,6 +2145,9 @@ namespace DOL.GS
 
             [JsonProperty("groupSize")]
             public Dictionary<string, long> GroupSize { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+            [JsonProperty("groupMemberNames")]
+            public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
             public static ExperienceSourceBreakdown FromJson(string json)
             {
@@ -2139,6 +2160,7 @@ namespace DOL.GS
                     breakdown ??= new ExperienceSourceBreakdown();
                     breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     return breakdown;
                 }
                 catch (JsonException)
