@@ -4,6 +4,7 @@ import { InventoryItem } from "../auctionhouse";
 export interface KeepReforgeStatLine {
   property: number;
   value: number;
+  locked?: boolean;
 }
 
 export interface KeepReforgeOrder {

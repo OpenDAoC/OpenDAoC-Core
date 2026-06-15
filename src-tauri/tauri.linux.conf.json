@@ -99,8 +99,6 @@
     "linux": {
       "appimage": {
         "bundleMediaFramework": false,
-        "useNewFormat": true,
-        "squashfs": true,
         "files": {}
       },
       "deb": {

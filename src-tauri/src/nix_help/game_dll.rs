@@ -8,6 +8,7 @@ use nix::unistd::Pid;
 use std::collections::HashMap;
 use std::env;
 use std::ffi::OsStr;
+use std::io::{BufRead, BufReader, Read};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -65,15 +66,18 @@ fn resolve_game_runner() -> Result<String, String> {
     if let Ok(runner) = env::var("BT_LAUNCHER_GAME_RUNNER") {
         let trimmed = runner.trim();
         if !trimmed.is_empty() {
+            log::info!("[LinuxGame] Using BT_LAUNCHER_GAME_RUNNER={}", trimmed);
             return Ok(trimmed.to_string());
         }
     }
 
     if command_exists("umu-run") {
+        log::info!("[LinuxGame] Selected game runner: umu-run");
         return Ok("umu-run".to_string());
     }
 
     if command_exists("wine") {
+        log::info!("[LinuxGame] Selected game runner: wine");
         return Ok("wine".to_string());
     }
 
@@ -81,6 +85,60 @@ fn resolve_game_runner() -> Result<String, String> {
         "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
             .to_string(),
     )
+}
+
+fn log_child_pipe<R>(label: String, stream_name: &'static str, reader: R)
+where
+    R: Read + Send + 'static,
+{
+    thread::spawn(move || {
+        let reader = BufReader::new(reader);
+        for line in reader.lines() {
+            match line {
+                Ok(line) => {
+                    if line.trim().is_empty() {
+                        continue;
+                    }
+                    log::info!("[LinuxGame:{}:{}] {}", label, stream_name, line);
+                }
+                Err(err) => {
+                    log::warn!(
+                        "[LinuxGame:{}:{}] Failed reading child output: {}",
+                        label,
+                        stream_name,
+                        err
+                    );
+                    break;
+                }
+            }
+        }
+        log::debug!("[LinuxGame:{}:{}] output stream closed", label, stream_name);
+    });
+}
+
+fn spawn_with_logged_output(
+    command: &mut Command,
+    label: &str,
+    error_context: String,
+) -> Result<Child, Box<dyn std::error::Error>> {
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = command
+        .spawn()
+        .map_err(|err| format!("{}: {}", error_context, err))?;
+
+    let child_label = format!("{}:pid{}", label, child.id());
+    if let Some(stdout) = child.stdout.take() {
+        log_child_pipe(child_label.clone(), "stdout", stdout);
+    } else {
+        log::warn!("[LinuxGame:{}] stdout pipe was unavailable", child_label);
+    }
+    if let Some(stderr) = child.stderr.take() {
+        log_child_pipe(child_label.clone(), "stderr", stderr);
+    } else {
+        log::warn!("[LinuxGame:{}] stderr pipe was unavailable", child_label);
+    }
+
+    Ok(child)
 }
 
 fn spawn_custom_command(args: &DaocArgs) -> Result<Child, Box<dyn std::error::Error>> {
@@ -92,9 +150,16 @@ fn spawn_custom_command(args: &DaocArgs) -> Result<Child, Box<dyn std::error::Er
         .ok_or("Custom Linux game command is empty")?;
 
     log::info!(
-        "[LinuxGame] Starting DAoC with custom shell command: {}",
-        custom_command
+        "[LinuxGame] Starting DAoC with custom shell command chars={} game_path={} ip={} port={} account={} character_set={} realm_set={}",
+        custom_command.chars().count(),
+        args.game_path,
+        args.ip,
+        args.port,
+        args.account,
+        args.character.as_ref().is_some_and(|value| !value.is_empty()),
+        args.realm.as_ref().is_some_and(|value| !value.is_empty())
     );
+    log::debug!("[LinuxGame] Custom shell command text: {}", custom_command);
 
     let mut command = Command::new("sh");
     command
@@ -106,31 +171,48 @@ fn spawn_custom_command(args: &DaocArgs) -> Result<Child, Box<dyn std::error::Er
         .env("BT_DAOC_ACCOUNT", &args.account)
         .env("BT_DAOC_PASSWORD", &args.password)
         .env("BT_DAOC_CHARACTER", args.character.as_deref().unwrap_or(""))
-        .env("BT_DAOC_REALM", args.realm.as_deref().unwrap_or(""))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .env("BT_DAOC_REALM", args.realm.as_deref().unwrap_or(""));
+    log::info!(
+        "[LinuxGame] Custom command env prepared BT_DAOC_GAME_PATH={} BT_DAOC_SERVER_IP={} BT_DAOC_SERVER_PORT={} BT_DAOC_ACCOUNT={} BT_DAOC_PASSWORD=<redacted:{} chars> BT_DAOC_CHARACTER_SET={} BT_DAOC_REALM_SET={}",
+        args.game_path,
+        args.ip,
+        args.port,
+        args.account,
+        args.password.chars().count(),
+        args.character.as_ref().is_some_and(|value| !value.is_empty()),
+        args.realm.as_ref().is_some_and(|value| !value.is_empty())
+    );
 
     let game_path = PathBuf::from(&args.game_path);
     if let Some(parent) = game_path.parent() {
+        log::debug!(
+            "[LinuxGame] Custom command working directory set to {}",
+            parent.display()
+        );
         command.current_dir(parent);
     }
 
-    Ok(command.spawn().map_err(|err| {
+    spawn_with_logged_output(
+        &mut command,
+        "custom-command",
         format!(
-            "Failed to start DAoC with custom Linux command `{}`: {}",
-            custom_command, err
-        )
-    })?)
+            "Failed to start DAoC with custom Linux command `{}`",
+            custom_command
+        ),
+    )
 }
 
 fn spawn_game_runner(runner: &str, args: &DaocArgs) -> Result<Child, Box<dyn std::error::Error>> {
     log::info!(
-        "[LinuxGame] Starting DAoC with runner={} game_path={} ip={} port={} account={}",
+        "[LinuxGame] Starting DAoC with runner={} game_path={} ip={} port={} account={} secret_len={} character_set={} realm_set={}",
         runner,
         args.game_path,
         args.ip,
         args.port,
-        args.account
+        args.account,
+        args.password.chars().count(),
+        args.character.as_ref().is_some_and(|value| !value.is_empty()),
+        args.realm.as_ref().is_some_and(|value| !value.is_empty())
     );
 
     let mut command = Command::new(runner);
@@ -142,21 +224,25 @@ fn spawn_game_runner(runner: &str, args: &DaocArgs) -> Result<Child, Box<dyn std
         .arg(&args.account)
         .arg(&args.password)
         .arg(args.character.as_deref().unwrap_or(""))
-        .arg(args.realm.as_deref().unwrap_or(""))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .arg(args.realm.as_deref().unwrap_or(""));
 
     let game_path = PathBuf::from(&args.game_path);
     if let Some(parent) = game_path.parent() {
+        log::debug!(
+            "[LinuxGame] Runner working directory set to {}",
+            parent.display()
+        );
         command.current_dir(parent);
     }
 
-    Ok(command.spawn().map_err(|err| {
+    spawn_with_logged_output(
+        &mut command,
+        runner,
         format!(
-            "Failed to start DAoC with runner `{}` and game path `{}`: {}",
-            runner, args.game_path, err
-        )
-    })?)
+            "Failed to start DAoC with runner `{}` and game path `{}`",
+            runner, args.game_path
+        ),
+    )
 }
 
 fn wait_for_game_pid(
@@ -164,8 +250,14 @@ fn wait_for_game_pid(
     runner_pid: u32,
     timeout: Duration,
 ) -> Result<u32, String> {
+    log::info!(
+        "[LinuxGame] Waiting for DAoC process detection runner_pid={} timeout={}s",
+        runner_pid,
+        timeout.as_secs()
+    );
     let start = Instant::now();
     let mut sys = System::new_all();
+    let mut next_progress_log = Duration::from_secs(5);
 
     while start.elapsed() < timeout {
         sys.refresh_all();
@@ -197,6 +289,15 @@ fn wait_for_game_pid(
             }
         }
 
+        if start.elapsed() >= next_progress_log {
+            log::info!(
+                "[LinuxGame] Still waiting for {} after {}s runner_pid={}",
+                DAOC_PROCESS_NAME,
+                start.elapsed().as_secs(),
+                runner_pid
+            );
+            next_progress_log += Duration::from_secs(5);
+        }
         thread::sleep(Duration::from_millis(100));
     }
 
@@ -224,6 +325,7 @@ fn process_mentions_daoc(process: &Process) -> bool {
 }
 
 fn wait_for_game_process_exit(game_pid: u32) {
+    log::info!("[LinuxGame] Waiting for game process {} to exit", game_pid);
     let mut sys = System::new_all();
     loop {
         sys.refresh_all();
@@ -247,11 +349,34 @@ pub fn start_daoc(
     args: DaocArgs,
     daoc_state: State<DAOCProcessId>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    log::info!(
+        "[LinuxGame] start_daoc requested game_path={} server={} port={} account={} character_set={} realm_set={} custom_command_set={} char_patch_count={} button_patch_count={}",
+        args.game_path,
+        args.ip,
+        args.port,
+        args.account,
+        args.character.as_ref().is_some_and(|value| !value.is_empty()),
+        args.realm.as_ref().is_some_and(|value| !value.is_empty()),
+        args.custom_command
+            .as_ref()
+            .is_some_and(|command| !command.trim().is_empty()),
+        args.char_patch.len(),
+        args.button_patch.len()
+    );
     let game_module_name = "game1127.dll";
     let custom_command_enabled = args
         .custom_command
         .as_ref()
         .is_some_and(|command| !command.trim().is_empty());
+    log::info!(
+        "[LinuxGame] Runner resolution starting custom_command_enabled={} BT_LAUNCHER_GAME_RUNNER_set={} umu_run_available={} wine_available={}",
+        custom_command_enabled,
+        env::var("BT_LAUNCHER_GAME_RUNNER")
+            .ok()
+            .is_some_and(|value| !value.trim().is_empty()),
+        command_exists("umu-run"),
+        command_exists("wine")
+    );
     let runner = if custom_command_enabled {
         "custom shell command".to_string()
     } else {
@@ -275,8 +400,20 @@ pub fn start_daoc(
         game_process.id(),
         Duration::from_secs(45),
     ) {
-        Ok(pid) => pid,
+        Ok(pid) => {
+            log::info!(
+                "[LinuxGame] DAoC process detected game_pid={} runner_pid={} elapsed_wait_complete=true",
+                pid,
+                game_process.id()
+            );
+            pid
+        }
         Err(err) => {
+            log::error!(
+                "[LinuxGame] Failed to detect game PID in time; killing runner process {}: {}",
+                runner_pid,
+                err
+            );
             let _ = game_process.kill();
             return Err(err.into());
         }
@@ -289,6 +426,10 @@ pub fn start_daoc(
     let g_pid = Pid::from_raw(game_pid as i32);
     kill(g_pid, Signal::SIGSTOP)
         .map_err(|err| format!("Failed to suspend game process {}: {}", game_pid, err))?;
+    log::info!(
+        "[LinuxGame] Game process suspended for patching pid={}",
+        game_pid
+    );
 
     let disable_encryption_patch = patcher::Patch {
         name: "DisableEncryption".to_string(),
@@ -336,6 +477,7 @@ pub fn start_daoc(
     log::info!("[LinuxGame] Resuming game process...");
     kill(g_pid, Signal::SIGCONT)
         .map_err(|err| format!("Failed to resume game process {}: {}", game_pid, err))?;
+    log::info!("[LinuxGame] Game process resumed pid={}", game_pid);
 
     if let Err(err) = apply_char_select_patches(g_pid, args.char_patch, args.button_patch) {
         log::error!(
@@ -351,14 +493,16 @@ pub fn start_daoc(
         log::info!("[LinuxGame] Game process exited.");
     } else {
         log::info!("[LinuxGame] Game is running. Waiting for runner process to exit...");
-        game_process.wait().map_err(|err| {
+        let status = game_process.wait().map_err(|err| {
             format!(
                 "Failed to wait for Linux game runner process {}: {}",
                 runner_pid, err
             )
         })?;
-        log::info!("[LinuxGame] Game runner exited.");
+        log::info!("[LinuxGame] Game runner exited status={}", status);
     }
+
+    log::info!("[LinuxGame] start_daoc completed successfully");
 
     Ok(())
 }
@@ -368,7 +512,11 @@ fn apply_char_select_patches(
     select_patches: Vec<String>,
     button_patches: Vec<String>,
 ) -> Result<(), String> {
-    log::info!("[LinuxGame] Applying character selection patches");
+    log::info!(
+        "[LinuxGame] Applying character selection patches select_count={} button_count={}",
+        select_patches.len(),
+        button_patches.len()
+    );
 
     let module_name = "game1127.dll";
     let start_time = Instant::now();

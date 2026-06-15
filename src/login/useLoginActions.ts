@@ -2,6 +2,11 @@ import { useState, useCallback, useRef } from "react";
 import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
+import {
+  error as tauriLogError,
+  info as tauriLogInfo,
+  warn as tauriLogWarn,
+} from "@tauri-apps/plugin-log";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
@@ -90,6 +95,41 @@ const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
 const buildManualLinuxCommand = (args: string[]) =>
   ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
+
+const safeLogValue = (value: unknown) => {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+};
+
+const linuxLogInfo = (message: string, details?: Record<string, unknown>) => {
+  if (!isTauri || !isLinuxLauncher()) return;
+  const line = details
+    ? `[Login] ${message} ${safeLogValue(details)}`
+    : `[Login] ${message}`;
+  console.info(line);
+  void tauriLogInfo(line).catch(() => undefined);
+};
+
+const linuxLogWarn = (message: string, details?: Record<string, unknown>) => {
+  if (!isTauri || !isLinuxLauncher()) return;
+  const line = details
+    ? `[Login] ${message} ${safeLogValue(details)}`
+    : `[Login] ${message}`;
+  console.warn(line);
+  void tauriLogWarn(line).catch(() => undefined);
+};
+
+const linuxLogError = (message: string, details?: Record<string, unknown>) => {
+  if (!isTauri || !isLinuxLauncher()) return;
+  const line = details
+    ? `[Login] ${message} ${safeLogValue(details)}`
+    : `[Login] ${message}`;
+  console.error(line);
+  void tauriLogError(line).catch(() => undefined);
+};
 
 export interface RecoveryActionResponse {
   success: boolean;
@@ -197,6 +237,15 @@ export function useLoginActions({
     const accessTokenParam = opts?.accessToken;
     const signal = opts?.signal;
     setError("");
+    linuxLogInfo("login requested", {
+      mode: accessTokenParam ? "accessToken" : "credentials",
+      username: accessTokenParam
+        ? "<access-token-login>"
+        : stripLauncherDevSuffix(details.username),
+      launcherVersion: versionRef.current || version || "<pending>",
+      hwidSet: Boolean(hwid),
+      signalProvided: Boolean(signal),
+    });
 
     // If the user is manually logging in with credentials, cancel any
     // in-flight tryAutoLogin immediately — it may hold a stale accessToken
@@ -209,10 +258,17 @@ export function useLoginActions({
     if (!accessTokenParam) {
       const usernameError = validateLauncherUsername(details.username);
       if (usernameError) {
+        linuxLogWarn("login blocked by username validation", {
+          username: details.username,
+          error: usernameError,
+        });
         setError(usernameError);
         return false;
       }
       if (!details.password) {
+        linuxLogWarn("login blocked because password is empty", {
+          username: details.username,
+        });
         setError("Enter username and password");
         return false;
       }
@@ -241,6 +297,17 @@ export function useLoginActions({
         requestBody.password = details.password;
       }
 
+      linuxLogInfo("posting login request", {
+        endpoint: "login",
+        mode: accessTokenParam ? "accessToken" : "credentials",
+        version: ver,
+        username: accessTokenParam
+          ? "<access-token-login>"
+          : stripLauncherDevSuffix(details.username),
+        passwordLength: accessTokenParam ? 0 : details.password.length,
+        accessTokenLength: accessTokenParam?.length ?? 0,
+        hwidSet: Boolean(hwid),
+      });
       const response = await httpPost(`login`, requestBody, { signal });
       console.log("response", response);
       let data = response;
@@ -249,6 +316,11 @@ export function useLoginActions({
       if (data.error) {
         const errMsg =
           typeof data.error === "string" ? data.error : String(data.error);
+        linuxLogWarn("login response contained error", {
+          mode: accessTokenParam ? "accessToken" : "credentials",
+          error: errMsg,
+          suppressed: shouldSuppressErrorMessage(errMsg),
+        });
         if (!shouldSuppressErrorMessage(errMsg)) {
           setError(errMsg);
         }
@@ -258,6 +330,19 @@ export function useLoginActions({
         applyAccountHome(data);
         setToken(token);
         console.debug(`got token ${token}`);
+        linuxLogInfo("login succeeded", {
+          mode: accessTokenParam ? "accessToken" : "credentials",
+          tokenLength: typeof token === "string" ? token.length : 0,
+          accessTokenReturned: Boolean(data.accessToken),
+          otpReturned: Boolean(data.otp),
+          serverIpReturned: Boolean(data.ip),
+          createdCharacter: data.createdCharacter || "",
+          createdCharacterRealm: data.createdCharacterRealm ?? null,
+          requiresDisplayName: Boolean(data.accountHome?.requiresDisplayName),
+          requiresEmailVerification: Boolean(
+            data.accountHome?.requiresEmailVerification,
+          ),
+        });
 
         if (data.accessToken && isTauri) {
           localStorage.setItem("accessToken", data.accessToken);
@@ -271,10 +356,17 @@ export function useLoginActions({
 
         lastMsg = "Connecting to websocket";
         try {
+          linuxLogInfo("connecting websocket", {
+            tokenLength: typeof token === "string" ? token.length : 0,
+          });
           await websocketService.connect(token);
           lastMsg = "connected to websocket";
+          linuxLogInfo("websocket connected");
         } catch (error) {
           console.error("Failed to connect to websocket:", error);
+          linuxLogError("websocket connection failed", {
+            error: error instanceof Error ? error.message : String(error),
+          });
           setError(
             "Failed to connect to game server. Run the launcher as administrator.",
           );
@@ -282,9 +374,14 @@ export function useLoginActions({
         }
 
         try {
+          linuxLogInfo("connecting SignalR");
           await signalRService.connect(token);
+          linuxLogInfo("SignalR connected");
         } catch (error) {
           console.warn("Failed to connect to SignalR:", error);
+          linuxLogWarn("SignalR connection failed", {
+            error: error instanceof Error ? error.message : String(error),
+          });
         }
 
         setState("logged in");
@@ -303,6 +400,17 @@ export function useLoginActions({
           createdCharacterRealm: data.createdCharacterRealm,
           loginTime: Date.now(),
         });
+        linuxLogInfo("pending launch details prepared", {
+          username:
+            (accessTokenParam ? data.username : undefined) ||
+            stripLauncherDevSuffix(details.username),
+          otpOrPasswordLength: data.otp
+            ? data.otp.toString().length
+            : details.password.length,
+          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+          createdCharacter: data.createdCharacter || "",
+          createdCharacterRealm: data.createdCharacterRealm ?? null,
+        });
         return true;
       }
     } catch (e: any) {
@@ -312,6 +420,12 @@ export function useLoginActions({
         setError("The gameserver is currently closed for connections ");
       }
       console.error("login network error at: " + lastMsg, e);
+      linuxLogError("login request failed", {
+        mode: accessTokenParam ? "accessToken" : "credentials",
+        lastStep: lastMsg,
+        error: e instanceof Error ? e.message : String(e),
+        name: e?.name,
+      });
       return "network_error";
     }
     return "network_error";
@@ -322,6 +436,7 @@ export function useLoginActions({
       localStorage.getItem("accessToken") ||
       (!isTauri ? await getBTToken() : undefined);
     if (!storedAccessToken) {
+      linuxLogInfo("auto-login skipped; no stored access token");
       setAutoLoginStatus("failed");
       return;
     }
@@ -334,6 +449,9 @@ export function useLoginActions({
     }
 
     console.log("Found stored access token, attempting auto-login...");
+    linuxLogInfo("auto-login starting", {
+      storedAccessTokenLength: storedAccessToken.length,
+    });
     setAutoLoginStatus("checking");
 
     // Abort after 15 s so the spinner never gets stuck when the server is
@@ -347,6 +465,7 @@ export function useLoginActions({
         signal: controller.signal,
       });
       if (result === true) {
+        linuxLogInfo("auto-login succeeded");
         setAutoLoginStatus("succeeded");
       } else {
         if (result === false) {
@@ -356,6 +475,7 @@ export function useLoginActions({
         // "network_error": server is offline — keep the token so we can
         // auto-retry transparently when the server comes back online.
         console.log("Auto-login failed, result:", result);
+        linuxLogWarn("auto-login failed", { result });
         setAutoLoginStatus("failed");
       }
     } finally {
@@ -372,19 +492,30 @@ export function useLoginActions({
     if (isLaunchingRef.current) return;
     isLaunchingRef.current = true;
     setError("");
+    linuxLogInfo("playNow requested", {
+      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+      customCommandSet: Boolean(
+        config.uiOptions?.linuxGameCustomCommand?.trim(),
+      ),
+      gamePath: config.gamePath,
+      pendingLaunchSet: Boolean(pendingLaunch),
+    });
     try {
       if (accountHome?.requiresDisplayName) {
+        linuxLogWarn("playNow blocked; display name required");
         setError("Set your display name before launching the game.");
         return;
       }
 
       if (accountHome?.requiresEmailVerification) {
+        linuxLogWarn("playNow blocked; email verification required");
         setError("Verify your recovery email before entering the realm.");
         return;
       }
 
       if (isTauri) {
         if (!pendingLaunch) {
+          linuxLogError("playNow blocked; pending launch info missing");
           setError("Logged in, but missing launch info. Please log in again.");
           return;
         }
@@ -401,10 +532,14 @@ export function useLoginActions({
           const OTP_TTL_MS = 150_000;
           let launchInfo = pendingLaunch;
           if (Date.now() - pendingLaunch.loginTime > OTP_TTL_MS) {
+            linuxLogInfo("pending launch OTP is stale; refreshing login", {
+              ageMs: Date.now() - pendingLaunch.loginTime,
+            });
             const storedAccessToken =
               localStorage.getItem("accessToken") ||
               (!isTauri ? await getBTToken() : undefined);
             if (!storedAccessToken) {
+              linuxLogWarn("OTP refresh failed; no stored access token");
               setError("Session expired. Please log in again.");
               setState("ready to login");
               return;
@@ -416,6 +551,12 @@ export function useLoginActions({
                 hwid,
               });
               if (refreshed.error) {
+                linuxLogWarn("OTP refresh response contained error", {
+                  error:
+                    typeof refreshed.error === "string"
+                      ? refreshed.error
+                      : String(refreshed.error),
+                });
                 localStorage.removeItem("accessToken");
                 setError("Session expired. Please log in again.");
                 setState("ready to login");
@@ -434,17 +575,28 @@ export function useLoginActions({
                   setToken(refreshed.token);
                   await setAuthToken(refreshed.token);
                 }
+                linuxLogInfo("OTP refresh succeeded", {
+                  otpLength: refreshed.otp.toString().length,
+                  serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+                  tokenReturned: Boolean(refreshed.token),
+                  accessTokenReturned: Boolean(refreshed.accessToken),
+                });
               }
-            } catch {
+            } catch (error) {
+              linuxLogError("OTP refresh failed", {
+                error: error instanceof Error ? error.message : String(error),
+              });
               setError("Could not reach the server. Please try again.");
               return;
             }
           }
 
+          linuxLogInfo("fetching memory patch offsets");
           const memEdits = await getMemEdits();
           const gamePath = await path.join(config.gamePath, "game1127.dll");
           const serverHostOrIp =
             launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
+          linuxLogInfo("resolving game server host", { serverHostOrIp });
           const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
             host: serverHostOrIp,
           });
@@ -458,20 +610,54 @@ export function useLoginActions({
             args.push(launchInfo.createdCharacter);
             args.push((launchInfo.createdCharacterRealm ?? 0).toString());
           }
+          linuxLogInfo("launch args prepared", {
+            gamePath,
+            serverHostOrIp,
+            serverIp,
+            username: launchInfo.username,
+            secretLength: launchInfo.otpOrPassword.length,
+            argCount: args.length,
+            charSelectPatchCount: memEdits.charSelectCombos?.length ?? 0,
+            classButtonPatchCount: memEdits.classButtons?.length ?? 0,
+            createdCharacter: launchInfo.createdCharacter || "",
+            createdCharacterRealm: launchInfo.createdCharacterRealm ?? null,
+          });
           if (
             isLinuxLauncher() &&
             (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
           ) {
+            linuxLogInfo("manual Linux launch mode waiting for external game", {
+              commandPreview: buildManualLinuxCommand([
+                gamePath,
+                serverIp,
+                launchInfo.username,
+                "<password-or-otp-redacted>",
+                ...(launchInfo.createdCharacter
+                  ? [
+                      launchInfo.createdCharacter,
+                      (launchInfo.createdCharacterRealm ?? 0).toString(),
+                    ]
+                  : []),
+              ]),
+            });
             setError(
               `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
             );
           }
+          linuxLogInfo("invoking native run_command", {
+            command: "connect.exe",
+            launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+            customCommandSet: Boolean(
+              config.uiOptions?.linuxGameCustomCommand?.trim(),
+            ),
+          });
           await invoke("run_command", {
             command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
+          linuxLogInfo("native run_command completed");
           setError("");
           // Keep the user logged in after the game closes.
           // run_command blocks until the game process exits, so we land here
@@ -479,6 +665,9 @@ export function useLoginActions({
           setState("logged in");
         } catch (e: any) {
           console.error("Can't run command", e);
+          linuxLogError("playNow launch failed", {
+            error: e instanceof Error ? e.message : String(e),
+          });
           const message =
             typeof e === "string"
               ? e

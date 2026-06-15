@@ -8,7 +8,6 @@ const LOW_EXPERIENCE_LEVEL_THRESHOLD = 1;
 
 export const isVeryLowQuestExperienceReward = (expPercentage?: number) =>
   typeof expPercentage === "number" &&
-  expPercentage > 0 &&
   expPercentage < LOW_EXPERIENCE_LEVEL_THRESHOLD;
 
 export default function QuestExperienceReward({ expPercentage }: Props) {

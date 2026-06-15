@@ -16,7 +16,13 @@ import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { isTauri } from "../../http/http";
 
-type ChatChannel = "Say" | "Group" | "Guild" | "Alliance" | "Trade";
+type ChatChannel =
+  | "Say"
+  | "Group"
+  | "Guild"
+  | "Alliance"
+  | "Trade"
+  | "Loyalist";
 type ChatTabKind = "channel" | "friend" | "app";
 
 interface ChatCommand {
@@ -192,6 +198,7 @@ const channelDefaultChatType: Record<ChatChannel, string[]> = {
   Guild: ["CT_Guild", "CT_Officer"],
   Alliance: ["CT_Alliance"],
   Trade: ["CT_Trade", "CT_Broadcast", "CT_LookingForGroup"],
+  Loyalist: ["CT_Chat"],
 };
 
 const commands: ChatCommand[] = [
@@ -234,6 +241,12 @@ const commands: ChatCommand[] = [
     args: "<player>",
     description: "Promote a guild member",
     channel: "Guild",
+  },
+  {
+    command: "/loyalist",
+    args: "<message>",
+    description: "Speak to Loyalist II+ realm-mates",
+    channel: "Loyalist",
   },
   {
     command: "/who",
@@ -335,6 +348,8 @@ const getChannelColor = (channel: ChatMessage["channel"]) => {
       return "text-lime-300";
     case "Trade":
       return "text-amber-300";
+    case "Loyalist":
+      return "text-[#d5bb78]";
     case "System":
       return "daoc-yellow";
     default:
@@ -425,6 +440,7 @@ const normalizeChannel = (channel: unknown): ChatMessage["channel"] => {
     channel === "Guild" ||
     channel === "Alliance" ||
     channel === "Trade" ||
+    channel === "Loyalist" ||
     channel === "Tell" ||
     channel === "System"
   ) {
@@ -1649,7 +1665,7 @@ export default function Chat() {
                         </button>
                       </div>
                       {newTabKind === "channel" ? (
-                        <div className="grid grid-cols-5 gap-[4px]">
+                        <div className="grid grid-cols-3 gap-[4px]">
                           {(
                             [
                               "Say",
@@ -1657,6 +1673,7 @@ export default function Chat() {
                               "Guild",
                               "Alliance",
                               "Trade",
+                              "Loyalist",
                             ] as ChatChannel[]
                           ).map((channel) => (
                             <button

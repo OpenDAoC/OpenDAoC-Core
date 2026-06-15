@@ -76,6 +76,51 @@ function LoyaltyWindow() {
   const currentRealm = loyalty?.characterRealm
     ? getRealmName(loyalty.characterRealm)
     : "Unknown";
+  const socialContacts = loyalty?.uniqueSocialContacts ?? 0;
+  const nextTierRequirement = loyalty?.nextTierSocialContactsRequired ?? 0;
+  const progressPercent =
+    loyalty?.isActive && nextTierRequirement > 0
+      ? Math.min(100, Math.round((socialContacts / nextTierRequirement) * 100))
+      : loyalty?.isActive
+        ? 100
+        : 0;
+  const defaultPerks = [
+    {
+      tier: 1,
+      tierName: "Loyalist I",
+      name: "Realm Oath Status",
+      description: "Display your active realm oath and loyalist rank.",
+      isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 1),
+    },
+    {
+      tier: 2,
+      tierName: "Loyalist II",
+      name: "Loyalist Realm Channel",
+      description: "Speak with Loyalist II+ realm-mates in your realm.",
+      command: "/loyalist <message>",
+      isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 2),
+    },
+  ];
+  const visiblePerkNames = new Set(defaultPerks.map((perk) => perk.name));
+  const apiPerks = (loyalty?.perks ?? []).filter((perk) =>
+    visiblePerkNames.has(perk.name),
+  );
+  const displayedPerks = defaultPerks.map(
+    (defaultPerk) =>
+      apiPerks.find(
+        (perk) =>
+          perk.tier === defaultPerk.tier && perk.name === defaultPerk.name,
+      ) ?? defaultPerk,
+  );
+  const tierBenefits = [1, 2].map((tier) => {
+    const perks = displayedPerks.filter((perk) => perk.tier === tier);
+    return {
+      tier,
+      tierName: perks[0]?.tierName || `Loyalist ${tier}`,
+      benefits: perks.map((perk) => perk.name),
+      isUnlocked: perks.some((perk) => perk.isUnlocked),
+    };
+  });
 
   return (
     <BTUIWindow
@@ -121,6 +166,8 @@ function LoyaltyWindow() {
                 label="Character Level"
                 value={loyalty ? loyalty.characterLevel.toString() : "-"}
               />
+              <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
+              <Info label="Socialised" value={socialContacts.toString()} />
             </div>
 
             <div className="mt-[20px] flex h-[36px] items-center justify-center border-t border-[#30291e] pt-[14px]">
@@ -138,17 +185,16 @@ function LoyaltyWindow() {
             )}
 
             {!isLoading && loyalty && (
-              <div className="grid h-full grid-rows-[auto_142px_minmax(0,1fr)] gap-[10px]">
+              <div className="grid h-full grid-rows-[34px_100px_minmax(0,1fr)] gap-[8px]">
                 {loyalty.conflictStatus && (
-                  <div className="border border-[#8c4a3b] bg-[#2a100d]/70 p-[9px] text-[13px] leading-[15px] text-[#f0c3b8]">
-                    Multiple accounts on this machine have active loyalty in
-                    different realms. Warning expires{" "}
+                  <div className="overflow-hidden border border-[#8c4a3b] bg-[#2a100d]/70 px-[9px] py-[5px] text-[11px] leading-[12px] text-[#f0c3b8]">
+                    Device loyalty conflict. Warning expires{" "}
                     {fmt(loyalty.warningExpiresAt)}.
                   </div>
                 )}
                 {!loyalty.conflictStatus && (
-                  <div className="border border-[#3d3628] bg-black/25 px-[10px] py-[8px] text-[13px] leading-[15px] text-[#b9ae9c]">
-                    This record applies to the launcher device and the current
+                  <div className="overflow-hidden border border-[#3d3628] bg-black/25 px-[9px] py-[5px] text-[11px] leading-[12px] text-[#b9ae9c]">
+                    This oath applies to the launcher device and current
                     account.
                   </div>
                 )}
@@ -166,37 +212,67 @@ function LoyaltyWindow() {
                     />
                   </Panel>
 
-                  <Panel title="Available Perks">
-                    <Perk
-                      text="Reduced /advice cooldown"
-                      active={loyalty.isActive}
+                  <Panel title="Loyalist Ladder">
+                    <Info
+                      label="Current"
+                      value={loyalty.tierName || "Unsworn"}
                     />
-                    <Perk text="Loyalty title" active={loyalty.isActive} />
-                    <Perk text="Crafting bonuses" active={false} />
-                    <Perk text="Keep reward bonuses" active={false} />
+                    <Info
+                      label="Next"
+                      value={loyalty.nextTierName || "Complete"}
+                    />
+                    <Info
+                      label="Needed"
+                      value={
+                        loyalty.nextTierName
+                          ? `${loyalty.socialContactsToNextTier ?? 0} players`
+                          : "-"
+                      }
+                    />
+                    <ProgressBar percent={progressPercent} />
                   </Panel>
                 </div>
 
-                <div className="border border-[#3c3220] bg-black/35 p-[10px] text-[15px] leading-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+                <div className="min-h-0 overflow-hidden border border-[#3c3220] bg-black/35 p-[8px] text-[13px] leading-[15px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
                   {loyalty.isActive ? (
                     <div>
-                      Your account is sworn to{" "}
-                      <span className={brassText}>{realmName}</span>. Other
-                      realm characters are locked while loyalty is active.
+                      <span className={brassText}>
+                        {loyalty.tierName || "Loyalist I"}
+                      </span>{" "}
+                      sworn to <span className={brassText}>{realmName}</span>.
+                      Realm lock active.
                     </div>
                   ) : loyalty.canDeclare ? (
                     <div>
-                      You can declare loyalty to{" "}
+                      Declare loyalty to{" "}
                       <span className={brassText}>{currentRealm}</span> with{" "}
                       <span className={brassText}>/loyalty declare</span>.
                     </div>
                   ) : (
-                    <div>{loyalty.declareBlockedReason}</div>
+                    <div className="line-clamp-2">
+                      {loyalty.declareBlockedReason}
+                    </div>
                   )}
 
-                  <div className={`mt-[11px] text-[13px] ${mutedText}`}>
-                    Use /loyalty break and /loyalty confirm to leave an active
-                    oath. Breaking loyalty starts the realm cooldowns.
+                  <div
+                    className={`mt-[5px] text-[11px] leading-[12px] ${mutedText}`}
+                  >
+                    Group with unique realm-mates for 15 minutes.{" "}
+                    <span className={brassText}>Loyalist II: 25</span>,{" "}
+                    <span className={brassText}>Loyalist V: 250</span>.
+                  </div>
+
+                  <div className="mt-[6px] border-t border-[#332b1f] pt-[5px]">
+                    <div
+                      className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${brassText}`}
+                    >
+                      Tier Benefits
+                    </div>
+                    <div className="space-y-[2px] text-[10px]">
+                      {tierBenefits.map((tier) => (
+                        <TierBenefitRow key={tier.tier} tier={tier} />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -221,34 +297,56 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="h-[142px] border border-[#3c3220] bg-black/35 p-[10px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+    <div className="h-[100px] border border-[#3c3220] bg-black/35 p-[7px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
       <div
-        className={`ysabeauBold mb-[8px] border-b border-[#403725] pb-[5px] text-[16px] leading-[18px] ${brassText}`}
+        className={`ysabeauBold mb-[4px] border-b border-[#403725] pb-[3px] text-[14px] leading-[15px] ${brassText}`}
       >
         {title}
       </div>
-      <div className="space-y-[5px] text-[12px]">{children}</div>
+      <div className="space-y-[2px] text-[11px]">{children}</div>
     </div>
   );
 }
 
-function Perk({ text, active }: { text: string; active: boolean }) {
+function TierBenefitRow({
+  tier,
+}: {
+  tier: {
+    tierName: string;
+    benefits: string[];
+    isUnlocked: boolean;
+  };
+}) {
   return (
-    <div className="grid h-[20px] grid-cols-[13px_minmax(0,1fr)] items-center gap-[8px]">
+    <div className="grid min-h-[16px] grid-cols-[9px_58px_minmax(0,1fr)] items-center gap-[5px]">
       <span
-        className={`block h-[10px] w-[10px] border shadow-[inset_0_0_0_1px_rgba(0,0,0,0.7)] ${
-          active
+        className={`block h-[7px] w-[7px] border shadow-[inset_0_0_0_1px_rgba(0,0,0,0.7)] ${
+          tier.isUnlocked
             ? "border-[#7ea36d] bg-[#476f3e]"
             : "border-[#5f584e] bg-black/70"
         }`}
       />
       <span
-        className={`min-w-0 text-left leading-[14px] ${
-          active ? "text-[#eee4d0]" : "text-[#766f65]"
+        className={`truncate text-left leading-[12px] ${
+          tier.isUnlocked ? "text-[#eee4d0]" : "text-[#766f65]"
         }`}
       >
-        {text}
+        {tier.tierName}
       </span>
+      <span className="min-w-0 truncate text-left leading-[12px] text-[#8f8678]">
+        {tier.benefits.join(", ")}
+      </span>
+    </div>
+  );
+}
+
+function ProgressBar({ percent }: { percent: number }) {
+  return (
+    <div className="mt-[6px] h-[10px] border border-[#5a4c35] bg-black/60 p-[2px]">
+      <div
+        className="h-full bg-[#9d7f39] shadow-[0_0_7px_rgba(213,187,120,0.28)]"
+        style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
+      />
     </div>
   );
 }

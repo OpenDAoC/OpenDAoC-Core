@@ -17,12 +17,18 @@ export class SignalRService {
   private openWindows = new Set<string>();
   private token: string | undefined;
   private connectAttempt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private intentionalDisconnect = false;
+  private readonly reconnectDelayMs = 15000;
 
   async connect(token?: string): Promise<void> {
+    this.intentionalDisconnect = false;
+    this.clearReconnectTimer();
+
     if (token) {
       this.token = token;
-    } else if (!this.token) {
-      this.token = await getBTToken();
+    } else {
+      this.token = (await getBTToken()) ?? this.token;
     }
 
     const existingState = this.connection?.state ?? "none";
@@ -70,6 +76,7 @@ export class SignalRService {
           error,
         });
         this.connection = null;
+        this.scheduleReconnect("connect failed");
         throw error;
       })
       .finally(() => {
@@ -82,6 +89,8 @@ export class SignalRService {
 
   async disconnect(): Promise<void> {
     const connection = this.connection;
+    this.intentionalDisconnect = true;
+    this.clearReconnectTimer();
     console.info("[SignalR] disconnect requested", {
       state: connection?.state ?? "none",
       connectionId: connection?.connectionId,
@@ -89,6 +98,7 @@ export class SignalRService {
     });
     this.connectPromise = null;
     this.connection = null;
+    this.token = undefined;
 
     if (connection && connection.state !== HubConnectionState.Disconnected) {
       await connection.stop();
@@ -201,7 +211,13 @@ export class SignalRService {
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, {
         accessTokenFactory: async () => {
-          return this.token ?? (await getBTToken()) ?? "";
+          const token = await getBTToken();
+          if (token && token !== this.token) {
+            console.info("[SignalR] access token refreshed for hub connect");
+            this.token = token;
+          }
+
+          return this.token ?? "";
         },
         withCredentials: false,
       })
@@ -216,18 +232,36 @@ export class SignalRService {
 
     connection.onclose((error) => {
       if (error) {
-        console.warn("[SignalR] closed with error", error);
+        console.warn("[SignalR] closed with error", {
+          error,
+          intentionalDisconnect: this.intentionalDisconnect,
+          willRetry: !this.intentionalDisconnect && Boolean(this.token),
+        });
       } else {
-        console.warn("[SignalR] closed without error");
+        console.warn("[SignalR] closed without error", {
+          intentionalDisconnect: this.intentionalDisconnect,
+          willRetry: !this.intentionalDisconnect && Boolean(this.token),
+        });
       }
+
+      this.connection = null;
+      this.connectPromise = null;
+      this.scheduleReconnect("connection closed");
     });
 
     connection.onreconnecting((error) => {
-      console.warn("[SignalR] reconnecting", error);
+      console.warn("[SignalR] reconnecting", {
+        error,
+        connectionId: connection.connectionId,
+        openWindows: [...this.openWindows],
+      });
     });
 
     connection.onreconnected((connectionId) => {
-      console.info("[SignalR] reconnected", connectionId);
+      console.info("[SignalR] reconnected", {
+        connectionId,
+        openWindows: [...this.openWindows],
+      });
       void this.resendOpenWindowStates();
     });
 
@@ -491,6 +525,41 @@ export class SignalRService {
     });
 
     return connection;
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private scheduleReconnect(reason: string): void {
+    if (this.intentionalDisconnect || !this.token || this.reconnectTimer) {
+      return;
+    }
+
+    console.warn("[SignalR] scheduling reconnect", {
+      reason,
+      delayMs: this.reconnectDelayMs,
+      openWindows: [...this.openWindows],
+    });
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.intentionalDisconnect || !this.token) {
+        return;
+      }
+
+      void this.connect()
+        .then(() => {
+          console.info("[SignalR] watchdog reconnect succeeded");
+        })
+        .catch((error) => {
+          console.warn("[SignalR] watchdog reconnect failed", error);
+          this.scheduleReconnect("watchdog reconnect failed");
+        });
+    }, this.reconnectDelayMs);
   }
 }
 

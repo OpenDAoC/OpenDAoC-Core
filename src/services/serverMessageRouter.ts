@@ -117,7 +117,7 @@ export function handleServerMessage(message: any): void {
         data: message.Data,
         extraData: message.ExtraData,
       });
-      openWindow(message.Data, message.ExtraData);
+      openWindow(message.Data, message.ExtraData, { forceShow: true });
       break;
     case MessageType.LootRollUpdate:
       emit("lootrollupdate", message.Data);

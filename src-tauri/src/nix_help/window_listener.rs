@@ -10,6 +10,7 @@ use crate::tray::hide_show;
 
 /// Starts an event loop that listens for active window changes and prints the title.
 pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
+    log::info!("[LinuxWindow] Installing foreground hook");
     let (conn, screen_num) = x11rb::connect(None)?;
     let screen = &conn.setup().roots[screen_num];
     let root_window = screen.root;
@@ -29,7 +30,7 @@ pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     conn.flush()?;
 
-    println!("[Listener] Listening for foreground window changes...");
+    log::info!("[LinuxWindow] Listening for foreground window changes");
 
     loop {
         let event = conn.wait_for_event()?;
@@ -46,13 +47,18 @@ pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
                         get_window_title(&conn, active_window, net_wm_name_atom, utf8_string_atom)
                     {
                         println!("[Listener] Focus changed to window: \"{}\"", title);
+                        log::debug!("[LinuxWindow] Focus changed to window title='{}'", title);
 
                         // --- Implement your logic here ---
                         if title.contains("Dark Age of Camelot") {
-                            println!("  -> Game has focus!");
+                            log::info!(
+                                "[LinuxWindow] Game window has focus; showing active BTUI windows"
+                            );
                             hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
                         } else {
-                            println!("  -> Another application has focus.");
+                            log::info!(
+                                "[LinuxWindow] Non-game window has focus; hiding BTUI windows"
+                            );
                             hide_show(HIDE_ALL_NAME, app_handle());
                         }
                     }
@@ -98,6 +104,10 @@ fn get_window_title(
 
 /// Finds a window by its PID and requests that the window manager make it the active (foreground) window.
 pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
+    log::info!(
+        "[LinuxWindow] Requesting foreground focus for game_pid={}",
+        game_pid
+    );
     let pid = Pid::from_raw(game_pid as i32);
     let (conn, screen_num) = x11rb::connect(None)?;
     let screen = &conn.setup().roots[screen_num];
@@ -121,8 +131,8 @@ pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
         [1, x11rb::CURRENT_TIME, target_window, 0, 0],
     );
 
-    println!(
-        "[Handler] Requesting focus for window ID: {}",
+    log::debug!(
+        "[LinuxWindow] Sending X11 _NET_ACTIVE_WINDOW for window_id={}",
         target_window
     );
     conn.send_event(
@@ -133,7 +143,7 @@ pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     conn.flush()?;
 
-    println!("[Handler] Focus request sent.");
+    log::info!("[LinuxWindow] Focus request sent");
     Ok(())
 }
 
