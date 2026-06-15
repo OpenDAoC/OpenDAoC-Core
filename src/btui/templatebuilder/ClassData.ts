@@ -63,7 +63,6 @@ export function getRealmForClass(classId: number): number {
 export const MELEE_WEAPON_SKILLS = new Set<number>([
   eProperty.Skill_Two_Handed,
   eProperty.Skill_Crushing,
-  eProperty.Skill_Dual_Wield,
   eProperty.Skill_Flexible_Weapon,
   eProperty.Skill_Polearms,
   eProperty.Skill_Slashing,
@@ -72,17 +71,14 @@ export const MELEE_WEAPON_SKILLS = new Set<number>([
   eProperty.Skill_Sword,
   eProperty.Skill_Hammer,
   eProperty.Skill_Axe,
-  eProperty.Skill_Left_Axe,
   eProperty.Skill_Spear,
   eProperty.Skill_Blades,
   eProperty.Skill_Blunt,
   eProperty.Skill_Piercing,
   eProperty.Skill_Large_Weapon,
-  eProperty.Skill_Celtic_Dual,
   eProperty.Skill_Celtic_Spear,
   eProperty.Skill_Scythe,
   eProperty.Skill_HandToHand,
-  eProperty.Skill_Thrown_Weapons,
 ]);
 
 /** Skills affected by AllDualWieldingSkills bonus */
@@ -94,11 +90,9 @@ export const DUAL_WIELDING_SKILLS = new Set<number>([
 
 /** Skills affected by AllArcherySkills bonus */
 export const ARCHERY_SKILLS = new Set<number>([
-  eProperty.Skill_Cross_Bows,
   eProperty.Skill_Long_bows,
   eProperty.Skill_Composite,
   eProperty.Skill_RecurvedBow,
-  eProperty.Skill_ShortBow,
   eProperty.Skill_Archery,
 ]);
 
