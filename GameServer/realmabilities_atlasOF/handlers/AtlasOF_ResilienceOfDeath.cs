@@ -10,7 +10,7 @@ namespace DOL.GS.RealmAbilities
 
         public const int duration = 60000; // 60 seconds
         public override int MaxLevel { get { return 1; } }
-        public override int GetReUseDelay(int level) { return 900; } // 30 mins
+        public override int GetReUseDelay(int level) { return 900; } // 15 mins
         public override int CostForUpgrade(int level)
         {
             return 10;
