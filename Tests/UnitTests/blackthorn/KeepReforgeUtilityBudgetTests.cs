@@ -29,4 +29,56 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.True(result.success, result.error);
         Assert.Equal(55.34, result.finalUtility);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetCurrentStatLines_DefaultsAllSkillsToLocked()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Skillful Ring",
+            Level = 50,
+            Item_Type = 23,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.AllSkills,
+            Bonus1 = 3,
+            Utility = 15,
+        };
+
+        List<KeepReforgeStatLine> currentStats = KeepReforgeService.GetCurrentStatLines(item);
+
+        Assert.Single(currentStats);
+        Assert.True(currentStats[0].locked);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_RejectsLockedStatChangedFromOriginalValue()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Bound Ring",
+            Level = 50,
+            Item_Type = 23,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.AllSkills,
+            Bonus1 = 3,
+            Utility = 15,
+        };
+
+        KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(
+            item,
+            new[]
+            {
+                new KeepReforgeStatLine
+                {
+                    property = (int)eProperty.AllSkills,
+                    value = 4,
+                    locked = true,
+                },
+            });
+
+        Assert.False(result.success);
+        Assert.Contains("original value", result.error);
+    }
 }
