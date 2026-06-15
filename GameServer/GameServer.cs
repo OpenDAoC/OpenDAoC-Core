@@ -474,6 +474,9 @@ namespace DOL.GS
                 if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
                     return false;
 
+                if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))
                     return false;
 

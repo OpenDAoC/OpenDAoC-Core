@@ -4,6 +4,7 @@ using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -112,6 +113,8 @@ namespace DOL.GS
                 int sellPrice = item.SellPrice;
                 int purchasePrice = sellPrice;
                 bool usingMarketExplorer = true;
+                string sellerOwnerId = (item.OwnerID ?? string.Empty).Replace("-forsale", string.Empty);
+                object itemSnapshot = AuditLogService.SnapshotItem(item);
 
                 if (usingMarketExplorer && ServerProperties.Properties.MARKET_FEE_PERCENT > 0)
                     purchasePrice += purchasePrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
@@ -184,6 +187,24 @@ namespace DOL.GS
                 {
                     success = true, 
                 });
+                var auditDetails = new
+                {
+                    buyer = AuditLogService.SnapshotPlayer(player),
+                    sellerOwnerId,
+                    item = itemSnapshot,
+                    sellPrice,
+                    purchasePrice,
+                    marketFeePercent = ServerProperties.Properties.MARKET_FEE_PERCENT,
+                    consignmentMerchant = new
+					{
+						consignmentMerchant.Name,
+						consignmentMerchant.HouseNumber,
+						consignmentMerchant.InternalID
+					}
+				};
+                AuditLogService.Record(player, AuditLogService.MarketItemBought, auditDetails);
+                if (!string.IsNullOrWhiteSpace(sellerOwnerId))
+                    AuditLogService.Record(sellerOwnerId, string.Empty, AuditLogService.MarketItemBought, auditDetails);
                 taskCompletionSource.SetResult();
             }, (context: c, Player, taskCompletionSource, dto.objectId));
              

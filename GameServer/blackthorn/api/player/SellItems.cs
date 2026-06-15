@@ -7,6 +7,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -110,7 +111,23 @@ namespace DOL.GS
                     }
 
                     soldCount++;
-                    totalReceived += Math.Max(0, player.GetCurrentMoney() - moneyBefore);
+                    long moneyReceived = Math.Max(0, player.GetCurrentMoney() - moneyBefore);
+                    totalReceived += moneyReceived;
+
+                    if (AuditLogService.IsHighUtility(item))
+                    {
+                        AuditLogService.Record(player, AuditLogService.HighUtilityItemSoldToMerchant, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(player),
+							merchant = new
+							{
+								id = merchant.InternalID,
+								merchant.Name
+							},
+                            item = AuditLogService.SnapshotItem(item),
+                            moneyReceived
+                        });
+                    }
                 }
 
                 if (soldCount == 0)

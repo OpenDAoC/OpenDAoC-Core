@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.GS.Services;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -34,7 +35,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 				{
 					client.Out.SendMessage($"You destroy the {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					InventoryLogging.LogInventoryAction(client.Player, "(destroy)", eInventoryActionType.Other, item.Template, item.Count);
-					
+					if (AuditLogService.IsHighUtility(item))
+					{
+						AuditLogService.Record(client.Player, AuditLogService.HighUtilityItemDestroyed, new
+						{
+							player = AuditLogService.SnapshotPlayer(client.Player),
+							item = AuditLogService.SnapshotItem(item),
+							slot
+						});
+					}
+
 					// Mark item as deleted in database
 					QualityAssessmentService.MarkItemAsDeleted(item);
 				}

@@ -9,6 +9,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -76,6 +77,17 @@ namespace DOL.GS
                 mail.AllowAdd = true;
 
                 GameServer.Database.SaveObject(mail);
+                AuditLogService.Record(player, AuditLogService.MarketMailClaimed, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    claimAll = true,
+                    mailId = mail.ObjectId,
+                    mail.Title,
+                    mail.Text,
+                    mail.SenderID,
+                    mail.Money,
+                    mail.ItemID
+                });
             }
             await c.Response.WriteAsJsonAsync(new
             {

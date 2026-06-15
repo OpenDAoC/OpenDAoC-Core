@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Services;
 using DOL.GS.PacketHandler;
 using Newtonsoft.Json;
 using static DOL.GS.GameObject;
@@ -210,8 +211,9 @@ namespace DOL.GS
             {
                 session.ResultText = $"No one rolled for {session.ItemName}.";
                 BroadcastUpdate(session);
-                Cleanup(session, removeWorldItem: false);
                 SendGroupMessage(session.Players.Values.Select(p => p.Player), session.ResultText);
+                RecordLootRollOutcome(session, delivered: false);
+                Cleanup(session, removeWorldItem: false);
                 return;
             }
 
@@ -281,6 +283,7 @@ namespace DOL.GS
 
             BroadcastUpdate(session);
             SendResultMessages(session);
+            RecordLootRollOutcome(session, delivered);
             Cleanup(session, removeWorldItem: delivered);
         }
 
@@ -369,6 +372,35 @@ namespace DOL.GS
 
             foreach (string line in lines)
                 SendGroupMessage(session.Players.Values.Select(p => p.Player), line);
+        }
+
+        private static void RecordLootRollOutcome(LootRollSession session, bool delivered)
+        {
+            if (session == null)
+                return;
+
+            var details = new
+            {
+                rollId = session.RollId,
+                worldItemId = session.WorldItemId,
+                sourceName = session.SourceName,
+                itemName = session.ItemName,
+                item = AuditLogService.SnapshotItem(session.WorldItem?.Item),
+                delivered,
+                winnerName = session.WinnerName,
+                resultText = session.ResultText,
+                participants = session.Players.Values.Select(participant => new
+                {
+                    participant.CharacterId,
+                    participant.Name,
+                    choice = participant.Choice.ToString(),
+                    participant.PityBonus
+                }).ToList(),
+                rounds = session.Rounds
+            };
+
+            foreach (BTPlayer player in session.Players.Values.Select(participant => participant.Player).Where(player => player != null).Distinct())
+                AuditLogService.Record(player, AuditLogService.LootRollResolved, details);
         }
 
         private static void SendGroupMessage(IEnumerable<BTPlayer> players, string message)
