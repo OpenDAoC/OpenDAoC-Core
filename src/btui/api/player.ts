@@ -174,6 +174,15 @@ export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
   return data;
 };
 
+export interface RealmLoyaltyPerk {
+  tier: number;
+  tierName: string;
+  name: string;
+  description?: string;
+  command?: string;
+  isUnlocked: boolean;
+}
+
 export interface RealmLoyaltyState {
   accountName: string;
   characterRealm: number;
@@ -190,6 +199,15 @@ export interface RealmLoyaltyState {
   conflictSummary?: string;
   canDeclare: boolean;
   declareBlockedReason?: string;
+  uniqueSocialContacts?: number;
+  tier?: number;
+  tierName?: string;
+  socialContactsRequired?: number;
+  nextTier?: number;
+  nextTierName?: string;
+  nextTierSocialContactsRequired?: number;
+  socialContactsToNextTier?: number;
+  perks?: RealmLoyaltyPerk[];
 }
 
 export const getRealmLoyalty = async (): Promise<{
