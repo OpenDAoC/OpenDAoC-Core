@@ -122,7 +122,7 @@ namespace DOL.GS
                 {
                     DQRewardQ recipientQuest = recipient.QuestList.Keys
                         .OfType<DQRewardQ>()
-                        .FirstOrDefault(quest => quest.ID == sourceQuest.ID);
+                        .FirstOrDefault(quest => DQRewardQ.IsSameQuestIdentity(quest, sourceQuest));
 
                     if (recipientQuest == null)
                     {
@@ -134,7 +134,7 @@ namespace DOL.GS
                         recipient.GiveQuest(sourceQuest.ID, isSilent: true, isRepeatable: false);
                         recipientQuest = recipient.QuestList.Keys
                             .OfType<DQRewardQ>()
-                            .FirstOrDefault(quest => quest.ID == sourceQuest.ID);
+                            .FirstOrDefault(quest => DQRewardQ.IsSameQuestIdentity(quest, sourceQuest));
                     }
 
                     if (recipientQuest?.AdvanceQuestStepById(completedStepId, null) != true)

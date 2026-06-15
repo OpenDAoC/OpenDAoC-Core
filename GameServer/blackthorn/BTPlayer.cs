@@ -871,7 +871,7 @@ namespace DOL.GS
 
                             DQRewardQ existingQuest = QuestList.Keys
                                 .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
 
                             if (existingQuest is AreaQuest existingAreaQuest)
                             {
@@ -887,7 +887,7 @@ namespace DOL.GS
 
                             DQRewardQ grantedQuest = this.QuestList.Keys
                                 .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
