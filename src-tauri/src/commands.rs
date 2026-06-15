@@ -29,6 +29,7 @@ use crate::win_help::windows_client_patcher::{
     ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
     setup_daoc_base_client,
 };
+use crate::discord_rpc;
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
@@ -1585,10 +1586,14 @@ pub async fn run_command(
     let daoc_state = app.state::<DAOCProcessId>();
     spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(60));
     log::info!("[Commands] Starting DAoC process now");
+    // start_daoc blocks until the game exits, so we set Discord presence
+    // immediately before entering that blocking launch flow.
+    discord_rpc::set_discord_playing();
 
     if let Err(err) = start_daoc(daoc_args, daoc_state) {
         let message = format!("Failed to start DAoC: {}", err);
         log::error!("[Commands] {}", message);
+        discord_rpc::clear_discord_rpc();
         set_daoc_pid(app.state::<DAOCProcessId>(), 0);
         if let Some(launcher) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
             let _ = launcher.unminimize();
@@ -1633,6 +1638,7 @@ pub async fn run_command(
     // println!("run_command: {:#?}", output);
 
     log::info!("[Commands] Game exited");
+    discord_rpc::clear_discord_rpc();
     set_daoc_pid(app.state::<DAOCProcessId>(), 0);
     hide_show(LAUNCHER_WINDOW_NAME, &app);
     log::info!("[Commands] Launcher restored after game exit");

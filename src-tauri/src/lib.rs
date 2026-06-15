@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod commands;
 mod constants;
+mod discord_rpc;
 mod hash;
 mod tray;
 mod updater;
@@ -884,6 +885,9 @@ pub fn run() {
             //     }
             // }
             log::info!("app setup complete!");
+            // Optional early init so Discord RPC is ready before the player
+            // clicks "Enter the Realm". If Discord is not running, this only logs.
+            discord_rpc::init_discord_rpc();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -985,6 +989,7 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
+                    discord_rpc::clear_discord_rpc();
                     // TODO: Disabled for testing - allow launcher to close even if game is running
                     /*
                     let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
