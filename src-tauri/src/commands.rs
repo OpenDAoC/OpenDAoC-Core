@@ -286,8 +286,21 @@ fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
+fn redacted_launch_args(args: &[String]) -> Vec<String> {
+    args.iter()
+        .enumerate()
+        .map(|(index, arg)| {
+            if index == 3 {
+                format!("<redacted:{} chars>", arg.chars().count())
+            } else {
+                arg.clone()
+            }
+        })
+        .collect()
+}
+
 #[cfg(target_os = "linux")]
-fn build_linux_manual_launch_command(args: &[String]) -> String {
+fn build_linux_manual_launch_command(args: &[String], redact_secret: bool) -> String {
     let runner = env::var("BT_LAUNCHER_GAME_RUNNER")
         .ok()
         .filter(|runner| !runner.trim().is_empty())
@@ -296,7 +309,13 @@ fn build_linux_manual_launch_command(args: &[String]) -> String {
         .unwrap_or_else(|| "<umu-run-or-wine>".to_string());
 
     let mut parts = vec![runner];
-    parts.extend(args.iter().map(|arg| shell_quote(arg)));
+    parts.extend(args.iter().enumerate().map(|(index, arg)| {
+        if redact_secret && index == 3 {
+            shell_quote("<password-or-otp-redacted>")
+        } else {
+            shell_quote(arg)
+        }
+    }));
     parts.join(" ")
 }
 
@@ -305,16 +324,33 @@ fn wait_for_manual_game_pid(
     daoc_state: State<DAOCProcessId>,
     timeout: Duration,
 ) -> Result<u32, String> {
+    log::info!(
+        "[LinuxLaunch] Waiting for manually-started DAoC process timeout={}s",
+        timeout.as_secs()
+    );
     let started_at = std::time::Instant::now();
     let mut sys = System::new_all();
+    let mut next_progress_log = Duration::from_secs(5);
 
     while started_at.elapsed() < timeout {
         sys.refresh_all();
         if let Some(pid) = find_daoc_process_id(&sys) {
             set_daoc_pid(daoc_state.clone(), pid);
+            log::info!(
+                "[LinuxLaunch] Manual DAoC process detected pid={} after {}s",
+                pid,
+                started_at.elapsed().as_secs()
+            );
             return Ok(pid);
         }
 
+        if started_at.elapsed() >= next_progress_log {
+            log::info!(
+                "[LinuxLaunch] Still waiting for game1127.dll after {}s",
+                started_at.elapsed().as_secs()
+            );
+            next_progress_log += Duration::from_secs(5);
+        }
         thread::sleep(Duration::from_millis(500));
     }
 
@@ -340,6 +376,18 @@ pub struct LinuxRuntimeStatus {
 pub fn get_linux_runtime_status() -> LinuxRuntimeStatus {
     #[cfg(target_os = "linux")]
     {
+        let selected_game_runner = env::var("BT_LAUNCHER_GAME_RUNNER")
+            .ok()
+            .filter(|runner| !runner.trim().is_empty());
+        log::info!(
+            "[LinuxRuntime] status requested display_server={:?} x11_available={} wayland_detected={} umu_run_available={} wine_available={} selected_game_runner={:?}",
+            linux_display_server(),
+            env::var_os("DISPLAY").is_some(),
+            env::var_os("WAYLAND_DISPLAY").is_some(),
+            command_exists("umu-run"),
+            command_exists("wine"),
+            selected_game_runner
+        );
         let display_server = linux_display_server().map(str::to_string);
         return LinuxRuntimeStatus {
             is_linux: true,
@@ -348,9 +396,7 @@ pub fn get_linux_runtime_status() -> LinuxRuntimeStatus {
             wayland_detected: env::var_os("WAYLAND_DISPLAY").is_some(),
             umu_run_available: command_exists("umu-run"),
             wine_available: command_exists("wine"),
-            selected_game_runner: env::var("BT_LAUNCHER_GAME_RUNNER")
-                .ok()
-                .filter(|runner| !runner.trim().is_empty()),
+            selected_game_runner,
         };
     }
 
@@ -446,10 +492,18 @@ pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
     #[cfg(windows)]
     let updater = exe_dir.join("BTLauncherUpdater.exe");
 
+    log::info!(
+        "[Commands] About to launch updater path={} cwd={}",
+        updater.display(),
+        exe_dir.display()
+    );
+
     Command::new(&updater)
         .current_dir(&exe_dir)
         .spawn()
         .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
+
+    log::info!("[Commands] Updater process started successfully");
 
     window
         .close()
@@ -641,6 +695,15 @@ pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
 
 #[tauri::command]
 pub fn set_config(val: Config, state: State<ConfigState>) {
+    #[cfg(target_os = "linux")]
+    log::info!(
+        "[Config] Updating runtime config game_path={} log_level={} linux_launch_mode={} custom_command_set={} btui_window_mode={}",
+        val.game_path,
+        val.dev_options.log_level,
+        val.ui_options.linux_game_launch_mode,
+        !val.ui_options.linux_game_custom_command.trim().is_empty(),
+        val.ui_options.btui_window_mode
+    );
     let mut config = state.0.lock().unwrap();
     *config = val;
 }
@@ -853,6 +916,13 @@ pub async fn open_webview_window(
             height = 580.0;
             type_str = "LFG";
             window_name_label = "LFG".to_string();
+        }
+        "Group" => {
+            url = "/btui/group".to_string();
+            width = 870.0;
+            height = 580.0;
+            type_str = "Group";
+            window_name_label = "Group".to_string();
         }
         "GuildFinder" => {
             url = "/btui/guildfinder".to_string();
@@ -1334,14 +1404,34 @@ pub async fn run_command(
     char_select_combos: Vec<String>,
     class_buttons: Vec<String>,
 ) -> Result<String, String> {
-    let _ = &command;
+    log::info!(
+        "[Commands] run_command requested command={} arg_count={} args={:?} char_select_patches={} class_button_patches={}",
+        command,
+        args.len(),
+        redacted_launch_args(&args),
+        char_select_combos.len(),
+        class_buttons.len()
+    );
     let app = window.app_handle();
     if args.len() < 4 {
+        log::error!(
+            "[Commands] Invalid DAoC launch arguments. Expected >=4, got {}",
+            args.len()
+        );
         return Err(format!(
             "Invalid DAoC launch arguments: expected at least 4 values, got {}",
             args.len()
         ));
     }
+
+    log::info!(
+        "[Commands] Launch request resolved game_path={} server={} account={} secret_len={} optional_arg_count={}",
+        args[0],
+        args[1],
+        args[2],
+        args[3].chars().count(),
+        args.len().saturating_sub(4)
+    );
 
     // Check if game1127.dll is already open (DAOC is running)
     let mut sys = System::new_all();
@@ -1376,6 +1466,11 @@ pub async fn run_command(
             "[Commands] Game is already running with PID {}, ignoring launch request",
             p
         );
+        #[cfg(target_os = "linux")]
+        log::info!(
+            "[LinuxLaunch] Existing game process detected; skipping fresh launch and reusing PID {}",
+            p
+        );
         spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
         return Ok("Game already running".to_string());
     }
@@ -1383,22 +1478,41 @@ pub async fn run_command(
     #[cfg(target_os = "linux")]
     {
         let config = get_config(app.state::<ConfigState>());
+        log::info!(
+            "[LinuxLaunch] launch_mode={} custom_command_set={} display={:?} path_len={} bt_runner_env_set={}",
+            config.ui_options.linux_game_launch_mode,
+            !config.ui_options.linux_game_custom_command.trim().is_empty(),
+            linux_display_server(),
+            env::var_os("PATH").map(|value| value.len()).unwrap_or(0),
+            env::var("BT_LAUNCHER_GAME_RUNNER")
+                .ok()
+                .is_some_and(|value| !value.trim().is_empty())
+        );
         if config.ui_options.linux_game_launch_mode == "manual" {
-            let manual_command = build_linux_manual_launch_command(&args);
+            let manual_command = build_linux_manual_launch_command(&args, false);
+            let redacted_manual_command = build_linux_manual_launch_command(&args, true);
             log::info!(
                 "[Commands] Linux manual launch mode is enabled. Waiting for user-started game. Suggested command: {}",
-                manual_command
+                redacted_manual_command
             );
 
             let daoc_state = app.state::<DAOCProcessId>();
             match wait_for_manual_game_pid(daoc_state, Duration::from_secs(300)) {
                 Ok(pid) => {
                     log::info!("[Commands] Detected manually started DAoC PID {}", pid);
+                    log::info!(
+                        "[LinuxLaunch] Manual launch flow succeeded, minimizing launcher and installing foreground hook"
+                    );
                     let _ = window.clone().minimize();
                     spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(1));
                     return Ok("Game detected".to_string());
                 }
                 Err(err) => {
+                    log::error!(
+                        "[LinuxLaunch] Manual launch flow timed out or failed: {}. Suggested command: {}",
+                        err,
+                        redacted_manual_command
+                    );
                     return Err(format!(
                         "{} Start DAoC manually with: {}",
                         err, manual_command
@@ -1408,6 +1522,7 @@ pub async fn run_command(
         }
     }
 
+    log::info!("[Commands] Minimizing launcher before game launch");
     let _ = window.clone().minimize();
     //hide_show(HIDE_ALL_NAME, app);
     log::debug!("char_select_combos: {:?}", char_select_combos);
@@ -1449,15 +1564,27 @@ pub async fn run_command(
         let custom_command = config.ui_options.linux_game_custom_command.trim();
         if !custom_command.is_empty() {
             daoc_args.custom_command = Some(custom_command.to_string());
+            log::info!(
+                "[LinuxLaunch] Using custom Linux command from launcher settings chars={}",
+                custom_command.chars().count()
+            );
+        } else {
+            log::info!("[LinuxLaunch] Using auto-detected Linux game runner");
         }
     }
 
     if args.len() > 5 {
         daoc_args.character = Some(args[4].clone());
         daoc_args.realm = Some(args[5].clone());
+        log::info!(
+            "[Commands] Launch includes created character={} realm={}",
+            args[4],
+            args[5]
+        );
     }
     let daoc_state = app.state::<DAOCProcessId>();
     spawn_foreground_hook_when_game_ready(app.clone(), Duration::from_secs(60));
+    log::info!("[Commands] Starting DAoC process now");
 
     if let Err(err) = start_daoc(daoc_args, daoc_state) {
         let message = format!("Failed to start DAoC: {}", err);
@@ -1508,11 +1635,18 @@ pub async fn run_command(
     log::info!("[Commands] Game exited");
     set_daoc_pid(app.state::<DAOCProcessId>(), 0);
     hide_show(LAUNCHER_WINDOW_NAME, &app);
+    log::info!("[Commands] Launcher restored after game exit");
     Ok("Done".to_string())
 }
 
 #[tauri::command]
 pub async fn run_command_async(command: String, args: Vec<String>) -> String {
+    log::info!(
+        "[Commands] run_command_async requested command={} arg_count={} args={:?}",
+        command,
+        args.len(),
+        redacted_launch_args(&args)
+    );
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());
 
@@ -1541,10 +1675,24 @@ pub async fn run_command_async(command: String, args: Vec<String>) -> String {
         println!("not empty");
     }
 
-    let _child = Command::new(&command)
-        .args(&args)
-        .spawn()
-        .map_err(|e| e.to_string());
+    let result = Command::new(&command).args(&args).spawn();
+
+    match result {
+        Ok(child) => {
+            log::info!(
+                "[Commands] run_command_async spawned successfully command={} pid={}",
+                command,
+                child.id()
+            );
+        }
+        Err(err) => {
+            log::error!(
+                "[Commands] run_command_async failed command={} error={}",
+                command,
+                err
+            );
+        }
+    }
 
     "Done".to_string()
 }

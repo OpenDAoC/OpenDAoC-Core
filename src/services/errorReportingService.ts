@@ -1,5 +1,6 @@
 import { httpPost, isTauri } from "../http/http";
 import { getVersion } from "@tauri-apps/api/app";
+import { error as tauriLogError } from "@tauri-apps/plugin-log";
 
 interface ErrorReport {
   message: string;
@@ -44,10 +45,22 @@ class ErrorReportingService {
           tauriVersion,
           timestamp: new Date().toISOString(),
         };
+        void tauriLogError(
+          `[FrontendError] ${JSON.stringify(errorReport)}`,
+        ).catch(() => undefined);
         await httpPost(`launchererrors/report`, errorReport);
       }
     } catch (reportingError) {
       console.error("Failed to send error report:", reportingError);
+      if (isTauri) {
+        void tauriLogError(
+          `[FrontendError] Failed to send error report: ${
+            reportingError instanceof Error
+              ? reportingError.message
+              : String(reportingError)
+          }`,
+        ).catch(() => undefined);
+      }
     }
   }
 

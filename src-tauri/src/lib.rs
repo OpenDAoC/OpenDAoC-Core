@@ -545,6 +545,8 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+
     #[cfg(windows)]
     ensure_launcher_updater_exists();
 
@@ -567,6 +569,11 @@ pub fn run() {
                 message
             ))
         });
+
+    #[cfg(target_os = "linux")]
+    let launcher_log_file_name = "linux";
+    #[cfg(not(target_os = "linux"))]
+    let launcher_log_file_name = "btui";
 
     let mut config = Config {
         game_path: "".to_string(),
@@ -609,10 +616,15 @@ pub fn run() {
                             err
                         );
                     } else {
+                        println!(
+                            "[Setup] Logging initialized: directory={} file={}.log",
+                            log_path.display(),
+                            launcher_log_file_name
+                        );
                         log_builder = log_builder.target(tauri_plugin_log::Target::new(
                             tauri_plugin_log::TargetKind::Folder {
                                 path: log_path,
-                                file_name: Some("btui".to_string()),
+                                file_name: Some(launcher_log_file_name.to_string()),
                             },
                         ));
                     }
@@ -700,6 +712,8 @@ pub fn run() {
     builder = builder
         .setup(|app| {
             log::info!("app setup!");
+            #[cfg(target_os = "linux")]
+            log::info!("[Setup] Linux launcher logging target is linux.log");
             //get_hwid();
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
