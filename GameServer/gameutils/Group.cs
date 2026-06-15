@@ -22,6 +22,7 @@ namespace DOL.GS
     public class Group : IGameStaticItemOwner
     {
         private readonly List<GameLiving> _groupMembers;
+        private readonly Dictionary<string, DateTime> _realmLoyaltyMemberJoinedAt;
         private readonly Lock _groupMembersLock = new();
         private AbstractMission _mission;
         private GroupTaskQuest _groupTaskQuest;
@@ -73,6 +74,7 @@ namespace DOL.GS
         {
             LivingLeader = leader;
             _groupMembers = new(Properties.GROUP_MAX_MEMBER);
+            _realmLoyaltyMemberJoinedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         }
 
         public List<GameLiving> GetMembersInTheGroup()
@@ -156,6 +158,7 @@ namespace DOL.GS
                 memberCount = _groupMembers.Count;
                 living.Group = this;
                 living.GroupIndex = (byte) (memberCount - 1);
+                SetRealmLoyaltyMemberJoinedAt(living);
             }
 
             // Update the group size cache first so the listed size is accurate for the messages below.
@@ -244,6 +247,7 @@ namespace DOL.GS
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
 			AccountFriendService.TrackRecentGroupMembers(GetPlayersInTheGroup());
+            RealmLoyaltyService.TrackSocialContacts(GetPlayersInTheGroup(), GetRealmLoyaltyMemberJoinedAtSnapshot());
 
             return true;
         }
@@ -274,6 +278,8 @@ namespace DOL.GS
             }
 
             AccountFriendService.TrackRecentGroupMembers(recentGroupMembers);
+            RealmLoyaltyService.TrackSocialContacts(recentGroupMembers, GetRealmLoyaltyMemberJoinedAtSnapshot());
+            RemoveRealmLoyaltyMemberJoinedAt(living);
 
             SendMessageToGroupMembers($"{living.Name} has left the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -435,7 +441,42 @@ namespace DOL.GS
             {
                 LivingLeader = null;
                 _groupMembers.Clear();
+                _realmLoyaltyMemberJoinedAt.Clear();
             }
+        }
+
+        private void SetRealmLoyaltyMemberJoinedAt(GameLiving living)
+        {
+            string accountName = GetRealmLoyaltyGroupMemberKey(living);
+            if (accountName == null)
+                return;
+
+            _realmLoyaltyMemberJoinedAt[accountName] = DateTime.UtcNow;
+        }
+
+        private void RemoveRealmLoyaltyMemberJoinedAt(GameLiving living)
+        {
+            string accountName = GetRealmLoyaltyGroupMemberKey(living);
+            if (accountName == null)
+                return;
+
+            _realmLoyaltyMemberJoinedAt.Remove(accountName);
+        }
+
+        private IReadOnlyDictionary<string, DateTime> GetRealmLoyaltyMemberJoinedAtSnapshot()
+        {
+            lock (_groupMembersLock)
+            {
+                return new Dictionary<string, DateTime>(_realmLoyaltyMemberJoinedAt, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        private static string GetRealmLoyaltyGroupMemberKey(GameLiving living)
+        {
+            if (living is not GamePlayer player || string.IsNullOrWhiteSpace(player.Client?.Account?.Name))
+                return null;
+
+            return player.Client.Account.Name.Trim().ToLowerInvariant();
         }
 
         private void UpdateGroupIndexes()
