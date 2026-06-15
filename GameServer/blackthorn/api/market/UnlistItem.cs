@@ -5,6 +5,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -103,6 +104,8 @@ namespace DOL.GS
                 return;
             }
 
+            int listedPrice = item.SellPrice;
+            object listedItemSnapshot = AuditLogService.SnapshotItem(item);
             item.SlotPosition = (int)emptySlot;
             item.OwnerID = player.ObjectId;
             item.SellPrice = 0;
@@ -111,6 +114,12 @@ namespace DOL.GS
             MarketCache.RemoveItem(item);
             DOL.GS.GameServer.Database.SaveObject(item);
             player.Inventory.SaveIntoDatabase(player.InternalID);
+            AuditLogService.Record(player, AuditLogService.MarketItemUnlisted, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                item = listedItemSnapshot,
+                listedPrice
+            });
 
             await c.Response.WriteAsJsonAsync(new
             {

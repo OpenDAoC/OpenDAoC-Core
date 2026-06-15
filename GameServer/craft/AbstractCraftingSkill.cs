@@ -8,6 +8,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using System;
 using System.Collections;
@@ -1606,6 +1607,29 @@ namespace DOL.GS
                 }
 
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
+				AuditLogService.Record(playerWithItemBeingEnhanced, AuditLogService.ItemEnhanced, new
+				{
+					enhancer = AuditLogService.SnapshotPlayer(enhancerPlayer),
+					itemOwner = AuditLogService.SnapshotPlayer(playerWithItemBeingEnhanced),
+					craftSkill = eSkill.ToString(),
+					usesDarknessFallsSeals,
+					materialId,
+					materialsNeeded,
+					originalItem = AuditLogService.SnapshotItem(weapon),
+					enhancedItem = AuditLogService.SnapshotItem(newItem),
+					preview = new
+					{
+						preview?.QualityIncrease,
+						preview?.LevelIncrease,
+						preview?.Tier,
+						preview?.CombinedTier,
+						preview?.ItemTier,
+						preview?.EffectiveTierDifference,
+						preview?.statToAdd,
+						preview?.statToAddValue,
+						preview?.spellcraftSpellName
+					}
+				});
 
                 enhancerPlayer.Out.SendMessage($"You have successfully enhanced {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 enhanceResult.Success = true;

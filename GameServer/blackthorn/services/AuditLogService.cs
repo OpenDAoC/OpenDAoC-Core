@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using DOL.Database;
+using DOL.Events;
+using DOL.Logging;
+using Newtonsoft.Json;
+
+namespace DOL.GS.Services
+{
+	public static class AuditLogService
+	{
+		public const string ItemEnhanced = "ItemEnhanced";
+		public const string LootChestOpened = "LootChestOpened";
+		public const string HighUtilityItemSoldToMerchant = "HighUtilityItemSoldToMerchant";
+		public const string HighUtilityItemDestroyed = "HighUtilityItemDestroyed";
+		public const string PlayerTradeCompleted = "PlayerTradeCompleted";
+		public const string MarketItemListed = "MarketItemListed";
+		public const string MarketItemUnlisted = "MarketItemUnlisted";
+		public const string MarketItemBought = "MarketItemBought";
+		public const string MarketMailClaimed = "MarketMailClaimed";
+		public const string HighUtilityItemSalvaged = "HighUtilityItemSalvaged";
+		public const string LootRollResolved = "LootRollResolved";
+
+		public const double HighUtilityThreshold = 50;
+
+		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly ConcurrentQueue<AuditLogEntry> _pendingEntries = new();
+
+		private const int FlushIntervalMs = 60000;
+		private const int MaxBatchSize = 250;
+
+		private static Timer _flushTimer;
+		private static int _isFlushing;
+
+		public static bool Init()
+		{
+			if (_flushTimer != null)
+				return true;
+
+			_flushTimer = new Timer(FlushPendingEntries, null, FlushIntervalMs, FlushIntervalMs);
+			log.Info("AuditLogService initialized");
+			return true;
+		}
+
+		public static void Shutdown()
+		{
+			Timer timer = Interlocked.Exchange(ref _flushTimer, null);
+			timer?.Change(Timeout.Infinite, Timeout.Infinite);
+			timer?.Dispose();
+
+			FlushPendingEntries();
+		}
+
+		public static void Record(GamePlayer owner, string type, object details)
+		{
+			if (owner == null)
+				return;
+
+			Record(GetPlayerId(owner), owner.Name, type, details);
+		}
+
+		public static void Record(string ownerID, string ownerName, string type, object details)
+		{
+			if (string.IsNullOrWhiteSpace(type))
+				return;
+
+			string serializedDetails;
+			try
+			{
+				serializedDetails = JsonConvert.SerializeObject(details ?? new { });
+			}
+			catch (Exception ex)
+			{
+				log.Warn($"Failed to serialize audit details for {type}.", ex);
+				serializedDetails = "{}";
+			}
+
+			_pendingEntries.Enqueue(new AuditLogEntry
+			{
+				Date = DateTime.Now,
+				OwnerID = ownerID ?? string.Empty,
+				OwnerName = ownerName ?? string.Empty,
+				Type = type,
+				Details = serializedDetails
+			});
+		}
+
+		public static string GetPlayerId(GamePlayer player)
+		{
+			if (player == null)
+				return string.Empty;
+
+			if (!string.IsNullOrWhiteSpace(player.DBCharacter?.ObjectId))
+				return player.DBCharacter.ObjectId;
+
+			if (!string.IsNullOrWhiteSpace(player.ObjectId))
+				return player.ObjectId;
+
+			return player.InternalID ?? string.Empty;
+		}
+
+		public static double GetUtility(DbItemTemplate item)
+		{
+			if (item == null)
+				return 0;
+
+			if (item.Utility > 0)
+				return item.Utility;
+
+			try
+			{
+				return item.GetTotalUtility();
+			}
+			catch
+			{
+				return 0;
+			}
+		}
+
+		public static double GetUtility(DbInventoryItem item)
+		{
+			if (item == null)
+				return 0;
+
+			if (item.Utility > 0)
+				return item.Utility;
+
+			try
+			{
+				return new GameInventoryItem(item).GetTotalUtility();
+			}
+			catch
+			{
+				return 0;
+			}
+		}
+
+		public static bool IsHighUtility(DbItemTemplate item)
+		{
+			return GetUtility(item) >= HighUtilityThreshold;
+		}
+
+		public static bool IsHighUtility(DbInventoryItem item)
+		{
+			return GetUtility(item) >= HighUtilityThreshold;
+		}
+
+		public static object SnapshotPlayer(GamePlayer player)
+		{
+			if (player == null)
+				return null;
+
+			return new
+			{
+				id = GetPlayerId(player),
+				name = player.Name,
+				accountName = player.Client?.Account?.Name,
+				realm = player.Realm.ToString(),
+				level = player.Level
+			};
+		}
+
+		public static object SnapshotItem(DbItemTemplate item)
+		{
+			if (item == null)
+				return null;
+
+			return new
+			{
+				objectId = item.ObjectId,
+				id_nb = item.Id_nb,
+				name = item.Name,
+				count = 1,
+				utility = GetUtility(item),
+				level = item.Level,
+				quality = item.Quality,
+				slotPosition = (int?)null,
+				ownerId = (string)null,
+				sellPrice = item.Price,
+				packageId = item.PackageID,
+				isCrafted = (bool?)null
+			};
+		}
+
+		public static object SnapshotItem(DbInventoryItem item)
+		{
+			if (item == null)
+				return null;
+
+			return new
+			{
+				objectId = item.ObjectId,
+				id_nb = item.Id_nb,
+				name = item.Name,
+				count = item.Count,
+				utility = GetUtility(item),
+				level = item.Level,
+				quality = item.Quality,
+				slotPosition = item.SlotPosition,
+				ownerId = item.OwnerID,
+				sellPrice = item.SellPrice > 0 ? item.SellPrice : item.Price,
+				packageId = item.PackageID,
+				isCrafted = item.IsCrafted
+			};
+		}
+
+		public static object SnapshotItems(IEnumerable<DbInventoryItem> items)
+		{
+			return (items ?? Enumerable.Empty<DbInventoryItem>())
+				.Select(item => SnapshotItem(item))
+				.ToList();
+		}
+
+		private static void FlushPendingEntries(object _ = null)
+		{
+			if (_pendingEntries.IsEmpty || Interlocked.Exchange(ref _isFlushing, 1) == 1)
+				return;
+
+			List<DbAuditLog> records = new();
+
+			try
+			{
+				while (records.Count < MaxBatchSize && _pendingEntries.TryDequeue(out AuditLogEntry entry))
+				{
+					records.Add(new DbAuditLog
+					{
+						Date = entry.Date,
+						OwnerID = entry.OwnerID,
+						OwnerName = entry.OwnerName,
+						Type = entry.Type,
+						Details = entry.Details
+					});
+				}
+
+				if (records.Count == 0)
+					return;
+
+				if (!GameServer.Database.AddObject(records))
+				{
+					log.Warn($"Batch insert returned false for {records.Count} audit log records.");
+					Requeue(records);
+				}
+			}
+			catch (Exception ex)
+			{
+				log.Error($"Failed to batch insert {records.Count} audit log records.", ex);
+				Requeue(records);
+			}
+			finally
+			{
+				Interlocked.Exchange(ref _isFlushing, 0);
+			}
+		}
+
+		private static void Requeue(IEnumerable<DbAuditLog> records)
+		{
+			foreach (DbAuditLog record in records)
+			{
+				_pendingEntries.Enqueue(new AuditLogEntry
+				{
+					Date = record.Date,
+					OwnerID = record.OwnerID,
+					OwnerName = record.OwnerName,
+					Type = record.Type,
+					Details = record.Details
+				});
+			}
+		}
+
+		[GameServerStoppedEvent]
+		public static void OnServerStopped(DOLEvent e, object sender, EventArgs args)
+		{
+			Shutdown();
+		}
+
+		private struct AuditLogEntry
+		{
+			public DateTime Date;
+			public string OwnerID;
+			public string OwnerName;
+			public string Type;
+			public string Details;
+		}
+	}
+}

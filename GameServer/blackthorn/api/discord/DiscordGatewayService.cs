@@ -66,6 +66,9 @@ namespace DOL.GS
 
             try
             {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return;
+
                 if (string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
                 {
                     log.Error("Discord bot token not configured");
@@ -133,7 +136,7 @@ namespace DOL.GS
         /// </summary>
         public static async Task NotifyLevelUp(LevelUpEventArgs e)
         {
-            if (!_isInitialized || _client == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
                 return;
 
             if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
@@ -178,7 +181,7 @@ namespace DOL.GS
 
         public static async Task SendMessage(string text)
         {
-            if (!_isInitialized || _client == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
                 return;
 
             if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
@@ -254,7 +257,7 @@ namespace DOL.GS
         /// <param name="killer">The player who killed the dragon</param>
         public static async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
         {
-            if (!_isInitialized || _client == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
                 return;
 
             if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
@@ -338,7 +341,7 @@ namespace DOL.GS
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
             // Check if the Discord service is initialized and the player is valid
-            if (!_isInitialized || _client == null || player == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null || player == null)
                 return;
 
             // Check if the Discord service is initialized and the player is valid
@@ -495,6 +498,9 @@ namespace DOL.GS
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            if (!DiscordRuntimeSettings.NotificationsEnabled)
+                return;
 
             if (!Properties.DISCORD_COMMANDS_ENABLED)
                 return;
@@ -925,7 +931,7 @@ namespace DOL.GS
         /// <returns>True if the message was sent successfully, false otherwise</returns>
         public static async Task<bool> SendDirectMessage(string discordUserId, string message)
         {
-            if (!_isInitialized || _client == null)
+            if (!DiscordRuntimeSettings.NotificationsEnabled || !_isInitialized || _client == null)
             {
                 log.Error("Discord Gateway service not initialized");
                 return false;

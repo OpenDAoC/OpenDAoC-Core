@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -418,6 +419,10 @@ namespace DOL.GS
 				if (m_owner.Client.Account.PrivLevel > 1 || partner.Client.Account.PrivLevel > 1)
 					logTrade = true;
 
+				bool completedPlayerTrade = false;
+				object ownerTradeItemsAudit = null;
+				object partnerTradeItemsAudit = null;
+
 				//Test if we and our partner have enough money
 				bool enoughMoney        = m_owner.RemoveMoney(TradeMoney);
 				bool partnerEnoughMoney = partner.RemoveMoney(m_partnerWindow.TradeMoney);
@@ -540,6 +545,8 @@ namespace DOL.GS
 
 					List<DbInventoryItem> ownerTradeItems = TradeItems.ToList();
 					List<DbInventoryItem> partnerTradeItems = m_partnerWindow.TradeItems.ToList();
+					ownerTradeItemsAudit = AuditLogService.SnapshotItems(ownerTradeItems);
+					partnerTradeItemsAudit = AuditLogService.SnapshotItems(partnerTradeItems);
 
 					if (KeepReforgeService.WouldExceedFrontierResourceCarryCap(
 						m_owner.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack),
@@ -710,6 +717,7 @@ namespace DOL.GS
 
 					m_owner.Inventory.SaveIntoDatabase(m_owner.InternalID);
 					partner.Inventory.SaveIntoDatabase(partner.InternalID);
+					completedPlayerTrade = true;
 				}
 
 				if(logTrade)
@@ -729,6 +737,28 @@ namespace DOL.GS
                     InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, m_partnerWindow.TradeMoney);
 					m_owner.SaveIntoDatabase();
 					partner.SaveIntoDatabase();
+				}
+
+				if (completedPlayerTrade)
+				{
+					var tradeDetails = new
+					{
+						owner = AuditLogService.SnapshotPlayer(m_owner),
+						partner = AuditLogService.SnapshotPlayer(partner),
+						ownerOffer = new
+						{
+							money = TradeMoney,
+							items = ownerTradeItemsAudit
+						},
+						partnerOffer = new
+						{
+							money = m_partnerWindow.TradeMoney,
+							items = partnerTradeItemsAudit
+						}
+					};
+
+					AuditLogService.Record(m_owner, AuditLogService.PlayerTradeCompleted, tradeDetails);
+					AuditLogService.Record(partner, AuditLogService.PlayerTradeCompleted, tradeDetails);
 				}
 
 				CloseTrade();// Close the Trade Window

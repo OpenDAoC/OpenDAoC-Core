@@ -6,6 +6,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -127,6 +128,12 @@ namespace DOL.GS
 
             item.Dirty = true;
             GameServer.Database.SaveObject(item);
+            AuditLogService.Record(player, AuditLogService.MarketItemListed, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                item = AuditLogService.SnapshotItem(item),
+                price = dto.price
+            });
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,

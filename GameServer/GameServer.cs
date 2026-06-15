@@ -474,6 +474,9 @@ namespace DOL.GS
                 if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
                     return false;
 
+                if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))
                     return false;
 
@@ -572,7 +575,7 @@ namespace DOL.GS
 				StartupTime = DateTime.Now;
 
                 // Initialize Discord Gateway Service (for bot commands like !online)
-                if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+                if (DiscordRuntimeSettings.NotificationsEnabled && !string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
                 {
                     Task.Run(DiscordService.Initialize).ContinueWith(t =>
                     {
