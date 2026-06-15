@@ -206,6 +206,12 @@ namespace DOL.GS
 				return false;
 			}
 
+			if (IsDisplayNameTaken(account, normalizedDisplayName))
+			{
+				error = "That display name is already taken.";
+				return false;
+			}
+
 			account.DisplayName = normalizedDisplayName;
 			GameServer.Database.SaveObject(account);
 			InvalidateAccountHomeForAccountAndFriends(account.Name);
@@ -1916,6 +1922,18 @@ WHERE {activityInClause};";
 			}
 
 			return true;
+		}
+
+		private static bool IsDisplayNameTaken(DbAccount account, string normalizedDisplayName)
+		{
+			string escapedDisplayName = GameServer.Database.Escape(normalizedDisplayName.ToLowerInvariant());
+			IList<DbAccount> matchingAccounts = GameServer.Database.SelectObjectsRaw<DbAccount>(
+				$"LOWER(DisplayName) = '{escapedDisplayName}'");
+
+			return matchingAccounts.Any(existingAccount =>
+				existingAccount != null
+				&& !string.Equals(existingAccount.Name, account.Name, StringComparison.OrdinalIgnoreCase)
+				&& string.Equals(NormalizeDisplayName(existingAccount.DisplayName), normalizedDisplayName, StringComparison.OrdinalIgnoreCase));
 		}
 
 		private static bool IsValidStatus(string statusText, out string error)
