@@ -307,9 +307,9 @@ namespace DOL.GS
                 return false;
             }
 
-            if (area.CurrentRegion.IsFrontier)
+            if (area.CurrentZone?.IsRvR == true)
             {
-                message = "Hidden loot chests do not spawn in Frontiers zones.";
+                message = "Hidden loot chests do not spawn in RvR zones.";
                 return false;
             }
 
