@@ -216,6 +216,7 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
     eProperty.Skill_Stealth,
+    eProperty.Skill_Envenom,
   ], // Infiltrator
   10: [
     eProperty.Skill_Enhancement,
