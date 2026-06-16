@@ -420,6 +420,19 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         lines);
     }
 
+    [Fact]
+    public void ProcessTutorialTask_WhenProgressItemsAreMissing_DoesNotThrow()
+    {
+        var player = (GamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(GamePlayer));
+        MethodInfo? method = typeof(MobTypeTaskHandler).GetMethod(
+            "ProcessTutorialTask",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        Assert.NotNull(method);
+        Exception? exception = Record.Exception(() => method.Invoke(null, [player]));
+
+        Assert.Null(exception);
+    }
 
     private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType, byte level = 0)
     {

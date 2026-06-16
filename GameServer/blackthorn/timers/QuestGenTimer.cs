@@ -162,14 +162,7 @@ namespace Blackthorn.GS
                 setupFilledQuests = true;
                 GameObject.FillDataQuestCache();
                 log.Info($"Filled quests!"); 
-            }
-            if (!setupMapMarkerCaches)
-            {
-                log.Info($"Populating map marker caches!");
-                BTPlayer.PopulateMapMarkerCaches();
-                setupMapMarkerCaches = true;
-                log.Info($"Populated map marker caches!");
-            }
+            } 
 
             //Crappy workaround, but I only want tasks to spawn after the server is open
             if (!setupRealmTasks)
@@ -209,7 +202,25 @@ namespace Blackthorn.GS
                         npc.OnAfterAddToWorld();
                     }
                 }
+
+                log.Info($"Running onAfterAddToWorld hook");
+                foreach (GameNPC npc in WorldMgr.GetAllNPCs())
+                {
+
+                    if (!npc.AfterAddToWorldHook)
+                    {
+                        npc.OnAfterAddToWorld();
+                    }
+                }
+                log.Info($"ran onAfterAddToWorld hook");
                 linkedZonePoints = true;
+            }
+            if (!setupMapMarkerCaches)
+            {
+                log.Info($"Populating map marker caches!");
+                BTPlayer.PopulateMapMarkerCaches();
+                setupMapMarkerCaches = true;
+                log.Info($"Populated map marker caches!");
             }
 
             if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)

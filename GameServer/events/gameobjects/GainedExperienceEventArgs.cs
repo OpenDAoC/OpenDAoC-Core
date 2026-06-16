@@ -11,6 +11,7 @@ namespace DOL.Events
         public long ExpGuildBonus { get; }
         public long ExpBafBonus { get; }
         public long ExpOutpostBonus { get; }
+        public long ExpLfgBufferBonus { get; }
         public long ExpTotal { get; }
         public bool SendMessage { get; }
         public bool AllowMultiply { get; }
@@ -21,11 +22,12 @@ namespace DOL.Events
         public double GuildBonusPercent { get; }
         public double BafBonusPercent { get; }
         public double OutputBonusPercent { get; }
+        public double LfgBufferBonusPercent { get; }
 
         public GameLiving Source { get; }
- 
+
         public GainedExperienceEventArgs(GameLiving source, long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource,
-            double campBonusPercent = 0.0, double groupBonusPercent = 0.0, double guildBonusPercent = 0.0, double bafBonusPercent = 0.0, double outpostBonusPercent = 0.0)
+            double campBonusPercent = 0.0, double groupBonusPercent = 0.0, double guildBonusPercent = 0.0, double bafBonusPercent = 0.0, double outpostBonusPercent = 0.0, long expLfgBufferBonus = 0, double lfgBufferBonusPercent = 0.0)
         {
             Source = source;
             ExpBase = expBase;
@@ -34,7 +36,8 @@ namespace DOL.Events
             ExpGuildBonus = expGuildBonus;
             ExpBafBonus = expBafBonus;
             ExpOutpostBonus = expOutpostBonus;
-            ExpTotal = expBase + expCampBonus + expGroupBonus + expGuildBonus + expBafBonus + expOutpostBonus; // Needs to be updated every time a new bonus is added.
+            ExpLfgBufferBonus = expLfgBufferBonus;
+            ExpTotal = expBase + expCampBonus + expGroupBonus + expGuildBonus + expBafBonus + expOutpostBonus + expLfgBufferBonus; // Needs to be updated every time a new bonus is added.
             SendMessage = sendMessage;
             AllowMultiply = allowMultiply;
             XPSource = xpSource;
@@ -43,6 +46,7 @@ namespace DOL.Events
             GuildBonusPercent = guildBonusPercent;
             BafBonusPercent = bafBonusPercent;
             OutputBonusPercent = outpostBonusPercent;
+            LfgBufferBonusPercent = lfgBufferBonusPercent;
         }
     }
 }

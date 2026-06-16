@@ -121,7 +121,7 @@ namespace DOL.GS.PacketHandler
 
 							pak.WriteShort((ushort)spin); // special index for spellline
 							pak.WriteByte(0); // bonus
-							pak.WriteShort(spell.InternalIconID > 0 ? spell.InternalIconID : spell.Icon); // icon
+							pak.WriteShort(overrideIConId > 0 ? overrideIConId : spell.InternalIconID > 0 ? spell.InternalIconID : spell.Icon); // icon
 							pak.WritePascalString(spell.Name);
 						}
 						else if (skill is Style)
@@ -197,6 +197,8 @@ namespace DOL.GS.PacketHandler
 			
 		}
 
+
+		public static ushort overrideIConId = 100;
 		/// <summary>
 		/// Send non hybrid and advanced spell lines
 		/// </summary>
@@ -234,8 +236,8 @@ namespace DOL.GS.PacketHandler
 							Spell sp = (Spell)sk;
                             pak.WriteShortLowEndian((byte)sp.Level);
 							pak.WriteShort((ushort)sp.InternalID); //new 1.112
-							pak.WriteShort(sp.Icon);
-							pak.WritePascalString(sp.Name);
+                            pak.WriteShort(overrideIConId > 0 ? overrideIConId : sp.Icon);
+                            pak.WritePascalString(sp.Name);
 						}
 						else
 						{
@@ -247,7 +249,7 @@ namespace DOL.GS.PacketHandler
 
 							pak.WriteShortLowEndian((ushort)((byte)reqLevel + (sk is Style ? 512 : 256)));
 							pak.WriteShort((ushort)sk.InternalID); //new 1.112
-							pak.WriteShort(sk.Icon);
+							pak.WriteShort(overrideIConId > 0 ? overrideIConId :  sk.Icon);
 							pak.WritePascalString(sk.Name);
 						}
 
