@@ -3,6 +3,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using NLog.Targets;
 using System;
@@ -287,6 +288,8 @@ namespace DOL.GS
 
 			player.CraftTimer?.Stop();
 			player.Out.SendCloseTimerWindow();
+			bool auditHighUtilitySalvage = AuditLogService.IsHighUtility(itemToSalvage);
+			object salvagedItemAuditSnapshot = auditHighUtilitySalvage ? AuditLogService.SnapshotItem(itemToSalvage) : null;
 
 			/*
 			if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
@@ -405,6 +408,17 @@ namespace DOL.GS
 
             player.Inventory.CommitChanges();
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			if (auditHighUtilitySalvage)
+			{
+				AuditLogService.Record(player, AuditLogService.HighUtilityItemSalvaged, new
+				{
+					player = AuditLogService.SnapshotPlayer(player),
+					item = salvagedItemAuditSnapshot,
+					material = AuditLogService.SnapshotItem(rawMaterial),
+					materialCount,
+					craftSkill = skill.ToString()
+				});
+			}
 
             player.Notify(GamePlayerEvent.SalvageItem, player, new SalvageEventArgs(itemToSalvage));
 			player.OnDoAction(EPlayerAction.SalvageItem, new SalvageEventArgs(itemToSalvage));

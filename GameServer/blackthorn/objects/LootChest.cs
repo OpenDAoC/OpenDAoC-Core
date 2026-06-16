@@ -10,6 +10,7 @@ using ECS.Debug;
 using System.Linq;
 using DOL.GS.Quests;
 using DOL.GS.API;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -306,9 +307,9 @@ namespace DOL.GS
                 return false;
             }
 
-            if (area.CurrentRegion.IsFrontier)
+            if (area.CurrentZone?.IsRvR == true)
             {
-                message = "Hidden loot chests do not spawn in Frontiers zones.";
+                message = "Hidden loot chests do not spawn in RvR zones.";
                 return false;
             }
 
@@ -784,6 +785,15 @@ namespace DOL.GS
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));
+            AuditLogService.Record(player, AuditLogService.LootChestOpened, new
+            {
+                chestId = InternalID,
+                chestName = Name,
+                sourceAreaName = HiddenExploreKeySourceAreaName,
+                key = AuditLogService.SnapshotItem(key),
+                selectedItem = AuditLogService.SnapshotItem(item),
+                player = AuditLogService.SnapshotPlayer(player)
+            });
             return true;
         }
 

@@ -198,6 +198,11 @@ namespace DOL.GS.API.Realtime
                         return "Alliance";
                     }
 
+                    if (message.StartsWith("[Loyalist]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "Loyalist";
+                    }
+
                     if (message.StartsWith("[Party]", StringComparison.OrdinalIgnoreCase))
                     {
                         return "Group";

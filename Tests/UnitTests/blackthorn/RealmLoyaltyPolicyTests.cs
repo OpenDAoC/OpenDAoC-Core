@@ -135,6 +135,33 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(false, 0, 0, "Unsworn", 1, "Loyalist I", 0)]
+    [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 25)]
+    [InlineData(true, 24, 1, "Loyalist I", 2, "Loyalist II", 1)]
+    [InlineData(true, 25, 2, "Loyalist II", 3, "Loyalist III", 25)]
+    [InlineData(true, 50, 3, "Loyalist III", 4, "Loyalist IV", 50)]
+    [InlineData(true, 100, 4, "Loyalist IV", 5, "Loyalist V", 150)]
+    [InlineData(true, 250, 5, "Loyalist V", 0, "", 0)]
+    public void GetTierProgress_UsesSocialiseThresholds(
+        bool isActive,
+        int uniqueSocialContacts,
+        int expectedTier,
+        string expectedTierName,
+        int expectedNextTier,
+        string expectedNextTierName,
+        int expectedContactsToNextTier)
+    {
+        RealmLoyaltyTierProgress progress = RealmLoyaltyPolicy.GetTierProgress(isActive, uniqueSocialContacts);
+
+        Assert.Equal(expectedTier, progress.Tier);
+        Assert.Equal(expectedTierName, progress.TierName);
+        Assert.Equal(expectedNextTier, progress.NextTier);
+        Assert.Equal(expectedNextTierName, progress.NextTierName ?? string.Empty);
+        Assert.Equal(expectedContactsToNextTier, progress.SocialContactsToNextTier);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(1, 2, false, RealmLoyaltyConflictAction.None)]
     [InlineData(2, 1, false, RealmLoyaltyConflictAction.None)]
     [InlineData(2, 2, false, RealmLoyaltyConflictAction.CreateWarning)]
