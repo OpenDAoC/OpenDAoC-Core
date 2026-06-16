@@ -36,6 +36,8 @@ namespace DOL.GS
         private static readonly object ServiceNpcMapMarkerCacheLock = new();
         private static readonly Dictionary<int, List<BTUIMapMarker>> BindStoneMapMarkerCache = new();
         private static readonly object BindStoneMapMarkerCacheLock = new();
+        private static readonly Dictionary<ushort, List<BTUIMapMarker>> NamedNpcMapMarkerCache = new();
+        private static readonly object NamedNpcMapMarkerCacheLock = new();
 
         public static void PopulateMapMarkerCaches()
         {
@@ -43,6 +45,7 @@ namespace DOL.GS
             Dictionary<int, List<BTUIMapMarker>> serviceMerchantMarkers = BuildServiceMerchantMapMarkerCache();
             Dictionary<int, List<BTUIMapMarker>> serviceNpcMarkers = BuildServiceNpcMapMarkerCache();
             Dictionary<int, List<BTUIMapMarker>> bindStoneMarkers = BuildBindStoneMapMarkerCache();
+            Dictionary<ushort, List<BTUIMapMarker>> namedNpcMarkers = BuildNamedNpcMapMarkerCache();
 
             lock (ClassTrainerMapMarkerCacheLock)
             {
@@ -77,6 +80,15 @@ namespace DOL.GS
                 foreach (var entry in bindStoneMarkers)
                 {
                     BindStoneMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (NamedNpcMapMarkerCacheLock)
+            {
+                NamedNpcMapMarkerCache.Clear();
+                foreach (var entry in namedNpcMarkers)
+                {
+                    NamedNpcMapMarkerCache[entry.Key] = entry.Value;
                 }
             }
         }
@@ -148,6 +160,7 @@ namespace DOL.GS
             markers.AddRange(GetServiceMerchantMapMarkers(player));
             markers.AddRange(GetServiceNpcMapMarkers(player));
             markers.AddRange(GetBindStoneMapMarkers(player));
+            markers.AddRange(GetNamedNpcMapMarkers(player));
             markers.AddRange(GetEmptyLotMapMarkers(player));
             markers.AddRange(GetSupplyCampMapMarkers());
             markers.AddRange(GetScoutCampMapMarkers());
@@ -298,6 +311,20 @@ namespace DOL.GS
             lock (BindStoneMapMarkerCacheLock)
             {
                 if (!BindStoneMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private static List<BTUIMapMarker> GetNamedNpcMapMarkers(BTPlayer player)
+        {
+            ushort cacheKey = player.CurrentRegionID;
+            lock (NamedNpcMapMarkerCacheLock)
+            {
+                if (!NamedNpcMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
                 {
                     return new List<BTUIMapMarker>();
                 }
@@ -468,6 +495,23 @@ namespace DOL.GS
             return markersByRealm;
         }
 
+        private static Dictionary<ushort, List<BTUIMapMarker>> BuildNamedNpcMapMarkerCache()
+        {
+            var markersByRegion = new Dictionary<ushort, List<BTUIMapMarker>>();
+            var namedNpcs = NpcMgr.GetNPCs()
+                .Where(npc => npc.CurrentZone != null && npc.IsNamed && npc.Realm == eRealm.None)
+                .ToList();
+
+            foreach (IGrouping<ushort, GameNPC> regionNpcs in namedNpcs.GroupBy(npc => npc.CurrentRegionID))
+            {
+                markersByRegion[regionNpcs.Key] = regionNpcs
+                    .Select(CreateNamedNpcMapMarker)
+                    .ToList();
+            }
+
+            return markersByRegion;
+        }
+
         private static bool IsDyeItem(DbItemTemplate item)
         {
             if (item == null)
@@ -546,6 +590,28 @@ namespace DOL.GS
                     realm = bindPoint.Realm,
                     radius = bindPoint.Radius,
                     regionId = bindPoint.Region
+                }
+            };
+        }
+
+        private static BTUIMapMarker CreateNamedNpcMapMarker(GameNPC npc)
+        {
+            return new BTUIMapMarker()
+            {
+                id = $"named_npc_{npc.InternalID}",
+                name = npc.Name,
+                type = EMapMarkerType.Boss.GetStringValue(),
+                x = npc.X - npc.CurrentZone.XOffset,
+                y = npc.Y - npc.CurrentZone.YOffset,
+                z = npc.Z,
+                zoneId = npc.CurrentZone.ID,
+                objectId = npc.InternalID,
+                metadata = new
+                {
+                    serviceType = "Named NPC",
+                    level = npc.Level,
+                    realm = (int)npc.Realm,
+                    guildName = npc.GuildName
                 }
             };
         }
