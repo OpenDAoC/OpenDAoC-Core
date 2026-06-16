@@ -247,7 +247,7 @@ namespace DOL.GS.PacketHandler
 
 							pak.WriteShortLowEndian((ushort)((byte)reqLevel + (sk is Style ? 512 : 256)));
 							pak.WriteShort((ushort)sk.InternalID); //new 1.112
-							pak.WriteShort(overrideIConId > 0 ? overrideIConId :  sk.Icon);
+							pak.WriteShort(sk.Icon);
 							pak.WritePascalString(sk.Name);
 						}
 
