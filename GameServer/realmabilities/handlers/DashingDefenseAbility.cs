@@ -41,7 +41,7 @@ namespace DOL.GS.RealmAbilities
 
         public override int GetReUseDelay(int level)
         {
-            return 1200; //20 mins
+            return 1800; //20 mins
         }
 
         public override int CostForUpgrade(int level)
