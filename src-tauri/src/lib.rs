@@ -986,6 +986,7 @@ pub fn run() {
             focus_launcher_window,
             set_runtime_hotkeys,
             install_game,
+            exit_launcher,
             is_camelot_exe_running,
             patch_client,
             client_update,
