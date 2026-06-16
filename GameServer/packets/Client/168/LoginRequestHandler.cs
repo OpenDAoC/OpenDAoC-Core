@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -54,7 +52,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 		private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		private static DateTime _lastAccountCreateTime;
-		private static HttpClient _httpClient = new();
 		private static HashSet<string> _clientsLoggingIn = new();
 		private static Lock _lock = new();
 
@@ -387,32 +384,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 							return;
 						}
 
-						// QUEUE SERVICE :^)
-						if (!playerAccount.IsTester && playerAccount.PrivLevel == 1 && !string.IsNullOrEmpty(Properties.QUEUE_API_URI))
-						{
-							var data = new Dictionary<string, string>()
-							{
-								{ "name", playerAccount.Name }
-							};
-							var payload = new FormUrlEncodedContent(data);
-							var webRequest = new HttpRequestMessage(HttpMethod.Post, Properties.QUEUE_API_URI + "/api/v1/whitelist/check")
-							{
-								Content = payload
-							};
-							var response = _httpClient.Send(webRequest);
-							var statusCode = response.StatusCode;
-
-							if (statusCode != HttpStatusCode.OK)
-							{
-								if (Log.IsInfoEnabled)
-									Log.Info("No such account found in queue service whitelist!");
-
-								client.Out.SendLoginDenied(eLoginError.AccountNoAccessThisGame);
-								success = false;
-								return;
-							}
-						}
-
 						// save player infos
 						playerAccount.LastLogin = DateTime.Now;
 						playerAccount.LastLoginIP = ipAddress;
@@ -429,10 +400,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 				//Save the account table
 				client.Account = playerAccount;
 
-				if (ClientService.Instance.ClientCount > Properties.MAX_PLAYERS)
+				bool bypassQueue = playerAccount.PrivLevel > 1 || playerAccount.IsTester;
+				if (!LauncherQueueService.Instance.TryAuthorizeLogin(playerAccount.Name, bypassQueue))
 				{
 					if (Log.IsInfoEnabled)
-						Log.InfoFormat("Too many clients connected, denied login to " + playerAccount.Name);
+						Log.InfoFormat("Queue/capacity denied login to " + playerAccount.Name);
 
 					client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
 					success = false;

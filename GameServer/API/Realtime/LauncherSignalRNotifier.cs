@@ -120,6 +120,11 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyQueueStateUpdatedAsync(string token, QueueStateUpdateMessage message)
+        {
+            return SendToTokenOrAccountConnections(token, "QueueStateUpdated", client => client.QueueStateUpdated(message));
+        }
+
         public static Task<bool> NotifyQuestProgressUpdatedAsync(
             string token,
             int questId,

@@ -167,21 +167,17 @@ namespace DOL.GS.ServerRules
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
 
-            if (Properties.MAX_PLAYERS > 0 && string.IsNullOrEmpty(Properties.QUEUE_API_URI))
+            bool bypassQueue = account != null && (account.PrivLevel > 1);
+            if (Properties.MAX_PLAYERS >= 0)
             {
-                if (ClientService.Instance.ClientCount >= Properties.MAX_PLAYERS)
+                if (!LauncherQueueService.Instance.CanAttemptLogin(username, bypassQueue))
                 {
-                    // GMs are still allowed to enter server
-                    if (account == null || (account.PrivLevel == 1 && account.Status <= 0))
-                    {
-                        // Normal Players will not be allowed over the max
-                        client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
+                    client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
 
-                        if (log.IsDebugEnabled)
-                            log.Debug("IsAllowedToConnect deny access due to too many players.");
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access due to queue/capacity gate.");
 
-                        return false;
-                    }
+                    return false;
                 }
             }
 
@@ -3638,4 +3634,3 @@ namespace DOL.GS.ServerRules
         }
     }
 }
-

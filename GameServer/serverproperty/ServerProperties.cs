@@ -360,10 +360,22 @@ namespace DOL.GS.ServerProperties
 		public static bool DISABLE_QUIT_TIMER;
 
 		/// <summary>
-		/// Queue Service Host
+		/// Enable the internal launcher login queue.
 		/// </summary>
-		[ServerProperty("server", "queue_api_url", "Provide the URL for the queue service endpoint - blank to disable", "")]
-		public static string QUEUE_API_URI;
+		[ServerProperty("server", "enable_login_queue", "Enable the internal launcher login queue when max_players is reached.", false)]
+		public static bool ENABLE_LOGIN_QUEUE;
+
+		/// <summary>
+		/// How long a queue grant reserves a login slot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_grant_seconds", "How many seconds a queue grant reserves a login slot for the launcher before it returns to the queue.", 300)]
+		public static int LOGIN_QUEUE_GRANT_SECONDS;
+
+		/// <summary>
+		/// How long a disconnected launcher queue entry can stay idle before cleanup.
+		/// </summary>
+		[ServerProperty("server", "login_queue_stale_seconds", "How many seconds a queue entry may remain without launcher activity before it is removed.", 300)]
+		public static int LOGIN_QUEUE_STALE_SECONDS;
 
 		/// <summary>
 		/// Enable Discord Webhook?
@@ -3747,6 +3759,71 @@ namespace DOL.GS.ServerProperties
 				log.Info("Refreshing server properties...");
 
 			InitProperties();
+		}
+
+		/// <summary>
+		/// Updates a single server property in-memory and persists it to the database.
+		/// </summary>
+		public static bool TrySetPropertyValue(string key, object value)
+		{
+			if (string.IsNullOrWhiteSpace(key))
+			{
+				return false;
+			}
+
+			if (!AllDomainProperties.TryGetValue(key, out Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty> tuple))
+			{
+				return false;
+			}
+
+			ServerPropertyAttribute attrib = tuple.Item1;
+			FieldInfo field = tuple.Item2;
+			DbServerProperty prop = tuple.Item3;
+
+			try
+			{
+				CultureInfo myCIintl = new CultureInfo("en-US", false);
+				IFormatProvider provider = myCIintl.NumberFormat;
+				object convertedValue = Convert.ChangeType(value, attrib.DefaultValue.GetType(), provider);
+				prop.Value = FormatServerPropertyValue(convertedValue);
+
+				if (!prop.IsPersisted)
+					GameServer.Database.AddObject(prop);
+				else
+					GameServer.Database.SaveObject(prop);
+
+				field.SetValue(null, convertedValue);
+
+				if (AllCurrentProperties != null)
+				{
+					AllCurrentProperties[key] = field.GetValue(null);
+				}
+
+				return true;
+			}
+			catch (Exception ex)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"Failed to update server property {key}", ex);
+
+				return false;
+			}
+		}
+
+		private static string FormatServerPropertyValue(object value)
+		{
+			if (value == null)
+			{
+				return string.Empty;
+			}
+
+			if (value is double d)
+			{
+				CultureInfo myCIintl = new CultureInfo("en-US", false);
+				return d.ToString(myCIintl.NumberFormat);
+			}
+
+			return value.ToString();
 		}
 
 		/// <summary>
