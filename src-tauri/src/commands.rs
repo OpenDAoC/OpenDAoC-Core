@@ -3547,11 +3547,6 @@ pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn exit_launcher(app: tauri::AppHandle) {
-    app.exit(0);
-}
-
-#[tauri::command]
 pub fn is_camelot_exe_running() -> bool {
     let mut sys = System::new_all();
     sys.refresh_all();

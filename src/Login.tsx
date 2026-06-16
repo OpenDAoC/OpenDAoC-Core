@@ -69,7 +69,6 @@ function Login() {
   const [bgCurrent, setBgCurrent] = useState(0);
   const [bgNext, setBgNext] = useState(1);
   const [bgFading, setBgFading] = useState(false);
-  const closingRef = useRef(false);
 
   useEffect(() => {
     const hold = setTimeout(() => {
@@ -159,45 +158,6 @@ function Login() {
       invoke("close_splashscreen").catch(() => {});
     }
   }, []);
-
-  useEffect(() => {
-    if (!isTauri) {
-      return;
-    }
-
-    let disposed = false;
-    let unlistenCloseRequested: (() => void) | null = null;
-
-    const setup = async () => {
-      try {
-        const currentWindow = getCurrentWindow();
-        const unlisten = await currentWindow.onCloseRequested(async (event) => {
-          if (closingRef.current) {
-            return;
-          }
-
-          event.preventDefault();
-          await close();
-        });
-
-        if (disposed) {
-          unlisten();
-          return;
-        }
-
-        unlistenCloseRequested = unlisten;
-      } catch (error) {
-        console.error("[Login] failed to register close handler", error);
-      }
-    };
-
-    void setup();
-
-    return () => {
-      disposed = true;
-      unlistenCloseRequested?.();
-    };
-  }, [leaveQueue]);
 
   const returnToLogin = () => {
     void leaveQueue();
@@ -338,22 +298,8 @@ function Login() {
   const minimize = () => {
     getCurrentWindow().minimize();
   };
-  const close = async () => {
-    if (!isTauri || closingRef.current) {
-      return;
-    }
-
-    closingRef.current = true;
-    try {
-      await leaveQueue();
-      await signalRService.disconnect().catch((error) => {
-        console.warn("Failed to disconnect SignalR during close:", error);
-      });
-      await invoke("exit_launcher");
-    } catch (error) {
-      console.error("[Login] failed to close launcher cleanly", error);
-      closingRef.current = false;
-    }
+  const close = () => {
+    getCurrentWindow().close();
   };
   const onContextMenu = async (e: any) => {
     if (isdev) return;
