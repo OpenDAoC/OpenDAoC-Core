@@ -745,17 +745,75 @@ export default function UIMapMarker({
         return (
           <div
             key={marker.id}
-            className="bg-black absolute   border-neutral-200 px-2 "
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute cursor-pointer"
             style={{
-              zIndex: 3,
+              zIndex: 4,
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
               transform: "translateX(-50%) translateY(-50%)",
               transition: "all 0.2s ease",
-              fontSize: "0.75em",
             }}
+            title={marker.name}
           >
-            {marker.name}
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                width: "18px",
+                height: "1px",
+                transform: "translate(-1px, -50%)",
+                background:
+                  "linear-gradient(90deg, rgba(208, 188, 128, 0.9), rgba(208, 188, 128, 0.35))",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.9)",
+                pointerEvents: "none",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                width: "6px",
+                height: "6px",
+                transform: "translate(-50%, -50%)",
+                borderRadius: "999px",
+                border: "1px solid rgba(225, 207, 150, 0.95)",
+                background: "rgba(42, 34, 18, 0.95)",
+                boxShadow:
+                  "0 0 0 1px rgba(0,0,0,0.9), 0 0 4px rgba(235, 211, 139, 0.45)",
+                pointerEvents: "none",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: "18px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                minWidth: "42px",
+                maxWidth: "132px",
+                padding: "3px 9px 4px",
+                borderRadius: "6px",
+                border: "1px solid rgba(121, 107, 74, 0.96)",
+                background:
+                  "linear-gradient(180deg, rgba(35, 33, 26, 0.94) 0%, rgba(17, 16, 13, 0.96) 100%)",
+                color: "rgba(246, 238, 210, 0.98)",
+                fontFamily: "Georgia, 'Times New Roman', serif",
+                fontSize: "13px",
+                lineHeight: "15px",
+                textAlign: "center",
+                textShadow:
+                  "0 1px 1px rgba(0,0,0,0.95), 0 0 4px rgba(255, 239, 189, 0.22)",
+                boxShadow:
+                  "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.88), 0 0 5px rgba(238, 210, 139, 0.18)",
+                whiteSpace: "normal",
+                overflowWrap: "break-word",
+              }}
+            >
+              {marker.name}
+            </div>
           </div>
         );
       case MapMarkerType.EchoCamp:
