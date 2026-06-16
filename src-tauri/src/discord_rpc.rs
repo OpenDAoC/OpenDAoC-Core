@@ -68,6 +68,11 @@ pub fn set_discord_playing() {
         .details_url("https://blackthorn-daoc.com/")
         .timestamps(activity::Timestamps::new().start(start_timestamp_ms))
         .state("Dark Age of Camelot Freeshard")
+        .assets(
+            activity::Assets::new()
+                .large_image("server-logo")
+                .large_text("Blackthorn DAoC"),
+        )
         .party(activity::Party::new().id("blackthorn-daoc").size([0, 0]));
 
     if let Err(err) = client.set_activity(activity) {
