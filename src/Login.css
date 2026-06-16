@@ -1616,6 +1616,77 @@
   animation: li-shimmer-sweep 2.4s ease-in-out infinite;
 }
 
+@keyframes li-queue-ready-pulse {
+  0% {
+    filter: brightness(1);
+    transform: scale(1);
+    box-shadow:
+      inset 0 1px 0 rgba(160, 100, 50, 0.2),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+      0 0 0 rgba(225, 164, 55, 0),
+      0 0 0 rgba(255, 209, 102, 0);
+  }
+  50% {
+    filter: brightness(1.24);
+    transform: scale(1.025);
+    box-shadow:
+      inset 0 1px 0 rgba(214, 163, 72, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+      0 0 22px rgba(225, 164, 55, 0.32),
+      0 0 48px rgba(255, 209, 102, 0.22);
+  }
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+    box-shadow:
+      inset 0 1px 0 rgba(160, 100, 50, 0.2),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+      0 0 0 rgba(225, 164, 55, 0),
+      0 0 0 rgba(255, 209, 102, 0);
+  }
+}
+
+.li-action-btn--queue-ready {
+  overflow: visible;
+  z-index: 0;
+  animation: li-queue-ready-pulse 1.45s ease-in-out infinite;
+}
+
+.li-action-btn--queue-ready::before {
+  content: "";
+  position: absolute;
+  inset: -12px -16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 209, 102, 0.22);
+  background: radial-gradient(
+    circle,
+    rgba(255, 215, 120, 0.24) 0%,
+    rgba(255, 190, 80, 0.14) 36%,
+    rgba(255, 190, 80, 0.06) 56%,
+    transparent 78%
+  );
+  filter: blur(6px);
+  opacity: 0.88;
+  z-index: 0;
+  pointer-events: none;
+  animation: li-queue-ready-halo 1.45s ease-in-out infinite;
+}
+
+@keyframes li-queue-ready-halo {
+  0% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+  55% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+}
+
 /* ── Patch progress bar ── */
 .li-patch-bar-wrap {
   width: 420px;

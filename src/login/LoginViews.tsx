@@ -14,6 +14,7 @@ import {
   LauncherFriendRequest,
   LauncherFriendStatus,
   LauncherFriendSummary,
+  LauncherQueueState,
   RecoveryActionResponse,
 } from "./useLoginActions";
 import FriendProfileModal, {
@@ -546,7 +547,10 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  queueState: LauncherQueueState;
+  launcherError?: string;
   onPlayNow: () => void;
+  onLeaveQueue: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
     displayName: string,
@@ -1027,7 +1031,10 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  queueState,
+  launcherError,
   onPlayNow,
+  onLeaveQueue,
   //onGoToKeybindings,
   onUpdateDisplayName,
   onStartEmailVerification,
@@ -1136,6 +1143,28 @@ export function LoggedInView({
     normalizedGamePath !== "." &&
     normalizedGamePath !== "./";
   const hasWebShellContent = !isTauri && !!webShellContent;
+  const queuePosition = queueState.snapshot?.position ?? 0;
+  const isQueueReadyToEnter = queueState.flowState === "ready_to_enter";
+  const showQueueReadyButton = isQueueReadyToEnter && queueState.wasQueued;
+  const queueStatusMessage =
+    queueState.flowState === "queued"
+      ? queuePosition > 0
+        ? `Waiting in Queue #${queuePosition}`
+        : "Waiting in Queue"
+      : queueState.flowState === "requesting_queue"
+        ? "Contacting the realm..."
+        : queueState.flowState === "launching"
+          ? "Joining realm..."
+          : "";
+  const launcherFeedback = queueState.error || launcherError || "";
+  const installButtonLabel =
+    installStatus === "downloading"
+      ? "Downloading..."
+      : installStatus === "close_failed"
+        ? "Close Patcher Manually"
+        : installStatus
+          ? "Installing..."
+          : "Install Game";
 
   const confirmEmailVerification = async (code: string) => {
     const result = await onConfirmEmailVerification(code);
@@ -1369,12 +1398,7 @@ export function LoggedInView({
                     className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
                     onClick={installStatus ? undefined : onInstallGame}
                   >
-                    {installStatus === "downloading"
-                      ? "Downloading..."
-                      : installStatus === "launching" ||
-                          installStatus === "installing"
-                        ? "Installing..."
-                        : "Install Game"}
+                    {installButtonLabel}
                   </button>
                 </>
               ) : isTauri ? (
@@ -1407,7 +1431,14 @@ export function LoggedInView({
                   )}
                   <div
                     className="flex flex-col items-center justify-center"
-                    style={{ height: "72px", overflow: "hidden" }}
+                    style={{
+                      height: "72px",
+                      overflow:
+                        showQueueReadyButton ||
+                        queueState.flowState === "queued"
+                          ? "visible"
+                          : "hidden",
+                    }}
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
@@ -1434,12 +1465,49 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
+                    ) : queueState.flowState === "queued" ? (
+                      <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
+                        <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">
+                          {queueStatusMessage}
+                        </div>
+                        <button
+                          className="li-action-btn"
+                          onClick={onLeaveQueue}
+                        >
+                          Leave Queue
+                        </button>
+                      </div>
+                    ) : showQueueReadyButton ? (
+                      <button
+                        className="li-action-btn li-action-btn--queue-ready"
+                        onClick={onPlayNow}
+                      >
+                        Enter the Realm
+                      </button>
+                    ) : queueState.flowState === "requesting_queue" ||
+                      queueState.flowState === "launching" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        {queueStatusMessage}
+                      </button>
                     ) : (
                       <button className="li-action-btn" onClick={onPlayNow}>
                         Enter the Realm
                       </button>
                     )}
                   </div>
+                  {launcherFeedback && (
+                    <div
+                      className="li-inline-feedback"
+                      style={{
+                        maxWidth: "440px",
+                        margin: "0.85rem auto 0",
+                        textAlign: "center",
+                        color: queueState.error ? "#fca5a5" : undefined,
+                      }}
+                    >
+                      {launcherFeedback}
+                    </div>
+                  )}
                 </>
               ) : (
                 <WebHamburgerMenuOptions />

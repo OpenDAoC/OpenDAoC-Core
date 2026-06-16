@@ -118,7 +118,9 @@ function Login() {
     login,
     tryAutoLogin,
     playNow,
+    leaveQueue,
     accountHome,
+    queueState,
     updateDisplayName,
     startEmailVerification,
     confirmEmailVerification,
@@ -158,6 +160,7 @@ function Login() {
   }, []);
 
   const returnToLogin = () => {
+    void leaveQueue();
     signalRService.disconnect().catch((error) => {
       console.warn("Failed to disconnect SignalR:", error);
     });
@@ -404,6 +407,14 @@ function Login() {
     }
   };
 
+  useListen("toast-enter-realm", () => {
+    if (state !== "logged in") {
+      return;
+    }
+
+    void verifyAndPlay();
+  });
+
   // --- Render state dispatch ---
   function RenderState(currentState: LoginState) {
     if (updateProgress.patching) {
@@ -441,7 +452,12 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            queueState={queueState}
+            launcherError={error}
             onPlayNow={verifyAndPlay}
+            onLeaveQueue={() => {
+              void leaveQueue();
+            }}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
             onStartEmailVerification={startEmailVerification}
@@ -477,7 +493,12 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              queueState={queueState}
+              launcherError={error}
               onPlayNow={verifyAndPlay}
+              onLeaveQueue={() => {
+                void leaveQueue();
+              }}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}
@@ -530,7 +551,12 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              queueState={queueState}
+              launcherError={error}
               onPlayNow={verifyAndPlay}
+              onLeaveQueue={() => {
+                void leaveQueue();
+              }}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}

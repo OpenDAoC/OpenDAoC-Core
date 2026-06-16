@@ -36,15 +36,52 @@ use tokio;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
+use mslnk::ShellLink;
+#[cfg(target_os = "windows")]
 use windows::{
-    core::PCWSTR,
-    Win32::Foundation::{HWND, POINT, RECT},
+    Data::Xml::Dom::XmlDocument,
+    UI::Notifications::{ToastNotification, ToastNotificationManager},
+};
+#[cfg(target_os = "windows")]
+use windows::{
+    core::{BSTR, HSTRING, PCWSTR},
+    Win32::Foundation::{PROPERTYKEY, HWND, POINT, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
-    Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE},
-    Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW},
-    Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect, SW_SHOW},
+    Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
+    Win32::System::Com::StructuredStorage::{PropVariantClear, PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0},
+    Win32::System::Threading::{
+        AttachThreadInput, GetCurrentThreadId, GetExitCodeProcess, WaitForSingleObject, INFINITE,
+    },
+    Win32::System::Variant::VT_BSTR,
+    Win32::UI::Shell::{
+        PropertiesSystem::{
+            IPropertyStore, SHGetPropertyStoreFromParsingName, GETPROPERTYSTOREFLAGS,
+            GPS_READWRITE,
+        },
+        ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+    },
+    Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
+        IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+    },
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+
+#[cfg(target_os = "windows")]
+fn escape_toast_xml(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+#[cfg(target_os = "windows")]
+const PKEY_APP_USER_MODEL_ID: PROPERTYKEY = PROPERTYKEY {
+    fmtid: windows::core::GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3),
+    pid: 5,
+};
 
 #[cfg(windows)]
 const VC_REDIST_INSTALLER_NAME: &str = "VisualCppRedist_AIO_x86_x64.exe";
@@ -424,6 +461,8 @@ use crate::win_help::{
     nameplate_patch,
     window_listener::{set_foreground, set_foreground_hook},
 };
+#[cfg(windows)]
+use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 #[cfg(target_os = "linux")]
 use crate::nix_help::{
@@ -3254,6 +3293,249 @@ pub fn set_window_geometry(
         let _ = window.set_position(tauri::LogicalPosition::new(x as f64, y as f64));
         Ok(())
     }
+}
+
+#[cfg(target_os = "windows")]
+fn notification_shortcut_path() -> Result<PathBuf, String> {
+    let start_menu_root = dirs::data_dir()
+        .ok_or_else(|| "Failed to resolve the user's AppData directory".to_string())?;
+
+    Ok(start_menu_root
+        .join("Microsoft")
+        .join("Windows")
+        .join("Start Menu")
+        .join("Programs")
+        .join("Blackthorn Launcher.lnk"))
+}
+
+#[cfg(target_os = "windows")]
+fn create_notification_shortcut(shortcut_path: &Path, exe_path: &Path) -> Result<(), String> {
+    if let Some(parent) = shortcut_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Failed to create Start Menu shortcut directory: {error}"))?;
+    }
+
+    let mut shortcut = ShellLink::new(exe_path)
+        .map_err(|error| format!("Failed to create launcher shortcut metadata: {error}"))?;
+    shortcut.set_name(Some("Blackthorn Launcher".to_string()));
+    shortcut.set_working_dir(Some(
+        exe_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .display()
+            .to_string(),
+    ));
+    shortcut.set_icon_location(Some(exe_path.display().to_string()));
+    shortcut
+        .create_lnk(shortcut_path)
+        .map_err(|error| format!("Failed to create Start Menu shortcut: {error}"))?;
+
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn set_shortcut_app_id(shortcut_path: &Path, app_id: &str) -> Result<(), String> {
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED)
+            .ok()
+            .map_err(|error| format!("Failed to initialize COM for toast registration: {error}"))?;
+
+        let result = (|| -> Result<(), String> {
+            let shortcut_hstring = HSTRING::from(shortcut_path.as_os_str().to_string_lossy().as_ref());
+            let property_store: IPropertyStore = SHGetPropertyStoreFromParsingName::<_, _, IPropertyStore>(
+                PCWSTR::from_raw(shortcut_hstring.as_ptr()),
+                None,
+                GETPROPERTYSTOREFLAGS(GPS_READWRITE.0),
+            )
+                .map_err(|error| format!("Failed to open launcher shortcut properties: {error}"))?;
+
+            let app_id_bstr = BSTR::from(app_id);
+            let mut app_id_variant = PROPVARIANT {
+                Anonymous: PROPVARIANT_0 {
+                    Anonymous: core::mem::ManuallyDrop::new(PROPVARIANT_0_0 {
+                        vt: VT_BSTR,
+                        wReserved1: 0,
+                        wReserved2: 0,
+                        wReserved3: 0,
+                        Anonymous: PROPVARIANT_0_0_0 {
+                            bstrVal: core::mem::ManuallyDrop::new(app_id_bstr),
+                        },
+                    }),
+                },
+            };
+
+            let set_result = property_store
+                .SetValue(&PKEY_APP_USER_MODEL_ID, &app_id_variant)
+                .map_err(|error| format!("Failed to set launcher AppUserModelID: {error}"));
+            let _ = unsafe { PropVariantClear(&mut app_id_variant) };
+            set_result?;
+
+            property_store
+                .Commit()
+                .map_err(|error| format!("Failed to commit launcher shortcut properties: {error}"))?;
+
+            Ok(())
+        })();
+
+        CoUninitialize();
+        result
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_windows_toast_protocol_registration(exe_path: &Path) -> Result<(), String> {
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let (classes_key, _) = hkcu
+        .create_subkey("Software\\Classes\\blackthorn-launcher")
+        .map_err(|error| format!("Failed to create protocol registry key: {error}"))?;
+    classes_key
+        .set_value("", &"URL:Blackthorn Launcher Protocol")
+        .map_err(|error| format!("Failed to set protocol description: {error}"))?;
+    classes_key
+        .set_value("URL Protocol", &"")
+        .map_err(|error| format!("Failed to mark protocol registry key: {error}"))?;
+
+    let (icon_key, _) = classes_key
+        .create_subkey("DefaultIcon")
+        .map_err(|error| format!("Failed to create protocol icon key: {error}"))?;
+    icon_key
+        .set_value("", &format!("{},0", exe_path.display()))
+        .map_err(|error| format!("Failed to set protocol icon: {error}"))?;
+
+    let (command_key, _) = classes_key
+        .create_subkey("shell\\open\\command")
+        .map_err(|error| format!("Failed to create protocol command key: {error}"))?;
+    command_key
+        .set_value("", &format!("\"{}\" \"%1\"", exe_path.display()))
+        .map_err(|error| format!("Failed to set protocol command: {error}"))?;
+
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_windows_notification_registration() -> Result<(), String> {
+    let exe_path =
+        env::current_exe().map_err(|error| format!("Failed to resolve launcher executable: {error}"))?;
+    let shortcut_path = notification_shortcut_path()?;
+
+    let needs_shortcut = !shortcut_path.exists();
+    if needs_shortcut {
+        create_notification_shortcut(&shortcut_path, &exe_path)?;
+    }
+
+    set_shortcut_app_id(&shortcut_path, crate::WINDOWS_TOAST_APP_ID)?;
+    ensure_windows_toast_protocol_registration(&exe_path)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn show_queue_ready_notification() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        ensure_windows_notification_registration()?;
+        let title = "Enter the Realm";
+        let line1 = "Your queue is ready.";
+        let line2 = "Blackthorn is waiting for you.";
+        let action_label = "Enter the Realm";
+        let action_args = crate::WINDOWS_TOAST_ENTER_REALM_URI;
+        let toast_xml = format!(
+            r#"<toast duration="long" scenario="reminder">
+                <visual>
+                    <binding template="ToastGeneric">
+                        <text>{}</text>
+                        <text>{}</text>
+                        <text>{}</text>
+                    </binding>
+                </visual>
+                <actions>
+                    <action content="{}" activationType="protocol" arguments="{}" />
+                </actions>
+                <audio src="ms-winsoundevent:Notification.Reminder" />
+            </toast>"#,
+            escape_toast_xml(title),
+            escape_toast_xml(line1),
+            escape_toast_xml(line2),
+            escape_toast_xml(action_label),
+            escape_toast_xml(action_args),
+        );
+
+        let document = XmlDocument::new()
+            .map_err(|error| format!("Failed to create Windows toast XML document: {error}"))?;
+        document
+            .LoadXml(&HSTRING::from(toast_xml))
+            .map_err(|error| format!("Failed to load Windows toast XML: {error}"))?;
+
+        let notification = ToastNotification::CreateToastNotification(&document)
+            .map_err(|error| format!("Failed to create Windows toast notification: {error}"))?;
+        let notifier =
+            ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+                crate::WINDOWS_TOAST_APP_ID,
+            ))
+            .map_err(|error| format!("Failed to create Windows toast notifier: {error}"))?;
+        notifier
+            .Show(&notification)
+            .map_err(|error| format!("Failed to show Windows toast notification: {error}"))?;
+
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(())
+    }
+}
+
+#[tauri::command]
+pub fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
+    let launcher = app
+        .get_webview_window(LAUNCHER_WINDOW_NAME)
+        .ok_or_else(|| "No launcher window found".to_string())?;
+
+    let _ = launcher.show();
+    let _ = launcher.unminimize();
+    let _ = launcher.set_focus();
+
+    #[cfg(target_os = "windows")]
+    {
+        let raw = launcher.window_handle().map_err(|e| e.to_string())?;
+        let hwnd = match raw.as_raw() {
+            RawWindowHandle::Win32(h) => HWND(h.hwnd.get() as _),
+            _ => return Err("Not a Win32 window".to_string()),
+        };
+
+        unsafe {
+            if IsIconic(hwnd).as_bool() {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+            } else {
+                let _ = ShowWindow(hwnd, SW_SHOW);
+            }
+
+            let foreground = GetForegroundWindow();
+            let current_thread_id = GetCurrentThreadId();
+            let foreground_thread_id = if foreground.0.is_null() {
+                0
+            } else {
+                GetWindowThreadProcessId(foreground, None)
+            };
+
+            if foreground_thread_id != 0 && foreground_thread_id != current_thread_id {
+                let _ = AttachThreadInput(foreground_thread_id, current_thread_id, true);
+            }
+
+            let _ = BringWindowToTop(hwnd);
+            let focused = SetForegroundWindow(hwnd).as_bool();
+
+            if foreground_thread_id != 0 && foreground_thread_id != current_thread_id {
+                let _ = AttachThreadInput(foreground_thread_id, current_thread_id, false);
+            }
+
+            if !focused {
+                log::warn!("[Queue] native launcher foreground request was rejected");
+            }
+        }
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

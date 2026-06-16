@@ -306,6 +306,35 @@ export class SignalRService {
       });
     });
 
+    connection.on(
+      "QueueStateUpdated",
+      (message: {
+        queueEnabled: boolean;
+        inQueue: boolean;
+        readyToEnter: boolean;
+        position: number;
+        waitingCount: number;
+        activeClients: number;
+        capacity: number;
+        grantExpiresAtUtc: string | null;
+      }) => {
+        console.info("[SignalR] QueueStateUpdated received", message);
+        handleServerMessage({
+          Type: MessageType.QueueStateUpdate,
+          Data: {
+            queueEnabled: Boolean(message.queueEnabled),
+            inQueue: Boolean(message.inQueue),
+            readyToEnter: Boolean(message.readyToEnter),
+            position: Number(message.position ?? 0),
+            waitingCount: Number(message.waitingCount ?? 0),
+            activeClients: Number(message.activeClients ?? 0),
+            capacity: Number(message.capacity ?? 0),
+            grantExpiresAtUtc: message.grantExpiresAtUtc ?? null,
+          },
+        });
+      },
+    );
+
     connection.on("InventoryUpdated", () => {
       handleServerMessage({
         Type: MessageType.UpdateInventory,

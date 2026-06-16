@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -91,6 +91,31 @@ export interface LauncherAccountHome {
   characterPage?: number;
 }
 
+export interface LauncherQueueSnapshot {
+  queueEnabled: boolean;
+  inQueue: boolean;
+  readyToEnter: boolean;
+  position: number;
+  waitingCount: number;
+  activeClients: number;
+  capacity: number;
+  grantExpiresAtUtc: string | null;
+}
+
+export type LauncherQueueFlowState =
+  | "idle"
+  | "requesting_queue"
+  | "queued"
+  | "ready_to_enter"
+  | "launching";
+
+export interface LauncherQueueState {
+  flowState: LauncherQueueFlowState;
+  snapshot: LauncherQueueSnapshot | null;
+  error: string;
+  wasQueued: boolean;
+}
+
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
 const buildManualLinuxCommand = (args: string[]) =>
@@ -164,10 +189,20 @@ export function useLoginActions({
   });
 
   const [error, setError] = useState<string>("");
+  const [queueState, setQueueState] = useState<LauncherQueueState>({
+    flowState: "idle",
+    snapshot: null,
+    error: "",
+    wasQueued: false,
+  });
   const isLaunchingRef = useRef(false);
-  // Tracks any in-flight tryAutoLogin so we can cancel it if a second call
-  // arrives or the user starts a manual credential login.
   const autoLoginAbortRef = useRef<AbortController | null>(null);
+  const queueStateRef = useRef(queueState);
+  const queueAttemptRef = useRef(0);
+  const queueAttemptActiveRef = useRef(false);
+  const queueEnterInFlightRef = useRef(false);
+  const queueLeaveInFlightRef = useRef(false);
+  const queueReadyNotificationSentRef = useRef(false);
 
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
@@ -179,7 +214,6 @@ export function useLoginActions({
     serverAddress?: string;
     createdCharacter?: string;
     createdCharacterRealm?: number;
-    /** Timestamp (ms) when this login was completed, used to detect stale OTPs. */
     loginTime: number;
   }>(null);
 
@@ -195,8 +229,91 @@ export function useLoginActions({
     "redirect",
   );
 
+  useEffect(() => {
+    queueStateRef.current = queueState;
+  }, [queueState]);
+
   const shouldSuppressErrorMessage = (message: string) =>
     message.trim().toLowerCase() === "invalid access token";
+
+  const setQueueStateSafe = useCallback(
+    (
+      next:
+        | LauncherQueueState
+        | ((current: LauncherQueueState) => LauncherQueueState),
+    ) => {
+      setQueueState((current) => {
+        const resolved = typeof next === "function" ? next(current) : next;
+        queueStateRef.current = resolved;
+        return resolved;
+      });
+    },
+    [],
+  );
+
+  const logQueueEvent = useCallback(
+    (message: string, details?: Record<string, unknown>) => {
+      console.info("[Queue]", message, details ?? {});
+      linuxLogInfo(`queue ${message}`, details);
+    },
+    [],
+  );
+
+  const focusLauncherForQueueReady = useCallback(async () => {
+    if (!isTauri) {
+      return;
+    }
+
+    try {
+      await invoke("focus_launcher_window");
+      linuxLogInfo("queue ready launcher focus requested");
+    } catch (error) {
+      console.warn("[Queue] launcher focus failed", error);
+    }
+  }, []);
+
+  const notifyQueueReady = useCallback(async () => {
+    if (!isTauri) {
+      return;
+    }
+
+    try {
+      await invoke("show_queue_ready_notification");
+      linuxLogInfo("queue ready notification requested");
+    } catch (error) {
+      console.warn("[Queue] queue ready notification failed", error);
+      linuxLogWarn("queue ready notification failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }, []);
+
+  const clearQueueState = useCallback(
+    (errorMessage = "") => {
+      queueAttemptActiveRef.current = false;
+      queueEnterInFlightRef.current = false;
+      queueReadyNotificationSentRef.current = false;
+      setQueueStateSafe({
+        flowState: "idle",
+        snapshot: null,
+        error: errorMessage,
+        wasQueued: false,
+      });
+    },
+    [setQueueStateSafe],
+  );
+
+  const isQueueFlowActive = useCallback((state: LauncherQueueState) => {
+    return (
+      state.flowState === "requesting_queue" ||
+      state.flowState === "queued" ||
+      state.flowState === "ready_to_enter" ||
+      state.flowState === "launching" ||
+      Boolean(state.snapshot?.inQueue) ||
+      Boolean(state.snapshot?.readyToEnter) ||
+      state.wasQueued
+    );
+  }, []);
 
   const applyAccountHome = (payload: any) => {
     if (payload?.accountHome) {
@@ -221,14 +338,14 @@ export function useLoginActions({
     });
   };
 
-  const getMemEdits = async () => {
+  const getMemEdits = useCallback(async () => {
     const response = await httpGet(`char-select-mempatches`);
     console.log("getMemEdits", response);
     return {
       charSelectCombos: response.charSelectCombos,
       classButtons: response.classButtons,
     };
-  };
+  }, []);
 
   const login = async (opts?: {
     accessToken?: string;
@@ -247,9 +364,6 @@ export function useLoginActions({
       signalProvided: Boolean(signal),
     });
 
-    // If the user is manually logging in with credentials, cancel any
-    // in-flight tryAutoLogin immediately — it may hold a stale accessToken
-    // that would race with this request and corrupt BTCache.
     if (!accessTokenParam && autoLoginAbortRef.current) {
       autoLoginAbortRef.current.abort();
       autoLoginAbortRef.current = null;
@@ -275,13 +389,10 @@ export function useLoginActions({
       localStorage.setItem("last_username", details.username);
     }
 
-    console.log("login 2");
     let lastMsg = "";
     try {
       lastMsg = "Logging into server";
 
-      // versionRef is set by initialize(), which may not have completed yet
-      // when tryAutoLogin fires at startup. Resolve it lazily if still empty.
       let ver = versionRef.current || version;
       if (!ver && isTauri) {
         ver = await getVersion();
@@ -309,9 +420,7 @@ export function useLoginActions({
         hwidSet: Boolean(hwid),
       });
       const response = await httpPost(`login`, requestBody, { signal });
-      console.log("response", response);
-      let data = response;
-      console.log("data", data);
+      const data = response;
 
       if (data.error) {
         const errMsg =
@@ -325,97 +434,97 @@ export function useLoginActions({
           setError(errMsg);
         }
         return false;
-      } else {
-        const token = data.token;
-        applyAccountHome(data);
-        setToken(token);
-        console.debug(`got token ${token}`);
-        linuxLogInfo("login succeeded", {
-          mode: accessTokenParam ? "accessToken" : "credentials",
-          tokenLength: typeof token === "string" ? token.length : 0,
-          accessTokenReturned: Boolean(data.accessToken),
-          otpReturned: Boolean(data.otp),
-          serverIpReturned: Boolean(data.ip),
-          createdCharacter: data.createdCharacter || "",
-          createdCharacterRealm: data.createdCharacterRealm ?? null,
-          requiresDisplayName: Boolean(data.accountHome?.requiresDisplayName),
-          requiresEmailVerification: Boolean(
-            data.accountHome?.requiresEmailVerification,
-          ),
-        });
-
-        if (data.accessToken && isTauri) {
-          localStorage.setItem("accessToken", data.accessToken);
-          console.log("Stored access token for auto-login");
-        }
-
-        lastMsg = "Setting token";
-        await setAuthToken(token);
-        await refetch();
-        lastMsg = "Got token";
-
-        lastMsg = "Connecting to websocket";
-        try {
-          linuxLogInfo("connecting websocket", {
-            tokenLength: typeof token === "string" ? token.length : 0,
-          });
-          await websocketService.connect(token);
-          lastMsg = "connected to websocket";
-          linuxLogInfo("websocket connected");
-        } catch (error) {
-          console.error("Failed to connect to websocket:", error);
-          linuxLogError("websocket connection failed", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-          setError(
-            "Failed to connect to game server. Run the launcher as administrator.",
-          );
-          return false;
-        }
-
-        try {
-          linuxLogInfo("connecting SignalR");
-          await signalRService.connect(token);
-          linuxLogInfo("SignalR connected");
-        } catch (error) {
-          console.warn("Failed to connect to SignalR:", error);
-          linuxLogWarn("SignalR connection failed", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-
-        setState("logged in");
-
-        if (redirectUrl) {
-          navigate(redirectUrl);
-        }
-
-        setPendingLaunch({
-          username:
-            (accessTokenParam ? data.username : undefined) ||
-            stripLauncherDevSuffix(details.username),
-          otpOrPassword: data.otp ? data.otp.toString() : details.password,
-          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
-          createdCharacter: data.createdCharacter,
-          createdCharacterRealm: data.createdCharacterRealm,
-          loginTime: Date.now(),
-        });
-        linuxLogInfo("pending launch details prepared", {
-          username:
-            (accessTokenParam ? data.username : undefined) ||
-            stripLauncherDevSuffix(details.username),
-          otpOrPasswordLength: data.otp
-            ? data.otp.toString().length
-            : details.password.length,
-          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
-          createdCharacter: data.createdCharacter || "",
-          createdCharacterRealm: data.createdCharacterRealm ?? null,
-        });
-        return true;
       }
+
+      const token = data.token;
+      applyAccountHome(data);
+      setToken(token);
+      linuxLogInfo("login succeeded", {
+        mode: accessTokenParam ? "accessToken" : "credentials",
+        tokenLength: typeof token === "string" ? token.length : 0,
+        accessTokenReturned: Boolean(data.accessToken),
+        otpReturned: Boolean(data.otp),
+        serverIpReturned: Boolean(data.ip),
+        createdCharacter: data.createdCharacter || "",
+        createdCharacterRealm: data.createdCharacterRealm ?? null,
+        requiresDisplayName: Boolean(data.accountHome?.requiresDisplayName),
+        requiresEmailVerification: Boolean(
+          data.accountHome?.requiresEmailVerification,
+        ),
+      });
+
+      if (data.accessToken && isTauri) {
+        localStorage.setItem("accessToken", data.accessToken);
+      }
+
+      lastMsg = "Setting token";
+      await setAuthToken(token);
+      await refetch();
+
+      lastMsg = "Connecting to websocket";
+      try {
+        linuxLogInfo("connecting websocket", {
+          tokenLength: typeof token === "string" ? token.length : 0,
+        });
+        await websocketService.connect(token);
+        linuxLogInfo("websocket connected");
+      } catch (connectError) {
+        console.error("Failed to connect to websocket:", connectError);
+        linuxLogError("websocket connection failed", {
+          error:
+            connectError instanceof Error
+              ? connectError.message
+              : String(connectError),
+        });
+        setError(
+          "Failed to connect to game server. Run the launcher as administrator.",
+        );
+        return false;
+      }
+
+      try {
+        linuxLogInfo("connecting SignalR");
+        await signalRService.connect(token);
+        linuxLogInfo("SignalR connected");
+      } catch (connectError) {
+        console.warn("Failed to connect to SignalR:", connectError);
+        linuxLogWarn("SignalR connection failed", {
+          error:
+            connectError instanceof Error
+              ? connectError.message
+              : String(connectError),
+        });
+      }
+
+      setState("logged in");
+
+      if (redirectUrl) {
+        navigate(redirectUrl);
+      }
+
+      setPendingLaunch({
+        username:
+          (accessTokenParam ? data.username : undefined) ||
+          stripLauncherDevSuffix(details.username),
+        otpOrPassword: data.otp ? data.otp.toString() : details.password,
+        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        createdCharacter: data.createdCharacter,
+        createdCharacterRealm: data.createdCharacterRealm,
+        loginTime: Date.now(),
+      });
+      linuxLogInfo("pending launch details prepared", {
+        username:
+          (accessTokenParam ? data.username : undefined) ||
+          stripLauncherDevSuffix(details.username),
+        otpOrPasswordLength: data.otp
+          ? data.otp.toString().length
+          : details.password.length,
+        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        createdCharacter: data.createdCharacter || "",
+        createdCharacterRealm: data.createdCharacterRealm ?? null,
+      });
+      return true;
     } catch (e: any) {
-      // Only surface the error for interactive (credential) logins — auto-login
-      // failures are silent so the form doesn't show a confusing message.
       if (!accessTokenParam) {
         setError("The gameserver is currently closed for connections ");
       }
@@ -428,107 +537,45 @@ export function useLoginActions({
       });
       return "network_error";
     }
-    return "network_error";
   };
 
-  const tryAutoLogin = async () => {
-    const storedAccessToken =
-      localStorage.getItem("accessToken") ||
-      (!isTauri ? await getBTToken() : undefined);
-    if (!storedAccessToken) {
-      linuxLogInfo("auto-login skipped; no stored access token");
-      setAutoLoginStatus("failed");
-      return;
-    }
-
-    // If a tryAutoLogin is already in flight, abort it before starting a new
-    // one. This prevents two concurrent /login requests racing to write
-    // different OTPs into BTCache (and into pendingLaunch).
-    if (autoLoginAbortRef.current) {
-      autoLoginAbortRef.current.abort();
-    }
-
-    console.log("Found stored access token, attempting auto-login...");
-    linuxLogInfo("auto-login starting", {
-      storedAccessTokenLength: storedAccessToken.length,
-    });
-    setAutoLoginStatus("checking");
-
-    // Abort after 15 s so the spinner never gets stuck when the server is
-    // unreachable and Tauri's HTTP client has no built-in connect timeout.
-    const controller = new AbortController();
-    autoLoginAbortRef.current = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 15_000);
-    try {
-      const result = await login({
-        accessToken: storedAccessToken,
-        signal: controller.signal,
-      });
-      if (result === true) {
-        linuxLogInfo("auto-login succeeded");
-        setAutoLoginStatus("succeeded");
-      } else {
-        if (result === false) {
-          // Server explicitly rejected the token (expired / invalid) — discard it.
-          localStorage.removeItem("accessToken");
-        }
-        // "network_error": server is offline — keep the token so we can
-        // auto-retry transparently when the server comes back online.
-        console.log("Auto-login failed, result:", result);
-        linuxLogWarn("auto-login failed", { result });
-        setAutoLoginStatus("failed");
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      // Only clear the ref if this is still the active controller (a newer
-      // call may have already replaced it).
-      if (autoLoginAbortRef.current === controller) {
-        autoLoginAbortRef.current = null;
-      }
-    }
-  };
-
-  const playNow = async () => {
+  const runLaunchSequence = useCallback(async () => {
     if (isLaunchingRef.current) return;
     isLaunchingRef.current = true;
+    queueAttemptActiveRef.current = false;
+    setQueueStateSafe((current) => ({
+      ...current,
+      flowState: "launching",
+      error: "",
+    }));
     setError("");
-    linuxLogInfo("playNow requested", {
+    logQueueEvent("launch started", {
       launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
-      customCommandSet: Boolean(
-        config.uiOptions?.linuxGameCustomCommand?.trim(),
-      ),
-      gamePath: config.gamePath,
-      pendingLaunchSet: Boolean(pendingLaunch),
     });
+
     try {
       if (accountHome?.requiresDisplayName) {
-        linuxLogWarn("playNow blocked; display name required");
         setError("Set your display name before launching the game.");
+        clearQueueState("Set your display name before launching the game.");
         return;
       }
 
-      if (accountHome?.requiresEmailVerification) {
-        linuxLogWarn("playNow blocked; email verification required");
-        setError("Verify your recovery email before entering the realm.");
-        return;
-      }
+      //if (accountHome?.requiresEmailVerification) {
+      //  setError("Verify your recovery email before entering the realm.");
+      //  clearQueueState("Verify your recovery email before entering the realm.");
+      //  return;
+      //}
 
       if (isTauri) {
         if (!pendingLaunch) {
-          linuxLogError("playNow blocked; pending launch info missing");
           setError("Logged in, but missing launch info. Please log in again.");
+          clearQueueState(
+            "Logged in, but missing launch info. Please log in again.",
+          );
           return;
         }
+
         try {
-          // The server stores the OTP in an in-memory cache with a 180 s TTL.
-          // If the user sits on the main screen for longer than that without
-          // launching, the OTP will have expired and the game will reject the
-          // login.  Re-authenticate with the saved accessToken to get a fresh
-          // OTP.  This is safe to do here because tryAutoLogin always finishes
-          // within 15 s and there is never a concurrent /login request at the
-          // point the user can interact with "Enter the Realm".
-          //
-          // 150 s threshold gives a 30 s buffer before the 180 s server TTL.
           const OTP_TTL_MS = 150_000;
           let launchInfo = pendingLaunch;
           if (Date.now() - pendingLaunch.loginTime > OTP_TTL_MS) {
@@ -539,11 +586,12 @@ export function useLoginActions({
               localStorage.getItem("accessToken") ||
               (!isTauri ? await getBTToken() : undefined);
             if (!storedAccessToken) {
-              linuxLogWarn("OTP refresh failed; no stored access token");
               setError("Session expired. Please log in again.");
+              clearQueueState("Session expired. Please log in again.");
               setState("ready to login");
               return;
             }
+
             try {
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
@@ -551,14 +599,9 @@ export function useLoginActions({
                 hwid,
               });
               if (refreshed.error) {
-                linuxLogWarn("OTP refresh response contained error", {
-                  error:
-                    typeof refreshed.error === "string"
-                      ? refreshed.error
-                      : String(refreshed.error),
-                });
                 localStorage.removeItem("accessToken");
                 setError("Session expired. Please log in again.");
+                clearQueueState("Session expired. Please log in again.");
                 setState("ready to login");
                 return;
               }
@@ -569,34 +612,32 @@ export function useLoginActions({
                   serverAddress: refreshed.ip || pendingLaunch.serverAddress,
                   loginTime: Date.now(),
                 };
-                if (refreshed.accessToken && isTauri)
+                setPendingLaunch(launchInfo);
+                if (refreshed.accessToken && isTauri) {
                   localStorage.setItem("accessToken", refreshed.accessToken);
+                }
                 if (refreshed.token) {
                   setToken(refreshed.token);
                   await setAuthToken(refreshed.token);
                 }
-                linuxLogInfo("OTP refresh succeeded", {
-                  otpLength: refreshed.otp.toString().length,
-                  serverAddress: refreshed.ip || pendingLaunch.serverAddress,
-                  tokenReturned: Boolean(refreshed.token),
-                  accessTokenReturned: Boolean(refreshed.accessToken),
-                });
               }
-            } catch (error) {
+            } catch (refreshError) {
               linuxLogError("OTP refresh failed", {
-                error: error instanceof Error ? error.message : String(error),
+                error:
+                  refreshError instanceof Error
+                    ? refreshError.message
+                    : String(refreshError),
               });
               setError("Could not reach the server. Please try again.");
+              clearQueueState("Could not reach the server. Please try again.");
               return;
             }
           }
 
-          linuxLogInfo("fetching memory patch offsets");
           const memEdits = await getMemEdits();
           const gamePath = await path.join(config.gamePath, "game1127.dll");
           const serverHostOrIp =
             launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
-          linuxLogInfo("resolving game server host", { serverHostOrIp });
           const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
             host: serverHostOrIp,
           });
@@ -610,75 +651,39 @@ export function useLoginActions({
             args.push(launchInfo.createdCharacter);
             args.push((launchInfo.createdCharacterRealm ?? 0).toString());
           }
-          linuxLogInfo("launch args prepared", {
-            gamePath,
-            serverHostOrIp,
-            serverIp,
-            username: launchInfo.username,
-            secretLength: launchInfo.otpOrPassword.length,
-            argCount: args.length,
-            charSelectPatchCount: memEdits.charSelectCombos?.length ?? 0,
-            classButtonPatchCount: memEdits.classButtons?.length ?? 0,
-            createdCharacter: launchInfo.createdCharacter || "",
-            createdCharacterRealm: launchInfo.createdCharacterRealm ?? null,
-          });
+
           if (
             isLinuxLauncher() &&
             (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
           ) {
-            linuxLogInfo("manual Linux launch mode waiting for external game", {
-              commandPreview: buildManualLinuxCommand([
-                gamePath,
-                serverIp,
-                launchInfo.username,
-                "<password-or-otp-redacted>",
-                ...(launchInfo.createdCharacter
-                  ? [
-                      launchInfo.createdCharacter,
-                      (launchInfo.createdCharacterRealm ?? 0).toString(),
-                    ]
-                  : []),
-              ]),
-            });
             setError(
               `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
             );
           }
-          linuxLogInfo("invoking native run_command", {
-            command: "connect.exe",
-            launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
-            customCommandSet: Boolean(
-              config.uiOptions?.linuxGameCustomCommand?.trim(),
-            ),
-          });
+
           await invoke("run_command", {
             command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
-          linuxLogInfo("native run_command completed");
           setError("");
-          // Keep the user logged in after the game closes.
-          // run_command blocks until the game process exits, so we land here
-          // when the user has quit the game — not when they first launched it.
+          clearQueueState();
           setState("logged in");
-        } catch (e: any) {
-          console.error("Can't run command", e);
-          linuxLogError("playNow launch failed", {
-            error: e instanceof Error ? e.message : String(e),
-          });
+        } catch (launchError: any) {
+          console.error("Can't run command", launchError);
           const message =
-            typeof e === "string"
-              ? e
-              : e?.message || "Failed to start the game.";
-          setError(
-            message.includes("No Linux game runner found")
-              ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
-              : message,
-          );
+            typeof launchError === "string"
+              ? launchError
+              : launchError?.message || "Failed to start the game.";
+          const resolvedMessage = message.includes("No Linux game runner found")
+            ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+            : message;
+          setError(resolvedMessage);
+          clearQueueState(resolvedMessage);
         }
       } else {
+        clearQueueState();
         if (redirectUrl) {
           navigate(redirectUrl);
         }
@@ -686,7 +691,324 @@ export function useLoginActions({
     } finally {
       isLaunchingRef.current = false;
     }
+  }, [
+    accountHome,
+    clearQueueState,
+    config.gamePath,
+    config.uiOptions?.linuxGameLaunchMode,
+    getMemEdits,
+    hwid,
+    logQueueEvent,
+    navigate,
+    pendingLaunch,
+    redirectUrl,
+    setQueueStateSafe,
+    setState,
+    setToken,
+    version,
+    versionRef,
+  ]);
+
+  const applyQueueSnapshot = useCallback(
+    (
+      snapshot: LauncherQueueSnapshot,
+      source: "enter_response" | "signalr",
+      attemptId?: number,
+    ) => {
+      if (attemptId !== undefined && attemptId !== queueAttemptRef.current) {
+        return;
+      }
+
+      if (
+        isLaunchingRef.current ||
+        queueStateRef.current.flowState === "launching"
+      ) {
+        console.info("[Queue] ignoring snapshot after launch started", {
+          source,
+          snapshot,
+        });
+        return;
+      }
+
+      const previousSnapshot = queueStateRef.current.snapshot;
+      queueAttemptActiveRef.current =
+        snapshot.inQueue ||
+        snapshot.readyToEnter ||
+        queueAttemptActiveRef.current;
+
+      if (
+        source === "signalr" &&
+        previousSnapshot == null &&
+        snapshot.inQueue &&
+        snapshot.position > 0
+      ) {
+        logQueueEvent("reconnect restored state", {
+          position: snapshot.position,
+          waitingCount: snapshot.waitingCount,
+        });
+      }
+
+      const nextWasQueued = Boolean(
+        queueStateRef.current.wasQueued || previousSnapshot?.inQueue,
+      );
+      const shouldNotifyQueueReady =
+        nextWasQueued && !queueReadyNotificationSentRef.current;
+      const reachedQueueFront =
+        nextWasQueued &&
+        typeof snapshot.position === "number" &&
+        snapshot.position <= 0;
+
+      if (!snapshot.queueEnabled && snapshot.readyToEnter) {
+        logQueueEvent("queue disabled; continuing normal launch", {
+          queueEnabled: snapshot.queueEnabled,
+          readyToEnter: snapshot.readyToEnter,
+          inQueue: snapshot.inQueue,
+        });
+        setQueueStateSafe({
+          flowState: "launching",
+          snapshot,
+          error: "",
+          wasQueued: false,
+        });
+        void runLaunchSequence();
+        return;
+      }
+
+      if (
+        snapshot.readyToEnter ||
+        (snapshot.inQueue && snapshot.position <= 0)
+      ) {
+        logQueueEvent("ready granted", {
+          queueEnabled: snapshot.queueEnabled,
+          inQueue: snapshot.inQueue,
+          position: snapshot.position,
+          grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
+          wasQueued: nextWasQueued,
+        });
+        setQueueStateSafe({
+          flowState: "ready_to_enter",
+          snapshot,
+          error: "",
+          wasQueued: nextWasQueued,
+        });
+        if (shouldNotifyQueueReady) {
+          queueReadyNotificationSentRef.current = true;
+          void notifyQueueReady();
+          void focusLauncherForQueueReady();
+        }
+        if (!nextWasQueued) {
+          void runLaunchSequence();
+        }
+        return;
+      }
+
+      if (reachedQueueFront) {
+        logQueueEvent("queue front reached", {
+          queueEnabled: snapshot.queueEnabled,
+          inQueue: snapshot.inQueue,
+          readyToEnter: snapshot.readyToEnter,
+          position: snapshot.position,
+          grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
+        });
+        setQueueStateSafe({
+          flowState: "ready_to_enter",
+          snapshot,
+          error: "",
+          wasQueued: true,
+        });
+        if (shouldNotifyQueueReady) {
+          queueReadyNotificationSentRef.current = true;
+          void notifyQueueReady();
+          void focusLauncherForQueueReady();
+        }
+        return;
+      }
+
+      if (snapshot.inQueue) {
+        logQueueEvent(
+          previousSnapshot?.position !== snapshot.position
+            ? "position changed"
+            : "queue entered",
+          {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+            activeClients: snapshot.activeClients,
+            capacity: snapshot.capacity,
+          },
+        );
+        setQueueStateSafe({
+          flowState: "queued",
+          snapshot,
+          error: "",
+          wasQueued: true,
+        });
+        return;
+      }
+
+      if (source === "signalr") {
+        clearQueueState();
+        return;
+      }
+
+      if (!snapshot.queueEnabled) {
+        logQueueEvent("queue disabled; proceeding without queue", {
+          queueEnabled: snapshot.queueEnabled,
+          inQueue: snapshot.inQueue,
+          readyToEnter: snapshot.readyToEnter,
+        });
+        setQueueStateSafe({
+          flowState: "launching",
+          snapshot,
+          error: "",
+          wasQueued: false,
+        });
+        void runLaunchSequence();
+        return;
+      }
+
+      clearQueueState("Queue entry was not granted. Please try again.");
+    },
+    [
+      clearQueueState,
+      focusLauncherForQueueReady,
+      logQueueEvent,
+      notifyQueueReady,
+      runLaunchSequence,
+      setQueueStateSafe,
+    ],
+  );
+
+  const tryAutoLogin = async () => {
+    const storedAccessToken =
+      localStorage.getItem("accessToken") ||
+      (!isTauri ? await getBTToken() : undefined);
+    if (!storedAccessToken) {
+      linuxLogInfo("auto-login skipped; no stored access token");
+      setAutoLoginStatus("failed");
+      return;
+    }
+
+    if (autoLoginAbortRef.current) {
+      autoLoginAbortRef.current.abort();
+    }
+
+    linuxLogInfo("auto-login starting", {
+      storedAccessTokenLength: storedAccessToken.length,
+    });
+    setAutoLoginStatus("checking");
+
+    const controller = new AbortController();
+    autoLoginAbortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const result = await login({
+        accessToken: storedAccessToken,
+        signal: controller.signal,
+      });
+      if (result === true) {
+        linuxLogInfo("auto-login succeeded");
+        setAutoLoginStatus("succeeded");
+      } else {
+        if (result === false) {
+          localStorage.removeItem("accessToken");
+        }
+        linuxLogWarn("auto-login failed", { result });
+        setAutoLoginStatus("failed");
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      if (autoLoginAbortRef.current === controller) {
+        autoLoginAbortRef.current = null;
+      }
+    }
   };
+
+  const playNow = async () => {
+    if (queueStateRef.current.flowState === "ready_to_enter") {
+      void runLaunchSequence();
+      return;
+    }
+
+    if (
+      isLaunchingRef.current ||
+      queueEnterInFlightRef.current ||
+      queueStateRef.current.flowState === "queued" ||
+      queueStateRef.current.flowState === "launching"
+    ) {
+      return;
+    }
+
+    const attemptId = ++queueAttemptRef.current;
+    queueAttemptActiveRef.current = true;
+    queueEnterInFlightRef.current = true;
+    setError("");
+    setQueueStateSafe({
+      flowState: "requesting_queue",
+      snapshot: null,
+      error: "",
+      wasQueued: false,
+    });
+    logQueueEvent("enter requested", { attemptId });
+
+    try {
+      const response = await httpPost("queue/enter", {});
+      if (attemptId !== queueAttemptRef.current) {
+        return;
+      }
+
+      if (!response?.success || !response?.queue) {
+        const message =
+          response?.error || "Could not join the queue. Please try again.";
+        setError(message);
+        clearQueueState(message);
+        return;
+      }
+
+      applyQueueSnapshot(
+        response.queue as LauncherQueueSnapshot,
+        "enter_response",
+        attemptId,
+      );
+    } catch (queueError) {
+      const message =
+        queueError instanceof Error
+          ? queueError.message
+          : "Could not join the queue. Please try again.";
+      setError(message);
+      clearQueueState(message);
+    } finally {
+      if (attemptId === queueAttemptRef.current) {
+        queueEnterInFlightRef.current = false;
+      }
+    }
+  };
+
+  const leaveQueue = useCallback(async () => {
+    const current = queueStateRef.current;
+    if (isLaunchingRef.current || current.flowState === "launching") {
+      return;
+    }
+
+    queueAttemptRef.current += 1;
+    const shouldNotifyServer =
+      current.flowState === "requesting_queue" ||
+      current.flowState === "queued" ||
+      Boolean(current.snapshot?.inQueue);
+
+    if (shouldNotifyServer && !queueLeaveInFlightRef.current) {
+      queueLeaveInFlightRef.current = true;
+      try {
+        await httpPost("queue/leave", {});
+        logQueueEvent("leave/cancel");
+      } catch (queueError) {
+        console.warn("[Queue] leave failed", queueError);
+      } finally {
+        queueLeaveInFlightRef.current = false;
+      }
+    }
+
+    clearQueueState();
+  }, [clearQueueState, logQueueEvent]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -716,8 +1038,21 @@ export function useLoginActions({
     }
   }, []);
 
-  // Refresh account home whenever the server pushes an AccountHomeUpdate (Type 18).
   useListen("accounthomeupdate", refreshAccountHome);
+  useListen("queuestateupdate", (event: any) => {
+    const snapshot = event.payload as LauncherQueueSnapshot;
+    const currentQueueState = queueStateRef.current;
+    const shouldApplySnapshot =
+      snapshot.inQueue ||
+      snapshot.readyToEnter ||
+      isQueueFlowActive(currentQueueState);
+
+    if (!shouldApplySnapshot) {
+      return;
+    }
+
+    applyQueueSnapshot(snapshot, "signalr");
+  });
 
   const updateDisplayName = async (displayName: string) => {
     try {
@@ -999,12 +1334,14 @@ export function useLoginActions({
     pendingLaunch,
     hwid,
     accountHome,
+    queueState,
     setHWID,
     setUsername,
     setPassword,
     login,
     tryAutoLogin,
     playNow,
+    leaveQueue,
     refreshAccountHome,
     updateDisplayName,
     startEmailVerification,

@@ -34,6 +34,9 @@ use tauri::{menu::Menu, AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
 
+#[cfg(windows)]
+use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+
 use error_chain::error_chain;
 
 use inputbot::KeybdKey;
@@ -84,6 +87,44 @@ type WebSocketStream =
 
 #[cfg(windows)]
 const LAUNCHER_UPDATER_URL: &str = "http://patch.blackthorn-daoc.com/BTLauncherUpdater.exe";
+
+#[cfg(windows)]
+pub(crate) const WINDOWS_TOAST_APP_ID: &str = "com.blackthorn.launcher";
+
+#[cfg(windows)]
+pub(crate) const WINDOWS_TOAST_ENTER_REALM_ARG: &str = "--toast-enter-realm";
+
+#[cfg(windows)]
+pub(crate) const WINDOWS_TOAST_ENTER_REALM_URI: &str = "blackthorn-launcher://enter-realm";
+
+#[cfg(windows)]
+fn init_windows_app_id() {
+    let _ = unsafe {
+        SetCurrentProcessExplicitAppUserModelID(&windows::core::HSTRING::from(
+            WINDOWS_TOAST_APP_ID,
+        ))
+    };
+}
+
+#[cfg(windows)]
+fn has_toast_enter_realm_arg(args: &[String]) -> bool {
+    args.iter()
+        .any(|arg| {
+            arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_ARG)
+                || arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_URI)
+                || arg
+                    .to_ascii_lowercase()
+                    .starts_with("blackthorn-launcher://enter-realm")
+        })
+}
+
+#[cfg(not(windows))]
+fn has_toast_enter_realm_arg(_args: &[String]) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+fn init_windows_app_id() {}
 
 pub(crate) fn launcher_working_directory() -> io::Result<PathBuf> {
     if let Ok(path) = env::current_dir() {
@@ -672,6 +713,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(log_builder.build())
         .manage(AppState {
@@ -702,10 +744,14 @@ pub fn run() {
     {
         //to allow more control over our app
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let toast_enter_realm = has_toast_enter_realm_arg(&args);
             let _ = app
                 .get_webview_window(LAUNCHER_WINDOW_NAME)
                 .expect("no launcher window")
                 .set_focus();
+            if toast_enter_realm {
+                let _ = app.emit("toast-enter-realm", ());
+            }
 
             log::debug!("{}, {args:?}, {cwd}", app.package_info().name);
         }));
@@ -713,6 +759,19 @@ pub fn run() {
     builder = builder
         .setup(|app| {
             log::info!("app setup!");
+            #[cfg(windows)]
+            init_windows_app_id();
+            #[cfg(windows)]
+            {
+                let startup_args = env::args().collect::<Vec<_>>();
+                if has_toast_enter_realm_arg(&startup_args) {
+                    let app_handle = app.handle().clone();
+                    thread::spawn(move || {
+                        thread::sleep(std::time::Duration::from_millis(1200));
+                        let _ = app_handle.emit("toast-enter-realm", ());
+                    });
+                }
+            }
             #[cfg(target_os = "linux")]
             log::info!("[Setup] Linux launcher logging target is linux.log");
             //get_hwid();
@@ -924,6 +983,7 @@ pub fn run() {
             get_zone_bounds,
             get_all_zone_bounds,
             set_window_geometry,
+            focus_launcher_window,
             set_runtime_hotkeys,
             install_game,
             is_camelot_exe_running,
@@ -938,7 +998,8 @@ pub fn run() {
             read_chat_input_text,
             apply_nameplate_distance_patch_for_client_state,
             watch_chat_log_for_item,
-            cancel_chat_log_watch
+            cancel_chat_log_watch,
+            show_queue_ready_notification
         ]);
     builder
         .build(tauri::generate_context!())

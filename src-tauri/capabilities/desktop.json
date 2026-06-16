@@ -52,6 +52,7 @@
     "core:event:default",
     "global-shortcut:default",
     "os:default",
+    "notification:default",
     "upload:default"
   ]
 }
