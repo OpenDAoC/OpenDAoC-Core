@@ -907,6 +907,7 @@ namespace DOL.GS
         {
             HashSet<GameNPC> inRangeSet = player.PlayerObjectCache.NpcInRangeCache;
             Dictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.PlayerObjectCache.NpcUpdateCache;
+            log.Info($"player.PlayerObjectCache.NpcUpdateCache has {player.PlayerObjectCache.NpcUpdateCache.Count}");
 
             foreach (GameNPC npc in player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -923,7 +924,7 @@ namespace DOL.GS
             }
 
             GameObject targetObject = player.TargetObject;
-            GameNPC pet = player.ControlledBrain?.Body;
+            GameNPC pet = player.ControlledBrain?.Body; 
 
             foreach (GameNPC npcInRange in inRangeSet)
             {

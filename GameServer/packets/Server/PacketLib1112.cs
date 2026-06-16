@@ -234,8 +234,8 @@ namespace DOL.GS.PacketHandler
 							Spell sp = (Spell)sk;
                             pak.WriteShortLowEndian((byte)sp.Level);
 							pak.WriteShort((ushort)sp.InternalID); //new 1.112
-							pak.WriteShort(sp.Icon);
-							pak.WritePascalString(sp.Name);
+                            pak.WriteShort(sp.Icon);
+                            pak.WritePascalString(sp.Name);
 						}
 						else
 						{

@@ -1549,7 +1549,8 @@ namespace DOL.GS.ServerRules
             long guildBonus = CalculateGuildBonus(out var guildBonusPercent);
             long bafBonus = CalculateBafBonus(out var bafBonusPercent);
             long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var outpostBonusPercent);
-            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent);
+            long lfgBufferBonus = CalculateLfgBufferBonus(out var lfgBufferBonusPercent);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1797,6 +1798,23 @@ namespace DOL.GS.ServerRules
                 }
                 // If level is still 0 here, something might have gone wrong or the player's level is very low.
                 return (long) Math.Ceiling((double) killedNpc.GetExperienceValueForLevel(level) / memberCount);
+            }
+
+            long CalculateLfgBufferBonus(out double lfgBufferBonusPercent)
+            {
+                lfgBufferBonusPercent = 0;
+
+                if (playerToAward.Group == null || playerToAward.Group.MemberCount <= 1)
+                    return 0;
+
+                lfgBufferBonusPercent = LiveGroupFinderService.Instance.GetLfgBufferExperienceBonusPercent(
+                    playerToAward.Group.GetPlayersInTheGroup()
+                        .OfType<GamePlayer>()
+                        .Select(player => player.InternalID));
+
+                return lfgBufferBonusPercent > 0
+                    ? (long)(baseXpReward * lfgBufferBonusPercent)
+                    : 0;
             }
 
             long CalculateXpCap()

@@ -38,9 +38,14 @@ namespace Blackthorn.GS.Tasks
 
         public static TaskCurrentTypeProgressItem GetTaskCurrentTypeProgressItem(GamePlayer player, string type)
         {
+            if (player?.MobTypeTaskProgressItems == null || string.IsNullOrWhiteSpace(type))
+            {
+                return null;
+            }
+
             foreach (var item in player.MobTypeTaskProgressItems)
             {
-                if (item.Type == type)
+                if (item != null && item.Type == type)
                 {
                     return item;
                 }
