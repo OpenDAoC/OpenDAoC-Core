@@ -1,7 +1,13 @@
 name: Linux Launcher Build
+run-name: Linux Launcher Build (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
+    inputs:
+      build_note:
+        description: Optional note for this manual Linux build
+        required: false
+        type: string
   push:
     tags:
       - "v*"
