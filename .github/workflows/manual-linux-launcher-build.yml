@@ -64,48 +64,49 @@ jobs:
         run: |
           python3 <<'PY'
           from pathlib import Path
+          import textwrap
 
           path = Path("src-tauri/src/lib.rs")
           text = path.read_text()
           marker = "#[cfg(windows)]\nmod win_help;\n"
-          shim = marker + r'''
-#[cfg(target_os = "linux")]
-mod win_help {
-    pub mod windows_client_patcher {
-        use anyhow::{anyhow, Result};
-        use std::path::Path;
-        use tauri::State;
+          shim = marker + textwrap.dedent(r'''
+              #[cfg(target_os = "linux")]
+              mod win_help {
+                  pub mod windows_client_patcher {
+                      use anyhow::{anyhow, Result};
+                      use std::path::Path;
+                      use tauri::State;
 
-        use crate::ConfigState;
+                      use crate::ConfigState;
 
-        pub(crate) fn ensure_embedded_client_files(_target_path: &Path) -> Result<()> {
-            Ok(())
-        }
+                      pub(crate) fn ensure_embedded_client_files(_target_path: &Path) -> Result<()> {
+                          Ok(())
+                      }
 
-        pub(crate) fn launch_camelot_exe(_target_path: &Path) -> Result<()> {
-            Err(anyhow!(
-                "Launching camelot.exe directly is only supported on Windows. Use the Linux game runner settings."
-            ))
-        }
+                      pub(crate) fn launch_camelot_exe(_target_path: &Path) -> Result<()> {
+                          Err(anyhow!(
+                              "Launching camelot.exe directly is only supported on Windows. Use the Linux game runner settings."
+                          ))
+                      }
 
-        pub async fn install_daoc_from_bundled_client(
-            _app: &tauri::AppHandle,
-            _state: State<'_, ConfigState>,
-        ) -> Result<()> {
-            Err(anyhow!(
-                "Bundled DAoC client installation is only supported on Windows. Configure an existing client path for Linux."
-            ))
-        }
+                      pub async fn install_daoc_from_bundled_client(
+                          _app: &tauri::AppHandle,
+                          _state: State<'_, ConfigState>,
+                      ) -> Result<()> {
+                          Err(anyhow!(
+                              "Bundled DAoC client installation is only supported on Windows. Configure an existing client path for Linux."
+                          ))
+                      }
 
-        pub async fn setup_daoc_base_client(
-            _app: &tauri::AppHandle,
-            _state: State<'_, ConfigState>,
-        ) -> Result<()> {
-            Ok(())
-        }
-    }
-}
-'''
+                      pub async fn setup_daoc_base_client(
+                          _app: &tauri::AppHandle,
+                          _state: State<'_, ConfigState>,
+                      ) -> Result<()> {
+                          Ok(())
+                      }
+                  }
+              }
+          ''').lstrip()
 
           if shim not in text:
               if marker not in text:
