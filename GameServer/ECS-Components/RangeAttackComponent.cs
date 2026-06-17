@@ -44,24 +44,20 @@ namespace DOL.GS
             if (target.InCombat && !target.IsStunned)
                 return false;
 
-            return target.TempProperties.GetProperty<object>(CRITICAL_SHOT_RESERVATION_PROPERTY) == null;
+            return true;
         }
 
         internal static bool TryReserveCriticalShotTarget(GameLiving target, int durationMs)
         {
-            if (target == null)
+            if (!CanCriticalShotTarget(target))
                 return false;
 
-            object reservationToken = new();
-
-            if (!target.TempProperties.TrySetProperty(CRITICAL_SHOT_RESERVATION_PROPERTY, reservationToken))
+            if (!target.TempProperties.TrySetProperty(CRITICAL_SHOT_RESERVATION_PROPERTY, true))
                 return false;
 
             _ = new ECSGameTimer(target, timer =>
             {
-                if (ReferenceEquals(target.TempProperties.GetProperty<object>(CRITICAL_SHOT_RESERVATION_PROPERTY), reservationToken))
-                    target.TempProperties.RemoveProperty(CRITICAL_SHOT_RESERVATION_PROPERTY);
-
+                target.TempProperties.RemoveProperty(CRITICAL_SHOT_RESERVATION_PROPERTY);
                 return 0;
             }, Math.Max(1, durationMs));
 
@@ -162,12 +158,23 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
                         {
-                            if (!CanCriticalShotTarget(living))
-                            {
-                                playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                RangedAttackType = eRangedAttackType.Normal;
-                            }
-                            else if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
+                            /*
+                             * http://rothwellhome.org/guides/archery.htm
+                             * Please note that critical shot used to work against targets that are:
+                             * sitting, standing still (which includes standing in combat mode but
+                             * not actively swinging at something), walking, moving backwards,
+                             * strafing, or casting a spell. Critical shot would not work against
+                             * targets that are: running, in active combat (swinging at something),
+                             * or mezzed. Stunned targets could be critical shot once any timers from
+                             * active combat had expired if they were not yet free to act.
+                             *
+                             * Blackthorn rule:
+                             * - target must not be in combat unless stunned
+                             * - target speed must be <= 180
+                             * - target must not be mezzed
+                             * - only one critical shot may reserve the target at release time
+                             */
+                            if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;
