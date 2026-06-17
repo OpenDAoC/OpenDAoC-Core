@@ -121,11 +121,11 @@ namespace DOL.GS
                         playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantUseQuiver"), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
                     else if (GameServer.ServerRules.IsAllowedToAttack(playerOwner, (GameLiving) target, false))
                     {
-						if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
-						{
-							/*
-							 * http://rothwellhome.org/guides/archery.htm
-							 * Please note that critical shot will work against targets that are:
+                        if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
+                        {
+                            /*
+                             * http://rothwellhome.org/guides/archery.htm
+                             * Please note that critical shot will work against targets that are:
                              * sitting, standing still (which includes standing in combat mode but
                              * not actively swinging at something), walking, moving backwards,
                              * strafing, or casting a spell. Critical shot will not work against
@@ -141,14 +141,11 @@ namespace DOL.GS
                              * will be interrupted.  This means that the scout's shield stun is much
                              * less effective against large weapon wielders (who have longer weapon
                              * delays) than against fast piercing/thrusting weapon wielders.
-							 */
+                             */
 
-                            // [BT] A crit shot only remains critical while the target is not in active combat.
-                            // Stunned targets are allowed even if their attack round has not finished yet.
-                            // Moving faster than 180 prevents crit shot as well.
-                            if (living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez) ||
-                                living.CurrentSpeed > 180 ||
-                                (!living.IsStunned && (living.attackComponent.weaponAction?.IsAttackRoundFinished == false || living.InCombat)))
+                             // [BT] No speed check.
+                            if (living.attackComponent.weaponAction?.IsAttackRoundFinished == false ||
+                                living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;

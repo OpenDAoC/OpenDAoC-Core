@@ -11,8 +11,6 @@ namespace DOL.GS.Spells
 	/// </summary>
 	public class ArrowSpellHandler : SpellHandler
 	{
-		private const string CRITICAL_SHOT_LANDING_TICK_KEY = "ARCHERY_CRITICAL_SHOT_LANDING_TICK";
-
 		/// <summary>
 		/// Does this spell break stealth on start?
 		/// </summary>
@@ -159,9 +157,8 @@ namespace DOL.GS.Spells
 				ad.Damage = (int)((double)ad.Damage * (1.0 + caster.GetModified(eProperty.SpellDamage) * 0.01));
 
 				bool arrowBlock = false;
-				bool criticalShot = m_handler.Spell.LifeDrainReturn == (int)Archery.eShotType.Critical && TryClaimCriticalShot(target);
 
-				if (target is GamePlayer && !target.IsCrowdControlled && !target.IsSitting && !criticalShot)
+				if (target is GamePlayer && !target.IsCrowdControlled && !target.IsSitting && m_handler.Spell.LifeDrainReturn != (int)Archery.eShotType.Critical)
 				{
 					GamePlayer player = (GamePlayer)target;
 					DbInventoryItem lefthand = player.ActiveLeftWeapon;
@@ -315,34 +312,6 @@ namespace DOL.GS.Spells
 				}
 
 				return 0;
-			}
-		}
-
-		private static bool TryClaimCriticalShot(GameLiving target)
-		{
-			lock (target.CriticalShotLock)
-			{
-				long now = GameLoop.GameLoopTime;
-				long claimTick = target.TempProperties.GetProperty<long>(CRITICAL_SHOT_LANDING_TICK_KEY, 0);
-
-				// Keep the claim active for the full in-combat window so only the first
-				// crit shot can claim the target; later arrows fall back to regular shot.
-				if (claimTick > 0 && claimTick + GameLiving.IN_COMBAT_DURATION >= now)
-					return false;
-
-				if (target.CurrentSpeed > 180)
-					return false;
-
-				if (target.IsMezzed)
-					return false;
-
-				if (!target.InCombat || target.IsStunned)
-				{
-					target.TempProperties.SetProperty(CRITICAL_SHOT_LANDING_TICK_KEY, now);
-					return true;
-				}
-
-				return false;
 			}
 		}
 
