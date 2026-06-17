@@ -188,7 +188,7 @@ namespace DOL.GS
 
         private static BTUIMapMarker GetGravestoneMapMarker(BTPlayer player)
         {
-            GameGravestone gravestone = GameGravestone.GetGravestoneForOwner(player);
+            GameGravestone gravestone = GravestoneService.GetGravestoneForOwner(player);
             Zone zone = gravestone?.CurrentZone;
             if (gravestone == null || zone == null)
             {
