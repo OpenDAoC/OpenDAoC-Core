@@ -41,6 +41,21 @@ namespace DOL.GS
         public bool IsMounted => CurrentRelicPad != null;
         public static int ReturnRelicInterval => Properties.RELIC_RETURN_TIME * 1000;
 
+        internal void ClearPickupKeepRestriction()
+        {
+            PickupKeepRealm = eRealm.None;
+            LastMountedKeepId = 0;
+        }
+
+        private void TryCompletePreviousKeepDoorReset()
+        {
+            if (LastMountedKeepId == 0 || GameServer.KeepManager == null)
+                return;
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(LastMountedKeepId);
+            keep?.TryCompletePendingRelicDoorReset(this);
+        }
+
         public int GetReturnTimeLeftSeconds()
         {
             if (_returnRelicTimer == null || !_returnRelicTimer.IsAlive)
@@ -199,6 +214,7 @@ namespace DOL.GS
             if (!pad.MountRelic(this, returning))
                 return false;
 
+            TryCompletePreviousKeepDoorReset();
             LastRealm = pad.Realm;
             LastMountedKeepId = pad.GetControllingKeep()?.KeepID ?? (ushort) 0;
             CurrentRelicPad = pad;
@@ -341,6 +357,7 @@ namespace DOL.GS
                 Update();
                 SaveIntoDatabase();
                 AddToWorld();
+                TryCompletePreviousKeepDoorReset();
             }
             else
             {
@@ -419,6 +436,7 @@ namespace DOL.GS
         private int CarrierTimerTick(ECSGameTimer timer)
         {
             Update();
+            TryCompletePreviousKeepDoorReset();
 
             if (!RelicMgr.IsInOriginalFrontier(this))
             {
