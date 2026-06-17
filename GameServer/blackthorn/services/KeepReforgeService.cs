@@ -1122,27 +1122,25 @@ namespace DOL.GS
                 return false;
             }
 
-            ApplyStats(item, validation.stats);
-            ApplyReforgeProcUpgrade(item);
-            ApplyPveReforgeBonus(order, item);
-            item.Creator = BuildCrafterSignature(order);
+            GameInventoryItem reforgedItem = CreateUniqueReforgeItem(item, order, validation.stats);
 
-            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, reforgedItem))
             {
-                item.OwnerID = StoredItemOwnerPrefix + order.OrderId;
-                item.SlotPosition = 0;
-                GameServer.Database.SaveObject(item);
                 error = "Your backpack is full";
                 return false;
             }
 
+            ApplyPveReforgeBonus(order, reforgedItem);
+            GameServer.Database.DeleteObject(item);
+
+            order.ItemObjectId = reforgedItem.ObjectId;
             order.RequestedStatsJson = JsonConvert.SerializeObject(validation.stats);
             order.FinalUtility = validation.finalUtility;
             order.Status = (int)KeepReforgeOrderStatus.Claimed;
             GameServer.Database.SaveObject(order);
-            player.Out.SendMessage($"{item.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{reforgedItem.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
-                player.Out.SendMessage($"{item.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"{reforgedItem.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             return true;
         }
 
@@ -2791,6 +2789,32 @@ namespace DOL.GS
                 return null;
 
             return item;
+        }
+
+        private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
+        {
+            DbItemUnique unique = new(sourceItem.Template);
+            GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
+            reforgedItem.Count = Math.Max(1, sourceItem.Count);
+            reforgedItem.Color = sourceItem.Color;
+            reforgedItem.Emblem = sourceItem.Emblem;
+            reforgedItem.Extension = sourceItem.Extension;
+            reforgedItem.SalvageExtension = sourceItem.SalvageExtension;
+            reforgedItem.Condition = sourceItem.Condition;
+            reforgedItem.Durability = sourceItem.Durability;
+            reforgedItem.Charges = sourceItem.Charges;
+            reforgedItem.Charges1 = sourceItem.Charges1;
+            reforgedItem.PoisonCharges = sourceItem.PoisonCharges;
+            reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
+            reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
+            reforgedItem.Experience = sourceItem.Experience;
+            reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
+            reforgedItem.AddBreadcrumb("Keep Reforged");
+
+            ApplyStats(reforgedItem, stats);
+            ApplyReforgeProcUpgrade(reforgedItem);
+            reforgedItem.Creator = BuildCrafterSignature(order);
+            return reforgedItem;
         }
 
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
