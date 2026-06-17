@@ -1,0 +1,130 @@
+name: Manual Linux Launcher Build
+run-name: Manual Linux Launcher Build (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_note:
+        description: Optional note for this manual Linux build
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux-launcher:
+    name: Build Linux launcher packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            file \
+            libayatana-appindicator3-dev \
+            libudev-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libwebkit2gtk-4.1-dev \
+            libxdo-dev \
+            pkg-config \
+            rpm \
+            wget
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Patch Linux-only build shims
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          path = Path("src-tauri/src/lib.rs")
+          text = path.read_text()
+          marker = "#[cfg(windows)]\nmod win_help;\n"
+          shim = marker + r'''
+#[cfg(target_os = "linux")]
+mod win_help {
+    pub mod windows_client_patcher {
+        use anyhow::{anyhow, Result};
+        use std::path::Path;
+        use tauri::State;
+
+        use crate::ConfigState;
+
+        pub(crate) fn ensure_embedded_client_files(_target_path: &Path) -> Result<()> {
+            Ok(())
+        }
+
+        pub(crate) fn launch_camelot_exe(_target_path: &Path) -> Result<()> {
+            Err(anyhow!(
+                "Launching camelot.exe directly is only supported on Windows. Use the Linux game runner settings."
+            ))
+        }
+
+        pub async fn install_daoc_from_bundled_client(
+            _app: &tauri::AppHandle,
+            _state: State<'_, ConfigState>,
+        ) -> Result<()> {
+            Err(anyhow!(
+                "Bundled DAoC client installation is only supported on Windows. Configure an existing client path for Linux."
+            ))
+        }
+
+        pub async fn setup_daoc_base_client(
+            _app: &tauri::AppHandle,
+            _state: State<'_, ConfigState>,
+        ) -> Result<()> {
+            Ok(())
+        }
+    }
+}
+'''
+
+          if shim not in text:
+              if marker not in text:
+                  raise SystemExit("Could not find win_help module marker in lib.rs")
+              text = text.replace(marker, shim, 1)
+              path.write_text(text)
+          PY
+
+      - name: Build Linux bundles
+        run: npx tauri build --bundles appimage deb rpm --ci --ignore-version-mismatches
+        env:
+          CI: true
+
+      - name: Upload Linux launcher artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackthorn-launcher-linux-${{ github.ref_name }}
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+          if-no-files-found: error
