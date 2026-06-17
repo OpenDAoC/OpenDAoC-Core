@@ -7,6 +7,7 @@ namespace DOL.GS
 {
     public class RangeAttackComponent
     {
+        private const string CRITICAL_SHOT_RESERVATION_PROPERTY = "CRITICAL_SHOT_RESERVATION";
         private GameLiving _owner;
 
         public RangeAttackComponent(GameLiving owner)
@@ -28,6 +29,44 @@ namespace DOL.GS
         public long AttackStartTime { get; set; }
         public DbInventoryItem Ammo { get; private set; }
         public bool IsAmmoCompatible { get; private set; }
+
+        private static bool CanCriticalShotTarget(GameLiving target)
+        {
+            if (target == null)
+                return false;
+
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                return false;
+
+            if (Math.Abs(target.CurrentSpeed) > 180)
+                return false;
+
+            if (target.InCombat && !target.IsStunned)
+                return false;
+
+            return target.TempProperties.GetProperty<object>(CRITICAL_SHOT_RESERVATION_PROPERTY) == null;
+        }
+
+        internal static bool TryReserveCriticalShotTarget(GameLiving target, int durationMs)
+        {
+            if (target == null)
+                return false;
+
+            object reservationToken = new();
+
+            if (!target.TempProperties.TrySetProperty(CRITICAL_SHOT_RESERVATION_PROPERTY, reservationToken))
+                return false;
+
+            _ = new ECSGameTimer(target, timer =>
+            {
+                if (ReferenceEquals(target.TempProperties.GetProperty<object>(CRITICAL_SHOT_RESERVATION_PROPERTY), reservationToken))
+                    target.TempProperties.RemoveProperty(CRITICAL_SHOT_RESERVATION_PROPERTY);
+
+                return 0;
+            }, Math.Max(1, durationMs));
+
+            return true;
+        }
 
         public DbInventoryItem UpdateAmmo(DbInventoryItem weapon)
         {
@@ -123,29 +162,12 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
                         {
-                            /*
-                             * http://rothwellhome.org/guides/archery.htm
-                             * Please note that critical shot will work against targets that are:
-                             * sitting, standing still (which includes standing in combat mode but
-                             * not actively swinging at something), walking, moving backwards,
-                             * strafing, or casting a spell. Critical shot will not work against
-                             * targets that are: running, in active combat (swinging at something),
-                             * or mezzed. Stunned targets may be critical shot once any timers from
-                             * active combat have expired if they are not yet free to act; i.e.:
-                             * they may not be critical shot until their weapon delay timer has run
-                             * out after their last attack, they may be critical shot during the
-                             * period between the weapon delay running out and the stun wearing off,
-                             * and they may not be critical shot once they have begun swinging again.
-                             * If the target was in melee with an archer, the critical shot may not
-                             * be drawn against them until after their weapon delay has run out or it
-                             * will be interrupted.  This means that the scout's shield stun is much
-                             * less effective against large weapon wielders (who have longer weapon
-                             * delays) than against fast piercing/thrusting weapon wielders.
-                             */
-
-                             // [BT] No speed check.
-                            if (living.attackComponent.weaponAction?.IsAttackRoundFinished == false ||
-                                living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                            if (!CanCriticalShotTarget(living))
+                            {
+                                playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                RangedAttackType = eRangedAttackType.Normal;
+                            }
+                            else if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;
