@@ -158,21 +158,24 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
                         {
-                            /*
+                             /*
                              * http://rothwellhome.org/guides/archery.htm
-                             * Please note that critical shot used to work against targets that are:
+                             * Please note that critical shot will work against targets that are:
                              * sitting, standing still (which includes standing in combat mode but
                              * not actively swinging at something), walking, moving backwards,
-                             * strafing, or casting a spell. Critical shot would not work against
+                             * strafing, or casting a spell. Critical shot will not work against
                              * targets that are: running, in active combat (swinging at something),
-                             * or mezzed. Stunned targets could be critical shot once any timers from
-                             * active combat had expired if they were not yet free to act.
-                             *
-                             * Blackthorn rule:
-                             * - target must not be in combat unless stunned
-                             * - target speed must be <= 180
-                             * - target must not be mezzed
-                             * - only one critical shot may reserve the target at release time
+                             * or mezzed. Stunned targets may be critical shot once any timers from
+                             * active combat have expired if they are not yet free to act; i.e.:
+                             * they may not be critical shot until their weapon delay timer has run
+                             * out after their last attack, they may be critical shot during the
+                             * period between the weapon delay running out and the stun wearing off,
+                             * and they may not be critical shot once they have begun swinging again.
+                             * If the target was in melee with an archer, the critical shot may not
+                             * be drawn against them until after their weapon delay has run out or it
+                             * will be interrupted.  This means that the scout's shield stun is much
+                             * less effective against large weapon wielders (who have longer weapon
+                             * delays) than against fast piercing/thrusting weapon wielders.
                              */
                             if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
                             {
