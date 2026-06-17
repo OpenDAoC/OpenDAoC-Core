@@ -184,6 +184,7 @@ namespace DOL.GS
 		// Combat session tracking - tracks GamePlayers in current fight, clears 30s after leaving combat
 		protected readonly HashSet<GamePlayer> m_combatSessionParticipants = new();
 		public readonly Lock CombatSessionLock = new();
+		public readonly Lock CriticalShotLock = new();
 		private long m_lastCombatSessionActivity = 0;
 		private const int COMBAT_SESSION_TIMEOUT = 30000;
 
