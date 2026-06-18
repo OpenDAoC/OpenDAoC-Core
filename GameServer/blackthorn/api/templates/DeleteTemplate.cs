@@ -10,24 +10,26 @@ using Newtonsoft.Json;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.POST, "/templates/delete", "Delete a gear template")]
-    public class DeleteTemplate : InGameRouteHandler
+    public class DeleteTemplate : TemplateRouteHandler
     {
         public class DeleteTemplateRequest
         {
             public string TemplateId { get; set; }
+            public string AccountName { get; set; }
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            base.HandleRequest(c, taskCompletionSource);
-
-            if (Player == null) return;
+            await base.HandleRequest(c, taskCompletionSource);
 
             try
             {
                 using var reader = new StreamReader(c.Request.Body);
                 string text = await reader.ReadToEndAsync();
                 var request = JsonConvert.DeserializeObject<DeleteTemplateRequest>(text);
+                string accountName = ResolveRequestedAccountName(request?.AccountName);
+                if (!await EnsureResolvedAccountName(c, accountName))
+                    return;
 
                 if (string.IsNullOrEmpty(request?.TemplateId))
                 {
@@ -43,7 +45,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (!string.Equals(template.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
                     return;

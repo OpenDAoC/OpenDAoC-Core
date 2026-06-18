@@ -24,6 +24,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public string accountName
+        {
+            get;
+            set;
+        }
         public string searchType
         {
             get;
@@ -70,6 +75,11 @@ namespace DOL.GS
             set;
         }
         public int quality
+        {
+            get;
+            set;
+        }
+        public int minQuality
         {
             get;
             set;
