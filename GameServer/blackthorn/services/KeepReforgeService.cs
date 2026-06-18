@@ -686,7 +686,8 @@ namespace DOL.GS
             if (!IsEligibleItem(item, out string itemError))
                 return Error(itemError);
 
-            Dictionary<int, int> currentStatsByProperty = GetCurrentStatLines(item)
+            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item);
+            Dictionary<int, int> currentStatsByProperty = currentStats
                 .GroupBy(line => line.property)
                 .ToDictionary(group => group.Key, group => group.Sum(line => Math.Max(0, line.value)));
 
@@ -740,6 +741,10 @@ namespace DOL.GS
                 if (line.value > cap)
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} is capped at {cap} on this item");
             }
+
+            int originalSlotCount = currentStats.Count;
+            if (stats.Count > originalSlotCount)
+                return Error($"This item can only be reforged with {originalSlotCount} stat line{(originalSlotCount == 1 ? string.Empty : "s")}, matching its original slots");
 
             double originalUtility = GetReforgeUtilityBudget(item);
             double finalUtility = stats.Sum(line => GetUtility((eProperty)line.property, line.value));

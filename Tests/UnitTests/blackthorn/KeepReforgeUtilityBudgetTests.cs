@@ -81,4 +81,34 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.False(result.success);
         Assert.Contains("original value", result.error);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_RejectsMoreStatLinesThanOriginalItemHad()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Two Slot Ring",
+            Level = 50,
+            Item_Type = 23,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.Strength,
+            Bonus1 = 3,
+            Bonus2Type = (int)eProperty.Constitution,
+            Bonus2 = 3,
+            Utility = 100,
+        };
+
+        KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(
+            item,
+            new[]
+            {
+                new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 3 },
+                new KeepReforgeStatLine { property = (int)eProperty.Constitution, value = 3 },
+                new KeepReforgeStatLine { property = (int)eProperty.Dexterity, value = 3 },
+            });
+
+        Assert.False(result.success);
+        Assert.Contains("original slots", result.error);
+    }
 }
