@@ -171,6 +171,34 @@ function getMonsterComposition(
   };
 }
 
+function getRealmHoverColor(realm: number | undefined): {
+  fill: string;
+  stroke: string;
+} {
+  switch (realm) {
+    case 1:
+      return {
+        fill: "rgba(220, 72, 72, 0.18)",
+        stroke: "rgba(255, 106, 106, 0.96)",
+      };
+    case 2:
+      return {
+        fill: "rgba(78, 132, 240, 0.18)",
+        stroke: "rgba(120, 168, 255, 0.96)",
+      };
+    case 3:
+      return {
+        fill: "rgba(72, 176, 102, 0.18)",
+        stroke: "rgba(118, 224, 143, 0.96)",
+      };
+    default:
+      return {
+        fill: "rgba(245, 194, 91, 0.16)",
+        stroke: "rgba(255, 222, 128, 0.95)",
+      };
+  }
+}
+
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
   playerZoneX,
@@ -230,6 +258,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
     ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
+  const hoverColor = getRealmHoverColor(playerInfo?.realm);
   const isDungeonZone = currentMap?.ZoneType === "dungeon";
 
   const clearHideTooltipTimeout = () => {
@@ -245,7 +274,19 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       : null;
     window.dispatchEvent(
       new CustomEvent("fog-area-hover", {
-        detail: polygon ? { name: polygon.name, composition: comp } : null,
+        detail: polygon
+          ? {
+              name: polygon.name,
+              composition: comp,
+              progress: polygon.progress,
+              areaQuestDiscoveredCount:
+                polygon.tooltip?.quests?.areaQuestDiscoveredCount ?? 0,
+              areaQuestCount: polygon.tooltip?.quests?.areaQuestCount ?? 0,
+              namedMonsterDiscoveredCount:
+                polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0,
+              namedMonsterCount: polygon.tooltip?.monsters?.namedCount ?? 0,
+            }
+          : null,
       }),
     );
   };
@@ -574,6 +615,25 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             strokeLinecap="round"
           />
         ))}
+        {hoveredPolygon?.polygon && (
+          <polygon
+            points={polygonToSvgPoints(
+              hoveredPolygon.polygon.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
+            fill={hoverColor.fill}
+            stroke={hoverColor.stroke}
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        )}
       </svg>
 
       <svg

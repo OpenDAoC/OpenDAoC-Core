@@ -56,24 +56,10 @@ export const useZoneData = ({
   }, [allZones, currentMap]);
 
   const zoneExploreProgress = useMemo(() => {
-    if (currentMap?.ZoneType === "dungeon") {
-      const dungeonProgress = playerInfo?.exploreZones?.[playerInfo.zoneId];
-      const fullProgress = Math.max(
-        dungeonProgress?.max ?? 0,
-        dungeonProgress?.current ?? 0,
-        1,
-      );
-
-      return {
-        percent: "100%",
-        current: fullProgress,
-        max: fullProgress,
-      };
-    }
-
     if (
       !playerInfo?.exploreZones ||
-      !playerInfo.exploreZones[playerInfo.zoneId]
+      !currentMap?.ZoneID ||
+      !playerInfo.exploreZones[currentMap.ZoneID]
     ) {
       return {
         percent: "0%",
@@ -81,13 +67,9 @@ export const useZoneData = ({
         max: 0,
       };
     }
-    const percent = `${(
-      (playerInfo.exploreZones[playerInfo.zoneId]?.current /
-        playerInfo.exploreZones[playerInfo.zoneId]?.max) *
-      100
-    ).toFixed(0)}%`;
-    const current = playerInfo.exploreZones[playerInfo.zoneId]?.current || 0;
-    const max = playerInfo.exploreZones[playerInfo.zoneId]?.max || 0;
+    const current = playerInfo.exploreZones[currentMap.ZoneID]?.current || 0;
+    const max = playerInfo.exploreZones[currentMap.ZoneID]?.max || 0;
+    const percent = max > 0 ? `${((current / max) * 100).toFixed(0)}%` : "0%";
     return {
       percent,
       current,

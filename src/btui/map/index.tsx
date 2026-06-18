@@ -25,6 +25,7 @@ import {
   requestDynamicMapUpdate,
   ZoneEchoMob,
   getQuestMapMarkers,
+  getExplorationPolygons,
 } from "../api/player";
 import SelectedMapMarker from "../components/SelectedMapMarker";
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -232,7 +233,23 @@ function Map() {
       dominantColor: string;
       segments: { label: string; percent: number; color: string }[];
     } | null;
+    progress?: {
+      current: number;
+      max: number;
+      percent: number;
+      missing?: { type: string; name: string }[];
+    };
+    areaQuestDiscoveredCount?: number;
+    areaQuestCount?: number;
+    namedMonsterDiscoveredCount?: number;
+    namedMonsterCount?: number;
   } | null>(null);
+  const [showMissingExploration, setShowMissingExploration] = useState(false);
+  const [missingExplorationItems, setMissingExplorationItems] = useState<
+    { type: string; name: string; area: string }[]
+  >([]);
+  const [missingExplorationLoading, setMissingExplorationLoading] =
+    useState(false);
   useEffect(() => {
     const handler = (e: Event) => {
       setHoveredFogArea((e as CustomEvent).detail ?? null);
@@ -329,6 +346,29 @@ function Map() {
       currentMap,
       playerInfo,
     });
+
+  const handleShowMissingExploration = async () => {
+    if (!currentMap) return;
+
+    setShowMissingExploration(true);
+    setMissingExplorationLoading(true);
+    try {
+      const response = await getExplorationPolygons(currentMap.ZoneID);
+      const items = (response?.polygons ?? []).flatMap((polygon) =>
+        (polygon.progress?.missing ?? []).map((missing) => ({
+          type: missing.type,
+          name: missing.name,
+          area: polygon.name,
+        })),
+      );
+      setMissingExplorationItems(items);
+    } catch (error) {
+      console.error("[Map] Failed to load missing exploration", error);
+      setMissingExplorationItems([]);
+    } finally {
+      setMissingExplorationLoading(false);
+    }
+  };
 
   // Use quest logic hoo k
   const {
@@ -874,7 +914,8 @@ function Map() {
               <div className="relative w-[372px]">
                 {(!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
-                  !selectedMarker && (
+                  !selectedMarker &&
+                  !showMissingExploration && (
                     <div className="flex flex-col">
                       <Suspense fallback={null}>
                         <QuestPanel
@@ -889,16 +930,78 @@ function Map() {
                             activeGroupsNeedingPlayers
                           }
                           zoneExploreProgress={zoneExploreProgress}
+                          onShowMissingExploration={
+                            handleShowMissingExploration
+                          }
                           showAllQuests={showAllQuests}
                           setShowAllQuests={setShowAllQuests}
                         />
                       </Suspense>
                     </div>
                   )}
+                {showMissingExploration &&
+                  !customRightSide &&
+                  !selectedMarker && (
+                    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+                      <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
+                        <span className="ysabeauBold text-base text-btgold">
+                          Exploration
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowMissingExploration(false)}
+                          className="-mr-2 border border-neutral-700 px-2 py-1 text-xs text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
+                        >
+                          Back
+                        </button>
+                      </div>
+                      <div className="border-b border-neutral-800 bg-black px-3 py-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-neutral-400">
+                            {currentMap?.ZoneName ?? playerInfo?.zoneName}
+                          </span>
+                          <span className="text-neutral-500">
+                            Exploration Areas Discovered
+                          </span>
+                        </div>
+                      </div>
+                      <div className="custom-scrollbar h-[586px] overflow-y-auto bg-neutral-950/90">
+                        {missingExplorationLoading ? (
+                          <div className="px-3 py-4 text-sm text-neutral-400">
+                            Loading...
+                          </div>
+                        ) : missingExplorationItems.length === 0 ? (
+                          <div className="px-3 py-4 text-sm text-neutral-300">
+                            Everything in this zone has been explored.
+                          </div>
+                        ) : (
+                          missingExplorationItems.map((item, index) => (
+                            <div
+                              key={`${item.type}-${item.name}-${item.area}-${index}`}
+                              className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="min-w-0 truncate text-sm text-neutral-200">
+                                  {item.name}
+                                </span>
+                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[10px] uppercase leading-none text-neutral-400">
+                                  {item.type}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 truncate text-xs text-neutral-500">
+                                {item.area}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 {selectedQuestId >= 0 &&
                   selectedQuest &&
                   !selectedMarker &&
-                  !customRightSide && (
+                  !customRightSide &&
+                  !showMissingExploration && (
                     <Suspense fallback={null}>
                       <QuestDetailView
                         selectedQuest={selectedQuest}
@@ -941,6 +1044,38 @@ function Map() {
                   <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#4a4540]/45 bg-black px-3 py-2">
                     <div className="ysabeauBold truncate text-sm leading-tight text-btgold mb-1.5">
                       {hoveredFogArea.name}
+                    </div>
+                    {hoveredFogArea.progress && (
+                      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+                        <span className="text-neutral-500">
+                          Exploration Areas Discovered
+                        </span>
+                        <span className="font-semibold text-neutral-300">
+                          {hoveredFogArea.progress.percent}% (
+                          {hoveredFogArea.progress.current}/
+                          {hoveredFogArea.progress.max})
+                        </span>
+                      </div>
+                    )}
+                    <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
+                      <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
+                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                          Area Quests
+                        </div>
+                        <div className="font-semibold text-yellow-200">
+                          {hoveredFogArea.areaQuestDiscoveredCount ?? 0}/
+                          {hoveredFogArea.areaQuestCount ?? 0}
+                        </div>
+                      </div>
+                      <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
+                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                          Named Monsters
+                        </div>
+                        <div className="font-semibold text-red-200">
+                          {hoveredFogArea.namedMonsterDiscoveredCount ?? 0}/
+                          {hoveredFogArea.namedMonsterCount ?? 0}
+                        </div>
+                      </div>
                     </div>
                     {hoveredFogArea.composition && (
                       <>

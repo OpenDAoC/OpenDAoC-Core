@@ -22,6 +22,7 @@ interface QuestPanelProps {
     current: number;
     max: number;
   };
+  onShowMissingExploration: () => void;
   showAllQuests: boolean;
   setShowAllQuests: (value: boolean) => void;
 }
@@ -59,6 +60,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   activeGroupsNeedingPlayers,
   onSelectLfgPosting,
   zoneExploreProgress,
+  onShowMissingExploration,
   showAllQuests,
   setShowAllQuests,
 }) => {
@@ -113,7 +115,11 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       </div>
 
       {/* Zone explore progress */}
-      <div className="relative h-[26px] overflow-hidden border-b border-neutral-800 bg-black">
+      <button
+        type="button"
+        onClick={onShowMissingExploration}
+        className="relative block h-[26px] w-full overflow-hidden border-b border-neutral-800 bg-black text-left transition-colors hover:bg-neutral-950"
+      >
         <div
           style={{
             width: zoneExploreProgress.percent,
@@ -132,7 +138,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             {zoneExploreProgress.percent}
           </span>
         </div>
-      </div>
+      </button>
 
       {/* Scrollable content */}
       <div className="custom-scrollbar h-[560px] overflow-y-auto bg-neutral-950/90">

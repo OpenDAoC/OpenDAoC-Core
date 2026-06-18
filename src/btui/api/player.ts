@@ -290,13 +290,26 @@ export interface ExplorationPolygon {
   tooltip: {
     quests: {
       inRangeCount: number;
+      areaQuestCount?: number;
+      areaQuestDiscoveredCount?: number;
     };
     monsters: {
       yellowCount: number;
       orangeCount: number;
       redCount: number;
       purpleCount: number;
+      namedCount?: number;
+      namedDiscoveredCount?: number;
     };
+  };
+  progress?: {
+    current: number;
+    max: number;
+    percent: number;
+    missing?: {
+      type: string;
+      name: string;
+    }[];
   };
   points: { x: number; y: number }[];
 }
