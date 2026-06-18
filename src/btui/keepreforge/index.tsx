@@ -43,6 +43,7 @@ const FIELD_CLASSES =
   "h-[38px] border border-[#5e3f22]/62 bg-[#060504]/95 text-[18px] text-[#f3ead9] outline-none shadow-[inset_0_0_12px_rgba(0,0,0,0.75)] focus:border-[#b9864a]/78";
 const GOLD_TEXT = "text-[#e6c47c]";
 const BODY_TEXT = "text-[#d8d1c3]";
+const DEFAULT_ITEM_LEVEL = 50;
 
 type FrontierResourceKey = "albion" | "midgard" | "hibernia";
 
@@ -222,6 +223,42 @@ function statUtility(line: KeepReforgeStatLine) {
   }
   if (isCategoryAllSkillsProperty(property)) return value * 5;
   return 0;
+}
+
+function getLineCap(property: number, itemLevel?: number) {
+  const level = Math.min(
+    DEFAULT_ITEM_LEVEL,
+    Math.max(1, Math.round(Number(itemLevel) || DEFAULT_ITEM_LEVEL)),
+  );
+  if (
+    (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) ||
+    property === eProperty.Acuity
+  ) {
+    return Math.min(75, Math.max(3, Math.round(level * 1.5)));
+  }
+  if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
+    return Math.min(26, Math.max(1, Math.ceil(level / 2)));
+  }
+  if (
+    (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) ||
+    isCategoryAllSkillsProperty(property)
+  ) {
+    return Math.min(11, Math.max(1, Math.ceil(level / 5)));
+  }
+  if (property === eProperty.MaxHealth)
+    return Math.min(200, Math.max(4, level * 4));
+  if (property === eProperty.MaxMana) return Math.min(50, Math.max(1, level));
+  return 1;
+}
+
+function sanitizeStatValue(
+  value: string | number,
+  property: number,
+  itemLevel?: number,
+) {
+  const numberValue = Math.trunc(Number(value));
+  if (!Number.isFinite(numberValue)) return 0;
+  return Math.min(getLineCap(property, itemLevel), Math.max(0, numberValue));
 }
 
 function isCategoryAllSkillsProperty(property: number) {
@@ -492,6 +529,8 @@ export default function KeepReforgeWindow() {
       state?.orders?.find((order) => order.orderId === selectedOrderId) ?? null,
     [state, selectedOrderId],
   );
+  const selectedItemLevel =
+    selectedOrder?.itemLevel ?? selectedItem?.level ?? DEFAULT_ITEM_LEVEL;
 
   const canEditOrderStats = !!selectedOrder?.canEditStats;
   const canEditItemPreview = !!selectedItem && !selectedOrder;
@@ -628,7 +667,17 @@ export default function KeepReforgeWindow() {
 
   const updateLine = (index: number, patch: Partial<KeepReforgeStatLine>) => {
     setStats(
-      stats.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+      stats.map((line, i) => {
+        if (i !== index) return line;
+
+        const nextLine = { ...line, ...patch };
+        nextLine.value = sanitizeStatValue(
+          nextLine.value,
+          nextLine.property,
+          selectedItemLevel,
+        );
+        return nextLine;
+      }),
     );
   };
 
@@ -920,7 +969,11 @@ export default function KeepReforgeWindow() {
                       ))}
                     </select>
                     <BTInput
-                      className={`${FIELD_CLASSES} px-[6px] text-center`}
+                      className={`${FIELD_CLASSES} w-full min-w-0 px-[6px] text-center`}
+                      inputMode="numeric"
+                      max={getLineCap(line.property, selectedItemLevel)}
+                      min={0}
+                      step={1}
                       type="number"
                       value={line.value}
                       disabled={!canEditStats || !!line.locked}
@@ -980,7 +1033,9 @@ export default function KeepReforgeWindow() {
                   className={overBudget ? "text-[#e27865]" : "text-[#9fca75]"}
                 >
                   {canEditStats
-                    ? `${remainingUtility.toFixed(2)} remain`
+                    ? `${Math.abs(remainingUtility).toFixed(2)} ${
+                        overBudget ? "over" : "remain"
+                      }`
                     : "Locked"}
                 </span>
               </div>
