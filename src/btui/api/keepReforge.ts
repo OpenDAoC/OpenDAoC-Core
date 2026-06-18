@@ -123,6 +123,18 @@ export const getKeepReforgeState = async (): Promise<KeepReforgeState> => {
   return await httpGet("keep-reforge/state");
 };
 
+export const getKeepReforgeCrafterOrders = async (
+  requiredCraftSkill?: number,
+): Promise<{
+  success: boolean;
+  error?: string;
+  orders: KeepReforgeOrder[];
+}> => {
+  return await httpPost("keep-reforge/crafter-orders", {
+    requiredCraftSkill,
+  });
+};
+
 export const previewKeepReforge = async (
   itemId: string,
   stats: KeepReforgeStatLine[],

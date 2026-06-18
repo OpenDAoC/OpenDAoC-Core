@@ -34,6 +34,11 @@ import { useClientStore } from "../../store/clientStore";
 import craftCategories from "../../data/craft_categories.json";
 import DAoCButtonSmall from "../components/DAoCButtonSmall";
 import {
+  KeepReforgeOrder,
+  getKeepReforgeCrafterOrders,
+  startKeepReforge,
+} from "../api/keepReforge";
+import {
   getCraftItemClassName,
   getCraftSkill,
   onBuyIngredients,
@@ -701,10 +706,17 @@ function Craft({
   const [myAssigned, setMyAssigned] = useState<any[]>([]);
   const [myPlaced, setMyPlaced] = useState<any[]>([]);
   const [myOrdersLoading, setMyOrdersLoading] = useState(false);
+  const [keepReforgeOrders, setKeepReforgeOrders] = useState<
+    KeepReforgeOrder[]
+  >([]);
+  const [keepReforgeLoading, setKeepReforgeLoading] = useState(false);
   // action loading
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [startingKeepReforgeId, setStartingKeepReforgeId] = useState<
+    string | null
+  >(null);
   const [priceRequestInputs, setPriceRequestInputs] = useState<
     Record<string, string>
   >({});
@@ -758,7 +770,9 @@ function Craft({
       setSendingRequestId(null);
     }
   };
-  const [ordersTab, setOrdersTab] = useState<"browse" | "mine">("browse");
+  const [ordersTab, setOrdersTab] = useState<"browse" | "mine" | "keepReforge">(
+    "browse",
+  );
   const [ordersSearch, setOrdersSearch] = useState("");
 
   // Browse list with own orders stripped out (by ID, handles multi-char accounts)
@@ -822,6 +836,19 @@ function Craft({
     }
   };
 
+  const fetchKeepReforgeOrders = async () => {
+    if (!playerInfo) return;
+    setKeepReforgeLoading(true);
+    try {
+      const res = await getKeepReforgeCrafterOrders(chosenCraftSkill);
+      setKeepReforgeOrders(res?.orders ?? []);
+    } catch (e) {
+      console.error("[Craft] fetchKeepReforgeOrders error", e);
+    } finally {
+      setKeepReforgeLoading(false);
+    }
+  };
+
   const handleAssign = async (orderId: string) => {
     setAssigningId(orderId);
     try {
@@ -833,6 +860,21 @@ function Craft({
       console.error("[Craft] assign error", e);
     } finally {
       setAssigningId(null);
+    }
+  };
+
+  const handleStartKeepReforge = async (orderId: string) => {
+    setStartingKeepReforgeId(orderId);
+    try {
+      const res = await startKeepReforge(orderId);
+      if (res?.success) {
+        await fetchKeepReforgeOrders();
+        refetchInventory();
+      } else alert(res?.error ?? "Failed to start keep reforge");
+    } catch (e) {
+      console.error("[Craft] start keep reforge error", e);
+    } finally {
+      setStartingKeepReforgeId(null);
     }
   };
 
@@ -875,12 +917,14 @@ function Craft({
     if (!showOrdersPanel) return;
     fetchOrdersList();
     fetchMyOrders();
+    fetchKeepReforgeOrders();
     const id = setInterval(() => {
       fetchOrdersList();
       fetchMyOrders();
+      fetchKeepReforgeOrders();
     }, 12000);
     return () => clearInterval(id);
-  }, [showOrdersPanel]);
+  }, [showOrdersPanel, chosenCraftSkill]);
 
   // Safely resolve itemStats regardless of whether the server sends it
   // as a parsed object, a JSON string, or under the snake_case key "item_stats".
@@ -895,6 +939,12 @@ function Craft({
       }
     }
     return raw;
+  };
+
+  const getKeepReforgeMaterialsLabel = (order: KeepReforgeOrder) => {
+    const count = Math.max(0, order.materialsRequired);
+    const name = order.requiredMaterialName || "materials";
+    return `${count} ${name}`;
   };
 
   if (!playerInfo) return <div></div>;
@@ -1290,6 +1340,18 @@ function Craft({
                         Accepted
                         {myAssigned.length > 0 ? ` (${myAssigned.length})` : ""}
                       </button>
+                      <button
+                        onClick={() => {
+                          setOrdersTab("keepReforge");
+                          setSelectedOrdersPlayer(null);
+                        }}
+                        className={`text-xs px-3 py-1 border ${ordersTab === "keepReforge" ? "border-neutral-500 bg-neutral-700 text-white" : "border-neutral-700 text-neutral-400 hover:text-neutral-200"}`}
+                      >
+                        Keep Reforging
+                        {keepReforgeOrders.length > 0
+                          ? ` (${keepReforgeOrders.length})`
+                          : ""}
+                      </button>
                     </>
                   )}
                   <div className="flex-1" />
@@ -1297,6 +1359,7 @@ function Craft({
                     onClick={() => {
                       fetchOrdersList();
                       fetchMyOrders();
+                      fetchKeepReforgeOrders();
                     }}
                     className="text-xs px-2 py-1 border border-neutral-700 text-neutral-400 hover:text-neutral-200"
                   >
@@ -1536,7 +1599,95 @@ function Craft({
                   </div>
                 )}
 
-                {/* ── Accepted Orders tab ── */}
+                {/* Keep Reforging tab */}
+                {ordersTab === "keepReforge" && (
+                  <div className="flex-1 overflow-y-auto min-h-0 px-1 pt-1">
+                    {keepReforgeLoading && keepReforgeOrders.length === 0 && (
+                      <div className="flex items-center justify-center h-16 text-neutral-500 text-xs">
+                        Loading...
+                      </div>
+                    )}
+                    {!keepReforgeLoading && keepReforgeOrders.length === 0 && (
+                      <div className="flex items-center justify-center h-16 text-neutral-500 text-xs text-center px-4">
+                        No keep reforge orders need this craft.
+                      </div>
+                    )}
+                    {keepReforgeOrders.map((order) => {
+                      const requiredSkillValue = Math.max(
+                        1,
+                        order.itemLevel * 20,
+                      );
+                      return (
+                        <div
+                          key={order.orderId}
+                          className="mx-1 mb-2 border border-[#4b3d22] bg-black/35"
+                        >
+                          <div className="flex items-start gap-2 px-3 pt-2.5 pb-2 border-b border-[#4b3d22]">
+                            <div
+                              style={{
+                                background: getItemImageUrl2(
+                                  order.itemModel,
+                                  0.75,
+                                  iconVersion,
+                                ),
+                              }}
+                              className="w-6 h-6 shrink-0"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-semibold text-neutral-100 truncate">
+                                {order.itemName}
+                              </div>
+                              <div className="text-[10px] text-neutral-500 mt-0.5">
+                                for {order.ownerName}
+                              </div>
+                            </div>
+                            {order.canStart && (
+                              <DAoCButton
+                                type="ingame"
+                                size="sm"
+                                disabled={
+                                  startingKeepReforgeId === order.orderId
+                                }
+                                onClick={() =>
+                                  handleStartKeepReforge(order.orderId)
+                                }
+                              >
+                                {startingKeepReforgeId === order.orderId
+                                  ? "Starting..."
+                                  : "Start"}
+                              </DAoCButton>
+                            )}
+                          </div>
+                          <div className="px-3 py-2 space-y-1 text-xs">
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="text-neutral-500">
+                                Materials
+                              </span>
+                              <span className="text-neutral-200 text-right">
+                                {getKeepReforgeMaterialsLabel(order)}
+                              </span>
+                            </div>
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="text-neutral-500">Keep</span>
+                              <span className="text-neutral-200 text-right">
+                                {order.keepName}
+                              </span>
+                            </div>
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="text-neutral-500">Craft</span>
+                              <span className="text-neutral-400 text-right">
+                                {order.requiredCraftSkillName}{" "}
+                                {requiredSkillValue}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Accepted Orders tab */}
                 {ordersTab === "mine" && (
                   <div className="flex-1 overflow-y-auto min-h-0">
                     {myOrdersLoading && myAssigned.length === 0 && (
