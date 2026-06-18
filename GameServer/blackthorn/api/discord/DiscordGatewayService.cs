@@ -605,6 +605,7 @@ namespace DOL.GS
                         .AddField("**!charplaner / !char / !charplan**", "Plan your character with the Blackthorn Charplaner.", false)
                         .AddField("**!connect**", "Get started with all the details you need to connect and play on Blackthorn.", false)
                         .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
+                        .AddField("**!launcher**", "Download the Blackthorn Launcher to get started.", false)
                         .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
                         .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
                         .AddField("\u200B", "For further questions, don't hesitate to ask for help in the #support channel!", false)
@@ -721,6 +722,21 @@ namespace DOL.GS
                             $"3. Enter your account details and click **Login** to connect.\n" +
                             $"   If this is your first account, simply enter your desired credentials and log in.", 
                             false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!launcher", StringComparison.OrdinalIgnoreCase))
+                {
+                    string launcherLink = "https://blackthorn-daoc.com/download";
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Launcher")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.DarkTeal)
+                        .AddField("\u200B", "Download the Blackthorn Launcher and start your adventure on Blackthorn DAoC!", false)
+                        .AddField("\u200B", $"[Download Launcher]({launcherLink})", false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
