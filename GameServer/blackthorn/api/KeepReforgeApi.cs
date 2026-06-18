@@ -117,7 +117,10 @@ namespace DOL.GS
                 && order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter;
             canClaim = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
             canCancel = isMine && order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials or (int)KeepReforgeOrderStatus.ReadyForCrafter;
-            canEditStats = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
+            canEditStats = isMine
+                && (order.Status == (int)KeepReforgeOrderStatus.AwaitingMaterials
+                    || order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter
+                    || order.Status == (int)KeepReforgeOrderStatus.Complete);
             canBuyPriorityContract = isMine
                 && priorityContractSeconds <= 0
                 && (order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials

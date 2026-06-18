@@ -770,8 +770,10 @@ namespace DOL.GS
                 return null;
             }
 
-            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item).Take(MaxLines).ToList();
-            KeepReforgeValidationResult statValidation = ValidateStats(item, currentStats);
+            List<KeepReforgeStatLine> requestedStats = (stats ?? Enumerable.Empty<KeepReforgeStatLine>()).Any()
+                ? stats.ToList()
+                : GetCurrentStatLines(item).Take(MaxLines).ToList();
+            KeepReforgeValidationResult statValidation = ValidateStats(item, requestedStats);
             if (!statValidation.success)
             {
                 error = statValidation.error;
@@ -841,7 +843,7 @@ namespace DOL.GS
 
             GameServer.Database.AddObject(order);
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -953,9 +955,11 @@ namespace DOL.GS
                 return false;
             }
 
-            if (order.Status != (int)KeepReforgeOrderStatus.Complete)
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
+                and not (int)KeepReforgeOrderStatus.Complete)
             {
-                error = "Stats can only be changed after the reforge is complete and before the item is claimed";
+                error = "Stats can only be changed before the reforge starts or after it completes";
                 return false;
             }
 
@@ -980,8 +984,10 @@ namespace DOL.GS
             if (order == null || player == null || order.OwnerPlayerId != player.ObjectId)
                 return Error("That is not your reforge order");
 
-            if (order.Status != (int)KeepReforgeOrderStatus.Complete)
-                return Error("Final stats can only be checked after the reforge is complete and before the item is claimed");
+            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
+                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
+                and not (int)KeepReforgeOrderStatus.Complete)
+                return Error("Stats can only be checked before the reforge starts or after it completes");
 
             return ValidateStats(GetStoredItem(order), stats);
         }
