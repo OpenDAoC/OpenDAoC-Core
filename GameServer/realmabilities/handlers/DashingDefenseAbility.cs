@@ -15,7 +15,7 @@ namespace DOL.GS.RealmAbilities
         public const string Dashing = "Dashing";
 
         //private RegionTimer m_expireTimer;
-        int m_duration = 60000;
+        int m_duration = 30000;
         int m_range = 1000;
         //private GamePlayer m_player;
 
@@ -43,7 +43,7 @@ namespace DOL.GS.RealmAbilities
 
         public override int GetReUseDelay(int level)
         {
-            return 1200; //20 mins
+            return 1800; //30 mins
         }
 
         public override int CostForUpgrade(int level)

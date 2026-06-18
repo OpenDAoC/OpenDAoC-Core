@@ -190,7 +190,7 @@ namespace DOL.AI.Brain
 
                             DQRewardQ existingQuest = player.QuestList.Keys
                                 .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
 
                             if (existingQuest is AreaQuest existingAreaQuest)
                             {

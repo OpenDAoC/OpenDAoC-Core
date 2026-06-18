@@ -100,7 +100,7 @@ namespace Blackthorn.GS
 
                 DQRewardQ existingQuest = player.QuestList.Keys
                     .OfType<DQRewardQ>()
-                    .FirstOrDefault(q => q.ID == questTemplate.ID);
+                    .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
 
                 if (existingQuest is AreaQuest existingAreaQuest)
                 {
@@ -118,7 +118,7 @@ namespace Blackthorn.GS
 
                 DQRewardQ grantedQuest = player.QuestList.Keys
                     .OfType<DQRewardQ>()
-                    .FirstOrDefault(q => q.ID == questTemplate.ID);
+                    .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
 
                 if (grantedQuest is AreaQuest grantedAreaQuest)
                 {
