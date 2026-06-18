@@ -19,6 +19,9 @@ namespace DOL.GS
 		/// <param name="number">Number to be bought</param>
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			if (TryHandleBuybackPurchase(player, item_slot, number))
+				return;
+
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

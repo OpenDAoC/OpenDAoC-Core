@@ -538,6 +538,9 @@ namespace Blackthorn.GS
         {
             try
             {
+                if (TryHandleBuybackPurchase(player, item_slot, number))
+                    return;
+
                 // Get the item template from temp properties first
                 int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
                 int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
