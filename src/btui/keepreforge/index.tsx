@@ -81,6 +81,8 @@ const PROPERTY_OPTIONS = (
   propertyData as Array<{ name: number; value: string }>
 )
   .filter(({ name }) => {
+    if (isUnsupportedKeepReforgeProperty(name)) return false;
+
     return (
       (name >= eProperty.Stat_First && name <= eProperty.Stat_Last) ||
       name === eProperty.MaxMana ||
@@ -259,6 +261,24 @@ function sanitizeStatValue(
   const numberValue = Math.trunc(Number(value));
   if (!Number.isFinite(numberValue)) return 0;
   return Math.min(getLineCap(property, itemLevel), Math.max(0, numberValue));
+}
+
+function isUnsupportedKeepReforgeProperty(property: number) {
+  return (
+    property === eProperty.Skill_EtherealShriek ||
+    property === eProperty.Skill_PhantasmalWail ||
+    property === eProperty.Skill_SpectralForce ||
+    property === eProperty.Skill_SpectralGuard ||
+    property === eProperty.Skill_Cursing ||
+    property === eProperty.Skill_Hexing ||
+    property === eProperty.Skill_Witchcraft ||
+    property === eProperty.Focus_EtherealShriek ||
+    property === eProperty.Focus_PhantasmalWail ||
+    property === eProperty.Focus_SpectralForce ||
+    property === eProperty.Focus_Cursing ||
+    property === eProperty.Focus_Hexing ||
+    property === eProperty.Focus_Witchcraft
+  );
 }
 
 function isCategoryAllSkillsProperty(property: number) {
