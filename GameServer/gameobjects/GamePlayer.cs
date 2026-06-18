@@ -7526,6 +7526,12 @@ namespace DOL.GS
                     {
                         if (useItem.Object_Type == (int) eObjectType.Poison)
                         {
+                            if (InCombatInLast(10000))
+                            {
+                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+
                             DbInventoryItem mainHand = ActiveWeapon;
                             DbInventoryItem leftHand = ActiveLeftWeapon;
 
@@ -8192,12 +8198,6 @@ namespace DOL.GS
                 return false;
             }
             if (EffectListService.GetEffectOnTarget(this, eEffect.Mez) != null)
-            {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (InCombat)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
