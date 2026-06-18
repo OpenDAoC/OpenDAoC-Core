@@ -1398,6 +1398,8 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual void FinishSpellCast(GameLiving target)
 		{
+			ECS.Debug.Diagnostics.RecordSpellCast();
+
 			GamePlayer playerCaster = Caster as GamePlayer;
 			DbInventoryItem playerWeapon = null;
 

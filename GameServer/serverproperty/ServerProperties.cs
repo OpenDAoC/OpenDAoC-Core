@@ -3537,6 +3537,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
 
+        [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
+        public static bool FEATURE_ECHOES;
+
+
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
         public static double UTIL_ITEM_LEVEL_FACTOR;

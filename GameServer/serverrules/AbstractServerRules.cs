@@ -1140,6 +1140,8 @@ namespace DOL.GS.ServerRules
                 return;
             }
 
+            ECS.Debug.Diagnostics.RecordMonsterKilled();
+
             ProcessBtQuestCredit(killedNpc);
 
             measure?.Start("ProcessXpGainers");

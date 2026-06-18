@@ -113,6 +113,10 @@ namespace DOL.GS
                 log.Info("ExplorationManager: Initialized.");
                 return;
             }
+            if (!ServerProperties.Properties.FEATURE_ECHOES)
+            {
+                return;
+            }
             long currentTime = GameLoop.GameLoopTime;
 
             // tick every 60 seconds instead of every tick

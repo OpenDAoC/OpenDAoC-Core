@@ -111,4 +111,28 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.False(result.success);
         Assert.Contains("original slots", result.error);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void UtilityCalculation_IsSharedByItemTemplateAndGameInventoryItem()
+    {
+        var template = new DbItemTemplate
+        {
+            Name = "Vexclaw Style Mitts",
+            Level = 50,
+            Bonus1Type = (int)eProperty.Resist_Cold,
+            Bonus1 = 10,
+            Bonus2Type = (int)eProperty.Resist_Spirit,
+            Bonus2 = 10,
+            Bonus3Type = (int)eProperty.MaxMana,
+            Bonus3 = 8,
+            Bonus4Type = (int)eProperty.Constitution,
+            Bonus4 = 12,
+        };
+
+        var inventoryItem = new GameInventoryItem(new DbInventoryItem(template));
+
+        Assert.Equal(64.00, Math.Round(template.GetTotalUtility(), 2));
+        Assert.Equal(template.GetTotalUtility(), inventoryItem.GetTotalUtility());
+    }
 }

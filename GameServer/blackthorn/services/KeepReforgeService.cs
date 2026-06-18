@@ -2,6 +2,7 @@ using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Scripts;
 using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
@@ -805,6 +806,7 @@ namespace DOL.GS
 
             string orderId = Guid.NewGuid().ToString("N");
             int originalSlot = item.SlotPosition;
+            object placedItemSnapshot = AuditLogService.SnapshotItem(item);
 
             if (!player.Inventory.RemoveItemWithoutDbDeletion(item))
             {
@@ -856,6 +858,21 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(order);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeItemPlaced, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                item = placedItemSnapshot,
+                originalSlot,
+                requestedStats = SnapshotStats(statValidation.stats),
+                requiredMaterial = new
+                {
+                    id = order.RequiredMaterialId,
+                    name = order.RequiredMaterialName,
+                    count = order.MaterialsRequired,
+                },
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+            });
             SpawnFrontierResourcesForOrder(keep);
             player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
@@ -922,6 +939,15 @@ namespace DOL.GS
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeKeep, order.KeepId);
                 int reduced = ApplyInProgressResourceReduction(order, turnedIn);
+                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    order = SnapshotOrder(order),
+                    phase = "timer",
+                    resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                    totalDeposited = turnedIn,
+                    timerReductionMinutes = reduced * 15,
+                });
                 player.Out.SendMessage($"You deposit {turnedIn} frontier resources into {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"{order.ItemName} timer reduced by {reduced * 15} minutes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return true;
@@ -939,6 +965,16 @@ namespace DOL.GS
 
             AwardResourceContribution(player, deposited);
             AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                phase = "initial",
+                resources = SnapshotResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited),
+                totalDeposited = deposited,
+                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+            });
             player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (OrderHasInitialResources(order))
@@ -1142,6 +1178,7 @@ namespace DOL.GS
                 return false;
             }
 
+            object originalItemSnapshot = AuditLogService.SnapshotItem(item);
             GameInventoryItem reforgedItem = CreateUniqueReforgeItem(item, order, validation.stats);
 
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, reforgedItem))
@@ -1158,6 +1195,18 @@ namespace DOL.GS
             order.FinalUtility = validation.finalUtility;
             order.Status = (int)KeepReforgeOrderStatus.Claimed;
             GameServer.Database.SaveObject(order);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeItemClaimed, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                originalItem = originalItemSnapshot,
+                reforgedItem = AuditLogService.SnapshotItem(reforgedItem),
+                stats = SnapshotStats(validation.stats),
+                originalUtility = order.OriginalUtility,
+                finalUtility = order.FinalUtility,
+                crafterSignature = reforgedItem.Creator,
+                pveTargetKey = order.PveTargetKey,
+            });
             player.Out.SendMessage($"{reforgedItem.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
                 player.Out.SendMessage($"{reforgedItem.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -1578,30 +1627,13 @@ namespace DOL.GS
 
         public static double GetUtility(eProperty property, int value)
         {
-            if (property is eProperty.Undefined || value <= 0)
-                return 0;
-
-            if (property is (>= eProperty.Stat_First and <= eProperty.Stat_Last) or eProperty.Acuity)
-                return value * 0.6667;
-
-            if (property is >= eProperty.Resist_First and <= eProperty.Resist_Last)
-                return value * 2.0;
-
-            if (property is >= eProperty.Skill_First and <= eProperty.Skill_Last)
-                return value * 5.0;
-
-            return property switch
-            {
-                eProperty.MaxMana => value * 2.0,
-                eProperty.MaxHealth => value * 0.25,
-                _ when IsAllSkillsProperty(property) => value * 5.0,
-                _ => 0,
-            };
+            return GameInventoryItem.GetSingleUtility(property, value);
         }
 
         private static bool IsAllSkillsProperty(eProperty property)
         {
-            return property is eProperty.AllMagicSkills
+            return property is eProperty.AllSkills
+                or eProperty.AllMagicSkills
                 or eProperty.AllMeleeWeaponSkills
                 or eProperty.AllDualWieldingSkills
                 or eProperty.AllArcherySkills;
@@ -1609,7 +1641,8 @@ namespace DOL.GS
 
         private static bool IsCappedToOriginalAllSkillProperty(eProperty property)
         {
-            return property is eProperty.AllMagicSkills
+            return property is eProperty.AllSkills
+                or eProperty.AllMagicSkills
                 or eProperty.AllMeleeWeaponSkills
                 or eProperty.AllArcherySkills;
         }
@@ -1724,7 +1757,8 @@ namespace DOL.GS
                 or eProperty.MaxHealth
                 || property is >= eProperty.Resist_First and <= eProperty.Resist_Last
                 || property is >= eProperty.Skill_First and <= eProperty.Skill_Last
-                || property is eProperty.AllMagicSkills
+                || property is eProperty.AllSkills
+                    or eProperty.AllMagicSkills
                     or eProperty.AllMeleeWeaponSkills
                     or eProperty.AllDualWieldingSkills
                     or eProperty.AllArcherySkills;
@@ -2834,6 +2868,53 @@ namespace DOL.GS
                 return null;
 
             return item;
+        }
+
+        private static object SnapshotOrder(DbKeepReforgeOrder order)
+        {
+            if (order == null)
+                return null;
+
+            return new
+            {
+                id = order.OrderId,
+                keepId = order.KeepId,
+                keepName = order.KeepName,
+                realm = ((eRealm)order.Realm).ToString(),
+                ownerPlayerId = order.OwnerPlayerId,
+                ownerName = order.OwnerName,
+                itemObjectId = order.ItemObjectId,
+                itemName = order.ItemName,
+                status = order.Status,
+                statusName = Enum.IsDefined(typeof(KeepReforgeOrderStatus), order.Status)
+                    ? GetOrderStatusDisplayName((KeepReforgeOrderStatus)order.Status)
+                    : order.Status.ToString(),
+            };
+        }
+
+        private static object SnapshotResourceCounts(int albion, int midgard, int hibernia)
+        {
+            return new
+            {
+                albion,
+                midgard,
+                hibernia,
+                total = albion + midgard + hibernia,
+            };
+        }
+
+        private static List<object> SnapshotStats(IEnumerable<KeepReforgeStatLine> stats)
+        {
+            return (stats ?? Enumerable.Empty<KeepReforgeStatLine>())
+                .Select(line => new
+                {
+                    property = line.property,
+                    propertyName = SkillBase.GetPropertyName((eProperty)line.property),
+                    value = line.value,
+                    locked = line.locked,
+                })
+                .Cast<object>()
+                .ToList();
         }
 
         private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
