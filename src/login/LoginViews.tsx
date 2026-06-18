@@ -89,10 +89,12 @@ export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
 
 interface UpdateProgressViewProps {
   updateProgress: { patching: boolean; percent: number };
+  onSkip: () => void;
 }
 
 export function UpdateProgressView({
   updateProgress,
+  onSkip,
 }: UpdateProgressViewProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
@@ -112,6 +114,15 @@ export function UpdateProgressView({
             ? "Complete — launching updater…"
             : `${updateProgress.percent}%`}
         </div>
+        <button
+          type="button"
+          onClick={onSkip}
+          disabled={updateProgress.percent >= 100}
+          aria-label="Skip launcher update"
+          className="mt-5 rounded border border-neutral-500/70 bg-neutral-800/60 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-neutral-300 transition-colors hover:border-neutral-300 hover:text-white disabled:cursor-default disabled:opacity-40 disabled:hover:border-neutral-500/70 disabled:hover:text-neutral-300"
+        >
+          Skip
+        </button>
       </div>
     </div>
   );

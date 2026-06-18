@@ -28,11 +28,16 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
     patching: boolean;
     percent: number;
   }>({ patching: false, percent: 0 });
+  const skipRequested = useRef<boolean>(false);
 
   const updaterInvoked = useRef<boolean>(false);
 
   const checkForUpdates = async (): Promise<void> => {
     if (!isTauri) return;
+    if (skipRequested.current) {
+      console.log("[Updater] skipped by user request");
+      return;
+    }
     if (shouldSkipLauncherAutoUpdate()) {
       console.log("[Updater] skipped launcher auto-update for local API");
       return;
@@ -46,6 +51,10 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
       }
 
       const manifest: LauncherManifest = await response.json();
+      if (skipRequested.current) {
+        console.log("[Updater] skipped by user request");
+        return;
+      }
       const appVersion = await getVersion();
 
       if (!isUpdateAvailable(appVersion, manifest.newVersion)) {
@@ -67,6 +76,10 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
       }
 
       const exePath: string = await invoke("get_exe_path");
+      if (skipRequested.current) {
+        console.log("[Updater] skipped by user request");
+        return;
+      }
       const exeDir = exePath.replace(/[\\/][^\\/]+$/, "");
       const sep = currentPlatform === "windows" ? "\\" : "/";
       const destination = `${exeDir}${sep}${currentPlatform === "windows" ? "BlackthornLauncherNew.exe" : "BlackthornLauncherNew"}`;
@@ -74,12 +87,27 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
       setUpdateProgress({ patching: true, percent: 0 });
 
       await download(downloadUrl, destination, ({ progress, total }) => {
+        if (skipRequested.current) {
+          return;
+        }
         const percent =
           total > 0 ? Math.min(Math.floor((progress / total) * 100), 99) : 0;
         setUpdateProgress({ patching: true, percent });
       });
 
+      if (skipRequested.current) {
+        setUpdateProgress({ patching: false, percent: 0 });
+        console.log("[Updater] skipped by user request");
+        return;
+      }
+
       setUpdateProgress({ patching: true, percent: 100 });
+
+      if (skipRequested.current) {
+        setUpdateProgress({ patching: false, percent: 0 });
+        console.log("[Updater] skipped by user request");
+        return;
+      }
 
       if (updaterInvoked.current) return;
       updaterInvoked.current = true;
@@ -93,6 +121,13 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
   return {
     checkForUpdates,
     updateProgress,
+    skipUpdater: () => {
+      if (updaterInvoked.current) {
+        return;
+      }
+      skipRequested.current = true;
+      setUpdateProgress({ patching: false, percent: 0 });
+    },
   };
 }
 

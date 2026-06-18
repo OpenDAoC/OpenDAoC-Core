@@ -145,7 +145,7 @@ function Login() {
   });
 
   // --- Updates hook ---
-  const { checkForUpdates, updateProgress } = useCheckForUpdates({
+  const { checkForUpdates, updateProgress, skipUpdater } = useCheckForUpdates({
     executableDirectory,
   });
 
@@ -418,7 +418,12 @@ function Login() {
   // --- Render state dispatch ---
   function RenderState(currentState: LoginState) {
     if (updateProgress.patching) {
-      return <UpdateProgressView updateProgress={updateProgress} />;
+      return (
+        <UpdateProgressView
+          updateProgress={updateProgress}
+          onSkip={skipUpdater}
+        />
+      );
     }
     switch (currentState) {
       case "ready to login":
