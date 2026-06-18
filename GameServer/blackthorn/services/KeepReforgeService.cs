@@ -1710,6 +1710,9 @@ namespace DOL.GS
 
         private static bool IsAllowedProperty(eProperty property)
         {
+            if (IsUnsupportedKeepReforgeProperty(property))
+                return false;
+
             return property is (>= eProperty.Stat_First and <= eProperty.Stat_Last)
                 or eProperty.Acuity
                 or eProperty.MaxMana
@@ -1720,6 +1723,23 @@ namespace DOL.GS
                     or eProperty.AllMeleeWeaponSkills
                     or eProperty.AllDualWieldingSkills
                     or eProperty.AllArcherySkills;
+        }
+
+        private static bool IsUnsupportedKeepReforgeProperty(eProperty property)
+        {
+            return property is eProperty.Skill_EtherealShriek
+                or eProperty.Skill_PhantasmalWail
+                or eProperty.Skill_SpectralForce
+                or eProperty.Skill_SpectralGuard
+                or eProperty.Skill_Cursing
+                or eProperty.Skill_Hexing
+                or eProperty.Skill_Witchcraft
+                or eProperty.Focus_EtherealShriek
+                or eProperty.Focus_PhantasmalWail
+                or eProperty.Focus_SpectralForce
+                or eProperty.Focus_Cursing
+                or eProperty.Focus_Hexing
+                or eProperty.Focus_Witchcraft;
         }
 
         private static int GetLineCap(eProperty property, int itemLevel)
