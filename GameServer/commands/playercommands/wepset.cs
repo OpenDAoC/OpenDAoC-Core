@@ -48,17 +48,15 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (player.IsCasting)
+            if (!player.IsAlive)
             {
-                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can't switch weapon sets while dead!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Check weapon switch timer
-            long switchTick = player.TempProperties.GetProperty<long>("WeaponSwitchTick");
-            if (switchTick > 0 && switchTick > GameLoop.GameLoopTime)
+            if (player.IsCasting)
             {
-                player.Out.SendMessage($"You must wait {(switchTick - GameLoop.GameLoopTime) / 1000 + 1} more second(s) before switching weapons again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -179,9 +177,6 @@ namespace DOL.GS.Commands
 
             player.Endurance -= ENDURANCE_COST;
             player.SwitchWeapon(setData.ActiveSlot);
-
-            // Set weapon switch timer
-            player.TempProperties.SetProperty("WeaponSwitchTick", GameLoop.GameLoopTime + WEAPON_SWITCH_DELAY);
 
             player.Out.SendMessage($"Weapon set {setNumber} loaded: {GetWeaponSetDescription(savedItems.rightHand, savedItems.leftHand, savedItems.twoHand, savedItems.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
