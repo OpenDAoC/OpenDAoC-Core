@@ -84,7 +84,7 @@ const PROPERTY_OPTIONS = (
     if (isUnsupportedKeepReforgeProperty(name)) return false;
 
     return (
-      (name >= eProperty.Stat_First && name <= eProperty.Stat_Last) ||
+      isStatProperty(name) ||
       name === eProperty.MaxMana ||
       name === eProperty.MaxHealth ||
       (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
@@ -212,7 +212,7 @@ function hoursToLabel(hours?: number) {
 function statUtility(line: KeepReforgeStatLine) {
   const property = line.property;
   const value = Number(line.value) || 0;
-  if (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) {
+  if (isStatProperty(property)) {
     return value * 0.6667;
   }
   if (property === eProperty.MaxHealth) return value * 0.25;
@@ -232,10 +232,7 @@ function getLineCap(property: number, itemLevel?: number) {
     DEFAULT_ITEM_LEVEL,
     Math.max(1, Math.round(Number(itemLevel) || DEFAULT_ITEM_LEVEL)),
   );
-  if (
-    (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) ||
-    property === eProperty.Acuity
-  ) {
+  if (isStatProperty(property)) {
     return Math.min(75, Math.max(3, Math.round(level * 1.5)));
   }
   if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
@@ -278,6 +275,13 @@ function isUnsupportedKeepReforgeProperty(property: number) {
     property === eProperty.Focus_Cursing ||
     property === eProperty.Focus_Hexing ||
     property === eProperty.Focus_Witchcraft
+  );
+}
+
+function isStatProperty(property: number) {
+  return (
+    (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) ||
+    property === eProperty.Acuity
   );
 }
 
