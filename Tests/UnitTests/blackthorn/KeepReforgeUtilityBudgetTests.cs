@@ -81,4 +81,50 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.False(result.success);
         Assert.Contains("original value", result.error);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_ChargesUtilityForAcuity()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Seer Ring",
+            Level = 50,
+            Item_Type = 23,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.Acuity,
+            Bonus1 = 75,
+            Utility = 50,
+        };
+
+        KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(
+            item,
+            new[] { new KeepReforgeStatLine { property = (int)eProperty.Acuity, value = 75 } });
+
+        Assert.True(result.success, result.error);
+        Assert.Equal(50.00, result.finalUtility);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_ChargesUtilityForAllArcherySkills()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Bowmaster Gem",
+            Level = 50,
+            Item_Type = 23,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.AllArcherySkills,
+            Bonus1 = 10,
+            Utility = 50,
+        };
+
+        KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(
+            item,
+            new[] { new KeepReforgeStatLine { property = (int)eProperty.AllArcherySkills, value = 10 } });
+
+        Assert.True(result.success, result.error);
+        Assert.Equal(50.00, result.finalUtility);
+    }
 }
