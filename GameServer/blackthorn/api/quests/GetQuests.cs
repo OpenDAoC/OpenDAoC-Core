@@ -159,14 +159,19 @@ namespace DOL.GS
             Interlocked.Increment(ref _availableQuestCatalogVersion);
         }
 
-        public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false)
+        public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false, BTPlayer player = null)
         {
+            if (player != null)
+            {
+                return BuildAvailableQuests(realm, playerLevel, capQuestXpToPlayerLevel, player);
+            }
+
             long version = Volatile.Read(ref _availableQuestCatalogVersion);
             string cacheKey = $"AVAILABLE_QUESTS_CATALOG_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
             return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuests(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
         }
 
-        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel, BTPlayer player = null)
         {
 
             
@@ -228,6 +233,23 @@ namespace DOL.GS
                         }
                         stage = 4;
                         if (giver.CurrentZone == null) continue;
+                        ExplorationProgressService.MarkNpcSeenIfClose(player, giver);
+                        bool revealQuestMarker = player == null || ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver));
+                        if (isAreaQuest && giver.CurrentZone != null)
+                        {
+                            revealQuestMarker = player == null ||
+                                ExplorationProgressService.HasExaminedMonsterInPolygon(
+                                    player,
+                                    giver.CurrentZone.ID,
+                                    giver.X - giver.CurrentZone.XOffset,
+                                    giver.Y - giver.CurrentZone.YOffset);
+                        }
+
+                        if (!revealQuestMarker)
+                        {
+                            continue;
+                        }
+
                         availableQuest.Markers.Add(new BTUIMapMarker()
                         {
                             id = $"quest_{quest.ID}",
@@ -462,7 +484,7 @@ namespace DOL.GS
 
 
             bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
-            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level, capQuestXpToPlayerLevel);
+            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level, capQuestXpToPlayerLevel, player);
             // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !snapshot.OwnedQuestIds.Contains(a.ID) && !snapshot.FinishedQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       

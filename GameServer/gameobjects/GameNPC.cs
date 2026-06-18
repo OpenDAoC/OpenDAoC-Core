@@ -2844,6 +2844,8 @@ namespace DOL.GS
 		/// <returns>list with string messages</returns>
 		public override IList GetExamineMessages(GamePlayer player)
 		{
+			ExplorationProgressService.MarkMobExamined(player, this);
+
 			IList list;
 			string message;
 			string extra = Brain is ScoutMobBrain ? " and is a scout" : null;

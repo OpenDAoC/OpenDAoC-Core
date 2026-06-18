@@ -329,7 +329,9 @@ namespace DOL.GS
                     return new List<BTUIMapMarker>();
                 }
 
-                return markers.ToList();
+                return markers
+                    .Where(marker => ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetMobExaminedKey(WorldMgr.GetNPCByInternalID(marker.objectId))))
+                    .ToList();
             }
         }
 

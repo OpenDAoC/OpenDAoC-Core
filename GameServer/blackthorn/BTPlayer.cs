@@ -2039,6 +2039,11 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
+                    if (npc.IsNamed && npc.CurrentZone != null)
+                    {
+                        ExplorationProgressService.SendNamedZoneTomeProgress(this, npc.CurrentZone.ID);
+                        ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
+                    }
 
                     // Only award First Kill bonus if player has XP gain enabled
                     if (GainXP)
@@ -2466,21 +2471,23 @@ namespace DOL.GS
                 }
                 foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a !=  null && a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
                 {
+                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, grp.Key);
                     this.ExploreZones[grp.Key] = new ExploreZoneProgress()
                     {
 
-                        current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count(),
-                        max = grp.Count()
+                        current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count() + namedProgress.current,
+                        max = grp.Count() + namedProgress.max
                     };
                 }
 
                 foreach (Zone dungeonZone in WorldMgr.Zones.Values.Where(zone => zone != null && zone.IsDungeon))
                 {
                     string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
+                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, dungeonZone.ID);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
                     {
-                        current = ExploreList.Contains(dungeonZoneKey) ? 1 : 0,
-                        max = 1
+                        current = (ExploreList.Contains(dungeonZoneKey) ? 1 : 0) + namedProgress.current,
+                        max = 1 + namedProgress.max
                     };
                 }
                 
