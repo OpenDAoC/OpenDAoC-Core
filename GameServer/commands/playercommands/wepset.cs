@@ -17,14 +17,12 @@ namespace DOL.GS.Commands
     public class WeaponSetCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int MAX_WEAPON_SETS = 10;
-        private const int WEAPON_SWITCH_DELAY = 100; // .1 second delay
+        private const int WEAPON_SWITCH_DELAY = 100;
+        private const int ENDURANCE_COST = 5;
         private const string WEAPON_SETS_PROPERTY = "CachedWeaponSets";
 
         public void OnCommand(GameClient client, string[] args)
         {
-            client.Out.SendMessage("The /wepset command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            return;
-
             if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 
@@ -167,14 +165,19 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Perform weapon swaps
+            if (player.Endurance < ENDURANCE_COST)
+            {
+                player.Out.SendMessage("You don't have enough endurance to switch weapon sets!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (!SwapWeapons(player, savedItems))
             {
                 player.Out.SendMessage("Failed to swap weapons. Make sure you have enough inventory space!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Switch to saved active weapon slot
+            player.Endurance -= ENDURANCE_COST;
             player.SwitchWeapon(setData.ActiveSlot);
 
             // Set weapon switch timer
@@ -234,10 +237,6 @@ namespace DOL.GS.Commands
             var currentLeft = player.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
             var currentTwo = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
             var currentRanged = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-
-            // Check if switching from non-shield to shield (Task 7.2)
-            // Handled in BTPlayerInventory
-
 
             // Count slots needed
             var slotsNeeded = 0;
