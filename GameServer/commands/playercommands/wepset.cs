@@ -17,14 +17,12 @@ namespace DOL.GS.Commands
     public class WeaponSetCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int MAX_WEAPON_SETS = 10;
-        private const int WEAPON_SWITCH_DELAY = 100; // .1 second delay
+        private const int WEAPON_SWITCH_DELAY = 100;
+        private const int ENDURANCE_COST = 5;
         private const string WEAPON_SETS_PROPERTY = "CachedWeaponSets";
 
         public void OnCommand(GameClient client, string[] args)
         {
-            client.Out.SendMessage("The /wepset command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            return;
-
             if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 
@@ -50,17 +48,15 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (player.IsCasting)
+            if (!player.IsAlive)
             {
-                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can't switch weapon sets while dead!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Check weapon switch timer
-            long switchTick = player.TempProperties.GetProperty<long>("WeaponSwitchTick");
-            if (switchTick > 0 && switchTick > GameLoop.GameLoopTime)
+            if (player.IsCasting)
             {
-                player.Out.SendMessage($"You must wait {(switchTick - GameLoop.GameLoopTime) / 1000 + 1} more second(s) before switching weapons again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -167,18 +163,20 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Perform weapon swaps
+            if (player.Endurance < ENDURANCE_COST)
+            {
+                player.Out.SendMessage("You don't have enough endurance to switch weapon sets!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (!SwapWeapons(player, savedItems))
             {
                 player.Out.SendMessage("Failed to swap weapons. Make sure you have enough inventory space!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Switch to saved active weapon slot
+            player.Endurance -= ENDURANCE_COST;
             player.SwitchWeapon(setData.ActiveSlot);
-
-            // Set weapon switch timer
-            player.TempProperties.SetProperty("WeaponSwitchTick", GameLoop.GameLoopTime + WEAPON_SWITCH_DELAY);
 
             player.Out.SendMessage($"Weapon set {setNumber} loaded: {GetWeaponSetDescription(savedItems.rightHand, savedItems.leftHand, savedItems.twoHand, savedItems.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
@@ -234,10 +232,6 @@ namespace DOL.GS.Commands
             var currentLeft = player.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
             var currentTwo = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
             var currentRanged = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-
-            // Check if switching from non-shield to shield (Task 7.2)
-            // Handled in BTPlayerInventory
-
 
             // Count slots needed
             var slotsNeeded = 0;

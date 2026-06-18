@@ -13,9 +13,11 @@ namespace DOL.GS
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private DbScoutingPost m_dbPost;
 
-		// Refresh mechanic constants
-		private const int REFRESH_RADIUS = 1000; // Units - proximity range for friendly refresh
-		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes in milliseconds
+		private const int REFRESH_RADIUS = 1000;
+		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000;
+		internal const int SCOUT_REPORT_COOLDOWN_MS = 60 * 1000;
+		internal const string SCOUT_REPORT_COOLDOWN = "ScoutReportCooldown";
+		internal const int STEALTH_PREVENTION_DURATION_MS = 10 * 1000;
 
 		public int PostID { get; set; }
 		public string PostName { get; set; }
@@ -216,12 +218,22 @@ namespace DOL.GS
 
 			if (Realm == player.Realm)
 			{
-				player.Out.SendMessage("Use /scoutreport to view intel from this post.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Interact with the banner to receive a scouting report.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 			else
 			{
 				player.Out.SendMessage("This post belongs to an enemy realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
+		}
+
+		internal static void ApplyStealthPrevention(GamePlayer player)
+		{
+			if (!player.HasSpecialization(Specs.Stealth))
+				return;
+
+			ECSGameEffectFactory.Create(
+				new(player, STEALTH_PREVENTION_DURATION_MS, 1),
+				static (in ECSGameEffectInitParams i) => new StealthPreventionECSEffect(i));
 		}
 
 		public bool IsEnemyOf(GamePlayer player)
@@ -311,6 +323,10 @@ namespace DOL.GS
 			}
 
 			ScoutingPostService.Instance.OnPostCaptured(this, oldRealm, Realm, capturer);
+
+			ScoutingPostService.Instance.DisplayScoutReport(capturer);
+			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
+			ApplyStealthPrevention(capturer);
 
 			// Start the decay timer if not already running
 			StartDecayTimer();
@@ -568,8 +584,23 @@ namespace DOL.GS
 
 		private void ShowFriendlyInfo(GamePlayer player)
 		{
-			// Automatically show the scout report for friendly players
+			if (player.IsStealthed)
+			{
+				player.Out.SendMessage("You must leave stealth to receive a scouting report.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			DateTime lastUse = player.TempProperties.GetProperty<DateTime>(GameScoutingPost.SCOUT_REPORT_COOLDOWN);
+			if (lastUse != default && (DateTime.Now - lastUse).TotalMilliseconds < GameScoutingPost.SCOUT_REPORT_COOLDOWN_MS)
+			{
+				int remaining = (int)((GameScoutingPost.SCOUT_REPORT_COOLDOWN_MS - (DateTime.Now - lastUse).TotalMilliseconds) / 1000);
+				player.Out.SendMessage($"You must wait {remaining} more seconds before receiving another report.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
 			ScoutingPostService.Instance.DisplayScoutReport(player);
+			player.TempProperties.SetProperty(GameScoutingPost.SCOUT_REPORT_COOLDOWN, DateTime.Now);
+			GameScoutingPost.ApplyStealthPrevention(player);
 		}
 	}
 }

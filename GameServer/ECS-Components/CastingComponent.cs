@@ -137,8 +137,15 @@ namespace DOL.GS
             {
                 bool bothHarmful = entry.Spell1.IsHarmful && spell.IsHarmful;
                 bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
+                bool bothInstant = entry.Spell1.IsInstantCast && spell.IsInstantCast;
 
-                if ((bothHarmful || bothHelpful) && !(entry.Spell1.IsInstantCast && spell.IsInstantCast))
+                if (bothInstant && !bothHelpful)
+                {
+                    player.Out.SendMessage("Two instant spells can only be doublebound if both are defensive.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if ((bothHarmful || bothHelpful) && !bothInstant)
                 {
                     string type = bothHarmful ? "offensive" : "defensive";
                     player.Out.SendMessage($"You cannot bind two {type} spells unless both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

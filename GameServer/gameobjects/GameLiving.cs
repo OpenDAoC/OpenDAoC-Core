@@ -2026,6 +2026,12 @@ namespace DOL.GS
 				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker);
 				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(defender);
 			}
+
+			if (ServerProperties.Properties.ENABLE_GROUP_FIGHT_TRACKING &&
+			    xpGainer is GamePlayer gfAttacker && this is GamePlayer gfDefender && gfAttacker.Realm != gfDefender.Realm)
+			{
+				Services.PvPFightTrackingService.OnGroupPvPDamage(gfAttacker, gfDefender, damageAmount);
+			}
 		}
 
 		// Temporary locks to help a little with the race condition mess around health, endurance, and power.

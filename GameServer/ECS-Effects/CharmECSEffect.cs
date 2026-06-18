@@ -55,8 +55,8 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            foreach (ECSGameSpellEffect immunityEffect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity && e is ECSImmunityEffect))
-                immunityEffect.End();
+            foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity || e is ECSImmunityEffect))
+                effect.End();
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
