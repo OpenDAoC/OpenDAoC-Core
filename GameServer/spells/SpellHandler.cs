@@ -1301,8 +1301,13 @@ namespace DOL.GS.Spells
 
 		public virtual int CalculateEnduranceCost()
 		{
-			// [BT] Macro & Buff check.
-			return Spell.SpellType is eSpellType.Macro or eSpellType.BuffCommand ? 0 : 5;
+			if (Spell.SpellType is eSpellType.Macro or eSpellType.BuffCommand)
+				return 0;
+
+			if (Spell.IsPulsing && Spell.CastTime == 0)
+				return 0;
+
+			return 5;
 		}
 
 		/// <summary>
