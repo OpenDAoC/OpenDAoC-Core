@@ -19,15 +19,16 @@
 
 using System;
 using System.Collections;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Effects;
+using DOL.GS.Friends;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using DOL.GS.Friends;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace DOL.GS.Commands
@@ -84,7 +85,7 @@ namespace DOL.GS.Commands
                                 DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                                 if (drop != null)
                                 {
-                                    drop.Utility = drop.GetTotalUtility();
+                                    drop.Utility = ItemUtilityCalculator.GetTotalUtility(drop);
                                     if (drop.Utility >= minUtility && drop.Utility <= maxUtility)
                                     {
                                         validDrops.Add(drop);

@@ -749,7 +749,7 @@ namespace DOL.GS
                 return Error($"This item can only be reforged with {originalSlotCount} stat line{(originalSlotCount == 1 ? string.Empty : "s")}, matching its original slots");
 
             double originalUtility = GetReforgeUtilityBudget(item);
-            double finalUtility = stats.Sum(line => GetUtility((eProperty)line.property, line.value));
+            double finalUtility = stats.Sum(line => GetUtility(line.property, line.value));
             if (finalUtility > originalUtility + 0.01)
                 return Error($"The requested stats use {finalUtility:0.00} utility, but the item only has {originalUtility:0.00}");
 
@@ -1626,7 +1626,7 @@ namespace DOL.GS
             }
         }
 
-        public static double GetUtility(eProperty property, int value)
+        public static double GetUtility(int property, int value)
         {
             return GameInventoryItem.GetSingleUtility(property, value);
         }
@@ -1736,7 +1736,7 @@ namespace DOL.GS
 
             double storedUtility = GetItemUtility(item);
             double currentStatUtility = GetCurrentStatLines(item)
-                .Sum(line => GetUtility((eProperty)line.property, line.value));
+                .Sum(line => GetUtility(line.property, line.value));
 
             return Math.Max(storedUtility, currentStatUtility);
         }
@@ -2781,7 +2781,7 @@ namespace DOL.GS
 
             try
             {
-                return item.GetTotalUtility();
+                return ItemUtilityCalculator.GetTotalUtility(item);
             }
             catch
             {
@@ -2998,7 +2998,7 @@ namespace DOL.GS
             item.Bonus8Type = properties[7]; item.Bonus8 = values[7];
             item.Bonus9Type = properties[8]; item.Bonus9 = values[8];
             item.Bonus10Type = properties[9]; item.Bonus10 = values[9];
-            item.Utility = Math.Round(stats.Sum(line => GetUtility((eProperty)line.property, line.value)), 2);
+            item.Utility = Math.Round(stats.Sum(line => GetUtility(line.property, line.value)), 2);
             item.Dirty = true;
             GameServer.Database.SaveObject(item);
         }

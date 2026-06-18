@@ -1072,24 +1072,7 @@ namespace DOL.GS
 
         public double GetTotalUtility()
         {
-            double totalUti = 0;
-            totalUti += GetSingleUtility(Bonus1Type, Bonus1);
-            totalUti += GetSingleUtility(Bonus2Type, Bonus2);
-            totalUti += GetSingleUtility(Bonus3Type, Bonus3);
-            totalUti += GetSingleUtility(Bonus4Type, Bonus4);
-            totalUti += GetSingleUtility(Bonus5Type, Bonus5);
-            totalUti += GetSingleUtility(Bonus6Type, Bonus6);
-            totalUti += GetSingleUtility(Bonus7Type, Bonus7);
-            totalUti += GetSingleUtility(Bonus8Type, Bonus8);
-            totalUti += GetSingleUtility(Bonus9Type, Bonus9);
-            totalUti += GetSingleUtility(Bonus10Type, Bonus10);
-            totalUti += GetSingleUtility(ExtraBonusType, ExtraBonus);
-            return totalUti;
-        }
-
-        public static double GetSingleUtility(eProperty bonusType, int bonus)
-        {
-            return GetSingleUtility((int)bonusType, bonus);
+            return ItemUtilityCalculator.GetTotalUtility(this);
         }
 
         public static double GetSingleUtility(int bonusType, int bonus)

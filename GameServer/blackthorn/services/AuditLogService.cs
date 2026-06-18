@@ -116,7 +116,7 @@ namespace DOL.GS.Services
 
 			try
 			{
-				return item.GetTotalUtility();
+				return ItemUtilityCalculator.GetTotalUtility(item);
 			}
 			catch
 			{

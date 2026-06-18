@@ -1359,26 +1359,5 @@ namespace DOL.Database
 			}
 		}
 		#endregion
-
-		public double GetTotalUtility()
-		{
-			return GetSingleUtility(Bonus1Type, Bonus1)
-				+ GetSingleUtility(Bonus2Type, Bonus2)
-				+ GetSingleUtility(Bonus3Type, Bonus3)
-				+ GetSingleUtility(Bonus4Type, Bonus4)
-				+ GetSingleUtility(Bonus5Type, Bonus5)
-				+ GetSingleUtility(Bonus6Type, Bonus6)
-				+ GetSingleUtility(Bonus7Type, Bonus7)
-				+ GetSingleUtility(Bonus8Type, Bonus8)
-				+ GetSingleUtility(Bonus9Type, Bonus9)
-				+ GetSingleUtility(Bonus10Type, Bonus10)
-				+ GetSingleUtility(ExtraBonusType, ExtraBonus);
-		}
-
-		public static double GetSingleUtility(int bonusType, int bonus)
-		{
-			return DOL.ItemUtilityCalculator.GetSingleUtility(bonusType, bonus);
-		}
-
 	}
 }

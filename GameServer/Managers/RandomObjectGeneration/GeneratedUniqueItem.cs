@@ -4444,24 +4444,14 @@ namespace DOL.GS
             return Bonus;
         }
 
-        private double GetTotalUtility()
+        public double GetTotalUtility()
         {
-            return GetSingleUtility(Bonus1Type, Bonus1)
-                + GetSingleUtility(Bonus2Type, Bonus2)
-                + GetSingleUtility(Bonus3Type, Bonus3)
-                + GetSingleUtility(Bonus4Type, Bonus4)
-                + GetSingleUtility(Bonus5Type, Bonus5)
-                + GetSingleUtility(Bonus6Type, Bonus6)
-                + GetSingleUtility(Bonus7Type, Bonus7)
-                + GetSingleUtility(Bonus8Type, Bonus8)
-                + GetSingleUtility(Bonus9Type, Bonus9)
-                + GetSingleUtility(Bonus10Type, Bonus10)
-                + GetSingleUtility(ExtraBonusType, ExtraBonus);
+            return ItemUtilityCalculator.GetTotalUtility(this);
         }
 
-        private double GetSingleUtility(int BonusType, int Bonus)
+        public static double GetSingleUtility(int bonusType, int bonusValue)
         {
-            return ItemUtilityCalculator.GetSingleUtility(BonusType, Bonus);
+            return ItemUtilityCalculator.GetSingleUtility((eProperty) bonusType, bonusValue);
         }
 
         #region generate item type
