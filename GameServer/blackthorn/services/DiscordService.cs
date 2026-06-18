@@ -390,6 +390,7 @@ namespace DOL.GS.Services
                 // Insert document into Typesense
                 await TypesenseService.CreateDocument("ticketcomments", document);
                 log.Info($"Comment from Discord thread added to ticket {ticket.ID}");
+                await TicketNotificationService.NotifyComment(ticket, comment);
 
                 return true;
             }

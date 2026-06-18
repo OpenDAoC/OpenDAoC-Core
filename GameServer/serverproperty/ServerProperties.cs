@@ -388,6 +388,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
 		public static string DISCORD_WEBHOOK_ID;
+
+		/// <summary>
+		/// Ticket notifications webhook URL
+		/// </summary>
+		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
+		public static string TICKET_NOTIFICATIONS_WEBHOOK_URL;
 		
 		/// <summary>
 		/// RvRWebhook ID

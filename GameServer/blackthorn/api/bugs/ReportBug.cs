@@ -284,6 +284,7 @@ namespace DOL.GS
                 string threadId = await DiscordService.CreateThreadForTicket(dbTicket);
                 dbTicket.DiscordThreadID = threadId;
                 bool inserted = GameServer.Database.AddObject(dbTicket);
+                await TicketNotificationService.NotifyCreated(dbTicket);
                 
                 // Clone the character and their inventory for bug investigation
               //  CloneCharacterForBugReport(player, ticketId);

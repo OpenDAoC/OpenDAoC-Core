@@ -123,6 +123,7 @@ namespace DOL.GS
                 // Save the updated bug to the database
                 GameServer.Database.SaveObject(bug);
                 log.Info($"Bug {bugId} updated successfully by {player.Name}");
+                await TicketNotificationService.NotifyUpdated(bug, player.Name, "Title or description changed.");
 
                 // Update the Typesense document if it exists
                 await TypesenseService.UpdateBugInTypesense(bug, player);
