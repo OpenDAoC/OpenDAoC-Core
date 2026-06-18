@@ -395,6 +395,32 @@ public sealed class PatternCompatibilityTests
         });
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PatternVisualPreviewSlot_UsesActualSlotForEquippedItems()
+    {
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        target.SlotPosition = (int)eInventorySlot.LeftHandWeapon;
+
+        eInventorySlot result = InvokeGetVisualPreviewSlot(target);
+
+        Assert.Equal(eInventorySlot.LeftHandWeapon, result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PatternVisualPreviewSlot_UsesItemTypeForBackpackItems()
+    {
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+        target.SlotPosition = (int)eInventorySlot.FirstBackpack;
+
+        eInventorySlot result = InvokeGetVisualPreviewSlot(target);
+
+        Assert.Equal(eInventorySlot.TwoHandWeapon, result);
+    }
+
     private static DbInventoryItem CreateEquippableItem()
     {
         return new DbInventoryItem
@@ -405,6 +431,20 @@ public sealed class PatternCompatibilityTests
             Name = "Test Item",
             DropsInGame = true
         };
+    }
+
+    private static eInventorySlot InvokeGetVisualPreviewSlot(DbInventoryItem target)
+    {
+        Type helperType = typeof(PatternPreviewRoute).Assembly.GetType("DOL.GS.PatternInventoryHelper")
+            ?? throw new MissingMemberException("DOL.GS.PatternInventoryHelper");
+        MethodInfo method = helperType.GetMethod(
+            "GetVisualPreviewSlot",
+            BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingMethodException("PatternInventoryHelper", "GetVisualPreviewSlot");
+
+        object result = method.Invoke(null, new object[] { target })
+            ?? throw new InvalidOperationException("Visual preview slot helper returned null.");
+        return Assert.IsType<eInventorySlot>(result);
     }
 
     private static DbSkinVendorItem CreateSkinVendorItem(int objectType)
