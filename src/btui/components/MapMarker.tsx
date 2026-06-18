@@ -49,62 +49,62 @@ const serviceMarkerConfig: Partial<
   Record<MapMarkerType, { src: string; alt: string; glow: string }>
 > = {
   [MapMarkerType.PoisonMerchant]: {
-    src: "/client/maps/objects/poison_merchant.png",
+    src: "/client/maps/objects/poison_merchant.webp",
     alt: "Poison Merchant",
     glow: "rgba(192,132,252,0.75)",
   },
   [MapMarkerType.PotionMerchant]: {
-    src: "/client/maps/objects/potion_merchant.png",
+    src: "/client/maps/objects/potion_merchant.webp",
     alt: "Potion Merchant",
     glow: "rgba(59,130,246,0.8)",
   },
   [MapMarkerType.ArrowMerchant]: {
-    src: "/client/maps/objects/arrow_merchant.png",
+    src: "/client/maps/objects/arrow_merchant.webp",
     alt: "Arrow Merchant",
     glow: "rgba(250,204,21,0.75)",
   },
   [MapMarkerType.VaultMerchant]: {
-    src: "/client/maps/objects/vault_merchant.png",
+    src: "/client/maps/objects/vault_merchant.webp",
     alt: "Vault Merchant",
     glow: "rgba(251,191,36,0.75)",
   },
   [MapMarkerType.ArmorMerchant]: {
-    src: "/client/maps/objects/armor_merchant.png",
+    src: "/client/maps/objects/armor_merchant.webp",
     alt: "Armor Merchant",
     glow: "rgba(148,163,184,0.75)",
   },
   [MapMarkerType.WeaponMerchant]: {
-    src: "/client/maps/objects/weapon_merchant.png",
+    src: "/client/maps/objects/weapon_merchant.webp",
     alt: "Weapon Merchant",
     glow: "rgba(248,113,113,0.75)",
   },
   [MapMarkerType.DyeMerchant]: {
-    src: "/client/maps/objects/dye_merchant.png",
+    src: "/client/maps/objects/dye_merchant.webp",
     alt: "Dye Merchant",
     glow: "rgba(244,114,182,0.75)",
   },
   [MapMarkerType.Healer]: {
-    src: "/client/maps/objects/healer.png",
+    src: "/client/maps/objects/healer.webp",
     alt: "Healer",
     glow: "rgba(248,113,113,0.75)",
   },
   [MapMarkerType.BindStone]: {
-    src: "/client/maps/objects/bind_stone.png",
+    src: "/client/maps/objects/bind_stone.webp",
     alt: "Bind Stone",
     glow: "rgba(34,211,238,0.75)",
   },
   [MapMarkerType.Recharger]: {
-    src: "/client/maps/objects/recharger.png",
+    src: "/client/maps/objects/recharger.webp",
     alt: "Recharger",
     glow: "rgba(96,165,250,0.75)",
   },
   [MapMarkerType.SupplyCamp]: {
-    src: "/client/maps/objects/supply_camp.png",
+    src: "/client/maps/objects/supply_camp.webp",
     alt: "Supply Camp",
     glow: "rgba(251,191,36,0.95)",
   },
   [MapMarkerType.ScoutCamp]: {
-    src: "/client/maps/objects/scout_camp.png",
+    src: "/client/maps/objects/scout_camp.webp",
     alt: "Scout Camp",
     glow: "rgba(132,204,22,0.95)",
   },
@@ -206,22 +206,22 @@ export default function UIMapMarker({
     if (marker.metadata?.isPortalKeep) {
       switch (marker.metadata?.realm) {
         case 1:
-          return `/client/maps/objects/keep_alb.png`;
+          return `/client/maps/objects/keep_alb.webp`;
         case 2:
-          return `/client/maps/objects/keep_mid.png`;
+          return `/client/maps/objects/keep_mid.webp`;
         case 3:
-          return `/client/maps/objects/keep_hib.png`;
+          return `/client/maps/objects/keep_hib.webp`;
       }
     }
     switch (marker.metadata?.realm) {
       case 0:
-        return `/client/maps/objects/keep_none.png`;
+        return `/client/maps/objects/keep_none.webp`;
       case 1:
-        return `/client/maps/objects/keep_alb.png`;
+        return `/client/maps/objects/keep_alb.webp`;
       case 2:
-        return `/client/maps/objects/keep_mid.png`;
+        return `/client/maps/objects/keep_mid.webp`;
       case 3:
-        return `/client/maps/objects/keep_hib.png`;
+        return `/client/maps/objects/keep_hib.webp`;
     }
     return `/client/maps/objects/${marker.imagePath}`;
   };
@@ -336,7 +336,7 @@ export default function UIMapMarker({
             title={marker.name || "Group member"}
           >
             <img
-              src="/client/maps/objects/group_member_marker.png"
+              src="/client/maps/objects/group_member_marker.webp"
               alt="Group member"
               className="h-full w-full object-contain"
               draggable={false}
@@ -369,8 +369,8 @@ export default function UIMapMarker({
             <img
               src={
                 marker.metadata?.isAreaTask
-                  ? "/client/maps/objects/area_task_icon.png"
-                  : "/client/maps/objects/quest_accept_icon.png"
+                  ? "/client/maps/objects/area_task_icon.webp"
+                  : "/client/maps/objects/quest_accept_icon.webp"
               }
               alt={
                 marker.metadata?.isAreaTask ? "Area task" : "Quest available"
@@ -398,7 +398,7 @@ export default function UIMapMarker({
             title={marker.name}
           >
             <img
-              src="/client/maps/objects/quest_finish_icon.png"
+              src="/client/maps/objects/quest_finish_icon.webp"
               alt="Quest turn-in"
               className="h-full w-full object-contain"
               draggable={false}
@@ -441,7 +441,7 @@ export default function UIMapMarker({
             title={marker.name}
           >
             <img
-              src="/client/maps/objects/class_trainer.png"
+              src="/client/maps/objects/class_trainer.webp"
               alt="Class Trainer"
               style={{
                 width: "100%",
@@ -514,7 +514,7 @@ export default function UIMapMarker({
             title={marker.name}
           >
             <img
-              src="/client/maps/objects/gravestone_marker.png"
+              src="/client/maps/objects/gravestone_marker.webp"
               alt="Gravestone"
               className="h-auto w-full object-contain"
               draggable={false}
@@ -538,7 +538,7 @@ export default function UIMapMarker({
             title={marker.name}
           >
             <img
-              src="/client/maps/objects/empty_lot_marker.png"
+              src="/client/maps/objects/empty_lot_marker.webp"
               alt="Empty lot"
               className="h-auto w-full object-contain"
               draggable={false}
@@ -601,7 +601,7 @@ export default function UIMapMarker({
             }}
           >
             <img
-              src={`/client/maps/objects/spawncamp.png`}
+              src={`/client/maps/objects/spawncamp.webp`}
               alt="Port Camp"
               style={{
                 width: "100%",
@@ -669,7 +669,7 @@ export default function UIMapMarker({
             )}
             {marker.metadata?.inCombat && (
               <img
-                src={"/client/maps/objects/fire.png"}
+                src={"/client/maps/objects/fire.webp"}
                 className="flameAnim"
                 alt="fire"
                 style={{
@@ -838,7 +838,7 @@ export default function UIMapMarker({
             }}
           >
             <img
-              src={`/client/maps/objects/lostsouls.png`}
+              src={`/client/maps/objects/lostsouls.webp`}
               alt="Port Camp"
               style={{
                 width: "100%",
@@ -879,7 +879,7 @@ export default function UIMapMarker({
           >
             <span className="absolute left-1/2 top-1/2 h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20" />
             <img
-              src="/client/maps/objects/map_ping_marker_96.png"
+              src="/client/maps/objects/map_ping_marker_96.webp"
               alt="Group map ping"
               className="relative h-full w-full object-contain"
               draggable={false}

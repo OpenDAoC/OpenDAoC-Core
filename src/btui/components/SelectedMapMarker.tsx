@@ -83,20 +83,20 @@ const formatDate = (value?: string) => {
 const getKeepImage = (realm?: number | string) => {
   switch (Number(realm)) {
     case 1:
-      return "/client/maps/objects/keep_alb.png";
+      return "/client/maps/objects/keep_alb.webp";
     case 2:
-      return "/client/maps/objects/keep_mid.png";
+      return "/client/maps/objects/keep_mid.webp";
     case 3:
-      return "/client/maps/objects/keep_hib.png";
+      return "/client/maps/objects/keep_hib.webp";
     default:
-      return "/client/maps/objects/keep_none.png";
+      return "/client/maps/objects/keep_none.webp";
   }
 };
 
 const getCampImage = (type: MapMarkerType) =>
   type === MapMarkerType.SupplyCamp
-    ? "/client/maps/objects/supply_camp.png"
-    : "/client/maps/objects/scout_camp.png";
+    ? "/client/maps/objects/supply_camp.webp"
+    : "/client/maps/objects/scout_camp.webp";
 
 const formatLotCost = (value?: number | string) => {
   const amount = Number(value);
@@ -389,7 +389,7 @@ export default function SelectedMapMarker({
           <div className="mb-3 flex items-center gap-3 border-b border-indigo-900/50 pb-2">
             {mapMarker.type === MapMarkerType.Gravestone && (
               <img
-                src="/client/maps/objects/gravestone_marker.png"
+                src="/client/maps/objects/gravestone_marker.webp"
                 alt=""
                 className="h-[40px] w-[40px] object-contain"
                 draggable={false}
@@ -437,7 +437,7 @@ export default function SelectedMapMarker({
         <div className="border border-amber-900/70 bg-neutral-950 p-3 text-sm text-neutral-200">
           <div className="mb-3 flex items-center gap-3 border-b border-amber-900/50 pb-2">
             <img
-              src="/client/maps/objects/empty_lot_marker.png"
+              src="/client/maps/objects/empty_lot_marker.webp"
               alt=""
               className="h-[56px] w-[56px] object-contain"
               draggable={false}
@@ -586,7 +586,7 @@ export default function SelectedMapMarker({
       return (
         <div className="">
           <img
-            src={`/client/maps/objects/lostsouls.png`}
+            src={`/client/maps/objects/lostsouls.webp`}
             alt="Port Camp"
             style={{
               width: "100%",

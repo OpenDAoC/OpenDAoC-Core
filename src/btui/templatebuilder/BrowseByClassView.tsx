@@ -87,7 +87,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                   {/* Realm icon */}
                   <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
                     <img
-                      src={`/client/realm/${realmForClass(t.classId)}.png`}
+                      src={`/client/realm/${realmForClass(t.classId)}.webp`}
                       alt=""
                       className="w-10 h-10 object-contain"
                     />

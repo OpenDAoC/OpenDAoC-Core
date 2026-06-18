@@ -236,7 +236,7 @@ const OrderCraftModal: React.FC<Props> = ({
     >
       <div
         className="border border-[#4b3d22] rounded w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
-        style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
+        style={{ background: "url(/client/bg_152pn.webp) center/cover" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

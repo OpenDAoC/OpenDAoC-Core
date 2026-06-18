@@ -57,10 +57,10 @@ const fmt = (value?: string) => {
 };
 
 const realmAsset = (realm?: number) => {
-  if (realm === 1) return "/client/realm/albion.png";
-  if (realm === 2) return "/client/realm/midgard.png";
-  if (realm === 3) return "/client/realm/hibernia.png";
-  return "/client/realm/albion.png";
+  if (realm === 1) return "/client/realm/albion.webp";
+  if (realm === 2) return "/client/realm/midgard.webp";
+  if (realm === 3) return "/client/realm/hibernia.webp";
+  return "/client/realm/albion.webp";
 };
 
 function LoyaltyWindow() {

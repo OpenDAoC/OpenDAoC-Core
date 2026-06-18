@@ -11,7 +11,7 @@ interface Props {
   asDropdown?: boolean;
 }
 
-const DAOC_SPRITE = "/icons/web-quickbar/daoc-itm-1200.jpg";
+const DAOC_SPRITE = "/icons/web-quickbar/daoc-itm-1200.webp";
 const SPRITE_COLS = 10;
 const SPRITE_ROWS = 10;
 

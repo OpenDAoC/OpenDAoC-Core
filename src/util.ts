@@ -154,21 +154,7 @@ export const getItemImageUrl = (
       y = y / 2;
     }
 
-    if (page === 2) {
-      return `url(./icons/items/WPN_${
-        700 + page * 100
-      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-    }
-    if (page === 9) {
-      return `url(./icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-    }
-    if (page === 5) {
-      return `url(./icons/items/itm_1300.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-    }
-    if (page === 25) {
-      return `url(./icons/items/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-    }
-    return `url(./icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+    return `url(./icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
   }
 };
 // Per-level con thresholds extracted from game.dll data.
@@ -536,6 +522,18 @@ export const getItemConLevel = (itemLevel: number, playerLevel: number) => {
 };
 export type IconVersion = "old" | "new";
 
+const getItemSpriteSheetFile = (page: number) => {
+  if (page === 2) return `WPN_${700 + page * 100}.webp`;
+  if (page === 9) return "WPN_900.webp";
+  if (page === 25) return "WPN_1100.webp";
+  if (page === 5 || page === 13) return "itm1300.webp";
+  if (page === 15) return "itm1500.webp";
+  if (page === 1 || page === 12) return "itm1_b.webp";
+  if (page === 3) return "itm3_b.webp";
+  if (page === 14) return "itm14_b.webp";
+  return `itm${page}_b.webp`;
+};
+
 /** Maps borderId (from icon_data.json) to an inset box-shadow color. */
 export const BORDER_COLOR: Record<number, string> = {
   [-1]: "rgba(255,255,255,0.25)",
@@ -560,10 +558,10 @@ export const resolveSheet = (
   const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
   const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
 
-  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.bmp`;
-  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.bmp`;
-  if (page === 1800) return `${prefix}/spl_1800.bmp`;
-  if (page === 1600) return `${prefix}/skl_1600.bmp`;
+  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.webp`;
+  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.webp`;
+  if (page === 1800) return `${prefix}/spl_1800.webp`;
+  if (page === 1600) return `${prefix}/skl_1600.webp`;
   return null;
 };
 
@@ -595,25 +593,7 @@ export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
 
   if (page !== 0 && page > 51) page *= 100;
 
-  if (page === 2)
-    return `url(/icons/items/WPN_${700 + page * 100}.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 3)
-    return `url(/icons/items/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 5)
-    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 9)
-    return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 12)
-    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 13)
-    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 14)
-    return `url(/icons/items/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 25)
-    return `url(/icons/items/WPN_1100.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  if (page === 1)
-    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-  return `url(/icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  return `url(/icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
 };
 
 // Style icons: iconLocation from icon_data.json is already in 500–899 range → cbt_*.bmp.
@@ -656,37 +636,7 @@ export const getItemImageUrl2 = (
 
     let sheetSize = 320 * scale;
 
-    if (page === 2) {
-      return `url(${dir}/WPN_${
-        700 + page * 100
-      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 3) {
-      return `url(${dir}/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 5) {
-      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 9) {
-      return `url(${dir}/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 12) {
-      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 13) {
-      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 14) {
-      return `url(${dir}/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    if (page === 25) {
-      return `url(${dir}/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    //return `url(${itmpage1}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`
-    if (page === 1) {
-      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-    }
-    return `url(${dir}/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
+    return `url(${dir}/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
   }
   return "";
 };

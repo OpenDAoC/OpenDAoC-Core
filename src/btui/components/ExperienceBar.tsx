@@ -11,7 +11,7 @@ export default function ExperienceBar({ expPercentage }: Props) {
           if (bubble <= expPercentage * 0.1) {
             return (
               <img
-                src={"/client/exp_full.png"}
+                src={"/client/exp_full.webp"}
                 key={bubble}
                 className={` rounded-full w-[8px] h-[6px]`}
               />
@@ -19,7 +19,7 @@ export default function ExperienceBar({ expPercentage }: Props) {
           }
           return (
             <img
-              src={"/client/exp_empty.png"}
+              src={"/client/exp_empty.webp"}
               key={bubble}
               className={`rounded-full w-[8px] h-[6px]`}
             />

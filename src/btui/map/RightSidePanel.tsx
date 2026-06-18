@@ -97,9 +97,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.SharedLocation]: "Shared Locations",
   };
   const markerTypeIcons: Partial<Record<MapMarkerType, string>> = {
-    [MapMarkerType.QuestAccept]: "/client/maps/objects/quest_accept_icon.png",
-    [MapMarkerType.QuestFinish]: "/client/maps/objects/quest_finish_icon.png",
-    [MapMarkerType.ClassTrainer]: "/client/maps/objects/class_trainer.png",
+    [MapMarkerType.QuestAccept]: "/client/maps/objects/quest_accept_icon.webp",
+    [MapMarkerType.QuestFinish]: "/client/maps/objects/quest_finish_icon.webp",
+    [MapMarkerType.ClassTrainer]: "/client/maps/objects/class_trainer.webp",
     [MapMarkerType.PoisonMerchant]: getServiceMarkerIcon(
       MapMarkerType.PoisonMerchant,
     ),
@@ -126,11 +126,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.Recharger]: getServiceMarkerIcon(MapMarkerType.Recharger),
     [MapMarkerType.SupplyCamp]: getServiceMarkerIcon(MapMarkerType.SupplyCamp),
     [MapMarkerType.ScoutCamp]: getServiceMarkerIcon(MapMarkerType.ScoutCamp),
-    [MapMarkerType.Gravestone]: "/client/maps/objects/gravestone_marker.png",
-    [MapMarkerType.EmptyLot]: "/client/maps/objects/empty_lot_marker.png",
-    [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.png",
-    [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.png",
-    [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.png",
+    [MapMarkerType.Gravestone]: "/client/maps/objects/gravestone_marker.webp",
+    [MapMarkerType.EmptyLot]: "/client/maps/objects/empty_lot_marker.webp",
+    [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.webp",
+    [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.webp",
+    [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.webp",
   };
   const markerTypeStyles: Partial<Record<MapMarkerType, { text: string }>> = {
     [MapMarkerType.QuestAccept]: {
@@ -191,7 +191,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   const getMarkerIcon = (marker: MapMarker, type: MapMarkerType) => {
     if (marker.metadata?.isAreaTask) {
-      return "/client/maps/objects/area_task_icon.png";
+      return "/client/maps/objects/area_task_icon.webp";
     }
 
     if (marker.imagePath) {
@@ -201,13 +201,13 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     if (type === MapMarkerType.Keep) {
       switch (marker.metadata?.realm) {
         case 1:
-          return "/client/maps/objects/keep_alb.png";
+          return "/client/maps/objects/keep_alb.webp";
         case 2:
-          return "/client/maps/objects/keep_mid.png";
+          return "/client/maps/objects/keep_mid.webp";
         case 3:
-          return "/client/maps/objects/keep_hib.png";
+          return "/client/maps/objects/keep_hib.webp";
         default:
-          return "/client/maps/objects/keep_none.png";
+          return "/client/maps/objects/keep_none.webp";
       }
     }
 

@@ -806,35 +806,35 @@ function WSTest({
                 onClick={() => onChangeCraftSkill(eCraftingSkill.Alchemy)}
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/alchemy.jpg" className="w-10 h-10" />
+                <img src="/client/alchemy.webp" className="w-10 h-10" />
                 <div>Alchemy</div>
               </button>
               <button
                 onClick={() => onChangeCraftSkill(eCraftingSkill.ArmorCrafting)}
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/armorcraft.jpg" className="w-10 h-10" />
+                <img src="/client/armorcraft.webp" className="w-10 h-10" />
                 <div>Armorcraft</div>
               </button>
               <button
                 onClick={() => onChangeCraftSkill(eCraftingSkill.Fletching)}
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/fletching.jpg" className="w-10 h-10" />
+                <img src="/client/fletching.webp" className="w-10 h-10" />
                 <div>Fletching</div>
               </button>
               <button
                 onClick={() => onChangeCraftSkill(eCraftingSkill.SpellCrafting)}
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/spellcrafting.jpg" className="w-10 h-10" />
+                <img src="/client/spellcrafting.webp" className="w-10 h-10" />
                 <div>Spellcrafting</div>
               </button>
               <button
                 onClick={() => onChangeCraftSkill(eCraftingSkill.Tailoring)}
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/tailoring.jpg" className="w-10 h-10" />
+                <img src="/client/tailoring.webp" className="w-10 h-10" />
                 <div>Tailoring</div>
               </button>
               <button
@@ -843,7 +843,7 @@ function WSTest({
                 }
                 className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
               >
-                <img src="/client/weaponcraft.jpg" className="w-10 h-10" />
+                <img src="/client/weaponcraft.webp" className="w-10 h-10" />
                 <div>Weaponcraft</div>
               </button>
             </div>

@@ -12,7 +12,7 @@ export default function EnhanceBar({ bubbleCount }: Props) {
         if (bubble <= bubbleCount) {
           return (
             <img
-              src={"/client/exp_full.png"}
+              src={"/client/exp_full.webp"}
               key={bubble}
               style={{ left: bubble * bubbleWidth + "%" }}
               className={`alignMiddle absolute left-[${bubble * 10}%] rounded-full w-[8px] h-[6px]`}

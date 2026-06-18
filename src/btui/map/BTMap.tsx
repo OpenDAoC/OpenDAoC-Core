@@ -183,7 +183,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
             onClick={() => void sendMapPingToGroup()}
           >
             <img
-              src="/client/maps/objects/map_ping_marker_96.png"
+              src="/client/maps/objects/map_ping_marker_96.webp"
               alt=""
               className="h-[20px] w-[20px] object-contain"
               draggable={false}

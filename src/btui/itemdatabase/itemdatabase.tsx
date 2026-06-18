@@ -1037,7 +1037,7 @@ function ItemDatabase({
                   className={`daocInputSmaller`}
                 />
                 <img
-                  src="/client/platinum.png"
+                  src="/client/platinum.webp"
                   className="w-[12px] h-[8px] mr-2"
                 />
                 <BTInput
@@ -1056,7 +1056,10 @@ function ItemDatabase({
                   }}
                   className={`daocInputSmaller`}
                 />
-                <img src="/client/gold.png" className="w-[12px] h-[8px] mr-2" />
+                <img
+                  src="/client/gold.webp"
+                  className="w-[12px] h-[8px] mr-2"
+                />
                 <BTInput
                   type="number"
                   min={0}
@@ -1074,7 +1077,7 @@ function ItemDatabase({
                   className="daocInputSmaller"
                 />
                 <img
-                  src="/client/silver.png"
+                  src="/client/silver.webp"
                   className="w-[12px] h-[8px] mr-2"
                 />
               </div>

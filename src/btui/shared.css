@@ -67,7 +67,7 @@
 }
 
 .daocInput {
-  background-image: url("/client//input.png");
+  background-image: url("/client//input.webp");
   background-size: contain;
   width: 204px;
   height: 44px;
@@ -78,7 +78,7 @@
 }
 
 .daocInputSmall {
-  background-image: url("/client//inputsmall.png");
+  background-image: url("/client//inputsmall.webp");
   background-size: contain;
   width: 80px;
   height: 44px;
@@ -89,7 +89,7 @@
 }
 
 .daocInputSmaller {
-  background-image: url("/client//inputsmaller.png");
+  background-image: url("/client//inputsmaller.webp");
   text-align: center;
   padding: 0px 5px;
   background-size: contain;
@@ -122,7 +122,7 @@ input[type="number"] {
 }
 
 .daocCheckbox {
-  background: url(/client/unchecked.png);
+  background: url(/client/unchecked.webp);
   background-size: cover;
   width: 20px;
   height: 20px;
@@ -130,7 +130,7 @@ input[type="number"] {
 }
 
 .daocCheckbox.toggled {
-  background: url(/client/checked.png);
+  background: url(/client/checked.webp);
   background-size: cover;
 }
 
@@ -138,7 +138,7 @@ input[type="number"] {
   @apply cursor-pointer;
   line-height: 0px;
   aspect-ratio: 4.636 / 1;
-  background: url(/client/charbutton_normalups.jpg) 0 0 / 100% 100%;
+  background: url(/client/charbutton_normalups.webp) 0 0 / 100% 100%;
   color: rgb(192, 192, 192);
 
   .text {
@@ -149,16 +149,16 @@ input[type="number"] {
 
 .charCreationButton.current {
   color: rgb(255, 192, 0);
-  background: url(/client/charbutton_pressedups.jpg) 0 0 / 100% 100%;
+  background: url(/client/charbutton_pressedups.webp) 0 0 / 100% 100%;
 }
 
 .charCreationButton:hover {
   color: #ff0000;
-  background: url(/client/charbutton_normalhighlightups.jpg) 0 0 / 100% 100%;
+  background: url(/client/charbutton_normalhighlightups.webp) 0 0 / 100% 100%;
 }
 
 .charCreationButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg) 0 0 / 100% 100%;
+  background: url(/client/charbutton_disabledups.webp) 0 0 / 100% 100%;
   color: rgb(128, 128, 128);
 }
 
@@ -173,7 +173,7 @@ input[type="number"] {
 
 .toggleButton.current {
   color: rgb(255, 192, 0) !important;
-  background: url(/client/charbutton_pressedups.jpg);
+  background: url(/client/charbutton_pressedups.webp);
   background-size: cover;
 }
 
@@ -182,7 +182,7 @@ input[type="number"] {
 }
 
 .toggleButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
+  background: url(/client/charbutton_disabledups.webp);
   background-size: cover;
   color: rgb(128, 128, 128);
 }
@@ -323,7 +323,7 @@ input[type="number"] {
 }
 
 .bg {
-  background: url(/client/bg.jpg);
+  background: url(/client/bg.webp);
   background-size: cover;
 }
 
@@ -423,41 +423,41 @@ input[type="number"] {
 }
 
 .bg_80p {
-  background: url(/client/bg_80p.jpg);
+  background: url(/client/bg_80p.webp);
   background-size: cover;
   @apply pl-[11px] pr-[35px];
 }
 .bg_61p {
-  background: url(/client/bg_61p.jpg);
+  background: url(/client/bg_61p.webp);
   background-size: cover;
 }
 .bg_bug {
-  background: url(/client/bug.png);
+  background: url(/client/bug.webp);
   background-size: 100% 100%;
 }
 .bg_bug_cover {
-  background: url(/client/bug.png);
+  background: url(/client/bug.webp);
   background-size: cover;
   background-position: top center;
 }
 .bg_61pN {
-  background: url(/client/bg_61pn.jpg);
+  background: url(/client/bg_61pn.webp);
   background-size: cover;
 }
 .bg_81p {
-  background: url(/client/bg_81p.jpg);
+  background: url(/client/bg_81p.webp);
   background-size: cover;
 }
 .bg_91p {
-  background: url(/client/bg_91p.jpg);
+  background: url(/client/bg_91p.webp);
   background-size: cover;
 }
 .bg_152p {
-  background: url(/client/bg_152pn.jpg);
+  background: url(/client/bg_152pn.webp);
   background-size: cover;
 }
 .bg_craft_enhance {
-  background: url(/client/craft_enhance.png);
+  background: url(/client/craft_enhance.webp);
   background-size: 100% 100%;
 }
 
@@ -4072,33 +4072,33 @@ button.guild-stat.is-active {
 .participation-icon {
 }
 .icon-helmet {
-  background: url("/client/participation_icons.png") no-repeat -12px -8px;
+  background: url("/client/participation_icons.webp") no-repeat -12px -8px;
   background-size: 60px 140px;
   width: 36px;
   height: 40px;
 }
 
 .icon-sword {
-  background: url("/client/participation_icons.png") no-repeat -15px -50px;
+  background: url("/client/participation_icons.webp") no-repeat -15px -50px;
   background-size: 58px 135px;
   width: 34px;
   height: 33px;
 }
 .icon-swordold {
-  background: url("/client/participation_icons.png") no-repeat -14px -53px;
+  background: url("/client/participation_icons.webp") no-repeat -14px -53px;
   background-size: 60px 140px;
   width: 36px;
   height: 35px;
 }
 
 .frame2 {
-  background-image: url("/client/frame2.png");
+  background-image: url("/client/frame2.webp");
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
 
 .frameminimal2 {
-  background-image: url("/client/frameminimal2.png");
+  background-image: url("/client/frameminimal2.webp");
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
@@ -4110,7 +4110,7 @@ button.guild-stat.is-active {
 }
 
 .icon-skull {
-  background: url("/client/participation_icons.png") no-repeat -14px -84px;
+  background: url("/client/participation_icons.webp") no-repeat -14px -84px;
   background-size: auto;
   background-size: 54px 126px;
   width: 28px;
@@ -4122,7 +4122,7 @@ button.guild-stat.is-active {
 }
 
 .redbar {
-  background-image: url("/client/redbar2.png");
+  background-image: url("/client/redbar2.webp");
   background-repeat: repeat-x;
   background-size: 100% 100%;
 }
@@ -4344,7 +4344,7 @@ button.guild-stat.is-active {
 /* width goes down, background size goes down same % */
 
 .daocbutton-normal {
-  background: url("/client/buttons.png") no-repeat 61.538% 48.81%;
+  background: url("/client/buttons.webp") no-repeat 61.538% 48.81%;
   background-size: 108px 103px;
   width: 99px;
   height: 30px;
@@ -4352,14 +4352,14 @@ button.guild-stat.is-active {
   @apply text-neutral-400;
 }
 .daocbutton-normal:hover {
-  background: url("/client/buttons.png") no-repeat 61.538% 1.983%;
+  background: url("/client/buttons.webp") no-repeat 61.538% 1.983%;
   background-size: 108px 103px;
   width: 99px;
   height: 30px;
   @apply text-neutral-200;
 }
 .daocbutton-normal:active {
-  background: url("/client/buttons.png") no-repeat 61.538% 97.406%;
+  background: url("/client/buttons.webp") no-repeat 61.538% 97.406%;
   background-size: 108px 103px;
   width: 99px;
   height: 30px;
@@ -4367,7 +4367,7 @@ button.guild-stat.is-active {
 }
 
 .daocbutton-normal-sm {
-  background: url("/client/buttons.png") no-repeat 58.84% 48.85%;
+  background: url("/client/buttons.webp") no-repeat 58.84% 48.85%;
   background-size: 92px 88px;
   width: 84px;
   height: 26px;
@@ -4375,14 +4375,14 @@ button.guild-stat.is-active {
   @apply text-neutral-400;
 }
 .daocbutton-normal-sm:hover {
-  background: url("/client/buttons.png") no-repeat 58.84% 1.985%;
+  background: url("/client/buttons.webp") no-repeat 58.84% 1.985%;
   background-size: 92px 88px;
   width: 84px;
   height: 26px;
   @apply text-neutral-200;
 }
 .daocbutton-normal-sm:active {
-  background: url("/client/buttons.png") no-repeat 58.84% 97.48%;
+  background: url("/client/buttons.webp") no-repeat 58.84% 97.48%;
   background-size: 92px 88px;
   width: 84px;
   height: 26px;
@@ -4392,7 +4392,7 @@ button.guild-stat.is-active {
 .char-k {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -176px -96px;
   display: inline-block;
 }
@@ -4400,7 +4400,7 @@ button.guild-stat.is-active {
 .char-l {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -192px -96px;
   display: inline-block;
 }
@@ -4408,7 +4408,7 @@ button.guild-stat.is-active {
 .char-m {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -208px -96px;
   display: inline-block;
 }
@@ -4416,7 +4416,7 @@ button.guild-stat.is-active {
 .char-n {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -224px -96px;
   display: inline-block;
 }
@@ -4424,7 +4424,7 @@ button.guild-stat.is-active {
 .char-o {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -240px -96px;
   display: inline-block;
 }
@@ -4432,7 +4432,7 @@ button.guild-stat.is-active {
 .char-p {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: 0px -112px;
   display: inline-block;
 }
@@ -4440,7 +4440,7 @@ button.guild-stat.is-active {
 .char-q {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -16px -112px;
   display: inline-block;
 }
@@ -4448,7 +4448,7 @@ button.guild-stat.is-active {
 .char-r {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -32px -112px;
   display: inline-block;
 }
@@ -4456,7 +4456,7 @@ button.guild-stat.is-active {
 .char-s {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -48px -112px;
   display: inline-block;
 }
@@ -4464,38 +4464,38 @@ button.guild-stat.is-active {
 .char-t {
   width: 16px;
   height: 16px;
-  background-image: url("/client/button_12.png");
+  background-image: url("/client/button_12.webp");
   background-position: -64px -112px;
   display: inline-block;
 }
 /*
 .charCreationButton.current {
   color: rgb(255, 192, 0);
-  background: url(/client/charbutton_pressedups.jpg);
+  background: url(/client/charbutton_pressedups.webp);
   background-size: cover;
 }
 
 .charCreationButton:hover {
   color: #FF0000;
-  background: url(/client/charbutton_normalhighlightups.jpg);
+  background: url(/client/charbutton_normalhighlightups.webp);
   background-size: cover;
 }
 
 .charCreationButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
+  background: url(/client/charbutton_disabledups.webp);
   background-size: cover;
   color: rgb(128, 128, 128);
 }
 */
 
 .daocbutton-normalah2 {
-  background: url("/client/buttons.png") no-repeat 61.538% 1.983%;
+  background: url("/client/buttons.webp") no-repeat 61.538% 1.983%;
   background-size: 256px 247px;
   width: 237px;
   height: 71px;
 }
 .daocbutton-normalah {
-  background: url("/client/buttons.png") no-repeat -24px -164px;
+  background: url("/client/buttons.webp") no-repeat -24px -164px;
   width: 473px;
   height: 158px;
 }
@@ -4503,32 +4503,32 @@ button.guild-stat.is-active {
 filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
 
 .sprite-E {
-  background: url("/client/button_characters.png") no-repeat 35.872% 8.409%;
+  background: url("/client/button_characters.webp") no-repeat 35.872% 8.409%;
   background-size: 512px 512px;
   width: 13px;
   height: 19px;
 }
 .sprite-N {
-  background: url("/client/button_characters.png") no-repeat 70.523% 8.409%;
+  background: url("/client/button_characters.webp") no-repeat 70.523% 8.409%;
   background-size: 512px 512px;
   width: 15px;
   height: 20px;
 }
 .sprite-H {
-  background: url("/client/button_characters.png") no-repeat 47.629% 8.409%;
+  background: url("/client/button_characters.webp") no-repeat 47.629% 8.409%;
   background-size: 512px 512px;
   width: 17px;
   height: 20px;
 }
 
 .sprite-J {
-  background: url("/client/button_characters.png") no-repeat -543px -80px;
+  background: url("/client/button_characters.webp") no-repeat -543px -80px;
   width: 17px;
   height: 40px;
   /*dark red*/
 }
 .sprite-O {
-  background: url("/client/button_characters.png") no-repeat -744px -83px;
+  background: url("/client/button_characters.webp") no-repeat -744px -83px;
   width: 32px;
   height: 37px;
   /*dark red

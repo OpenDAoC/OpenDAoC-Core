@@ -41,28 +41,28 @@ export default function DAoCGold({ price, includeText, small }: Props) {
       {metals.platinum > 0 && (
         <>
           <div>{metals.platinum}</div>
-          <img src="/client/platinum.png" className={imgClass} />
+          <img src="/client/platinum.webp" className={imgClass} />
         </>
       )}
 
       {metals.gold > 0 && (
         <>
           <div>{metals.gold}</div>
-          <img src="/client/gold.png" className={imgClass} />
+          <img src="/client/gold.webp" className={imgClass} />
         </>
       )}
 
       {metals.silver > 0 && (
         <>
           <div>{metals.silver}</div>
-          <img src="/client/silver.png" className={imgClass} />
+          <img src="/client/silver.webp" className={imgClass} />
         </>
       )}
 
       {(metals.copper > 0 || price === 0) && (
         <>
           <div>{metals.copper}</div>
-          <img src="/client/copper.png" className={imgClass} />
+          <img src="/client/copper.webp" className={imgClass} />
         </>
       )}
       {includeText && <div className="ysabeauBold">MONEY</div>}

@@ -63,13 +63,13 @@ export const getEmblemFilename = (logo: number): string | null => {
   const padded = (value: number) => value.toString().padStart(3, "0");
 
   if (logo >= 1 && logo <= 40) {
-    return `b_emblem_${padded(logo)}.png`;
+    return `b_emblem_${padded(logo)}.webp`;
   }
   if (logo >= 41 && logo <= 80) {
-    return `n_emblem_${padded(logo - 40)}.png`;
+    return `n_emblem_${padded(logo - 40)}.webp`;
   }
   if (logo >= 81 && logo <= 120) {
-    return `h_emblem_${padded(logo - 80)}.png`;
+    return `h_emblem_${padded(logo - 80)}.webp`;
   }
   if (logo === 121) {
     return "b_emblem_guard.png";
@@ -81,22 +81,22 @@ export const getEmblemFilename = (logo: number): string | null => {
     return "n_emblem_guard.png";
   }
   if (logo >= 124 && logo <= 148) {
-    return `b_emblem_${padded(logo - 123 + 40)}.png`;
+    return `b_emblem_${padded(logo - 123 + 40)}.webp`;
   }
   if (logo >= 149 && logo <= 173) {
-    return `h_emblem_${padded(logo - 148 + 40)}.png`;
+    return `h_emblem_${padded(logo - 148 + 40)}.webp`;
   }
   if (logo >= 174 && logo <= 198) {
-    return `n_emblem_${padded(logo - 173 + 40)}.png`;
+    return `n_emblem_${padded(logo - 173 + 40)}.webp`;
   }
   if (logo >= 199 && logo <= 217) {
-    return `b_emblem_${padded(logo - 198 + 65)}.png`;
+    return `b_emblem_${padded(logo - 198 + 65)}.webp`;
   }
   if (logo >= 218 && logo <= 236) {
-    return `n_emblem_${padded(logo - 217 + 65)}.png`;
+    return `n_emblem_${padded(logo - 217 + 65)}.webp`;
   }
   if (logo >= 237 && logo <= 255) {
-    return `h_emblem_${padded(logo - 236 + 65)}.png`;
+    return `h_emblem_${padded(logo - 236 + 65)}.webp`;
   }
 
   return null;

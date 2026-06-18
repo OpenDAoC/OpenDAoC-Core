@@ -1248,7 +1248,7 @@ export function AutoSpellcraft({
           aspectRatio: "2500 / 1643",
           maxWidth: "calc(100vw - 48px)",
           maxHeight: "calc(100vh - 48px)",
-          backgroundImage: "url(/client/bg_152pn.jpg)",
+          backgroundImage: "url(/client/bg_152pn.webp)",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
           backgroundSize: "100% 100%",

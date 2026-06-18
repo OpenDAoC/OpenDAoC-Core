@@ -184,11 +184,11 @@ const getRealmTone = (realm?: string) => {
 const getRealmIconPath = (realm?: string) => {
   switch (realm) {
     case "Albion":
-      return "/client/realm/albion.png";
+      return "/client/realm/albion.webp";
     case "Midgard":
-      return "/client/realm/midgard.png";
+      return "/client/realm/midgard.webp";
     case "Hibernia":
-      return "/client/realm/hibernia.png";
+      return "/client/realm/hibernia.webp";
     default:
       return undefined;
   }

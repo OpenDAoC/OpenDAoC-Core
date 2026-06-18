@@ -62,7 +62,7 @@ function MyTest() {
       <style>{keyframes}</style>
       <div className="relative inline-block">
         <img
-          src="/client/maps/objects/AlbionBorderKeep.png"
+          src="/client/maps/objects/AlbionBorderKeep.webp"
           style={glowStyle}
           alt="Albion Border Keep"
           className="relative z-10"

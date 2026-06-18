@@ -292,11 +292,11 @@ const getSealRouteName = (option?: EnhancePreviewResponse) => {
 const getSealRouteIconUrl = (option?: EnhancePreviewResponse) => {
   switch (option?.skill) {
     case eCraftingSkill.SpellCrafting:
-      return "/client/btui/enhance/seal-route-spellcraft.png";
+      return "/client/btui/enhance/seal-route-spellcraft.webp";
     case eCraftingSkill.Alchemy:
-      return "/client/btui/enhance/seal-route-alchemy.png";
+      return "/client/btui/enhance/seal-route-alchemy.webp";
     default:
-      return "/client/btui/enhance/seal-route-weaponcraft.png";
+      return "/client/btui/enhance/seal-route-weaponcraft.webp";
   }
 };
 
@@ -1412,7 +1412,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         className="h-[503px] overflow-hidden border border-neutral-600 bg-[linear-gradient(180deg,rgba(22,22,22,0.98),rgba(11,11,11,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
         style={{
           backgroundImage:
-            "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), url('/client/card.jpg')",
+            "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), url('/client/card.webp')",
           backgroundSize: "cover",
         }}
       >

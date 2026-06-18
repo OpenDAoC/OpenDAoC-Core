@@ -726,7 +726,7 @@ function Map() {
             right: 0,
             bottom: 0,
             width: "20px",
-            backgroundImage: "url(/client/bg_152pn.jpg)",
+            backgroundImage: "url(/client/bg_152pn.webp)",
             backgroundPosition: "right top",
             backgroundSize: `${FULL_SIZE.Width}px ${FULL_SIZE.Height}px`,
             backgroundRepeat: "no-repeat",
@@ -799,7 +799,7 @@ function Map() {
                       }
                     >
                       <img
-                        src="/client/ui/map-markers-icon.png"
+                        src="/client/ui/map-markers-icon.webp"
                         alt=""
                         className="h-[30px] w-[30px]"
                         draggable={false}
@@ -859,7 +859,7 @@ function Map() {
                       onClick={() => void sendMapPingToGroup()}
                     >
                       <img
-                        src="/client/maps/objects/map_ping_marker_96.png"
+                        src="/client/maps/objects/map_ping_marker_96.webp"
                         alt=""
                         className="h-[16px] w-[16px] object-contain"
                         draggable={false}

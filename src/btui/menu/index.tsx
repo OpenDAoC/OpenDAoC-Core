@@ -45,7 +45,7 @@ function BTMenu() {
           >
             <button className="hoverChangeColor border border-neutral-500 rounded-md">
               <img
-                src="/client/alchemy.jpg"
+                src="/client/alchemy.webp"
                 className="w-[32px] h-[32px] rounded-md "
               />
             </button>

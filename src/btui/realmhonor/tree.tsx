@@ -70,7 +70,7 @@ function RealmHonorTree({ category, goBack }: Props) {
           <div
             className="  overflow-hidden p-4 h-[420px]"
             style={{
-              backgroundImage: "url('/client/card.jpg')",
+              backgroundImage: "url('/client/card.webp')",
               backgroundSize: "contain",
             }}
           >

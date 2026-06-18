@@ -546,6 +546,286 @@ const normalizeAppTabId = (name: string) =>
       .replace(/[^a-z0-9_-]+/g, "-") || "tab"
   }`;
 
+const isIdentifierStart = (value: string) => /[A-Za-z_$]/.test(value);
+
+const skipWhitespace = (source: string, index: number) => {
+  let cursor = index;
+  while (/\s/.test(source[cursor] || "")) cursor += 1;
+  return cursor;
+};
+
+const readQuoted = (source: string, index: number) => {
+  const quote = source[index];
+  let cursor = index + 1;
+
+  while (cursor < source.length) {
+    if (source[cursor] === "\\") {
+      cursor += 2;
+      continue;
+    }
+
+    if (source[cursor] === quote) {
+      return {
+        value: source.slice(index + 1, cursor),
+        end: cursor + 1,
+      };
+    }
+
+    cursor += 1;
+  }
+
+  throw new Error("Unterminated string in BTChat app source.");
+};
+
+const readBalancedExpression = (source: string, index: number) => {
+  let cursor = index;
+  let depth = 0;
+
+  while (cursor < source.length) {
+    const char = source[cursor];
+    const next = source[cursor + 1];
+
+    if (char === '"' || char === "'" || char === "`") {
+      cursor = readQuoted(source, cursor).end;
+      continue;
+    }
+
+    if (char === "/" && next === "/") {
+      cursor = source.indexOf("\n", cursor + 2);
+      if (cursor === -1) cursor = source.length;
+      continue;
+    }
+
+    if (char === "/" && next === "*") {
+      const commentEnd = source.indexOf("*/", cursor + 2);
+      cursor = commentEnd === -1 ? source.length : commentEnd + 2;
+      continue;
+    }
+
+    if (char === "{") depth += 1;
+    if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return {
+          value: source.slice(index + 1, cursor),
+          end: cursor + 1,
+        };
+      }
+    }
+
+    cursor += 1;
+  }
+
+  throw new Error("Unterminated expression in BTChat app source.");
+};
+
+const readJsxName = (source: string, index: number) => {
+  let cursor = index;
+
+  if (!isIdentifierStart(source[cursor] || "")) {
+    throw new Error("Invalid JSX tag in BTChat app source.");
+  }
+
+  cursor += 1;
+  while (cursor < source.length && /[A-Za-z0-9_$:.-]/.test(source[cursor])) {
+    cursor += 1;
+  }
+
+  return {
+    value: source.slice(index, cursor),
+    end: cursor,
+  };
+};
+
+const jsxTagToRuntime = (tag: string) => {
+  if (tag === "Fragment" || tag === "React.Fragment") return "React.Fragment";
+  return /^[a-z]/.test(tag) || tag.includes("-") || tag.includes(":")
+    ? JSON.stringify(tag)
+    : tag;
+};
+
+const jsxPropKeyToRuntime = (key: string) =>
+  /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key);
+
+const parseJsxNode = (
+  source: string,
+  index: number,
+): { code: string; end: number } => {
+  let cursor = index + 1;
+
+  if (source[cursor] === ">") {
+    cursor += 1;
+    const children: string[] = [];
+
+    while (cursor < source.length) {
+      if (source.startsWith("</>", cursor)) {
+        return {
+          code: `React.createElement(React.Fragment, null${
+            children.length ? `, ${children.join(", ")}` : ""
+          })`,
+          end: cursor + 3,
+        };
+      }
+
+      const child = parseJsxChild(source, cursor);
+      if (!child) break;
+      cursor = child.end;
+      if (child.code) children.push(child.code);
+    }
+
+    throw new Error("Unclosed JSX fragment in BTChat app source.");
+  }
+
+  const tag = readJsxName(source, cursor);
+  const tagName = tag.value;
+  cursor = tag.end;
+
+  const propObjects: string[] = [];
+  const propEntries: string[] = [];
+
+  while (cursor < source.length) {
+    cursor = skipWhitespace(source, cursor);
+
+    if (source.startsWith("/>", cursor)) {
+      cursor += 2;
+      const props = buildJsxProps(propEntries, propObjects);
+      return {
+        code: `React.createElement(${jsxTagToRuntime(tagName)}, ${props})`,
+        end: cursor,
+      };
+    }
+
+    if (source[cursor] === ">") {
+      cursor += 1;
+      break;
+    }
+
+    if (source.startsWith("{...", cursor)) {
+      const spread = readBalancedExpression(source, cursor);
+      propObjects.push(`(${spread.value.trim().slice(3)})`);
+      cursor = spread.end;
+      continue;
+    }
+
+    const prop = readJsxName(source, cursor);
+    cursor = skipWhitespace(source, prop.end);
+
+    let value = "true";
+    if (source[cursor] === "=") {
+      cursor = skipWhitespace(source, cursor + 1);
+      if (source[cursor] === '"' || source[cursor] === "'") {
+        const quoted = readQuoted(source, cursor);
+        value = JSON.stringify(quoted.value);
+        cursor = quoted.end;
+      } else if (source[cursor] === "{") {
+        const expression = readBalancedExpression(source, cursor);
+        value = `(${transformJsxSource(expression.value.trim())})`;
+        cursor = expression.end;
+      } else {
+        throw new Error("Unsupported JSX prop value in BTChat app source.");
+      }
+    }
+
+    propEntries.push(`${jsxPropKeyToRuntime(prop.value)}: ${value}`);
+  }
+
+  const children: string[] = [];
+
+  while (cursor < source.length) {
+    if (source.startsWith(`</${tagName}`, cursor)) {
+      cursor = source.indexOf(">", cursor);
+      if (cursor === -1) {
+        throw new Error("Unclosed JSX tag in BTChat app source.");
+      }
+
+      cursor += 1;
+      const props = buildJsxProps(propEntries, propObjects);
+      return {
+        code: `React.createElement(${jsxTagToRuntime(tagName)}, ${props}${
+          children.length ? `, ${children.join(", ")}` : ""
+        })`,
+        end: cursor,
+      };
+    }
+
+    const child = parseJsxChild(source, cursor);
+    if (!child) break;
+    cursor = child.end;
+    if (child.code) children.push(child.code);
+  }
+
+  throw new Error(`Unclosed JSX tag <${tagName}> in BTChat app source.`);
+};
+
+function buildJsxProps(propEntries: string[], propObjects: string[]) {
+  const ownProps = propEntries.length ? `{ ${propEntries.join(", ")} }` : null;
+  const props = [...propObjects, ...(ownProps ? [ownProps] : [])];
+
+  if (!props.length) return "null";
+  if (props.length === 1) return props[0];
+  return `Object.assign({}, ${props.join(", ")})`;
+}
+
+function parseJsxChild(source: string, index: number) {
+  if (source[index] === "<" && isJsxStart(source, index)) {
+    return parseJsxNode(source, index);
+  }
+
+  if (source[index] === "{") {
+    const expression = readBalancedExpression(source, index);
+    const value = expression.value.trim();
+    const isComment = value.startsWith("/*") || value.startsWith("//");
+
+    return {
+      code: value && !isComment ? `(${transformJsxSource(value)})` : "",
+      end: expression.end,
+    };
+  }
+
+  const nextTag = source.indexOf("<", index);
+  const nextExpression = source.indexOf("{", index);
+  const candidates = [nextTag, nextExpression].filter((value) => value !== -1);
+  const end = candidates.length ? Math.min(...candidates) : source.length;
+  const text = source.slice(index, end).replace(/\s+/g, " ");
+
+  return {
+    code: text.trim() ? JSON.stringify(text) : "",
+    end,
+  };
+}
+
+function isJsxStart(source: string, index: number) {
+  if (source[index] !== "<") return false;
+
+  const next = source[index + 1] || "";
+  if (next !== ">" && !isIdentifierStart(next)) return false;
+
+  const before = source.slice(Math.max(0, index - 16), index).trimEnd();
+  if (/\breturn$/.test(before) || /=>\s*$/.test(before)) return true;
+
+  const previous = before[before.length - 1] || "";
+  return !previous || !/[A-Za-z0-9_$)"'\]]/.test(previous);
+}
+
+function transformJsxSource(source: string) {
+  let output = "";
+  let cursor = 0;
+
+  while (cursor < source.length) {
+    if (isJsxStart(source, cursor)) {
+      const node = parseJsxNode(source, cursor);
+      output += node.code;
+      cursor = node.end;
+      continue;
+    }
+
+    output += source[cursor];
+    cursor += 1;
+  }
+
+  return output;
+}
+
 function BTChatAppTab({ jsxSource }: { jsxSource: string }) {
   const [content, setContent] = useState<React.ReactNode>(null);
   const [error, setError] = useState<string | null>(null);
@@ -574,11 +854,12 @@ function BTChatAppTab({ jsxSource }: { jsxSource: string }) {
         "useRef",
         "useCallback",
         "Fragment",
+        "__createNodeFromCandidate",
         body,
       );
 
-    const runTranspiled = (transpiled: string) =>
-      buildRuntimeFunction(transpiled)(
+    const runRuntime = (body: string) =>
+      buildRuntimeFunction(body)(
         React,
         React.useState,
         React.useEffect,
@@ -586,73 +867,76 @@ function BTChatAppTab({ jsxSource }: { jsxSource: string }) {
         React.useRef,
         React.useCallback,
         React.Fragment,
+        createNodeFromCandidate,
       );
 
     const renderJsx = async () => {
-      console.info("[BTChatAppTab] rendering JSX", {
+      console.info("[BTChatAppTab] rendering app source", {
         jsxLength: jsxSource.length,
         preview: jsxSource.slice(0, 180),
       });
 
       try {
-        const ts = await import("typescript");
-        const compilerOptions = {
-          jsx: ts.JsxEmit.React,
-          target: ts.ScriptTarget.ES2020,
-          module: ts.ModuleKind.None,
-        };
-
-        const expressionSource = `
-          const __BTChatTab = (${jsxSource});
+        const buildExpressionBody = (source: string) => `
+          const __BTChatTab = (${source});
           return __createNodeFromCandidate(__BTChatTab);
         `;
-        const expressionTranspiled = ts.transpileModule(
-          `
-            const __createNodeFromCandidate = ${createNodeFromCandidate.toString()};
-            ${expressionSource}
-          `,
-          { compilerOptions },
-        ).outputText;
 
-        let node: React.ReactNode;
-        try {
-          node = runTranspiled(expressionTranspiled);
-        } catch (expressionError) {
-          console.warn(
-            "[BTChatAppTab] expression render failed; trying module render",
-            expressionError,
-          );
-
-          const moduleSource = jsxSource
+        const buildModuleBody = (source: string) => {
+          const moduleSource = source
             .replace(/export\s+default\s+/g, "const __BTChatDefault = ")
             .replace(/export\s+/g, "");
-          const moduleTranspiled = ts.transpileModule(
-            `
-              const __createNodeFromCandidate = ${createNodeFromCandidate.toString()};
-              ${moduleSource}
-              const __BTChatTab =
-                typeof __BTChatDefault !== "undefined" ? __BTChatDefault :
-                typeof BTChatTab !== "undefined" ? BTChatTab :
-                typeof GmTest !== "undefined" ? GmTest :
-                typeof GMTest !== "undefined" ? GMTest :
-                typeof GmNpc !== "undefined" ? GmNpc :
-                typeof GmNpcEditor !== "undefined" ? GmNpcEditor :
-                typeof App !== "undefined" ? App :
-                undefined;
 
-              if (typeof __BTChatTab === "undefined") {
-                throw new Error("BTChat app source did not export or define a known component name.");
-              }
+          return `
+            ${moduleSource}
+            const __BTChatTab =
+              typeof __BTChatDefault !== "undefined" ? __BTChatDefault :
+              typeof BTChatTab !== "undefined" ? BTChatTab :
+              typeof GmTest !== "undefined" ? GmTest :
+              typeof GMTest !== "undefined" ? GMTest :
+              typeof GmNpc !== "undefined" ? GmNpc :
+              typeof GmNpcEditor !== "undefined" ? GmNpcEditor :
+              typeof App !== "undefined" ? App :
+              undefined;
 
-              return __createNodeFromCandidate(__BTChatTab);
-            `,
-            { compilerOptions },
-          ).outputText;
-          node = runTranspiled(moduleTranspiled);
+            if (typeof __BTChatTab === "undefined") {
+              throw new Error("BTChat app source did not export or define a known component name.");
+            }
+
+            return __createNodeFromCandidate(__BTChatTab);
+          `;
+        };
+
+        let node: React.ReactNode = null;
+        const sources = Array.from(
+          new Set([jsxSource, transformJsxSource(jsxSource)]),
+        );
+        const errors: unknown[] = [];
+
+        for (const source of sources) {
+          try {
+            node = runRuntime(buildExpressionBody(source));
+            errors.length = 0;
+            break;
+          } catch (expressionError) {
+            errors.push(expressionError);
+          }
+
+          try {
+            node = runRuntime(buildModuleBody(transformJsxSource(source)));
+            errors.length = 0;
+            break;
+          } catch (moduleError) {
+            errors.push(moduleError);
+          }
+        }
+
+        if (errors.length) {
+          throw errors[errors.length - 1];
         }
 
         if (!cancelled) {
-          console.info("[BTChatAppTab] rendered JSX successfully", {
+          console.info("[BTChatAppTab] rendered app source successfully", {
             isValidElement: React.isValidElement(node),
             nodeType:
               React.isValidElement(node) && typeof node.type === "string"
@@ -664,7 +948,7 @@ function BTChatAppTab({ jsxSource }: { jsxSource: string }) {
         }
       } catch (err) {
         if (!cancelled) {
-          console.error("[BTChatAppTab] failed to render JSX", err, {
+          console.error("[BTChatAppTab] failed to render app source", err, {
             jsxSource,
           });
           setContent(null);

@@ -4034,7 +4034,7 @@ function TemplateBuilder() {
             className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
             <img
-              src="/client/frameminimal2.png"
+              src="/client/frameminimal2.webp"
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
             <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
@@ -4066,7 +4066,7 @@ function TemplateBuilder() {
             className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
           >
             <img
-              src="/client/frameminimal2.png"
+              src="/client/frameminimal2.webp"
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
             <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
@@ -4101,7 +4101,7 @@ function TemplateBuilder() {
             className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group browse-templates-btn"
           >
             <img
-              src="/client/frameminimal2.png"
+              src="/client/frameminimal2.webp"
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
             <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-cyan-400 transition-colors z-10">
@@ -4139,7 +4139,7 @@ function TemplateBuilder() {
             className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
           >
             <img
-              src="/client/frameminimal2.png"
+              src="/client/frameminimal2.webp"
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
             <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-pink-400 transition-colors z-10">
@@ -4170,7 +4170,7 @@ function TemplateBuilder() {
             className="relative flex flex-col items-center justify-center w-52 h-52 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
           >
             <img
-              src="/client/frameminimal2.png"
+              src="/client/frameminimal2.webp"
               className="absolute inset-0 w-full h-full pointer-events-none"
             />
             <div className="w-14 h-14 mb-3 text-neutral-400 group-hover:text-amber-400 transition-colors z-10">
@@ -4282,7 +4282,7 @@ function TemplateBuilder() {
                                 ].includes(t.classId)
                               ? "midgard"
                               : "hibernia"
-                        }.png`}
+                        }.webp`}
                         alt=""
                         className="w-12 h-12 object-contain"
                       />
@@ -4796,7 +4796,7 @@ function TemplateBuilder() {
                     {/* Realm icon */}
                     <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
                       <img
-                        src={`/client/realm/${realm}.png`}
+                        src={`/client/realm/${realm}.webp`}
                         alt=""
                         className="w-10 h-10 object-contain"
                       />
@@ -7593,7 +7593,9 @@ function TemplateBuilder() {
             >
               <div
                 className="border border-[#4b3d22] rounded w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
-                style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
+                style={{
+                  background: "url(/client/bg_152pn.webp) center/cover",
+                }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
@@ -8053,7 +8055,9 @@ function TemplateBuilder() {
             >
               <div
                 className="border border-[#4b3d22] rounded w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
-                style={{ background: "url(/client/bg_152pn.jpg) center/cover" }}
+                style={{
+                  background: "url(/client/bg_152pn.webp) center/cover",
+                }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
