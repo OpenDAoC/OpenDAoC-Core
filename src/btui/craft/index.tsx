@@ -710,6 +710,10 @@ function Craft({
     KeepReforgeOrder[]
   >([]);
   const [keepReforgeLoading, setKeepReforgeLoading] = useState(false);
+  const [keepReforgeCrafterRewards, setKeepReforgeCrafterRewards] = useState({
+    bounty: 0,
+    skill: 0,
+  });
   // action loading
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
@@ -842,6 +846,10 @@ function Craft({
     try {
       const res = await getKeepReforgeCrafterOrders(chosenCraftSkill);
       setKeepReforgeOrders(res?.orders ?? []);
+      setKeepReforgeCrafterRewards({
+        bounty: Math.max(0, res?.crafterBountyReward ?? 0),
+        skill: Math.max(0, res?.crafterSkillReward ?? 0),
+      });
     } catch (e) {
       console.error("[Craft] fetchKeepReforgeOrders error", e);
     } finally {
@@ -945,6 +953,19 @@ function Craft({
     const count = Math.max(0, order.materialsRequired);
     const name = order.requiredMaterialName || "materials";
     return `${count} ${name}`;
+  };
+
+  const getKeepReforgeRewardLabel = (order: KeepReforgeOrder) => {
+    const rewards: string[] = [];
+    if (keepReforgeCrafterRewards.skill > 0) {
+      rewards.push(
+        `+${keepReforgeCrafterRewards.skill} ${order.requiredCraftSkillName}`,
+      );
+    }
+    if (keepReforgeCrafterRewards.bounty > 0 && !order.isMine) {
+      rewards.push(`${keepReforgeCrafterRewards.bounty} BP`);
+    }
+    return rewards.join(" + ");
   };
 
   if (!playerInfo) return <div></div>;
@@ -1617,6 +1638,7 @@ function Craft({
                         1,
                         order.itemLevel * 20,
                       );
+                      const rewardLabel = getKeepReforgeRewardLabel(order);
                       return (
                         <div
                           key={order.orderId}
@@ -1680,6 +1702,14 @@ function Craft({
                                 {requiredSkillValue}
                               </span>
                             </div>
+                            {rewardLabel && (
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="text-neutral-500">Reward</span>
+                                <span className="text-[#d7c06a] text-right">
+                                  {rewardLabel}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );

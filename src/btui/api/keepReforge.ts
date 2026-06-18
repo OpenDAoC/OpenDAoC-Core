@@ -89,6 +89,7 @@ export interface KeepReforgeState {
   initiationSeconds?: number;
   frontierResourceCarryCap?: number;
   crafterBountyReward?: number;
+  crafterSkillReward?: number;
   priorityContractCostBp?: number;
   priorityContractHours?: number;
   carriedResources?: {
@@ -128,6 +129,8 @@ export const getKeepReforgeCrafterOrders = async (
 ): Promise<{
   success: boolean;
   error?: string;
+  crafterBountyReward?: number;
+  crafterSkillReward?: number;
   orders: KeepReforgeOrder[];
 }> => {
   return await httpPost("keep-reforge/crafter-orders", {
