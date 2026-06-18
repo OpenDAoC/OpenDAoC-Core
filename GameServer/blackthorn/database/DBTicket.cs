@@ -38,6 +38,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string OwnerType { get; set; }
 
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string AssignedTo { get; set; }
+
         [DataElement(AllowDbNull = false, Index = true)]
         public string ID { get; set; }
 
