@@ -2923,6 +2923,7 @@ namespace DOL.GS
         private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
         {
             DbItemUnique unique = new(sourceItem.Template);
+            unique.Name = GetReforgedItemName(sourceItem.Name);
             GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
             reforgedItem.Count = Math.Max(1, sourceItem.Count);
             reforgedItem.Color = sourceItem.Color;
@@ -2946,6 +2947,17 @@ namespace DOL.GS
             ApplyReforgeProcUpgrade(reforgedItem);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
+        }
+
+        private static string GetReforgedItemName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return "Reforged Item";
+
+            string trimmedName = name.Trim();
+            return trimmedName.StartsWith("Reforged ", StringComparison.OrdinalIgnoreCase)
+                ? trimmedName
+                : $"Reforged {trimmedName}";
         }
 
         private static void PrependReforgeDescription(DbInventoryItem item, DbKeepReforgeOrder order)
