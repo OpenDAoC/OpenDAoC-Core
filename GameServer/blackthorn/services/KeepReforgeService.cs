@@ -93,6 +93,7 @@ namespace DOL.GS
         public const int InactiveReforgeHours = 16;
         public const int ReforgeHours = ActiveReforgeHours;
         public const int CrafterBountyReward = 500;
+        public const int CrafterSkillReward = 5;
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
         public const int RealmResourcesPerSet = 5;
@@ -2825,6 +2826,8 @@ namespace DOL.GS
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
 
+            eCraftingSkill requiredSkill = (eCraftingSkill)order.RequiredCraftSkill;
+            player.GainCraftingSkill(requiredSkill, CrafterSkillReward);
             player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
             NotifyKeepRealm(keep, (eRealm)order.Realm, $"{order.KeepName} has begun reforging {order.OwnerName}'s {order.ItemName}. Deliver frontier resources to shorten the timer.", eChatType.CT_System);

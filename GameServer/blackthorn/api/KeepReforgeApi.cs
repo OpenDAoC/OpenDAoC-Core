@@ -199,6 +199,8 @@ namespace DOL.GS
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
+                crafterBountyReward = KeepReforgeService.CrafterBountyReward,
+                crafterSkillReward = KeepReforgeService.CrafterSkillReward,
                 orders = orders.Select(order => new KeepReforgeOrderDto(order, player, currentKeep)).ToList(),
             });
         }
@@ -247,6 +249,7 @@ namespace DOL.GS
                 initiationSeconds = KeepReforgeService.InitiationSeconds,
                 frontierResourceCarryCap = KeepReforgeService.FrontierResourceCarryCap,
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,
+                crafterSkillReward = KeepReforgeService.CrafterSkillReward,
                 priorityContractCostBp = KeepReforgeService.PriorityContractCostBp,
                 priorityContractHours = KeepReforgeService.PriorityContractHours,
                 carriedResources,
