@@ -18,7 +18,7 @@
         <EnableLibraryImportGenerator>true</EnableLibraryImportGenerator>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <RegisterForComInterop>false</RegisterForComInterop>
-        <BuildTime>$([System.DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"))</BuildTime>
+        <BuildTime Condition=" '$(BuildTime)' == '' And '$(Configuration)' == 'Release' ">$([System.DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"))</BuildTime>
         <AssemblyName>GameServer</AssemblyName>
         <AssemblyTitle>OpenDAoC - GameServer</AssemblyTitle>
         <AssemblyDescription>Library containing server side emulating framework</AssemblyDescription>
@@ -40,7 +40,7 @@
         <DebugSymbols>true</DebugSymbols>
     </PropertyGroup>
     <ItemGroup>
-        <AssemblyMetadata Include="BuildTime" Value="$(BuildTime)" />
+        <AssemblyMetadata Include="BuildTime" Value="$(BuildTime)" Condition=" '$(BuildTime)' != '' " />
         <PackageReference Include="Discord.Net" Version="3.17.4" />
         <PackageReference Include="JWT" Version="11.0.0" />
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" Version="10.0.7" />
@@ -93,11 +93,11 @@
       <Folder Include="scripts\Exploration\" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">
-        <Copy SourceFiles="@(TranslationFiles)" DestinationFiles="@(TranslationFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\languages\%(RecursiveDir)%(Filename)%(Extension)')" />
-        <Copy SourceFiles="@(APIDocs)" DestinationFiles="@(APIDocs->'$(MSBuildProjectDirectory)\..\$(Configuration)\wwwroot\docs\%(RecursiveDir)%(Filename)%(Extension)')" />
-        <Copy SourceFiles="@(GameServerQuestFiles)" DestinationFiles="@(GameServerQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" />
-        <Copy SourceFiles="@(RootQuestFiles)" DestinationFiles="@(RootQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" />
-        <Copy SourceFiles="@(BlackthornCommandCatalog)" DestinationFiles="@(BlackthornCommandCatalog->'$(MSBuildProjectDirectory)\..\$(Configuration)\blackthorn\%(Filename)%(Extension)')" />
+        <Copy SourceFiles="@(TranslationFiles)" DestinationFiles="@(TranslationFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\languages\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(APIDocs)" DestinationFiles="@(APIDocs->'$(MSBuildProjectDirectory)\..\$(Configuration)\wwwroot\docs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(GameServerQuestFiles)" DestinationFiles="@(GameServerQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(RootQuestFiles)" DestinationFiles="@(RootQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(BlackthornCommandCatalog)" DestinationFiles="@(BlackthornCommandCatalog->'$(MSBuildProjectDirectory)\..\$(Configuration)\blackthorn\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

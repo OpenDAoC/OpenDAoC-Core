@@ -360,10 +360,22 @@ namespace DOL.GS.ServerProperties
 		public static bool DISABLE_QUIT_TIMER;
 
 		/// <summary>
-		/// Queue Service Host
+		/// Enable the internal launcher login queue.
 		/// </summary>
-		[ServerProperty("server", "queue_api_url", "Provide the URL for the queue service endpoint - blank to disable", "")]
-		public static string QUEUE_API_URI;
+		[ServerProperty("server", "enable_login_queue", "Enable the internal launcher login queue when max_players is reached.", false)]
+		public static bool ENABLE_LOGIN_QUEUE;
+
+		/// <summary>
+		/// How long a queue grant reserves a login slot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_grant_seconds", "How many seconds a queue grant reserves a login slot for the launcher before it returns to the queue.", 300)]
+		public static int LOGIN_QUEUE_GRANT_SECONDS;
+
+		/// <summary>
+		/// How long a disconnected launcher queue entry can stay idle before cleanup.
+		/// </summary>
+		[ServerProperty("server", "login_queue_stale_seconds", "How many seconds a queue entry may remain without launcher activity before it is removed.", 300)]
+		public static int LOGIN_QUEUE_STALE_SECONDS;
 
 		/// <summary>
 		/// Enable Discord Webhook?
@@ -376,6 +388,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
 		public static string DISCORD_WEBHOOK_ID;
+
+		/// <summary>
+		/// Ticket notifications webhook URL
+		/// </summary>
+		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
+		public static string TICKET_NOTIFICATIONS_WEBHOOK_URL;
 		
 		/// <summary>
 		/// RvRWebhook ID
@@ -770,6 +788,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "los_check_timeout", "After how long (milliseconds) should a los check timeout. If less than 0, the default ECS timer interval will be used.", 1500)]
 		public static int LOS_CHECK_TIMEOUT;
+
+		[ServerProperty("world", "gravestone_decay_time", "Minimum time (days) before a gravestone is removed from the world. 0 means no gravestones will be removed.", 7)]
+		public static int GRAVESTONE_DECAY_TIME;
 
 		/// <summary>
 		/// HPs gained per champion's level
@@ -3525,6 +3546,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
 
+        [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
+        public static bool FEATURE_ECHOES;
+
+
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
         public static double UTIL_ITEM_LEVEL_FACTOR;
@@ -3750,6 +3775,71 @@ namespace DOL.GS.ServerProperties
 				log.Info("Refreshing server properties...");
 
 			InitProperties();
+		}
+
+		/// <summary>
+		/// Updates a single server property in-memory and persists it to the database.
+		/// </summary>
+		public static bool TrySetPropertyValue(string key, object value)
+		{
+			if (string.IsNullOrWhiteSpace(key))
+			{
+				return false;
+			}
+
+			if (!AllDomainProperties.TryGetValue(key, out Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty> tuple))
+			{
+				return false;
+			}
+
+			ServerPropertyAttribute attrib = tuple.Item1;
+			FieldInfo field = tuple.Item2;
+			DbServerProperty prop = tuple.Item3;
+
+			try
+			{
+				CultureInfo myCIintl = new CultureInfo("en-US", false);
+				IFormatProvider provider = myCIintl.NumberFormat;
+				object convertedValue = Convert.ChangeType(value, attrib.DefaultValue.GetType(), provider);
+				prop.Value = FormatServerPropertyValue(convertedValue);
+
+				if (!prop.IsPersisted)
+					GameServer.Database.AddObject(prop);
+				else
+					GameServer.Database.SaveObject(prop);
+
+				field.SetValue(null, convertedValue);
+
+				if (AllCurrentProperties != null)
+				{
+					AllCurrentProperties[key] = field.GetValue(null);
+				}
+
+				return true;
+			}
+			catch (Exception ex)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"Failed to update server property {key}", ex);
+
+				return false;
+			}
+		}
+
+		private static string FormatServerPropertyValue(object value)
+		{
+			if (value == null)
+			{
+				return string.Empty;
+			}
+
+			if (value is double d)
+			{
+				CultureInfo myCIintl = new CultureInfo("en-US", false);
+				return d.ToString(myCIintl.NumberFormat);
+			}
+
+			return value.ToString();
 		}
 
 		/// <summary>

@@ -34,6 +34,7 @@ namespace DOL.GS.Keeps
 
 		public FrontiersPortalStone TeleportStone;
 		public KeepArea Area;
+		private bool _pendingRelicDoorReset;
 
 		/// <summary>
 		/// The time interval in milliseconds that defines how
@@ -53,6 +54,7 @@ namespace DOL.GS.Keeps
 
 		protected long m_lastAttackedByEnemyTick = 0;
 		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
+
 		public long LastAttackedByEnemyTick
 		{
 			get { return m_lastAttackedByEnemyTick; }
@@ -1129,6 +1131,7 @@ namespace DOL.GS.Keeps
 			}
 
 			PlayerMgr.BroadcastCapture(this);
+			_pendingRelicDoorReset = HasRelicInsideKeepArea();
 
             Level = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
 
@@ -1151,9 +1154,9 @@ namespace DOL.GS.Keeps
 			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(CurrentRegion))
 				player.Out.SendKeepComponentUpdate(this, false);
 
-			//we reset all doors
-			foreach(GameKeepDoor door in Doors.Values)
-				door.Reset(realm);
+			// We reset all doors immediately unless a relic is still inside the keep area.
+			if (!_pendingRelicDoorReset)
+				ResetDoors(realm);
 
 			//we make sure all players are not in the air
 			ResetPlayersOfKeep();
@@ -1267,6 +1270,52 @@ namespace DOL.GS.Keeps
 				if (player.Z > z)
 					player.MoveTo(player.CurrentRegionID, player.X, player.Y, z, player.Heading);
 			}
+		}
+
+		private void ResetDoors(eRealm realm)
+		{
+			foreach (GameKeepDoor door in Doors.Values)
+			{
+				door.Health = door.MaxHealth;
+				door.Reset(realm);
+			}
+		}
+
+		internal void TryCompletePendingRelicDoorReset(GameRelic relic)
+		{
+			if (!_pendingRelicDoorReset || relic == null || Area == null || relic.LastMountedKeepId != KeepID)
+				return;
+
+			if (CurrentRegion != null && relic.CurrentRegionID == CurrentRegion.ID && Area.IsContaining(relic.X, relic.Y, relic.Z))
+				return;
+
+			if (HasRelicInsideKeepArea())
+				return;
+
+			_pendingRelicDoorReset = false;
+			ResetDoors(Realm);
+			relic.ClearPickupKeepRestriction();
+		}
+
+		private bool HasRelicInsideKeepArea()
+		{
+			GameRelic[] relics = RelicMgr.GetRelics();
+
+			for (int i = 0; i < relics.Length; i++)
+			{
+				GameRelic relic = relics[i];
+
+				if (relic == null ||
+				    relic.ObjectState != GameObject.eObjectState.Active ||
+				    CurrentRegion == null ||
+				    relic.CurrentRegionID != CurrentRegion.ID)
+					continue;
+
+				if (Area.IsContaining(relic.X, relic.Y, relic.Z))
+					return true;
+			}
+
+			return false;
 		}
 
 

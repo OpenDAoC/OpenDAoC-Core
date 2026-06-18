@@ -3,6 +3,7 @@ using System.Collections;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
 
@@ -33,10 +34,27 @@ namespace DOL.GS
         public eRelicType RelicType { get; private set; }
         public eRealm OriginalRealm { get; private set; }
         public eRealm LastRealm { get; private set; } = eRealm.None;
+        internal eRealm PickupKeepRealm { get; private set; } = eRealm.None;
+        internal ushort LastMountedKeepId { get; private set; }
         public GameRelicPad CurrentRelicPad { get; private set; }
         public GamePlayer CurrentCarrier { get; private set; }
         public bool IsMounted => CurrentRelicPad != null;
         public static int ReturnRelicInterval => Properties.RELIC_RETURN_TIME * 1000;
+
+        internal void ClearPickupKeepRestriction()
+        {
+            PickupKeepRealm = eRealm.None;
+            LastMountedKeepId = 0;
+        }
+
+        private void TryCompletePreviousKeepDoorReset()
+        {
+            if (LastMountedKeepId == 0 || GameServer.KeepManager == null)
+                return;
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(LastMountedKeepId);
+            keep?.TryCompletePendingRelicDoorReset(this);
+        }
 
         public int GetReturnTimeLeftSeconds()
         {
@@ -150,12 +168,17 @@ namespace DOL.GS
 
             if (IsMounted)
             {
+                AbstractGameKeep controllingKeep = CurrentRelicPad.GetControllingKeep();
+
+                if (controllingKeep != null)
+                    PickupKeepRealm = controllingKeep.Realm;
+
                 CurrentRelicPad.RemoveRelic(this);
 
                 // When taken from a keep pad the auto-return destination must be the home temple,
                 // not the keep pad. Otherwise a dropped relic would silently re-secure itself in
                 // whichever realm controls the keep at the moment of the drop.
-                _returnRelicPad = CurrentRelicPad.GetControllingKeep() != null
+                _returnRelicPad = controllingKeep != null
                     ? RelicMgr.GetTemplePad(OriginalRealm, RelicType) ?? CurrentRelicPad
                     : CurrentRelicPad;
 
@@ -191,7 +214,9 @@ namespace DOL.GS
             if (!pad.MountRelic(this, returning))
                 return false;
 
+            TryCompletePreviousKeepDoorReset();
             LastRealm = pad.Realm;
+            LastMountedKeepId = pad.GetControllingKeep()?.KeepID ?? (ushort) 0;
             CurrentRelicPad = pad;
             PlayerLoosesRelic(true);
             SaveIntoDatabase();
@@ -332,6 +357,7 @@ namespace DOL.GS
                 Update();
                 SaveIntoDatabase();
                 AddToWorld();
+                TryCompletePreviousKeepDoorReset();
             }
             else
             {
@@ -410,6 +436,7 @@ namespace DOL.GS
         private int CarrierTimerTick(ECSGameTimer timer)
         {
             Update();
+            TryCompletePreviousKeepDoorReset();
 
             if (!RelicMgr.IsInOriginalFrontier(this))
             {

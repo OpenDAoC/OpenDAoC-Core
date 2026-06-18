@@ -3,18 +3,24 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading;
 using DOL.Events;
 using DOL.GS;
 using DOL.Logging;
 using DOL.Timing;
 using ECS.Debug;
+using Properties = DOL.GS.ServerProperties.Properties;
 
 namespace ECS.Debug
 {
     public static class Diagnostics
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly JsonSerializerOptions _perfJsonSerializerOptions = new()
+        {
+            WriteIndented = false
+        };
 
         // Perf counter fields.
         private static Dictionary<string, Stopwatch> _perfCounters = new();
@@ -22,6 +28,19 @@ namespace ECS.Debug
         private static long _perfCountersEndTick;
         private static StreamWriter _perfStreamWriter;
         private static bool _perfStreamWriterInitialized;
+        private static DateTime _perfSessionStartUtc;
+        private static int _perfSessionPlayersOnlineAtStart;
+        private static long _perfSessionMonstersKilled;
+        private static long _perfSessionSpellsCast;
+        private static long _perfSessionGcPauseDurationStartTicks;
+        private static int _perfSessionGcGen0StartCount;
+        private static int _perfSessionGcGen1StartCount;
+        private static int _perfSessionGcGen2StartCount;
+        private static long _perfSessionLockContentionStartCount;
+        private static DateTime _perfSampleLastUtc;
+        private static TimeSpan _perfSampleLastCpuTime;
+        private static readonly Dictionary<string, long> _perfApiEndpointCounts = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly Lock _perfApiEndpointCountsLock = new();
         private static readonly Lock _perfCountersLock = new();
 
         // GameEventMgr Notify profiling fields.
@@ -78,7 +97,8 @@ namespace ECS.Debug
             if (!_perfCountersEnabled)
                 return;
 
-            InitializeStreamWriter();
+            if (!_perfStreamWriterInitialized)
+                InitializePerfSession();
 
             lock (_perfCountersLock)
             {
@@ -86,16 +106,6 @@ namespace ECS.Debug
                     stopwatch.Restart();
                 else
                     _perfCounters.Add(uniqueID, Stopwatch.StartNew());
-            }
-
-            static void InitializeStreamWriter()
-            {
-                if (_perfStreamWriterInitialized)
-                    return;
-
-                string _filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Perf_{DateTime.Now.ToFileTime()}.log");
-                _perfStreamWriter = new(_filePath, false);
-                _perfStreamWriterInitialized = true;
             }
         }
 
@@ -144,6 +154,36 @@ namespace ECS.Debug
             _perfCountersEndTick = endTick;
         }
 
+        public static void RecordMonsterKilled()
+        {
+            if (!_perfCountersEnabled)
+                return;
+
+            Interlocked.Increment(ref _perfSessionMonstersKilled);
+        }
+
+        public static void RecordSpellCast()
+        {
+            if (!_perfCountersEnabled)
+                return;
+
+            Interlocked.Increment(ref _perfSessionSpellsCast);
+        }
+
+        public static void RecordApiRequest(string endpoint)
+        {
+            if (!_perfCountersEnabled || string.IsNullOrWhiteSpace(endpoint))
+                return;
+
+            lock (_perfApiEndpointCountsLock)
+            {
+                if (_perfApiEndpointCounts.TryGetValue(endpoint, out long count))
+                    _perfApiEndpointCounts[endpoint] = count + 1;
+                else
+                    _perfApiEndpointCounts[endpoint] = 1;
+            }
+        }
+
         public static void RequestServiceObjectCount()
         {
             _serviceObjectCountRequest = true;
@@ -168,12 +208,19 @@ namespace ECS.Debug
             if (_perfCountersStateRequest is not StateChangeRequest.None)
             {
                 if (_perfCountersStateRequest is StateChangeRequest.Start)
+                {
+                    if (!_perfCountersEnabled)
+                        InitializePerfSession();
+
                     _perfCountersEnabled = true;
+                }
                 else
                 {
                     if (_perfStreamWriterInitialized)
                     {
+                        WritePerfSessionFooter();
                         _perfStreamWriter.Close();
+                        _perfStreamWriter = null;
                         _perfStreamWriterInitialized = false;
                     }
 
@@ -225,12 +272,57 @@ namespace ECS.Debug
             {
                 if (_perfCounters.Count > 0)
                 {
-                    string logString = string.Empty;
+                    List<object> counterSamples = new(_perfCounters.Count);
 
                     foreach (var counter in _perfCounters)
-                        logString += $"{counter.Key} {counter.Value.Elapsed.TotalMilliseconds:0.##}ms | ";
+                    {
+                        counterSamples.Add(new
+                        {
+                            id = counter.Key,
+                            elapsedMs = Math.Round(counter.Value.Elapsed.TotalMilliseconds, 3)
+                        });
+                    }
 
-                    _perfStreamWriter.WriteLine($"[PerfCounters] {logString}");
+                    DateTime nowUtc = DateTime.UtcNow;
+                    Process process = Process.GetCurrentProcess();
+                    TimeSpan currentCpuTime = process.TotalProcessorTime;
+                    double wallMsSinceLastSample = Math.Max((nowUtc - _perfSampleLastUtc).TotalMilliseconds, 1);
+                    double cpuMsSinceLastSample = Math.Max((currentCpuTime - _perfSampleLastCpuTime).TotalMilliseconds, 0);
+                    double cpuRatePercent = cpuMsSinceLastSample / (wallMsSinceLastSample * Math.Max(Environment.ProcessorCount, 1)) * 100;
+                    _perfSampleLastUtc = nowUtc;
+                    _perfSampleLastCpuTime = currentCpuTime;
+
+                    double sessionElapsedMs = Math.Max((nowUtc - _perfSessionStartUtc).TotalMilliseconds, 1);
+                    double gcPauseMs = Math.Max((GC.GetTotalPauseDuration().Ticks - _perfSessionGcPauseDurationStartTicks) / (double)TimeSpan.TicksPerMillisecond, 0);
+                    double gcPausePercent = gcPauseMs / sessionElapsedMs * 100;
+                    int gcGen0Count = Math.Max(GC.CollectionCount(0) - _perfSessionGcGen0StartCount, 0);
+                    int gcGen1Count = Math.Max(GC.CollectionCount(1) - _perfSessionGcGen1StartCount, 0);
+                    int gcGen2Count = Math.Max(GC.CollectionCount(2) - _perfSessionGcGen2StartCount, 0);
+                    long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
+
+                    int playersOnline = GetPlayersOnlineCount();
+                    long monstersKilled = Volatile.Read(ref _perfSessionMonstersKilled);
+                    long spellsCast = Volatile.Read(ref _perfSessionSpellsCast);
+                    Dictionary<string, long> apiEndpointRequests = GetApiEndpointRequestCountsSnapshot();
+                    WritePerfJsonRecord(new
+                    {
+                        type = "sample",
+                        utc = nowUtc,
+                        playersOnline,
+                        monstersKilled,
+                        spellsCast,
+                        cpuRatePct = Math.Round(cpuRatePercent, 3),
+                        gcPausePct = Math.Round(gcPausePercent, 4),
+                        gcCount = new
+                        {
+                            gen0 = gcGen0Count,
+                            gen1 = gcGen1Count,
+                            gen2 = gcGen2Count
+                        },
+                        monitorLockContention = lockContentionCount,
+                        apiEndpointRequests,
+                        counters = counterSamples
+                    });
                 }
 
                 if (GameServiceUtils.ShouldTick(_perfCountersEndTick))
@@ -288,6 +380,104 @@ namespace ECS.Debug
             None,
             Start,
             Stop
+        }
+
+        private static void InitializePerfSession()
+        {
+            _perfSessionStartUtc = DateTime.UtcNow;
+            _perfSessionPlayersOnlineAtStart = GetPlayersOnlineCount();
+            Interlocked.Exchange(ref _perfSessionMonstersKilled, 0);
+            Interlocked.Exchange(ref _perfSessionSpellsCast, 0);
+            _perfSessionGcPauseDurationStartTicks = GC.GetTotalPauseDuration().Ticks;
+            _perfSessionGcGen0StartCount = GC.CollectionCount(0);
+            _perfSessionGcGen1StartCount = GC.CollectionCount(1);
+            _perfSessionGcGen2StartCount = GC.CollectionCount(2);
+            _perfSessionLockContentionStartCount = Monitor.LockContentionCount;
+            lock (_perfApiEndpointCountsLock)
+                _perfApiEndpointCounts.Clear();
+
+            Process process = Process.GetCurrentProcess();
+            _perfSampleLastUtc = _perfSessionStartUtc;
+            _perfSampleLastCpuTime = process.TotalProcessorTime;
+
+            string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Perf_{DateTime.Now.ToFileTime()}.jsonl");
+            _perfStreamWriter = new StreamWriter(filePath, false);
+            _perfStreamWriterInitialized = true;
+
+            WritePerfJsonRecord(new
+            {
+                type = "session_start",
+                utcStart = _perfSessionStartUtc,
+                feature_echoes = Properties.FEATURE_ECHOES,
+                playersOnlineAtStart = _perfSessionPlayersOnlineAtStart,
+                processId = process.Id,
+                processName = process.ProcessName,
+                environmentProcessorCount = Environment.ProcessorCount,
+                serverGc = System.Runtime.GCSettings.IsServerGC,
+                countersTracked = new[]
+                {
+                    "monstersKilled",
+                    "spellsCast",
+                    "gcPausePct",
+                    "gcCount",
+                    "cpuRatePct",
+                    "monitorLockContention",
+                    "apiEndpointRequests"
+                }
+            });
+        }
+
+        private static void WritePerfSessionFooter()
+        {
+            DateTime nowUtc = DateTime.UtcNow;
+            TimeSpan duration = nowUtc - _perfSessionStartUtc;
+            int playersOnlineNow = GetPlayersOnlineCount();
+            long monstersKilled = Volatile.Read(ref _perfSessionMonstersKilled);
+            long spellsCast = Volatile.Read(ref _perfSessionSpellsCast);
+            double gcPauseMs = Math.Max((GC.GetTotalPauseDuration().Ticks - _perfSessionGcPauseDurationStartTicks) / (double)TimeSpan.TicksPerMillisecond, 0);
+            double gcPausePercent = gcPauseMs / Math.Max(duration.TotalMilliseconds, 1) * 100;
+            int gcGen0Count = Math.Max(GC.CollectionCount(0) - _perfSessionGcGen0StartCount, 0);
+            int gcGen1Count = Math.Max(GC.CollectionCount(1) - _perfSessionGcGen1StartCount, 0);
+            int gcGen2Count = Math.Max(GC.CollectionCount(2) - _perfSessionGcGen2StartCount, 0);
+            long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
+            Dictionary<string, long> apiEndpointRequests = GetApiEndpointRequestCountsSnapshot();
+
+            WritePerfJsonRecord(new
+            {
+                type = "session_summary",
+                utcEnd = nowUtc,
+                durationSeconds = Math.Round(duration.TotalSeconds, 3),
+                playersOnlineAtStart = _perfSessionPlayersOnlineAtStart,
+                playersOnlineAtEnd = playersOnlineNow,
+                monstersKilled,
+                spellsCast,
+                gcPausePct = Math.Round(gcPausePercent, 4),
+                gcCount = new
+                {
+                    gen0 = gcGen0Count,
+                    gen1 = gcGen1Count,
+                    gen2 = gcGen2Count
+                },
+                monitorLockContention = lockContentionCount,
+                apiEndpointRequests
+            });
+        }
+
+        private static Dictionary<string, long> GetApiEndpointRequestCountsSnapshot()
+        {
+            lock (_perfApiEndpointCountsLock)
+                return new Dictionary<string, long>(_perfApiEndpointCounts);
+        }
+
+        private static void WritePerfJsonRecord(object record)
+        {
+            _perfStreamWriter.WriteLine(JsonSerializer.Serialize(record, _perfJsonSerializerOptions));
+            _perfStreamWriter.Flush();
+        }
+
+        private static int GetPlayersOnlineCount()
+        {
+            return ClientService.Instance?.GetPlayers().Count ?? 0;
         }
 
         private static ReadOnlySpan<char> TruncateString(string str, int maxLength)

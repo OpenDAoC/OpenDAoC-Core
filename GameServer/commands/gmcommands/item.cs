@@ -435,7 +435,7 @@ namespace DOL.GS.Commands
                 item.Model = Convert.ToUInt16(args[2]);
                 client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -480,7 +480,7 @@ namespace DOL.GS.Commands
 
                 client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -525,7 +525,7 @@ namespace DOL.GS.Commands
 
                 client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -564,7 +564,7 @@ namespace DOL.GS.Commands
                 item.Effect = Convert.ToUInt16(args[2]);
                 client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -873,7 +873,7 @@ namespace DOL.GS.Commands
 
                 client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }

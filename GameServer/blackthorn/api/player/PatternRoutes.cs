@@ -75,6 +75,13 @@ namespace DOL.GS
                 ? (eInventorySlot)targetItem.SlotPosition
                 : eInventorySlot.FirstEmptyBackpack;
         }
+
+        internal static eInventorySlot GetVisualPreviewSlot(DbInventoryItem targetItem)
+        {
+            return IsEquippedItem(targetItem)
+                ? (eInventorySlot)targetItem.SlotPosition
+                : (eInventorySlot)targetItem.Item_Type;
+        }
     }
 
     [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible items")]
@@ -785,7 +792,7 @@ namespace DOL.GS
                     return;
                 }
 
-                eInventorySlot visualSlot = (eInventorySlot)targetItem.Item_Type;
+                eInventorySlot visualSlot = PatternInventoryHelper.GetVisualPreviewSlot(targetItem);
                 player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", new PatternVisualOverride
                 {
                     ModelId = modelId,

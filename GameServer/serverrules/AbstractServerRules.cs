@@ -167,21 +167,17 @@ namespace DOL.GS.ServerRules
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
 
-            if (Properties.MAX_PLAYERS > 0 && string.IsNullOrEmpty(Properties.QUEUE_API_URI))
+            bool bypassQueue = account != null && (account.PrivLevel > 1);
+            if (Properties.MAX_PLAYERS >= 0)
             {
-                if (ClientService.Instance.ClientCount >= Properties.MAX_PLAYERS)
+                if (!LauncherQueueService.Instance.CanAttemptLogin(username, bypassQueue))
                 {
-                    // GMs are still allowed to enter server
-                    if (account == null || (account.PrivLevel == 1 && account.Status <= 0))
-                    {
-                        // Normal Players will not be allowed over the max
-                        client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
+                    client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
 
-                        if (log.IsDebugEnabled)
-                            log.Debug("IsAllowedToConnect deny access due to too many players.");
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access due to queue/capacity gate.");
 
-                        return false;
-                    }
+                    return false;
                 }
             }
 
@@ -1144,6 +1140,8 @@ namespace DOL.GS.ServerRules
                 return;
             }
 
+            ECS.Debug.Diagnostics.RecordMonsterKilled();
+
             ProcessBtQuestCredit(killedNpc);
 
             measure?.Start("ProcessXpGainers");
@@ -1553,7 +1551,8 @@ namespace DOL.GS.ServerRules
             long guildBonus = CalculateGuildBonus(out var guildBonusPercent);
             long bafBonus = CalculateBafBonus(out var bafBonusPercent);
             long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var outpostBonusPercent);
-            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent);
+            long lfgBufferBonus = CalculateLfgBufferBonus(out var lfgBufferBonusPercent);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1801,6 +1800,23 @@ namespace DOL.GS.ServerRules
                 }
                 // If level is still 0 here, something might have gone wrong or the player's level is very low.
                 return (long) Math.Ceiling((double) killedNpc.GetExperienceValueForLevel(level) / memberCount);
+            }
+
+            long CalculateLfgBufferBonus(out double lfgBufferBonusPercent)
+            {
+                lfgBufferBonusPercent = 0;
+
+                if (playerToAward.Group == null || playerToAward.Group.MemberCount <= 1)
+                    return 0;
+
+                lfgBufferBonusPercent = LiveGroupFinderService.Instance.GetLfgBufferExperienceBonusPercent(
+                    playerToAward.Group.GetPlayersInTheGroup()
+                        .OfType<GamePlayer>()
+                        .Select(player => player.InternalID));
+
+                return lfgBufferBonusPercent > 0
+                    ? (long)(baseXpReward * lfgBufferBonusPercent)
+                    : 0;
             }
 
             long CalculateXpCap()
@@ -3643,4 +3659,3 @@ namespace DOL.GS.ServerRules
         }
     }
 }
-

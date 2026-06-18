@@ -662,7 +662,7 @@ namespace DOL.GS.API
                 this.utility = item.Utility;
             } else
             {
-                this.utility = item.Template.GetTotalUtility();
+                this.utility = ItemUtilityCalculator.GetTotalUtility(item.Template);
             }
             this.model = item.Model;
             this.objectId = item.ObjectId;

@@ -1,7 +1,12 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using DOL.Network;
 
 namespace DOL.GS.Commands
 {
@@ -9,16 +14,28 @@ namespace DOL.GS.Commands
          "&lfg",
          ePrivLevel.Player,
          "Broadcast a LFG message to other players in the same region",
-         "/lfg <message>")]
+         "/lfg <message>",
+         "/lfg mock <class> <level> - Admin: add a fake player to your group",
+         "/lfg mock lfg <class> <level> - Admin: add a fake player to live LFG",
+         "/lfg mock clear - Admin: remove LFG mock players and flags")]
     public class LFGCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string LFG_TIMEOUT_KEY = "lastLFGTick";
+        private const string MockAccountPrefix = "__lfg_mock__";
+        private const string MockFlagNote = "Admin LFG mock";
+        private static readonly Dictionary<string, eCharacterClass> ClassAliases = BuildClassAliases();
 
         public void OnCommand(GameClient client, string[] args)
         {
             if (args.Length < 2)
             {
                 DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Broadcast.NoText"));
+                return;
+            }
+
+            if (args[1].Equals("mock", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleMockCommand(client, args);
                 return;
             }
 
@@ -75,6 +92,263 @@ namespace DOL.GS.Commands
                 eRealm.Hibernia => "HIB",
                 _ => "NONE",
             };
+        }
+
+        private static void HandleMockCommand(GameClient client, string[] args)
+        {
+            if (client?.Player == null)
+                return;
+
+            if (client.Account?.PrivLevel < (uint)ePrivLevel.Admin)
+            {
+                SendMockMessage(client, "Only admins can use /lfg mock.");
+                return;
+            }
+
+            if (args.Length >= 3 && args[2].Equals("clear", StringComparison.OrdinalIgnoreCase))
+            {
+                ClearMocks(client);
+                return;
+            }
+
+            bool createLfgFlag = args.Length >= 3 && args[2].Equals("lfg", StringComparison.OrdinalIgnoreCase);
+            int classArgIndex = createLfgFlag ? 3 : 2;
+            int levelArgIndex = createLfgFlag ? 4 : 3;
+
+            if (args.Length <= levelArgIndex)
+            {
+                SendMockMessage(client, "Usage: /lfg mock <class> <level> or /lfg mock lfg <class> <level>");
+                return;
+            }
+
+            if (!TryParseClass(args[classArgIndex], out eCharacterClass characterClass))
+            {
+                SendMockMessage(client, $"Unknown class '{args[classArgIndex]}'. Try wizard, minstrel, healer, druid, warrior, hero, etc.");
+                return;
+            }
+
+            if (!int.TryParse(args[levelArgIndex], out int level))
+            {
+                SendMockMessage(client, $"Invalid level '{args[levelArgIndex]}'.");
+                return;
+            }
+
+            level = Math.Clamp(level, 1, 50);
+
+            if (!createLfgFlag && client.Player.Group?.MemberCount >= 8)
+            {
+                SendMockMessage(client, "Your group is full.");
+                return;
+            }
+
+            FakePlayer fakePlayer = CreateMockPlayer(client.Player, characterClass, level);
+
+            if (fakePlayer == null)
+            {
+                SendMockMessage(client, "Could not create LFG mock player.");
+                return;
+            }
+
+            if (createLfgFlag)
+            {
+                CreateMockLfgFlag(fakePlayer, client.Player);
+                SendMockMessage(client, $"Created LFG mock: {fakePlayer.Name}, level {fakePlayer.Level} {fakePlayer.CharacterClass.Name}.");
+                return;
+            }
+
+            if (AddMockToGroup(client.Player, fakePlayer))
+                SendMockMessage(client, $"Added group mock: {fakePlayer.Name}, level {fakePlayer.Level} {fakePlayer.CharacterClass.Name}.");
+            else
+                SendMockMessage(client, "Your group is full.");
+        }
+
+        private static bool AddMockToGroup(GamePlayer leader, GamePlayer fakePlayer)
+        {
+            if (leader.Group == null)
+            {
+                Group group = new(leader);
+                group.AddMember(leader);
+                GroupMgr.AddGroup(group);
+            }
+
+            if (leader.Group.MemberCount >= 8)
+                return false;
+
+            leader.Group.AddMember(fakePlayer);
+            return true;
+        }
+
+        private static FakePlayer CreateMockPlayer(GamePlayer owner, eCharacterClass characterClass, int level)
+        {
+            ICharacterClass classInfo = ScriptMgr.FindCharacterClass((int)characterClass);
+            if (classInfo == null)
+                return null;
+
+            string shortId = Guid.NewGuid().ToString("N")[..6];
+            string accountName = $"{MockAccountPrefix}{shortId}";
+            string name = $"Mock{classInfo.Name}{shortId[..3]}";
+
+            DbAccount account = new()
+            {
+                Name = accountName,
+                Password = "mock",
+                PrivLevel = 1,
+                Realm = (int)owner.Realm,
+                Language = owner.Client?.Account?.Language ?? "EN",
+                CreationDate = DateTime.UtcNow,
+                LastLogin = DateTime.UtcNow
+            };
+
+            DbCoreCharacter character = new()
+            {
+                Name = name,
+                AccountName = accountName,
+                Xpos = owner.X + Util.Random(-60, 60),
+                Ypos = owner.Y + Util.Random(-60, 60),
+                Zpos = owner.Z,
+                Region = owner.CurrentRegionID,
+                Realm = (int)owner.Realm,
+                GuildID = string.Empty,
+                Level = level,
+                Class = (int)characterClass,
+                LastPlayed = DateTime.UtcNow,
+                CreationDate = DateTime.UtcNow
+            };
+
+            account.Characters = new[] { character };
+
+            FakeClient fakeClient = new();
+            SessionId sessionId = GameServer.Instance.GetNewSessionId();
+            fakeClient.Version = GameClient.eClientVersion.Version1127;
+            fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
+            fakeClient.Account = account;
+            fakeClient.Out = new DummyPacketLib();
+            fakeClient.OnConnect(sessionId);
+
+            FakePlayer fakePlayer = new(fakeClient, character);
+            fakeClient.Player = fakePlayer;
+            fakePlayer.LoadFromDatabase(character);
+            fakePlayer.SetCharacterClass((int)characterClass);
+            fakePlayer.Realm = owner.Realm;
+            fakePlayer.Level = (byte)level;
+            fakePlayer.Health = fakePlayer.MaxHealth;
+            fakePlayer.Mana = fakePlayer.MaxMana;
+            fakePlayer.Endurance = fakePlayer.MaxEndurance;
+
+            ClientService.Instance.FakeClientsToAddToWorld.Add(fakeClient);
+            return fakePlayer;
+        }
+
+        private static void CreateMockLfgFlag(FakePlayer fakePlayer, GamePlayer requestor)
+        {
+            DateTime now = DateTime.UtcNow;
+            DbLfgFlag flag = new()
+            {
+                CharacterId = fakePlayer.InternalID,
+                AccountName = fakePlayer.Client.Account.Name,
+                CharacterName = fakePlayer.Name,
+                Level = fakePlayer.Level,
+                ClassId = fakePlayer.CharacterClass.ID,
+                Realm = (int)requestor.Realm,
+                FlaggedByCharacterId = requestor.InternalID,
+                FlaggedAt = now,
+                ExpiresAt = now.AddHours(4),
+                Note = MockFlagNote
+            };
+
+            GameServer.Database.AddObject(flag);
+            GameServer.Database.SaveObject(flag);
+        }
+
+        private static void ClearMocks(GameClient client)
+        {
+            int removedPlayers = 0;
+            foreach (FakePlayer fakePlayer in FakePlayerService.FakePlayers
+                         .Where(IsLfgMockPlayer)
+                         .ToList())
+            {
+                fakePlayer.Group?.RemoveMember(fakePlayer);
+                fakePlayer.Delete();
+                FakePlayerService.FakePlayers.Remove(fakePlayer);
+                removedPlayers++;
+            }
+
+            foreach (GameClient fakeClient in ClientService.Instance.FakeClientsToAddToWorld
+                         .Where(fakeClient => IsLfgMockPlayer(fakeClient.Player))
+                         .ToList())
+            {
+                ClientService.Instance.FakeClientsToAddToWorld.Remove(fakeClient);
+                removedPlayers++;
+            }
+
+            List<DbLfgFlag> flags = GameServer.Database
+                .SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.Note)).IsEqualTo(MockFlagNote))
+                .Where(flag => (flag.AccountName ?? string.Empty).StartsWith(MockAccountPrefix, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            foreach (DbLfgFlag flag in flags)
+            {
+                GameServer.Database.DeleteObject(flag);
+            }
+
+            SendMockMessage(client, $"Cleared {removedPlayers} LFG mock player(s) and {flags.Count} LFG mock flag(s).");
+        }
+
+        private static void SendMockMessage(GameClient client, string message)
+        {
+            client?.Out?.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static bool IsLfgMockPlayer(GamePlayer player)
+        {
+            return player?.Client?.Account?.Name?.StartsWith(MockAccountPrefix, StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        private static bool TryParseClass(string rawClassName, out eCharacterClass characterClass)
+        {
+            string key = NormalizeClassName(rawClassName);
+            if (ClassAliases.TryGetValue(key, out characterClass))
+                return true;
+
+            characterClass = eCharacterClass.Unknown;
+            return false;
+        }
+
+        private static Dictionary<string, eCharacterClass> BuildClassAliases()
+        {
+            Dictionary<string, eCharacterClass> aliases = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (eCharacterClass value in Enum.GetValues(typeof(eCharacterClass)).Cast<eCharacterClass>())
+            {
+                if (value == eCharacterClass.Unknown)
+                    continue;
+
+                aliases[NormalizeClassName(value.ToString())] = value;
+
+                ICharacterClass classInfo = ScriptMgr.FindCharacterClass((int)value);
+                if (!string.IsNullOrWhiteSpace(classInfo?.Name))
+                    aliases[NormalizeClassName(classInfo.Name)] = value;
+            }
+
+            aliases["wiz"] = eCharacterClass.Wizard;
+            aliases["min"] = eCharacterClass.Minstrel;
+            aliases["ment"] = eCharacterClass.Mentalist;
+            aliases["rm"] = eCharacterClass.Runemaster;
+            aliases["sm"] = eCharacterClass.Spiritmaster;
+            aliases["sb"] = eCharacterClass.Shadowblade;
+            aliases["ns"] = eCharacterClass.Nightshade;
+            aliases["inf"] = eCharacterClass.Infiltrator;
+            aliases["cleric"] = eCharacterClass.Cleric;
+
+            return aliases;
+        }
+
+        private static string NormalizeClassName(string value)
+        {
+            return new string((value ?? string.Empty)
+                .Where(char.IsLetterOrDigit)
+                .Select(char.ToLowerInvariant)
+                .ToArray());
         }
     }
 }

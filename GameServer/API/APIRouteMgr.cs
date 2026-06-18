@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
+using ECS.Debug;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
 using log4net;
@@ -122,6 +123,8 @@ namespace DOL.GS.API
         {
             Func<HttpContext, Task> handlerFunc = async (context) =>
             {
+                Diagnostics.RecordApiRequest(routeInfo.Route);
+
                 // Check authentication if required
                 if (routeInfo.RequiresAuth)
                 {

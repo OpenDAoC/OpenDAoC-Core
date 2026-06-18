@@ -173,6 +173,7 @@ namespace DOL.GS
                 }
 
                 BugCommentNotificationService.NotifyTicketOwner(ticket, comment);
+                await TicketNotificationService.NotifyComment(ticket, comment);
 
                 // Return success response
                 await c.Response.WriteAsJsonAsync(

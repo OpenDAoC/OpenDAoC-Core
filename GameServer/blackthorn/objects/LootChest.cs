@@ -1,16 +1,17 @@
 using System;
 using System.Collections.Generic;
-using DOL.Events;
-using DOL.GS.PacketHandler;
-using DOL.Language;
-using System.Reflection; 
-using DOL.GS.Keeps;
-using DOL.Database;
-using ECS.Debug;
 using System.Linq;
-using DOL.GS.Quests;
+using System.Reflection; 
+using Discord;
+using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
+using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.GS.Services;
+using DOL.Language;
+using ECS.Debug;
 
 namespace DOL.GS
 {
@@ -145,7 +146,7 @@ namespace DOL.GS
 
             try
             {
-                return template.GetTotalUtility();
+                return ItemUtilityCalculator.GetTotalUtility(template);
             }
             catch
             {

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
 using System.Text.Json.Serialization;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -95,12 +96,14 @@ namespace DOL.GS
                 GameServer.Database.AddObject(vote);
 
                 // Count the total votes for this ticket
+                int oldVoteCount = ticket.Votes;
                 int voteCount = GameServer.Database.GetObjectCount<DBTicketVote>($"TicketID = '{GameServer.Database.Escape(ticketId)}'");
                 
                 // Update the ticket's vote count
                 ticket.Votes = voteCount;
                 ticket.Dirty = true;
                 GameServer.Database.SaveObject(ticket);
+                await TicketNotificationService.NotifyVotesChanged(ticket, player.Name, oldVoteCount, voteCount);
 
                 // Return success response
                 await c.Response.WriteAsJsonAsync(

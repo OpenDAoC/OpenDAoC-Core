@@ -13,13 +13,13 @@ SkillBase.RegisterPropertyNames.ALLSpellLines:			ALL Spell Lines
 ### Resists
 SkillBase.RegisterPropertyNames.Body:					Body
 SkillBase.RegisterPropertyNames.Cold:					Cold
-SkillBase.RegisterPropertyNames.Crush:					Crush
+SkillBase.RegisterPropertyNames.Crush:					Crush Resist
 SkillBase.RegisterPropertyNames.Energy:					Energy
 SkillBase.RegisterPropertyNames.Heat:					Heat
 SkillBase.RegisterPropertyNames.Matter:					Matter
-SkillBase.RegisterPropertyNames.Slash:					Slash
+SkillBase.RegisterPropertyNames.Slash:					Slash Resist
 SkillBase.RegisterPropertyNames.Spirit:					Spirit
-SkillBase.RegisterPropertyNames.Thrust:					Thrust
+SkillBase.RegisterPropertyNames.Thrust:					Thrust Resist
 
 ### Stats
 SkillBase.RegisterPropertyNames.Acuity:					Acuity
@@ -44,7 +44,7 @@ SkillBase.RegisterPropertyNames.CelticSpear:			Celtic Spear
 SkillBase.RegisterPropertyNames.Composite:				Composite Bow
 SkillBase.RegisterPropertyNames.CriticalStrike:			Critical Strike
 SkillBase.RegisterPropertyNames.Crossbows:				Crossbow
-SkillBase.RegisterPropertyNames.Crushing:				Crush
+SkillBase.RegisterPropertyNames.Crushing:				Crush Skill
 SkillBase.RegisterPropertyNames.DualWield:				Dual Wield
 SkillBase.RegisterPropertyNames.FlexibleWeapon:			Flexible
 SkillBase.RegisterPropertyNames.Hammer:					Hammer
@@ -59,12 +59,12 @@ SkillBase.RegisterPropertyNames.RecurveBow:			Recurved Bow
 SkillBase.RegisterPropertyNames.Scythe:					Scythe
 SkillBase.RegisterPropertyNames.Shields:				Shields
 SkillBase.RegisterPropertyNames.ShortBow:				Short Bow
-SkillBase.RegisterPropertyNames.Slashing:				Slash
+SkillBase.RegisterPropertyNames.Slashing:				Slash Skill
 SkillBase.RegisterPropertyNames.Spear:					Spear
 SkillBase.RegisterPropertyNames.Staff:					Staff
 SkillBase.RegisterPropertyNames.Sword:					Sword
 SkillBase.RegisterPropertyNames.ThrownWeapons:			Throwing
-SkillBase.RegisterPropertyNames.Thrusting:				Thrust
+SkillBase.RegisterPropertyNames.Thrusting:				Thrust Skill
 SkillBase.RegisterPropertyNames.TwoHanded:				Two Handed
 
 ## Combat Styles

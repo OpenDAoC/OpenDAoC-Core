@@ -440,6 +440,14 @@ namespace DOL.GS
                     return;
                 }
 
+                if (controllingKeep != null &&
+                    relicOnPlayer.LastMountedKeepId == controllingKeep.KeepID &&
+                    relicOnPlayer.PickupKeepRealm == controllingKeep.Realm)
+                {
+                    player.Client.Out.SendMessage($"You cannot secure {relicOnPlayer.Name} back into {controllingKeep.Name}. It must store it in a different keep.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 if (player.Realm == _parent.Realm)
                 {
                     if (log.IsDebugEnabled)

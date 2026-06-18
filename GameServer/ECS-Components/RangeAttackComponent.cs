@@ -7,6 +7,7 @@ namespace DOL.GS
 {
     public class RangeAttackComponent
     {
+        private const string CRITICAL_SHOT_RESERVATION_PROPERTY = "CRITICAL_SHOT_RESERVATION";
         private GameLiving _owner;
 
         public RangeAttackComponent(GameLiving owner)
@@ -28,6 +29,40 @@ namespace DOL.GS
         public long AttackStartTime { get; set; }
         public DbInventoryItem Ammo { get; private set; }
         public bool IsAmmoCompatible { get; private set; }
+
+        private static bool CanCriticalShotTarget(GameLiving target)
+        {
+            if (target == null)
+                return false;
+
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                return false;
+
+            if (Math.Abs(target.CurrentSpeed) > 180)
+                return false;
+
+            if (target.InCombat && !target.IsStunned)
+                return false;
+
+            return true;
+        }
+
+        internal static bool TryReserveCriticalShotTarget(GameLiving target, int durationMs)
+        {
+            if (!CanCriticalShotTarget(target))
+                return false;
+
+            if (!target.TempProperties.TrySetProperty(CRITICAL_SHOT_RESERVATION_PROPERTY, true))
+                return false;
+
+            _ = new ECSGameTimer(target, timer =>
+            {
+                target.TempProperties.RemoveProperty(CRITICAL_SHOT_RESERVATION_PROPERTY);
+                return 0;
+            }, Math.Max(1, durationMs));
+
+            return true;
+        }
 
         public DbInventoryItem UpdateAmmo(DbInventoryItem weapon)
         {
@@ -123,7 +158,7 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living && RangedAttackType is eRangedAttackType.Critical)
                         {
-                            /*
+                             /*
                              * http://rothwellhome.org/guides/archery.htm
                              * Please note that critical shot will work against targets that are:
                              * sitting, standing still (which includes standing in combat mode but
@@ -142,10 +177,7 @@ namespace DOL.GS
                              * less effective against large weapon wielders (who have longer weapon
                              * delays) than against fast piercing/thrusting weapon wielders.
                              */
-
-                             // [BT] No speed check.
-                            if (living.attackComponent.weaponAction?.IsAttackRoundFinished == false ||
-                                living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                            if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;

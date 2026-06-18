@@ -75,6 +75,24 @@ namespace DOL.GS
         }
 
         [Test]
+        public void GeneratedZoneQuestUsesRewardForLevelXPWhenConfigured()
+        {
+            int realLevel = 43;
+            int recommendedLevel = 50;
+            long legacyReward = 1;
+            double generatedMultiplier = 1000.5;
+            long recommendedLevelReward = (long)(generatedMultiplier * GameLiving.XPForLiving[recommendedLevel]);
+            long playerLevelCap = (long)(GameLiving.XPForLiving[realLevel] * 1.25 * generatedMultiplier);
+
+            var quest = CreateQuest(legacyReward, creator: "ZoneTaskGen", rewardForLevelXp: generatedMultiplier, recommendedLevel: (byte)recommendedLevel);
+            var normalPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.None, levelToUse: (byte)realLevel);
+
+            ClassicAssert.AreEqual(recommendedLevelReward, quest.RewardXP);
+            ClassicAssert.AreEqual(recommendedLevelReward, quest.EffectiveRewardXPForLevel(realLevel, capRewardToPlayerLevel: false));
+            ClassicAssert.AreEqual(playerLevelCap, quest.EffectiveRewardXP(normalPlayer));
+        }
+
+        [Test]
         public void QuestAboveRealPlayerLevelStaysCappedAfterBolsterEnds()
         {
             int realLevel = 32;
@@ -87,7 +105,7 @@ namespace DOL.GS
             ClassicAssert.AreEqual(realLevelThirtyPercent, quest.EffectiveRewardXP(playerAfterLeavingOldFrontiers));
         }
 
-        private static DQRewardQ CreateQuest(long rewardXp, string creator, byte minLevel = 1)
+        private static DQRewardQ CreateQuest(long rewardXp, string creator, byte minLevel = 1, double rewardForLevelXp = 0, byte recommendedLevel = 0)
         {
             return new DQRewardQ(new DBRewardQuest
             {
@@ -96,8 +114,10 @@ namespace DOL.GS
                 StartObject = "{}",
                 MinLevel = minLevel,
                 MaxLevel = 50,
+                RecommendedLevel = recommendedLevel,
                 MaxCount = 1,
                 RewardXP = rewardXp,
+                RewardForLevelXP = rewardForLevelXp,
                 Creator = creator
             }, new List<DBRewardQuestStep>());
         }

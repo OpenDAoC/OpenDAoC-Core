@@ -242,7 +242,8 @@ namespace DOL.GS.API.Routes
                         token = newAccessToken,
                         accessToken = newAccessToken,
                         accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
-                        otp = number
+                        otp = number,
+                        queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, newAccessToken)
                     });
                     return;
                 }
@@ -298,7 +299,8 @@ namespace DOL.GS.API.Routes
                     createdCharacterRealm = charCreationCharacter?.Realm,
                     otp = number,
                     privLevel = playerAccount.PrivLevel,
-                    ip = ServerProperties.Properties.GAME_IP
+                    ip = ServerProperties.Properties.GAME_IP,
+                    queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, existingAccessToken)
                 });
             }
             catch (Exception ex)
@@ -373,7 +375,8 @@ namespace DOL.GS.API.Routes
                 accessToken = accessToken,
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
-                otp = number
+                otp = number,
+                queue = LauncherQueueService.Instance.GetSnapshot(username, accessToken)
             });
             return true;
         }

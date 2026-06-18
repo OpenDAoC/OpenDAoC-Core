@@ -4931,6 +4931,7 @@ namespace DOL.GS
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
+                string expLfgBufferBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
@@ -4957,6 +4958,8 @@ namespace DOL.GS
                 //expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
                 if (arguments.ExpOutpostBonus > 0)
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
+                if (arguments.ExpLfgBufferBonus > 0)
+                    expLfgBufferBonusStr = $" + {arguments.LfgBufferBonusPercent:P0} LFG buffer bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
@@ -4964,7 +4967,7 @@ namespace DOL.GS
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expLfgBufferBonusStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -5414,7 +5417,7 @@ namespace DOL.GS
                 DBCharacter.IsCloakHoodUp = value;
 
                 Out.SendInventoryItemsUpdate(null);
-                UpdateEquipmentAppearance();
+                BroadcastEquipmentUpdate();
 
                 if (value)
                 {
@@ -5442,7 +5445,7 @@ namespace DOL.GS
                 DBCharacter.IsCloakInvisible = value;
 
                 Out.SendInventoryItemsUpdate(null);
-                UpdateEquipmentAppearance();
+                BroadcastEquipmentUpdate();
 
                 if (value)
                 {
@@ -5470,7 +5473,7 @@ namespace DOL.GS
                 DBCharacter.IsHelmInvisible = value;
 
                 Out.SendInventoryItemsUpdate(null);
-                UpdateEquipmentAppearance();
+                BroadcastEquipmentUpdate();
 
                 if (value)
                 {
@@ -5580,10 +5583,7 @@ namespace DOL.GS
             }
 
             if (ObjectState is eObjectState.Active)
-            {
                 Out.SendInventorySlotsUpdate(null);
-                UpdateEquipmentAppearance();
-            }
         }
 
         /// <summary>
@@ -8719,7 +8719,7 @@ namespace DOL.GS
                     playerInRadius.Out.SendPlayerCreate(this);
             }
 
-            UpdateEquipmentAppearance();
+            BroadcastEquipmentUpdate();
             UpdateEncumbrance(true);
 
             // display message
@@ -9065,7 +9065,7 @@ namespace DOL.GS
             }
 
             Out.SendPlayerJump(false);
-            UpdateEquipmentAppearance();
+            BroadcastEquipmentUpdate();
 
             if (IsUnderwater)
                 IsDiving = true;
@@ -9967,7 +9967,7 @@ namespace DOL.GS
             Out.SendEncumbrance();
         }
 
-        public void UpdateEquipmentAppearance()
+        public void BroadcastEquipmentUpdate()
         {
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -10180,6 +10180,7 @@ namespace DOL.GS
             }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
         public int ActiveBuffCharges => effectListComponent.GetSpellEffects().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID))
@@ -10585,6 +10586,7 @@ namespace DOL.GS
             }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
         private StatsSenderOnEquipmentChange _statsSenderOnEquipmentChange;
@@ -10599,6 +10601,8 @@ namespace DOL.GS
         {
             private new GamePlayer Owner { get; }
             private Func<int> _onCompletion;
+
+            public bool BroadcastEquipment { get; set; }
 
             public StatsSenderOnEquipmentChange(GameObject owner, Func<int> OnCompletion) : base(owner)
             {
@@ -10619,6 +10623,9 @@ namespace DOL.GS
                 Owner.Out.SendUpdatePlayerSkills(false);
                 Owner.UpdateEncumbrance(); // Currently also sent by GamePlayerInventory.UpdateChangedSlots, but too early.
                 Owner.UpdatePlayerStatus();
+
+                if (BroadcastEquipment)
+                    Owner.BroadcastEquipmentUpdate();
 
                 if (!IsAlive)
                     return _onCompletion();

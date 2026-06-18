@@ -55,7 +55,7 @@ namespace DOL.GS
             };
             GameServer.Database.AddObject(dbEntity);
 
-            player.ExploreList ??= new System.Collections.Generic.List<string>();
+            player.ExploreList ??= new System.Collections.Generic.HashSet<string>();
             player.ExploreList.Add(zoneKey);
 
             int maxProgress = Math.Max(

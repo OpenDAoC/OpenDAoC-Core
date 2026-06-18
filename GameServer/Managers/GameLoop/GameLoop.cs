@@ -202,6 +202,7 @@ namespace DOL.GS
             // The following services tick via RolloverSchedulerService.
             // PeriodicQuestService.Initialize(); [BT] Disabled.
             HouseRentService.Initialize();
+            GravestoneService.Initialize();
 
             GameServiceContext.Current.Value = null;
 

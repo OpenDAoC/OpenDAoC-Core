@@ -14,6 +14,7 @@ namespace DOL.GS.API.Realtime
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
         Task OpenWindowRequested(OpenWindowUpdateMessage message);
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
+        Task QueueStateUpdated(QueueStateUpdateMessage message);
         Task QuestProgressUpdated(QuestProgressUpdateMessage message);
         Task ChatMessageReceived(LauncherChatMessage message);
         Task CommandCenterMessageReceived(CommandCenterMessage message);
@@ -71,6 +72,18 @@ namespace DOL.GS.API.Realtime
     public sealed class CurrentCraftQueueUpdateMessage
     {
         public List<string> Idnbs { get; set; }
+    }
+
+    public sealed class QueueStateUpdateMessage
+    {
+        public bool QueueEnabled { get; set; }
+        public bool InQueue { get; set; }
+        public bool ReadyToEnter { get; set; }
+        public int Position { get; set; }
+        public int WaitingCount { get; set; }
+        public int ActiveClients { get; set; }
+        public int Capacity { get; set; }
+        public System.DateTime? GrantExpiresAtUtc { get; set; }
     }
 
     public sealed class BTChatTabUpdateMessage

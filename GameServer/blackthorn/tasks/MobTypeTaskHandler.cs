@@ -141,12 +141,14 @@ namespace Blackthorn.GS.Tasks
 
         private static void ProcessTutorialTask(GamePlayer player)
         {
+            if (player?.MobTypeTaskProgressItems == null) return;
+
             const string tutorialTaskType = "training creatures";
             var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, tutorialTaskType);
             if (item == null || item.Category != EBlackthornDailyTaskCategory.tutorial) return;
 
             item.Current++;
-            player.Out.SendMessage($"Training Task: {item.Current}/{item.Max} eligible creatures", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Client?.Out?.SendMessage($"Training Task: {item.Current}/{item.Max} eligible creatures", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (item.Current >= item.Max)
             {
