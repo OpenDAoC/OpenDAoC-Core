@@ -262,6 +262,7 @@ function PatternsWindow() {
     null,
   );
   const consumedPatternObjectIdRef = useRef("");
+  const hasActiveVisualPreviewRef = useRef(false);
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
 
@@ -317,6 +318,7 @@ function PatternsWindow() {
     if (!usingMockData) {
       await clearPatternVisualPreview();
     }
+    hasActiveVisualPreviewRef.current = false;
     setSelectedSkinModelId(null);
     setSelectedGlowEffectId(null);
   }, [usingMockData]);
@@ -448,7 +450,9 @@ function PatternsWindow() {
       return;
     }
 
-    refreshPreview(patternObjectId, selectedObjectId);
+    if (!hasActiveVisualPreviewRef.current) {
+      refreshPreview(patternObjectId, selectedObjectId);
+    }
   });
 
   const onSelectTarget = async (item: InventoryItem) => {
@@ -460,6 +464,7 @@ function PatternsWindow() {
     setSelectedObjectId(item.objectId);
     setSelectedSkinModelId(null);
     setSelectedGlowEffectId(null);
+    hasActiveVisualPreviewRef.current = false;
     if (!usingMockData) {
       await clearPatternVisualPreview();
     }
@@ -474,6 +479,7 @@ function PatternsWindow() {
     setSelectedSkinModelId(option.model);
     setSelectedGlowEffectId(null);
     setMessage(option.name);
+    hasActiveVisualPreviewRef.current = true;
     if (!usingMockData) {
       await previewPatternVisual(selectedObjectId, { modelId: option.model });
     }
@@ -490,6 +496,7 @@ function PatternsWindow() {
     setSelectedGlowEffectId(option.effect);
     setSelectedSkinModelId(null);
     setMessage(option.name);
+    hasActiveVisualPreviewRef.current = true;
     if (!usingMockData) {
       await previewPatternVisual(selectedObjectId, { effectId: option.effect });
     }
