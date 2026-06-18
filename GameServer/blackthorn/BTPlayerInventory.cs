@@ -27,7 +27,28 @@ namespace DOL.GS
                 ShieldEquipEnduranceCost();
             }
 
-            return base.SwapItems(fromSlot, toSlot);
+            if (!base.SwapItems(fromSlot, toSlot))
+                return false;
+
+            if (IsWeaponSlot(toSlot))
+                ClearPoison(itemBeingEquipped);
+            if (IsWeaponSlot(fromSlot))
+                ClearPoison(itemBeingReplaced);
+
+            return true;
+        }
+
+        private static bool IsWeaponSlot(eInventorySlot slot)
+        {
+            return slot >= eInventorySlot.RightHandWeapon && slot <= eInventorySlot.DistanceWeapon;
+        }
+
+        private static void ClearPoison(DbInventoryItem item)
+        {
+            if (item == null) return;
+            item.PoisonSpellID = 0;
+            item.PoisonCharges = 0;
+            item.PoisonMaxCharges = 0;
         }
 
         private bool IsSwappingToShield(DbInventoryItem currentLeftHand, DbInventoryItem targetLeftHand)
