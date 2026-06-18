@@ -557,16 +557,17 @@ export default function KeepReforgeWindow() {
     !!resourceTask?.completedAt &&
     !resourceTask.completedAt.startsWith("0001-");
 
-  const load = async () => {
+  const load = async (options: { initializeSelection?: boolean } = {}) => {
     if (useMock) return;
     try {
       const response = await getKeepReforgeState();
       setState(response);
-      if (!selectedItemId && response.items?.[0]) {
-        setSelectedItemId(response.items[0].objectId);
-      }
-      if (!selectedOrderId && response.orders?.[0]) {
-        setSelectedOrderId(response.orders[0].orderId);
+      if (options.initializeSelection) {
+        const firstItemId = response.items?.[0]?.objectId || "";
+        setSelectedItemId(firstItemId);
+        setSelectedOrderId(
+          firstItemId ? "" : response.orders?.[0]?.orderId || "",
+        );
       }
     } catch (error) {
       setMessage(`Could not load keep reforge data: ${String(error)}`);
@@ -574,9 +575,7 @@ export default function KeepReforgeWindow() {
   };
 
   useEffect(() => {
-    load();
-    const timer = window.setInterval(load, 30000);
-    return () => window.clearInterval(timer);
+    load({ initializeSelection: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -594,7 +593,11 @@ export default function KeepReforgeWindow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedOrderId, selectedOrder?.canEditStats]);
 
-  const runAction = async (action: () => Promise<any>, success: string) => {
+  const runAction = async (
+    action: () => Promise<any>,
+    success: string,
+    options: { reload?: boolean } = {},
+  ) => {
     setBusy(true);
     setMessage("");
     try {
@@ -603,7 +606,9 @@ export default function KeepReforgeWindow() {
         setMessage(response?.error || "The keep forge refused the request.");
       } else {
         setMessage(success);
-        await load();
+        if (options.reload !== false) {
+          await load();
+        }
       }
     } catch (error) {
       setMessage(String(error));
@@ -636,6 +641,7 @@ export default function KeepReforgeWindow() {
       runAction(
         () => previewKeepReforgeOrder(selectedOrder.orderId, stats),
         "The final stat plan is valid.",
+        { reload: false },
       );
       return;
     }
@@ -643,6 +649,7 @@ export default function KeepReforgeWindow() {
       runAction(
         () => previewKeepReforge(selectedItem.objectId, stats),
         "The preview stat plan is valid.",
+        { reload: false },
       );
       return;
     }
