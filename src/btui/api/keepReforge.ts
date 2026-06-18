@@ -137,8 +137,11 @@ export const previewKeepReforgeOrder = async (
   return await httpPost("keep-reforge/preview", { orderId, stats });
 };
 
-export const createKeepReforge = async (itemId: string) => {
-  return await httpPost("keep-reforge/create", { itemId });
+export const createKeepReforge = async (
+  itemId: string,
+  stats: KeepReforgeStatLine[] = [],
+) => {
+  return await httpPost("keep-reforge/create", { itemId, stats });
 };
 
 export const updateKeepReforge = async (

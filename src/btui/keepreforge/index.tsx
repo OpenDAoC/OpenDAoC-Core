@@ -19,6 +19,7 @@ import {
   createKeepReforge,
   depositKeepReforgeMaterials,
   getKeepReforgeState,
+  previewKeepReforge,
   previewKeepReforgeOrder,
   startKeepReforge,
   updateKeepReforge,
@@ -238,6 +239,25 @@ function withDefaultStatLocks(lines?: KeepReforgeStatLine[]) {
     ...line,
     locked: line.locked ?? isAllSkillsProperty(line.property),
   }));
+}
+
+function getItemStatLines(item?: InventoryItem | null) {
+  if (!item) return [];
+
+  const lines: KeepReforgeStatLine[] = [];
+  for (let index = 1; index <= 10; index += 1) {
+    const property = Number(item[`bonus${index}Type` as keyof InventoryItem]);
+    const value = Number(item[`bonus${index}` as keyof InventoryItem]);
+    if (property > 0 && value > 0) {
+      lines.push({
+        property,
+        value,
+        locked: isAllSkillsProperty(property),
+      });
+    }
+  }
+
+  return lines;
 }
 
 function itemIconStyle(model?: number) {
@@ -472,9 +492,10 @@ export default function KeepReforgeWindow() {
     [state, selectedOrderId],
   );
 
-  const canEditStats = !!selectedOrder?.canEditStats;
-  const canCheckStats = !!selectedOrder?.canEditStats;
-  const isPlacingItem = !!selectedItem && !selectedOrder && !canEditStats;
+  const canEditOrderStats = !!selectedOrder?.canEditStats;
+  const canEditItemPreview = !!selectedItem && !selectedOrder;
+  const canEditStats = canEditOrderStats || canEditItemPreview;
+  const canCheckStats = canEditStats;
   const selectedOrderResourcesStored = selectedOrder
     ? selectedOrder.albionResourcesStored +
       selectedOrder.midgardResourcesStored +
@@ -507,7 +528,7 @@ export default function KeepReforgeWindow() {
               ? "This order already has its frontier resources."
               : "This order is not accepting resources.";
   const utilityBudget = canEditStats
-    ? (selectedOrder?.originalUtility ?? 0)
+    ? (selectedOrder?.originalUtility ?? Number(selectedItem?.utility || 0))
     : 0;
   const visibleStats = canEditStats ? stats : [];
   const usedUtility = visibleStats.reduce(
@@ -559,15 +580,17 @@ export default function KeepReforgeWindow() {
   }, []);
 
   useEffect(() => {
-    if (selectedItem) setStats([]);
+    if (selectedItem) setStats(getItemStatLines(selectedItem));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedItemId]);
 
   useEffect(() => {
     if (selectedOrder?.canEditStats) {
       setStats(withDefaultStatLocks(selectedOrder.stats));
-    } else {
+    } else if (selectedOrder) {
       setStats([]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedOrderId, selectedOrder?.canEditStats]);
 
   const runAction = async (action: () => Promise<any>, success: string) => {
@@ -615,13 +638,20 @@ export default function KeepReforgeWindow() {
       );
       return;
     }
+    if (selectedItem) {
+      runAction(
+        () => previewKeepReforge(selectedItem.objectId, stats),
+        "The preview stat plan is valid.",
+      );
+      return;
+    }
   };
 
   const createOrder = () => {
     if (!selectedItem) return;
     runAction(
-      () => createKeepReforge(selectedItem.objectId),
-      "The item has been placed into the keep forge.",
+      () => createKeepReforge(selectedItem.objectId, stats),
+      "The item has been placed into the keep forge with this preview.",
     );
   };
 
@@ -640,10 +670,14 @@ export default function KeepReforgeWindow() {
   ) => runAction(() => action(order.orderId), success);
 
   const startSelectedOrder = (order: KeepReforgeOrder) =>
-    runAction(
-      () => startKeepReforge(order.orderId, selectedPveDropId || undefined),
-      "The crafter has started the reforge.",
-    );
+    runAction(async () => {
+      if (order.canEditStats && stats.length > 0) {
+        const updateResponse = await updateKeepReforge(order.orderId, stats);
+        if (!updateResponse?.success) return updateResponse;
+      }
+
+      return startKeepReforge(order.orderId, selectedPveDropId || undefined);
+    }, "The crafter has started the reforge.");
 
   const content = (
     <div className="relative h-full w-full select-none overflow-hidden border border-[#6b4a2a]/60 bg-[#070706]/88 p-[20px] text-[#d8d1c3] shadow-[inset_0_0_60px_rgba(0,0,0,0.92)]">
@@ -753,7 +787,7 @@ export default function KeepReforgeWindow() {
         </div>
 
         <div className={`${PANEL_CLASSES} p-[14px]`}>
-          {!isPlacingItem && !isAwaitingResources && (
+          {!isAwaitingResources && (
             <div className="mb-[10px] border-b border-[#3f2d1d]/70 pb-[9px]">
               <div className="mb-[9px] flex h-[22px] items-center justify-between">
                 <span
@@ -794,44 +828,7 @@ export default function KeepReforgeWindow() {
             </div>
           )}
 
-          {isPlacingItem ? (
-            <div className="h-[430px] border border-[#3f2d1d]/70 bg-black/35 px-[18px] py-[14px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
-              <div className="mb-[8px] flex h-[28px] items-center justify-between border-b border-[#2d2116]/80 pb-[6px]">
-                <span className={`truncate text-[18px] ${GOLD_TEXT}`}>
-                  Placing {selectedItem.name}
-                </span>
-                <span className="text-[15px] text-[#9fca75]">
-                  Utility {Number(selectedItem.utility || 0).toFixed(2)}
-                </span>
-              </div>
-              <div className="grid h-[308px] grid-rows-7 gap-[6px]">
-                {[
-                  "Place locks the item in this keep forge.",
-                  "Gather 5 Highland Lumber from Albion frontier lumber nodes.",
-                  "Gather 5 Runic Ore from Midgard frontier rockpiles.",
-                  "Gather 5 Verdant Fiber from Hibernia frontier plant nodes.",
-                  "Return to this keep and add all three resources.",
-                  "A qualified crafter starts the timer.",
-                  "When complete, choose final stats and claim the item.",
-                ].map((step, index) => (
-                  <div
-                    key={step}
-                    className="grid grid-cols-[30px_1fr] items-center gap-[9px] border border-[#332416]/80 bg-black/45 px-[8px] py-[4px]"
-                  >
-                    <span className="flex h-[24px] w-[24px] items-center justify-center border border-[#6b4a2a]/70 bg-[#120c06] text-[15px] text-[#e6c47c]">
-                      {index + 1}
-                    </span>
-                    <span className="text-left text-[14px] leading-[16px] text-[#d8d1c3]">
-                      {step}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-[8px] text-center text-[15px] leading-[18px] text-[#b9ad9d]">
-                Stats stay hidden until the reforge is complete.
-              </div>
-            </div>
-          ) : isAwaitingResources && selectedOrder ? (
+          {isAwaitingResources && selectedOrder ? (
             <div className="h-[430px] border border-[#3f2d1d]/70 bg-black/35 px-[18px] py-[14px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
               <div className="mb-[10px] h-[44px] border-b border-[#2d2116]/80 pb-[7px]">
                 <div className={`truncate text-[18px] ${GOLD_TEXT}`}>
@@ -951,19 +948,25 @@ export default function KeepReforgeWindow() {
                 {visibleStats.length === 0 && (
                   <div className="flex h-full items-center justify-center text-center text-[15px] text-[#948a7d]">
                     {selectedOrder
-                      ? "Gather and add the frontier resources to unlock the crafter step."
-                      : "Select a completed order to set stats."}
+                      ? selectedOrder.canEditStats
+                        ? "Add stat lines for this reforge."
+                        : "Stats are locked while the reforge is cooking."
+                      : selectedItem
+                        ? "Add stat lines to preview this item before placing it."
+                        : "Select an item or order."}
                   </div>
                 )}
               </div>
             </>
           )}
 
-          {!isPlacingItem && !isAwaitingResources && (
+          {!isAwaitingResources && (
             <div className="mt-[16px] h-[104px] border border-[#4a321e]/70 bg-black/45 px-[16px] py-[11px] shadow-[inset_0_0_18px_rgba(0,0,0,0.82)]">
               <div className="mb-[6px] flex items-center justify-between border-b border-[#2d2116]/80 pb-[5px]">
                 <span className={`min-w-0 truncate text-[18px] ${GOLD_TEXT}`}>
-                  {selectedOrder?.itemName || "No selection"}
+                  {selectedOrder?.itemName ||
+                    selectedItem?.name ||
+                    "No selection"}
                 </span>
                 <span
                   className={overBudget ? "text-[#e27865]" : "text-[#9fca75]"}
@@ -974,31 +977,27 @@ export default function KeepReforgeWindow() {
                 </span>
               </div>
               <div className="truncate text-[16px] leading-[20px] text-[#d8d1c3]">
-                {selectedOrder?.canEditStats
-                  ? "Choose final stats before claiming"
-                  : "Final stats unlock after the reforge completes"}
+                {selectedItem
+                  ? "Preview stats before placing the item"
+                  : selectedOrder?.canEditStats
+                    ? "Choose final stats before claiming"
+                    : "Final stats unlock after the reforge completes"}
               </div>
               <div className="line-clamp-2 text-[15px] leading-[19px] text-[#b9ad9d]">
                 {selectedOrder
                   ? selectedOrder.canEditStats
-                    ? "Choose final stats now, then claim the finished item."
+                    ? selectedOrder.canClaim
+                      ? "Choose final stats now, then claim the finished item."
+                      : "Adjust the draft stats before a crafter starts the cook time."
                     : `${selectedOrder.requiredCraftSkillName}, keep reforge ${selectedOrder.requiredMaterialName}.`
-                  : "Select an item or order."}
+                  : selectedItem
+                    ? "Check the preview, then place the item in the forge with this draft."
+                    : "Select an item or order."}
               </div>
             </div>
           )}
 
-          {isAwaitingResources ? null : isPlacingItem ? (
-            <div className="mt-[14px] h-[38px]">
-              <ActionButton
-                className="w-full border-[#8d622f]/80 bg-[#2a1807] text-[#ffe0a1] uppercase tracking-[0.06em]"
-                disabled={busy}
-                onClick={createOrder}
-              >
-                Place Item in Forge
-              </ActionButton>
-            </div>
-          ) : (
+          {isAwaitingResources ? null : (
             <div className="mt-[14px] grid h-[38px] grid-cols-4 gap-[10px]">
               <ActionButton disabled={busy || !canCheckStats} onClick={preview}>
                 Check
