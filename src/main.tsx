@@ -11,6 +11,7 @@ import { isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
 import { isWebShellPage } from "./login/webShellPages";
+import { lockLauncherTextScaling } from "./utils/webviewZoom";
 export { getBTToken } from "./auth/token";
 
 const AuctionHouse = lazy(() => import("./btui/auctionhouse"));
@@ -257,6 +258,7 @@ const router = createBrowserRouter([
 ]);
 
 const queryClient = new QueryClient({});
+lockLauncherTextScaling();
 if (
   !window.location.pathname.startsWith("/btui") ||
   (!isTauri && isWebShellPage(window.location.pathname))

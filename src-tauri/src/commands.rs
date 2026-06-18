@@ -41,6 +41,7 @@ use mslnk::ShellLink;
 use windows::{
     Data::Xml::Dom::XmlDocument,
     UI::Notifications::{ToastNotification, ToastNotificationManager},
+    UI::ViewManagement::UISettings,
 };
 #[cfg(target_os = "windows")]
 use windows::{
@@ -66,6 +67,61 @@ use windows::{
     },
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+const TEXT_SCALE_LOCK_INIT_SCRIPT: &str = r#"
+(() => {
+  const applyTextScaleLock = () => {
+    const ensureStyle = () => {
+      if (document.getElementById("bt-text-scale-lock")) {
+        return;
+      }
+
+      const style = document.createElement("style");
+      style.id = "bt-text-scale-lock";
+      style.textContent = `
+        html, body {
+          text-size-adjust: none !important;
+          -webkit-text-size-adjust: none !important;
+        }
+      `;
+      document.head.appendChild(style);
+    };
+
+    if (document.head) {
+      ensureStyle();
+    } else {
+      document.addEventListener("DOMContentLoaded", ensureStyle, { once: true });
+    }
+
+    document.documentElement?.style?.setProperty("text-size-adjust", "none");
+    document.documentElement?.style?.setProperty("-webkit-text-size-adjust", "none");
+    document.body?.style?.setProperty("text-size-adjust", "none");
+    document.body?.style?.setProperty("-webkit-text-size-adjust", "none");
+  };
+
+  applyTextScaleLock();
+  window.addEventListener("pageshow", applyTextScaleLock);
+})();
+"#;
+
+#[cfg(target_os = "windows")]
+fn windows_text_scale_factor() -> f64 {
+    UISettings::new()
+        .ok()
+        .and_then(|settings| settings.TextScaleFactor().ok())
+        .map(|factor| factor as f64)
+        .filter(|factor| factor.is_finite() && *factor > 0.0)
+        .unwrap_or(1.0)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn windows_text_scale_factor() -> f64 {
+    1.0
+}
+
+#[tauri::command]
+pub fn get_windows_text_scale_factor() -> f64 {
+    windows_text_scale_factor()
+}
 
 #[cfg(target_os = "windows")]
 fn escape_toast_xml(value: &str) -> String {
@@ -1378,9 +1434,13 @@ pub async fn open_webview_window(
         }
     }
 
-    if !init_script.is_empty() {
-        builder = builder.initialization_script(&init_script);
-    }
+    let combined_init_script = if init_script.is_empty() {
+        TEXT_SCALE_LOCK_INIT_SCRIPT.to_string()
+    } else {
+        format!("{TEXT_SCALE_LOCK_INIT_SCRIPT}\n{init_script}")
+    };
+
+    builder = builder.initialization_script(&combined_init_script);
 
     match builder.build() {
         Ok(win) => {

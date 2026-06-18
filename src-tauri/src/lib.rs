@@ -960,6 +960,7 @@ pub fn run() {
             resolve_hostname_to_ipv4,
             set_config,
             get_launcher_config_path,
+            get_windows_text_scale_factor,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
