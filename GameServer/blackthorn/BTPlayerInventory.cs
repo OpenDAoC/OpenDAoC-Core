@@ -21,12 +21,6 @@ namespace DOL.GS
             if (!CanSwapItems(itemBeingEquipped, itemBeingReplaced))
                 return false;
 
-            // If they are swapping to a shield from a non-shield, apply the endurance cost if in combat
-            if (toSlot == eInventorySlot.LeftHandWeapon && itemBeingEquipped?.Object_Type == (int)eObjectType.Shield && owner.InCombat && IsSwappingToShield(itemBeingReplaced, itemBeingEquipped))
-            {
-                ShieldEquipEnduranceCost();
-            }
-
             if (!base.SwapItems(fromSlot, toSlot))
                 return false;
 
