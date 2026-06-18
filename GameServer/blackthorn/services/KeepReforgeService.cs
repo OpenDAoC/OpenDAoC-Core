@@ -718,6 +718,15 @@ namespace DOL.GS
                 if (!IsAllowedProperty((eProperty)line.property))
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} cannot be used for keep reforging");
 
+                if (IsCappedToOriginalAllSkillProperty((eProperty)line.property))
+                {
+                    if (!currentStatsByProperty.TryGetValue(line.property, out int originalValue) || originalValue <= 0)
+                        return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} can only be used if it was on the original item");
+
+                    if (line.value > originalValue)
+                        return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} cannot be raised above its original value of {originalValue}");
+                }
+
                 if (line.locked)
                 {
                     if (!currentStatsByProperty.TryGetValue(line.property, out int currentValue)
@@ -1590,8 +1599,14 @@ namespace DOL.GS
             return property is eProperty.AllMagicSkills
                 or eProperty.AllMeleeWeaponSkills
                 or eProperty.AllDualWieldingSkills
-                or eProperty.AllArcherySkills
-                or eProperty.AllSkills;
+                or eProperty.AllArcherySkills;
+        }
+
+        private static bool IsCappedToOriginalAllSkillProperty(eProperty property)
+        {
+            return property is eProperty.AllMagicSkills
+                or eProperty.AllMeleeWeaponSkills
+                or eProperty.AllArcherySkills;
         }
 
         private static KeepReforgeValidationResult Error(string error)
@@ -1704,8 +1719,7 @@ namespace DOL.GS
                 || property is eProperty.AllMagicSkills
                     or eProperty.AllMeleeWeaponSkills
                     or eProperty.AllDualWieldingSkills
-                    or eProperty.AllArcherySkills
-                    or eProperty.AllSkills;
+                    or eProperty.AllArcherySkills;
         }
 
         private static int GetLineCap(eProperty property, int itemLevel)
@@ -1716,7 +1730,7 @@ namespace DOL.GS
             if (property is >= eProperty.Resist_First and <= eProperty.Resist_Last)
                 return Math.Min(26, Math.Max(1, (int)Math.Ceiling(level / 2.0)));
             if (property is >= eProperty.Skill_First and <= eProperty.Skill_Last
-                || property is eProperty.AllMagicSkills or eProperty.AllMeleeWeaponSkills or eProperty.AllDualWieldingSkills or eProperty.AllArcherySkills or eProperty.AllSkills)
+                || property is eProperty.AllMagicSkills or eProperty.AllMeleeWeaponSkills or eProperty.AllDualWieldingSkills or eProperty.AllArcherySkills)
                 return Math.Min(11, Math.Max(1, (int)Math.Ceiling(level / 5.0)));
             if (property == eProperty.MaxHealth)
                 return Math.Min(200, Math.Max(4, level * 4));
@@ -2814,6 +2828,8 @@ namespace DOL.GS
             reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
             reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
             reforgedItem.Experience = sourceItem.Experience;
+            reforgedItem.IsTradable = false;
+            PrependReforgeDescription(reforgedItem, order);
             reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
             reforgedItem.AddBreadcrumb("Keep Reforged");
 
@@ -2821,6 +2837,24 @@ namespace DOL.GS
             ApplyReforgeProcUpgrade(reforgedItem);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
+        }
+
+        private static void PrependReforgeDescription(DbInventoryItem item, DbKeepReforgeOrder order)
+        {
+            if (item == null || order == null || string.IsNullOrWhiteSpace(order.KeepName))
+                return;
+
+            string line = $"Reforged in {order.KeepName}.";
+            if (string.IsNullOrWhiteSpace(item.Description))
+            {
+                item.Description = line;
+                return;
+            }
+
+            if (item.Description.Contains(line, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            item.Description = $"{line}\n{item.Description}";
         }
 
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
