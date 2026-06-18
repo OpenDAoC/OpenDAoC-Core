@@ -182,9 +182,9 @@ export function inventorySlotToName(slot: eInventorySlot): string {
 // Resist definitions with their eProperty mappings
 const RESIST_DEFINITIONS = {
   left: [
-    { name: "Thrust", property: eProperty.Resist_Thrust, max: 26 },
-    { name: "Crush", property: eProperty.Resist_Crush, max: 26 },
-    { name: "Slash", property: eProperty.Resist_Slash, max: 26 },
+    { name: "Thrust Resist", property: eProperty.Resist_Thrust, max: 26 },
+    { name: "Crush Resist", property: eProperty.Resist_Crush, max: 26 },
+    { name: "Slash Resist", property: eProperty.Resist_Slash, max: 26 },
     { name: "Heat", property: eProperty.Resist_Heat, max: 26 },
   ],
   right: [
@@ -371,9 +371,9 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       return [{ value: eProperty.MaxMana, label: "Power" }];
     case "Resists":
       return [
-        { value: eProperty.Resist_Thrust, label: "Thrust" },
-        { value: eProperty.Resist_Crush, label: "Crush" },
-        { value: eProperty.Resist_Slash, label: "Slash" },
+        { value: eProperty.Resist_Thrust, label: "Thrust Resist" },
+        { value: eProperty.Resist_Crush, label: "Crush Resist" },
+        { value: eProperty.Resist_Slash, label: "Slash Resist" },
         { value: eProperty.Resist_Heat, label: "Heat" },
         { value: eProperty.Resist_Cold, label: "Cold" },
         { value: eProperty.Resist_Matter, label: "Matter" },
@@ -388,7 +388,7 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
         { value: eProperty.Skill_Chants, label: "Chants" },
         { value: eProperty.Skill_Critical_Strike, label: "Critical Strike" },
         { value: eProperty.Skill_Cross_Bows, label: "Crossbows" },
-        { value: eProperty.Skill_Crushing, label: "Crushing" },
+        { value: eProperty.Skill_Crushing, label: "Crush Skill" },
         { value: eProperty.Skill_Dual_Wield, label: "Dual Wield" },
         { value: eProperty.Skill_Earth, label: "Earth Magic" },
         { value: eProperty.Skill_Enhancement, label: "Enhancement" },
@@ -404,12 +404,12 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
         { value: eProperty.Skill_Polearms, label: "Polearms" },
         { value: eProperty.Skill_Rejuvenation, label: "Rejuvenation" },
         { value: eProperty.Skill_Shields, label: "Shields" },
-        { value: eProperty.Skill_Slashing, label: "Slashing" },
+        { value: eProperty.Skill_Slashing, label: "Slash Skill" },
         { value: eProperty.Skill_Smiting, label: "Smiting" },
         { value: eProperty.Skill_Spirit, label: "Spirit Magic" },
         { value: eProperty.Skill_Staff, label: "Staff" },
         { value: eProperty.Skill_Stealth, label: "Stealth" },
-        { value: eProperty.Skill_Thrusting, label: "Thrusting" },
+        { value: eProperty.Skill_Thrusting, label: "Thrust Skill" },
         { value: eProperty.Skill_Wind, label: "Wind Magic" },
         { value: eProperty.Skill_Sword, label: "Sword" },
         { value: eProperty.Skill_Hammer, label: "Hammer" },
