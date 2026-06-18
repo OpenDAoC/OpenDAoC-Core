@@ -18,7 +18,7 @@ namespace DOL.GS.Commands
 
             if (args[1].Equals("busywaitthreshold", System.StringComparison.OrdinalIgnoreCase))
             {
-                DisplayMessage(client, $"GameLoop._tickPacer._busyWaitThreshold = {GameLoop.BusyWaitThreshold}");
+                DisplayMessage(client, $"GameLoop._tickPacer._busyWaitThreshold = {GameLoop.BusyWaitThresholdMs}");
                 return;
             }
 
@@ -26,21 +26,21 @@ namespace DOL.GS.Commands
             {
                 if (args.Length < 3 || args[2].Equals("status", System.StringComparison.OrdinalIgnoreCase))
                 {
-                    DisplayMessage(client, $"GameLoop wait timing logging is {(GameLoop.LogWaitTiming ? "enabled" : "disabled")}; busyWaitThreshold = {GameLoop.BusyWaitThreshold}ms");
+                    DisplayMessage(client, $"GameLoop wait timing logging is {(GameLoop.LogWaitTiming ? "enabled" : "disabled")}; busyWaitThreshold = {GameLoop.BusyWaitThresholdMs}ms");
                     return;
                 }
 
                 if (args[2].Equals("on", System.StringComparison.OrdinalIgnoreCase))
                 {
                     GameLoop.LogWaitTiming = true;
-                    DisplayMessage(client, $"GameLoop wait timing logging enabled; busyWaitThreshold = {GameLoop.BusyWaitThreshold}ms");
+                    DisplayMessage(client, $"GameLoop wait timing logging enabled; busyWaitThreshold = {GameLoop.BusyWaitThresholdMs}ms");
                     return;
                 }
 
                 if (args[2].Equals("off", System.StringComparison.OrdinalIgnoreCase))
                 {
                     GameLoop.LogWaitTiming = false;
-                    DisplayMessage(client, $"GameLoop wait timing logging disabled; busyWaitThreshold = {GameLoop.BusyWaitThreshold}ms");
+                    DisplayMessage(client, $"GameLoop wait timing logging disabled; busyWaitThreshold = {GameLoop.BusyWaitThresholdMs}ms");
                     return;
                 }
             }
