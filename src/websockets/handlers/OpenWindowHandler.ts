@@ -23,6 +23,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
   LFG: { path: "/btui/lfg" },
+  Group: { path: "/btui/group" },
   GuildFinder: { path: "/btui/guildfinder" },
   Guild: { path: "/btui/guild" },
   RealmWar: { path: "/btui/realmwar" },

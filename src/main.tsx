@@ -26,6 +26,7 @@ const CraftContainer = lazy(() => import("./btui/craft/container"));
 const DelveWindow = lazy(() => import("./btui/delve-window"));
 const Feedback = lazy(() => import("./btui/feedback"));
 const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
+const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
@@ -113,6 +114,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/guild",
     element: isTauri ? <GuildContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/group",
+    element: isTauri ? <GroupWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

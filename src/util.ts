@@ -104,6 +104,7 @@ export enum WindowType {
   KeepReforge,
   LootChest,
   LFG,
+  Group,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
