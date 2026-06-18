@@ -86,7 +86,7 @@ const PROPERTY_OPTIONS = (
       name === eProperty.MaxHealth ||
       (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
       (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
-      isAllSkillsProperty(name)
+      isCategoryAllSkillsProperty(name)
     );
   })
   .sort((a, b) => a.value.localeCompare(b.value));
@@ -220,24 +220,25 @@ function statUtility(line: KeepReforgeStatLine) {
   if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) {
     return value * 5;
   }
-  if (isAllSkillsProperty(property)) return value * 5;
+  if (isCategoryAllSkillsProperty(property)) return value * 5;
   return 0;
 }
 
-function isAllSkillsProperty(property: number) {
+function isCategoryAllSkillsProperty(property: number) {
   return (
     property === eProperty.AllMagicSkills ||
     property === eProperty.AllMeleeWeaponSkills ||
     property === eProperty.AllDualWieldingSkills ||
-    property === eProperty.AllArcherySkills ||
-    property === eProperty.AllSkills
+    property === eProperty.AllArcherySkills
   );
 }
 
 function withDefaultStatLocks(lines?: KeepReforgeStatLine[]) {
   return (lines || []).map((line) => ({
     ...line,
-    locked: line.locked ?? isAllSkillsProperty(line.property),
+    locked: isCategoryAllSkillsProperty(line.property)
+      ? false
+      : (line.locked ?? false),
   }));
 }
 
@@ -252,7 +253,7 @@ function getItemStatLines(item?: InventoryItem | null) {
       lines.push({
         property,
         value,
-        locked: isAllSkillsProperty(property),
+        locked: false,
       });
     }
   }
