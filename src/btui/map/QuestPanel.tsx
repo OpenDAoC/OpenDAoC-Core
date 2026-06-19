@@ -117,6 +117,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   const tomeName =
     namedTomeProgress.tomeName ??
     `Tome of ${playerInfo?.zoneName || "This Zone"}`;
+  const isNamedTomeReady = namedTomeProgress.status === "ready";
 
   let tomeSubtext = "Kill all named in this zone";
   if (namedTomeProgress.loading) {
@@ -125,10 +126,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
     tomeSubtext = "No named tome in this zone";
   } else if (namedTomeProgress.status === "redeemed") {
     tomeSubtext = "Redeemed";
-  } else if (
-    namedTomeProgress.status === "ready" &&
-    namedTomeProgress.redeemer
-  ) {
+  } else if (isNamedTomeReady && namedTomeProgress.redeemer) {
     tomeSubtext = `Claim from ${namedTomeProgress.redeemer.name} in ${namedTomeProgress.redeemer.zoneName}`;
   } else if (namedTomeProgress.highlighted) {
     tomeSubtext = "Unkilled areas highlighted";
@@ -139,8 +137,8 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
     tomeBadgeLabel = "Tome";
   } else if (namedTomeProgress.status === "redeemed") {
     tomeBadgeLabel = "Done";
-  } else if (namedTomeProgress.status === "ready") {
-    tomeBadgeLabel = "Ready";
+  } else if (isNamedTomeReady) {
+    tomeBadgeLabel = "Complete";
   }
 
   return (
@@ -207,10 +205,12 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         <button
           type="button"
           onClick={onToggleNamedTomeHighlight}
-          className={`relative block h-[44px] w-full overflow-hidden border-b text-left transition-colors ${
+          className={`relative block h-[52px] w-full overflow-hidden border-b text-left transition-colors ${
             namedTomeProgress.highlighted
               ? "border-red-400/70 bg-[#2a0707] shadow-[inset_0_0_16px_rgba(185,28,28,0.55)]"
-              : "border-neutral-800 bg-[#090706] hover:bg-[#120c0a]"
+              : isNamedTomeReady
+                ? "border-[#7755b8]/70 bg-[#130c22] shadow-[inset_0_0_18px_rgba(124,58,237,0.2)] hover:bg-[#1a102f]"
+                : "border-neutral-800 bg-[#090706] hover:bg-[#120c0a]"
           }`}
           title={
             hasNamedTome
@@ -224,12 +224,15 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
               background:
                 hasNamedTome &&
                 namedTomeProgress.current >= namedTomeProgress.max
-                  ? "linear-gradient(to right, rgba(202,138,4,0.66), rgba(132,204,22,0.5))"
+                  ? "linear-gradient(to right, rgba(88,28,135,0.86), rgba(109,40,217,0.64) 68%, rgba(109,40,217,0.16))"
                   : "linear-gradient(to right, rgba(127,29,29,0.86), rgba(202,138,4,0.46) 74%, rgba(202,138,4,0))",
             }}
             className="absolute inset-y-0 left-0"
           />
           <div className="absolute inset-y-0 left-0 w-[3px] bg-red-500/80" />
+          {isNamedTomeReady && (
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(12,8,24,0.12)_0%,rgba(12,8,24,0.5)_72%,rgba(12,8,24,0.7)_100%)]" />
+          )}
           <div className="relative flex h-full items-center justify-between gap-3 px-3">
             <div className="flex min-w-0 items-center gap-2">
               <div
@@ -242,16 +245,44 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 <div className="ysabeauBold truncate text-[13px] leading-none text-btgold">
                   {tomeName}
                 </div>
-                <div className="mt-1 truncate text-[11px] leading-none text-neutral-500">
-                  {tomeSubtext}
-                </div>
+                {isNamedTomeReady && namedTomeProgress.redeemer ? (
+                  <div className="mt-1 min-w-0 leading-none">
+                    <div className="truncate text-[11px] text-neutral-200">
+                      Claim from{" "}
+                      <span className="ysabeauBold text-[12px] text-yellow-100">
+                        {namedTomeProgress.redeemer.name}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 truncate text-[10px] text-neutral-300">
+                      {namedTomeProgress.redeemer.zoneName}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-1 truncate text-[11px] leading-none text-neutral-400">
+                    {tomeSubtext}
+                  </div>
+                )}
               </div>
             </div>
-            <div className="shrink-0 border border-[#5a4b38] bg-black/70 px-2 py-1 text-right">
-              <div className="text-[10px] uppercase leading-none text-neutral-500">
+            <div
+              className={`shrink-0 border px-2 py-1 text-right ${
+                isNamedTomeReady
+                  ? "border-purple-300/60 bg-[#080611]/85"
+                  : "border-[#5a4b38] bg-black/70"
+              }`}
+            >
+              <div
+                className={`text-[10px] uppercase leading-none ${
+                  isNamedTomeReady ? "text-purple-100" : "text-neutral-500"
+                }`}
+              >
                 {tomeBadgeLabel}
               </div>
-              <div className="mt-0.5 text-xs font-semibold leading-none text-red-100">
+              <div
+                className={`mt-0.5 text-xs font-semibold leading-none ${
+                  isNamedTomeReady ? "text-white" : "text-red-100"
+                }`}
+              >
                 {namedTomeProgress.loading
                   ? "..."
                   : hasNamedTome
@@ -265,7 +296,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       {/* Scrollable content */}
       <div
         className={`custom-scrollbar overflow-y-auto bg-neutral-950/90 ${
-          showNamedTomeProgress ? "h-[516px]" : "h-[560px]"
+          showNamedTomeProgress ? "h-[508px]" : "h-[560px]"
         }`}
       >
         {playerInfo?.zoneId === 299 && (
