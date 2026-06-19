@@ -97,6 +97,7 @@ interface FogOfWarOverlayProps {
   playerMapAreaY?: number;
   playerMapAreaWidth?: number;
   playerMapAreaHeight?: number;
+  highlightedPolygonIds?: string[];
 }
 
 interface HoveredPolygonState {
@@ -209,6 +210,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   playerMapAreaY,
   playerMapAreaWidth,
   playerMapAreaHeight,
+  highlightedPolygonIds = [],
 }) => {
   const { playerInfo } = usePlayerInfo();
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
@@ -236,7 +238,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     ids.add(npcId);
     saveDiscoveredIds(zoneId, ids, playerInfo?.name);
   };
-  // Tracks which zone the component is currently showing — used to discard
+  // Tracks which zone the component is currently showing - used to discard
   // fetchPolygons responses that arrive after the player switched zones.
   const currentZoneRef = useRef<number | undefined>(undefined);
   // Tracks which zone the currently-loaded polygons belong to. Reset to
@@ -259,6 +261,10 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
   const hoverColor = getRealmHoverColor(playerInfo?.realm);
+  const highlightedPolygonIdSet = useMemo(
+    () => new Set(highlightedPolygonIds),
+    [highlightedPolygonIds],
+  );
   const isDungeonZone = currentMap?.ZoneType === "dungeon";
 
   const clearHideTooltipTimeout = () => {
@@ -282,7 +288,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
               areaQuestDiscoveredCount:
                 polygon.tooltip?.quests?.areaQuestDiscoveredCount ?? 0,
               areaQuestCount: polygon.tooltip?.quests?.areaQuestCount ?? 0,
-              namedMonsterDiscoveredCount:
+              namedMonsterKilledCount:
                 polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0,
               namedMonsterCount: polygon.tooltip?.monsters?.namedCount ?? 0,
             }
@@ -328,7 +334,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       .then((data) => {
         // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
-        // Zone has no fog-of-war data — mark as loaded with zero polygons so
+        // Zone has no fog-of-war data - mark as loaded with zero polygons so
         // the overlay is not shown.
         if (!data?.success) {
           setPolygonsLoadedForZone(zoneId);
@@ -396,7 +402,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     }
 
     currentZoneRef.current = currentMap.ZoneID;
-    // Do NOT reset localDiscoveredIds here — the per-zone Map persists across
+    // Do NOT reset localDiscoveredIds here - the per-zone Map persists across
     // zone switches so coming back to a zone still has optimistic-discovery
     // protection against stale server responses.
     discoveringRef.current = false; // cancel any in-flight discovery lock
@@ -417,7 +423,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       setPolygonsLoadedForZone(undefined);
       setPolygons([]);
     }
-    // Always fetch fresh — picks up server-side changes and updates the cache.
+    // Always fetch fresh - picks up server-side changes and updates the cache.
     // Skip the teleport check when seeding from cache; the position effect handles it.
     fetchPolygons(currentMap.ZoneID, !cachedPolygons).catch(() => {
       fetchPolygons(currentMap.ZoneID, !cachedPolygons);
@@ -465,7 +471,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   useEffect(() => {
     if (!currentMap || playerZoneX == null || playerZoneY == null) return;
     // polygonsZoneRef guards against running with stale polygons from the previous
-    // zone — both effects run in the same React commit when the zone changes, so
+    // zone - both effects run in the same React commit when the zone changes, so
     // polygons in this closure may still hold the old zone's data.
     if (polygonsZoneRef.current !== currentMap.ZoneID || discoveringRef.current)
       return;
@@ -493,7 +499,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         discoveringRef.current = false;
       });
     });
-    // currentMap?.ZoneID intentionally excluded — teleport is handled in fetchPolygons
+    // currentMap?.ZoneID intentionally excluded - teleport is handled in fetchPolygons
   }, [playerZoneX, playerZoneY]);
 
   const maskId = `fog-mask-${currentMap?.ZoneID ?? "none"}`;
@@ -515,7 +521,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   return (
     <>
-      {/* Blurred fog layer — soft edges between discovered / undiscovered */}
+      {/* Blurred fog layer - soft edges between discovered / undiscovered */}
       <svg
         viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
         width={TOTAL}
@@ -615,6 +621,29 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             strokeLinecap="round"
           />
         ))}
+        {polygons
+          .filter((poly) => highlightedPolygonIdSet.has(poly.npcId))
+          .map((poly) => (
+            <polygon
+              key={`named-highlight-${poly.npcId}`}
+              points={polygonToSvgPoints(
+                poly.points,
+                currentMap,
+                playerZoneWidth,
+                playerZoneHeight,
+                playerMapAreaX,
+                playerMapAreaY,
+                playerMapAreaWidth,
+                playerMapAreaHeight,
+              )}
+              fill="rgba(220, 58, 58, 0.2)"
+              stroke="rgba(255, 84, 84, 0.98)"
+              strokeWidth="2.4"
+              strokeDasharray="7 4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ))}
         {hoveredPolygon?.polygon && (
           <polygon
             points={polygonToSvgPoints(

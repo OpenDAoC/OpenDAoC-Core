@@ -47,6 +47,7 @@ interface MapRendererProps {
     menuX?: number;
     menuY?: number;
   }) => void;
+  highlightedNamedPolygonIds?: string[];
 }
 
 const MapRenderer: React.FC<MapRendererProps> = ({
@@ -77,6 +78,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   focusedMarkerId,
   connectedZones,
   onPingToGroup,
+  highlightedNamedPolygonIds,
 }) => {
   if (showRealmOverview || showingFrontiers) {
     return (
@@ -122,6 +124,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       showingFrontiers={showingFrontiers}
       playerInfo={playerInfo}
       onPingToGroup={onPingToGroup}
+      highlightedNamedPolygonIds={highlightedNamedPolygonIds}
     />
   );
 };

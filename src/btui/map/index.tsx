@@ -26,6 +26,8 @@ import {
   ZoneEchoMob,
   getQuestMapMarkers,
   getExplorationPolygons,
+  NamedTomeStatus,
+  TomeRedeemerInfo,
 } from "../api/player";
 import SelectedMapMarker from "../components/SelectedMapMarker";
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -241,7 +243,7 @@ function Map() {
     };
     areaQuestDiscoveredCount?: number;
     areaQuestCount?: number;
-    namedMonsterDiscoveredCount?: number;
+    namedMonsterKilledCount?: number;
     namedMonsterCount?: number;
   } | null>(null);
   const [showMissingExploration, setShowMissingExploration] = useState(false);
@@ -250,6 +252,24 @@ function Map() {
   >([]);
   const [missingExplorationLoading, setMissingExplorationLoading] =
     useState(false);
+  const [namedTomeProgress, setNamedTomeProgress] = useState<{
+    current: number;
+    max: number;
+    missingPolygonIds: string[];
+    loading: boolean;
+    loadedZoneId?: number;
+    status?: NamedTomeStatus["status"];
+    tomeName?: string;
+    redeemer?: TomeRedeemerInfo | null;
+  }>({
+    current: 0,
+    max: 0,
+    missingPolygonIds: [],
+    loading: false,
+  });
+  const [highlightedNamedPolygonIds, setHighlightedNamedPolygonIds] = useState<
+    string[]
+  >([]);
   useEffect(() => {
     const handler = (e: Event) => {
       setHoveredFogArea((e as CustomEvent).detail ?? null);
@@ -370,6 +390,83 @@ function Map() {
     }
   };
 
+  const loadNamedTomeProgress = async (
+    zoneId: number,
+    options?: { highlight?: boolean },
+  ) => {
+    setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    try {
+      const response = await getExplorationPolygons(zoneId);
+      const polygons = response?.polygons ?? [];
+      const fallbackCurrent = polygons.reduce(
+        (sum, polygon) =>
+          sum + (polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0),
+        0,
+      );
+      const fallbackMax = polygons.reduce(
+        (sum, polygon) => sum + (polygon.tooltip?.monsters?.namedCount ?? 0),
+        0,
+      );
+      const missingPolygonIds = polygons
+        .filter((polygon) =>
+          (polygon.progress?.missing ?? []).some(
+            (missing) => missing.type === "Named",
+          ),
+        )
+        .map((polygon) => polygon.npcId);
+      const tome = response?.tome;
+
+      const nextProgress = {
+        current: tome?.current ?? fallbackCurrent,
+        max: tome?.max ?? fallbackMax,
+        missingPolygonIds,
+        loading: false,
+        loadedZoneId: zoneId,
+        status: tome?.status,
+        tomeName: tome?.tomeName,
+        redeemer: tome?.redeemer ?? null,
+      };
+
+      setNamedTomeProgress(nextProgress);
+
+      if (options?.highlight) {
+        setHighlightedNamedPolygonIds(
+          tome?.status === "ready" ? [] : missingPolygonIds,
+        );
+      }
+
+      return nextProgress;
+    } catch (error) {
+      console.error("[Map] Failed to load named tome progress", error);
+      setNamedTomeProgress({
+        current: 0,
+        max: 0,
+        missingPolygonIds: [],
+        loading: false,
+        loadedZoneId: zoneId,
+      });
+      if (options?.highlight) {
+        setHighlightedNamedPolygonIds([]);
+      }
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    setHighlightedNamedPolygonIds([]);
+    if (!currentMap || currentMap.ZoneName === "Overview") {
+      setNamedTomeProgress({
+        current: 0,
+        max: 0,
+        missingPolygonIds: [],
+        loading: false,
+      });
+      return;
+    }
+
+    loadNamedTomeProgress(currentMap.ZoneID);
+  }, [currentMap?.ZoneID]);
+
   // Use quest logic hoo k
   const {
     selectedQuestId,
@@ -416,7 +513,70 @@ function Map() {
     initialTransform: persistedMapView.mapTransform,
     dragElementRef: innerTransformRef,
   });
+  const buildTomeRedeemerMarker = (
+    redeemer?: TomeRedeemerInfo | null,
+    tomeName?: string,
+  ): MapMarker | null => {
+    if (!redeemer) return null;
 
+    return {
+      id: `tome-redeemer-${namedTomeProgress.loadedZoneId ?? currentMap?.ZoneID ?? redeemer.zoneId}`,
+      name: `${redeemer.name} (${tomeName ?? "Zone Tome"})`,
+      type: MapMarkerType.SharedLocation,
+      x: redeemer.x,
+      y: redeemer.y,
+      z: redeemer.z,
+      zoneId: redeemer.zoneId,
+      objectId: redeemer.objectId,
+      metadata: {
+        zoneName: redeemer.zoneName,
+        label: tomeName,
+      },
+    };
+  };
+
+  const focusTomeRedeemer = (progress = namedTomeProgress) => {
+    if (progress.status !== "ready" || !progress.redeemer) return false;
+
+    const marker = buildTomeRedeemerMarker(
+      progress.redeemer,
+      progress.tomeName,
+    );
+    if (!marker) return false;
+
+    const zone = allZones.find((item) => item.ZoneID === marker.zoneId);
+    if (zone) {
+      setOverrideMapZone(zone);
+    }
+
+    setHighlightedNamedPolygonIds([]);
+    setShowRealmOverview(false);
+    setSelectedMarker(marker);
+    setFocusedMarkerId(marker.id);
+    setMapTransform(defaultTransform);
+    return true;
+  };
+
+  const handleNamedTomeClick = async () => {
+    if (!currentMap) return;
+
+    if (focusTomeRedeemer()) return;
+
+    if (
+      highlightedNamedPolygonIds.length > 0 &&
+      namedTomeProgress.loadedZoneId === currentMap.ZoneID
+    ) {
+      setHighlightedNamedPolygonIds([]);
+      return;
+    }
+
+    const loadedProgress = await loadNamedTomeProgress(currentMap.ZoneID, {
+      highlight: true,
+    });
+    if (loadedProgress) {
+      focusTomeRedeemer(loadedProgress);
+    }
+  };
   useEffect(() => {
     const applySharedLocation = (payload?: SharedLocationPayload | null) => {
       const location =
@@ -543,13 +703,31 @@ function Map() {
     playerLevel: playerInfo?.level,
   });
 
-  const visibleMapMarkers = useMemo(
+  const tomeRedeemerMarker = useMemo(
     () =>
-      sharedLocationMarker
-        ? [...mapMarkersToDraw, sharedLocationMarker]
-        : mapMarkersToDraw,
-    [mapMarkersToDraw, sharedLocationMarker],
+      namedTomeProgress.status === "ready"
+        ? buildTomeRedeemerMarker(
+            namedTomeProgress.redeemer,
+            namedTomeProgress.tomeName,
+          )
+        : null,
+    [
+      namedTomeProgress.loadedZoneId,
+      namedTomeProgress.redeemer,
+      namedTomeProgress.status,
+      namedTomeProgress.tomeName,
+      currentMap?.ZoneID,
+    ],
   );
+
+  const visibleMapMarkers = useMemo(() => {
+    const extraMarkers = [sharedLocationMarker, tomeRedeemerMarker].filter(
+      Boolean,
+    ) as MapMarker[];
+    return extraMarkers.length > 0
+      ? [...mapMarkersToDraw, ...extraMarkers]
+      : mapMarkersToDraw;
+  }, [mapMarkersToDraw, sharedLocationMarker, tomeRedeemerMarker]);
 
   const searchFilteredMapMarkers = useMemo(() => {
     const query = markerSearch.trim().toLowerCase();
@@ -755,7 +933,7 @@ function Map() {
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div id="mainBTUI">
-        {/* Right border overlay — bg_152pn.jpg is 1000×657 (full window size),
+        {/* Right border overlay - bg_152pn.jpg is 1000x657 (full window size),
             but when quests are hidden the window is only 610px wide so the CSS
             cover background clips the right border off.  This overlay pins the
             rightmost 20px of the image to the container's right edge. */}
@@ -877,6 +1055,7 @@ function Map() {
                       questMapMarkers={questMapMarkers}
                       focusedMarkerId={focusedMarkerId}
                       connectedZones={connectedZones}
+                      highlightedNamedPolygonIds={highlightedNamedPolygonIds}
                       onPingToGroup={showMapPingContextMenu}
                     />
                   </Suspense>
@@ -933,6 +1112,16 @@ function Map() {
                           onShowMissingExploration={
                             handleShowMissingExploration
                           }
+                          namedTomeProgress={{
+                            current: namedTomeProgress.current,
+                            max: namedTomeProgress.max,
+                            loading: namedTomeProgress.loading,
+                            highlighted: highlightedNamedPolygonIds.length > 0,
+                            status: namedTomeProgress.status,
+                            tomeName: namedTomeProgress.tomeName,
+                            redeemer: namedTomeProgress.redeemer,
+                          }}
+                          onToggleNamedTomeHighlight={handleNamedTomeClick}
                           showAllQuests={showAllQuests}
                           setShowAllQuests={setShowAllQuests}
                         />
@@ -1025,11 +1214,12 @@ function Map() {
                       echoesOfZone={echoesOfZone}
                       lootRecommendations={lootRecommendations}
                       playerInfo={playerInfo}
-                      mapMarkers={
-                        sharedLocationMarker
-                          ? [...markerBrowserMarkers, sharedLocationMarker]
-                          : markerBrowserMarkers
-                      }
+                      mapMarkers={[
+                        ...markerBrowserMarkers,
+                        ...([sharedLocationMarker, tomeRedeemerMarker].filter(
+                          Boolean,
+                        ) as MapMarker[]),
+                      ]}
                       allZones={allZones}
                       getInfluence={getInfluence}
                       onFocusMarker={onFocusMarker}
@@ -1069,10 +1259,10 @@ function Map() {
                       </div>
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
                         <div className="text-[10px] uppercase tracking-widest text-neutral-500">
-                          Named Monsters
+                          Named Killed
                         </div>
                         <div className="font-semibold text-red-200">
-                          {hoveredFogArea.namedMonsterDiscoveredCount ?? 0}/
+                          {hoveredFogArea.namedMonsterKilledCount ?? 0}/
                           {hoveredFogArea.namedMonsterCount ?? 0}
                         </div>
                       </div>

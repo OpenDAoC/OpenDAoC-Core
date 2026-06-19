@@ -55,6 +55,7 @@ interface SingleZoneMapProps {
     menuX?: number;
     menuY?: number;
   }) => void;
+  highlightedNamedPolygonIds?: string[];
 }
 
 const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
@@ -72,6 +73,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   showRealmOverview,
   showingFrontiers,
   onPingToGroup,
+  highlightedNamedPolygonIds,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const playerMarker = mapMarkersToDraw.find(
@@ -228,6 +230,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         playerMapAreaY={playerMarker?.mapAreaY}
         playerMapAreaWidth={playerMarker?.mapAreaWidth}
         playerMapAreaHeight={playerMarker?.mapAreaHeight}
+        highlightedPolygonIds={highlightedNamedPolygonIds}
       />
       <MapCursorLocDisplay loc={cursorLoc} />
 

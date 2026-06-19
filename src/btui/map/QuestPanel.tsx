@@ -6,6 +6,10 @@ import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
 import type { ActivePosting } from "../lfg";
 import { isQuestReadyToFinish } from "../questState";
+import { getItemImageUrl2 } from "../../util";
+import { useIconVersion } from "../hooks/useIconVersion";
+
+const TOME_ITEM_MODEL = 499;
 
 interface QuestPanelProps {
   questCategories: QuestCategory[];
@@ -23,6 +27,24 @@ interface QuestPanelProps {
     max: number;
   };
   onShowMissingExploration: () => void;
+  namedTomeProgress: {
+    current: number;
+    max: number;
+    loading: boolean;
+    highlighted: boolean;
+    status?: "unavailable" | "incomplete" | "ready" | "redeemed";
+    tomeName?: string;
+    redeemer?: {
+      objectId: string;
+      name: string;
+      zoneId: number;
+      zoneName: string;
+      x: number;
+      y: number;
+      z: number;
+    } | null;
+  };
+  onToggleNamedTomeHighlight: () => void;
   showAllQuests: boolean;
   setShowAllQuests: (value: boolean) => void;
 }
@@ -61,9 +83,12 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   onSelectLfgPosting,
   zoneExploreProgress,
   onShowMissingExploration,
+  namedTomeProgress,
+  onToggleNamedTomeHighlight,
   showAllQuests,
   setShowAllQuests,
 }) => {
+  const { iconVersion } = useIconVersion();
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
     Record<string, boolean>
   >("mapQuestPanelExpandedCategories", {});
@@ -79,6 +104,44 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       [categoryName]: !isCategoryExpanded(categoryName),
     });
   };
+  const showNamedTomeProgress = Boolean(
+    playerInfo?.zoneId && playerInfo?.zoneName,
+  );
+  const hasNamedTome = namedTomeProgress.max > 0;
+  const namedTomePercent = hasNamedTome
+    ? `${Math.min(
+        100,
+        Math.round((namedTomeProgress.current / namedTomeProgress.max) * 100),
+      )}%`
+    : "0%";
+  const tomeName =
+    namedTomeProgress.tomeName ??
+    `Tome of ${playerInfo?.zoneName || "This Zone"}`;
+
+  let tomeSubtext = "Kill all named in this zone";
+  if (namedTomeProgress.loading) {
+    tomeSubtext = "Checking named tome progress";
+  } else if (!hasNamedTome || namedTomeProgress.status === "unavailable") {
+    tomeSubtext = "No named tome in this zone";
+  } else if (namedTomeProgress.status === "redeemed") {
+    tomeSubtext = "Redeemed";
+  } else if (
+    namedTomeProgress.status === "ready" &&
+    namedTomeProgress.redeemer
+  ) {
+    tomeSubtext = `Claim from ${namedTomeProgress.redeemer.name} in ${namedTomeProgress.redeemer.zoneName}`;
+  } else if (namedTomeProgress.highlighted) {
+    tomeSubtext = "Unkilled areas highlighted";
+  }
+
+  let tomeBadgeLabel = "Named";
+  if (!hasNamedTome || namedTomeProgress.status === "unavailable") {
+    tomeBadgeLabel = "Tome";
+  } else if (namedTomeProgress.status === "redeemed") {
+    tomeBadgeLabel = "Done";
+  } else if (namedTomeProgress.status === "ready") {
+    tomeBadgeLabel = "Ready";
+  }
 
   return (
     <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
@@ -140,8 +203,71 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         </div>
       </button>
 
+      {showNamedTomeProgress && (
+        <button
+          type="button"
+          onClick={onToggleNamedTomeHighlight}
+          className={`relative block h-[44px] w-full overflow-hidden border-b text-left transition-colors ${
+            namedTomeProgress.highlighted
+              ? "border-red-400/70 bg-[#2a0707] shadow-[inset_0_0_16px_rgba(185,28,28,0.55)]"
+              : "border-neutral-800 bg-[#090706] hover:bg-[#120c0a]"
+          }`}
+          title={
+            hasNamedTome
+              ? "Highlight polygons with unkilled named monsters"
+              : "Named tome progress"
+          }
+        >
+          <div
+            style={{
+              width: namedTomePercent,
+              background:
+                hasNamedTome &&
+                namedTomeProgress.current >= namedTomeProgress.max
+                  ? "linear-gradient(to right, rgba(202,138,4,0.66), rgba(132,204,22,0.5))"
+                  : "linear-gradient(to right, rgba(127,29,29,0.86), rgba(202,138,4,0.46) 74%, rgba(202,138,4,0))",
+            }}
+            className="absolute inset-y-0 left-0"
+          />
+          <div className="absolute inset-y-0 left-0 w-[3px] bg-red-500/80" />
+          <div className="relative flex h-full items-center justify-between gap-3 px-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <div
+                className="slot h-[32px] w-[32px] shrink-0 border border-[#6d5740]/65 bg-black/75 shadow-[0_0_8px_rgba(0,0,0,0.65)]"
+                style={{
+                  background: getItemImageUrl2(TOME_ITEM_MODEL, 1, iconVersion),
+                }}
+              />
+              <div className="min-w-0">
+                <div className="ysabeauBold truncate text-[13px] leading-none text-btgold">
+                  {tomeName}
+                </div>
+                <div className="mt-1 truncate text-[11px] leading-none text-neutral-500">
+                  {tomeSubtext}
+                </div>
+              </div>
+            </div>
+            <div className="shrink-0 border border-[#5a4b38] bg-black/70 px-2 py-1 text-right">
+              <div className="text-[10px] uppercase leading-none text-neutral-500">
+                {tomeBadgeLabel}
+              </div>
+              <div className="mt-0.5 text-xs font-semibold leading-none text-red-100">
+                {namedTomeProgress.loading
+                  ? "..."
+                  : hasNamedTome
+                    ? `${namedTomeProgress.current}/${namedTomeProgress.max}`
+                    : "-"}
+              </div>
+            </div>
+          </div>
+        </button>
+      )}
       {/* Scrollable content */}
-      <div className="custom-scrollbar h-[560px] overflow-y-auto bg-neutral-950/90">
+      <div
+        className={`custom-scrollbar overflow-y-auto bg-neutral-950/90 ${
+          showNamedTomeProgress ? "h-[516px]" : "h-[560px]"
+        }`}
+      >
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
         )}
@@ -221,7 +347,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             >
               <div className="flex items-center gap-2">
                 <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
-                  {isCategoryExpanded(category.name) ? "−" : "+"}
+                  {isCategoryExpanded(category.name) ? "-" : "+"}
                 </span>
                 <span className="ysabeauBold text-[13px] leading-none text-btgold">
                   {category.name}
