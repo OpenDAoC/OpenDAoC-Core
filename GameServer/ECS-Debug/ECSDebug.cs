@@ -39,7 +39,7 @@ namespace ECS.Debug
         private static long _perfSessionLockContentionStartCount;
         private static DateTime _perfSampleLastUtc;
         private static TimeSpan _perfSampleLastCpuTime;
-        private static readonly Dictionary<string, long> _perfApiEndpointCounts = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, ApiEndpointPerfStats> _perfApiEndpointStats = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Lock _perfApiEndpointCountsLock = new();
         private static readonly Lock _perfCountersLock = new();
 
@@ -170,17 +170,22 @@ namespace ECS.Debug
             Interlocked.Increment(ref _perfSessionSpellsCast);
         }
 
-        public static void RecordApiRequest(string endpoint)
+        public static void RecordApiRequest(string endpoint, double elapsedMs = 0)
         {
             if (!_perfCountersEnabled || string.IsNullOrWhiteSpace(endpoint))
                 return;
 
             lock (_perfApiEndpointCountsLock)
             {
-                if (_perfApiEndpointCounts.TryGetValue(endpoint, out long count))
-                    _perfApiEndpointCounts[endpoint] = count + 1;
-                else
-                    _perfApiEndpointCounts[endpoint] = 1;
+                if (!_perfApiEndpointStats.TryGetValue(endpoint, out ApiEndpointPerfStats stats))
+                {
+                    stats = new ApiEndpointPerfStats();
+                    _perfApiEndpointStats[endpoint] = stats;
+                }
+
+                stats.Count++;
+                stats.TotalElapsedMs += Math.Max(elapsedMs, 0);
+                stats.MaxElapsedMs = Math.Max(stats.MaxElapsedMs, elapsedMs);
             }
         }
 
@@ -303,7 +308,7 @@ namespace ECS.Debug
                     int playersOnline = GetPlayersOnlineCount();
                     long monstersKilled = Volatile.Read(ref _perfSessionMonstersKilled);
                     long spellsCast = Volatile.Read(ref _perfSessionSpellsCast);
-                    Dictionary<string, long> apiEndpointRequests = GetApiEndpointRequestCountsSnapshot();
+                    Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
                     WritePerfJsonRecord(new
                     {
                         type = "sample",
@@ -394,7 +399,7 @@ namespace ECS.Debug
             _perfSessionGcGen2StartCount = GC.CollectionCount(2);
             _perfSessionLockContentionStartCount = Monitor.LockContentionCount;
             lock (_perfApiEndpointCountsLock)
-                _perfApiEndpointCounts.Clear();
+                _perfApiEndpointStats.Clear();
 
             Process process = Process.GetCurrentProcess();
             _perfSampleLastUtc = _perfSessionStartUtc;
@@ -440,7 +445,7 @@ namespace ECS.Debug
             int gcGen1Count = Math.Max(GC.CollectionCount(1) - _perfSessionGcGen1StartCount, 0);
             int gcGen2Count = Math.Max(GC.CollectionCount(2) - _perfSessionGcGen2StartCount, 0);
             long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
-            Dictionary<string, long> apiEndpointRequests = GetApiEndpointRequestCountsSnapshot();
+            Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
 
             WritePerfJsonRecord(new
             {
@@ -463,10 +468,33 @@ namespace ECS.Debug
             });
         }
 
-        private static Dictionary<string, long> GetApiEndpointRequestCountsSnapshot()
+        private static Dictionary<string, object> GetApiEndpointRequestStatsSnapshot()
         {
             lock (_perfApiEndpointCountsLock)
-                return new Dictionary<string, long>(_perfApiEndpointCounts);
+            {
+                Dictionary<string, object> snapshot = new(_perfApiEndpointStats.Count, StringComparer.OrdinalIgnoreCase);
+
+                foreach (KeyValuePair<string, ApiEndpointPerfStats> entry in _perfApiEndpointStats)
+                {
+                    long count = Math.Max(entry.Value.Count, 0);
+                    double averageMs = count == 0 ? 0 : entry.Value.TotalElapsedMs / count;
+                    snapshot[entry.Key] = new
+                    {
+                        count,
+                        averageMs = Math.Round(averageMs, 3),
+                        maxMs = Math.Round(entry.Value.MaxElapsedMs, 3)
+                    };
+                }
+
+                return snapshot;
+            }
+        }
+
+        private sealed class ApiEndpointPerfStats
+        {
+            public long Count { get; set; }
+            public double TotalElapsedMs { get; set; }
+            public double MaxElapsedMs { get; set; }
         }
 
         private static void WritePerfJsonRecord(object record)
