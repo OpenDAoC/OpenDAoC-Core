@@ -66,10 +66,11 @@ namespace DOL.GS
             }*/
 
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
                 ushort radius = 500;
-                var (context, player, taskCompletionSource, dto) = state;
+                var (player, responseCompletionSource, dto) = state;
                 foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
                 {
                     if (npc.ClassType != typeof(GameMerchant).FullName) continue;
@@ -97,20 +98,18 @@ namespace DOL.GS
                                 long totalValue = ingredient.count * item.Price;
                                 if (player.GetCurrentMoney() < totalValue)
                                 {
-                                    await context.Response.WriteAsJsonAsync(new
+                                    responseCompletionSource.SetResult(new
                                     {
                                         error = $"You don't have enough money."
                                     });
-                                    taskCompletionSource.SetResult();
                                     return;
                                 }
                                 if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
                                 {
-                                    await context.Response.WriteAsJsonAsync(new
+                                    responseCompletionSource.SetResult(new
                                     {
                                         error = $"Your inventory is full."
                                     });
-                                    taskCompletionSource.SetResult();
                                     return;
                                 }
                                 if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
@@ -125,22 +124,22 @@ namespace DOL.GS
                 var notBought = dto.ingredients.Where(a => a.count >= 1).FirstOrDefault();
                 if (notBought != null)
                 {
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         error = $"You are too far away from a merchant which sells the ingredients."
                     });
-                    taskCompletionSource.SetResult();
                     return;
                 }
 
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = true,
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, player, taskCompletionSource, dto));
+            }, (player, responseCompletionSource, dto));
 
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

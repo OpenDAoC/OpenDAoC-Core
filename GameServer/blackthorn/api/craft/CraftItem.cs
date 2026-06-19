@@ -98,17 +98,20 @@ namespace DOL.GS
             if (itemToCraftId > 0)
             {
 
-                GameLoopService.Instance.Post(static async state =>
+                var responseCompletionSource = new TaskCompletionSource<object>();
+                GameLoopService.Instance.Post(static state =>
                 {
-                    var (context, player, taskCompletionSource, itemToCraftId) = state;
+                    var (player, responseCompletionSource, itemToCraftId) = state;
                     player.CraftItem(itemToCraftId);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         crafting = player.craftComponent.CraftState
                     });
-                    taskCompletionSource.SetResult();
-                }, (context: c, player, taskCompletionSource, itemToCraftId));
+                }, (player, responseCompletionSource, itemToCraftId));
+
+                await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+                taskCompletionSource.SetResult();
 
             } else {
                 await c.Response.WriteAsJsonAsync(new
@@ -116,6 +119,7 @@ namespace DOL.GS
                     success = false,
                     crafting = player.craftComponent.CraftState
                 });
+                taskCompletionSource.SetResult();
             }
             await taskCompletionSource.Task;
         }

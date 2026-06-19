@@ -70,33 +70,32 @@ namespace DOL.GS
                 dto = new CreateCraftingStationDto();
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, dto) = state;
+                var (player, responseCompletionSource, dto) = state;
 
                 try
                 {
                     // Check if player is in combat
                     if (player.InCombat)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Cannot create crafting station while in combat"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     // Check if player is moving
                     if (player.IsMoving)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "You must stop moving to create a crafting station"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -126,13 +125,12 @@ namespace DOL.GS
 
                     if (missingMaterials.Count > 0)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Missing required materials",
                             missing_materials = missingMaterials
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -141,12 +139,11 @@ namespace DOL.GS
                     
                     if (player.craftComponent.CraftAction != null || player.craftComponent.CustomCraftAction != null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Already crafting something"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -187,7 +184,7 @@ namespace DOL.GS
 
                     player.Out.SendMessage("You begin constructing a crafting station...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         message = "Started crafting station construction",
@@ -197,16 +194,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"Error creating crafting station: {ex}");
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "Internal server error"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, player, taskCompletionSource, dto));
+            }, (player, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

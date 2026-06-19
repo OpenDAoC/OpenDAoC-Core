@@ -31,68 +31,78 @@ namespace DOL.GS
                 bool.TryParse(vaultParam, out includeVault);
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, includeVault) = state;
-                SalvageCalculator calc = new SalvageCalculator();
-                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
-                List<AppInventoryItem> items = new List<AppInventoryItem>();
+                var (player, includeVault, completionSource) = state;
 
-                var firstBackpackSlot = (int)eInventorySlot.FirstBackpack;
-                var lastBackpackSlot = (int)eInventorySlot.LastBackpack;
-                var firstVaultSlot = (int)eInventorySlot.FirstVault;
-                var lastVaultSlot = (int)eInventorySlot.LastVault;
-
-                IEnumerable<DbInventoryItem> itemsToProcess = includeVault
-                    ? player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault)
-                    : player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-
-                foreach (var item in itemsToProcess)
+                try
                 {
-                    AppInventoryItem appItem = new AppInventoryItem(item);
-                    appItem.slot = item.SlotPosition;
-                    DbInventoryItem salvageBasis = item;
-                    
-                    // Mark vault items for UI badges/logic.
-                    if (item.SlotPosition >= firstVaultSlot && item.SlotPosition <= lastVaultSlot)
-                    {
-                        appItem.isVaultItem = true;
-                    }
+                    SalvageCalculator calc = new SalvageCalculator();
+                    TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+                    List<AppInventoryItem> items = new List<AppInventoryItem>();
 
-                    SalvageReturn salvageReturn = appItem.isTrash
-                        ? trashCalc.GetSalvage(player, item)
-                        : calc.GetSalvage(player, salvageBasis, false);
+                    var firstBackpackSlot = (int)eInventorySlot.FirstBackpack;
+                    var lastBackpackSlot = (int)eInventorySlot.LastBackpack;
+                    var firstVaultSlot = (int)eInventorySlot.FirstVault;
+                    var lastVaultSlot = (int)eInventorySlot.LastVault;
 
-                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                    IEnumerable<DbInventoryItem> itemsToProcess = includeVault
+                        ? player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault)
+                        : player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+                    foreach (var item in itemsToProcess)
                     {
-                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
-                        if (materialItem != null)
+                        AppInventoryItem appItem = new AppInventoryItem(item);
+                        appItem.slot = item.SlotPosition;
+                        DbInventoryItem salvageBasis = item;
+                        
+                        // Mark vault items for UI badges/logic.
+                        if (item.SlotPosition >= firstVaultSlot && item.SlotPosition <= lastVaultSlot)
                         {
-                            appItem.salvage = new AppInventoryItemSalvageReturn()
-                            {
-                                count = salvageReturn.Count * appItem.count,
-                                id_nb = salvageReturn.ID,
-                                model = materialItem.Model,
-                                name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
-                                    ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
-                                    : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis))
-                            };
+                            appItem.isVaultItem = true;
                         }
+
+                        SalvageReturn salvageReturn = appItem.isTrash
+                            ? trashCalc.GetSalvage(player, item)
+                            : calc.GetSalvage(player, salvageBasis, false);
+
+                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                        {
+                            DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
+                            if (materialItem != null)
+                            {
+                                appItem.salvage = new AppInventoryItemSalvageReturn()
+                                {
+                                    count = salvageReturn.Count * appItem.count,
+                                    id_nb = salvageReturn.ID,
+                                    model = materialItem.Model,
+                                    name = materialItem.Name,
+                                    craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
+                                        ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
+                                        : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis))
+                                };
+                            }
+                        }
+
+                        items.Add(appItem);
                     }
 
-                    items.Add(appItem);
+                    completionSource.SetResult(new
+                    {
+                        success = true,
+                        items
+                    });
                 }
-
-                await context.Response.WriteAsJsonAsync(new
+                catch (Exception e)
                 {
-                    success = true,
-                    items
-                });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, includeVault));
+                    completionSource.SetException(e);
+                }
+            }, (Player, includeVault, completionSource));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 }

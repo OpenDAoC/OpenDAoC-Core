@@ -50,9 +50,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, accountName, taskCompletionSource, dto) = state;
+                var (player, accountName, responseCompletionSource, dto) = state;
 
                 try
                 { 
@@ -60,12 +61,11 @@ namespace DOL.GS
                     var posting = LFGPostingService.Instance.GetPostingById(dto.PostingId);
                     if (posting == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Posting not found or has expired"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
                     DbLfgJoinRequest request = null;
@@ -83,12 +83,11 @@ namespace DOL.GS
                     }
                     if (request == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Request not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -107,7 +106,7 @@ namespace DOL.GS
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         message = wasAccepted ? "You have left this LFG posting" : "Your request has been withdrawn"
@@ -118,16 +117,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error withdrawing LFG request: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while processing your request"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, AccountName, taskCompletionSource, dto));
+            }, (Player, AccountName, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

@@ -455,9 +455,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
+                var (player, responseCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
                 List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
                 List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
@@ -466,8 +467,7 @@ namespace DOL.GS
 
                 if (pattern == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "pattern not found" });
                     return;
                 }
 
@@ -512,7 +512,7 @@ namespace DOL.GS
                     ? GetGlowOptions(glowPattern, selectedTarget)
                     : null;
 
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = true,
                     pattern = new AppInventoryItem(pattern)
@@ -533,10 +533,10 @@ namespace DOL.GS
                         item.failureReason
                     })
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));
+            }, (Player, responseCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -696,9 +696,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
+                var (player, responseCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
                 List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
                 List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
@@ -708,15 +709,13 @@ namespace DOL.GS
 
                 if (pattern == null || targetItem == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern or target item not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "pattern or target item not found" });
                     return;
                 }
 
                 if (!pattern.CanApplyToItem(targetItem, out string failureReason))
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = failureReason });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = failureReason });
                     return;
                 }
 
@@ -747,17 +746,17 @@ namespace DOL.GS
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
 
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = apiSuccess,
                     patternConsumed = applied,
                     message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null),
                     error = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied."
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
+            }, (Player, responseCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -779,16 +778,16 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, targetObjectId, modelId, effectId) = state;
+                var (player, responseCompletionSource, targetObjectId, modelId, effectId) = state;
                 DbInventoryItem targetItem = PatternInventoryHelper.GetPatternTargetItems(player)
                     .FirstOrDefault(item => item.ObjectId == targetObjectId);
 
                 if (targetItem == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "target item not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "target item not found" });
                     return;
                 }
 
@@ -802,11 +801,11 @@ namespace DOL.GS
                 player.Out.SendUpdateWeaponAndArmorStats();
                 player.BroadcastLivingEquipmentUpdate();
 
-                await context.Response.WriteAsJsonAsync(new { success = true });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
+                responseCompletionSource.SetResult(new { success = true });
+            }, (Player, responseCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -818,9 +817,10 @@ namespace DOL.GS
             await base.HandleRequest(c, taskCompletionSource);
             if (Player == null) return;
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource) = state;
+                var (player, responseCompletionSource) = state;
                 List<eInventorySlot> slots = new List<eInventorySlot>();
 
                 for (int slot = (int)eInventorySlot.MinEquipable; slot <= (int)eInventorySlot.MaxEquipable; slot++)
@@ -840,11 +840,11 @@ namespace DOL.GS
                     player.BroadcastLivingEquipmentUpdate();
                 }
 
-                await context.Response.WriteAsJsonAsync(new { success = true });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource));
+                responseCompletionSource.SetResult(new { success = true });
+            }, (Player, responseCompletionSource));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 }

@@ -19,23 +19,40 @@ public class StartEmailVerification : InGameRouteHandler
         using var reader = new StreamReader(c.Request.Body);
         StartEmailVerificationDto dto = JsonConvert.DeserializeObject<StartEmailVerificationDto>(await reader.ReadToEndAsync());
 
-        GameLoopService.Instance.Post(async state =>
-        {
-            var (context, accountName, payload, tcs) = state;
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
-            var result = await AccountRecoveryService.StartEmailVerificationAsync(account, payload?.email);
-            await context.Response.WriteAsJsonAsync(new
-            {
-                success = result.Success,
-                error = result.Error,
-                cooldownSeconds = result.CooldownSeconds,
-                maskedEmail = result.MaskedEmail,
-                accountHome = result.Success ? AccountFriendService.GetAccountHome(accountName) : null
-            });
-            tcs.SetResult();
-        }, (context: c, accountName: AccountName, payload: dto, tcs: taskCompletionSource));
+        DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
+        var result = await AccountRecoveryService.StartEmailVerificationAsync(account, dto?.email);
+        AccountHomeDto accountHome = result.Success ? await GetAccountHomeFromGameLoop(AccountName) : null;
 
-        await taskCompletionSource.Task;
+        await c.Response.WriteAsJsonAsync(new
+        {
+            success = result.Success,
+            error = result.Error,
+            cooldownSeconds = result.CooldownSeconds,
+            maskedEmail = result.MaskedEmail,
+            accountHome
+        });
+        taskCompletionSource.SetResult();
+    }
+
+    private static async Task<AccountHomeDto> GetAccountHomeFromGameLoop(string accountName)
+    {
+        TaskCompletionSource<AccountHomeDto> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        GameLoopService.Instance.Post(static state =>
+        {
+            var (accountName, completionSource) = state;
+
+            try
+            {
+                completionSource.SetResult(AccountFriendService.GetAccountHome(accountName));
+            }
+            catch (System.Exception e)
+            {
+                completionSource.SetException(e);
+            }
+        }, (accountName, completionSource));
+
+        return await completionSource.Task;
     }
 }
 
@@ -50,21 +67,38 @@ public class ConfirmEmailVerification : InGameRouteHandler
         using var reader = new StreamReader(c.Request.Body);
         ConfirmEmailVerificationDto dto = JsonConvert.DeserializeObject<ConfirmEmailVerificationDto>(await reader.ReadToEndAsync());
 
-        GameLoopService.Instance.Post(async state =>
-        {
-            var (context, accountName, payload, tcs) = state;
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
-            var result = AccountRecoveryService.ConfirmEmailVerification(account, payload?.code);
-            await context.Response.WriteAsJsonAsync(new
-            {
-                success = result.Success,
-                error = result.Error,
-                accountHome = result.Success ? AccountFriendService.GetAccountHome(accountName) : null
-            });
-            tcs.SetResult();
-        }, (context: c, accountName: AccountName, payload: dto, tcs: taskCompletionSource));
+        DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
+        var result = AccountRecoveryService.ConfirmEmailVerification(account, dto?.code);
+        AccountHomeDto accountHome = result.Success ? await GetAccountHomeFromGameLoop(AccountName) : null;
 
-        await taskCompletionSource.Task;
+        await c.Response.WriteAsJsonAsync(new
+        {
+            success = result.Success,
+            error = result.Error,
+            accountHome
+        });
+        taskCompletionSource.SetResult();
+    }
+
+    private static async Task<AccountHomeDto> GetAccountHomeFromGameLoop(string accountName)
+    {
+        TaskCompletionSource<AccountHomeDto> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        GameLoopService.Instance.Post(static state =>
+        {
+            var (accountName, completionSource) = state;
+
+            try
+            {
+                completionSource.SetResult(AccountFriendService.GetAccountHome(accountName));
+            }
+            catch (System.Exception e)
+            {
+                completionSource.SetException(e);
+            }
+        }, (accountName, completionSource));
+
+        return await completionSource.Task;
     }
 }
 

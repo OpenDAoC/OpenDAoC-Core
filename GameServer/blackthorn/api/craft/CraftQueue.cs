@@ -72,19 +72,20 @@ namespace DOL.GS
             player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_DB_ITEMS, craftedItems);
 
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, craftedItems) = state;
+                var (player, responseCompletionSource, craftedItems) = state;
                 player.CraftItemList(craftedItems.Select(a => ushort.Parse(a.CraftedItemID)).ToList());
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = true,
                     crafting = player.craftComponent.CraftState
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, player, taskCompletionSource, craftedItems));
+            }, (player, responseCompletionSource, craftedItems));
 
-      
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }
