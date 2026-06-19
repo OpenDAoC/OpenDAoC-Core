@@ -5,6 +5,7 @@ using System.Numerics;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Scripts;
 
 namespace DOL.GS
@@ -258,6 +259,33 @@ namespace DOL.GS
                 string supplyLocalText = BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
                     ? $" from the lands around {BoundKeepName}"
                     : string.Empty;
+                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesGathered, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    resource = new
+                    {
+                        realm = info.realm.ToString(),
+                        templateId = info.templateId,
+                        name = info.name,
+                        count = given,
+                    },
+                    node = new
+                    {
+                        name = Name,
+                        objectId = ObjectID,
+                        regionId = CurrentRegionID,
+                        x = X,
+                        y = Y,
+                        z = Z,
+                    },
+                    boundKeep = BoundKeepId > 0
+                        ? new
+                        {
+                            id = BoundKeepId,
+                            name = BoundKeepName,
+                        }
+                        : null,
+                });
                 player.Out.SendMessage($"You gather {given} {info.name}{supplyLocalText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 return true;
             }
