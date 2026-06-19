@@ -596,6 +596,10 @@ namespace ECS.Debug
                 {
                     totalCount = totalCount,
                     totalElapsedMs = Math.Round(totalElapsedMs, 3),
+                    actions = snapshot
+                        .OrderByDescending(static stat => stat.TotalMs)
+                        .Select(static stat => stat.ToJsonObject())
+                        .ToList(),
                     topByTotalMs = snapshot
                         .OrderByDescending(static stat => stat.TotalMs)
                         .Take(TopActionCount)
@@ -649,6 +653,7 @@ namespace ECS.Debug
         {
             public long totalCount { get; set; }
             public double totalElapsedMs { get; set; }
+            public List<object> actions { get; set; } = [];
             public List<object> topByTotalMs { get; set; } = [];
             public List<object> topByMaxMs { get; set; } = [];
         }
