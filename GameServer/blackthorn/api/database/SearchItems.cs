@@ -36,7 +36,9 @@ namespace DOL.GS
                 string requestedAccountName = searchDto.accountName?.Trim();
                 string resolvedAccountName = ResolveRequestedAccountName(requestedAccountName);
 
-                if (Player == null && string.IsNullOrWhiteSpace(resolvedAccountName))
+                bool hasValidRequestedRealm = HasValidRequestedRealm(searchDto);
+
+                if (Player == null && (string.IsNullOrWhiteSpace(resolvedAccountName) || !hasValidRequestedRealm))
                 {
                     await WriteNoPlayerFoundResponse(c);
                     return;
@@ -220,17 +222,23 @@ namespace DOL.GS
 
         private static eRealm GetEffectiveRealm(MarketSearchDto searchDto, BTPlayer player)
         {
-            if (searchDto?.realm != null)
+            if (HasValidRequestedRealm(searchDto))
             {
                 int requestedRealmValue = searchDto.realm.Value;
-                if (requestedRealmValue >= (int)eRealm._FirstPlayerRealm
-                    && requestedRealmValue <= (int)eRealm._LastPlayerRealm)
-                {
-                    return (eRealm)(byte)requestedRealmValue;
-                }
+                return (eRealm)(byte)requestedRealmValue;
             }
 
             return player?.Realm ?? eRealm.None;
+        }
+
+        private static bool HasValidRequestedRealm(MarketSearchDto searchDto)
+        {
+            if (searchDto?.realm == null)
+                return false;
+
+            int requestedRealmValue = searchDto.realm.Value;
+            return requestedRealmValue >= (int)eRealm._FirstPlayerRealm
+                && requestedRealmValue <= (int)eRealm._LastPlayerRealm;
         }
 
         private string ResolveRequestedAccountName(string requestedAccountName)
