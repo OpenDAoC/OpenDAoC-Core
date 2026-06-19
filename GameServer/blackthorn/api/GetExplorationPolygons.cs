@@ -78,7 +78,7 @@ namespace DOL.GS
         /// <summary>
         /// Computes the Voronoi cell for site[index], clipped to the zone bounding box
         /// [0, boundsW] x [0, boundsH], then further clipped to a circle of radius aggroRange.
-        /// Uses SutherlandÃ¢â‚¬â€œHodgman half-plane clipping.
+        /// Uses Sutherland-Hodgman half-plane clipping.
         /// </summary>
         public static List<Pt> ComputeCell(int index, IReadOnlyList<Pt> sites, double aggroRange, double boundsW, double boundsH)
         {
@@ -112,7 +112,7 @@ namespace DOL.GS
             double my = (si.Y + sj.Y) * 0.5;
             double nx = sj.X - si.X;
             double ny = sj.Y - si.Y;
-            // Keep the side closer to si: dist(p) = nÃ‚Â·(p - mid) <= 0
+            // Keep the side closer to si: dist(p) = n dot (p - mid) <= 0
             return SutherlandHodgman(poly, p => nx * (p.X - mx) + ny * (p.Y - my));
         }
 
@@ -783,34 +783,27 @@ namespace DOL.GS
                 }
                 if (zone != null)
                 {
-                    var namedInPolygon = zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
-                        .Where(npc =>
+                    var namedInPolygon = ExplorationProgressService.GetNamedRosterForZone(zone.ID)
+                        .Where(named =>
                         {
-                            if (npc.CurrentZone?.ID != zone.ID || !npc.IsNamed || npc.Realm != eRealm.None)
-                            {
-                                return false;
-                            }
-
-                            int zoneX = npc.X - zone.XOffset;
-                            int zoneY = npc.Y - zone.YOffset;
+                            int zoneX = named.X - zone.XOffset;
+                            int zoneY = named.Y - zone.YOffset;
                             return FindPolygonIndex(zoneCache, zoneX, zoneY) == index;
                         })
-                        .GroupBy(npc => npc.Name, StringComparer.OrdinalIgnoreCase)
-                        .Select(group => group.First())
                         .ToList();
 
                     namedCount = namedInPolygon.Count;
                     totalThings += namedCount;
                     if (player != null)
                     {
-                        namedDiscoveredCount = namedInPolygon.Count(npc => player.HasPlayerKilledMob(npc.Name));
+                        namedDiscoveredCount = namedInPolygon.Count(named => ExplorationProgressService.HasKilledNamed(player, zone.ID, named.Name));
                         exploredThings += namedDiscoveredCount;
                         missingThings.AddRange(namedInPolygon
-                            .Where(npc => !player.HasPlayerKilledMob(npc.Name))
-                            .Select(npc => new
+                            .Where(named => !ExplorationProgressService.HasKilledNamed(player, zone.ID, named.Name))
+                            .Select(named => new
                             {
                                 type = "Named",
-                                name = npc.Name
+                                name = named.Name
                             }));
                     }
                 }

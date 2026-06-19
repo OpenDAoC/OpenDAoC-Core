@@ -3993,6 +3993,7 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
+				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
 				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)
