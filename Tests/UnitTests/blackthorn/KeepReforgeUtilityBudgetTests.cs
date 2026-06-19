@@ -7,6 +7,24 @@ public sealed class KeepReforgeUtilityBudgetTests
 {
     [Fact]
     [Trait("Category", "Unit")]
+    public void GetUpgradedReforgeProcChance_TreatsZeroAsDefaultTenPercent()
+    {
+        Assert.Equal(11, KeepReforgeService.GetUpgradedReforgeProcChance(0));
+        Assert.Equal(11, KeepReforgeService.GetUpgradedReforgeProcChance(10));
+        Assert.Equal(13, KeepReforgeService.GetUpgradedReforgeProcChance(12));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetUpgradedReforgeMaxCharges_OnlyIncreasesChargeCapacity()
+    {
+        Assert.Equal(0, KeepReforgeService.GetUpgradedReforgeMaxCharges(0));
+        Assert.Equal(15, KeepReforgeService.GetUpgradedReforgeMaxCharges(10));
+        Assert.Equal(25, KeepReforgeService.GetUpgradedReforgeMaxCharges(20));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ValidateStats_AllowsExistingStatsWhenCachedUtilityIsRoundedDown()
     {
         var item = new DbInventoryItem
