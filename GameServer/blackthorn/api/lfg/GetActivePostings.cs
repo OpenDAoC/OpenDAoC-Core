@@ -168,9 +168,11 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var idsParam = c.Request.Query["ids"].ToString();
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-            var (context, accountName, taskCompletionSource) = state;
+            var (accountName, responseCompletionSource, idsParam) = state;
 
             try
             {
@@ -183,14 +185,10 @@ namespace DOL.GS
                 }
 
                 // Check for 'ids' query parameter
-                if (context.Request.Query.ContainsKey("ids"))
+                if (!string.IsNullOrEmpty(idsParam))
                 {
-                    var idsParam = context.Request.Query["ids"].ToString();
-                    if (!string.IsNullOrEmpty(idsParam))
-                    {
-                        var ids = idsParam.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-                        postings = postings.Where(p => ids.Contains(p.DBPosting.ObjectId)).ToList();
-                    }
+                    var ids = idsParam.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+                    postings = postings.Where(p => ids.Contains(p.DBPosting.ObjectId)).ToList();
                 } 
 
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
@@ -356,7 +354,7 @@ namespace DOL.GS
                         postingList.Add(postingDto);
                     } 
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         count = postingList.Count,
@@ -369,19 +367,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error retrieving active LFG postings: {ex.Message}", ex);
-                    if (!context.Response.HasStarted)
+                    responseCompletionSource.SetResult(new
                     {
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "An error occurred while retrieving postings"
-                        });
-                    }
+                        success = false,
+                        error = "An error occurred while retrieving postings"
+                    });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, AccountName, taskCompletionSource));
+            }, (AccountName, responseCompletionSource, idsParam));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

@@ -22,32 +22,30 @@ namespace DOL.GS
             if (c.Response.HasStarted)
                 return;
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, accountName, player, tcs) = state;
+                var (accountName, player, completionSource) = state;
 
                 try
                 {
                     GroupWindowDto dto = LiveGroupFinderService.Instance.BuildWindow(accountName, player);
-                    await context.Response.WriteAsJsonAsync(dto);
+                    completionSource.SetResult(dto);
                 }
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error retrieving group window: {ex.Message}", ex);
-                    if (!context.Response.HasStarted)
+                    completionSource.SetResult(new
                     {
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "An error occurred while retrieving group data"
-                        });
-                    }
+                        success = false,
+                        error = "An error occurred while retrieving group data"
+                    });
                 }
+            }, (accountName: AccountName, player: Player, completionSource));
 
-                tcs.SetResult();
-            }, (context: c, accountName: AccountName, player: Player, tcs: taskCompletionSource));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -85,9 +83,11 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, accountName, player, request, tcs) = state;
+                var (accountName, player, request, completionSource) = state;
 
                 try
                 {
@@ -97,25 +97,21 @@ namespace DOL.GS
                         request.characterIds ?? new List<string>(),
                         request.note);
 
-                    await context.Response.WriteAsJsonAsync(result);
+                    completionSource.SetResult(result);
                 }
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error replacing group LFG flags: {ex.Message}", ex);
-                    if (!context.Response.HasStarted)
+                    completionSource.SetResult(new
                     {
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "An error occurred while updating LFG flags"
-                        });
-                    }
+                        success = false,
+                        error = "An error occurred while updating LFG flags"
+                    });
                 }
+            }, (accountName: AccountName, player: Player, request: dto, completionSource));
 
-                tcs.SetResult();
-            }, (context: c, accountName: AccountName, player: Player, request: dto, tcs: taskCompletionSource));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -153,9 +149,11 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, accountName, player, request, tcs) = state;
+                var (accountName, player, request, completionSource) = state;
 
                 try
                 {
@@ -164,25 +162,21 @@ namespace DOL.GS
                         player,
                         request.characterIds ?? new List<string>());
 
-                    await context.Response.WriteAsJsonAsync(result);
+                    completionSource.SetResult(result);
                 }
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error removing group LFG flags: {ex.Message}", ex);
-                    if (!context.Response.HasStarted)
+                    completionSource.SetResult(new
                     {
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "An error occurred while removing LFG flags"
-                        });
-                    }
+                        success = false,
+                        error = "An error occurred while removing LFG flags"
+                    });
                 }
+            }, (accountName: AccountName, player: Player, request: dto, completionSource));
 
-                tcs.SetResult();
-            }, (context: c, accountName: AccountName, player: Player, request: dto, tcs: taskCompletionSource));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 

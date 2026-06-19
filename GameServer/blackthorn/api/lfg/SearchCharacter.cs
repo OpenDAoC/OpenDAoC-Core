@@ -38,9 +38,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, query) = state;
+                var (player, responseCompletionSource, query) = state;
 
                 try
                 {
@@ -69,7 +70,7 @@ namespace DOL.GS
                         className = ScriptMgr.FindCharacterClass(c.Class)?.Name ?? "Unknown"
                     });
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         results = results
@@ -78,16 +79,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error searching for character: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while searching"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, query: nameQuery));
+            }, (Player, responseCompletionSource, query: nameQuery));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

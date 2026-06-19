@@ -83,9 +83,10 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(order);
 
                 // Refund money via game loop (player must be online — InGameRouteHandler guarantees this).
-                GameLoopService.Instance.Post(static async state =>
+                var responseCompletionSource = new TaskCompletionSource<object>();
+                GameLoopService.Instance.Post(static state =>
                 {
-                    var (context, p, tcs2, refund) = state;
+                    var (p, responseCompletionSource, refund) = state;
                     try
                     {
                         if (refund > 0)
@@ -93,20 +94,17 @@ namespace DOL.GS
                             p.AddMoney(EMoneySource.Trade, refund);
                             InventoryLogging.LogInventoryAction(p, p, eInventoryActionType.Other, refund);
                         }
-                        await context.Response.WriteAsJsonAsync(new { success = true, copperRefunded = refund });
+                        responseCompletionSource.SetResult(new { success = true, copperRefunded = refund });
                     }
                     catch (Exception ex)
                     {
                         log.Error("CraftOrderCancel game-loop error", ex);
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                        responseCompletionSource.SetResult(new { success = false, error = "Internal server error" });
                     }
-                    finally
-                    {
-                        tcs2.SetResult();
-                    }
-                }, (context: c, player, taskCompletionSource, refundAmount));
+                }, (player, responseCompletionSource, refundAmount));
 
-                await taskCompletionSource.Task;
+                await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+                taskCompletionSource.SetResult();
             }
             catch (Exception ex)
             {

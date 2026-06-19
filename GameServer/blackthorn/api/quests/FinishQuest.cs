@@ -96,26 +96,40 @@ namespace DOL.GS
             player.WebSocket.SendRefetchQuests();*/
 
 
-            GameLoopService.Instance.Post(static async state =>
-            {
-                var (context, taskCompletionSource, player, quest, selectedOptionalRewards, newSystem) = state;
-                if (newSystem)
-                {
-                    bool res = quest.TryFinish(selectedOptionalRewards);
-                    await context.Response.WriteAsJsonAsync(new
-                    {
-                        success = res,
-                    });
-                    return;
-                }
-                else
-                {
-                    player.Out.SendQuestRewardWindow(player, player, quest);
-                }
-                taskCompletionSource.SetResult();
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            }, (c, taskCompletionSource, player, quest, dto.selectedOptionalRewards, dto.newSystem));
-            await taskCompletionSource.Task;
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, quest, selectedOptionalRewards, newSystem, completionSource) = state;
+
+                try
+                {
+                    if (newSystem)
+                    {
+                        bool res = quest.TryFinish(selectedOptionalRewards);
+                        completionSource.SetResult(new
+                        {
+                            success = res,
+                        });
+                    }
+                    else
+                    {
+                        player.Out.SendQuestRewardWindow(player, player, quest);
+                        completionSource.SetResult(null);
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+
+            }, (player, quest, dto.selectedOptionalRewards, dto.newSystem, completionSource));
+
+            object response = await completionSource.Task;
+            if (response != null)
+                await c.Response.WriteAsJsonAsync(response);
+
+            taskCompletionSource.SetResult();
         }
     }
 

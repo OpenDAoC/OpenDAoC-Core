@@ -78,7 +78,7 @@ namespace DOL.GS
                 if (!string.IsNullOrWhiteSpace(declinedCrafterName))
                 {
                     string itemName = order.ItemName;
-                    GameLoopService.Instance.Post(static async state =>
+                    GameLoopService.Instance.Post(static state =>
                     {
                         var (crafter, item) = state;
                         try
