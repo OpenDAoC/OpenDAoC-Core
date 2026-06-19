@@ -96,20 +96,6 @@ namespace DOL.GS.Commands
                         if (IsSpammingCommand(client.Player, $"doublebind{sequenceNumber}", 200))
                             return;
 
-                        if (client.Player.castingComponent.IsCasting)
-                        {
-                            var currentHandler = client.Player.castingComponent.SpellHandler;
-                            if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
-                            {
-                                // Allow doublebinds to interrupt focus spells
-                            }
-                            else
-                            {
-                                client.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                                return;
-                            }
-                        }
-
                         if (!client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber))
                         {
                             client.Out.SendMessage("No doublebind is bound to that number.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
