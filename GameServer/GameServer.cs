@@ -119,7 +119,11 @@ namespace DOL.GS
 			get { return log; }
 		}
 
-		public List<String> PatchNotes;
+		private const string DefaultPatchNotesFile = "patch-notes.md";
+
+		public List<string> PatchNotes = ["No server news is currently available."];
+		public string LastPatchNotesPath { get; private set; }
+		public string LastPatchNotesError { get; private set; }
 
 		#endregion
 
@@ -686,6 +690,9 @@ namespace DOL.GS
 
 		public async void GetPatchNotes()
 		{
+			if (TryLoadPatchNotesFile())
+				return;
+
 			string url = Properties.PATCH_NOTES_URL;
 
 			if (string.IsNullOrEmpty(url))
@@ -695,14 +702,104 @@ namespace DOL.GS
 			{
 				using var newsClient = new HttpClient();
 				var newsResult = await newsClient.GetStringAsync(url);
-				PatchNotes = [newsResult];
-				log.Debug("Patch notes updated.");
-				newsClient.Dispose();
+				PatchNotes = FormatPatchNotes(newsResult);
+				log.Debug("Patch notes updated from remote URL.");
 			}
 			catch (Exception)
 			{
 				log.Debug("Cannot retrieve patch notes.");
 			}
+		}
+
+		public void SendPatchNotesWindow(GameClient client)
+		{
+			if (PatchNotes.Count == 1 && PatchNotes[0] == "No server news is currently available.")
+				TryLoadPatchNotesFile();
+
+			client?.Out.SendCustomTextWindow("Patch Notes", PatchNotes);
+		}
+
+		public bool ReloadPatchNotesFile(out string message)
+		{
+			bool loaded = TryLoadPatchNotesFile();
+			message = loaded
+				? $"Patch notes loaded from: {LastPatchNotesPath}"
+				: LastPatchNotesError;
+			return loaded;
+		}
+
+		private bool TryLoadPatchNotesFile()
+		{
+			List<string> searchedPaths = ResolvePatchNotesPath(Properties.PATCH_NOTES_FILE).ToList();
+			string path = searchedPaths.FirstOrDefault(File.Exists);
+
+			try
+			{
+				if (string.IsNullOrEmpty(path))
+				{
+					LastPatchNotesPath = null;
+					LastPatchNotesError = $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}";
+					log.Debug(LastPatchNotesError);
+					return false;
+				}
+
+				List<string> patchNotes = FormatPatchNotes(File.ReadAllText(path));
+
+				if (patchNotes.Count == 0)
+					return false;
+
+				PatchNotes = patchNotes;
+				LastPatchNotesPath = path;
+				LastPatchNotesError = null;
+				log.Debug($"Patch notes updated from file: {path}");
+				return true;
+			}
+			catch (Exception e)
+			{
+				LastPatchNotesPath = path;
+				LastPatchNotesError = $"Cannot retrieve patch notes from file: {path}. {e.Message}";
+				log.Debug(LastPatchNotesError);
+				return false;
+			}
+		}
+
+		private IEnumerable<string> ResolvePatchNotesPath(string fileName)
+		{
+			fileName = string.IsNullOrWhiteSpace(fileName) ? DefaultPatchNotesFile : fileName.Trim();
+
+			if (string.IsNullOrWhiteSpace(fileName))
+				yield break;
+
+			string path = Environment.ExpandEnvironmentVariables(fileName.Trim());
+
+			if (Path.IsPathRooted(path))
+			{
+				yield return path;
+				yield break;
+			}
+
+			string[] basePaths =
+			[
+				Configuration.RootDirectory,
+				AppContext.BaseDirectory,
+				Directory.GetCurrentDirectory(),
+				Path.GetFullPath(Path.Combine(Configuration.RootDirectory, ".."))
+			];
+
+			foreach (string basePath in basePaths.Where(static p => !string.IsNullOrWhiteSpace(p)).Distinct())
+				yield return Path.Combine(basePath, path);
+		}
+
+		private static List<string> FormatPatchNotes(string patchNotes)
+		{
+			if (string.IsNullOrWhiteSpace(patchNotes))
+				return [];
+
+			return patchNotes
+				.Replace("\r\n", "\n")
+				.Replace('\r', '\n')
+				.Split('\n')
+				.ToList();
 		}
 
 		/// <summary>

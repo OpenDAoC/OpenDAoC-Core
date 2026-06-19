@@ -12,22 +12,24 @@ using Newtonsoft.Json.Linq;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.POST, "/templates/get-by-class", "Get all templates for a specific class")]
-    public class GetTemplatesByClass : InGameRouteHandler
+    public class GetTemplatesByClass : TemplateRouteHandler
     {
         public class GetTemplatesByClassRequest
         {
             public int ClassId { get; set; }
+            public string AccountName { get; set; }
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            base.HandleRequest(c, taskCompletionSource);
+            await base.HandleRequest(c, taskCompletionSource);
             
             using var reader = new StreamReader(c.Request.Body);
             string text = await reader.ReadToEndAsync();
             var request = JsonConvert.DeserializeObject<GetTemplatesByClassRequest>(text);
-
-            if (Player == null) return;
+            string accountName = ResolveRequestedAccountName(request?.AccountName);
+            if (!await EnsureResolvedAccountName(c, accountName))
+                return;
 
                 
             try 
@@ -126,7 +128,7 @@ namespace DOL.GS
                         level = t.Level,
                         accountName = t.AccountName,
                         displayName = t.DisplayName,
-                        isOwner = t.AccountName == AccountName,
+                        isOwner = string.Equals(t.AccountName, accountName, StringComparison.OrdinalIgnoreCase),
                         items = loadedItems
                     });
                 }

@@ -58,14 +58,15 @@ namespace DOL.GS
             player.ExploreList ??= new System.Collections.Generic.HashSet<string>();
             player.ExploreList.Add(zoneKey);
 
+            var namedProgress = ExplorationProgressService.GetNamedProgress(player, zone.ID);
             int maxProgress = Math.Max(
-                1,
+                1 + namedProgress.max,
                 player.ExploreZones.TryGetValue(zone.ID, out ExploreZoneProgress progress)
                     ? progress.max
                     : 0);
             player.ExploreZones[zone.ID] = new ExploreZoneProgress
             {
-                current = maxProgress,
+                current = 1 + namedProgress.current,
                 max = maxProgress
             };
 

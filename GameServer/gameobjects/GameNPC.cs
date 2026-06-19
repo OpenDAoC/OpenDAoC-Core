@@ -2844,6 +2844,8 @@ namespace DOL.GS
 		/// <returns>list with string messages</returns>
 		public override IList GetExamineMessages(GamePlayer player)
 		{
+			ExplorationProgressService.MarkMobExamined(player, this);
+
 			IList list;
 			string message;
 			string extra = Brain is ScoutMobBrain ? " and is a scout" : null;
@@ -3129,6 +3131,7 @@ namespace DOL.GS
                     measure.Start("this.OnDoAction");
                     this.OnDoAction(EPlayerAction.InteractWithNPC, args);
                     measure.End("this.OnDoAction");
+                    ExplorationProgressService.TryRedeemNamedZoneTome(pp, this);
                     if (pp.FindNPC == this.Name)
 					{
 						pp.FindNPC = "";

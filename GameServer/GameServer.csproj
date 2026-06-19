@@ -70,6 +70,7 @@
         <APIDocs Include=".\API\docs\*" />
         <GameServerQuestFiles Include=".\quests\**\*.json" />
         <RootQuestFiles Include="..\quests\**\*.json" />
+        <PatchNotesFile Include="..\patch-notes.md" />
         <BlackthornCommandCatalog Include=".\blackthorn\commands.json" />
         <Content Include="API\docs\index.css" />
         <Content Include="API\docs\index.html" />
@@ -97,6 +98,7 @@
         <Copy SourceFiles="@(APIDocs)" DestinationFiles="@(APIDocs->'$(MSBuildProjectDirectory)\..\$(Configuration)\wwwroot\docs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(GameServerQuestFiles)" DestinationFiles="@(GameServerQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(RootQuestFiles)" DestinationFiles="@(RootQuestFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quests\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PatchNotesFile)" DestinationFiles="@(PatchNotesFile->'$(MSBuildProjectDirectory)\..\$(Configuration)\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(BlackthornCommandCatalog)" DestinationFiles="@(BlackthornCommandCatalog->'$(MSBuildProjectDirectory)\..\$(Configuration)\blackthorn\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

@@ -109,6 +109,31 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData("launcher-hwid", true)]
+    [InlineData(" blackthorn-website ", false)]
+    [InlineData("BLACKTHORN-WEBSITE", false)]
+    [InlineData("HWID Error", false)]
+    [InlineData("", false)]
+    public void IsRealmLoyaltyLauncherDevice_BlocksWebsiteHwid(string hwidHash, bool expected)
+    {
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsRealmLoyaltyLauncherDevice_BlocksNullHwid()
+    {
+        string hwidHash = null;
+
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.False(actual);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(true, true, 60, 60)]
     [InlineData(false, false, 60, 60)]
     [InlineData(false, true, 60, 30)]
@@ -136,28 +161,28 @@ public sealed class RealmLoyaltyPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     [InlineData(false, 0, 0, "Unsworn", 1, "Loyalist I", 0)]
-    [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 25)]
-    [InlineData(true, 24, 1, "Loyalist I", 2, "Loyalist II", 1)]
-    [InlineData(true, 25, 2, "Loyalist II", 3, "Loyalist III", 25)]
-    [InlineData(true, 50, 3, "Loyalist III", 4, "Loyalist IV", 50)]
-    [InlineData(true, 100, 4, "Loyalist IV", 5, "Loyalist V", 150)]
-    [InlineData(true, 250, 5, "Loyalist V", 0, "", 0)]
-    public void GetTierProgress_UsesSocialiseThresholds(
+    [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 50)]
+    [InlineData(true, 49, 1, "Loyalist I", 2, "Loyalist II", 1)]
+    [InlineData(true, 50, 2, "Loyalist II", 3, "Loyalist III", 50)]
+    [InlineData(true, 100, 3, "Loyalist III", 4, "Loyalist IV", 150)]
+    [InlineData(true, 250, 4, "Loyalist IV", 5, "Loyalist V", 250)]
+    [InlineData(true, 500, 5, "Loyalist V", 0, "", 0)]
+    public void GetTierProgress_UsesPointThresholds(
         bool isActive,
-        int uniqueSocialContacts,
+        int loyaltyPoints,
         int expectedTier,
         string expectedTierName,
         int expectedNextTier,
         string expectedNextTierName,
-        int expectedContactsToNextTier)
+        int expectedPointsToNextTier)
     {
-        RealmLoyaltyTierProgress progress = RealmLoyaltyPolicy.GetTierProgress(isActive, uniqueSocialContacts);
+        RealmLoyaltyTierProgress progress = RealmLoyaltyPolicy.GetTierProgress(isActive, loyaltyPoints);
 
         Assert.Equal(expectedTier, progress.Tier);
         Assert.Equal(expectedTierName, progress.TierName);
         Assert.Equal(expectedNextTier, progress.NextTier);
         Assert.Equal(expectedNextTierName, progress.NextTierName ?? string.Empty);
-        Assert.Equal(expectedContactsToNextTier, progress.SocialContactsToNextTier);
+        Assert.Equal(expectedPointsToNextTier, progress.PointsToNextTier);
     }
 
     [Theory]

@@ -39,7 +39,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 updateTempProperties = true;
                 player.EnteredGame = true;
                 player.Notify(GamePlayerEvent.GameEntered, player);
-                ShowPatchNotes(player);
                 EffectHelper.RestoreAllEffects(player);
                 checkInstanceLogin = true;
             }
@@ -157,12 +156,16 @@ namespace DOL.GS.PacketHandler.Client.v168
                     }
                 }
             }
+
+            if (updateTempProperties)
+                ShowPatchNotes(player);
+
             static void ShowPatchNotes(GamePlayer player)
             {
                 if (player.Client.HasSeenPatchNotes)
                     return;
 
-                player.Out.SendCustomTextWindow($"Server News {DateTime.Today:d}", GameServer.Instance.PatchNotes);
+                GameServer.Instance.SendPatchNotesWindow(player.Client);
                 player.Client.HasSeenPatchNotes = true;
             }
 

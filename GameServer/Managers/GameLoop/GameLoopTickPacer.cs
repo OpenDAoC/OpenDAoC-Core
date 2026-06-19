@@ -12,30 +12,33 @@ namespace DOL.GS
 
         private const bool DYNAMIC_BUSY_WAIT_THRESHOLD = true;
 
-        private double _tickDuration;
+        private readonly double _tickDurationMs;
+        private readonly long _tickDurationTicks;
         private bool _running;
         private Thread _busyWaitThresholdThread;
-        private int _busyWaitThreshold;
-        private bool _logWaitTiming;
+        private int _busyWaitThresholdMs;
+        private long _busyWaitThresholdTicks;
+        private bool _logWaitTiming; // [BT]
 
         private double _gameLoopTime;
-        private double _totalElapsedTime;
+        private double _totalElapsedTimeMs;
         private Stopwatch _stopwatch;
 
         public GameLoopTickPacerStats Stats { get; private set; }
-        public int BusyWaitThreshold => Volatile.Read(ref _busyWaitThreshold);
+        public int BusyWaitThreshold => Volatile.Read(ref _busyWaitThresholdMs);
         public bool LogWaitTiming
         {
             get => Volatile.Read(ref _logWaitTiming);
             set => Volatile.Write(ref _logWaitTiming, value);
         }
 
-        public GameLoopTickPacer(double tickDuration)
+        public GameLoopTickPacer(double tickDurationMs)
         {
-            if (tickDuration <= 0)
-                throw new ArgumentOutOfRangeException(nameof(tickDuration), "Tick duration must be a positive value.");
+            if (tickDurationMs <= 0)
+                throw new ArgumentOutOfRangeException(nameof(tickDurationMs), "Tick duration must be a positive value.");
 
-            _tickDuration = tickDuration;
+            _tickDurationMs = tickDurationMs;
+            _tickDurationTicks = (long) (_tickDurationMs * Stopwatch.Frequency / 1000.0);
         }
 
         public void Start()
@@ -56,7 +59,7 @@ namespace DOL.GS
                 _busyWaitThresholdThread.Start();
             }
 
-            Stats = new([60000, 30000, 10000], 1000.0 / _tickDuration);
+            Stats = new([60000, 30000, 10000], 1000.0 / _tickDurationMs);
             _stopwatch = Stopwatch.StartNew();
         }
 
@@ -75,31 +78,35 @@ namespace DOL.GS
 
         public long WaitForNextTick()
         {
-            int sleepFor = (int) (_tickDuration - _stopwatch.Elapsed.TotalMilliseconds);
-            int busyWaitThreshold = _busyWaitThreshold;
+            long startTicks = _stopwatch.ElapsedTicks;
+            long ticksRemaining = _tickDurationTicks - startTicks;
 
-            if (sleepFor >= busyWaitThreshold)
-                Thread.Sleep(sleepFor - busyWaitThreshold);
-
-            LogWaitTimingSnapshot("after sleep", busyWaitThreshold);
-
-            if (_tickDuration > _stopwatch.Elapsed.TotalMilliseconds)
+            if (ticksRemaining >= _busyWaitThresholdTicks)
             {
-                // Any small number will do here. Technically, this could be 0.
-                // If the game loop appears to overshoot the tick duration for no reason, this can be reduced even further.
-                while (_tickDuration > _stopwatch.Elapsed.TotalMilliseconds)
-                    Thread.SpinWait(10);
+                int sleepForMs = (int) (ticksRemaining * 1000.0 / Stopwatch.Frequency) - _busyWaitThresholdMs;
+
+                if (sleepForMs > 0)
+                    Thread.Sleep(sleepForMs);
             }
 
-            LogWaitTimingSnapshot("after spinwait", busyWaitThreshold);
+            // [BT]
+            LogWaitTimingSnapshot("after sleep", _busyWaitThresholdMs);
+
+            // Any small number will do here. Technically, this could be 0.
+            // If the game loop appears to overshoot the tick duration for no reason, this can be reduced even further.
+            while (_stopwatch.ElapsedTicks < _tickDurationTicks)
+                Thread.SpinWait(10);
+
+            // [BT]
+            LogWaitTimingSnapshot("after spinwait", _busyWaitThresholdMs);
 
             double elapsedTime = _stopwatch.Elapsed.TotalMilliseconds;
-            _totalElapsedTime += elapsedTime;
+            _totalElapsedTimeMs += elapsedTime;
             _stopwatch.Restart();
 
             // In case the game loop is running faster than the tick rate. We don't want things to run faster than intended.
-            _gameLoopTime += elapsedTime < _tickDuration ? elapsedTime : _tickDuration;
-            Stats.RecordTick(_totalElapsedTime);
+            _gameLoopTime += elapsedTime < _tickDurationMs ? elapsedTime : _tickDurationMs;
+            Stats.RecordTick(_totalElapsedTimeMs);
             return (long) _gameLoopTime;
         }
 
@@ -108,7 +115,7 @@ namespace DOL.GS
             if (!LogWaitTiming || !log.IsInfoEnabled)
                 return;
 
-            double remaining = _tickDuration - _stopwatch.Elapsed.TotalMilliseconds;
+            double remaining = _tickDurationMs - _stopwatch.Elapsed.TotalMilliseconds;
             log.Info($"{nameof(GameLoopTickPacer)} {stage}: remaining={remaining:0.###}ms, busyWaitThreshold={busyWaitThreshold}ms");
         }
 
@@ -138,7 +145,8 @@ namespace DOL.GS
                             highest = overSleptFor;
                     }
 
-                    _busyWaitThreshold = (int) Math.Max(0, Math.Ceiling(highest));
+                    _busyWaitThresholdMs = (int) Math.Max(0, Math.Ceiling(highest));
+                    _busyWaitThresholdTicks = (long) (_busyWaitThresholdMs * Stopwatch.Frequency / 1000.0);
                     Thread.Sleep(pauseFor);
                 }
             }

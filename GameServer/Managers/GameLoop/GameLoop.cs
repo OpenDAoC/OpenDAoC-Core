@@ -26,7 +26,9 @@ namespace DOL.GS
         public static double TickDuration { get; private set; }
         public static long GameLoopTime { get; private set; }
         public static string ActiveService { get; set; }
-        public static int BusyWaitThreshold => _tickPacer?.BusyWaitThreshold ?? 0;
+
+        // [BT]
+        public static int BusyWaitThresholdMs => _tickPacer?.BusyWaitThreshold ?? 0;
         public static bool LogWaitTiming
         {
             get => _tickPacer?.LogWaitTiming ?? false;
@@ -70,7 +72,7 @@ namespace DOL.GS
 
         public static List<(int, double)> GetAverageTps()
         {
-            return _tickPacer.Stats.GetAverageTicks();
+            return _tickPacer?.Stats?.GetAverageTicks() ?? [];
         }
 
         public static void ExecuteForEach<T>(List<T> items, int toExclusive, Action<T> action)

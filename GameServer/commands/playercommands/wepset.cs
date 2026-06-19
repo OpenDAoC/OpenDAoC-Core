@@ -152,6 +152,12 @@ namespace DOL.GS.Commands
 
         private void LoadWeaponSet(GamePlayer player, WeaponSetData setData, int setNumber)
         {
+            if (IsWeaponSetAlreadyActive(player, setData))
+            {
+                player.Out.SendMessage($"Weapon set {setNumber} is already active.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // Find saved items in inventory
             var savedItems = FindSavedItems(player, setData);
             
@@ -179,6 +185,22 @@ namespace DOL.GS.Commands
             player.SwitchWeapon(setData.ActiveSlot);
 
             player.Out.SendMessage($"Weapon set {setNumber} loaded: {GetWeaponSetDescription(savedItems.rightHand, savedItems.leftHand, savedItems.twoHand, savedItems.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private bool IsWeaponSetAlreadyActive(GamePlayer player, WeaponSetData setData)
+        {
+            return ItemMatches(player.Inventory.GetItem(eInventorySlot.RightHandWeapon), setData.RightHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.LeftHandWeapon), setData.LeftHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.TwoHandWeapon), setData.TwoHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.DistanceWeapon), setData.RangedItemId)
+                && player.ActiveWeaponSlot == setData.ActiveSlot;
+        }
+
+        private static bool ItemMatches(DbInventoryItem currentItem, string expectedObjectId)
+        {
+            return string.IsNullOrEmpty(expectedObjectId)
+                ? currentItem == null
+                : currentItem != null && currentItem.ObjectId == expectedObjectId;
         }
 
         private (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) FindSavedItems(GamePlayer player, WeaponSetData setData)

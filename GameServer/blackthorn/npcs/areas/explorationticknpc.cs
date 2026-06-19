@@ -109,8 +109,10 @@ public class ExplorationAreaControllerNPC : NPCArea
                 var zonePoints = Areas.Where(a => a is ExplorationAreaControllerNPC && a.CurrentZone.ID == this.CurrentZone.ID).ToList();
 
                 int explored = zonePoints.Where(a => player.ExploreList.Contains(a.InternalID)).Count();
-                player.ExploreZones[this.CurrentZone.ID].current = explored;
-                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored}/{zonePoints.Count} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
+                player.ExploreZones[this.CurrentZone.ID].current = explored + namedProgress.current;
+                player.ExploreZones[this.CurrentZone.ID].max = zonePoints.Count + namedProgress.max;
+                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored + namedProgress.current}/{zonePoints.Count + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 e.Stop();
                 //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }
