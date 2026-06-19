@@ -3116,7 +3116,10 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "of_teleport_interval", "The seconds between OF porting ceremonies", 120)]
 		public static int OF_REPORT_INTERVAL;
 
-        [ServerProperty("atlas", "patch_notes_url", "The URL of the remote patch notes .txt to display with /sn", "")]
+        [ServerProperty("atlas", "patch_notes_file", "The local Markdown file to display as server news with /sn. Relative paths are resolved from the server root directory.", "patch-notes.md")]
+        public static string PATCH_NOTES_FILE;
+
+        [ServerProperty("atlas", "patch_notes_url", "The fallback URL of the remote patch notes .txt to display with /sn when patch_notes_file is empty or unavailable", "")]
         public static string PATCH_NOTES_URL;
         
         [ServerProperty("atlas", "alt_currency_id", "The id_nb of the item to use as alternative currency (i.e. Orbs)", "")]
