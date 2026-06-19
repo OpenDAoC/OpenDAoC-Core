@@ -76,11 +76,14 @@ function LoyaltyWindow() {
   const currentRealm = loyalty?.characterRealm
     ? getRealmName(loyalty.characterRealm)
     : "Unknown";
-  const socialContacts = loyalty?.uniqueSocialContacts ?? 0;
-  const nextTierRequirement = loyalty?.nextTierSocialContactsRequired ?? 0;
+  const loyaltyPoints = loyalty?.loyaltyPoints ?? 0;
+  const nextTierRequirement =
+    loyalty?.nextTierPointsRequired ??
+    loyalty?.nextTierSocialContactsRequired ??
+    0;
   const progressPercent =
     loyalty?.isActive && nextTierRequirement > 0
-      ? Math.min(100, Math.round((socialContacts / nextTierRequirement) * 100))
+      ? Math.min(100, Math.round((loyaltyPoints / nextTierRequirement) * 100))
       : loyalty?.isActive
         ? 100
         : 0;
@@ -167,7 +170,7 @@ function LoyaltyWindow() {
                 value={loyalty ? loyalty.characterLevel.toString() : "-"}
               />
               <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
-              <Info label="Socialised" value={socialContacts.toString()} />
+              <Info label="Points" value={loyaltyPoints.toString()} />
             </div>
 
             <div className="mt-[20px] flex h-[36px] items-center justify-center border-t border-[#30291e] pt-[14px]">
@@ -225,7 +228,7 @@ function LoyaltyWindow() {
                       label="Needed"
                       value={
                         loyalty.nextTierName
-                          ? `${loyalty.socialContactsToNextTier ?? 0} players`
+                          ? `${loyalty.pointsToNextTier ?? loyalty.socialContactsToNextTier ?? 0} pts`
                           : "-"
                       }
                     />
@@ -257,12 +260,24 @@ function LoyaltyWindow() {
                   <div
                     className={`mt-[5px] text-[11px] leading-[12px] ${mutedText}`}
                   >
-                    Group with unique realm-mates for 15 minutes.{" "}
-                    <span className={brassText}>Loyalist II: 25</span>,{" "}
-                    <span className={brassText}>Loyalist V: 250</span>.
+                    Daily points: play, group 3+ for 15 minutes, meet one new
+                    player. <span className={brassText}>II: 50</span>,{" "}
+                    <span className={brassText}>V: 500</span>.
                   </div>
 
-                  <div className="mt-[6px] border-t border-[#332b1f] pt-[5px]">
+                  <div className="mt-[4px] grid grid-cols-3 gap-[4px] text-[10px] leading-[11px]">
+                    <DailyPoint label="Play" earned={loyalty.todayPlayedPoint} />
+                    <DailyPoint
+                      label="Group"
+                      earned={loyalty.todayGroupedPoint}
+                    />
+                    <DailyPoint
+                      label="New"
+                      earned={loyalty.todayNewContactPoint}
+                    />
+                  </div>
+
+                  <div className="mt-[5px] border-t border-[#332b1f] pt-[5px]">
                     <div
                       className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${brassText}`}
                     >
@@ -336,6 +351,20 @@ function TierBenefitRow({
       <span className="min-w-0 truncate text-left leading-[12px] text-[#8f8678]">
         {tier.benefits.join(", ")}
       </span>
+    </div>
+  );
+}
+
+function DailyPoint({ label, earned }: { label: string; earned?: boolean }) {
+  return (
+    <div
+      className={`border px-[4px] py-[2px] text-center ${
+        earned
+          ? "border-[#6f8d55] bg-[#223719] text-[#d8e7c7]"
+          : "border-[#3a3329] bg-black/35 text-[#756d62]"
+      }`}
+    >
+      {label}
     </div>
   );
 }

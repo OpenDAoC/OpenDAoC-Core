@@ -199,13 +199,20 @@ export interface RealmLoyaltyState {
   conflictSummary?: string;
   canDeclare: boolean;
   declareBlockedReason?: string;
+  loyaltyPoints?: number;
+  todayPlayedPoint?: boolean;
+  todayGroupedPoint?: boolean;
+  todayNewContactPoint?: boolean;
   uniqueSocialContacts?: number;
   tier?: number;
   tierName?: string;
+  pointsRequired?: number;
   socialContactsRequired?: number;
   nextTier?: number;
   nextTierName?: string;
+  nextTierPointsRequired?: number;
   nextTierSocialContactsRequired?: number;
+  pointsToNextTier?: number;
   socialContactsToNextTier?: number;
   perks?: RealmLoyaltyPerk[];
 }
@@ -314,9 +321,31 @@ export interface ExplorationPolygon {
   points: { x: number; y: number }[];
 }
 
+export interface TomeRedeemerInfo {
+  objectId: string;
+  name: string;
+  zoneId: number;
+  zoneName: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface NamedTomeStatus {
+  status: "unavailable" | "incomplete" | "ready" | "redeemed";
+  tomeName: string;
+  current: number;
+  max: number;
+  redeemer?: TomeRedeemerInfo | null;
+}
+
 export const getExplorationPolygons = async (
   zoneId: number,
-): Promise<{ success: boolean; polygons: ExplorationPolygon[] }> => {
+): Promise<{
+  success: boolean;
+  polygons: ExplorationPolygon[];
+  tome?: NamedTomeStatus;
+}> => {
   return await httpPost(`map/exploration-polygons`, { zoneId });
 };
 
