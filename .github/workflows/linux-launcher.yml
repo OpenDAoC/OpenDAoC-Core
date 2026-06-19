@@ -8,10 +8,6 @@ on:
         description: Optional note for this manual Linux build
         required: false
         type: string
-  push:
-    tags:
-      - "v*"
-
 permissions:
   contents: read
 
