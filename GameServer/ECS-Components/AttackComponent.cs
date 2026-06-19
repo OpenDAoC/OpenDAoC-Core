@@ -1321,6 +1321,12 @@ namespace DOL.GS
             // Attacked living may modify the attack data. Primarily used for keep doors and components.
             ad.Target.ModifyAttack(ad);
 
+            if (ad.AttackType is AttackData.eAttackType.Ranged &&
+                EffectListService.GetEffectOnTarget(ad.Target, eEffect.ArcheryReduction) is ArcheryReductionECSGameEffect archeryReduction)
+            {
+                archeryReduction.TryNegateVolleyAttack(ad);
+            }
+
             SendAttackingCombatMessages(action, ad);
             SendDefendingCombatMessages(ad);
             BroadcastObserverMessage(ad);

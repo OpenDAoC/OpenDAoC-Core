@@ -448,5 +448,6 @@ namespace DOL.GS
         WrathOfChampion, // [BT] Wrath of Champion with no distance falloff
 
         ThidrankiRelicXPBuff, // [BT] Thidranki Relic XP Buff
+        ArcheryReduction, // [BT] Critical Shot follow-up archery damage reduction
     }
 }
