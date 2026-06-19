@@ -12,6 +12,32 @@ namespace DOL.GS
         public const string MobExaminedType = "mobexamine";
         public const string NpcSeenType = "npcnear";
         public const string NamedTomeType = "namedzonetome";
+        private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
+        private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
+        private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
+
+        private static readonly object TomeRedeemerCacheLock = new();
+        private static readonly Dictionary<ushort, GameNPC> TomeRedeemerByZoneId = new();
+
+        public sealed class TomeRedeemerInfo
+        {
+            public string objectId { get; set; }
+            public string name { get; set; }
+            public ushort zoneId { get; set; }
+            public string zoneName { get; set; }
+            public int x { get; set; }
+            public int y { get; set; }
+            public int z { get; set; }
+        }
+
+        public sealed class NamedTomeStatus
+        {
+            public string status { get; set; }
+            public string tomeName { get; set; }
+            public int current { get; set; }
+            public int max { get; set; }
+            public TomeRedeemerInfo redeemer { get; set; }
+        }
 
         public static string GetMobExaminedKey(GameNPC npc) => npc == null ? null : $"mobexamine_{npc.InternalID}";
         public static string GetNpcSeenKey(GameObject npc) => npc == null ? null : $"npcnear_{npc.InternalID}";
@@ -120,11 +146,25 @@ namespace DOL.GS
 
             if (progress.current >= progress.max)
             {
-                player.Out.SendMessage($"Named Tome progress in {zone.Description}: {progress.current}/{progress.max}. You have slain every named creature in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (HasExplored(player, GetNamedTomeKey(zoneId)))
+                {
+                    player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. You have already claimed this Tome.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                TomeRedeemerInfo redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId));
+                if (redeemer != null)
+                {
+                    player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. Speak to {redeemer.name} in {redeemer.zoneName} to claim it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"Tome of {zone.Description} ready: {redeemer.name} awaits in {redeemer.zoneName}.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. You have earned this Tome, but no redeemer is configured.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            player.Out.SendMessage($"Named Tome progress in {zone.Description}: {progress.current}/{progress.max}. Kill every named creature in this zone to earn its Tome.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. Kill every named creature in this zone to earn its Tome.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         public static void TryGrantNamedZoneTome(BTPlayer player, GameNPC killedNamed)
@@ -135,30 +175,98 @@ namespace DOL.GS
                 return;
             }
 
-            var progress = GetNamedProgress(player, zone.ID);
-            if (progress.max <= 0 || progress.current < progress.max)
+            SendNamedZoneTomeProgress(player, zone.ID);
+        }
+
+        public static bool TryRedeemNamedZoneTome(BTPlayer player, GameNPC redeemer)
+        {
+            if (player == null || redeemer == null)
             {
-                return;
+                return false;
             }
 
-            string rewardKey = GetNamedTomeKey(zone.ID);
-            if (!MarkExplored(player, rewardKey, NamedTomeType))
+            List<ushort> readyZoneIds = GetRedeemableZoneIdsForRedeemer(player, redeemer);
+            if (readyZoneIds.Count == 0)
             {
-                return;
+                ushort? nearestZoneId = GetNearestTomeZoneIdForRedeemer(redeemer);
+                if (nearestZoneId.HasValue)
+                {
+                    Zone nearestZone = WorldMgr.GetZone(nearestZoneId.Value);
+                    var progress = GetNamedProgress(player, nearestZoneId.Value);
+                    if (nearestZone != null && progress.max > 0 && !HasExplored(player, GetNamedTomeKey(nearestZoneId.Value)))
+                    {
+                        redeemer.SayTo(player, $"You have defeated {progress.current}/{progress.max} named creatures for the Tome of {nearestZone.Description}.");
+                    }
+                }
+                return false;
+            }
+
+            bool redeemedAny = false;
+            foreach (ushort zoneId in readyZoneIds)
+            {
+                redeemedAny |= RedeemNamedZoneTome(player, redeemer, zoneId);
+            }
+
+            return redeemedAny;
+        }
+
+        public static NamedTomeStatus GetNamedTomeStatus(BTPlayer player, ushort zoneId)
+        {
+            Zone zone = WorldMgr.GetZone(zoneId);
+            var progress = GetNamedProgress(player, zoneId);
+            bool redeemed = HasExplored(player, GetNamedTomeKey(zoneId));
+            bool ready = progress.max > 0 && progress.current >= progress.max;
+
+            return new NamedTomeStatus
+            {
+                status = progress.max <= 0 ? "unavailable" : redeemed ? "redeemed" : ready ? "ready" : "incomplete",
+                tomeName = $"Tome of {zone?.Description ?? "This Zone"}",
+                current = progress.current,
+                max = progress.max,
+                redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId))
+            };
+        }
+
+        private static bool RedeemNamedZoneTome(BTPlayer player, GameNPC redeemer, ushort zoneId)
+        {
+            Zone zone = WorldMgr.GetZone(zoneId);
+            if (zone == null)
+            {
+                return false;
+            }
+
+            var progress = GetNamedProgress(player, zoneId);
+            if (progress.max <= 0 || progress.current < progress.max)
+            {
+                redeemer.SayTo(player, $"You have defeated {progress.current}/{progress.max} named creatures for the Tome of {zone.Description}.");
+                return false;
+            }
+
+            string rewardKey = GetNamedTomeKey(zoneId);
+            if (HasExplored(player, rewardKey))
+            {
+                redeemer.SayTo(player, $"You have already claimed the Tome of {zone.Description}.");
+                return false;
             }
 
             DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>($"zonetome_{zone.ID}");
             if (template == null)
             {
-                player.Out.SendMessage($"You have mastered the named threats of {zone.Description}, but its Tome is missing.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+                redeemer.SayTo(player, $"You have mastered the named threats of {zone.Description}, but its Tome is missing.");
+                return false;
+            }
+
+            if (!MarkExplored(player, rewardKey, NamedTomeType))
+            {
+                return false;
             }
 
             GameInventoryItem tome = GameInventoryItem.Create(template);
             if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tome))
             {
-                player.Out.SendMessage($"You have slain every named creature in {zone.Description} and earned the {template.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Zone Tome earned: {template.Name}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                redeemer.SayTo(player, $"Your record is complete. Take the {template.Name}.");
+                player.Out.SendMessage($"You receive {template.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Zone Tome claimed: {template.Name}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendInventoryItemsUpdate(new[] { tome });
             }
             else
@@ -166,6 +274,9 @@ namespace DOL.GS
                 player.CreateItemOnTheGround(tome);
                 player.Out.SendMessage($"Your pack is full, so the {template.Name} falls at your feet.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
+
+            player.WebSocket?.SendPlayerInfo();
+            return true;
         }
 
         public static bool HasExaminedNamed(BTPlayer player, GameNPC npc)
@@ -195,6 +306,181 @@ namespace DOL.GS
             return zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
                 .Where(npc => npc.CurrentZone?.ID == zoneId && npc.IsNamed && npc.Realm == eRealm.None)
                 .ToList();
+        }
+
+        private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)
+        {
+            return WorldMgr.Zones.Values
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone =>
+                {
+                    var progress = GetNamedProgress(player, zone.ID);
+                    return progress.max > 0
+                        && progress.current >= progress.max
+                        && !HasExplored(player, GetNamedTomeKey(zone.ID));
+                })
+                .Select(zone => zone.ID)
+                .OrderBy(zoneId => zoneId)
+                .ToList();
+        }
+
+        private static ushort? GetNearestTomeZoneIdForRedeemer(GameNPC redeemer)
+        {
+            return WorldMgr.Zones.Values
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
+                .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)
+                .ThenBy(zone => GetDistanceSquaredToZoneCenter(redeemer, zone))
+                .Select(zone => (ushort?)zone.ID)
+                .FirstOrDefault();
+        }
+
+        private static GameNPC GetNamedTomeRedeemer(ushort zoneId)
+        {
+            lock (TomeRedeemerCacheLock)
+            {
+                if (TomeRedeemerByZoneId.TryGetValue(zoneId, out GameNPC cached))
+                {
+                    return cached;
+                }
+
+                GameNPC redeemer = FindNamedTomeRedeemer(zoneId);
+                TomeRedeemerByZoneId[zoneId] = redeemer;
+                return redeemer;
+            }
+        }
+
+        private static GameNPC FindNamedTomeRedeemer(ushort zoneId)
+        {
+            Zone zone = WorldMgr.GetZone(zoneId);
+            if (zone?.ZoneRegion == null)
+            {
+                return null;
+            }
+
+            var regionNpcs = WorldMgr.GetNPCsFromRegion(zone.ZoneRegion.ID)
+                .Where(IsPotentialTomeRedeemer)
+                .ToList();
+
+            GameNPC local = regionNpcs
+                .Where(npc => npc.CurrentZone?.ID == zoneId)
+                .OrderBy(npc => GetRedeemerScore(npc, zone))
+                .ThenBy(npc => npc.Name)
+                .FirstOrDefault();
+            if (local != null)
+            {
+                return local;
+            }
+
+            GameNPC regional = regionNpcs
+                .Where(npc => zone.Realm == eRealm.None || npc.Realm == zone.Realm || npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
+                .OrderBy(npc => GetRedeemerScore(npc, zone) + 2000)
+                .ThenBy(npc => npc.Name)
+                .FirstOrDefault();
+            if (regional != null)
+            {
+                return regional;
+            }
+
+            return GetFallbackRedeemer(zone.Realm);
+        }
+
+        private static bool IsPotentialTomeRedeemer(GameNPC npc)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(npc.InternalID) || string.IsNullOrWhiteSpace(npc.Name))
+            {
+                return false;
+            }
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET)
+                || npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME)
+                || npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS))
+            {
+                return false;
+            }
+
+            string name = npc.Name.ToLowerInvariant();
+            if (name.Contains("remains")
+                || name.Contains("camp")
+                || name.Contains("portal")
+                || name.Contains("stone")
+                || name.Contains("passageway")
+                || name.Contains("hideout"))
+            {
+                return false;
+            }
+
+            return npc.Realm != eRealm.None || npc.Flags.HasFlag(GameNPC.eFlags.PEACE);
+        }
+
+        private static int GetRedeemerScore(GameNPC npc, Zone zone)
+        {
+            int score = 0;
+            string combined = $"{npc.Name} {npc.GuildName}".ToLowerInvariant();
+
+            if (combined.Contains("librarian") || combined.Contains("loremaster") || combined.Contains("sage") || combined.Contains("scholar") || combined.Contains("historian"))
+            {
+                score -= 600;
+            }
+            if (combined.Contains("keeper") || combined.Contains("steward") || combined.Contains("emissary") || combined.Contains("herald") || combined.Contains("master"))
+            {
+                score -= 300;
+            }
+            if (combined.Contains("trainer") || combined.Contains("merchant") || combined.Contains("guard") || combined.Contains("warden") || combined.Contains("huskarl"))
+            {
+                score -= 120;
+            }
+            if (zone.Realm != eRealm.None && npc.Realm == zone.Realm)
+            {
+                score -= 150;
+            }
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
+            {
+                score -= 80;
+            }
+
+            score += (int)Math.Min(1000, GetDistanceSquaredToZoneCenter(npc, zone) / 1000000);
+            return score;
+        }
+
+        private static long GetDistanceSquaredToZoneCenter(GameNPC npc, Zone zone)
+        {
+            long centerX = zone.XOffset + zone.Width / 2;
+            long centerY = zone.YOffset + zone.Height / 2;
+            long dx = npc.X - centerX;
+            long dy = npc.Y - centerY;
+            return dx * dx + dy * dy;
+        }
+
+        private static GameNPC GetFallbackRedeemer(eRealm realm)
+        {
+            string internalId = realm switch
+            {
+                eRealm.Midgard => MidgardFallbackRedeemerId,
+                eRealm.Hibernia => HiberniaFallbackRedeemerId,
+                _ => AlbionFallbackRedeemerId
+            };
+
+            return WorldMgr.GetNPCByInternalID(internalId);
+        }
+
+        private static TomeRedeemerInfo CreateRedeemerInfo(GameNPC redeemer)
+        {
+            if (redeemer?.CurrentZone == null)
+            {
+                return null;
+            }
+
+            return new TomeRedeemerInfo
+            {
+                objectId = redeemer.InternalID,
+                name = redeemer.Name,
+                zoneId = redeemer.CurrentZone.ID,
+                zoneName = redeemer.CurrentZone.Description,
+                x = redeemer.X - redeemer.CurrentZone.XOffset,
+                y = redeemer.Y - redeemer.CurrentZone.YOffset,
+                z = redeemer.Z
+            };
         }
     }
 }

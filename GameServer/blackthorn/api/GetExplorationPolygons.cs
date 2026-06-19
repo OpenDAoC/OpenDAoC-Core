@@ -78,7 +78,7 @@ namespace DOL.GS
         /// <summary>
         /// Computes the Voronoi cell for site[index], clipped to the zone bounding box
         /// [0, boundsW] x [0, boundsH], then further clipped to a circle of radius aggroRange.
-        /// Uses Sutherland–Hodgman half-plane clipping.
+        /// Uses SutherlandÃ¢â‚¬â€œHodgman half-plane clipping.
         /// </summary>
         public static List<Pt> ComputeCell(int index, IReadOnlyList<Pt> sites, double aggroRange, double boundsW, double boundsH)
         {
@@ -112,7 +112,7 @@ namespace DOL.GS
             double my = (si.Y + sj.Y) * 0.5;
             double nx = sj.X - si.X;
             double ny = sj.Y - si.Y;
-            // Keep the side closer to si: dist(p) = n·(p - mid) <= 0
+            // Keep the side closer to si: dist(p) = nÃ‚Â·(p - mid) <= 0
             return SutherlandHodgman(poly, p => nx * (p.X - mx) + ny * (p.Y - my));
         }
 
@@ -733,10 +733,11 @@ namespace DOL.GS
                 return;
             }
 
+            ExplorationProgressService.NamedTomeStatus tomeStatus = ExplorationProgressService.GetNamedTomeStatus(player, zoneId);
             ExplorationZonePolygonCacheEntry zoneCache = GetOrBuildZonePolygonCache(zoneId);
             if (zoneCache.Polygons.Length == 0)
             {
-                await c.Response.WriteAsJsonAsync(new { success = true, polygons = Array.Empty<object>() });
+                await c.Response.WriteAsJsonAsync(new { success = true, polygons = Array.Empty<object>(), tome = tomeStatus });
                 return;
             }
 
@@ -851,7 +852,7 @@ namespace DOL.GS
                 });
             }
 
-            await c.Response.WriteAsJsonAsync(new { success = true, polygons });
+            await c.Response.WriteAsJsonAsync(new { success = true, polygons, tome = tomeStatus });
         }
     }
 
