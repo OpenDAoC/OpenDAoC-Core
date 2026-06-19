@@ -27,10 +27,11 @@ namespace DOL.GS
             int limit = ParseLimit(c.Request.Query["limit"], DefaultLimit, MaxLimit);
             string directory = AppDomain.CurrentDomain.BaseDirectory;
             List<object> reports = Directory.EnumerateFiles(directory, "Perf_*.jsonl", SearchOption.TopDirectoryOnly)
+                .Select(path => new FileInfo(path))
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .Take(limit)
                 .Select(GetReportInfo)
                 .Where(report => report != null)
-                .OrderByDescending(report => report.LastWriteUtc)
-                .Take(limit)
                 .Select(report => new
                 {
                     fileName = report.FileName,
@@ -55,11 +56,10 @@ namespace DOL.GS
             });
         }
 
-        private static PerfReportInfo GetReportInfo(string path)
+        private static PerfReportInfo GetReportInfo(FileInfo file)
         {
             try
             {
-                FileInfo file = new(path);
                 PerfReportInfo report = new()
                 {
                     FileName = file.Name,
@@ -68,12 +68,18 @@ namespace DOL.GS
                     LastWriteUtc = file.LastWriteTimeUtc
                 };
 
-                foreach (string line in File.ReadLines(path))
+                foreach (string line in File.ReadLines(file.FullName))
                 {
                     if (string.IsNullOrWhiteSpace(line))
                         continue;
 
                     report.RecordCount++;
+
+                    if (line.Contains("\"type\":\"sample\"", StringComparison.OrdinalIgnoreCase))
+                    {
+                        report.SampleCount++;
+                        continue;
+                    }
 
                     try
                     {
