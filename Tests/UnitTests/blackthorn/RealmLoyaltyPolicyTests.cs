@@ -109,6 +109,31 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData("launcher-hwid", true)]
+    [InlineData(" blackthorn-website ", false)]
+    [InlineData("BLACKTHORN-WEBSITE", false)]
+    [InlineData("HWID Error", false)]
+    [InlineData("", false)]
+    public void IsRealmLoyaltyLauncherDevice_BlocksWebsiteHwid(string hwidHash, bool expected)
+    {
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsRealmLoyaltyLauncherDevice_BlocksNullHwid()
+    {
+        string hwidHash = null;
+
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.False(actual);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(true, true, 60, 60)]
     [InlineData(false, false, 60, 60)]
     [InlineData(false, true, 60, 30)]
