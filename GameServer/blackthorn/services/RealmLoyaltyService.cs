@@ -20,6 +20,7 @@ namespace DOL.GS
         public const string StatusRevoked = "Revoked";
         public const string ConflictStatusWarning = "Warning";
         public const string ConflictStatusRevoked = "Revoked";
+        public const string WebsiteHwidHash = "blackthorn-website";
 
         private static readonly TimeSpan SameRealmCooldown = TimeSpan.FromDays(30);
         private static readonly TimeSpan OtherRealmCooldown = TimeSpan.FromDays(14);
@@ -48,7 +49,8 @@ namespace DOL.GS
 
             DbAccountRealmLoyalty loyalty = GetLatestLoyalty(accountName);
             DbAccountDeviceIdentity device = GetLatestDevice(accountName);
-            DbRealmLoyaltyDeviceConflict conflict = device == null ? null : GetOpenConflict(device.HwidHash);
+            bool hasLoyaltyDevice = IsRealmLoyaltyLauncherDevice(device?.HwidHash);
+            DbRealmLoyaltyDeviceConflict conflict = hasLoyaltyDevice ? GetOpenConflict(device.HwidHash) : null;
             bool isActive = loyalty?.Status == StatusActive;
             int loyaltyRealm = isActive ? loyalty.Realm : 0;
             int uniqueSocialContacts = isActive ? GetSocialContactCount(accountName, loyaltyRealm) : 0;
@@ -63,7 +65,7 @@ namespace DOL.GS
                 AccountName = accountName,
                 CharacterRealm = player == null ? 0 : (int)player.Realm,
                 CharacterLevel = player == null ? 0 : player.Level,
-                HasDevice = device != null && !string.IsNullOrWhiteSpace(device.HwidHash),
+                HasDevice = hasLoyaltyDevice,
                 IsActive = isActive,
                 Realm = loyaltyRealm,
                 Status = loyalty?.Status ?? "None",
@@ -189,7 +191,7 @@ namespace DOL.GS
                 HasPlayer = player != null,
                 PlayerLevel = player?.Level ?? 0,
                 PlayerRealm = player == null ? (int)eRealm.None : (int)player.Realm,
-                HasLauncherDevice = device != null && !string.IsNullOrWhiteSpace(device.HwidHash),
+                HasLauncherDevice = IsRealmLoyaltyLauncherDevice(device?.HwidHash),
                 HasLatestLoyalty = latest != null,
                 LatestRealm = latest?.Realm ?? 0,
                 LatestStatus = latest?.Status,
@@ -268,7 +270,7 @@ namespace DOL.GS
             if (!IsEnabled)
                 return;
 
-            if (string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(hwidHash) || hwidHash == "HWID Error")
+            if (string.IsNullOrWhiteSpace(accountName) || !IsRealmLoyaltyLauncherDevice(hwidHash))
                 return;
 
             string normalizedAccount = accountName.Trim().ToLowerInvariant();
@@ -298,6 +300,13 @@ namespace DOL.GS
             GameServer.Database.SaveObject(device);
 
             CheckDeviceConflicts(normalizedAccount);
+        }
+
+        public static bool IsRealmLoyaltyLauncherDevice(string hwidHash)
+        {
+            return !string.IsNullOrWhiteSpace(hwidHash)
+                && !string.Equals(hwidHash.Trim(), "HWID Error", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(hwidHash.Trim(), WebsiteHwidHash, StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsCharacterAllowed(GameClient client, DbCoreCharacter character, out string reason)
@@ -670,7 +679,7 @@ namespace DOL.GS
         private static void CheckDeviceConflicts(string accountName)
         {
             DbAccountDeviceIdentity device = GetLatestDevice(accountName);
-            if (device == null)
+            if (!IsRealmLoyaltyLauncherDevice(device?.HwidHash))
                 return;
 
             List<string> accountNames = TraceSlowQuery(

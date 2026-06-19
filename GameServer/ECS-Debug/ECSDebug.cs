@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading;
@@ -42,6 +43,7 @@ namespace ECS.Debug
         private static readonly Dictionary<string, ApiEndpointPerfStats> _perfApiEndpointStats = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Lock _perfApiEndpointCountsLock = new();
         private static readonly Lock _perfCountersLock = new();
+        private static readonly PostedActionPerfCollector _postedActionPerfCollector = new();
 
         // GameEventMgr Notify profiling fields.
         private static Dictionary<string, List<double>> _gameEventMgrNotifyTimes = new();
@@ -60,6 +62,7 @@ namespace ECS.Debug
         public static bool CheckServiceObjectCount { get; private set; }
         public static bool EnableTickProfiling { get; set; } = true;
         public static int LongTickThreshold { get; set; } = 25;
+        public static bool IsPerfCountersEnabled => _perfCountersEnabled;
 
         public static void PrintServiceObjectCount(string serviceName, ref int nonNull, int total)
         {
@@ -189,6 +192,14 @@ namespace ECS.Debug
             }
         }
 
+        public static void RecordPostedAction(string serviceName, string actionName, double elapsedMs, double queueElapsedMs, bool isAsync)
+        {
+            if (!_perfCountersEnabled)
+                return;
+
+            _postedActionPerfCollector.Record(serviceName, actionName, elapsedMs, queueElapsedMs, isAsync);
+        }
+
         public static void RequestServiceObjectCount()
         {
             _serviceObjectCountRequest = true;
@@ -309,6 +320,7 @@ namespace ECS.Debug
                     long monstersKilled = Volatile.Read(ref _perfSessionMonstersKilled);
                     long spellsCast = Volatile.Read(ref _perfSessionSpellsCast);
                     Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
+                    PostedActionPerfReport postedActions = _postedActionPerfCollector.GetSampleAndReset();
                     WritePerfJsonRecord(new
                     {
                         type = "sample",
@@ -326,6 +338,7 @@ namespace ECS.Debug
                         },
                         monitorLockContention = lockContentionCount,
                         apiEndpointRequests,
+                        postedActions,
                         counters = counterSamples
                     });
                 }
@@ -400,6 +413,7 @@ namespace ECS.Debug
             _perfSessionLockContentionStartCount = Monitor.LockContentionCount;
             lock (_perfApiEndpointCountsLock)
                 _perfApiEndpointStats.Clear();
+            _postedActionPerfCollector.Reset();
 
             Process process = Process.GetCurrentProcess();
             _perfSampleLastUtc = _perfSessionStartUtc;
@@ -427,7 +441,8 @@ namespace ECS.Debug
                     "gcCount",
                     "cpuRatePct",
                     "monitorLockContention",
-                    "apiEndpointRequests"
+                    "apiEndpointRequests",
+                    "postedActions"
                 }
             });
         }
@@ -446,6 +461,7 @@ namespace ECS.Debug
             int gcGen2Count = Math.Max(GC.CollectionCount(2) - _perfSessionGcGen2StartCount, 0);
             long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
             Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
+            PostedActionPerfReport postedActionsSummary = _postedActionPerfCollector.GetSessionSummary();
 
             WritePerfJsonRecord(new
             {
@@ -464,7 +480,8 @@ namespace ECS.Debug
                     gen2 = gcGen2Count
                 },
                 monitorLockContention = lockContentionCount,
-                apiEndpointRequests
+                apiEndpointRequests,
+                postedActionsSummary
             });
         }
 
@@ -495,6 +512,150 @@ namespace ECS.Debug
             public long Count { get; set; }
             public double TotalElapsedMs { get; set; }
             public double MaxElapsedMs { get; set; }
+        }
+
+        private sealed class PostedActionPerfCollector
+        {
+            private const int TopActionCount = 20;
+            private readonly Lock _lock = new();
+            private readonly Dictionary<string, PostedActionPerfStats> _sampleStats = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, PostedActionPerfStats> _sessionStats = new(StringComparer.OrdinalIgnoreCase);
+
+            public void Record(string serviceName, string actionName, double elapsedMs, double queueElapsedMs, bool isAsync)
+            {
+                serviceName = string.IsNullOrWhiteSpace(serviceName) ? "<unknown>" : serviceName;
+                actionName = string.IsNullOrWhiteSpace(actionName) ? "<unknown>" : actionName;
+                elapsedMs = Math.Max(elapsedMs, 0);
+                queueElapsedMs = Math.Max(queueElapsedMs, 0);
+                string key = serviceName + "\n" + actionName;
+
+                lock (_lock)
+                {
+                    Record(_sampleStats, key, serviceName, actionName, elapsedMs, queueElapsedMs, isAsync);
+                    Record(_sessionStats, key, serviceName, actionName, elapsedMs, queueElapsedMs, isAsync);
+                }
+            }
+
+            public PostedActionPerfReport GetSampleAndReset()
+            {
+                lock (_lock)
+                {
+                    PostedActionPerfReport report = CreateReport(_sampleStats.Values);
+                    _sampleStats.Clear();
+                    return report;
+                }
+            }
+
+            public PostedActionPerfReport GetSessionSummary()
+            {
+                lock (_lock)
+                    return CreateReport(_sessionStats.Values);
+            }
+
+            public void Reset()
+            {
+                lock (_lock)
+                {
+                    _sampleStats.Clear();
+                    _sessionStats.Clear();
+                }
+            }
+
+            private static void Record(
+                Dictionary<string, PostedActionPerfStats> statsByKey,
+                string key,
+                string serviceName,
+                string actionName,
+                double elapsedMs,
+                double queueElapsedMs,
+                bool isAsync)
+            {
+                if (!statsByKey.TryGetValue(key, out PostedActionPerfStats stats))
+                {
+                    stats = new PostedActionPerfStats(serviceName, actionName);
+                    statsByKey[key] = stats;
+                }
+
+                stats.Count++;
+                stats.TotalMs += elapsedMs;
+                stats.MaxMs = Math.Max(stats.MaxMs, elapsedMs);
+                stats.TotalQueueMs += queueElapsedMs;
+                stats.MaxQueueMs = Math.Max(stats.MaxQueueMs, queueElapsedMs);
+
+                if (isAsync)
+                    stats.AsyncCount++;
+            }
+
+            private static PostedActionPerfReport CreateReport(IEnumerable<PostedActionPerfStats> stats)
+            {
+                List<PostedActionPerfStats> snapshot = stats.ToList();
+                long totalCount = snapshot.Sum(static stat => stat.Count);
+                double totalElapsedMs = snapshot.Sum(static stat => stat.TotalMs);
+
+                return new PostedActionPerfReport
+                {
+                    totalCount = totalCount,
+                    totalElapsedMs = Math.Round(totalElapsedMs, 3),
+                    actions = snapshot
+                        .OrderByDescending(static stat => stat.TotalMs)
+                        .Select(static stat => stat.ToJsonObject())
+                        .ToList(),
+                    topByTotalMs = snapshot
+                        .OrderByDescending(static stat => stat.TotalMs)
+                        .Take(TopActionCount)
+                        .Select(static stat => stat.ToJsonObject())
+                        .ToList(),
+                    topByMaxMs = snapshot
+                        .OrderByDescending(static stat => stat.MaxMs)
+                        .Take(TopActionCount)
+                        .Select(static stat => stat.ToJsonObject())
+                        .ToList()
+                };
+            }
+        }
+
+        private sealed class PostedActionPerfStats
+        {
+            public readonly string Service;
+            public readonly string Name;
+            public long Count;
+            public long AsyncCount;
+            public double TotalMs;
+            public double MaxMs;
+            public double TotalQueueMs;
+            public double MaxQueueMs;
+
+            public PostedActionPerfStats(string service, string name)
+            {
+                Service = service;
+                Name = name;
+            }
+
+            public object ToJsonObject()
+            {
+                return new
+                {
+                    service = Service,
+                    name = Name,
+                    count = Count,
+                    asyncCount = AsyncCount,
+                    asyncDelegateCount = AsyncCount,
+                    totalMs = Math.Round(TotalMs, 3),
+                    avgMs = Count == 0 ? 0 : Math.Round(TotalMs / Count, 3),
+                    maxMs = Math.Round(MaxMs, 3),
+                    queueAvgMs = Count == 0 ? 0 : Math.Round(TotalQueueMs / Count, 3),
+                    queueMaxMs = Math.Round(MaxQueueMs, 3)
+                };
+            }
+        }
+
+        private sealed class PostedActionPerfReport
+        {
+            public long totalCount { get; set; }
+            public double totalElapsedMs { get; set; }
+            public List<object> actions { get; set; } = [];
+            public List<object> topByTotalMs { get; set; } = [];
+            public List<object> topByMaxMs { get; set; } = [];
         }
 
         private static void WritePerfJsonRecord(object record)

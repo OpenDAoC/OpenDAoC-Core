@@ -2041,7 +2041,6 @@ namespace DOL.GS
                     this.AddPlayerKilledMob(arguments.Source.Name);
                     if (npc.IsNamed && npc.CurrentZone != null)
                     {
-                        ExplorationProgressService.SendNamedZoneTomeProgress(this, npc.CurrentZone.ID);
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 

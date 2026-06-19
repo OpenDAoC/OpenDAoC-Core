@@ -476,6 +476,17 @@ namespace DOL.GS
                 : $"Reforged at {order.KeepName} by {order.CrafterName}";
         }
 
+        public static byte GetUpgradedReforgeProcChance(byte procChance)
+        {
+            int baseProcChance = procChance > 0 ? procChance : 10;
+            return (byte)Math.Min(byte.MaxValue, baseProcChance + 1);
+        }
+
+        public static int GetUpgradedReforgeMaxCharges(int maxCharges)
+        {
+            return maxCharges > 0 ? maxCharges + 5 : maxCharges;
+        }
+
         public static AbstractGameKeep GetNearbyFriendlyKeep(GamePlayer player)
         {
             if (player == null)
@@ -2932,11 +2943,7 @@ namespace DOL.GS
             reforgedItem.SalvageExtension = sourceItem.SalvageExtension;
             reforgedItem.Condition = sourceItem.Condition;
             reforgedItem.Durability = sourceItem.Durability;
-            reforgedItem.Charges = sourceItem.Charges;
-            reforgedItem.Charges1 = sourceItem.Charges1;
-            reforgedItem.PoisonCharges = sourceItem.PoisonCharges;
-            reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
-            reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
+            CopyReforgeEffectState(sourceItem, reforgedItem);
             reforgedItem.Experience = sourceItem.Experience;
             reforgedItem.IsTradable = false;
             PrependReforgeDescription(reforgedItem, order);
@@ -2976,6 +2983,22 @@ namespace DOL.GS
                 return;
 
             item.Description = $"{line}\n{item.Description}";
+        }
+
+        private static void CopyReforgeEffectState(DbInventoryItem sourceItem, DbInventoryItem reforgedItem)
+        {
+            reforgedItem.Charges = sourceItem.Charges;
+            reforgedItem.MaxCharges = sourceItem.MaxCharges;
+            reforgedItem.SpellID = sourceItem.SpellID;
+            reforgedItem.Charges1 = sourceItem.Charges1;
+            reforgedItem.MaxCharges1 = sourceItem.MaxCharges1;
+            reforgedItem.SpellID1 = sourceItem.SpellID1;
+            reforgedItem.ProcSpellID = sourceItem.ProcSpellID;
+            reforgedItem.ProcSpellID1 = sourceItem.ProcSpellID1;
+            reforgedItem.ProcChance = sourceItem.ProcChance;
+            reforgedItem.PoisonCharges = sourceItem.PoisonCharges;
+            reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
+            reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
         }
 
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
@@ -3026,14 +3049,14 @@ namespace DOL.GS
             if (item == null)
                 return;
 
-            if (item.MaxCharges > 0 || item.Charges > 0)
+            if (item.MaxCharges > 0 || item.Charges > 0 || item.MaxCharges1 > 0 || item.Charges1 > 0)
             {
-                item.MaxCharges += 5;
-                item.Charges += 5;
+                item.MaxCharges = GetUpgradedReforgeMaxCharges(item.MaxCharges);
+                item.MaxCharges1 = GetUpgradedReforgeMaxCharges(item.MaxCharges1);
             }
             else if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
             {
-                item.ProcChance = (byte)Math.Min(byte.MaxValue, item.ProcChance + 1);
+                item.ProcChance = GetUpgradedReforgeProcChance(item.ProcChance);
             }
 
             item.Dirty = true;
