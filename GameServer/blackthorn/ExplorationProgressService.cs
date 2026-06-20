@@ -176,9 +176,15 @@ namespace DOL.GS
                 players.Add(directKiller);
             }
 
-            foreach (GamePlayer player in killedNamed.XPGainers.Keys)
+            List<GameLiving> xpGainers;
+            lock (killedNamed.XpGainersLock)
             {
-                if (player is BTPlayer btPlayer)
+                xpGainers = killedNamed.XPGainers.Keys.ToList();
+            }
+
+            foreach (GameLiving xpGainer in xpGainers)
+            {
+                if (xpGainer is BTPlayer btPlayer)
                 {
                     players.Add(btPlayer);
                 }
