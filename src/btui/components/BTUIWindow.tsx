@@ -461,6 +461,9 @@ export default function BTUIWindow({
           // extra round-trip IPC call on every drag frame.
           if (!initialised) {
             await getCurrentWebviewWindow().show();
+            setIsClosed(false);
+            setIsBTUIWindowActive(true);
+            setIsIngame(true);
             console.info("[BTUIWindow] initial show complete", {
               type: WindowType[type],
             });

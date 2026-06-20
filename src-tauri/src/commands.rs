@@ -1204,10 +1204,11 @@ pub async fn open_webview_window(
             force_show,
             extra_data
         );
-        let is_plain_toggle_request =
-            matches!(dto.window_name.as_str(), "Map" | "Craft" | "MiniMenu")
-                && extra_data.is_none()
-                && !force_show;
+        let is_plain_toggle_request = matches!(
+            dto.window_name.as_str(),
+            "Map" | "Craft" | "Group" | "MiniMenu"
+        ) && extra_data.is_none()
+            && !force_show;
         if is_plain_toggle_request && is_visible {
             log::info!(
                 "[WindowHandler] hiding visible {} window for toggle request",
