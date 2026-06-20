@@ -204,7 +204,8 @@ namespace Blackthorn.GS
                 }
 
                 log.Info($"Running onAfterAddToWorld hook");
-                foreach (GameNPC npc in WorldMgr.GetAllNPCs())
+                List<GameNPC> worldNpcs = WorldMgr.GetAllNPCs();
+                foreach (GameNPC npc in worldNpcs)
                 {
 
                     if (!npc.AfterAddToWorldHook)
@@ -213,6 +214,9 @@ namespace Blackthorn.GS
                     }
                 }
                 log.Info($"ran onAfterAddToWorld hook");
+                log.Info($"Precomputing exploration polygon caches");
+                GetExplorationPolygons.WarmZonePolygonCaches(worldNpcs);
+                log.Info($"Precomputed exploration polygon caches");
                 linkedZonePoints = true;
             }
             if (!setupMapMarkerCaches)
