@@ -250,6 +250,10 @@ export default function UIMapMarker({
     }
     return "rgba(120, 113, 108, 0.78)";
   };
+  const stopMarkerEvent = (event: React.SyntheticEvent) => {
+    event.stopPropagation();
+  };
+
   if (!Number.isFinite(drawCoords.x) || !Number.isFinite(drawCoords.y)) {
     return null;
   }
@@ -909,7 +913,13 @@ export default function UIMapMarker({
           <div className="btmap-focused-marker-corner btmap-focused-marker-corner-br" />
         </div>
       )}
-      {markerElement}
+      <div
+        onMouseDownCapture={stopMarkerEvent}
+        onPointerDownCapture={stopMarkerEvent}
+        onClick={stopMarkerEvent}
+      >
+        {markerElement}
+      </div>
     </>
   );
 }

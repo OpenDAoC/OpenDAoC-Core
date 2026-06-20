@@ -797,6 +797,20 @@ function Map() {
   ]);
 
   useEffect(() => {
+    if (!selectedMarker) {
+      return;
+    }
+
+    const liveMarker = visibleMapMarkers.find(
+      (marker) => marker.id === selectedMarker.id,
+    );
+    if (!liveMarker || liveMarker === selectedMarker) {
+      return;
+    }
+
+    setSelectedMarker(liveMarker);
+  }, [selectedMarker, setSelectedMarker, visibleMapMarkers]);
+  useEffect(() => {
     if (!hasRestoredPersistedMarker) return;
 
     writePersistedMapView({
@@ -827,12 +841,12 @@ function Map() {
   };
 
   const onSelectMarker = (marker: MapMarker) => {
+    setFocusedMarkerId(marker.id);
     setCustomRightSide("");
     if (marker.questId) {
       setSelectedQuestId(marker.questId);
-    } else {
-      setSelectedMarker(marker);
     }
+    setSelectedMarker(marker);
   };
 
   const onFocusMarker = (marker: MapMarker) => {

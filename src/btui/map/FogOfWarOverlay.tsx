@@ -672,7 +672,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           position: "absolute",
           top: 0,
           left: 0,
-          zIndex: 1,
+          zIndex: 0,
           pointerEvents: "visiblePainted",
         }}
         onMouseLeave={scheduleHideTooltip}
