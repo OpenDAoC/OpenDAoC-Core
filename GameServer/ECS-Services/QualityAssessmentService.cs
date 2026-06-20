@@ -511,7 +511,7 @@ namespace DOL.GS
             }
 
             // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+            player.Out.SendInventoryItemsUpdate([item]);
         }
 
 
@@ -690,7 +690,7 @@ namespace DOL.GS
             // This can be used for any effects that should only happen at completion rather than gradually
             
             // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+            player.Out.SendInventoryItemsUpdate([item]);
         }
 
         /*
@@ -1017,7 +1017,7 @@ namespace DOL.GS
             if (item.Condition < item.MaxCondition)
             {
                 item.Condition = item.MaxCondition;
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                player.Out.SendInventoryItemsUpdate([item]);
                 player.Out.SendMessage($"Your {item.Name} has been automatically repaired!", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -1032,7 +1032,7 @@ namespace DOL.GS
             if (IsWeapon(item) && item.Color == 0)
             {
                 item.Color = 17; // Gray color (Iron color ID)
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                player.Out.SendInventoryItemsUpdate([item]);
                 player.Out.SendMessage($"Your {item.Name} has gained a gray metallic finish!", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }

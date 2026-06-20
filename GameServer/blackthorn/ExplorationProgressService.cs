@@ -335,7 +335,7 @@ namespace DOL.GS
                 redeemer.SayTo(player, $"Your record is complete. Take the {template.Name}.");
                 player.Out.SendMessage($"You receive {template.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"Zone Tome claimed: {template.Name}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                player.Out.SendInventoryItemsUpdate(new[] { tome });
+                player.Out.SendInventoryItemsUpdate([tome]);
             }
             else
             {

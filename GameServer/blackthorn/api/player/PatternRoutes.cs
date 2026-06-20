@@ -635,7 +635,7 @@ namespace DOL.GS
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.SaveIntoDatabase();
             return true;
         }
@@ -676,7 +676,7 @@ namespace DOL.GS
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.SaveIntoDatabase();
             return true;
         }
@@ -797,7 +797,7 @@ namespace DOL.GS
                     ModelId = modelId,
                     EffectId = effectId,
                 });
-                player.Out.SendInventorySlotsUpdate(new[] { visualSlot });
+                player.Out.SendInventorySlotsUpdate([visualSlot]);
                 player.Out.SendUpdateWeaponAndArmorStats();
                 player.BroadcastLivingEquipmentUpdate();
 

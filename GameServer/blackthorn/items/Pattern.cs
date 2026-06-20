@@ -608,7 +608,7 @@ namespace DOL.GS
                 }
 
                 ConsumePattern(player);
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+                player.Out.SendInventoryItemsUpdate([newInventoryItem]);
                 GameInventoryObjectExtensions.SaveItem(newInventoryItem);
                 player.Inventory.SaveIntoDatabase(player.InternalID);
                 player.TempProperties.SetProperty(LastApiApplySuccessProperty, true);

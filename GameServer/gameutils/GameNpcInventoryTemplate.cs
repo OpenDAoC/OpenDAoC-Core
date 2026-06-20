@@ -44,7 +44,6 @@ namespace DOL.GS
 			EmptyTemplate = temp;
 		}
 
-		public override ICollection<DbInventoryItem> AllItems => m_items.Values;
 		/// <summary>
 		/// Create the hash table
 		/// </summary>
