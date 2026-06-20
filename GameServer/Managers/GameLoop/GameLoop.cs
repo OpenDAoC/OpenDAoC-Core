@@ -26,6 +26,7 @@ namespace DOL.GS
         public static double TickDuration { get; private set; }
         public static long GameLoopTime { get; private set; }
         public static string ActiveService { get; set; }
+        public static bool IsCurrentThread => Thread.CurrentThread == _gameLoopThread;
 
         // [BT]
         public static int BusyWaitThresholdMs => _tickPacer?.BusyWaitThreshold ?? 0;
