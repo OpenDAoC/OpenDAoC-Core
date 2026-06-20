@@ -43,8 +43,7 @@ namespace DOL.GS
 					{
 						Success = success,
 						Message = message,
-						Error = success ? string.Empty : message,
-						AccountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
+						Error = success ? string.Empty : message
 					});
 				}
 				catch (System.Exception e)
@@ -54,6 +53,7 @@ namespace DOL.GS
 			}, (AccountName, dto, completionSource));
 
 			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = response.Success,

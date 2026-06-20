@@ -21,7 +21,7 @@ public class StartEmailVerification : InGameRouteHandler
 
         DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
         var result = await AccountRecoveryService.StartEmailVerificationAsync(account, dto?.email);
-        AccountHomeDto accountHome = result.Success ? await GetAccountHomeFromGameLoop(AccountName) : null;
+        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 
         await c.Response.WriteAsJsonAsync(new
         {
@@ -34,26 +34,6 @@ public class StartEmailVerification : InGameRouteHandler
         taskCompletionSource.SetResult();
     }
 
-    private static async Task<AccountHomeDto> GetAccountHomeFromGameLoop(string accountName)
-    {
-        TaskCompletionSource<AccountHomeDto> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        GameLoopService.Instance.Post(static state =>
-        {
-            var (accountName, completionSource) = state;
-
-            try
-            {
-                completionSource.SetResult(AccountFriendService.GetAccountHome(accountName));
-            }
-            catch (System.Exception e)
-            {
-                completionSource.SetException(e);
-            }
-        }, (accountName, completionSource));
-
-        return await completionSource.Task;
-    }
 }
 
 [APIRoute(APIMethod.POST, "/account/email/confirm-verification", "Confirm account email verification")]
@@ -69,7 +49,7 @@ public class ConfirmEmailVerification : InGameRouteHandler
 
         DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
         var result = AccountRecoveryService.ConfirmEmailVerification(account, dto?.code);
-        AccountHomeDto accountHome = result.Success ? await GetAccountHomeFromGameLoop(AccountName) : null;
+        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 
         await c.Response.WriteAsJsonAsync(new
         {
@@ -80,26 +60,6 @@ public class ConfirmEmailVerification : InGameRouteHandler
         taskCompletionSource.SetResult();
     }
 
-    private static async Task<AccountHomeDto> GetAccountHomeFromGameLoop(string accountName)
-    {
-        TaskCompletionSource<AccountHomeDto> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        GameLoopService.Instance.Post(static state =>
-        {
-            var (accountName, completionSource) = state;
-
-            try
-            {
-                completionSource.SetResult(AccountFriendService.GetAccountHome(accountName));
-            }
-            catch (System.Exception e)
-            {
-                completionSource.SetException(e);
-            }
-        }, (accountName, completionSource));
-
-        return await completionSource.Task;
-    }
 }
 
 public class StartEmailVerificationDto

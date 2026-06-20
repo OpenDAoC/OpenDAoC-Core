@@ -73,8 +73,7 @@ namespace DOL.GS
 					completionSource.SetResult(new AccountApiResult
 					{
 						Success = success,
-						Error = success ? string.Empty : error,
-						AccountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
+						Error = success ? string.Empty : error
 					});
 				}
 				catch (System.Exception e)
@@ -84,6 +83,7 @@ namespace DOL.GS
 			}, (AccountName, dto, completionSource));
 
 			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = response.Success,
@@ -160,8 +160,7 @@ namespace DOL.GS
 					completionSource.SetResult(new AccountApiResult
 					{
 						Success = success,
-						Error = success ? string.Empty : error,
-						AccountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
+						Error = success ? string.Empty : error
 					});
 				}
 				catch (System.Exception e)
@@ -171,6 +170,7 @@ namespace DOL.GS
 			}, (AccountName, dto, completionSource));
 
 			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = response.Success,

@@ -66,8 +66,7 @@ namespace DOL.GS
 					updateCompletion.SetResult(new UpdateDisplayNameResult
 					{
 						Success = updated,
-						Error = error,
-						AccountHome = updated ? AccountFriendService.GetAccountHome(accountName) : null
+						Error = error
 					});
 				}
 				catch (System.Exception e)
@@ -77,6 +76,7 @@ namespace DOL.GS
 			}, (Player, AccountName, dto, updateCompletion));
 
 			UpdateDisplayNameResult result = await updateCompletion.Task;
+			result.AccountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = result.Success,
