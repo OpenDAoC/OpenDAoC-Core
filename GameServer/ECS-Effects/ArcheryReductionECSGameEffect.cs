@@ -15,6 +15,14 @@ namespace DOL.GS
         public ArcheryReductionSpellHandler(GameLiving caster, Spell spell, SpellLine line)
             : base(caster, spell, line) { }
 
+        public override void ApplyEffectOnTarget(GameLiving target)
+        {
+            if (target is not GamePlayer)
+                return;
+
+            base.ApplyEffectOnTarget(target);
+        }
+
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
             ArcheryReductionECSGameEffect effect = ECSGameEffectFactory.Create(initParams, static (in i) => new ArcheryReductionECSGameEffect(i));
