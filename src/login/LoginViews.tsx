@@ -302,12 +302,14 @@ export function LoginForm({
                   autoComplete="current-password"
                 />
                 <div className="login-create-account-hint">
-                  <span className="login-create-account-link">
+                  <a
+                    className="login-create-account-link"
+                    href="https://blackthorn-daoc.com/account?createAccount=true"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Create Account..
-                  </span>
-                  <div className="login-create-account-tooltip">
-                    Enter your credentials to create an account.
-                  </div>
+                  </a>
                 </div>
                 {error && <div className="login-error">{error}</div>}
                 <button

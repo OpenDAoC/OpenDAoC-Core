@@ -1112,40 +1112,14 @@
   font-size: 0.7rem;
   color: rgba(185, 172, 148, 0.5);
   letter-spacing: 0.06em;
-  cursor: default;
+  cursor: pointer;
   transition: color 140ms ease;
-  user-select: none;
+  user-select: auto;
+  text-decoration: none;
 }
 
 .login-create-account-link:hover {
   color: rgba(195, 157, 72, 0.95);
-}
-
-.login-create-account-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  width: 260px;
-  background: rgba(16, 13, 10, 0.97);
-  border-left: 2px solid rgba(195, 157, 72, 0.6);
-  border-radius: 2px;
-  padding: 0.6rem 0.85rem;
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: rgb(200, 190, 165);
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
-  z-index: 100;
-}
-
-.login-create-account-link:hover + .login-create-account-tooltip {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .login-btn {
