@@ -14,6 +14,7 @@ import {
   getItemConLevel,
   getPropertyName,
 } from "../../util";
+import { inventorySlotToName } from "./inventorySlotToName";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -141,50 +142,12 @@ function normalizeEquippedGearResponse(
   return list.filter(Boolean) as InventoryItem[];
 }
 
-export function inventorySlotToName(slot: eInventorySlot): string {
-  switch (slot) {
-    case eInventorySlot.HeadArmor:
-      return "Helm";
-    case eInventorySlot.TorsoArmor:
-      return "Torso";
-    case eInventorySlot.ArmsArmor:
-      return "Arms";
-    case eInventorySlot.HandsArmor:
-      return "Hands";
-    case eInventorySlot.LegsArmor:
-      return "Legs";
-    case eInventorySlot.FeetArmor:
-      return "Boots";
-    case eInventorySlot.Cloak:
-      return "Cloak";
-    case eInventorySlot.RightHandWeapon:
-      return "Right Hand";
-    case eInventorySlot.LeftHandWeapon:
-      return "Left Hand";
-    case eInventorySlot.TwoHandWeapon:
-      return "Two Hand";
-    case eInventorySlot.DistanceWeapon:
-      return "Distance";
-    case eInventorySlot.RightRing:
-      return "Ring";
-    case eInventorySlot.LeftRing:
-      return "Ring";
-    case eInventorySlot.RightBracer:
-      return "Bracer";
-    case eInventorySlot.LeftBracer:
-      return "Bracer";
-    case eInventorySlot.Neck:
-      return "Necklace";
-  }
-  return eInventorySlot[slot];
-}
-
 // Resist definitions with their eProperty mappings
 const RESIST_DEFINITIONS = {
   left: [
-    { name: "Thrust Resist", property: eProperty.Resist_Thrust, max: 26 },
-    { name: "Crush Resist", property: eProperty.Resist_Crush, max: 26 },
-    { name: "Slash Resist", property: eProperty.Resist_Slash, max: 26 },
+    { name: "Thrust", property: eProperty.Resist_Thrust, max: 26 },
+    { name: "Crush", property: eProperty.Resist_Crush, max: 26 },
+    { name: "Slash", property: eProperty.Resist_Slash, max: 26 },
     { name: "Heat", property: eProperty.Resist_Heat, max: 26 },
   ],
   right: [

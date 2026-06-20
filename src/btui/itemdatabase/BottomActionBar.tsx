@@ -6,7 +6,7 @@ import {
   SearchFilter,
 } from "../auctionhouse/types";
 import Tooltip from "rc-tooltip";
-import { inventorySlotToName } from "../templatebuilder";
+import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 
 interface SavedFilter {
   name: string;

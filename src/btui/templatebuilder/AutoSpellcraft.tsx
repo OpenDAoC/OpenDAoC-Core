@@ -557,35 +557,73 @@ function GemLine({ bonusType, value }: GemLineProps) {
 interface QualityDropdownProps {
   value: number;
   onChange: (value: number) => void;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }
 
-function QualityDropdown({ value, onChange }: QualityDropdownProps) {
-  const [open, setOpen] = useState(false);
+function QualityDropdown({
+  value,
+  onChange,
+  isOpen,
+  onOpenChange,
+}: QualityDropdownProps) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const selectedLabel =
     QUALITY_DROPDOWN_OPTIONS.find((option) => option.value === value)?.label ??
     `${DEFAULT_QUALITY}%`;
+  const dropdownWidth = rect ? Math.max(rect.width, 110) : 110;
+  const dropdownHeight = Math.min(
+    250,
+    QUALITY_DROPDOWN_OPTIONS.length * 34 + 4,
+  );
+  const viewportMargin = 8;
+  const gap = 2;
+  const spaceBelow = rect
+    ? window.innerHeight - rect.bottom - gap - viewportMargin
+    : 0;
+  const spaceAbove = rect ? rect.top - gap - viewportMargin : 0;
+  const openUpward = rect
+    ? spaceBelow < dropdownHeight && spaceAbove > spaceBelow
+    : false;
+  const maxHeight = rect
+    ? Math.max(96, Math.min(250, openUpward ? spaceAbove : spaceBelow))
+    : 250;
+  const left = rect
+    ? Math.min(
+        Math.max(viewportMargin, rect.left),
+        window.innerWidth - dropdownWidth - viewportMargin,
+      )
+    : viewportMargin;
 
   const toggle = () => {
-    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
-    setOpen((current) => !current);
+    if (!isOpen) {
+      setRect(triggerRef.current?.getBoundingClientRect() ?? null);
+    }
+    onOpenChange(!isOpen);
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     const close = (event: MouseEvent) => {
       if (
         !listRef.current?.contains(event.target as Node) &&
         !triggerRef.current?.contains(event.target as Node)
       ) {
-        setOpen(false);
+        onOpenChange(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onOpenChange(false);
+    };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen, onOpenChange]);
 
   return (
     <>
@@ -594,7 +632,7 @@ function QualityDropdown({ value, onChange }: QualityDropdownProps) {
         type="button"
         onClick={toggle}
         className={`flex items-center justify-between gap-1 pl-2.5 pr-1.5 py-1 text-[13px] rounded-md transition-colors ${
-          open
+          isOpen
             ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
             : "bg-neutral-800 border border-neutral-700/60 text-neutral-200 hover:bg-neutral-700/60 hover:border-neutral-600"
         }`}
@@ -602,7 +640,7 @@ function QualityDropdown({ value, onChange }: QualityDropdownProps) {
       >
         <span className="truncate">{selectedLabel}</span>
         <svg
-          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -615,18 +653,20 @@ function QualityDropdown({ value, onChange }: QualityDropdownProps) {
           />
         </svg>
       </button>
-      {open &&
+      {isOpen &&
         rect &&
         createPortal(
           <div
             ref={listRef}
             style={{
               position: "fixed",
-              top: rect.bottom + 2,
-              left: rect.left,
-              width: Math.max(rect.width, 110),
+              ...(openUpward
+                ? { bottom: window.innerHeight - rect.top + gap }
+                : { top: rect.bottom + gap }),
+              left,
+              width: dropdownWidth,
               zIndex: 99999,
-              maxHeight: 250,
+              maxHeight,
             }}
             className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
           >
@@ -636,7 +676,7 @@ function QualityDropdown({ value, onChange }: QualityDropdownProps) {
                 onMouseDown={(event) => {
                   event.preventDefault();
                   onChange(option.value);
-                  setOpen(false);
+                  onOpenChange(false);
                 }}
                 className={`px-2.5 py-1.5 text-[13px] cursor-pointer whitespace-nowrap hover:bg-neutral-700 hover:text-neutral-100 ${
                   option.value === value
@@ -663,6 +703,8 @@ interface PieceCardProps {
   iconVersion: "old" | "new";
   quality: number;
   onQualityChange: (q: number) => void;
+  qualityMenuOpen: boolean;
+  onQualityMenuOpenChange: (isOpen: boolean) => void;
   displayGems: GemPlacement[];
   totalImbue: number;
   budget: number;
@@ -678,6 +720,8 @@ function PieceCard({
   iconVersion,
   quality,
   onQualityChange,
+  qualityMenuOpen,
+  onQualityMenuOpenChange,
   displayGems,
   totalImbue,
   budget,
@@ -736,7 +780,12 @@ function PieceCard({
         {isDropItem ? (
           <span className="text-[11px] text-neutral-500 italic mr-1">drop</span>
         ) : (
-          <QualityDropdown value={quality} onChange={onQualityChange} />
+          <QualityDropdown
+            value={quality}
+            onChange={onQualityChange}
+            isOpen={qualityMenuOpen}
+            onOpenChange={onQualityMenuOpenChange}
+          />
         )}
         <div className="flex flex-col items-end ml-1 flex-shrink-0">
           <span className="text-[11px] text-neutral-400 tabular-nums">
@@ -820,6 +869,9 @@ export function AutoSpellcraft({
   const [liveResults, setLiveResults] = useState<PieceResult[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [openQualitySlot, setOpenQualitySlot] = useState<eInventorySlot | null>(
+    null,
+  );
   const [isCalculating, setIsCalculating] = useState(false);
   const [progress, setProgress] = useState<{
     done: number;
@@ -833,6 +885,7 @@ export function AutoSpellcraft({
     ),
   );
   const abortRef = useRef<AbortController | null>(null);
+  const itemListRef = useRef<HTMLDivElement>(null);
 
   const cancelActiveCalculation = useCallback(() => {
     abortRef.current?.abort();
@@ -841,6 +894,18 @@ export function AutoSpellcraft({
     setProgress(null);
     setLiveResults(null);
   }, []);
+
+  useEffect(() => {
+    if (openQualitySlot === null) return;
+    const list = itemListRef.current;
+    if (!list) return;
+
+    const closeOpenDropdown = () => setOpenQualitySlot(null);
+    list.addEventListener("scroll", closeOpenDropdown, { passive: true });
+    return () => {
+      list.removeEventListener("scroll", closeOpenDropdown);
+    };
+  }, [openQualitySlot]);
 
   useEffect(() => {
     cancelActiveCalculation();
@@ -1368,6 +1433,7 @@ export function AutoSpellcraft({
 
         <div className="flex flex-1 min-h-0 overflow-hidden pt-3 pb-3">
           <div
+            ref={itemListRef}
             className="overflow-y-auto border-r border-neutral-800 py-1.5 pl-5 pr-2"
             style={{ width: 456, flexShrink: 0 }}
           >
@@ -1398,7 +1464,12 @@ export function AutoSpellcraft({
                     cancelActiveCalculation();
                     setSlotQualities((prev) => ({ ...prev, [slot]: q }));
                     setResults(null);
+                    setOpenQualitySlot(null);
                   }}
+                  qualityMenuOpen={openQualitySlot === slot}
+                  onQualityMenuOpenChange={(isOpen) =>
+                    setOpenQualitySlot(isOpen ? slot : null)
+                  }
                   displayGems={displayGems}
                   totalImbue={imbue}
                   budget={budget}
