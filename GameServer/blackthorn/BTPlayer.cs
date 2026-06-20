@@ -548,7 +548,6 @@ namespace DOL.GS
         BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()
         {
-             Console.WriteLine($"HandlePlayerPositionChange {GameLoop.GameLoopTime}");
             if (GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000 && CurrentZone != null)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
