@@ -626,17 +626,6 @@ namespace DOL.GS.API.Routes
                     version = "0.0.0";
                 }
 
-                int numberVersion = Launcher.ParseVersion(version);
-                if (numberVersion < 8002)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "You need the latest launcher, download it at https://blackthorn-daoc.com/launcher"
-                    });
-                    return;
-                }
-
                 if (!LoginRouteHandler.TryValidateCredentials(username, password, out string validationError))
                 {
                     log.Info($"API Account Create Attempt - validation failed for {username}: {validationError}");
@@ -660,17 +649,8 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                if (Properties.STAFF_LOGIN)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "The server is currently closed for players! Beta will launch on the 19th of September."
-                    });
-                    return;
-                }
-
-                var limitCheck = await LoginRouteHandler.CheckAccountCreationLimitsAsync(username, ipAddress);
+                // Accounts are always getting created via the homepage
+                /*var limitCheck = await LoginRouteHandler.CheckAccountCreationLimitsAsync(username, ipAddress);
                 if (!limitCheck.Success)
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -679,7 +659,7 @@ namespace DOL.GS.API.Routes
                         error = limitCheck.Error
                     });
                     return;
-                }
+                }*/
 
                 DbAccount playerAccount = LoginRouteHandler.CreateAccount(username, password, ipAddress, "1");
 
@@ -687,8 +667,6 @@ namespace DOL.GS.API.Routes
                     log.Info("New account created via API: " + username);
 
                 GameServer.Database.AddObject(playerAccount);
-                RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
-                Launcher.UpdateAccountVersion(username, numberVersion);
 
                 await c.Response.WriteAsJsonAsync(new
                 {
