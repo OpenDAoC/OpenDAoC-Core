@@ -96,6 +96,7 @@ namespace DOL.GS
                     request.RejectedAt = DateTime.UtcNow;
                     request.Dirty = true;
                     GameServer.Database.SaveObject(request);
+                    LFGPostingService.Instance.RebuildPostingSnapshots();
                     log.Info($"Saving request {request.ObjectId}");
  
                     // Notify the posting creator if they're online

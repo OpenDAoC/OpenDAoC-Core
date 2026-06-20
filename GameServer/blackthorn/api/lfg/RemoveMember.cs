@@ -129,6 +129,7 @@ namespace DOL.GS
                     targetRequest.RejectedAt = DateTime.UtcNow;
                     targetRequest.Dirty = true;
                     GameServer.Database.SaveObject(targetRequest);
+                    LFGPostingService.Instance.RebuildPostingSnapshots();
 
                     // Notify the removed player if online
                     var removedPlayer = ClientService.Instance.GetPlayerByID(dto.CharacterId);

@@ -164,6 +164,8 @@ namespace DOL.GS
                             }
                         }
 
+                        LFGPostingService.Instance.RebuildPostingSnapshots();
+
                         responseCompletionSource.SetResult(new
                         {
                             success = true,
@@ -188,6 +190,7 @@ namespace DOL.GS
 
                         request.RejectedAt = DateTime.UtcNow;
                         GameServer.Database.SaveObject(request);
+                        LFGPostingService.Instance.RebuildPostingSnapshots();
                         responseCompletionSource.SetResult(new
                         {
                             success = true,

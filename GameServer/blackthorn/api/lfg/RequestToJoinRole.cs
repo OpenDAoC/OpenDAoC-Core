@@ -304,6 +304,8 @@ namespace DOL.GS
                             NotifyLeaderOfJoinRequest(posting, character, postingRole);
                         }
 
+                        LFGPostingService.Instance.RebuildPostingSnapshots();
+
                         // Send success response
                         responseCompletionSource.SetResult(new
                         {
