@@ -838,32 +838,6 @@ namespace DOL.GS
                     {
                         MobTypeTaskHandler.OnMobKilled(this, npc);
 
-                        if (npc.EchoCamp != null)
-                        {
-                            int toKill = 0;
-                            int size = npc.EchoCamp.Members.Count;
-                            EchoCampNPC campNpc = npc.EchoCamp.NPC;
-                            foreach (GameNPC onpc in npc.EchoCamp.Members)
-                            {
-                                if (onpc.IsAlive)
-                                {
-                                    toKill += 1;
-                                }
-                            } 
-                            if (size > 0 && campNpc != null)
-                            {
-                                if (toKill == 0)
-                                {
-                                    Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                    campNpc.NotifyItsOver();
-                                }
-                                else
-                                {
-                                    Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                }
-                            }
-                        }
-
                         foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
                         {
 

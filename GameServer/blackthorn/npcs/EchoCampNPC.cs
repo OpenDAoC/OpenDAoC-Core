@@ -409,7 +409,7 @@ namespace Blackthorn.GS
 
                 // Teleport player to the selected camp
                 player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
-                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} down)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             private void OnCampSelectionResponse(GamePlayer player, byte response)
@@ -428,7 +428,7 @@ namespace Blackthorn.GS
 
                 // Teleport player to the selected camp
                 player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
-                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} down)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 // Clean up temp property
                 player.TempProperties.RemoveProperty("EchoCampJumpList");
@@ -593,7 +593,7 @@ namespace Blackthorn.GS
                     }
                 }
 
-                player.Out.SendMessage($"Reset camp '{camp.Name}' (was {previousProgress}/{camp.Members.Count}, now 0/{camp.Members.Count})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Reset camp '{camp.Name}' completion state (was {previousProgress}/{camp.Members.Count} down, now {camp.GetKillProgress()}/{camp.Members.Count} down)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -679,7 +679,7 @@ namespace Blackthorn.GS
                     string mobName = Camp.Name;
 
                     player.Out.SendMessage(
-                        $"The haunting power of the curse continues to have a hold over me: {mobName} ({killCount} / {size})",
+                        $"The haunting power of the curse still binds me. {mobName} remaining nearby: {size - killCount}/{size}.",
                         eChatType.CT_ScreenCenter_And_CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
