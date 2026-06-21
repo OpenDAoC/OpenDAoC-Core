@@ -5,7 +5,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&doublebind", ePrivLevel.Player,
+    [CmdAttribute("&doublebind", new[] { "&db" }, ePrivLevel.Player,
         "Manage spell doublebinds.",
         "/doublebind set # - Bind the next two spells you cast to a slot.",
         "/doublebind # - Fire a doublebind.",
