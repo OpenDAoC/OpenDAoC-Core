@@ -645,7 +645,7 @@ namespace DOL.GS.Scripts
                     if (Properties.REALM_SWITCHING_ENABLED)
                     {
                         // Get the target zone
-                        Zone targetZone = WorldMgr.GetZone(PortLocation.RegionID);
+                        Zone targetZone = WorldMgr.GetRegion(PortLocation.RegionID)?.GetZone(PortLocation.X, PortLocation.Y);
 
                         // Check if target is RvR zone and player cannot access it
                         if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))

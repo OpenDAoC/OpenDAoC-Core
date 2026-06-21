@@ -2967,33 +2967,39 @@ namespace DOL.GS
                 }
             }
 
-            // Set realm switching timer when entering RvR regions
-            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED && Client?.Account != null)
-            {
-                Region newRegion = WorldMgr.GetRegion(newRegionId);
-                if (newRegion?.IsRvR == true)
-                {
-                    DbAccount playerAccount = Client.Account;
-
-                    // Only set if no timer is currently active OR if timer expired
-                    if (playerAccount.Realm_Timer_Last_Combat == DateTime.MinValue ||
-                        playerAccount.Realm_Timer_Realm == 0 ||
-                        RealmSwitchingTimer.GetTimeLeftOnTimer(this) <= 0)
-                    {
-                        playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
-                        playerAccount.Realm_Timer_Realm = (int)this.Realm;
-                        GameServer.Database.SaveObject(playerAccount);
-
-                        if (ServerProperties.Properties.LOG_REALM_SWITCHING)
-                        {
-                            log.Info($"Player {Name} ({Client.Account.Name}) entered RvR region {newRegionId} in {Realm}, setting realm switching timer");
-                        }
-                    }
-                }
-            }
+            Region newRegion = WorldMgr.GetRegion(newRegionId);
+            Zone newZone = newRegion?.GetZone(X, Y);
+            StartRealmSwitchingTimerIfNeeded(newRegion, newZone, newRegionId);
 
             // Realm Switching Check
             CheckRealmSwitchingTimer();
+        }
+
+        private void StartRealmSwitchingTimerIfNeeded(Region region, Zone zone, ushort regionId)
+        {
+            if (!ServerProperties.Properties.REALM_SWITCHING_ENABLED || Client?.Account == null)
+                return;
+
+            if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
+                return;
+
+            DbAccount playerAccount = Client.Account;
+
+            // Only set if no timer is currently active OR if timer expired
+            if (playerAccount.Realm_Timer_Last_Combat != DateTime.MinValue &&
+                playerAccount.Realm_Timer_Realm != 0 &&
+                RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+                return;
+
+            playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
+            playerAccount.Realm_Timer_Realm = (int)this.Realm;
+            GameServer.Database.SaveObject(playerAccount);
+
+            if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+            {
+                string zoneDescription = zone?.Description ?? $"region {regionId}";
+                log.Info($"Player {Name} ({Client.Account.Name}) entered RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
+            }
         }
 
         /// <summary>
@@ -3009,10 +3015,9 @@ namespace DOL.GS
 
             // Only check when entering RvR zones - position update handler already handles this
             // This method is primarily for setting timers when entering RvR zones
-            if (CurrentZone.IsRvR && Client?.Account != null)
+            if ((CurrentZone.IsRvR || CurrentZone.IsOF) && Client?.Account != null)
             {
-                DbAccount playerAccount = Client.Account;
-                 
+                StartRealmSwitchingTimerIfNeeded(CurrentRegion, CurrentZone, CurrentRegionID);
 
                 // Log entry to RvR zone for debugging
                 if (ServerProperties.Properties.LOG_REALM_SWITCHING)
