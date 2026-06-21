@@ -24,8 +24,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 			else if (responce == 0x02)//select an hookpoint
 			{
 				GameKeepComponent hp = keep.KeepComponents[wallId];
-				if (client.Account.PrivLevel == 1 && !client.Player.IsWithinRadius(hp, hp.InteractDistance))
+				//if (client.Account.PrivLevel == 1)
+				//	return;
+
+				if (!client.Player.IsWithinRadius(hp, hp.InteractDistance))
+				{
+					client.Out.SendMessage("The Hookpoint is too far away", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 					return;
+				}
 
 				if (client.Account.PrivLevel > 1)
 					client.Out.SendMessage("DEBUG : selected hookpoint id " + HPindex, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
