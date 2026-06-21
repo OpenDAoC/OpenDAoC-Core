@@ -2397,14 +2397,12 @@ namespace DOL.GS.ServerRules
             void GroupBlackthornStuff(out long stolenBountyDividend)
             {
                 stolenBountyDividend = 0;
-                if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+                if (killedPlayer is BTPlayer deadguy
+                    && deadguy.FrontierParticipant?.TryTakeHalfStealableBounty(out stolenBountyDividend, out long remainingStealableBounty) == true)
                 {
-                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
-                    deadguy.FrontierParticipant.SubtractFromStealableBounty(stolenBountyDividend);
-                    
                     if (deadguy.Settings != null)
                     {
-                        deadguy.Settings.StealableBountyPool = deadguy.FrontierParticipant.StealableBountyPool;
+                        deadguy.Settings.StealableBountyPool = remainingStealableBounty;
                         deadguy.Settings.LastBountyUpdate = DateTime.UtcNow;
                         deadguy.Settings.Dirty = true;
                     }
