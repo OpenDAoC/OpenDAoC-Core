@@ -33,6 +33,13 @@ export const useMapPanZoom = ({
 }: UseMapPanZoomProps) => {
   // ── Content bounds for pan clamping ─────────────────────────────────────
   const contentBounds = useMemo(() => {
+    if (!showRealmOverview && !showingFrontiers) {
+      return {
+        worldWidth: VIEW,
+        worldHeight: VIEW,
+      };
+    }
+
     const baseScale = VIEW / 8;
     const realmToShow = playerInfo?.regionName
       ? Number(
@@ -58,7 +65,13 @@ export const useMapPanZoom = ({
       worldWidth: (maxOX - minOX) * baseScale + VIEW,
       worldHeight: (maxOY - minOY) * baseScale + VIEW,
     };
-  }, [allZones, showingFrontiers, playerInfo?.realm, playerInfo?.regionName]);
+  }, [
+    allZones,
+    showRealmOverview,
+    showingFrontiers,
+    playerInfo?.realm,
+    playerInfo?.regionName,
+  ]);
 
   const clampPan = (
     x: number,
@@ -68,6 +81,16 @@ export const useMapPanZoom = ({
     if (!contentBounds) return { x, y };
     const contentW = contentBounds.worldWidth * scale;
     const contentH = contentBounds.worldHeight * scale;
+    if (
+      contentBounds.worldWidth === VIEW &&
+      contentBounds.worldHeight === VIEW
+    ) {
+      return {
+        x: Math.min(0, Math.max(VIEW - contentW, x)),
+        y: Math.min(0, Math.max(VIEW - contentH, y)),
+      };
+    }
+
     return {
       x: Math.min(
         VIEW - PAN_MIN_VISIBLE,
@@ -348,7 +371,7 @@ export const useMapPanZoom = ({
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (!showRealmOverview && !showingFrontiers) return;
+    if (!showRealmOverview && !showingFrontiers && !e.shiftKey) return;
     e.preventDefault();
     stopMomentum();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -360,9 +383,18 @@ export const useMapPanZoom = ({
     const zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;
     // Accumulate into the target, not the rendered position, so fast
     // scroll events compound correctly even during mid-animation.
+    if (
+      !showRealmOverview &&
+      !showingFrontiers &&
+      zoomTargetRef.current.scale < 1
+    ) {
+      zoomTargetRef.current = { x: 0, y: 0, scale: 1 };
+      dragTransformRef.current = { x: 0, y: 0, scale: 1 };
+    }
     const tgt = zoomTargetRef.current;
+    const minScale = showRealmOverview || showingFrontiers ? MIN_MAP_SCALE : 1;
     const newScale = Math.max(
-      MIN_MAP_SCALE,
+      minScale,
       Math.min(MAX_MAP_SCALE, tgt.scale * zoomFactor),
     );
     const ratio = newScale / tgt.scale;
