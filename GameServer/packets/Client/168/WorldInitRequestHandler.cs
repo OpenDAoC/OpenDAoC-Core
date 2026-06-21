@@ -177,8 +177,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 byte charIndex = (byte) packet.ReadByte();
                 bool charFound = false;
                 string selectedChar = string.Empty;
-                int realmOffset = charIndex - (client.Account.Realm * 10 - 10);
-                int charSlot = client.Account.Realm * 100 + realmOffset + (client.CharacterPage == 2 ? 10 : 0);
+                int charSlot;
+
+                if (!client.TryGetCharacterSelectSlot(charIndex, out charSlot))
+                {
+                    int realmOffset = charIndex - (client.Account.Realm * 10 - 10);
+                    charSlot = client.Account.Realm * 100 + realmOffset + (client.CharacterPage == 2 ? 10 : 0);
+                }
 
                 for (int i = 0; i < client.Account.Characters.Length; i++)
                 {
