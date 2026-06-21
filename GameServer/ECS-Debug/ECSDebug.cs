@@ -17,6 +17,8 @@ namespace ECS.Debug
 {
     public static class Diagnostics
     {
+        private const long PerfSampleIntervalMs = 1000;
+
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly JsonSerializerOptions _perfJsonSerializerOptions = new()
         {
@@ -38,6 +40,7 @@ namespace ECS.Debug
         private static int _perfSessionGcGen1StartCount;
         private static int _perfSessionGcGen2StartCount;
         private static long _perfSessionLockContentionStartCount;
+        private static long _perfNextSampleTick;
         private static DateTime _perfSampleLastUtc;
         private static TimeSpan _perfSampleLastCpuTime;
         private static readonly Dictionary<string, ApiEndpointPerfStats> _perfApiEndpointStats = new(StringComparer.OrdinalIgnoreCase);
@@ -286,8 +289,9 @@ namespace ECS.Debug
 
             lock (_perfCountersLock)
             {
-                if (_perfCounters.Count > 0)
+                if (_perfCounters.Count > 0 && GameServiceUtils.ShouldTick(_perfNextSampleTick))
                 {
+                    _perfNextSampleTick = GameLoop.GameLoopTime + PerfSampleIntervalMs;
                     List<object> counterSamples = new(_perfCounters.Count);
 
                     foreach (var counter in _perfCounters)
@@ -413,6 +417,7 @@ namespace ECS.Debug
             _perfSessionGcGen1StartCount = GC.CollectionCount(1);
             _perfSessionGcGen2StartCount = GC.CollectionCount(2);
             _perfSessionLockContentionStartCount = Monitor.LockContentionCount;
+            _perfNextSampleTick = 0;
             lock (_perfApiEndpointCountsLock)
                 _perfApiEndpointStats.Clear();
             _postedActionPerfCollector.Reset();
