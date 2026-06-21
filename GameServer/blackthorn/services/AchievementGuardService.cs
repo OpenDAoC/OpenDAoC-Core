@@ -34,6 +34,7 @@ namespace Blackthorn.GS
 
         private volatile System.Threading.Timer _leaderCheckTimer;
         private const int LEADER_CHECK_MS = 10 * 60 * 1000; // 10 minutes
+        private const int SNAPSHOT_LIMIT = 10;
 
         private readonly record struct SoloKillEntry(eRealm Realm, string Name, int Kills);
 
@@ -154,10 +155,10 @@ namespace Blackthorn.GS
         {
             try
             {
-                // top 25 solo killers at DB level — we only need the leaderboard
+                // Load every character with weekly solo kills so a restart cannot truncate a
+                // realm leaderboard based on a global cross-realm LIMIT.
                 var soloChars = DOLDB<DbCoreCharacter>.SelectObjects(
-                    DB.Column("CurrentWeekSoloKills").IsGreaterThan(0)
-                      .OrderBy(DB.Column("CurrentWeekSoloKills"), descending: true, limit: 25));
+                    DB.Column("CurrentWeekSoloKills").IsGreaterThan(0));
 
                 // Build _playerSoloMap and find the #1 per realm from the DB results.
                 var leaderByRealm = new Dictionary<eRealm, DbCoreCharacter>();
@@ -170,7 +171,9 @@ namespace Blackthorn.GS
                     int kills = c.CurrentWeekSoloKills;
                     tracking.PlayerSoloMap[c.ObjectId] = new SoloKillEntry(realm, c.Name, kills);
 
-                    if (kills > Volatile.Read(ref tracking.LeaderKills[(int)realm]))
+                    int currentLeaderKills = Volatile.Read(ref tracking.LeaderKills[(int)realm]);
+                    if (kills > currentLeaderKills ||
+                        (kills == currentLeaderKills && ShouldReplaceLeader(leaderByRealm, realm, c)))
                     {
                         Volatile.Write(ref tracking.LeaderKills[(int)realm], kills);
                         leaderByRealm[realm] = c;
@@ -268,22 +271,85 @@ namespace Blackthorn.GS
                 if (g.Realm == realm && g.CurrentWeekRps > 0) guildList.Add((g.Name, g.CurrentWeekRps));
 
             SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
-            var soloList = tracking.PlayerSoloMap.Values
-                .Where(p => p.Realm == realm)
-                .ToList();
+            var soloTopEntries = new List<SoloKillEntry>(SNAPSHOT_LIMIT);
+            foreach (SoloKillEntry entry in tracking.PlayerSoloMap.Values)
+            {
+                if (entry.Realm != realm || entry.Kills <= 0)
+                    continue;
 
-            var lwrpTop = guildList
-                .OrderByDescending(g => g.Rp)
-                .Take(10)
-                .ToList();
+                InsertSoloTopEntry(soloTopEntries, entry, SNAPSHOT_LIMIT);
+            }
 
-            var soloTop = soloList
-                .OrderByDescending(p => p.Kills)
-                .Take(10)
-                .Select(p => (p.Name, p.Kills))
-                .ToList();
+            var lwrpTop = new List<(string Name, long Rp)>(guildList);
+            lwrpTop.Sort(static (left, right) =>
+            {
+                int scoreCompare = right.Rp.CompareTo(left.Rp);
+                if (scoreCompare != 0)
+                    return scoreCompare;
+
+                return StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
+            });
+
+            if (lwrpTop.Count > SNAPSHOT_LIMIT)
+                lwrpTop.RemoveRange(SNAPSHOT_LIMIT, lwrpTop.Count - SNAPSHOT_LIMIT);
+
+            var soloTop = new List<(string Name, int Kills)>(soloTopEntries.Count);
+            foreach (SoloKillEntry entry in soloTopEntries)
+                soloTop.Add((entry.Name, entry.Kills));
 
             return new RealmSnapshot(lwrpTop, soloTop);
+        }
+
+        private static bool ShouldReplaceLeader(
+            Dictionary<eRealm, DbCoreCharacter> leaderByRealm,
+            eRealm realm,
+            DbCoreCharacter candidate)
+        {
+            if (!leaderByRealm.TryGetValue(realm, out DbCoreCharacter currentLeader))
+                return true;
+
+            int nameCompare = StringComparer.OrdinalIgnoreCase.Compare(candidate.Name, currentLeader.Name);
+            if (nameCompare != 0)
+                return nameCompare < 0;
+
+            return string.CompareOrdinal(candidate.ObjectId, currentLeader.ObjectId) < 0;
+        }
+
+        private static int CompareSoloEntries(in SoloKillEntry left, in SoloKillEntry right)
+        {
+            int killCompare = right.Kills.CompareTo(left.Kills);
+            if (killCompare != 0)
+                return killCompare;
+
+            int nameCompare = StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
+            if (nameCompare != 0)
+                return nameCompare;
+
+            return 0;
+        }
+
+        private static void InsertSoloTopEntry(List<SoloKillEntry> topEntries, SoloKillEntry candidate, int limit)
+        {
+            int insertIndex = topEntries.Count;
+            for (int i = 0; i < topEntries.Count; i++)
+            {
+                if (CompareSoloEntries(candidate, topEntries[i]) < 0)
+                {
+                    insertIndex = i;
+                    break;
+                }
+            }
+
+            if (insertIndex >= limit && topEntries.Count >= limit)
+                return;
+
+            if (insertIndex < topEntries.Count)
+                topEntries.Insert(insertIndex, candidate);
+            else if (topEntries.Count < limit)
+                topEntries.Add(candidate);
+
+            if (topEntries.Count > limit)
+                topEntries.RemoveAt(limit);
         }
 
         public void TrackSoloKill(GamePlayer killer)
@@ -645,4 +711,3 @@ namespace Blackthorn.GS
 
     }
 }
-
