@@ -942,8 +942,7 @@ namespace DOL.GS
             {
                 var camp = mob.EchoCamp;
                 if (camp != null)
-                    lock (camp.ContributorsLock)
-                        camp.Contributors.Add(contributingPlayer.InternalID);
+                    camp.AddContributor(contributingPlayer.InternalID);
             }
         }
 
@@ -960,21 +959,9 @@ namespace DOL.GS
             if (log.IsDebugEnabled)
                 log.Debug($"NotifyCampMobDying: {mob.Name}");
 
-            // Atomically record the kill and claim the clear sequence. The lock prevents two
-            // simultaneous mob deaths from both triggering camp completion.
-            bool wasNewKill;
-            bool weShouldHandleClear;
-            lock (camp.ProgressLock)
-            {
-                // Early-exit if another thread already handled camp completion.
-                if (camp.CompletedAndAwaitingRemoval)
-                    return;
-
-                wasNewKill = camp.RecordKill(mob, killer);
-                weShouldHandleClear = wasNewKill && camp.IsCleared();
-                if (weShouldHandleClear)
-                    camp.CompletedAndAwaitingRemoval = true;
-            }
+            // Atomically record the kill and claim the clear sequence. EchoCamp uses
+            // System.Threading.Lock here to avoid Monitor contention on combat callbacks.
+            bool wasNewKill = camp.TryRecordKillAndClaimClear(mob, killer, out bool weShouldHandleClear);
 
             if (!wasNewKill)
                 return;
@@ -1167,12 +1154,8 @@ namespace DOL.GS
                 return false;
             }
 
-            // Snapshot contributors under the lock so we don't race with concurrent TakeDamage calls.
-            HashSet<string> contributors;
-            lock (camp.ContributorsLock)
-            {
-                contributors = new HashSet<string>(camp.Contributors);
-            }
+            // Snapshot contributors so we don't race with concurrent TakeDamage calls.
+            HashSet<string> contributors = camp.GetContributorsSnapshot();
 
             if (contributors.Contains(player.InternalID))
                 return true;
@@ -1522,16 +1505,56 @@ namespace DOL.GS
             public int CenterY { get; }
             public int CenterZ { get; }
             public GameStaticItem CenterObject { get; set; } = null;
-            public int KillCount { get; set; } = 0;
+            private int _killCount = 0;
+            private bool _completedAndAwaitingRemoval = false;
+            private bool _clearedBroadcastSent = false;
+            private GameObject _lastKiller = null;
+
+            public int KillCount
+            {
+                get => Volatile.Read(ref _killCount);
+                private set => Volatile.Write(ref _killCount, value);
+            }
+
             public string SourceCampId { get; set; } = null; // Id of the template camp in _zoneCamps this was spawned from
             public long LastActivityTime { get; set; }
             public long SpawnTime { get; set; }
-            public bool CompletedAndAwaitingRemoval { get; set; } = false;
-            public bool ClearedBroadcastSent { get; set; } = false;
+
+            public bool CompletedAndAwaitingRemoval
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _completedAndAwaitingRemoval;
+                }
+            }
+
+            public bool ClearedBroadcastSent
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _clearedBroadcastSent;
+                }
+                set
+                {
+                    lock (_progressLock)
+                        _clearedBroadcastSent = value;
+                }
+            }
+
             public long LastLoggedExtension { get; set; } = 0;
-            public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
+            public GameObject LastKiller // Track the player who got the last kill
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _lastKiller;
+                }
+            }
+
             public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
-            public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
+            private readonly HashSet<string> Contributors = new HashSet<string>(); // Track players who participated in killing camp mobs
             private readonly HashSet<GameNPC> KilledMembers = new HashSet<GameNPC>(); // Track counted kills so repeated death notifications cannot inflate progress
 
             // Set to true once all members have reached their home position on the circle.
@@ -1539,11 +1562,11 @@ namespace DOL.GS
             public int MobsAtHome;       // incremented atomically per mob
             public volatile bool OrbitReady;
 
-            /// <summary>Guards KillCount, CompletedAndAwaitingRemoval, and ClearedBroadcastSent against concurrent mob deaths.</summary>
-            public readonly object ProgressLock = new object();
+            /// <summary>Guards KillCount, completion flags, and LastKiller against concurrent mob deaths.</summary>
+            private readonly Lock _progressLock = new Lock();
 
             /// <summary>Guards Contributors against concurrent TakeDamage calls from different threads.</summary>
-            public readonly object ContributorsLock = new object();
+            private readonly Lock _contributorsLock = new Lock();
 
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
@@ -1579,29 +1602,49 @@ namespace DOL.GS
             }
 
             /// <summary>
-            /// Records a kill. Must be called under <see cref="ProgressLock"/>.
-            /// Returns true if this was a new (counted) kill; false if the mob is not a member or the cap was already reached.
+            /// Records a kill and claims camp completion for exactly one death callback.
+            /// Returns true if this was a new (counted) kill; false if the mob is not a member, the cap was already reached,
+            /// or camp completion was already claimed.
             /// </summary>
-            public bool RecordKill(GameNPC mob, GameObject killer)
+            public bool TryRecordKillAndClaimClear(GameNPC mob, GameObject killer, out bool claimedClear)
             {
-                if (mob != null && Members.Contains(mob) && !KilledMembers.Contains(mob) && KillCount < Members.Count)
+                lock (_progressLock)
                 {
+                    claimedClear = false;
+
+                    if (_completedAndAwaitingRemoval ||
+                        mob == null ||
+                        !Members.Contains(mob) ||
+                        KilledMembers.Contains(mob) ||
+                        _killCount >= Members.Count)
+                    {
+                        return false;
+                    }
+
                     KilledMembers.Add(mob);
-                    KillCount = KilledMembers.Count;
+                    _killCount = KilledMembers.Count;
                     LastActivityTime = GameLoop.GameLoopTime;
-                    LastKiller = killer;
+                    _lastKiller = killer;
+
+                    claimedClear = _killCount >= Members.Count;
+                    if (claimedClear)
+                        _completedAndAwaitingRemoval = true;
+
                     return true;
                 }
-                return false;
             }
 
             public void ResetProgress()
             {
-                KilledMembers.Clear();
-                KillCount = 0;
-                CompletedAndAwaitingRemoval = false;
-                ClearedBroadcastSent = false;
-                LastKiller = null;
+                lock (_progressLock)
+                {
+                    KilledMembers.Clear();
+                    _killCount = 0;
+                    _completedAndAwaitingRemoval = false;
+                    _clearedBroadcastSent = false;
+                    _lastKiller = null;
+                }
+
                 UpdateActivityTime();
             }
 
@@ -1613,6 +1656,27 @@ namespace DOL.GS
             public bool IsCleared()
             {
                 return KillCount >= Members.Count;
+            }
+
+            public void AddContributor(string playerInternalId)
+            {
+                if (string.IsNullOrEmpty(playerInternalId))
+                    return;
+
+                lock (_contributorsLock)
+                    Contributors.Add(playerInternalId);
+            }
+
+            public HashSet<string> GetContributorsSnapshot()
+            {
+                lock (_contributorsLock)
+                    return new HashSet<string>(Contributors);
+            }
+
+            public void MarkCompletedAwaitingRemoval()
+            {
+                lock (_progressLock)
+                    _completedAndAwaitingRemoval = true;
             }
 
             public void UpdateActivityTime()
