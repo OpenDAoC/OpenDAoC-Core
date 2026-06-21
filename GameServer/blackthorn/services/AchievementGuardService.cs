@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -34,28 +35,22 @@ namespace Blackthorn.GS
         private volatile System.Threading.Timer _leaderCheckTimer;
         private const int LEADER_CHECK_MS = 10 * 60 * 1000; // 10 minutes
 
-        // per-player solo kill totals this week, keyed by InternalID
-        private readonly Dictionary<string, (eRealm Realm, string Name, int Kills)> _playerSoloMap = new();
+        private readonly record struct SoloKillEntry(eRealm Realm, string Name, int Kills);
 
-        // cached kill count and appearance for the current solo leader, per realm
-        private readonly Dictionary<eRealm, int>              _soloLeaderKills = new()
+        private sealed class SoloTrackingState
         {
-            [eRealm.Albion]   = 0,
-            [eRealm.Midgard]  = 0,
-            [eRealm.Hibernia] = 0,
-        };
-        private readonly Dictionary<eRealm, LeaderAppearance?> _soloLeader = new()
-        {
-            [eRealm.Albion]   = null,
-            [eRealm.Midgard]  = null,
-            [eRealm.Hibernia] = null,
-        };
+            // per-player solo kill totals this week, keyed by InternalID
+            internal readonly ConcurrentDictionary<string, SoloKillEntry> PlayerSoloMap = new();
 
-        // Guards _playerSoloMap, _soloLeader and _soloLeaderKills.
-        private readonly object _trackLock = new();
+            // cached kill count and appearance for the current solo leader, per realm
+            internal readonly int[] LeaderKills = new int[4]; // indexed by (int)eRealm
+            internal readonly LeaderAppearance?[] Leaders = new LeaderAppearance[4]; // indexed by (int)eRealm
+        }
+
+        private SoloTrackingState _soloTracking = new();
 
         // cached NPC refs so we don't scan all world objects on every leader check
-        private readonly object _npcListLock = new();
+        private readonly Lock _npcListLock = new();
         private readonly List<AchievementGuardLWRP> _lwrpNpcs = new(6);
         private readonly List<AchievementGuardSolo> _soloNpcs = new(6);
 
@@ -166,21 +161,19 @@ namespace Blackthorn.GS
 
                 // Build _playerSoloMap and find the #1 per realm from the DB results.
                 var leaderByRealm = new Dictionary<eRealm, DbCoreCharacter>();
-                lock (Instance._trackLock)
+                SoloTrackingState tracking = Volatile.Read(ref Instance._soloTracking);
+                foreach (var c in soloChars)
                 {
-                    foreach (var c in soloChars)
+                    eRealm realm = (eRealm)c.Realm;
+                    if (realm != eRealm.Albion && realm != eRealm.Midgard && realm != eRealm.Hibernia) continue;
+
+                    int kills = c.CurrentWeekSoloKills;
+                    tracking.PlayerSoloMap[c.ObjectId] = new SoloKillEntry(realm, c.Name, kills);
+
+                    if (kills > Volatile.Read(ref tracking.LeaderKills[(int)realm]))
                     {
-                        eRealm realm = (eRealm)c.Realm;
-                        if (realm != eRealm.Albion && realm != eRealm.Midgard && realm != eRealm.Hibernia) continue;
-
-                        int kills = c.CurrentWeekSoloKills;
-                        Instance._playerSoloMap[c.ObjectId] = (realm, c.Name, kills);
-
-                        if (kills > Instance._soloLeaderKills[realm])
-                        {
-                            Instance._soloLeaderKills[realm] = kills;
-                            leaderByRealm[realm] = c;
-                        }
+                        Volatile.Write(ref tracking.LeaderKills[(int)realm], kills);
+                        leaderByRealm[realm] = c;
                     }
                 }
 
@@ -221,8 +214,7 @@ namespace Blackthorn.GS
                                 pieces.Add(new EquipPiece(slot, item.Model, item.Color, item.Effect, item.Extension, item.Emblem));
                         }
 
-                        lock (Instance._trackLock)
-                            Instance._soloLeader[realm] = new LeaderAppearance(c.Name, model, pieces);
+                        Volatile.Write(ref tracking.Leaders[(int)realm], new LeaderAppearance(c.Name, model, pieces));
                     }
                 }
 
@@ -238,7 +230,7 @@ namespace Blackthorn.GS
                 // For realms with no kills this week, restore default appearance instead.
                 foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
                 {
-                    if (Instance._soloLeaderKills[realm] == 0)
+                    if (Volatile.Read(ref tracking.LeaderKills[(int)realm]) == 0)
                     {
                         foreach (AchievementGuardSolo npc in Instance.GetSoloNpcs())
                             if (npc.Realm == realm) npc.RestoreDefaultAppearance();
@@ -275,13 +267,10 @@ namespace Blackthorn.GS
             foreach (Guild g in GuildMgr.GetGuilds())
                 if (g.Realm == realm && g.CurrentWeekRps > 0) guildList.Add((g.Name, g.CurrentWeekRps));
 
-            List<(eRealm Realm, string Name, int Kills)> soloList;
-            lock (_trackLock)
-            {
-                soloList = new List<(eRealm, string, int)>(_playerSoloMap.Count);
-                foreach (var p in _playerSoloMap.Values)
-                    if (p.Realm == realm) soloList.Add(p);
-            }
+            SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
+            var soloList = tracking.PlayerSoloMap.Values
+                .Where(p => p.Realm == realm)
+                .ToList();
 
             var lwrpTop = guildList
                 .OrderByDescending(g => g.Rp)
@@ -308,25 +297,26 @@ namespace Blackthorn.GS
             string name  = killer.Name;
             int    kills = killer.CurrentWeekSoloKills;
 
-            // Capture inventory outside the lock only when a new leader is detected.
-            LeaderAppearance candidate = null;
+            SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
+            tracking.PlayerSoloMap[id] = new SoloKillEntry(realm, name, kills);
 
-            lock (_trackLock)
+            if (TryAdvanceSoloLeaderKills(tracking, realm, kills))
             {
-                _playerSoloMap[id] = (realm, name, kills);
-
-                if (kills > _soloLeaderKills[realm])
+                int realmIndex = (int)realm;
+                LeaderAppearance? currentLeader = Volatile.Read(ref tracking.Leaders[realmIndex]);
+                if (!string.Equals(currentLeader?.Name, name, StringComparison.Ordinal))
                 {
-                    _soloLeaderKills[realm] = kills;
                     // Only capture appearance when a new player takes #1 — the NPC should show
                     // how the leader looked when they first claimed the top spot, not on every kill.
-                    if (_soloLeader[realm]?.Name != name)
-                    {
-                        candidate = CaptureAppearance(killer);
-                        _soloLeader[realm] = candidate;
-                    }
+                    LeaderAppearance candidate = CaptureAppearance(killer);
+                    if (ReferenceEquals(Volatile.Read(ref _soloTracking), tracking) &&
+                        Volatile.Read(ref tracking.LeaderKills[realmIndex]) == kills)
+                        Volatile.Write(ref tracking.Leaders[realmIndex], candidate);
                 }
             }
+
+            if (!ReferenceEquals(Volatile.Read(ref _soloTracking), tracking))
+                return;
 
             // Signal the timer — NPC appearance update happens on the next 10-minute tick.
             // On restart, HydrateFromDatabase reconstructs _soloLeader from DbInventoryItem
@@ -334,15 +324,24 @@ namespace Blackthorn.GS
             Interlocked.Exchange(ref _requiresSoloCheck[(int)realm], 1);
         }
 
+        private static bool TryAdvanceSoloLeaderKills(SoloTrackingState tracking, eRealm realm, int kills)
+        {
+            ref int currentLeaderKills = ref tracking.LeaderKills[(int)realm];
+            while (true)
+            {
+                int current = Volatile.Read(ref currentLeaderKills);
+                if (kills <= current)
+                    return false;
+
+                if (Interlocked.CompareExchange(ref currentLeaderKills, kills, current) == current)
+                    return true;
+            }
+        }
+
         public string GetDebugInfo()
         {
-            List<(eRealm Realm, string Name, int Kills)> soloCopy;
-            lock (_trackLock)
-            {
-                soloCopy = new List<(eRealm, string, int)>(_playerSoloMap.Count);
-                foreach (var p in _playerSoloMap.Values)
-                    soloCopy.Add(p);
-            }
+            SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
+            var soloCopy = tracking.PlayerSoloMap.Values.ToList();
 
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("=== AchievementGuardService — live accumulators ===");
@@ -398,16 +397,7 @@ namespace Blackthorn.GS
                 Volatile.Write(ref _cachedSnapshots[(int)realm], null);
             }
 
-            lock (_trackLock)
-            {
-                _playerSoloMap.Clear();
-                _soloLeader[eRealm.Albion]      = null;
-                _soloLeader[eRealm.Midgard]     = null;
-                _soloLeader[eRealm.Hibernia]    = null;
-                _soloLeaderKills[eRealm.Albion]  = 0;
-                _soloLeaderKills[eRealm.Midgard] = 0;
-                _soloLeaderKills[eRealm.Hibernia]= 0;
-            }
+            Volatile.Write(ref _soloTracking, new SoloTrackingState());
 
             // Clear LWRP NPC tags and emblems, then save.
             foreach (AchievementGuardLWRP npc in GetLwrpNpcs())
@@ -498,6 +488,7 @@ namespace Blackthorn.GS
 
             // Snapshot the generation before going async — if a reset fires mid-scan we'll bail.
             int gen = Volatile.Read(ref _generation);
+            SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
 
             System.Threading.Tasks.Task.Run(() =>
             {
@@ -523,8 +514,7 @@ namespace Blackthorn.GS
                     var soloRealmsToApply = new List<eRealm>(3);
                     foreach (eRealm realm in soloRealms)
                     {
-                        LeaderAppearance? leader;
-                        lock (_trackLock) leader = _soloLeader[realm];
+                        LeaderAppearance? leader = Volatile.Read(ref tracking.Leaders[(int)realm]);
                         if (leader != null) soloRealmsToApply.Add(realm);
                     }
 
@@ -616,9 +606,8 @@ namespace Blackthorn.GS
 
         private void ApplySoloLeaderAppearance(eRealm realm)
         {
-            LeaderAppearance? leader;
-            lock (_trackLock)
-                leader = _soloLeader[realm];
+            SoloTrackingState tracking = Volatile.Read(ref _soloTracking);
+            LeaderAppearance? leader = Volatile.Read(ref tracking.Leaders[(int)realm]);
 
             if (leader == null) return;
 
