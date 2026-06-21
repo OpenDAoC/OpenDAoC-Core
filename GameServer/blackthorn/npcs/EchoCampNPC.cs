@@ -834,7 +834,7 @@ namespace Blackthorn.GS
             // Mark camp for removal - 30 seconds after last player interaction
             if (Camp != null && !DebugMode)
             {
-                Camp.CompletedAndAwaitingRemoval = true;
+                Camp.MarkCompletedAwaitingRemoval();
                 Camp.UpdateActivityTime(); // Update to track when the last interaction happened
             }
 
