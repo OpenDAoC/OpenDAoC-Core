@@ -35,7 +35,6 @@ export interface UiOptions {
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
-  houseModelMode: "new" | "old";
   nameplateDistancePatch: NameplateDistancePatchOptions;
 }
 

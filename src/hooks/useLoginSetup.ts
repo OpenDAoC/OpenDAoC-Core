@@ -34,7 +34,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
-      houseModelMode: "old",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -185,7 +184,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
-          houseModelMode: "old",
           nameplateDistancePatch: {
             enabled: true,
             playerRange: 1800,
@@ -207,7 +205,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
-      houseModelMode: conf.uiOptions?.houseModelMode ?? "old",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -236,7 +233,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
-        houseModelMode: "old",
         nameplateDistancePatch: {
           enabled: true,
           playerRange: 1800,

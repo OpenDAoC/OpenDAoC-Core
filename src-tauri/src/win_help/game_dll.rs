@@ -9,7 +9,6 @@ use anyhow::Result;
 
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::ffi::OsStr;
 
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -48,54 +47,7 @@ pub struct DaocArgs {
 
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
-    pub house_model_mode: String,
     pub nameplate_distance_patch: Option<NameplateDistanceOptions>,
-}
-
-fn build_environment_block(house_model_mode: &str) -> Vec<u16> {
-    let mut entries: Vec<Vec<u16>> = std::env::vars_os()
-        .filter(|(key, _)| {
-            !key.to_string_lossy()
-                .eq_ignore_ascii_case("BLACKTHORN_HOUSE_MODEL_MODE")
-        })
-        .map(|(key, value)| {
-            let mut entry: Vec<u16> = key.encode_wide().collect();
-            entry.push(b'=' as u16);
-            entry.extend(value.encode_wide());
-            entry.push(0);
-            entry
-        })
-        .collect();
-
-    let mut house_mode_entry: Vec<u16> = OsStr::new("BLACKTHORN_HOUSE_MODEL_MODE")
-        .encode_wide()
-        .collect();
-    house_mode_entry.push(b'=' as u16);
-    house_mode_entry.extend(OsStr::new(house_model_mode).encode_wide());
-    house_mode_entry.push(0);
-    entries.push(house_mode_entry);
-
-    entries.sort_by(|left, right| {
-        let left_key = left
-            .iter()
-            .position(|value| *value == b'=' as u16)
-            .map(|idx| &left[..idx])
-            .unwrap_or(left.as_slice());
-        let right_key = right
-            .iter()
-            .position(|value| *value == b'=' as u16)
-            .map(|idx| &right[..idx])
-            .unwrap_or(right.as_slice());
-        left_key.cmp(right_key)
-    });
-
-    let total_len: usize = entries.iter().map(|entry| entry.len()).sum::<usize>() + 1;
-    let mut block = Vec::with_capacity(total_len);
-    for entry in entries {
-        block.extend(entry);
-    }
-    block.push(0);
-    block
 }
 
 #[derive(Deserialize)]
@@ -154,10 +106,7 @@ pub fn start_daoc(
         .chain(Some(0))
         .collect();
 
-    let environment_block = build_environment_block(&args.house_model_mode);
-    let env_ptr: Option<*const core::ffi::c_void> =
-        Some(environment_block.as_ptr() as *const core::ffi::c_void);
-    let create_flags = PROCESS_CREATION_FLAGS(0x0000_0004 | 0x0000_0400); // CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT
+    let create_flags = PROCESS_CREATION_FLAGS(0x0000_0004); // CREATE_SUSPENDED
 
     // 2. Create the process in a suspended state
     log::info!("🛡️ Starting DAOC...{}", game_args);
@@ -169,7 +118,7 @@ pub fn start_daoc(
             None,
             false,
             create_flags,
-            env_ptr,
+            None,
             PCWSTR(working_dir_ws.as_ptr()),
             &si,
             &mut pi,

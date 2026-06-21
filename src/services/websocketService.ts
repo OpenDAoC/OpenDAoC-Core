@@ -28,7 +28,6 @@ export class WebSocketService {
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
-      houseModelMode: "old",
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,

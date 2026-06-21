@@ -1639,7 +1639,6 @@ pub async fn run_command(
         realm: None,
         char_patch: char_select_combos,
         button_patch: class_buttons,
-        house_model_mode: "old".to_string(),
         nameplate_distance_patch: None,
         #[cfg(target_os = "linux")]
         custom_command: None,
@@ -1648,7 +1647,6 @@ pub async fn run_command(
     #[cfg(target_os = "windows")]
     {
         let config = get_config(app.state::<ConfigState>());
-        daoc_args.house_model_mode = config.ui_options.house_model_mode.clone();
         daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
             player_range: 1800.0,
             monster_range: config
@@ -2200,129 +2198,6 @@ pub fn apply_nameplate_distance_patch_for_client_state(
 }
 
 // ─── Chat Log Item Watcher ───────────────────────────────────────────────────
-
-#[tauri::command]
-pub fn swap_housing_model_folders(
-    game_path: String,
-    mode: String,
-) -> Result<serde_json::Value, String> {
-    let normalized_mode = mode.trim().to_ascii_lowercase();
-    if normalized_mode != "new" && normalized_mode != "old" {
-        return Err(format!(
-            "Invalid housing mode '{}'. Expected 'new' or 'old'.",
-            mode
-        ));
-    }
-
-    let game_dir = PathBuf::from(game_path.trim());
-    if game_dir.as_os_str().is_empty() {
-        return Err("Game path is empty.".to_string());
-    }
-    if !game_dir.is_dir() {
-        return Err(format!(
-            "Game path does not exist or is not a directory: {}",
-            game_dir.display()
-        ));
-    }
-
-    let active_housing = game_dir.join("phousing");
-    let old_housing = game_dir.join("phousing_old");
-    let new_housing = game_dir.join("phousing_new");
-
-    let (from_active_target, replacement_source) = if normalized_mode == "old" {
-        (new_housing.clone(), old_housing.clone())
-    } else {
-        (old_housing.clone(), new_housing.clone())
-    };
-
-    if !active_housing.is_dir() {
-        return Err(format!(
-            "Missing required folder: {}",
-            active_housing.display()
-        ));
-    }
-    if !replacement_source.is_dir() {
-        return Err(format!(
-            "Missing required folder: {}",
-            replacement_source.display()
-        ));
-    }
-    if from_active_target.exists() {
-        return Err(format!(
-            "Target folder already exists: {}",
-            from_active_target.display()
-        ));
-    }
-
-    std::fs::rename(&active_housing, &from_active_target).map_err(|err| {
-        format!(
-            "Failed to rename '{}' to '{}': {}",
-            active_housing.display(),
-            from_active_target.display(),
-            err
-        )
-    })?;
-
-    if let Err(err) = std::fs::rename(&replacement_source, &active_housing) {
-        let rollback_result = std::fs::rename(&from_active_target, &active_housing);
-        let rollback_suffix = match rollback_result {
-            Ok(_) => String::new(),
-            Err(rollback_err) => format!(
-                " Rollback also failed from '{}' to '{}': {}",
-                from_active_target.display(),
-                active_housing.display(),
-                rollback_err
-            ),
-        };
-        return Err(format!(
-            "Failed to rename '{}' to '{}': {}.{}",
-            replacement_source.display(),
-            active_housing.display(),
-            err,
-            rollback_suffix
-        ));
-    }
-
-    Ok(json!({
-        "status": format!("Housing model switched to {}.", normalized_mode),
-        "mode": normalized_mode,
-    }))
-}
-
-#[tauri::command]
-pub fn get_housing_model_mode(game_path: String) -> Result<String, String> {
-    let game_dir = PathBuf::from(game_path.trim());
-    if game_dir.as_os_str().is_empty() {
-        return Err("Game path is empty.".to_string());
-    }
-    if !game_dir.is_dir() {
-        return Err(format!(
-            "Game path does not exist or is not a directory: {}",
-            game_dir.display()
-        ));
-    }
-
-    let old_housing = game_dir.join("phousing_old");
-    let new_housing = game_dir.join("phousing_new");
-    let active_housing = game_dir.join("phousing");
-
-    // Mapping: presence of phousing_new means the active folder was swapped
-    // and old models are currently active. Presence of phousing_old means
-    // new models are currently active.
-    if new_housing.is_dir() {
-        return Ok("old".to_string());
-    }
-    if old_housing.is_dir() {
-        return Ok("new".to_string());
-    }
-
-    // Fallback: if only the active folder exists assume "old", otherwise unknown
-    if active_housing.is_dir() {
-        return Ok("old".to_string());
-    }
-
-    Ok("unknown".to_string())
-}
 
 use crate::ChatLogWatchActive;
 

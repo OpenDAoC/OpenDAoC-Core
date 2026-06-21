@@ -2114,7 +2114,6 @@ export function SettingsPanel({
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
-  const houseModelMode = config.uiOptions?.houseModelMode ?? "old";
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -2127,8 +2126,6 @@ export function SettingsPanel({
   };
   const [nameplateStatus, setNameplateStatus] = React.useState("");
   const [nameplateIsError, setNameplateIsError] = React.useState(false);
-  const [houseModelStatus, setHouseModelStatus] = React.useState("");
-  const [houseModelIsError, setHouseModelIsError] = React.useState(false);
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
@@ -2196,49 +2193,10 @@ export function SettingsPanel({
         btuiWindowMode,
         linuxGameLaunchMode,
         linuxGameCustomCommand: command,
-        houseModelMode,
       },
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
-  };
-  const setHouseModelMode = async (mode: "new" | "old") => {
-    if (houseModelMode === mode) {
-      return;
-    }
-
-    setHouseModelStatus("");
-    setHouseModelIsError(false);
-
-    try {
-      await invoke("swap_housing_model_folders", {
-        gamePath: config.gamePath,
-        mode,
-      });
-
-      const nextConfig = {
-        ...config,
-        uiOptions: {
-          ...config.uiOptions,
-          keepBtuiVisibleOnBlur,
-          btuiWindowMode,
-          linuxGameLaunchMode,
-          linuxGameCustomCommand,
-          houseModelMode: mode,
-        },
-      };
-      onConfigChange(nextConfig);
-      onSaveConfig(nextConfig);
-      setHouseModelStatus(
-        mode === "old"
-          ? "Old housing models enabled."
-          : "New housing models enabled.",
-      );
-    } catch (error) {
-      console.error("[Settings] Failed to swap housing model folders", error);
-      setHouseModelIsError(true);
-      setHouseModelStatus("Something went wrong. Patch your client files.");
-    }
   };
   const setNameplateDistancePatch = (
     nextPatch: typeof DEFAULT_NAMEPLATE_DISTANCE_PATCH,
@@ -2251,7 +2209,6 @@ export function SettingsPanel({
         btuiWindowMode,
         linuxGameLaunchMode,
         linuxGameCustomCommand,
-        houseModelMode,
         nameplateDistancePatch: nextPatch,
       },
     };
@@ -2473,42 +2430,6 @@ export function SettingsPanel({
                   style={{ marginTop: "0.4rem" }}
                 >
                   {charPageStatus}
-                </div>
-              )}
-            </>
-          )}
-
-          {isGameSettings && (
-            <>
-              <div className="settings-section-label">House Models</div>
-              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-                {(
-                  [
-                    ["new", "New"],
-                    ["old", "Old"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    className="li-request-accept-btn"
-                    style={{
-                      flex: 1,
-                      fontSize: "11px",
-                      padding: "0.3rem 0",
-                      opacity: houseModelMode === mode ? 1 : 0.4,
-                    }}
-                    onClick={() => setHouseModelMode(mode)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {houseModelStatus && (
-                <div
-                  className={`settings-feedback ${houseModelIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                  style={{ marginTop: "0.4rem" }}
-                >
-                  {houseModelStatus}
                 </div>
               )}
             </>

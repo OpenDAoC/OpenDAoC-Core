@@ -7,7 +7,6 @@ use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
 use std::collections::HashMap;
 use std::env;
-use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Read};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -41,7 +40,6 @@ pub struct DaocArgs {
 
     pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
-    pub house_model_mode: String,
     pub nameplate_distance_patch: Option<()>,
     pub custom_command: Option<String>,
 }
