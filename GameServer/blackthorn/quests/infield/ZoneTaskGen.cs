@@ -1267,6 +1267,9 @@ namespace Blackthorn.GS
 
         private static bool TrySendDirectQuestObjectiveAlert(BTPlayer player, GameNPC npc)
         {
+            if (npc is EchoCampNPC)
+                return false;
+
             if (npc.QuestsPartOf.Count == 0 || player.Level == 50)
                 return false;
 
@@ -1309,7 +1312,7 @@ namespace Blackthorn.GS
 
         private static bool TrySendGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
         {
-            if (player == null || npc == null || npc.Brain is ControlledMobBrain)
+            if (player == null || npc == null || npc is EchoCampNPC || npc.Brain is ControlledMobBrain)
                 return false;
 
             if (npc.Realm == eRealm.None || npc.Level <= 0 || npc.Name == "horse")
