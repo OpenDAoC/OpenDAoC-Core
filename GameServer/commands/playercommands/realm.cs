@@ -165,6 +165,7 @@ namespace DOL.GS.Commands
             }
             else
             {
+                NPCArea_ZonePoint_DF.CheckDFOwner();
                 realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": " + GlobalConstants.RealmToName(NPCArea_ZonePoint_DF.DarknessFallOwner));
                 /* needs to be adapted for the npcarea stuff
                 if (DFEnterJumpPoint.LastRealmSwapTick + DFEnterJumpPoint.GracePeriod >= GameLoop.GameLoopTime)

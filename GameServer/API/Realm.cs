@@ -19,6 +19,7 @@ public class Realm
 
     public string GetDFOwner()
     {
+        NPCArea_ZonePoint_DF.CheckDFOwner();
         return GlobalConstants.RealmToName(NPCArea_ZonePoint_DF.DarknessFallOwner);
     }
 
