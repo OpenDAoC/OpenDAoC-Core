@@ -3405,6 +3405,13 @@ namespace DOL.GS
 
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
         {
+            AssignStats(item, stats);
+            item.Dirty = true;
+            GameServer.Database.SaveObject(item);
+        }
+
+        private static void AssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
+        {
             int[] properties = new int[10];
             int[] values = new int[10];
             for (int i = 0; i < Math.Min(MaxLines, stats.Count); i++)
@@ -3423,6 +3430,7 @@ namespace DOL.GS
             item.Bonus8Type = properties[7]; item.Bonus8 = values[7];
             item.Bonus9Type = properties[8]; item.Bonus9 = values[8];
             item.Bonus10Type = properties[9]; item.Bonus10 = values[9];
+            item.ExtraBonusType = 0; item.ExtraBonus = 0;
             double utility = 0;
             foreach (KeepReforgeStatLine line in stats)
             {
@@ -3430,8 +3438,6 @@ namespace DOL.GS
             }
 
             item.Utility = Math.Round(utility, 2);
-            item.Dirty = true;
-            GameServer.Database.SaveObject(item);
         }
 
         private static void RefreshOrderStatus(DbKeepReforgeOrder order)
