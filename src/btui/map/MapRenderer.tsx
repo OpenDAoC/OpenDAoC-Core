@@ -125,6 +125,14 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       playerInfo={playerInfo}
       onPingToGroup={onPingToGroup}
       highlightedNamedPolygonIds={highlightedNamedPolygonIds}
+      mapTransform={mapTransform}
+      isDragging={isDragging}
+      handleMouseDown={handleMouseDown}
+      handleMouseMove={handleMouseMove}
+      handleMouseUp={handleMouseUp}
+      handleMouseLeave={handleMouseLeave}
+      handleWheel={handleWheel}
+      innerTransformRef={innerTransformRef}
     />
   );
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
@@ -56,6 +56,14 @@ interface SingleZoneMapProps {
     menuY?: number;
   }) => void;
   highlightedNamedPolygonIds?: string[];
+  mapTransform: { x: number; y: number; scale: number };
+  isDragging: boolean;
+  handleMouseDown: (e: React.MouseEvent) => void;
+  handleMouseMove: (e: React.MouseEvent) => void;
+  handleMouseUp: () => void;
+  handleMouseLeave: () => void;
+  handleWheel: (e: React.WheelEvent) => void;
+  innerTransformRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
@@ -74,11 +82,25 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   showingFrontiers,
   onPingToGroup,
   highlightedNamedPolygonIds,
+  mapTransform,
+  isDragging,
+  handleMouseDown,
+  handleMouseMove,
+  handleMouseUp,
+  handleMouseLeave,
+  handleWheel,
+  innerTransformRef,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
+
+  useLayoutEffect(() => {
+    if (innerTransformRef?.current) {
+      innerTransformRef.current.style.transform = `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`;
+    }
+  }, [innerTransformRef, mapTransform]);
 
   useEffect(() => {
     PRELOADED_ZONE_MAP_URLS.forEach((href) => {
@@ -142,12 +164,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     const cssScale = rect.width / event.currentTarget.offsetWidth;
     const localX = (event.clientX - rect.left) / cssScale;
     const localY = (event.clientY - rect.top) / cssScale;
-    const loc = getLocFromSingleZonePixel(
-      localX,
-      localY,
-      currentMap,
-      playerMarker,
-    );
+    const mapX = (localX - mapTransform.x) / mapTransform.scale;
+    const mapY = (localY - mapTransform.y) / mapTransform.scale;
+    const loc = getLocFromSingleZonePixel(mapX, mapY, currentMap, playerMarker);
     if (!loc) return;
 
     onPingToGroup({
@@ -165,25 +184,31 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     <div
       className="w-[588px] h-[588px] "
       style={{
-        backgroundImage: `url('${MAP_BASE_URL}/${getCurrentMapFileName()}.webp')`,
-        backgroundSize: "cover",
         position: "relative",
         backgroundColor: "black",
         overflow: "hidden",
       }}
       onMouseMove={(event) => {
+        handleMouseMove(event);
         const rect = event.currentTarget.getBoundingClientRect();
         const cssScale = rect.width / event.currentTarget.offsetWidth;
+        const localX = (event.clientX - rect.left) / cssScale;
+        const localY = (event.clientY - rect.top) / cssScale;
         setCursorLoc(
           getLocFromSingleZonePixel(
-            (event.clientX - rect.left) / cssScale,
-            (event.clientY - rect.top) / cssScale,
+            (localX - mapTransform.x) / mapTransform.scale,
+            (localY - mapTransform.y) / mapTransform.scale,
             currentMap,
             playerMarker,
           ),
         );
       }}
-      onMouseLeave={() => setCursorLoc(null)}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={() => {
+        handleMouseLeave();
+        setCursorLoc(null);
+      }}
+      onWheel={handleWheel}
       onMouseDownCapture={(event) => {
         if (event.button !== 2) return;
         handleMapContextMenu(event);
@@ -191,47 +216,67 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       onContextMenu={handleMapContextMenu}
       onContextMenuCapture={handleMapContextMenu}
     >
-      {isAreaRegionsEnabled && showAreaRegions && currentMap && (
-        <AreaRegions
-          areas={areDataMid.areas}
-          currentZoneId={currentMap.ZoneID}
-          mapWidth={588}
-          mapHeight={588}
-          showLabels={showAreaLabels}
-          onAreaClick={(area) => {
-            console.log("Area clicked:", area);
-          }}
-        />
-      )}
+      <div
+        ref={innerTransformRef}
+        className={`absolute left-0 top-0 h-full w-full ${
+          isDragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
+        style={{
+          backgroundImage: `url('${MAP_BASE_URL}/${getCurrentMapFileName()}.webp')`,
+          backgroundSize: "cover",
+          transform: innerTransformRef
+            ? undefined
+            : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
+          transformOrigin: "0 0",
+          willChange: "transform",
+        }}
+        onMouseDown={(event) => {
+          if (event.button === 2) return;
+          handleMouseDown(event);
+        }}
+      >
+        {isAreaRegionsEnabled && showAreaRegions && currentMap && (
+          <AreaRegions
+            areas={areDataMid.areas}
+            currentZoneId={currentMap.ZoneID}
+            mapWidth={588}
+            mapHeight={588}
+            showLabels={showAreaLabels}
+            onAreaClick={(area) => {
+              console.log("Area clicked:", area);
+            }}
+          />
+        )}
 
-      {mapMarkersToDraw.map((marker) => (
-        <UIMapMarker
-          key={marker.id}
+        {mapMarkersToDraw.map((marker) => (
+          <UIMapMarker
+            key={marker.id}
+            currentMap={currentMap}
+            marker={marker}
+            setSelectedMarker={() => onSelectMarker(marker)}
+            width={getMarkerWidth(marker)}
+            isFocused={marker.id === focusedMarkerId}
+          />
+        ))}
+        <MapHeatmap
+          quests={quests}
           currentMap={currentMap}
-          marker={marker}
-          setSelectedMarker={() => onSelectMarker(marker)}
-          width={getMarkerWidth(marker)}
-          isFocused={marker.id === focusedMarkerId}
+          selectedQuest={selectedQuest}
+          questMapMarkers={questMapMarkers}
         />
-      ))}
-      <MapHeatmap
-        quests={quests}
-        currentMap={currentMap}
-        selectedQuest={selectedQuest}
-        questMapMarkers={questMapMarkers}
-      />
-      <FogOfWarOverlay
-        currentMap={currentMap}
-        playerZoneX={playerMarker?.x}
-        playerZoneY={playerMarker?.y}
-        playerZoneWidth={playerMarker?.zoneWidth}
-        playerZoneHeight={playerMarker?.zoneHeight}
-        playerMapAreaX={playerMarker?.mapAreaX}
-        playerMapAreaY={playerMarker?.mapAreaY}
-        playerMapAreaWidth={playerMarker?.mapAreaWidth}
-        playerMapAreaHeight={playerMarker?.mapAreaHeight}
-        highlightedPolygonIds={highlightedNamedPolygonIds}
-      />
+        <FogOfWarOverlay
+          currentMap={currentMap}
+          playerZoneX={playerMarker?.x}
+          playerZoneY={playerMarker?.y}
+          playerZoneWidth={playerMarker?.zoneWidth}
+          playerZoneHeight={playerMarker?.zoneHeight}
+          playerMapAreaX={playerMarker?.mapAreaX}
+          playerMapAreaY={playerMarker?.mapAreaY}
+          playerMapAreaWidth={playerMarker?.mapAreaWidth}
+          playerMapAreaHeight={playerMarker?.mapAreaHeight}
+          highlightedPolygonIds={highlightedNamedPolygonIds}
+        />
+      </div>
       <MapCursorLocDisplay loc={cursorLoc} />
 
       {!showRealmOverview &&
