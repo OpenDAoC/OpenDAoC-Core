@@ -16,8 +16,10 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.Database;
 
 namespace DOL.GS
@@ -33,9 +35,8 @@ namespace DOL.GS
 		/// In-memory cache of blocklist entries for performance
 		/// Key: AccountName, Value: List of blocked command names
 		/// </summary>
-		private static Dictionary<string, HashSet<string>> _blocklistCache = new Dictionary<string, HashSet<string>>();
-		private static bool _cacheInitialized = false;
-		private static readonly object _cacheLock = new object();
+		private static Dictionary<string, HashSet<string>> _blocklistCache;
+		private static readonly Lock _cacheLock = new();
 
 		protected CommandBlocklist()
 		{
@@ -44,29 +45,55 @@ namespace DOL.GS
 		/// <summary>
 		/// Initialize the blocklist cache from the database
 		/// </summary>
-		private static void InitializeCache()
+		private static Dictionary<string, HashSet<string>> GetCacheSnapshot()
 		{
+			var cache = Volatile.Read(ref _blocklistCache);
+
+			if (cache != null)
+				return cache;
+
 			lock (_cacheLock)
+				return GetCacheSnapshotUnderLock();
+		}
+
+		private static Dictionary<string, HashSet<string>> GetCacheSnapshotUnderLock()
+		{
+			var cache = Volatile.Read(ref _blocklistCache);
+
+			if (cache != null)
+				return cache;
+
+			var allBlocks = GameServer.Database.SelectAllObjects<DbAccountXCommandBlocklist>();
+			cache = BuildCacheSnapshot(allBlocks);
+			Volatile.Write(ref _blocklistCache, cache);
+
+			if (log.IsInfoEnabled)
+				log.Info($"Command blocklist cache initialized with {allBlocks.Count} entries for {cache.Count} accounts");
+
+			return cache;
+		}
+
+		private static Dictionary<string, HashSet<string>> BuildCacheSnapshot(IEnumerable<DbAccountXCommandBlocklist> blocks)
+		{
+			var cache = new Dictionary<string, HashSet<string>>();
+
+			foreach (var block in blocks)
 			{
-				if (_cacheInitialized)
-					return;
-
-				_blocklistCache.Clear();
-				var allBlocks = GameServer.Database.SelectAllObjects<DbAccountXCommandBlocklist>();
-
-				foreach (var block in allBlocks)
+				if (!cache.TryGetValue(block.AccountName, out var commands))
 				{
-					if (!_blocklistCache.ContainsKey(block.AccountName))
-						_blocklistCache[block.AccountName] = new HashSet<string>();
-
-					_blocklistCache[block.AccountName].Add(block.CommandName.ToLower());
+					commands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					cache[block.AccountName] = commands;
 				}
 
-				_cacheInitialized = true;
-
-				if (log.IsInfoEnabled)
-					log.Info($"Command blocklist cache initialized with {allBlocks.Count} entries for {_blocklistCache.Count} accounts");
+				commands.Add(NormalizeCommandName(block.CommandName));
 			}
+
+			return cache;
+		}
+
+		private static string NormalizeCommandName(string commandName)
+		{
+			return commandName.ToLowerInvariant();
 		}
 
 		/// <summary>
@@ -80,18 +107,10 @@ namespace DOL.GS
 			if (string.IsNullOrEmpty(accountName) || string.IsNullOrEmpty(commandName))
 				return false;
 
-			if (!_cacheInitialized)
-				InitializeCache();
+			var cache = GetCacheSnapshot();
 
-			lock (_cacheLock)
-			{
-				if (_blocklistCache.ContainsKey(accountName))
-				{
-					return _blocklistCache[accountName].Contains(commandName.ToLower());
-				}
-			}
-
-			return false;
+			return cache.TryGetValue(accountName, out var blockedCommands) &&
+			       blockedCommands.Contains(NormalizeCommandName(commandName));
 		}
 
 		/// <summary>
@@ -119,7 +138,7 @@ namespace DOL.GS
 			if (string.IsNullOrEmpty(accountName) || string.IsNullOrEmpty(commandName))
 				return false;
 
-			commandName = commandName.ToLower();
+			commandName = NormalizeCommandName(commandName);
 
 			// Check if block already exists
 			var existing = DOLDB<DbAccountXCommandBlocklist>.SelectObject(
@@ -134,16 +153,19 @@ namespace DOL.GS
 			var block = new DbAccountXCommandBlocklist(accountName, commandName);
 			GameServer.Database.AddObject(block);
 
-			// Update cache
-			if (!_cacheInitialized)
-				InitializeCache();
-
 			lock (_cacheLock)
 			{
-				if (!_blocklistCache.ContainsKey(accountName))
-					_blocklistCache[accountName] = new HashSet<string>();
+				var cache = GetCacheSnapshotUnderLock();
+				var updatedCache = new Dictionary<string, HashSet<string>>(cache);
 
-				_blocklistCache[accountName].Add(commandName);
+				if (!updatedCache.TryGetValue(accountName, out var commands))
+					commands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				else
+					commands = new HashSet<string>(commands, StringComparer.OrdinalIgnoreCase);
+
+				commands.Add(commandName);
+				updatedCache[accountName] = commands;
+				Volatile.Write(ref _blocklistCache, updatedCache);
 			}
 
 			if (log.IsInfoEnabled)
@@ -163,7 +185,7 @@ namespace DOL.GS
 			if (string.IsNullOrEmpty(accountName) || string.IsNullOrEmpty(commandName))
 				return false;
 
-			commandName = commandName.ToLower();
+			commandName = NormalizeCommandName(commandName);
 
 			var block = DOLDB<DbAccountXCommandBlocklist>.SelectObject(
 				DB.Column("AccountName").IsEqualTo(accountName)
@@ -178,13 +200,21 @@ namespace DOL.GS
 			// Update cache
 			lock (_cacheLock)
 			{
-				if (_blocklistCache.ContainsKey(accountName))
+				var cache = Volatile.Read(ref _blocklistCache);
+
+				if (cache != null && cache.TryGetValue(accountName, out var commands))
 				{
-					_blocklistCache[accountName].Remove(commandName);
+					var updatedCache = new Dictionary<string, HashSet<string>>(cache);
+					var updatedCommands = new HashSet<string>(commands, StringComparer.OrdinalIgnoreCase);
+					updatedCommands.Remove(commandName);
 
 					// Clean up empty entries
-					if (_blocklistCache[accountName].Count == 0)
-						_blocklistCache.Remove(accountName);
+					if (updatedCommands.Count == 0)
+						updatedCache.Remove(accountName);
+					else
+						updatedCache[accountName] = updatedCommands;
+
+					Volatile.Write(ref _blocklistCache, updatedCache);
 				}
 			}
 
@@ -218,8 +248,14 @@ namespace DOL.GS
 			// Update cache
 			lock (_cacheLock)
 			{
-				if (_blocklistCache.ContainsKey(accountName))
-					_blocklistCache.Remove(accountName);
+				var cache = Volatile.Read(ref _blocklistCache);
+
+				if (cache != null && cache.ContainsKey(accountName))
+				{
+					var updatedCache = new Dictionary<string, HashSet<string>>(cache);
+					updatedCache.Remove(accountName);
+					Volatile.Write(ref _blocklistCache, updatedCache);
+				}
 			}
 
 			if (log.IsInfoEnabled && count > 0)
@@ -238,16 +274,11 @@ namespace DOL.GS
 			if (string.IsNullOrEmpty(accountName))
 				return new List<string>();
 
-			if (!_cacheInitialized)
-				InitializeCache();
+			var cache = GetCacheSnapshot();
 
-			lock (_cacheLock)
-			{
-				if (_blocklistCache.ContainsKey(accountName))
-					return _blocklistCache[accountName].ToList();
-			}
-
-			return new List<string>();
+			return cache.TryGetValue(accountName, out var blockedCommands)
+				? blockedCommands.ToList()
+				: new List<string>();
 		}
 
 		/// <summary>
@@ -257,8 +288,12 @@ namespace DOL.GS
 		{
 			lock (_cacheLock)
 			{
-				_cacheInitialized = false;
-				InitializeCache();
+				var allBlocks = GameServer.Database.SelectAllObjects<DbAccountXCommandBlocklist>();
+				var cache = BuildCacheSnapshot(allBlocks);
+				Volatile.Write(ref _blocklistCache, cache);
+
+				if (log.IsInfoEnabled)
+					log.Info($"Command blocklist cache refreshed with {allBlocks.Count} entries for {cache.Count} accounts");
 			}
 		}
 	}

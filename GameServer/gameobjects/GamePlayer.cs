@@ -4247,12 +4247,12 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
-                btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
+                var bountyPools = btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
                 
                 if (btPlayer.Settings != null)
                 {
-                    btPlayer.Settings.PersonalBountyPool = btPlayer.FrontierParticipant.PersonalBountyPool;
-                    btPlayer.Settings.StealableBountyPool = btPlayer.FrontierParticipant.StealableBountyPool;
+                    btPlayer.Settings.PersonalBountyPool = bountyPools.personal;
+                    btPlayer.Settings.StealableBountyPool = bountyPools.stealable;
                     btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                     btPlayer.Settings.Dirty = true;
                 }
@@ -6818,7 +6818,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="skill">the skill to disable</param>
         /// <param name="duration">duration of disable in milliseconds</param>
-        public override void DisableSkills(ICollection<Tuple<Skill, int>> skills)
+        public override void DisableSkills(List<(Skill, int)> skills)
         {
             if ((ePrivLevel) Client.Account.PrivLevel >= ePrivLevel.GM)
                 return;
@@ -14001,7 +14001,7 @@ namespace DOL.GS
             Salvage.BeginWork(this, item);
         }
 
-        public virtual void SalvageItemList(IList<DbInventoryItem> itemList)
+        public virtual void SalvageItemList(List<DbInventoryItem> itemList)
         {
             Salvage.BeginWorkList(this, itemList);
         }
@@ -14685,20 +14685,26 @@ namespace DOL.GS
 
         public void Achieve(string achievementName, int count = 1)
         {
-            var achievement = this.Client.Account.FindOrCreateAchievement(
+            var progress = this.Client.Account.AddAchievementProgressAndSnapshot(
                 this.Client.Account.ObjectId,
                 (int)this.Realm,
-                achievementName);
+                achievementName,
+                count);
 
-            int previousCount = achievement.Count;
-            achievement.Count += count;
-            int newCount = achievement.Count;
-
-            CheckBadges(achievementName, previousCount, newCount);
+            CheckBadges(achievementName, progress.PreviousCount, progress.NewCount, progress.ProgressByName);
         }
 
-        public void CheckBadges(string achievementName, int previousCount, int newCount)
+        public void CheckBadges(
+            string achievementName,
+            int previousCount,
+            int newCount,
+            IReadOnlyDictionary<string, int> progressByName = null)
         {
+            progressByName ??= Client.Account.GetAchievementsSnapshot()
+                .Where(a => a.AccountId == Client.Account.ObjectId && a.Realm == (int)Realm && a.AchievementName != null)
+                .GroupBy(a => a.AchievementName)
+                .ToDictionary(g => g.Key, g => g.Sum(a => a.Count), StringComparer.Ordinal);
+
             foreach (var reward in BadgeManager.Rewards)
             {
                 // Check if this badge requires the updated achievement
@@ -14717,7 +14723,7 @@ namespace DOL.GS
                         {
                             if (req.Key == achievementName) continue; // Already checked and we know it's done
 
-                            int currentProgress = GetAchievementProgress(req.Key);
+                            progressByName.TryGetValue(req.Key, out int currentProgress);
                             if (currentProgress < req.Value)
                             {
                                 missingRequirements.Add($"{req.Key} ({currentProgress}/{req.Value})");
@@ -14750,25 +14756,21 @@ namespace DOL.GS
 
         public void SetAchievementTo(string achievementName, int value)
         {
-            var achievement = this.Client.Account.FindOrCreateAchievement(
+            this.Client.Account.SetAchievementCount(
                 this.Client.Account.ObjectId,
                 (int)this.Realm,
-                achievementName);
-
-            achievement.Count = value;
+                achievementName,
+                value);
         }
 
         public int GetAchievementProgress(string achievementName)
         {
 
-            DbAchievement achievement = this.Client.Account.FindAchievement(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
+            int achievementProgress = this.Client.Account.GetAchievementProgress(this.Client.Account.ObjectId, (int)this.Realm, achievementName);
             // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
             //  .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
 
-            if (achievement == null)
-                return 0;
-            else
-                return achievement.Count;
+            return achievementProgress;
         }
 
         #endregion

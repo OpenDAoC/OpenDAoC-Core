@@ -1303,7 +1303,7 @@ namespace DOL.GS
 
 
         //[BT] FOR PATTERNS VISUALIZATION
-        public override ICollection<DbInventoryItem> VisibleItems
+        public override List<DbInventoryItem> VisibleItems
         {
             get
             {

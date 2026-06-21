@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -837,41 +838,13 @@ namespace DOL.GS
                     {
                         MobTypeTaskHandler.OnMobKilled(this, npc);
 
-                        if (npc.EchoCamp != null)
-                        {
-                            int toKill = 0;
-                            int size = npc.EchoCamp.Members.Count;
-                            EchoCampNPC campNpc = npc.EchoCamp.NPC;
-                            foreach (GameNPC onpc in npc.EchoCamp.Members)
-                            {
-                                if (onpc.IsAlive)
-                                {
-                                    toKill += 1;
-                                }
-                            } 
-                            if (size > 0 && campNpc != null)
-                            {
-                                if (toKill == 0)
-                                {
-                                    Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                    campNpc.NotifyItsOver();
-                                }
-                                else
-                                {
-                                    Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                }
-                            }
-                        }
-
                         foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
                         {
 
                             if (!questTemplate.IsActive) continue;
                             if (!(questTemplate is AreaQuest)) continue;
 
-                            DQRewardQ existingQuest = QuestList.Keys
-                                .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
+                            DQRewardQ existingQuest = FindQuestByIdentity(questTemplate);
 
                             if (existingQuest is AreaQuest existingAreaQuest)
                             {
@@ -885,9 +858,7 @@ namespace DOL.GS
 
                             this.GiveQuest(questTemplate, isSilent: true);
 
-                            DQRewardQ grantedQuest = this.QuestList.Keys
-                                .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
+                            DQRewardQ grantedQuest = FindQuestByIdentity(questTemplate);
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
@@ -910,8 +881,7 @@ namespace DOL.GS
 
                 if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
                 {
-                    foreach (Trigger trigger in  temp.ToList())
-                        anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                    anyTriggered |= TryTriggerSnapshot(temp, eventArgs, measure);
                 }
 
                 measure?.End($"AllPlayers");
@@ -966,6 +936,41 @@ namespace DOL.GS
             bool result = trigger.TryTrigger(this, eventArgs);
             measure?.End($"trigger_{trigger.DBTrigger?.ObjectId}");
             return result;
+        }
+
+        private bool TryTriggerSnapshot(List<Trigger> triggers, EventArgs eventArgs, PerformanceMeasurer measure)
+        {
+            int count = triggers?.Count ?? 0;
+            if (count == 0)
+            {
+                return false;
+            }
+
+            Trigger[] snapshot = ArrayPool<Trigger>.Shared.Rent(count);
+            try
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    snapshot[i] = triggers[i];
+                }
+
+                bool anyTriggered = false;
+                for (int i = 0; i < count; i++)
+                {
+                    Trigger trigger = snapshot[i];
+                    if (trigger != null)
+                    {
+                        anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                    }
+                }
+
+                return anyTriggered;
+            }
+            finally
+            {
+                Array.Clear(snapshot, 0, count);
+                ArrayPool<Trigger>.Shared.Return(snapshot);
+            }
         }
 
         public override void UseSlot(int slot, int type)
@@ -1069,10 +1074,18 @@ namespace DOL.GS
             }
             if (questIdsToGive.Count > 0)
             {
-                var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
+                HashSet<int> doneOrInProgressDbQuestIds = new();
+                foreach (AbstractQuest quest in GetFinishedQuests())
+                {
+                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    {
+                        doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
+                    }
+                }
+
                 foreach (var quest in this.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rquest)
+                    if (quest is DQRewardQ rquest && rquest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
                     }
@@ -1103,9 +1116,40 @@ namespace DOL.GS
             }
         }
 
+        private DQRewardQ FindQuestByIdentity(DQRewardQ questTemplate)
+        {
+            if (questTemplate == null)
+            {
+                return null;
+            }
+
+            foreach (AbstractQuest quest in QuestList.Keys)
+            {
+                if (quest is DQRewardQ rewardQuest && DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                {
+                    return rewardQuest;
+                }
+            }
+
+            return null;
+        }
+
+        private static DQRewardQ FindDataQuestById(int questId)
+        {
+            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            {
+                if (quest != null && quest.ID == questId)
+                {
+                    return quest;
+                }
+            }
+
+            return null;
+        }
+
         public void GiveQuest(int questId, bool isSilent = false, bool isRepeatable = false)
         {
-            DQRewardQ baseQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
+            DQRewardQ baseQuest = FindDataQuestById(questId);
             if (baseQuest == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
@@ -1122,7 +1166,6 @@ namespace DOL.GS
         {
 
             DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
-            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
@@ -1150,7 +1193,7 @@ namespace DOL.GS
         {
             foreach (int questId in questIds)
             {
-                DQRewardQ baseQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
+                DQRewardQ baseQuest = FindDataQuestById(questId);
                 if (baseQuest == null)
                 {
                     log.Error($"Dynamic quests can't find questId: {questId}");
@@ -1163,16 +1206,22 @@ namespace DOL.GS
                 }
 
                 DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => GameObject.IsStepForQuest(step, baseQuest.DBDataQuest)).ToList();
 
                
                 DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
 
                 dq.Step = 1;
                 this.AddQuest(dq);
-                if (dq.Goals.Count > 0 && dq.Goals.Any(a => a.IsActive == false))
+                if (dq.Goals.Count > 0)
                 {
-                    dq.Goals.FirstOrDefault().IsActive = true;
+                    foreach (DQRQuestGoal goal in dq.Goals)
+                    {
+                        if (!goal.IsActive)
+                        {
+                            dq.Goals[0].IsActive = true;
+                            break;
+                        }
+                    }
                 }
                 if (!isSilent)
                 {
@@ -1201,8 +1250,24 @@ namespace DOL.GS
         {
             Interlocked.Increment(ref _questStateVersion);
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
-            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToHashSet();
-            CurrentQuests = QuestList.Keys.Where(a => a is DQRewardQ q).Select(a => a as DQRewardQ).ToList();
+            HashSet<int> currentQuestStepIds = new();
+            List<DQRewardQ> currentQuests = new();
+            foreach (AbstractQuest quest in QuestList.Keys)
+            {
+                if (quest is not DQRewardQ rewardQuest)
+                {
+                    continue;
+                }
+
+                currentQuests.Add(rewardQuest);
+                if (rewardQuest.CurrentGoal != null && rewardQuest.CurrentGoal.Current < rewardQuest.CurrentGoal.Target)
+                {
+                    currentQuestStepIds.Add(rewardQuest.CurrentGoal.ID);
+                }
+            }
+
+            CurrentQuestStepIDs = currentQuestStepIds;
+            CurrentQuests = currentQuests;
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             this.WebSocket?.SendRefetchQuests();
@@ -1728,13 +1793,23 @@ namespace DOL.GS
         public void PurchaseSkill(RealmHonorSkill skill)
         {
             Console.WriteLine($"PurchaseSkill {skill.ToString()}");
-            var existing = RealmHonorSkills.Where(a => a.Type == (int)skill.Type ).FirstOrDefault();
+            DBCharacterXRealmHonorSkill existing = null;
+            int skillType = (int)skill.Type;
+            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
+            {
+                if (realmHonorSkill.Type == skillType)
+                {
+                    existing = realmHonorSkill;
+                    break;
+                }
+            }
+
             if (existing == null)
             {
                 existing = new DBCharacterXRealmHonorSkill()
                 {
                     Character_ID = this.DBCharacter.ObjectId,
-                    Type = (int)skill.Type,
+                    Type = skillType,
                     Tier = 1
                 };
                 RealmHonorSkills.Add(existing);
@@ -1753,9 +1828,10 @@ namespace DOL.GS
             {
                 if (FrontierParticipant != null)
                 {
-                    Settings.PersonalBountyPool = FrontierParticipant.PersonalBountyPool;
-                    Settings.StealableBountyPool = FrontierParticipant.StealableBountyPool;
-                    Settings.TotalEffort = FrontierParticipant.TotalEffort;
+                    var frontierSnapshot = FrontierParticipant.GetPersistenceSnapshot();
+                    Settings.PersonalBountyPool = frontierSnapshot.personalBountyPool;
+                    Settings.StealableBountyPool = frontierSnapshot.stealableBountyPool;
+                    Settings.TotalEffort = frontierSnapshot.totalEffort;
                     Settings.LastBountyUpdate = DateTime.UtcNow;
                 }
                 
@@ -1878,7 +1954,15 @@ namespace DOL.GS
                     }
                 }
 
-                var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
+                HashSet<int> doneOrInProgressDbQuestIds = new();
+                foreach (AbstractQuest quest in GetFinishedQuests())
+                {
+                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    {
+                        doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
+                    }
+                }
+
                 foreach (var quest in this.QuestList.Keys)
                 {
                     if (quest is DQRewardQ rquest)
@@ -2462,29 +2546,62 @@ namespace DOL.GS
 
             if (this is FakePlayer == false)
             {
-                ExploreList = new HashSet<string>(
-                    GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId))
-                        .Select(a => a.EntityID));
+                ExploreList = new HashSet<string>();
+                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)))
+                {
+                    if (!string.IsNullOrEmpty(explored?.EntityID))
+                    {
+                        ExploreList.Add(explored.EntityID);
+                    }
+                }
+
                 //Things with AccountName in will be shared across all characters
                 //!!! make sure AccountName is indexed in the database
-                foreach (var entityId in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName))
-                    .Select(a => a.EntityID))
+                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName)))
                 {
-                    ExploreList.Add(entityId);
-                }
-                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a !=  null && a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
-                {
-                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, grp.Key);
-                    this.ExploreZones[grp.Key] = new ExploreZoneProgress()
+                    if (!string.IsNullOrEmpty(explored?.EntityID))
                     {
-
-                        current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count() + namedProgress.current,
-                        max = grp.Count() + namedProgress.max
-                    };
+                        ExploreList.Add(explored.EntityID);
+                    }
                 }
 
-                foreach (Zone dungeonZone in WorldMgr.Zones.Values.Where(zone => zone != null && zone.IsDungeon))
+                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = new();
+                foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas)
                 {
+                    if (area?.CurrentZone == null)
+                    {
+                        continue;
+                    }
+
+                    ushort zoneId = area.CurrentZone.ID;
+                    if (!areaProgressByZone.TryGetValue(zoneId, out ExploreZoneProgress progress))
+                    {
+                        progress = new ExploreZoneProgress();
+                        areaProgressByZone[zoneId] = progress;
+                    }
+
+                    progress.max++;
+                    if (!string.IsNullOrEmpty(area.InternalID) && ExploreList.Contains(area.InternalID))
+                    {
+                        progress.current++;
+                    }
+                }
+
+                foreach (KeyValuePair<ushort, ExploreZoneProgress> entry in areaProgressByZone)
+                {
+                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, entry.Key);
+                    entry.Value.current += namedProgress.current;
+                    entry.Value.max += namedProgress.max;
+                    this.ExploreZones[entry.Key] = entry.Value;
+                }
+
+                foreach (Zone dungeonZone in WorldMgr.Zones.Values)
+                {
+                    if (dungeonZone == null || !dungeonZone.IsDungeon)
+                    {
+                        continue;
+                    }
+
                     string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
                     var namedProgress = ExplorationProgressService.GetNamedProgress(this, dungeonZone.ID);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
@@ -2604,14 +2721,22 @@ namespace DOL.GS
 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
-            var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();
-            if (realmHonorSkill == null) return 0;
-            return realmHonorSkill.Tier;
+            int skillType = (int)skill;
+            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
+            {
+                if (realmHonorSkill.Type == skillType)
+                {
+                    return realmHonorSkill.Tier;
+                }
+            }
+
+            return 0;
         }
         public void LoadMacroData()
         {
             SpellMacros = new List<Spell>();
-            foreach (var macro in Macros.OrderBy(a => a.CreationDate))
+            Macros.Sort((left, right) => left.CreationDate.CompareTo(right.CreationDate));
+            foreach (var macro in Macros)
             {
                 int tooltipId = MacroSpell.ValidTooltipIds[SpellMacros.Count];
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
@@ -2817,33 +2942,39 @@ namespace DOL.GS
                 }
             }
 
-            // Set realm switching timer when entering RvR regions
-            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED && Client?.Account != null)
-            {
-                Region newRegion = WorldMgr.GetRegion(newRegionId);
-                if (newRegion?.IsRvR == true)
-                {
-                    DbAccount playerAccount = Client.Account;
-
-                    // Only set if no timer is currently active OR if timer expired
-                    if (playerAccount.Realm_Timer_Last_Combat == DateTime.MinValue ||
-                        playerAccount.Realm_Timer_Realm == 0 ||
-                        RealmSwitchingTimer.GetTimeLeftOnTimer(this) <= 0)
-                    {
-                        playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
-                        playerAccount.Realm_Timer_Realm = (int)this.Realm;
-                        GameServer.Database.SaveObject(playerAccount);
-
-                        if (ServerProperties.Properties.LOG_REALM_SWITCHING)
-                        {
-                            log.Info($"Player {Name} ({Client.Account.Name}) entered RvR region {newRegionId} in {Realm}, setting realm switching timer");
-                        }
-                    }
-                }
-            }
+            Region newRegion = WorldMgr.GetRegion(newRegionId);
+            Zone newZone = newRegion?.GetZone(X, Y);
+            StartRealmSwitchingTimerIfNeeded(newRegion, newZone, newRegionId);
 
             // Realm Switching Check
             CheckRealmSwitchingTimer();
+        }
+
+        private void StartRealmSwitchingTimerIfNeeded(Region region, Zone zone, ushort regionId)
+        {
+            if (!ServerProperties.Properties.REALM_SWITCHING_ENABLED || Client?.Account == null)
+                return;
+
+            if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
+                return;
+
+            DbAccount playerAccount = Client.Account;
+
+            // Only set if no timer is currently active OR if timer expired
+            if (playerAccount.Realm_Timer_Last_Combat != DateTime.MinValue &&
+                playerAccount.Realm_Timer_Realm != 0 &&
+                RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+                return;
+
+            playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
+            playerAccount.Realm_Timer_Realm = (int)this.Realm;
+            GameServer.Database.SaveObject(playerAccount);
+
+            if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+            {
+                string zoneDescription = zone?.Description ?? $"region {regionId}";
+                log.Info($"Player {Name} ({Client.Account.Name}) entered RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
+            }
         }
 
         /// <summary>
@@ -2859,10 +2990,9 @@ namespace DOL.GS
 
             // Only check when entering RvR zones - position update handler already handles this
             // This method is primarily for setting timers when entering RvR zones
-            if (CurrentZone.IsRvR && Client?.Account != null)
+            if ((CurrentZone.IsRvR || CurrentZone.IsOF) && Client?.Account != null)
             {
-                DbAccount playerAccount = Client.Account;
-                 
+                StartRealmSwitchingTimerIfNeeded(CurrentRegion, CurrentZone, CurrentRegionID);
 
                 // Log entry to RvR zone for debugging
                 if (ServerProperties.Properties.LOG_REALM_SWITCHING)

@@ -132,7 +132,7 @@ namespace DOL.GS
             if (CanApplyVisualGlow(item))
             {
                 item.Effect = BasicWeaponGlowEffect;
-                player?.Out.SendInventoryItemsUpdate(new[] { item });
+                player?.Out.SendInventoryItemsUpdate([item]);
             }
         }
 

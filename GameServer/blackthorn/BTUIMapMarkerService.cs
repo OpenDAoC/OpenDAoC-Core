@@ -101,10 +101,18 @@ namespace DOL.GS
             {
                 if (keep.CurrentZone == null) continue;
 
-                var keepRelics = keep.IsRelic
-                    ? RelicMgr.GetRelics()
-                        .Where(relic => relic.CurrentRelicPad?.CurrentZone?.ID == keep.CurrentZone.ID)
-                        .Select(relic => new
+                List<object> keepRelics = null;
+                if (keep.IsRelic)
+                {
+                    keepRelics = new List<object>();
+                    foreach (var relic in RelicMgr.GetRelics())
+                    {
+                        if (relic.CurrentRelicPad?.CurrentZone?.ID != keep.CurrentZone.ID)
+                        {
+                            continue;
+                        }
+
+                        keepRelics.Add(new
                         {
                             id = relic.InternalID,
                             name = relic.Name,
@@ -117,9 +125,9 @@ namespace DOL.GS
                             padName = relic.CurrentRelicPad?.Name,
                             padRealm = relic.CurrentRelicPad?.Realm,
                             lastCaptureDate = relic.LastCaptureDate
-                        })
-                        .ToList()
-                    : null;
+                        });
+                    }
+                }
 
                 markers.Add(new BTUIMapMarker()
                 {
@@ -156,34 +164,42 @@ namespace DOL.GS
             }
 
             markers.AddRange(StaticMarkers);
-            markers.AddRange(GetClassTrainerMapMarkers(player));
-            markers.AddRange(GetServiceMerchantMapMarkers(player));
-            markers.AddRange(GetServiceNpcMapMarkers(player));
-            markers.AddRange(GetBindStoneMapMarkers(player));
-            markers.AddRange(GetNamedNpcMapMarkers(player));
-            markers.AddRange(GetEmptyLotMapMarkers(player));
-            markers.AddRange(GetSupplyCampMapMarkers());
-            markers.AddRange(GetScoutCampMapMarkers());
+            AddClassTrainerMapMarkers(player, markers);
+            AddServiceMerchantMapMarkers(player, markers);
+            AddServiceNpcMapMarkers(player, markers);
+            AddBindStoneMapMarkers(player, markers);
+            AddNamedNpcMapMarkers(player, markers);
+            AddEmptyLotMapMarkers(player, markers);
+            AddSupplyCampMapMarkers(markers);
+            AddScoutCampMapMarkers(markers);
             markers.AddRange(FrontierPortalService.LocationMapMarkers);
             markers.AddRange(EchoService.Instance.EchoCampMapMarkers);
 
             return markers;
         }
 
-        private static List<BTUIMapMarker> GetSupplyCampMapMarkers()
+        private static void AddSupplyCampMapMarkers(List<BTUIMapMarker> markers)
         {
-            return SupplyCampService.Instance.GetAllCamps()
-                .Select(CreateSupplyCampMapMarker)
-                .Where(marker => marker != null)
-                .ToList();
+            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetAllCamps())
+            {
+                BTUIMapMarker marker = CreateSupplyCampMapMarker(camp);
+                if (marker != null)
+                {
+                    markers.Add(marker);
+                }
+            }
         }
 
-        private static List<BTUIMapMarker> GetScoutCampMapMarkers()
+        private static void AddScoutCampMapMarkers(List<BTUIMapMarker> markers)
         {
-            return ScoutingPostService.Instance.GetAllPosts()
-                .Select(CreateScoutCampMapMarker)
-                .Where(marker => marker != null)
-                .ToList();
+            foreach (GameScoutingPost post in ScoutingPostService.Instance.GetAllPosts())
+            {
+                BTUIMapMarker marker = CreateScoutCampMapMarker(post);
+                if (marker != null)
+                {
+                    markers.Add(marker);
+                }
+            }
         }
 
         private static BTUIMapMarker GetGravestoneMapMarker(BTPlayer player)
@@ -215,24 +231,32 @@ namespace DOL.GS
             };
         }
 
-        private static List<BTUIMapMarker> GetEmptyLotMapMarkers(BTPlayer player)
+        private static void AddEmptyLotMapMarkers(BTPlayer player, List<BTUIMapMarker> markers)
         {
             if (player.CurrentRegion?.IsHousing != true)
             {
-                return new List<BTUIMapMarker>();
+                return;
             }
 
             var houses = DOLDB<DbHouse>.SelectObjects(DB.Column("RegionID").IsEqualTo(player.CurrentRegionID));
             if (houses == null || houses.Count == 0)
             {
-                return new List<BTUIMapMarker>();
+                return;
             }
 
-            return houses
-                .Where(house => string.IsNullOrEmpty(house.OwnerID))
-                .Select(CreateEmptyLotMapMarker)
-                .Where(marker => marker != null)
-                .ToList();
+            foreach (DbHouse house in houses)
+            {
+                if (!string.IsNullOrEmpty(house.OwnerID))
+                {
+                    continue;
+                }
+
+                BTUIMapMarker marker = CreateEmptyLotMapMarker(house);
+                if (marker != null)
+                {
+                    markers.Add(marker);
+                }
+            }
         }
 
         private static BTUIMapMarker CreateEmptyLotMapMarker(DbHouse house)
@@ -263,89 +287,76 @@ namespace DOL.GS
             };
         }
 
-        private static List<BTUIMapMarker> GetClassTrainerMapMarkers(BTPlayer player)
+        private static void AddClassTrainerMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             string cacheKey = $"{(int)player.Realm}:{player.CharacterClass.ID}";
-            lock (ClassTrainerMapMarkerCacheLock)
-            {
-                if (!ClassTrainerMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
-                {
-                    return new List<BTUIMapMarker>();
-                }
-
-                return markers.ToList();
-            }
+            AddCachedMapMarkers(ClassTrainerMapMarkerCache, ClassTrainerMapMarkerCacheLock, cacheKey, target);
         }
 
-        private static List<BTUIMapMarker> GetServiceMerchantMapMarkers(BTPlayer player)
+        private static void AddServiceMerchantMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             int cacheKey = (int)player.Realm;
-            lock (ServiceMerchantMapMarkerCacheLock)
-            {
-                if (!ServiceMerchantMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
-                {
-                    return new List<BTUIMapMarker>();
-                }
-
-                return markers.ToList();
-            }
+            AddCachedMapMarkers(ServiceMerchantMapMarkerCache, ServiceMerchantMapMarkerCacheLock, cacheKey, target);
         }
 
-        private static List<BTUIMapMarker> GetServiceNpcMapMarkers(BTPlayer player)
+        private static void AddServiceNpcMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             int cacheKey = (int)player.Realm;
-            lock (ServiceNpcMapMarkerCacheLock)
-            {
-                if (!ServiceNpcMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
-                {
-                    return new List<BTUIMapMarker>();
-                }
-
-                return markers.ToList();
-            }
+            AddCachedMapMarkers(ServiceNpcMapMarkerCache, ServiceNpcMapMarkerCacheLock, cacheKey, target);
         }
 
-        private static List<BTUIMapMarker> GetBindStoneMapMarkers(BTPlayer player)
+        private static void AddBindStoneMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             int cacheKey = (int)player.Realm;
-            lock (BindStoneMapMarkerCacheLock)
-            {
-                if (!BindStoneMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
-                {
-                    return new List<BTUIMapMarker>();
-                }
-
-                return markers.ToList();
-            }
+            AddCachedMapMarkers(BindStoneMapMarkerCache, BindStoneMapMarkerCacheLock, cacheKey, target);
         }
 
-        private static List<BTUIMapMarker> GetNamedNpcMapMarkers(BTPlayer player)
+        private static void AddNamedNpcMapMarkers(BTPlayer player, List<BTUIMapMarker> target)
         {
             ushort cacheKey = player.CurrentRegionID;
             lock (NamedNpcMapMarkerCacheLock)
             {
                 if (!NamedNpcMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
                 {
-                    return new List<BTUIMapMarker>();
+                    return;
                 }
 
-                return markers
-                    .Where(marker => ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetMobExaminedKey(WorldMgr.GetNPCByInternalID(marker.objectId))))
-                    .ToList();
+                foreach (BTUIMapMarker marker in markers)
+                {
+                    if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetMobExaminedKey(WorldMgr.GetNPCByInternalID(marker.objectId))))
+                    {
+                        target.Add(marker);
+                    }
+                }
+            }
+        }
+
+        private static void AddCachedMapMarkers<TKey>(Dictionary<TKey, List<BTUIMapMarker>> cache, object cacheLock, TKey cacheKey, List<BTUIMapMarker> target)
+        {
+            lock (cacheLock)
+            {
+                if (cache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    target.AddRange(markers);
+                }
             }
         }
 
         private static Dictionary<string, List<BTUIMapMarker>> BuildClassTrainerMapMarkerCache()
         {
             var markersByKey = new Dictionary<string, List<BTUIMapMarker>>();
-            var trainers = WorldMgr.GetNPCsByType(typeof(GameTrainer))
-                .OfType<GameTrainer>()
-                .Where(trainer => trainer.CurrentZone != null)
-                .ToList();
+            var trainers = new List<GameTrainer>();
+            foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(GameTrainer)))
+            {
+                if (npc is GameTrainer trainer && trainer.CurrentZone != null)
+                {
+                    trainers.Add(trainer);
+                }
+            }
 
             foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
             {
-                foreach (eCharacterClass characterClass in Enum.GetValues(typeof(eCharacterClass)).Cast<eCharacterClass>())
+                foreach (eCharacterClass characterClass in Enum.GetValues(typeof(eCharacterClass)))
                 {
                     if (characterClass == eCharacterClass.Unknown)
                     {
@@ -354,9 +365,15 @@ namespace DOL.GS
 
                     int classId = (int)characterClass;
                     string cacheKey = $"{(int)realm}:{classId}";
-                    markersByKey[cacheKey] = trainers
-                        .Where(trainer => trainer.TrainedClass == eCharacterClass.Unknown || trainer.TrainedClass == characterClass)
-                        .Select(trainer => new BTUIMapMarker()
+                    List<BTUIMapMarker> markers = new();
+                    foreach (GameTrainer trainer in trainers)
+                    {
+                        if (trainer.TrainedClass != eCharacterClass.Unknown && trainer.TrainedClass != characterClass)
+                        {
+                            continue;
+                        }
+
+                        markers.Add(new BTUIMapMarker()
                         {
                             id = $"class_trainer_{trainer.InternalID}",
                             name = trainer.Name,
@@ -372,8 +389,10 @@ namespace DOL.GS
                                 className = characterClass.ToString(),
                                 guildName = trainer.GuildName
                             }
-                        })
-                        .ToList();
+                        });
+                    }
+
+                    markersByKey[cacheKey] = markers;
                 }
             }
 
@@ -388,8 +407,13 @@ namespace DOL.GS
             {
                 var markers = new List<BTUIMapMarker>();
 
-                foreach (GameMerchant merchant in WorldMgr.GetNPCsByType(typeof(GameMerchant)).OfType<GameMerchant>())
+                foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(GameMerchant)))
                 {
+                    if (npc is not GameMerchant merchant)
+                    {
+                        continue;
+                    }
+
                     if (merchant.CurrentZone == null || merchant.TradeItems == null)
                     {
                         continue;
@@ -460,21 +484,40 @@ namespace DOL.GS
         private static Dictionary<int, List<BTUIMapMarker>> BuildServiceNpcMapMarkerCache()
         {
             var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
-            var serviceNpcs = WorldMgr.GetNPCsByType(typeof(GameHealer))
-                .OfType<GameNPC>()
-                .Concat(WorldMgr.GetNPCsByType(typeof(Recharger)).OfType<GameNPC>())
-                .Where(npc => npc.CurrentZone != null)
-                .ToList();
+            var serviceNpcs = new List<GameNPC>();
+            foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(GameHealer)))
+            {
+                if (npc?.CurrentZone != null)
+                {
+                    serviceNpcs.Add(npc);
+                }
+            }
+
+            foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(Recharger)))
+            {
+                if (npc?.CurrentZone != null)
+                {
+                    serviceNpcs.Add(npc);
+                }
+            }
 
             foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
             {
-                markersByRealm[(int)realm] = serviceNpcs
-                    .Where(npc => npc.Realm == eRealm.None || npc.Realm == realm)
-                    .Select(npc => CreateServiceNpcMapMarker(
+                List<BTUIMapMarker> markers = new();
+                foreach (GameNPC npc in serviceNpcs)
+                {
+                    if (npc.Realm != eRealm.None && npc.Realm != realm)
+                    {
+                        continue;
+                    }
+
+                    markers.Add(CreateServiceNpcMapMarker(
                         npc,
                         npc is GameHealer ? EMapMarkerType.Healer : EMapMarkerType.Recharger,
-                        npc is GameHealer ? "Healer" : "Recharger"))
-                    .ToList();
+                        npc is GameHealer ? "Healer" : "Recharger"));
+                }
+
+                markersByRealm[(int)realm] = markers;
             }
 
             return markersByRealm;
@@ -487,11 +530,22 @@ namespace DOL.GS
 
             foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
             {
-                markersByRealm[(int)realm] = bindPoints
-                    .Where(bindPoint => bindPoint.Realm == 0 || bindPoint.Realm == (int)realm)
-                    .Select(CreateBindStoneMapMarker)
-                    .Where(marker => marker != null)
-                    .ToList();
+                List<BTUIMapMarker> markers = new();
+                foreach (DbBindPoint bindPoint in bindPoints)
+                {
+                    if (bindPoint.Realm != 0 && bindPoint.Realm != (int)realm)
+                    {
+                        continue;
+                    }
+
+                    BTUIMapMarker marker = CreateBindStoneMapMarker(bindPoint);
+                    if (marker != null)
+                    {
+                        markers.Add(marker);
+                    }
+                }
+
+                markersByRealm[(int)realm] = markers;
             }
 
             return markersByRealm;
@@ -500,15 +554,20 @@ namespace DOL.GS
         private static Dictionary<ushort, List<BTUIMapMarker>> BuildNamedNpcMapMarkerCache()
         {
             var markersByRegion = new Dictionary<ushort, List<BTUIMapMarker>>();
-            var namedNpcs = NpcMgr.GetNPCs()
-                .Where(npc => npc.CurrentZone != null && npc.IsNamed && npc.Realm == eRealm.None)
-                .ToList();
-
-            foreach (IGrouping<ushort, GameNPC> regionNpcs in namedNpcs.GroupBy(npc => npc.CurrentRegionID))
+            foreach (GameNPC npc in NpcMgr.GetNPCs())
             {
-                markersByRegion[regionNpcs.Key] = regionNpcs
-                    .Select(CreateNamedNpcMapMarker)
-                    .ToList();
+                if (npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None)
+                {
+                    continue;
+                }
+
+                if (!markersByRegion.TryGetValue(npc.CurrentRegionID, out List<BTUIMapMarker> markers))
+                {
+                    markers = new List<BTUIMapMarker>();
+                    markersByRegion[npc.CurrentRegionID] = markers;
+                }
+
+                markers.Add(CreateNamedNpcMapMarker(npc));
             }
 
             return markersByRegion;

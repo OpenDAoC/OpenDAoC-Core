@@ -64,7 +64,7 @@ namespace Blackthorn.GS
                 if (Properties.REALM_SWITCHING_ENABLED)
                 {
                     // Get the target zone
-                    Zone targetZone = WorldMgr.GetZone(jumpToNPC.CurrentRegionID);
+                    Zone targetZone = jumpToNPC.CurrentZone ?? WorldMgr.GetRegion(jumpToNPC.CurrentRegionID)?.GetZone(jumpToNPC.X, jumpToNPC.Y);
 
                     // Check if target is RvR zone and player cannot access it
                     if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))
