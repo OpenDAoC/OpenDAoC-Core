@@ -8,7 +8,6 @@ using DOL.Language;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
@@ -98,8 +97,6 @@ namespace Blackthorn.GS
                     GameObject.DataQuestCache.Add(new DQRewardQ(dbQuest, new List<DBRewardQuestStep>()));
                 }
             }*/
-            var nearbyNpcs = this.GetNPCsInRadius(10000).Where(a => a.Realm != eRealm.None && !a.Flags.HasFlag(eFlags.CANTTARGET) && !a.Flags.HasFlag(eFlags.DONTSHOWNAME)).ToList();
-
             /*
             foreach (GameNPC npc in nearbyNpcs)
             {

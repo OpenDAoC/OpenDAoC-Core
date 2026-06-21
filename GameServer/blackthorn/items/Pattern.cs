@@ -7,7 +7,6 @@ using DOL.GS.PacketHandler;
 using DOL.Database;
 using DOL.GS.Spells;
 using log4net;
-using System.Linq;
 using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database.UniqueID;
@@ -73,7 +72,16 @@ namespace DOL.GS
 
         private bool CombineEtherealItem(GamePlayer player, DbInventoryItem targetItem)
         {
-            var nearbyConjurer = player.GetNPCsInRadius(500).OfType<EtherealOrbsHandInNPC>().FirstOrDefault();
+            EtherealOrbsHandInNPC nearbyConjurer = null;
+            foreach (GameNPC npc in player.GetNPCsInRadius(500))
+            {
+                if (npc is EtherealOrbsHandInNPC conjurer)
+                {
+                    nearbyConjurer = conjurer;
+                    break;
+                }
+            }
+
             if (nearbyConjurer == null)
             {
                 player.Out.SendMessage("You need to be near a Orb Conjurer in order to create a new item!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -296,7 +304,7 @@ namespace DOL.GS
             bool canUpgradeChargeValue = isCharge && chargeSpell.Value != 0 && (chargeSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(chargeSpell.Value) : chargeSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(chargeSpell.SpellType);
             if (canUpgradeProcValue || canUpgradeChargeValue) optionsToUpgrade.Add(3);
 
-            if (!optionsToUpgrade.Any())
+            if (optionsToUpgrade.Count == 0)
             {
                 player.Out.SendMessage("This item is already at the maximum upgrade level.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
@@ -1191,8 +1199,8 @@ namespace DOL.GS
                 return 0;
 
             double successChance = isRare
-                ? CombineIndependentChances(optionChances.ToArray())
-                : optionChances.Average();
+                ? CombineIndependentChances(optionChances)
+                : Average(optionChances);
 
             return (int)Math.Round(successChance);
         }
@@ -1245,10 +1253,46 @@ namespace DOL.GS
         {
             double failureChance = 1;
 
-            foreach (double chance in chances.Where(chance => chance > 0))
-                failureChance *= 1 - chance / 100;
+            foreach (double chance in chances)
+            {
+                if (chance > 0)
+                {
+                    failureChance *= 1 - chance / 100;
+                }
+            }
 
             return (1 - failureChance) * 100;
+        }
+
+        private static double CombineIndependentChances(IReadOnlyList<double> chances)
+        {
+            double failureChance = 1;
+
+            foreach (double chance in chances)
+            {
+                if (chance > 0)
+                {
+                    failureChance *= 1 - chance / 100;
+                }
+            }
+
+            return (1 - failureChance) * 100;
+        }
+
+        private static double Average(IReadOnlyList<double> values)
+        {
+            if (values == null || values.Count == 0)
+            {
+                return 0;
+            }
+
+            double total = 0;
+            foreach (double value in values)
+            {
+                total += value;
+            }
+
+            return total / values.Count;
         }
     }
 
