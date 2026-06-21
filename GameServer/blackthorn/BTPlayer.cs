@@ -1854,9 +1854,10 @@ namespace DOL.GS
             {
                 if (FrontierParticipant != null)
                 {
-                    Settings.PersonalBountyPool = FrontierParticipant.PersonalBountyPool;
-                    Settings.StealableBountyPool = FrontierParticipant.StealableBountyPool;
-                    Settings.TotalEffort = FrontierParticipant.TotalEffort;
+                    var frontierSnapshot = FrontierParticipant.GetPersistenceSnapshot();
+                    Settings.PersonalBountyPool = frontierSnapshot.personalBountyPool;
+                    Settings.StealableBountyPool = frontierSnapshot.stealableBountyPool;
+                    Settings.TotalEffort = frontierSnapshot.totalEffort;
                     Settings.LastBountyUpdate = DateTime.UtcNow;
                 }
                 

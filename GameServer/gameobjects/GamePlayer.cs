@@ -4247,12 +4247,12 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
-                btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
+                var bountyPools = btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
                 
                 if (btPlayer.Settings != null)
                 {
-                    btPlayer.Settings.PersonalBountyPool = btPlayer.FrontierParticipant.PersonalBountyPool;
-                    btPlayer.Settings.StealableBountyPool = btPlayer.FrontierParticipant.StealableBountyPool;
+                    btPlayer.Settings.PersonalBountyPool = bountyPools.personal;
+                    btPlayer.Settings.StealableBountyPool = bountyPools.stealable;
                     btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                     btPlayer.Settings.Dirty = true;
                 }

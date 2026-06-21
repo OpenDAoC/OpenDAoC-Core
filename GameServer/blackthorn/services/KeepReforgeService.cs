@@ -2324,11 +2324,9 @@ namespace DOL.GS
             if (player?.FrontierParticipant == null || resourceCount <= 0)
                 return;
 
-            int before = player.FrontierParticipant.TotalEffort;
-            player.FrontierParticipant.AddEffort(resourceCount * ResourceContributionPoints);
-            int gained = player.FrontierParticipant.TotalEffort - before;
-            if (gained > 0)
-                player.Out.SendMessage($"You gain {gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            var effortResult = player.FrontierParticipant.AddEffortAndGetTotal(resourceCount * ResourceContributionPoints);
+            if (effortResult.gained > 0)
+                player.Out.SendMessage($"You gain {effortResult.gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
