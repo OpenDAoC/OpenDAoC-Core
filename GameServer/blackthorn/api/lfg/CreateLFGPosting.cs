@@ -52,32 +52,31 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, accountName, taskCompletionSource, dto) = state;
+                var (accountName, responseCompletionSource, dto) = state;
 
                 try
                 {
                     var account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
                     if (account == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Account not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     if (dto.ActivityType == eLFGActivityType.ServerEvent && account.PrivLevel < (uint)ePrivLevel.Admin)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Only admins can create server event LFG postings"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -85,22 +84,20 @@ namespace DOL.GS
                     var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
                     if (character == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Character data not found " + dto.characterId
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
                     if (!string.Equals(character.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Character data not found " + dto.characterId
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -185,17 +182,16 @@ namespace DOL.GS
 
                     if (posting == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Failed to create posting. Please check your settings and try again."
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     // Return success with posting details
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         posting = new
@@ -224,16 +220,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error creating LFG posting: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while creating the posting"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, AccountName, taskCompletionSource, dto));
+            }, (AccountName, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

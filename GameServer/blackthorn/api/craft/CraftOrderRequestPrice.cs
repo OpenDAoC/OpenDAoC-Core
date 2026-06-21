@@ -88,7 +88,7 @@ namespace DOL.GS
                 // Resolve orderer ObjectId on the API thread so the game-loop lambda needs no DB call.
                 string ordererObjectId = GameServer.Database.SelectObject<DbCoreCharacter>(
                     DB.Column("Name").IsEqualTo(ordererName))?.ObjectId;
-                GameLoopService.Instance.Post(static async state =>
+                GameLoopService.Instance.Post(static state =>
                 {
                     var (orderer, crafter, item, tmplName, price, ordererObjId) = state;
                     try

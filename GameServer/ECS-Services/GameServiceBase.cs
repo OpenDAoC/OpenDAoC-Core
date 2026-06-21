@@ -41,15 +41,17 @@ namespace DOL.GS
             // actions until it ticks, neither side can make progress.
 
             if (!_actionPool.TryTake(out PostedAction pooledAction))
-                pooledAction = new PostedAction();
+                pooledAction = new();
 
+            bool collectDiagnostics = Diagnostics.IsPerfCountersEnabled;
             pooledAction.Init(
                 this,
                 action,
                 state,
                 Invoker<TState>.Invoke,
-                CreateDiagnosticName(action, diagnosticName, callerFilePath, callerLineNumber),
-                IsAsyncDelegate(action));
+                collectDiagnostics ? CreateDiagnosticName(action, diagnosticName, callerFilePath, callerLineNumber) : null,
+                collectDiagnostics && IsAsyncDelegate(action),
+                collectDiagnostics ? Stopwatch.GetTimestamp() : 0);
             _actions.Enqueue(pooledAction);
             Volatile.Write(ref _hasActions, true);
         }
@@ -80,8 +82,9 @@ namespace DOL.GS
 
         private static void ProcessPostedActionInternal(PostedAction action)
         {
-            Stopwatch stopwatch = Diagnostics.IsPerfCountersEnabled ? Stopwatch.StartNew() : null;
-            double queueElapsedMs = action.GetQueueElapsedMilliseconds();
+            bool collectDiagnostics = Diagnostics.IsPerfCountersEnabled && action.HasDiagnostics;
+            Stopwatch stopwatch = collectDiagnostics ? Stopwatch.StartNew() : null;
+            double queueElapsedMs = collectDiagnostics ? action.GetQueueElapsedMilliseconds() : 0;
 
             try
             {
@@ -94,7 +97,7 @@ namespace DOL.GS
             }
             finally
             {
-                if (stopwatch != null)
+                if (collectDiagnostics)
                 {
                     stopwatch.Stop();
                     Diagnostics.RecordPostedAction(
@@ -155,7 +158,8 @@ namespace DOL.GS
                 TState state,
                 Action<object, object> invoker,
                 string diagnosticName,
-                bool isAsyncDelegate)
+                bool isAsyncDelegate,
+                long postedTimestamp)
             {
                 Service = service;
                 _action = action;
@@ -163,7 +167,7 @@ namespace DOL.GS
                 _invoker = invoker;
                 DiagnosticName = diagnosticName;
                 IsAsyncDelegate = isAsyncDelegate;
-                _postedTimestamp = Stopwatch.GetTimestamp();
+                _postedTimestamp = postedTimestamp;
             }
 
             public void Invoke()
@@ -175,6 +179,8 @@ namespace DOL.GS
             {
                 return (Stopwatch.GetTimestamp() - _postedTimestamp) * 1000.0 / Stopwatch.Frequency;
             }
+
+            public bool HasDiagnostics => _postedTimestamp != 0;
 
             public void Reset()
             {

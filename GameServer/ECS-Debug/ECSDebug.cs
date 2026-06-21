@@ -321,6 +321,7 @@ namespace ECS.Debug
                     long spellsCast = Volatile.Read(ref _perfSessionSpellsCast);
                     Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
                     PostedActionPerfReport postedActions = _postedActionPerfCollector.GetSampleAndReset();
+                    double? tps = GetCurrentGameLoopTps();
                     WritePerfJsonRecord(new
                     {
                         type = "sample",
@@ -328,6 +329,7 @@ namespace ECS.Debug
                         playersOnline,
                         monstersKilled,
                         spellsCast,
+                        tps,
                         cpuRatePct = Math.Round(cpuRatePercent, 3),
                         gcPausePct = Math.Round(gcPausePercent, 4),
                         gcCount = new
@@ -437,6 +439,7 @@ namespace ECS.Debug
                 {
                     "monstersKilled",
                     "spellsCast",
+                    "tps",
                     "gcPausePct",
                     "gcCount",
                     "cpuRatePct",
@@ -462,6 +465,7 @@ namespace ECS.Debug
             long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
             Dictionary<string, object> apiEndpointRequests = GetApiEndpointRequestStatsSnapshot();
             PostedActionPerfReport postedActionsSummary = _postedActionPerfCollector.GetSessionSummary();
+            double? tps = GetCurrentGameLoopTps();
 
             WritePerfJsonRecord(new
             {
@@ -472,6 +476,7 @@ namespace ECS.Debug
                 playersOnlineAtEnd = playersOnlineNow,
                 monstersKilled,
                 spellsCast,
+                tps,
                 gcPausePct = Math.Round(gcPausePercent, 4),
                 gcCount = new
                 {
@@ -483,6 +488,16 @@ namespace ECS.Debug
                 apiEndpointRequests,
                 postedActionsSummary
             });
+        }
+
+        private static double? GetCurrentGameLoopTps()
+        {
+            List<(int intervalMs, double averageTps)> averageTps = GameLoop.GetAverageTps();
+
+            if (averageTps.Count == 0)
+                return null;
+
+            return Math.Round(averageTps[0].averageTps, 3);
         }
 
         private static Dictionary<string, object> GetApiEndpointRequestStatsSnapshot()
@@ -596,6 +611,10 @@ namespace ECS.Debug
                 {
                     totalCount = totalCount,
                     totalElapsedMs = Math.Round(totalElapsedMs, 3),
+                    actions = snapshot
+                        .OrderByDescending(static stat => stat.TotalMs)
+                        .Select(static stat => stat.ToJsonObject())
+                        .ToList(),
                     topByTotalMs = snapshot
                         .OrderByDescending(static stat => stat.TotalMs)
                         .Take(TopActionCount)
@@ -649,6 +668,7 @@ namespace ECS.Debug
         {
             public long totalCount { get; set; }
             public double totalElapsedMs { get; set; }
+            public List<object> actions { get; set; } = [];
             public List<object> topByTotalMs { get; set; } = [];
             public List<object> topByMaxMs { get; set; } = [];
         }

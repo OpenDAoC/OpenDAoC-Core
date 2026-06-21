@@ -53,106 +53,113 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, objectIds) = state;
-                var objectIdSet = new HashSet<string>(objectIds, StringComparer.OrdinalIgnoreCase);
+                var (player, objectIds, completionSource) = state;
 
-                GameMerchant merchant = player
-                    .GetNPCsInRadius((ushort)ServerProperties.Properties.WORLD_PICKUP_DISTANCE)
-                    .OfType<GameMerchant>()
-                    .OrderBy(npc => npc.GetDistanceTo(player))
-                    .FirstOrDefault();
-
-                if (merchant == null)
+                try
                 {
-                    await context.Response.WriteAsJsonAsync(new
+                    var objectIdSet = new HashSet<string>(objectIds, StringComparer.OrdinalIgnoreCase);
+
+                    GameMerchant merchant = player
+                        .GetNPCsInRadius((ushort)ServerProperties.Properties.WORLD_PICKUP_DISTANCE)
+                        .OfType<GameMerchant>()
+                        .OrderBy(npc => npc.GetDistanceTo(player))
+                        .FirstOrDefault();
+
+                    if (merchant == null)
                     {
-                        success = false,
-                        error = "You must be near a merchant to sell items."
-                    });
-                    taskCompletionSource.SetResult();
-                    return;
-                }
-
-                List<DbInventoryItem> items = player.Inventory
-                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .Where(item => item.OwnerID != null && item.OwnerID == player.InternalID && objectIdSet.Contains(item.ObjectId))
-                    .ToList();
-
-                if (items.Count == 0)
-                {
-                    await context.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "No matching backpack items found."
-                    });
-                    taskCompletionSource.SetResult();
-                    return;
-                }
-
-                int soldCount = 0;
-                int unsoldCount = 0;
-                long totalReceived = 0;
-
-                foreach (DbInventoryItem item in items)
-                {
-                    long moneyBefore = player.GetCurrentMoney();
-                    merchant.OnPlayerSell(player, item);
-
-                    bool itemStillPresent = player.Inventory
-                        .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                        .Any(current => current.ObjectId == item.ObjectId);
-
-                    if (itemStillPresent)
-                    {
-                        unsoldCount++;
-                        continue;
-                    }
-
-                    soldCount++;
-                    long moneyReceived = Math.Max(0, player.GetCurrentMoney() - moneyBefore);
-                    totalReceived += moneyReceived;
-
-                    if (AuditLogService.IsHighUtility(item))
-                    {
-                        AuditLogService.Record(player, AuditLogService.HighUtilityItemSoldToMerchant, new
+                        completionSource.SetResult(new
                         {
-                            player = AuditLogService.SnapshotPlayer(player),
-							merchant = new
-							{
-								id = merchant.InternalID,
-								merchant.Name
-							},
-                            item = AuditLogService.SnapshotItem(item),
-                            moneyReceived
+                            success = false,
+                            error = "You must be near a merchant to sell items."
                         });
+                        return;
                     }
-                }
 
-                if (soldCount == 0)
-                {
-                    await context.Response.WriteAsJsonAsync(new
+                    List<DbInventoryItem> items = player.Inventory
+                        .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                        .Where(item => item.OwnerID != null && item.OwnerID == player.InternalID && objectIdSet.Contains(item.ObjectId))
+                        .ToList();
+
+                    if (items.Count == 0)
                     {
-                        success = false,
-                        error = "No selected items could be sold."
+                        completionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "No matching backpack items found."
+                        });
+                        return;
+                    }
+
+                    int soldCount = 0;
+                    int unsoldCount = 0;
+                    long totalReceived = 0;
+
+                    foreach (DbInventoryItem item in items)
+                    {
+                        long moneyBefore = player.GetCurrentMoney();
+                        merchant.OnPlayerSell(player, item);
+
+                        bool itemStillPresent = player.Inventory
+                            .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                            .Any(current => current.ObjectId == item.ObjectId);
+
+                        if (itemStillPresent)
+                        {
+                            unsoldCount++;
+                            continue;
+                        }
+
+                        soldCount++;
+                        long moneyReceived = Math.Max(0, player.GetCurrentMoney() - moneyBefore);
+                        totalReceived += moneyReceived;
+
+                        if (AuditLogService.IsHighUtility(item))
+                        {
+                            AuditLogService.Record(player, AuditLogService.HighUtilityItemSoldToMerchant, new
+                            {
+                                player = AuditLogService.SnapshotPlayer(player),
+							    merchant = new
+							    {
+								    id = merchant.InternalID,
+								    merchant.Name
+							    },
+                                item = AuditLogService.SnapshotItem(item),
+                                moneyReceived
+                            });
+                        }
+                    }
+
+                    if (soldCount == 0)
+                    {
+                        completionSource.SetResult(new
+                        {
+                            success = false,
+                            error = "No selected items could be sold."
+                        });
+                        return;
+                    }
+
+                    completionSource.SetResult(new
+                    {
+                        success = true,
+                        soldCount,
+                        unsoldCount,
+                        totalReceived,
+                        totalReceivedString = Money.GetString(totalReceived)
                     });
-                    taskCompletionSource.SetResult();
-                    return;
                 }
-
-                await context.Response.WriteAsJsonAsync(new
+                catch (Exception e)
                 {
-                    success = true,
-                    soldCount,
-                    unsoldCount,
-                    totalReceived,
-                    totalReceivedString = Money.GetString(totalReceived)
-                });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, objectIds));
+                    completionSource.SetException(e);
+                }
+            }, (Player, objectIds, completionSource));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 

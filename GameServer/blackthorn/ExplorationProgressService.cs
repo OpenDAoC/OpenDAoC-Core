@@ -12,12 +12,27 @@ namespace DOL.GS
         public const string MobExaminedType = "mobexamine";
         public const string NpcSeenType = "npcnear";
         public const string NamedTomeType = "namedzonetome";
+        public const string NamedKillType = "namedkill";
         private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
         private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
 
         private static readonly object TomeRedeemerCacheLock = new();
         private static readonly Dictionary<ushort, GameNPC> TomeRedeemerByZoneId = new();
+        private static readonly object NamedRosterCacheLock = new();
+        private static readonly Dictionary<ushort, Dictionary<string, NamedRosterEntry>> NamedRosterByZoneId = new();
+
+        public sealed class NamedRosterEntry
+        {
+            public string Name { get; set; }
+            public string InternalID { get; set; }
+            public int X { get; set; }
+            public int Y { get; set; }
+            public int Z { get; set; }
+            public ushort RegionId { get; set; }
+            public ushort Heading { get; set; }
+            public GameNPC Npc { get; set; }
+        }
 
         public sealed class TomeRedeemerInfo
         {
@@ -42,6 +57,7 @@ namespace DOL.GS
         public static string GetMobExaminedKey(GameNPC npc) => npc == null ? null : $"mobexamine_{npc.InternalID}";
         public static string GetNpcSeenKey(GameObject npc) => npc == null ? null : $"npcnear_{npc.InternalID}";
         public static string GetNamedTomeKey(ushort zoneId) => $"namedzonetome_{zoneId}";
+        public static string GetNamedKillKey(ushort zoneId, string name) => string.IsNullOrWhiteSpace(name) ? null : $"namedkill_{zoneId}_{name.Trim().ToLowerInvariant()}";
 
         public static bool HasExplored(BTPlayer player, string key)
         {
@@ -108,12 +124,12 @@ namespace DOL.GS
 
         public static (int current, int max) GetNamedProgress(BTPlayer player, ushort zoneId)
         {
-            var named = GetNamedMobsForZone(zoneId);
+            IReadOnlyList<NamedRosterEntry> named = GetNamedRosterForZone(zoneId);
             int killed = player == null
                 ? 0
-                : named.Select(npc => npc.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(player.HasPlayerKilledMob);
+                : named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(name => HasKilledNamed(player, zoneId, name));
 
-            return (killed, named.Select(npc => npc.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            return (killed, named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         }
 
         public static GameNPC GetFirstUnkilledNamed(BTPlayer player, ushort zoneId)
@@ -123,11 +139,69 @@ namespace DOL.GS
                 return null;
             }
 
-            return GetNamedMobsForZone(zoneId)
-                .GroupBy(npc => npc.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(group => group.OrderBy(npc => npc.InternalID).First())
-                .OrderBy(npc => npc.Name)
-                .FirstOrDefault(npc => !player.HasPlayerKilledMob(npc.Name));
+            RefreshNamedRosterForZone(zoneId);
+            return GetNamedRosterForZone(zoneId)
+                .Where(entry => !HasKilledNamed(player, zoneId, entry.Name))
+                .OrderBy(entry => entry.Name)
+                .Select(entry => entry.Npc ?? NpcMgr.GetNPCByInternalID(entry.InternalID))
+                .FirstOrDefault(IsNamedPortTarget);
+        }
+
+        public static void RecordNamedKill(BTPlayer player, GameNPC killedNamed)
+        {
+            Zone zone = killedNamed?.CurrentZone;
+            if (player == null || zone == null || killedNamed?.IsNamed != true || killedNamed.Realm != eRealm.None)
+            {
+                return;
+            }
+
+            RegisterNamedRosterMember(killedNamed);
+            if (MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType))
+            {
+                SendNamedZoneTomeProgress(player, zone.ID);
+                player.WebSocket?.SendPlayerInfo();
+            }
+        }
+
+        public static void RecordNamedKillForParticipants(GameNPC killedNamed, GameObject killer)
+        {
+            if (killedNamed?.CurrentZone == null || killedNamed.IsNamed != true || killedNamed.Realm != eRealm.None)
+            {
+                return;
+            }
+
+            var players = new HashSet<BTPlayer>();
+            if (killer is BTPlayer directKiller)
+            {
+                players.Add(directKiller);
+            }
+
+            List<GameLiving> xpGainers;
+            lock (killedNamed.XpGainersLock)
+            {
+                xpGainers = killedNamed.XPGainers.Keys.ToList();
+            }
+
+            foreach (GameLiving xpGainer in xpGainers)
+            {
+                if (xpGainer is BTPlayer btPlayer)
+                {
+                    players.Add(btPlayer);
+                }
+            }
+
+            foreach (BTPlayer player in players)
+            {
+                if (player.ObjectState == GameObject.eObjectState.Active && player.IsWithinRadius(killedNamed, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                {
+                    RecordNamedKill(player, killedNamed);
+                }
+            }
+        }
+
+        public static bool HasKilledNamed(BTPlayer player, ushort zoneId, string name)
+        {
+            return player != null && (player.HasPlayerKilledMob(name) || HasExplored(player, GetNamedKillKey(zoneId, name)));
         }
 
         public static void SendNamedZoneTomeProgress(BTPlayer player, ushort zoneId)
@@ -169,13 +243,7 @@ namespace DOL.GS
 
         public static void TryGrantNamedZoneTome(BTPlayer player, GameNPC killedNamed)
         {
-            Zone zone = killedNamed?.CurrentZone;
-            if (player == null || zone == null || killedNamed?.IsNamed != true || killedNamed.Realm != eRealm.None)
-            {
-                return;
-            }
-
-            SendNamedZoneTomeProgress(player, zone.ID);
+            RecordNamedKill(player, killedNamed);
         }
 
         public static bool TryRedeemNamedZoneTome(BTPlayer player, GameNPC redeemer)
@@ -295,16 +363,95 @@ namespace DOL.GS
             return mobs.Any(mob => HasExplored(player, GetMobExaminedKey(mob)));
         }
 
-        private static List<GameNPC> GetNamedMobsForZone(ushort zoneId)
+        public static IReadOnlyList<NamedRosterEntry> GetNamedRosterForZone(ushort zoneId)
         {
-            Zone zone = WorldMgr.GetZone(zoneId);
-            if (zone == null)
+            lock (NamedRosterCacheLock)
             {
-                return new List<GameNPC>();
+                if (!NamedRosterByZoneId.TryGetValue(zoneId, out Dictionary<string, NamedRosterEntry> roster))
+                {
+                    roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
+                    NamedRosterByZoneId[zoneId] = roster;
+                    foreach (GameNPC npc in GetCurrentNamedMobsForZone(zoneId))
+                    {
+                        AddNamedRosterMember(roster, npc);
+                    }
+                }
+
+                return roster.Values.OrderBy(entry => entry.Name).ToList();
+            }
+        }
+
+        private static bool IsNamedPortTarget(GameNPC npc)
+        {
+            return npc != null && npc.IsNamed && npc.Realm == eRealm.None && npc.IsAlive && npc.ObjectState == GameObject.eObjectState.Active;
+        }
+
+        private static void RefreshNamedRosterForZone(ushort zoneId)
+        {
+            lock (NamedRosterCacheLock)
+            {
+                if (!NamedRosterByZoneId.TryGetValue(zoneId, out Dictionary<string, NamedRosterEntry> roster))
+                {
+                    roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
+                    NamedRosterByZoneId[zoneId] = roster;
+                }
+
+                foreach (GameNPC npc in GetCurrentNamedMobsForZone(zoneId))
+                {
+                    AddNamedRosterMember(roster, npc);
+                }
+            }
+        }
+
+        private static void RegisterNamedRosterMember(GameNPC npc)
+        {
+            if (npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None)
+            {
+                return;
             }
 
-            return zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
+            lock (NamedRosterCacheLock)
+            {
+                if (!NamedRosterByZoneId.TryGetValue(npc.CurrentZone.ID, out Dictionary<string, NamedRosterEntry> roster))
+                {
+                    roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
+                    NamedRosterByZoneId[npc.CurrentZone.ID] = roster;
+                    foreach (GameNPC currentNpc in GetCurrentNamedMobsForZone(npc.CurrentZone.ID))
+                    {
+                        AddNamedRosterMember(roster, currentNpc);
+                    }
+                }
+
+                AddNamedRosterMember(roster, npc);
+            }
+        }
+
+        private static void AddNamedRosterMember(Dictionary<string, NamedRosterEntry> roster, GameNPC npc)
+        {
+            if (roster == null || npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
+            {
+                return;
+            }
+
+            roster[npc.Name] = new NamedRosterEntry
+            {
+                Name = npc.Name,
+                InternalID = npc.InternalID,
+                X = npc.X,
+                Y = npc.Y,
+                Z = npc.Z,
+                RegionId = npc.CurrentRegionID,
+                Heading = npc.Heading,
+                Npc = npc
+            };
+        }
+
+        private static List<GameNPC> GetCurrentNamedMobsForZone(ushort zoneId)
+        {
+            return NpcMgr.GetNPCOfZoneID(zoneId)
                 .Where(npc => npc.CurrentZone?.ID == zoneId && npc.IsNamed && npc.Realm == eRealm.None)
+                .GroupBy(npc => npc.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderBy(npc => npc.InternalID).First())
                 .ToList();
         }
 

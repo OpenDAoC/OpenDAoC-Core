@@ -177,56 +177,67 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill, useDarknessFallsSeals) = state;
-                GameInventoryItem item = new GameInventoryItem(dbItem);
-                bool existingDfSealReward = DarknessFallsSealEnhancementService.CanApplySealRewards(item)
-                    && useDarknessFallsSeals
-                    && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill, out _);
-                EnhancementPreviewResponse preview = existingDfSealReward
-                    ? new EnhancementPreviewResponse()
-                    : craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerWithItemBeingEnhanced, useDarknessFallsSeals);
-                if (!string.IsNullOrEmpty(preview?.Error))
-                {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult
-                    {
-                        Success = false,
-                        Error = preview.Error
-                    });
-                    taskCompletionSource.SetResult();
-                    return;
-                }
+                var (dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill, useDarknessFallsSeals, completionSource) = state;
 
-                bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
-                if (!usesDarknessFallsSeals && TryGetMaterialError(preview, out string materialError))
+                try
                 {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult
+                    GameInventoryItem item = new GameInventoryItem(dbItem);
+                    bool existingDfSealReward = DarknessFallsSealEnhancementService.CanApplySealRewards(item)
+                        && useDarknessFallsSeals
+                        && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill, out _);
+                    EnhancementPreviewResponse preview = existingDfSealReward
+                        ? new EnhancementPreviewResponse()
+                        : craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerWithItemBeingEnhanced, useDarknessFallsSeals);
+                    if (!string.IsNullOrEmpty(preview?.Error))
                     {
-                        Success = false,
-                        Error = materialError
-                    });
-                    taskCompletionSource.SetResult();
-                    return;
-                }
+                        completionSource.SetResult(new EnhancementResult
+                        {
+                            Success = false,
+                            Error = preview.Error
+                        });
+                        return;
+                    }
 
-                if (IsTimedActionInProgress(enhancerPlayer))
+                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
+                    if (!usesDarknessFallsSeals && TryGetMaterialError(preview, out string materialError))
+                    {
+                        completionSource.SetResult(new EnhancementResult
+                        {
+                            Success = false,
+                            Error = materialError
+                        });
+                        return;
+                    }
+
+                    if (IsTimedActionInProgress(enhancerPlayer))
+                    {
+                        completionSource.SetResult(new EnhancementResult
+                        {
+                            Success = false,
+                            Error = "You are already busy with another timed action"
+                        });
+                        return;
+                    }
+
+                    enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", EnhancementDurationSeconds);
+                    completionSource.SetResult(ScheduleEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, item, craftSkill, useDarknessFallsSeals));
+                }
+                catch (Exception e)
                 {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult
-                    {
-                        Success = false,
-                        Error = "You are already busy with another timed action"
-                    });
-                    taskCompletionSource.SetResult();
-                    return;
+                    completionSource.SetException(e);
                 }
+            }, (dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill, useDarknessFallsSeals, completionSource));
 
-                enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", EnhancementDurationSeconds);
-                EnhancementResult response = await ScheduleEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, item, craftSkill, useDarknessFallsSeals);
-                await context.Response.WriteAsJsonAsync(response);
-                taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill, useDarknessFallsSeals));
-            await taskCompletionSource.Task;
+            object completion = await completionSource.Task;
+            EnhancementResult response = completion is Task<EnhancementResult> enhancementTask
+                ? await enhancementTask
+                : (EnhancementResult) completion;
+            await c.Response.WriteAsJsonAsync(response);
+            taskCompletionSource.SetResult();
         }
 
         internal static Task<EnhancementResult> ScheduleEnhancement(

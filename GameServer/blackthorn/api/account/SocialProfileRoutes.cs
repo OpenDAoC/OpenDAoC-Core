@@ -16,19 +16,36 @@ namespace DOL.GS
 		{
 			await base.HandleRequest(c, taskCompletionSource);
 
-			GameLoopService.Instance.Post(static async state =>
-			{
-				var (context, accountName, taskCompletionSource) = state;
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success = true,
-					socialProfile = AccountSocialProfileService.GetProfile(accountName),
-					socialRecommendations = AccountSocialProfileService.GetRecommendations(accountName)
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, taskCompletionSource));
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			await taskCompletionSource.Task;
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, completionSource) = state;
+
+				try
+				{
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = true,
+						SocialProfile = AccountSocialProfileService.GetProfile(accountName),
+						SocialRecommendations = AccountSocialProfileService.GetRecommendations(accountName)
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				socialProfile = response.SocialProfile,
+				socialRecommendations = response.SocialRecommendations
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -44,20 +61,37 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			SocialProfileDto dto = JsonConvert.DeserializeObject<SocialProfileDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
-			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				bool success = AccountSocialProfileService.TrySaveProfile(accountName, dto, out string error);
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success,
-					error = success ? string.Empty : error,
-					accountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			await taskCompletionSource.Task;
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, dto, completionSource) = state;
+
+				try
+				{
+					bool success = AccountSocialProfileService.TrySaveProfile(accountName, dto, out string error);
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = success,
+						Error = success ? string.Empty : error
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				error = response.Error,
+				accountHome = response.AccountHome
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -70,18 +104,34 @@ namespace DOL.GS
 		{
 			await base.HandleRequest(c, taskCompletionSource);
 
-			GameLoopService.Instance.Post(static async state =>
-			{
-				var (context, accountName, taskCompletionSource) = state;
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success = true,
-					socialRecommendations = AccountSocialProfileService.GetRecommendations(accountName)
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, taskCompletionSource));
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			await taskCompletionSource.Task;
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, completionSource) = state;
+
+				try
+				{
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = true,
+						SocialRecommendations = AccountSocialProfileService.GetRecommendations(accountName)
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				socialRecommendations = response.SocialRecommendations
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -97,21 +147,38 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			DismissSocialRecommendationDto dto = JsonConvert.DeserializeObject<DismissSocialRecommendationDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
-			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				string error = string.Empty;
-				bool success = dto != null && AccountSocialProfileService.TryDismissRecommendation(accountName, dto.accountName, out error);
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success,
-					error = success ? string.Empty : error,
-					accountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			await taskCompletionSource.Task;
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, dto, completionSource) = state;
+
+				try
+				{
+					string error = string.Empty;
+					bool success = dto != null && AccountSocialProfileService.TryDismissRecommendation(accountName, dto.accountName, out error);
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = success,
+						Error = success ? string.Empty : error
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				error = response.Error,
+				accountHome = response.AccountHome
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 

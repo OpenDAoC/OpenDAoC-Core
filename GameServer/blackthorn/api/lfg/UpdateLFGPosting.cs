@@ -57,9 +57,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, dto) = state;
+                var (player, responseCompletionSource, dto) = state;
 
                 try
                 {
@@ -87,17 +88,16 @@ namespace DOL.GS
 
                     if (!success)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Failed to update posting. You may not have an active posting."
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     // Return success
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true
                     });
@@ -107,16 +107,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error updating LFG posting: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while updating the posting"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto));
+            }, (Player, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

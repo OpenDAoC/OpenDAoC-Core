@@ -417,10 +417,30 @@ namespace DOL.GS
             if (attackData.AttackResult is eAttackResult.HitUnstyled or eAttackResult.HitStyle)
             {
                 _owner.DealDamage(attackData);
-                HandleDamageAdd(_owner, attackData);
-                _owner.CheckWeaponMagicalEffect(attackData);
-                HandleDamageShields(attackData);
+                bool wasNegatedVolleyAttack = attackData.AttackType is AttackData.eAttackType.Ranged
+                    && RangedAttackType is eRangedAttackType.Volley
+                    && attackData.Damage == 0
+                    && attackData.CriticalDamage == 0
+                    && attackData.StyleDamage == 0;
+
+                if (!wasNegatedVolleyAttack)
+                {
+                    HandleDamageAdd(_owner, attackData);
+                    _owner.CheckWeaponMagicalEffect(attackData);
+                    HandleDamageShields(attackData);
+                }
+
                 target.OnArmorHit(attackData, target.Inventory?.GetItem((eInventorySlot) attackData.ArmorHitLocation));
+
+                if (RangedAttackType is eRangedAttackType.Critical or eRangedAttackType.Volley)
+                {
+                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(_owner, ArcheryReductionECSGameEffect.Spell, ArcheryReductionECSGameEffect.SpellLine);
+                    if (spellHandler is ArcheryReductionSpellHandler archeryReductionSpellHandler)
+                    {
+                        archeryReductionSpellHandler.AllowVolleyFromCaster = RangedAttackType is eRangedAttackType.Volley;
+                        archeryReductionSpellHandler.ApplyEffectOnTarget(target);
+                    }
+                }
             }
             else if (attackData.AttackResult is eAttackResult.Blocked)
                 target.OnArmorHit(attackData, target.ActiveLeftWeapon);

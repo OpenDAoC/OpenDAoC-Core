@@ -61,9 +61,10 @@ namespace DOL.GS
             await orderLock.WaitAsync();
             try
             {
-                GameLoopService.Instance.Post(static async state =>
+                var responseCompletionSource = new TaskCompletionSource<object>();
+                GameLoopService.Instance.Post(static state =>
                 {
-                    var (context, crafter, tcs, orderId2, crafterName2, orderLock2) = state;
+                    var (crafter, responseCompletionSource, orderId2, crafterName2, orderLock2) = state;
                     try
                     {
                         // Re-read and lock the order.
@@ -73,7 +74,7 @@ namespace DOL.GS
                             || order.Status != "assigned"
                             || !string.Equals(order.AssignedTo, crafterName2, StringComparison.OrdinalIgnoreCase))
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Order not found or not assigned to you" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Order not found or not assigned to you" });
                             return;
                         }
 
@@ -114,7 +115,7 @@ namespace DOL.GS
                                 string.Join(", ", crafter.Inventory
                                     .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                                     .Select(i => i.Id_nb)));
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = $"Item '{order.ItemIdNb}' not found in your backpack" });
+                            responseCompletionSource.SetResult(new { success = false, error = $"Item '{order.ItemIdNb}' not found in your backpack" });
                             return;
                         }
 
@@ -136,14 +137,14 @@ namespace DOL.GS
                                     $"({byIdNb.Bonus9Type},{byIdNb.Bonus9})",
                                     $"({byIdNb.Bonus10Type},{byIdNb.Bonus10})",
                                 }));
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Item found but stats do not match the order requirements" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Item found but stats do not match the order requirements" });
                             return;
                         }
 
                         // ── Step 2: Remove item from crafter (keep DB row alive) ──────────
                         if (!crafter.Inventory.RemoveItemWithoutDbDeletion(matchedItem))
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Could not remove item from inventory" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Could not remove item from inventory" });
                             return;
                         }
 
@@ -178,7 +179,7 @@ namespace DOL.GS
                             onlineOrderer?.Out.SendMessage(
                                 $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.",
                                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = fullError });
+                            responseCompletionSource.SetResult(new { success = false, error = fullError });
                             return;
                         }
 
@@ -211,21 +212,21 @@ namespace DOL.GS
                         else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
                             BugCommentNotificationService.QueueOfflineNotification(offlineOrdererObjectId, ordererMsg);
 
-                        await context.Response.WriteAsJsonAsync(new { success = true, copperEarned = payout });
+                        responseCompletionSource.SetResult(new { success = true, copperEarned = payout });
                     }
                     catch (Exception ex)
                     {
                         log.Error("CraftOrderFulfill game-loop error", ex);
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                        responseCompletionSource.SetResult(new { success = false, error = "Internal server error" });
                     }
                     finally
                     {
-                        tcs.SetResult();
                         orderLock2.Release();
                     }
-                }, (context: c, player, taskCompletionSource, orderId, crafterName, orderLock));
+                }, (player, responseCompletionSource, orderId, crafterName, orderLock));
 
-                await taskCompletionSource.Task;
+                await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+                taskCompletionSource.SetResult();
             }
             catch (Exception ex)
             {

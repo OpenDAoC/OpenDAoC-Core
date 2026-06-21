@@ -532,6 +532,23 @@ namespace DOL.GS
                 camp.GenerateSupplies(turnedIn);
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
+                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    deliveryTarget = "camp",
+                    camp = new
+                    {
+                        id = camp.CampID,
+                        name = camp.CampName,
+                        realm = camp.Realm.ToString(),
+                        regionId = camp.CurrentRegionID,
+                        x = camp.X,
+                        y = camp.Y,
+                        z = camp.Z,
+                    },
+                    resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                    totalTurnedIn = turnedIn,
+                });
                 player.Out.SendMessage($"You turn in {turnedIn} frontier resources to {camp.CampName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
@@ -951,10 +968,13 @@ namespace DOL.GS
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeKeep, order.KeepId);
                 int reduced = ApplyInProgressResourceReduction(order, turnedIn);
+                AbstractGameKeep keep = GetNearbyFriendlyKeep(player);
                 AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
                 {
                     player = AuditLogService.SnapshotPlayer(player),
                     order = SnapshotOrder(order),
+                    deliveryTarget = "keepLord",
+                    keep = SnapshotKeep(keep),
                     phase = "timer",
                     resources = SnapshotResourceCounts(albion, midgard, hibernia),
                     totalDeposited = turnedIn,
@@ -977,10 +997,13 @@ namespace DOL.GS
 
             AwardResourceContribution(player, deposited);
             AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
+            AbstractGameKeep currentKeep = GetNearbyFriendlyKeep(player);
             AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
             {
                 player = AuditLogService.SnapshotPlayer(player),
                 order = SnapshotOrder(order),
+                deliveryTarget = "keepLord",
+                keep = SnapshotKeep(currentKeep),
                 phase = "initial",
                 resources = SnapshotResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited),
                 totalDeposited = deposited,
@@ -2903,6 +2926,23 @@ namespace DOL.GS
                 statusName = Enum.IsDefined(typeof(KeepReforgeOrderStatus), order.Status)
                     ? GetOrderStatusDisplayName((KeepReforgeOrderStatus)order.Status)
                     : order.Status.ToString(),
+            };
+        }
+
+        private static object SnapshotKeep(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return null;
+
+            return new
+            {
+                id = keep.KeepID,
+                name = keep.Name,
+                realm = keep.Realm.ToString(),
+                regionId = keep.CurrentRegion?.ID ?? 0,
+                x = keep.X,
+                y = keep.Y,
+                z = keep.Z,
             };
         }
 

@@ -141,6 +141,7 @@ namespace DOL.GS
         Shade,
         DirtyTricks,
         DirtyTricksDetrimental,
+        ArcheryReduction,
         Charge,
         NPCStunImmunity,
         NPCMezImmunity,

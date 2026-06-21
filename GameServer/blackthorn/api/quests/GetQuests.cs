@@ -24,6 +24,8 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const long AvailableQuestCacheSeconds = 3600;
+        private const string PlayerQuestSnapshotCacheKey = "GET_QUESTS_PLAYER_SNAPSHOT";
+        private const int QuestGiverRevealRange = 6000;
         private static long _availableQuestCatalogVersion = 1;
 
         public static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
@@ -68,7 +70,7 @@ namespace DOL.GS
                 }*/
                 //dataQuest.LoadTriggers(); dont do this, bad perf
 
-                BTUIQuest btQuest = new BTUIQuest(dataQuest, player);
+                BTUIQuest btQuest = new BTUIQuest(dataQuest, player, refreshActiveGoals: false);
                 /*
                 Console.WriteLine("@@@@@@@@@@@@@@@@@@");
                 Console.WriteLine($"allMapMarkers {allMapMarkers.Count}");
@@ -117,7 +119,7 @@ namespace DOL.GS
             if (questIdsToHide == null) questIdsToHide = new List<int>();
             List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests()
                 .Where(a => a is DQRewardQ && a is not GroupTaskQuest)
-                .Select(a => new BTUIQuest(a as DQRewardQ, player))
+                .Select(a => new BTUIQuest(a as DQRewardQ, player, refreshActiveGoals: false))
                 .Where(a =>
                     questIdsToHide.Contains(a.ID) ||
                     INTRODUCTION_QUEST_IDs.Contains(a.ID) ||
@@ -233,8 +235,7 @@ namespace DOL.GS
                         }
                         stage = 4;
                         if (giver.CurrentZone == null) continue;
-                        ExplorationProgressService.MarkNpcSeenIfClose(player, giver);
-                        bool revealQuestMarker = player == null || ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver));
+                        bool revealQuestMarker = IsQuestGiverMarkerVisible(player, giver);
                         if (isAreaQuest && giver.CurrentZone != null)
                         {
                             revealQuestMarker = player == null ||
@@ -351,6 +352,31 @@ namespace DOL.GS
             return availableQuests;
         }
 
+        private static bool IsQuestGiverMarkerVisible(BTPlayer player, GameObject giver)
+        {
+            if (player == null)
+            {
+                return true;
+            }
+
+            if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver)))
+            {
+                return true;
+            }
+
+            return IsQuestGiverClose(player, giver);
+        }
+
+        private static bool IsQuestGiverClose(BTPlayer player, GameObject giver)
+        {
+            if (player == null || giver == null || giver.CurrentRegionID != player.CurrentRegionID)
+            {
+                return false;
+            }
+
+            return player.IsWithinRadius(giver, QuestGiverRevealRange) || giver.GetDistanceTo(player) <= QuestGiverRevealRange;
+        }
+
         private static BTUIQuest BuildAvailableQuestSummary(DQRewardQ quest, int playerLevel, bool capQuestXpToPlayerLevel)
         {
             bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
@@ -456,28 +482,7 @@ namespace DOL.GS
                 return;
             }
 
-            TaskCompletionSource<QuestResponseSnapshot> snapshotTask = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            GameLoopService.Instance.Post(static state =>
-            {
-                var (snapshotPlayer, completionSource) = ((BTPlayer, TaskCompletionSource<QuestResponseSnapshot>))state;
-                try
-                {
-                    List<BTUIQuest> playerQuests = GetPlayerQuests(snapshotPlayer);
-                    HashSet<int> ownedQuestIds = playerQuests.Select(a => a.ID).ToHashSet();
-                    HashSet<int> finishedQuestIds = snapshotPlayer.GetFinishedQuests()
-                        .Where(a => a is DQRewardQ)
-                        .Select(a => (a as DQRewardQ).ID)
-                        .ToHashSet();
-
-                    completionSource.SetResult(new QuestResponseSnapshot(playerQuests, ownedQuestIds, finishedQuestIds));
-                }
-                catch (Exception ex)
-                {
-                    completionSource.SetException(ex);
-                }
-            }, (player, snapshotTask));
-
-            QuestResponseSnapshot snapshot = await snapshotTask.Task;
+            QuestResponseSnapshot snapshot = GetPlayerQuestSnapshot(player);
             List<BTUIQuest> btQuests = snapshot.PlayerQuests;
             //quest level 18-20
             //player level 21
@@ -510,15 +515,41 @@ namespace DOL.GS
             });
         }
 
+        private static QuestResponseSnapshot GetPlayerQuestSnapshot(BTPlayer player)
+        {
+            long questStateVersion = player.QuestStateVersion;
+            QuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<QuestResponseSnapshot>(PlayerQuestSnapshotCacheKey);
+            if (cachedSnapshot?.QuestStateVersion == questStateVersion)
+            {
+                return cachedSnapshot;
+            }
+
+            List<BTUIQuest> playerQuests = GetPlayerQuests(player);
+            HashSet<int> ownedQuestIds = playerQuests.Select(a => a.ID).ToHashSet();
+            HashSet<int> finishedQuestIds = player.GetFinishedQuests()
+                .Where(a => a is DQRewardQ)
+                .Select(a => (a as DQRewardQ).ID)
+                .ToHashSet();
+
+            QuestResponseSnapshot snapshot = new(questStateVersion, playerQuests, ownedQuestIds, finishedQuestIds);
+            if (snapshot.QuestStateVersion == player.QuestStateVersion)
+            {
+                player.TempProperties.SetProperty(PlayerQuestSnapshotCacheKey, snapshot);
+            }
+
+            return snapshot;
+        }
         private sealed class QuestResponseSnapshot
         {
-            public QuestResponseSnapshot(List<BTUIQuest> playerQuests, HashSet<int> ownedQuestIds, HashSet<int> finishedQuestIds)
+            public QuestResponseSnapshot(long questStateVersion, List<BTUIQuest> playerQuests, HashSet<int> ownedQuestIds, HashSet<int> finishedQuestIds)
             {
+                QuestStateVersion = questStateVersion;
                 PlayerQuests = playerQuests;
                 OwnedQuestIds = ownedQuestIds;
                 FinishedQuestIds = finishedQuestIds;
             }
 
+            public long QuestStateVersion { get; }
             public List<BTUIQuest> PlayerQuests { get; }
             public HashSet<int> OwnedQuestIds { get; }
             public HashSet<int> FinishedQuestIds { get; }
@@ -556,14 +587,19 @@ namespace DOL.GS
         {
 
         }
-        public BTUIQuest(DQRewardQ quest, GamePlayer player) {
-            quest.RefreshActiveGoals();
+        public BTUIQuest(DQRewardQ quest, GamePlayer player, bool refreshActiveGoals = true) {
+            if (refreshActiveGoals)
+            {
+                quest.RefreshActiveGoals();
+            }
+
+            HashSet<int> activeGoalIds = GetActiveGoalIdsForRead(quest);
             ID = quest.ID;
             Name = quest.Name;
             Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
-            ActiveStepIds = quest.GetActiveGoalIds();
+            ActiveStepIds = activeGoalIds.ToList();
             IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(player);
             ExperienceReward = quest.EffectiveRewardXP(player);
@@ -575,7 +611,7 @@ namespace DOL.GS
             OptionalRewardCount = quest.OptionalRewards.Count;
             NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice;
             FinishType = quest.FinishType;
-            IsComplete = quest.GoalsCompleted();
+            IsComplete = quest.CheckGoalsCompleted();
             Position = quest.Position;
             MinLevel = quest.Level;
             MaxLevel = quest.MaxLevel;
@@ -602,7 +638,7 @@ namespace DOL.GS
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target,
-                    isActive = goal.IsActive
+                    isActive = activeGoalIds.Contains(goal.ID)
                 };
                 step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
                 {
@@ -644,7 +680,7 @@ namespace DOL.GS
             }
             Markers = quest.MarkersForRead.ToList();
             bool addedActiveMarkers = false;
-            foreach (DQRQuestGoal goal in quest.Goals.Where(g => g.IsActive))
+            foreach (DQRQuestGoal goal in quest.Goals.Where(g => activeGoalIds.Contains(g.ID)))
             {
                 if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
                 {
@@ -670,6 +706,34 @@ namespace DOL.GS
                 }
             }
 
+        }
+        private static HashSet<int> GetActiveGoalIdsForRead(DQRewardQ quest)
+        {
+            if (quest.Goals == null || quest.Goals.Count == 0)
+            {
+                return new HashSet<int>();
+            }
+
+            if (quest is AreaQuest areaQuest && !areaQuest.IsAreaActive)
+            {
+                return new HashSet<int>();
+            }
+
+            if (quest.IsInFieldQuest)
+            {
+                return quest.Goals
+                    .Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish)
+                    .Select(g => g.ID)
+                    .ToHashSet();
+            }
+
+            DQRQuestGoal currentGoal = quest.CurrentGoal;
+            if (currentGoal != null && currentGoal.Current < currentGoal.Target)
+            {
+                return new HashSet<int> { currentGoal.ID };
+            }
+
+            return new HashSet<int>();
         }
         public int ID
         {

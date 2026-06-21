@@ -14,20 +14,15 @@ namespace DOL.GS
 		{
 			await base.HandleRequest(c, taskCompletionSource);
 
-			GameLoopService.Instance.Post(static async state =>
+			AccountHomeDto home = AccountFriendService.GetAccountHome(AccountName);
+			await c.Response.WriteAsJsonAsync(new
 			{
-				var (context, accountName, taskCompletionSource) = state;
-				AccountHomeDto home = AccountFriendService.GetAccountHome(accountName);
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success = home != null,
-					accountHome = home,
-					error = home == null ? "Account not found." : string.Empty
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, taskCompletionSource));
+				success = home != null,
+				accountHome = home,
+				error = home == null ? "Account not found." : string.Empty
+			});
 
-			await taskCompletionSource.Task;
+			taskCompletionSource.SetResult();
 		}
 	}
 }

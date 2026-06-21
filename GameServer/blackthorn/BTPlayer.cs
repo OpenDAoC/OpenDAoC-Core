@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.GS.Styles;
@@ -547,7 +548,6 @@ namespace DOL.GS
         BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()
         {
-             Console.WriteLine($"HandlePlayerPositionChange {GameLoop.GameLoopTime}");
             if (GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000 && CurrentZone != null)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
@@ -1194,8 +1194,12 @@ namespace DOL.GS
         /// <summary>
         /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
         /// </summary>
+        public long QuestStateVersion => Volatile.Read(ref _questStateVersion);
+        private long _questStateVersion;
+
         public void OnQuestsChanged()
         {
+            Interlocked.Increment(ref _questStateVersion);
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
             this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToHashSet();
             CurrentQuests = QuestList.Keys.Where(a => a is DQRewardQ q).Select(a => a as DQRewardQ).ToList();
@@ -2041,7 +2045,6 @@ namespace DOL.GS
                     this.AddPlayerKilledMob(arguments.Source.Name);
                     if (npc.IsNamed && npc.CurrentZone != null)
                     {
-                        ExplorationProgressService.SendNamedZoneTomeProgress(this, npc.CurrentZone.ID);
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 

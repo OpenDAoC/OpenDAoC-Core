@@ -19,32 +19,50 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			SendFriendRequestDto dto = JsonConvert.DeserializeObject<SendFriendRequestDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
+			if (dto == null || string.IsNullOrWhiteSpace(dto.targetIdentifier))
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				if (dto == null || string.IsNullOrWhiteSpace(dto.targetIdentifier))
+				await c.Response.WriteAsJsonAsync(new
 				{
-					await context.Response.WriteAsJsonAsync(new
-					{
-						success = false,
-						error = "Missing target name."
-					});
-					taskCompletionSource.SetResult();
-					return;
-				}
-
-				FriendOperationResult result = AccountFriendService.SendFriendRequest(accountName, dto.targetIdentifier);
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success = result.Success,
-					message = result.Message,
-					error = result.Success ? string.Empty : result.Message,
-					accountHome = result.Success ? AccountFriendService.GetAccountHome(accountName) : null
+					success = false,
+					error = "Missing target name."
 				});
 				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+				return;
+			}
 
-			await taskCompletionSource.Task;
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, dto, completionSource) = state;
+
+				try
+				{
+					FriendOperationResult result = AccountFriendService.SendFriendRequest(accountName, dto.targetIdentifier);
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = result.Success,
+						Message = result.Message,
+						Error = result.Success ? string.Empty : result.Message
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				message = response.Message,
+				error = response.Error,
+				accountHome = response.AccountHome
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 

@@ -140,6 +140,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/account/create"] = new EndpointRateLimit(10, 60); // 10 requests per minute
                 options.EndpointLimits["/patterns"] = new EndpointRateLimit(30, 60); // Pattern preview/apply windows make several related requests
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
                 options.EndpointLimits["/forgot-password/request"] = new EndpointRateLimit(5, 60);
@@ -188,7 +189,7 @@ namespace DOL.GS.API
             // ItemsForSale route moved to handler
              
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
-            //api.MapGet("/bugs/agent/pending", async c => await GetAgentBugQueue.Handle(c));
+            api.MapGet("/bugs/agent/pending", async c => await GetAgentBugQueue.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
             api.MapPost("/bugs/validate-report", async c => await ValidateBugReport.Handle(c));
             api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
