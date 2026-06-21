@@ -766,6 +766,9 @@ namespace DOL.GS
                     break;
                 }
             }
+
+            if (player is BTPlayer btPlayer)
+                btPlayer.OnObjectAddedToCache(gameObject);
         }
 
         private static void OnObjectCreateOrUpdateForPlayer(GamePlayer player, GameObject gameObject)

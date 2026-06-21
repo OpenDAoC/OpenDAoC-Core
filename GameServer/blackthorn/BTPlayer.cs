@@ -1901,6 +1901,13 @@ namespace DOL.GS
             set;
 
         } = new();
+
+        public void OnObjectAddedToCache(GameObject gameObject)
+        {
+            if (gameObject is GameNPC npc)
+                ZoneTaskGen.TrySendObjectiveAlertForCachedNpc(this, npc);
+        }
+
         public override bool AddToWorld()
         {
             if (base.AddToWorld())
@@ -2958,17 +2965,11 @@ namespace DOL.GS
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 
-            DbAccount playerAccount = Client.Account;
-
-            // Only set if no timer is currently active OR if timer expired
-            if (playerAccount.Realm_Timer_Last_Combat != DateTime.MinValue &&
-                playerAccount.Realm_Timer_Realm != 0 &&
-                RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+            if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
                 return;
 
-            playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
-            playerAccount.Realm_Timer_Realm = (int)this.Realm;
-            GameServer.Database.SaveObject(playerAccount);
+            if (!RealmSwitchingTimer.StartTimer(this))
+                return;
 
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
