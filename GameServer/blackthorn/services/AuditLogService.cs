@@ -29,6 +29,7 @@ namespace DOL.GS.Services
 		public const string KeepReforgeResourcesTurnedIn = "KeepReforgeResourcesTurnedIn";
 		public const string KeepReforgeResourcesDeposited = "KeepReforgeResourcesDeposited";
 		public const string KeepReforgeItemClaimed = "KeepReforgeItemClaimed";
+		public const string DarknessFallsSealConverted = "DarknessFallsSealConverted";
 
 		public const double HighUtilityThreshold = 50;
 
