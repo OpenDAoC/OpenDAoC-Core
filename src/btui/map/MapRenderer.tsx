@@ -133,6 +133,14 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       handleMouseLeave={handleMouseLeave}
       handleWheel={handleWheel}
       innerTransformRef={innerTransformRef}
+      onResetZoom={() => {
+        const reset = { x: 0, y: 0, scale: 1 };
+        if (animateMapTo) {
+          animateMapTo(reset);
+        } else {
+          setMapTransform(reset);
+        }
+      }}
     />
   );
 };
