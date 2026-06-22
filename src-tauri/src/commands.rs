@@ -686,7 +686,10 @@ pub fn get_token(state: State<AppState>) -> String {
 #[tauri::command]
 pub fn set_token(val: &str, state: State<AppState>) {
     let mut token = state.token.lock().unwrap();
-    *token = val.to_string()
+    *token = val.to_string();
+
+    #[cfg(windows)]
+    crate::win_help::antimacro::set_current_bt_token(val);
 }
 
 #[tauri::command]

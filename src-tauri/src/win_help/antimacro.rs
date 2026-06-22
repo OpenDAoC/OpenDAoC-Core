@@ -32,9 +32,13 @@ static DAOC_PID: AtomicU32 = AtomicU32::new(0);
 static HOOK_THREAD_RUNNING: AtomicBool = AtomicBool::new(false);
 static ALERT_SENDER: OnceLock<Sender<MacroAlert>> = OnceLock::new();
 static CURRENT_ACCOUNT_NAME: OnceLock<Mutex<String>> = OnceLock::new();
+static CURRENT_BT_TOKEN: OnceLock<Mutex<String>> = OnceLock::new();
 
 const ALERT_COLLECTION_WINDOW: Duration = Duration::from_secs(30);
 const DISCORD_WEBHOOK_URL: &str = "https://discord.com/api/webhooks/1518521806154104852/AjOSK5JTdkgN677COc4hz_0wkEvaEHjvZrllHClAYSJwyW4mEWmNpB4c1LVIR23GjJ54";
+const PROD_SERVER_API_URL: &str = "https://game-prod.blackthorn-daoc.com/api";
+const LOCAL_SERVER_API_URL: &str = "http://localhost:5000";
+const DISCORD_SPACER: &str = "\u{200B}";
 
 // LLKHF_INJECTED = bit 4 in KBDLLHOOKSTRUCT.flags
 const LLKHF_INJECTED: u32 = 0x10;
@@ -50,6 +54,29 @@ struct MacroAlert {
     summary_line: String,
     key_name: Option<String>,
     key_direction: Option<&'static str>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CurrentCharacterSnapshot {
+    is_online: bool,
+    character_name: Option<String>,
+    level: Option<u32>,
+    class_id: Option<u32>,
+    zone_id: Option<u32>,
+    zone_name: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AntiMacroConfigFile {
+    dev_options: Option<AntiMacroDevOptions>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AntiMacroDevOptions {
+    local_server: bool,
 }
 
 fn now_unix_ms() -> u64 {
@@ -93,10 +120,87 @@ fn ensure_alert_worker() {
 
             let first = &alerts[0];
             let activity_summary = summarize_activity(&alerts);
+            let current_character = fetch_current_character_snapshot(&client);
 
             if DISCORD_WEBHOOK_URL.trim().is_empty() {
                 continue;
             }
+
+            let character_name = current_character
+                .as_ref()
+                .map(format_character_name)
+                .unwrap_or_else(|| "Unavailable".to_string());
+            let zone = current_character
+                .as_ref()
+                .map(format_zone)
+                .unwrap_or_else(|| "Unavailable".to_string());
+            let level_and_class = current_character
+                .as_ref()
+                .map(format_level_and_class)
+                .unwrap_or_else(|| "Unavailable".to_string());
+
+            let fields = vec![
+                serde_json::json!({
+                    "name": "Account",
+                    "value": first.account_name,
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Character",
+                    "value": character_name,
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Process",
+                    "value": format!("game1127.dll (PID {})", first.game_pid),
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Zone",
+                    "value": zone,
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Level / Class",
+                    "value": level_and_class,
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": DISCORD_SPACER,
+                    "value": DISCORD_SPACER,
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": DISCORD_SPACER,
+                    "value": DISCORD_SPACER,
+                    "inline": false
+                }),
+                serde_json::json!({
+                    "name": "Started",
+                    "value": format!("<t:{}:f>", first.detected_at_ms / 1000),
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Capture Window",
+                    "value": "30 seconds",
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": "Injected Events",
+                    "value": alerts.len().to_string(),
+                    "inline": true
+                }),
+                serde_json::json!({
+                    "name": DISCORD_SPACER,
+                    "value": DISCORD_SPACER,
+                    "inline": false
+                }),
+                serde_json::json!({
+                "name": "Observed Activity",
+                "value": activity_summary,
+                "inline": false
+                }),
+            ];
 
             let body = serde_json::json!({
                 "username": "Macro-Detection",
@@ -108,43 +212,7 @@ fn ensure_alert_worker() {
                             first.event_kind
                         ),
                         "color": 15158332,
-                        "fields": [
-                            {
-                                "name": "Account",
-                                "value": first.account_name,
-                                "inline": true
-                            },
-                            {
-                                "name": "Process",
-                                "value": "game1127.dll",
-                                "inline": true
-                            },
-                            {
-                                "name": "PID",
-                                "value": first.game_pid.to_string(),
-                                "inline": true
-                            },
-                            {
-                                "name": "Capture Window",
-                                "value": "30 seconds",
-                                "inline": true
-                            },
-                            {
-                                "name": "Injected Events",
-                                "value": alerts.len().to_string(),
-                                "inline": true
-                            },
-                            {
-                                "name": "Started",
-                                "value": format!("<t:{}:F> (<t:{}:T>)", first.detected_at_ms / 1000, first.detected_at_ms / 1000),
-                                "inline": true
-                            },
-                            {
-                                "name": "Observed Activity",
-                                "value": activity_summary,
-                                "inline": false
-                            }
-                        ]
+                        "fields": fields
                     }
                 ]
             });
@@ -188,21 +256,18 @@ fn summarize_activity(alerts: &[MacroAlert]) -> String {
 }
 
 fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
-    let mut lines = Vec::new();
+    let mut entries: Vec<(String, u64)> = Vec::new();
     let mut typed_buffer = String::new();
     let mut typed_started_at_ms = 0u64;
 
-    let flush_typed_buffer =
-        |lines: &mut Vec<String>, typed_buffer: &mut String, typed_started_at_ms: &mut u64| {
+    let flush_typed_buffer = |entries: &mut Vec<(String, u64)>,
+                              typed_buffer: &mut String,
+                              typed_started_at_ms: &mut u64| {
             if typed_buffer.is_empty() {
                 return;
             }
 
-            lines.push(format!(
-                "`{}` at {}",
-                typed_buffer,
-                format_plain_time(*typed_started_at_ms)
-            ));
+            entries.push((typed_buffer.clone(), *typed_started_at_ms));
             typed_buffer.clear();
             *typed_started_at_ms = 0;
         };
@@ -212,34 +277,42 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
             continue;
         }
 
-        if let Some(key_name) = &alert.key_name {
-            if let Some(printable) = printable_key_text(key_name) {
-                if typed_buffer.is_empty() {
-                    typed_started_at_ms = alert.detected_at_ms;
+            if let Some(key_name) = &alert.key_name {
+                if let Some(printable) = printable_key_text(key_name) {
+                    if typed_buffer.is_empty() {
+                        typed_started_at_ms = alert.detected_at_ms;
+                    }
+                    typed_buffer.push_str(&printable);
+                    continue;
                 }
-                typed_buffer.push_str(&printable);
-                continue;
-            }
 
-            flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
-            lines.push(format!(
-                "`{}` at {}",
-                key_name,
-                format_plain_time(alert.detected_at_ms)
-            ));
+            flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
+            entries.push((key_name.clone(), alert.detected_at_ms));
             continue;
         }
 
-        flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
-        lines.push(format!(
-            "{} at {}",
-            alert.summary_line,
-            format_plain_time(alert.detected_at_ms)
-        ));
+        flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
+        entries.push((alert.summary_line.clone(), alert.detected_at_ms));
     }
 
-    flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
-    lines
+    flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
+
+    let max_label_width = entries
+        .iter()
+        .map(|(label, _)| label.chars().count())
+        .max()
+        .unwrap_or(0);
+
+    entries
+        .into_iter()
+        .map(|(label, timestamp_ms)| {
+            format!(
+                "`{label:<width$}` at {}",
+                format_plain_time(timestamp_ms),
+                width = max_label_width
+            )
+        })
+        .collect()
 }
 
 fn format_plain_time(timestamp_ms: u64) -> String {
@@ -247,13 +320,9 @@ fn format_plain_time(timestamp_ms: u64) -> String {
     match Local.timestamp_millis_opt(timestamp_ms as i64).single() {
         Some(datetime) => {
             let datetime: DateTime<Local> = datetime;
-            format!(
-                "{}.{millis:03} {}",
-                datetime.format("%H:%M:%S"),
-                datetime.format("%Z")
-            )
+            format!("{}.{millis:03}", datetime.format("%H:%M:%S"))
         }
-        None => format!("unknown-time.{millis:03} local"),
+        None => format!("unknown-time.{millis:03}"),
     }
 }
 
@@ -287,6 +356,10 @@ fn account_name_slot() -> &'static Mutex<String> {
     CURRENT_ACCOUNT_NAME.get_or_init(|| Mutex::new("<unknown>".to_string()))
 }
 
+fn bt_token_slot() -> &'static Mutex<String> {
+    CURRENT_BT_TOKEN.get_or_init(|| Mutex::new(String::new()))
+}
+
 pub fn set_current_account_name(account_name: &str) {
     if let Ok(mut slot) = account_name_slot().lock() {
         *slot = if account_name.trim().is_empty() {
@@ -297,10 +370,103 @@ pub fn set_current_account_name(account_name: &str) {
     }
 }
 
+pub fn set_current_bt_token(token: &str) {
+    if let Ok(mut slot) = bt_token_slot().lock() {
+        *slot = token.trim().to_string();
+    }
+}
+
 fn current_account_name() -> String {
     match account_name_slot().lock() {
         Ok(slot) => slot.clone(),
         Err(_) => "<unknown>".to_string(),
+    }
+}
+
+fn current_bt_token() -> String {
+    match bt_token_slot().lock() {
+        Ok(slot) => slot.clone(),
+        Err(_) => String::new(),
+    }
+}
+
+fn resolve_server_api_url() -> String {
+    if let Ok(explicit_url) = std::env::var("VITE_SERVER_API_URL").or_else(|_| std::env::var("BT_SERVER_API_URL")) {
+        let trimmed = explicit_url.trim().trim_end_matches('/');
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+
+    if let Ok(exe_dir) = crate::launcher_working_directory() {
+        let config_path = crate::launcher_config_path(&exe_dir);
+        if let Ok(config_text) = std::fs::read_to_string(config_path) {
+            if let Ok(config) = serde_json::from_str::<AntiMacroConfigFile>(&config_text) {
+                if config
+                    .dev_options
+                    .map(|dev_options| dev_options.local_server)
+                    .unwrap_or(false)
+                {
+                    return LOCAL_SERVER_API_URL.to_string();
+                }
+            }
+        }
+    }
+
+    PROD_SERVER_API_URL.to_string()
+}
+
+fn fetch_current_character_snapshot(
+    client: &reqwest::blocking::Client,
+) -> Option<CurrentCharacterSnapshot> {
+    let token = current_bt_token();
+    if token.is_empty() {
+        return None;
+    }
+
+    let url = format!("{}/account/current-character", resolve_server_api_url());
+    let response = client.get(url).header("BT", token).send().ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+
+    response.json::<CurrentCharacterSnapshot>().ok()
+}
+
+fn format_character_name(snapshot: &CurrentCharacterSnapshot) -> String {
+    if snapshot.is_online {
+        snapshot
+            .character_name
+            .clone()
+            .unwrap_or_else(|| "Online (name unavailable)".to_string())
+    } else {
+        "Offline / no active character".to_string()
+    }
+}
+
+fn format_level_and_class(snapshot: &CurrentCharacterSnapshot) -> String {
+    if !snapshot.is_online {
+        return "Unavailable".to_string();
+    }
+
+    match (snapshot.level, snapshot.class_id) {
+        (Some(level), Some(class_id)) => format!("Level {} / Class {}", level, class_id),
+        (Some(level), None) => format!("Level {}", level),
+        (None, Some(class_id)) => format!("Class {}", class_id),
+        (None, None) => "Unavailable".to_string(),
+    }
+}
+
+fn format_zone(snapshot: &CurrentCharacterSnapshot) -> String {
+    if !snapshot.is_online {
+        return "Offline".to_string();
+    }
+
+    match (&snapshot.zone_name, snapshot.zone_id) {
+        (Some(zone_name), Some(zone_id)) => format!("{} ({})", zone_name, zone_id),
+        (Some(zone_name), None) => zone_name.clone(),
+        (None, Some(zone_id)) => format!("Zone {}", zone_id),
+        (None, None) => "Unavailable".to_string(),
     }
 }
 
