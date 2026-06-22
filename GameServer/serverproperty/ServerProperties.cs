@@ -3522,6 +3522,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
         public static bool ENABLE_BTCHAT;
 
+        [ServerProperty("blackthorn", "launcher_debug_logging", "Enable verbose launcher command and SignalR routing debug logging.", false)]
+        public static bool LAUNCHER_DEBUG_LOGGING;
+
         [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
         public static bool ENABLE_KEEP_REFORGE;
 

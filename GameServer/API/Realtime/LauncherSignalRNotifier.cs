@@ -49,7 +49,11 @@ namespace DOL.GS.API.Realtime
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR ServerMessage skipped because no active launcher connections were found for the token: recipient={DescribeTokenRecipient(token)}, message={DescribeServerMessage(messageJson)}");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR ServerMessage skipped because no active launcher connections were found for the token: recipient={DescribeTokenRecipient(token)}, message={DescribeServerMessage(messageJson)}");
+                }
+
                 return false;
             }
 
@@ -103,7 +107,11 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)
         {
-            log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}, connections={DescribeConnectionLookup(token)}");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}, connections={DescribeConnectionLookup(token)}");
+            }
+
             return SendToTokenOrAccountConnections(token, "OpenWindowRequested", client => client.OpenWindowRequested(new OpenWindowUpdateMessage
             {
                 WindowName = windowName,
@@ -177,11 +185,19 @@ namespace DOL.GS.API.Realtime
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token");
+                }
+
                 return false;
             }
 
-            log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
+            }
+
             await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
                 connectionId,
                 methodName,
@@ -193,11 +209,19 @@ namespace DOL.GS.API.Realtime
         {
             if (!TryGetConnectionsForTokenOrAccount(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token or account: recipient={DescribeTokenRecipient(token)}, connections={DescribeConnectionLookup(token)}");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token or account: recipient={DescribeTokenRecipient(token)}, connections={DescribeConnectionLookup(token)}");
+                }
+
                 return false;
             }
 
-            log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
+            }
+
             await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
                 connectionId,
                 methodName,
