@@ -37,11 +37,15 @@ namespace DOL.GS
 		private static ConcurrentDictionary<Type, Func<AbstractQuest>> _abstractQuestConstructorCache = new();
 		private static ConcurrentDictionary<string, NPCEntityTag[]> _entityTagsByMobId = new(StringComparer.OrdinalIgnoreCase);
 		private readonly HashSet<eInventorySlot> m_suppliedCraftedTownSlots = new();
+		private readonly ConcurrentDictionary<string, TownCraftPromptEligibility> m_townCraftPromptEligibilityByPlayer = new(StringComparer.Ordinal);
+		private List<GuardSupplyService.GuardSupplyEquipmentNeed> m_cachedTownCraftEquipmentNeeds;
+		private bool m_cachedTownCraftEquipmentNeedsLoaded;
 
 		private const int VISIBLE_TO_PLAYER_SPAN = 60000;
 		public const int TownCraftPromptInterval = 15000;
 		public const ushort TownCraftPromptRange = 3000;
 		public const ushort TownCraftNeedEffect = 3422;
+		private const int TownCraftPromptPositiveCacheMilliseconds = 60000;
 
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
@@ -3477,7 +3481,7 @@ namespace DOL.GS
 			if (!CanUseTownNpcCraftedSupply(player))
 				return;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
 			if (equipmentNeeds.Count == 0)
 				return;
 
@@ -3508,11 +3512,39 @@ namespace DOL.GS
 			if (player == null || player.ObjectState != eObjectState.Active || !CanUseTownNpcCraftedSupply(player))
 				return false;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
-			if (equipmentNeeds.Count == 0)
+			if (!GuardSupplyService.PlayerHasCraftSkillForNeed(player, GuardSupplyService.KeepCraftRequirement - 1))
 				return false;
 
-			if (!GuardSupplyService.TryGetCraftNeedForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, out GuardSupplyService.GuardCraftNeed craftNeed))
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
+			if (!HasUnsuppliedTownCraftEquipmentNeed(equipmentNeeds))
+				return false;
+
+			long now = GameLoop.GameLoopTime;
+			string playerKey = player.InternalID ?? player.Name;
+			if (!string.IsNullOrEmpty(playerKey)
+				&& m_townCraftPromptEligibilityByPlayer.TryGetValue(playerKey, out TownCraftPromptEligibility cachedEligibility)
+				&& cachedEligibility.ExpiresAt > now)
+			{
+				if (!cachedEligibility.CanPrompt)
+					return false;
+
+				player.Out.SendSpellEffectAnimation(this, this, TownCraftNeedEffect, 0, true, 1);
+				return true;
+			}
+
+			bool canPrompt = GuardSupplyService.TryGetCraftNeedForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, out GuardSupplyService.GuardCraftNeed craftNeed);
+			if (!string.IsNullOrEmpty(playerKey))
+			{
+				m_townCraftPromptEligibilityByPlayer[playerKey] = new TownCraftPromptEligibility
+				{
+					CanPrompt = canPrompt,
+					ExpiresAt = now + (canPrompt ? TownCraftPromptPositiveCacheMilliseconds : TownCraftPromptInterval)
+				};
+
+				TrimTownCraftPromptEligibilityCache(now);
+			}
+
+			if (!canPrompt)
 				return false;
 
 			player.Out.SendSpellEffectAnimation(this, this, TownCraftNeedEffect, 0, true, 1);
@@ -3524,7 +3556,7 @@ namespace DOL.GS
 			if (!CanUseTownNpcCraftedSupply(player))
 				return null;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
 			if (equipmentNeeds.Count == 0)
 				return null;
 
@@ -3553,7 +3585,7 @@ namespace DOL.GS
 				return true;
 			}
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
 			if (!GuardSupplyService.MatchesEquipmentNeed(item, equipmentNeeds))
 			{
 				SayTo(player, $"I cannot use {item.Name}. I only need replacements for equipment I already wear or carry.");
@@ -3575,6 +3607,7 @@ namespace DOL.GS
 
 			RemoveTownNpcTurnInItem(player, item);
 			m_suppliedCraftedTownSlots.Add(slot);
+			InvalidateTownCraftPromptCaches();
 			long rewardMoney = GuardSupplyService.GetCraftedItemReward(item, recipe);
 			int craftPointReward = GuardSupplyService.GetCraftPointReward(recipe);
 			player.AddMoney(EMoneySource.QuestReward, rewardMoney);
@@ -3582,6 +3615,63 @@ namespace DOL.GS
 			ReactToTownNpcCraftedSupply(player, slot, item.Name);
 			SendTownNpcCraftRewardText(player, item, rewardMoney, craftPointReward, equipmentNeeds);
 			return true;
+		}
+
+		public bool HasTownCraftPromptNeed()
+		{
+			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+				return false;
+
+			return HasUnsuppliedTownCraftEquipmentNeed(GetTownCraftEquipmentNeeds());
+		}
+
+		private List<GuardSupplyService.GuardSupplyEquipmentNeed> GetTownCraftEquipmentNeeds()
+		{
+			if (m_cachedTownCraftEquipmentNeedsLoaded)
+				return m_cachedTownCraftEquipmentNeeds;
+
+			m_cachedTownCraftEquipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			m_cachedTownCraftEquipmentNeedsLoaded = true;
+			return m_cachedTownCraftEquipmentNeeds;
+		}
+
+		private bool HasUnsuppliedTownCraftEquipmentNeed(IReadOnlyList<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds)
+		{
+			if (equipmentNeeds == null || equipmentNeeds.Count == 0)
+				return false;
+
+			foreach (GuardSupplyService.GuardSupplyEquipmentNeed need in equipmentNeeds)
+			{
+				if (need != null && !m_suppliedCraftedTownSlots.Contains(need.Slot))
+					return true;
+			}
+
+			return false;
+		}
+
+		private void InvalidateTownCraftPromptCaches()
+		{
+			m_cachedTownCraftEquipmentNeeds = null;
+			m_cachedTownCraftEquipmentNeedsLoaded = false;
+			m_townCraftPromptEligibilityByPlayer.Clear();
+		}
+
+		private void TrimTownCraftPromptEligibilityCache(long now)
+		{
+			if (m_townCraftPromptEligibilityByPlayer.Count <= 64)
+				return;
+
+			foreach (KeyValuePair<string, TownCraftPromptEligibility> entry in m_townCraftPromptEligibilityByPlayer)
+			{
+				if (entry.Value.ExpiresAt <= now)
+					m_townCraftPromptEligibilityByPlayer.TryRemove(entry.Key, out _);
+			}
+		}
+
+		private sealed class TownCraftPromptEligibility
+		{
+			public bool CanPrompt { get; init; }
+			public long ExpiresAt { get; init; }
 		}
 
 		private bool CanUseTownNpcCraftedSupply(GamePlayer player)
