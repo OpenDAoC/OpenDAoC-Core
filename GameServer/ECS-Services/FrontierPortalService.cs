@@ -115,7 +115,15 @@ namespace DOL.GS
         {
             // Get all frontier players in one pass
             var frontierPlayers = ClientService.Instance.GetPlayers()
-                .Where(p => p.CurrentRegion.ID is 239 or 240 or 241 && p.CurrentZone.IsOF && p.LevelToUse == 50);
+                .Where(p =>
+                {
+                    var region = p.CurrentRegion;
+                    var zone = p.CurrentZone;
+
+                    return region?.ID is 239 or 240 or 241
+                        && zone?.IsOF == true
+                        && p.LevelToUse == 50;
+                });
 
             // Group players by zone
             var playersByZone = new Dictionary<int, List<GamePlayer>>();
@@ -274,7 +282,20 @@ namespace DOL.GS
             if (oldStatus == newStatus) return;
 
             var message = newStatus ? activatedMessage : deactivatedMessage;
-            foreach (var player in ClientService.Instance.GetPlayers().Where(p => p.Realm == realm || (p.CurrentZone.IsRvR && !p.CurrentZone.IsBG && p.CurrentRegion.ID == GetPrimaryLocation(realm).RegionID)))
+            var primaryLocation = GetPrimaryLocation(realm);
+            foreach (var player in ClientService.Instance.GetPlayers().Where(p =>
+            {
+                if (p.Realm == realm)
+                    return true;
+
+                var region = p.CurrentRegion;
+                var zone = p.CurrentZone;
+
+                return primaryLocation != null
+                    && region?.ID == primaryLocation.RegionID
+                    && zone?.IsRvR == true
+                    && !zone.IsBG;
+            }))
                 player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
         }
