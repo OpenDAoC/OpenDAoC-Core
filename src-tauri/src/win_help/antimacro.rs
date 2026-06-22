@@ -62,7 +62,7 @@ struct CurrentCharacterSnapshot {
     is_online: bool,
     character_name: Option<String>,
     level: Option<u32>,
-    class_id: Option<u32>,
+    class_name: Option<String>,
     zone_id: Option<u32>,
     zone_name: Option<String>,
 }
@@ -267,27 +267,33 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
                 return;
             }
 
-            entries.push((typed_buffer.clone(), *typed_started_at_ms));
+            entries.push((format!("Typed \"{}\"", typed_buffer), *typed_started_at_ms));
             typed_buffer.clear();
             *typed_started_at_ms = 0;
         };
 
     for alert in alerts {
+        if alert.event_kind == "mouse" {
+            flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
+            entries.push((alert.summary_line.clone(), alert.detected_at_ms));
+            continue;
+        }
+
         if alert.key_direction != Some("down") {
             continue;
         }
 
-            if let Some(key_name) = &alert.key_name {
-                if let Some(printable) = printable_key_text(key_name) {
-                    if typed_buffer.is_empty() {
-                        typed_started_at_ms = alert.detected_at_ms;
-                    }
-                    typed_buffer.push_str(&printable);
-                    continue;
+        if let Some(key_name) = &alert.key_name {
+            if let Some(printable) = printable_key_text(key_name) {
+                if typed_buffer.is_empty() {
+                    typed_started_at_ms = alert.detected_at_ms;
                 }
+                typed_buffer.push_str(&printable);
+                continue;
+            }
 
             flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
-            entries.push((key_name.clone(), alert.detected_at_ms));
+            entries.push((format_keyboard_entry(key_name), alert.detected_at_ms));
             continue;
         }
 
@@ -307,12 +313,20 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
         .into_iter()
         .map(|(label, timestamp_ms)| {
             format!(
-                "`{label:<width$}` at {}",
+                "{label:<width$} at {}",
                 format_plain_time(timestamp_ms),
                 width = max_label_width
             )
         })
         .collect()
+}
+
+fn format_keyboard_entry(key_name: &str) -> String {
+    match key_name {
+        "Unknown" => "Pressed an unknown key".to_string(),
+        "Space" => "Pressed Space".to_string(),
+        _ => format!("Pressed {key_name}"),
+    }
 }
 
 fn format_plain_time(timestamp_ms: u64) -> String {
@@ -449,11 +463,15 @@ fn format_level_and_class(snapshot: &CurrentCharacterSnapshot) -> String {
         return "Unavailable".to_string();
     }
 
-    match (snapshot.level, snapshot.class_id) {
-        (Some(level), Some(class_id)) => format!("Level {} / Class {}", level, class_id),
+    match (snapshot.level, snapshot.class_name.as_deref()) {
+        (Some(level), Some(class_name)) if !class_name.trim().is_empty() => {
+            format!("Level {} / {}", level, class_name)
+        }
+        (Some(level), Some(_)) => format!("Level {}", level),
         (Some(level), None) => format!("Level {}", level),
-        (None, Some(class_id)) => format!("Class {}", class_id),
+        (None, Some(class_name)) if !class_name.trim().is_empty() => class_name.to_string(),
         (None, None) => "Unavailable".to_string(),
+        (None, Some(_)) => "Unavailable".to_string(),
     }
 }
 
