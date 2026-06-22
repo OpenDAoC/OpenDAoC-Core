@@ -309,12 +309,20 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
         .max()
         .unwrap_or(0);
 
+    let mut previous_timestamp_ms: Option<u64> = None;
+
     entries
         .into_iter()
         .map(|(label, timestamp_ms)| {
+            let delta_suffix = previous_timestamp_ms
+                .map(|previous| format!(" +{}ms", timestamp_ms.saturating_sub(previous)))
+                .unwrap_or_default();
+            previous_timestamp_ms = Some(timestamp_ms);
+
             format!(
-                "{label:<width$} at {}",
+                "{label:<width$} at {}{}",
                 format_plain_time(timestamp_ms),
+                delta_suffix,
                 width = max_label_width
             )
         })
