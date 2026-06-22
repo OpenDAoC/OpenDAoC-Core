@@ -264,7 +264,7 @@ namespace DOL.GS.Keeps
         public static bool TryGetCraftNeedForPlayer(GamePlayer player, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, out GuardCraftNeed need)
         {
             need = null;
-            if (player == null)
+            if (!PlayerHasCraftSkillForNeed(player, maxCraftLevel, minCraftLevel))
                 return false;
 
             List<GuardCraftSkillCandidate> candidates = GetCraftSkillCandidates(player);
@@ -291,6 +291,21 @@ namespace DOL.GS.Keeps
                 }
 
                 if (TryBuildCraftNeed(candidate, maxCraftLevel, minCraftLevel, suppliedSlots, equipmentNeeds, out need))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public static bool PlayerHasCraftSkillForNeed(GamePlayer player, int maxCraftLevel, int minCraftLevel = 0)
+        {
+            if (player == null)
+                return false;
+
+            int minimumSkill = Math.Max(1, minCraftLevel);
+            foreach (eCraftingSkill skill in MainCraftSkills)
+            {
+                if (Math.Min(player.GetCraftingSkillValue(skill), maxCraftLevel) >= minimumSkill)
                     return true;
             }
 
