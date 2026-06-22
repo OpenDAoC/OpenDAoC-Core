@@ -265,6 +265,9 @@ export const useMapPanZoom = ({
   // ── Event handlers ────────────────────────────────────────────────────────
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
     stopMomentum();
     // Cancel any running zoom animation so drag starts from the current
     // visual position (dragTransformRef already reflects it via the lerp loop).
@@ -371,8 +374,8 @@ export const useMapPanZoom = ({
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (!showRealmOverview && !showingFrontiers && !e.shiftKey) return;
     e.preventDefault();
+    e.stopPropagation();
     stopMomentum();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (!rect) return;

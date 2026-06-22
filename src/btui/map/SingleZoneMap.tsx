@@ -64,6 +64,7 @@ interface SingleZoneMapProps {
   handleMouseLeave: () => void;
   handleWheel: (e: React.WheelEvent) => void;
   innerTransformRef?: React.RefObject<HTMLDivElement | null>;
+  onResetZoom: () => void;
 }
 
 const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
@@ -90,11 +91,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   handleMouseLeave,
   handleWheel,
   innerTransformRef,
+  onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
+  const zoomPercent = Math.round(mapTransform.scale * 100);
+  const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
 
   useLayoutEffect(() => {
     if (innerTransformRef?.current) {
@@ -232,6 +236,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         }}
         onMouseDown={(event) => {
           if (event.button === 2) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.nativeEvent.stopImmediatePropagation();
           handleMouseDown(event);
         }}
       >
@@ -277,6 +284,25 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           highlightedPolygonIds={highlightedNamedPolygonIds}
         />
       </div>
+      {showZoomReset && (
+        <button
+          type="button"
+          className="absolute bottom-[30px] right-[6px] z-[10000] w-fit whitespace-nowrap border border-neutral-700 bg-black/85 px-2 py-[2px] font-mono text-[12px] leading-[16px] text-btgold shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] hover:border-neutral-500 hover:bg-neutral-900"
+          title="Reset zoom to 100%"
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            event.nativeEvent.stopImmediatePropagation();
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onResetZoom();
+          }}
+        >
+          {zoomPercent}%
+        </button>
+      )}
       <MapCursorLocDisplay loc={cursorLoc} />
 
       {!showRealmOverview &&
