@@ -32,7 +32,6 @@ namespace DOL.GS
         {  
             try
             {
-                Console.WriteLine($"commenting on ticket 1");
 
                 // Ensure the ticketcomments collection exists in Typesense
                 await EnsureTicketCommentsCollectionExists();

@@ -89,7 +89,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBTicket));
 
-            Console.WriteLine("DBTicket DB registered!");
         }
     }
 }

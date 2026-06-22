@@ -365,49 +365,41 @@ namespace BlackthornLauncher
                 { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }, 
             };
 
-            Console.WriteLine($"received message from id {this.ID}    {e.Data}");
             try
             {
               //  Context.Headers.Add("hi", "22");
 
                 
                 WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(e.Data);
-                Console.WriteLine($"Message type {baseMessage.Type}");
-                Console.WriteLine($"Message data {baseMessage.Data}");
           
                 /*
                 if (handlers.ContainsKey(baseMessage.Type))
                 {
-                    Console.WriteLine($"Have handler :)");
                     WebSocketMessageHandler handler = handlers[baseMessage.Type];
                     try
                     {
                         string toSend = handler.Handle(baseMessage.Data);
                         if (toSend != null)
                         {
-                            Console.WriteLine($"Sending to user: {toSend}");
                             Send(toSend);
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        Console.WriteLine($"blew up {ex.Message}");
 
                     }
 
                 }
                 else
                 {
-                    Console.WriteLine($"No handler for {baseMessage.Type}");
                 }
                 */
                 Send(msg);
 
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"blewwww up {ex.Message}");
 
             }
 
@@ -487,22 +479,8 @@ namespace BlackthornLauncher
                     return type.jwt;
                 }
 
-                Console.WriteLine($"Token validation failed: token is no longer current for {claims.AccountName}");
 
             }
-            else
-            {
-                Console.WriteLine($"Token validation failed: {error}");
-            }
-            /*
-            var token = new JwtSecurityToken(type.jwt);
-            foreach (var claim in token.Claims)
-            {
-                Console.WriteLine($"Claim {claim.Type} = {claim.Value}");
-            }
-            string account = token.Claims.Where(a => a.Type == "account").FirstOrDefault()?.Value;
-            Console.WriteLine($"account {account}");
-            Console.WriteLine("Done");*/
             return null;
         }
 
@@ -512,7 +490,6 @@ namespace BlackthornLauncher
         public override string Handle(WebSocket webSocket, string data)
         {
             WebSocketMessageDto_SearchMarket type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_SearchMarket>(data);
-            Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
             eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), type.SearchType, true);
 
             dynamic msg = new

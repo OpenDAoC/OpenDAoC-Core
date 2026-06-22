@@ -357,7 +357,6 @@ namespace DOL.GS.ServerRules
 				return string.Empty;
 
 			string title = target.CurrentTitle.GetValue(source, target);
-            //Console.WriteLine($"HC Title Check for source {source} and target {target} | HC Status:  Source {source.HCCompleted} / {source.HCFlag} - Target {target.HCCompleted} / {target.HCFlag} | Title {title}");
 
 			// Add "Hardcore" prefix for players who completed the hardcore challenge or are actively playing hardcore
 			if (target.HCCompleted || target.HCFlag)

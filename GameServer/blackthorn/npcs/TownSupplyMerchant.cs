@@ -105,10 +105,6 @@ namespace Blackthorn.GS
                 {
                     items.Add(kvp.Key);
                 }
-                else
-                {
-                    //Console.WriteLine($"Player has {playerSkill}, needs {requiredSkill} of {(eCraftingSkill)craftItem.CraftingSkillType}");
-                }
             }
             return items;
         }
@@ -155,10 +151,6 @@ namespace Blackthorn.GS
                     log.Error($"Cant create town supply merchant list in {this.CurrentRegionID}");
                     return;
                 }
-                /*List<DbMob> npcsNear = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {CurrentRegionID} and Realm = 0 and SQRT(POW(X - {X}, 2) + POW(Y - {Y}, 2)) <= {30000}").ToList();
-                int avgLevel = (int)npcsNear.Average(a => a.Level);
-                Console.WriteLine($"Average level near {this.Name} is {avgLevel}");*/
-
                 string dynamicListID = this.InternalID + "_townsupply2";
 
                 // Check if dynamic list already exists
@@ -521,7 +513,6 @@ namespace Blackthorn.GS
                 var craftedItem = allCraftedItems.FirstOrDefault(a => a.item.Name == item.Name);
                /* if (craftedItem == null)
                 {
-                    Console.WriteLine($"hasquest nah");
                     return false;
                 }*/
                 if (craftedItem.craftedItem.CraftingLevel <= 500)
@@ -742,7 +733,6 @@ namespace Blackthorn.GS
                     var allMerchantData = StockTradeItems.GetAllMerchantData();
                     int tempSlot = 0;
                     int added = 0;
-                    //Console.WriteLine($"Got {allMerchantData.Count} merchantitems");
                     // Add items to the temporary trade items list
                     List<string> addedItemIDs = new List<string>();
                     foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page = a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition }))

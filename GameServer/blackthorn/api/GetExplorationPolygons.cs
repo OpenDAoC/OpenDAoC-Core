@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using BlackthornLauncher;
@@ -173,8 +175,8 @@ namespace DOL.GS
         private const long LevelCacheSeconds = 60;
         internal const string DungeonZoneKeyPrefix = "zonedb_";
 
-        private static readonly object CacheLock = new();
-        private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
+        private static ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
+        private static readonly ConcurrentDictionary<ushort, Lazy<ExplorationZonePolygonCacheEntry>> ZonePolygonCacheBuildsByZone = new();
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -212,16 +214,13 @@ namespace DOL.GS
                 .Distinct()
                 .ToList();
 
-            var zoneCaches = new Dictionary<ushort, ExplorationZonePolygonCacheEntry>();
+            var zoneCaches = new ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry>();
             foreach (ushort zoneId in zoneIds)
             {
                 zoneCaches[zoneId] = BuildZonePolygonCache(zoneId, worldNpcsByZone);
             }
 
-            lock (CacheLock)
-            {
-                _zonePolygonCacheByZone = zoneCaches;
-            }
+            Volatile.Write(ref _zonePolygonCacheByZone, zoneCaches);
         }
 
         private static Dictionary<ushort, List<GameNPC>> BuildWorldNpcLookup(IEnumerable<GameNPC> worldNpcs)
@@ -234,17 +233,34 @@ namespace DOL.GS
 
         private static ExplorationZonePolygonCacheEntry GetOrBuildZonePolygonCache(ushort zoneId)
         {
-            lock (CacheLock)
+            ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry> zoneCaches = Volatile.Read(ref _zonePolygonCacheByZone);
+            if (zoneCaches.TryGetValue(zoneId, out ExplorationZonePolygonCacheEntry cachedZone))
             {
-                if (_zonePolygonCacheByZone.TryGetValue(zoneId, out ExplorationZonePolygonCacheEntry cachedZone))
-                {
-                    return cachedZone;
-                }
-
-                ExplorationZonePolygonCacheEntry builtZone = BuildZonePolygonCache(zoneId);
-                _zonePolygonCacheByZone[zoneId] = builtZone;
-                return builtZone;
+                return cachedZone;
             }
+
+            Lazy<ExplorationZonePolygonCacheEntry> zoneBuild = ZonePolygonCacheBuildsByZone.GetOrAdd(
+                zoneId,
+                static zone => new Lazy<ExplorationZonePolygonCacheEntry>(
+                    () => BuildZonePolygonCache(zone),
+                    LazyThreadSafetyMode.ExecutionAndPublication));
+
+            try
+            {
+                ExplorationZonePolygonCacheEntry builtZone = zoneBuild.Value;
+                zoneCaches = Volatile.Read(ref _zonePolygonCacheByZone);
+                return zoneCaches.GetOrAdd(zoneId, builtZone);
+            }
+            finally
+            {
+                RemoveZonePolygonCacheBuild(zoneId, zoneBuild);
+            }
+        }
+
+        private static void RemoveZonePolygonCacheBuild(ushort zoneId, Lazy<ExplorationZonePolygonCacheEntry> zoneBuild)
+        {
+            ((ICollection<KeyValuePair<ushort, Lazy<ExplorationZonePolygonCacheEntry>>>)ZonePolygonCacheBuildsByZone)
+                .Remove(new KeyValuePair<ushort, Lazy<ExplorationZonePolygonCacheEntry>>(zoneId, zoneBuild));
         }
 
         private static ExplorationZonePolygonCacheEntry BuildZonePolygonCache(ushort zoneId)

@@ -45,7 +45,6 @@ namespace Blackthorn.GS
                         };
                         
                         GameServer.Database.AddObject(entityInfluence);
-                        Console.WriteLine($"Created new DBEntityInfluence record for '{_name}'");
                     }
                 }
             }

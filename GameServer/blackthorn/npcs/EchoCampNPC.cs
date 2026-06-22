@@ -884,7 +884,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Serenity spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
@@ -913,7 +912,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Emendation spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
@@ -948,7 +946,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Fury spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
@@ -977,7 +974,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Thorn spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
@@ -1010,7 +1006,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Ruin spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
@@ -1043,7 +1038,6 @@ namespace Blackthorn.GS
             var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
             if (dbSpell == null)
             {
-                Console.WriteLine($"ERROR: Echo's Siphon spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 

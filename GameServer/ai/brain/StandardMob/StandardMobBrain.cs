@@ -193,12 +193,15 @@ namespace DOL.AI.Brain
 
             m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
 
-            if (!Body.IsAlive)
-                return;
+			if (!Body.IsAlive)
+				return;
 
-            foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
-                Body.TrySendTownCraftPromptTo(player);
-        }
+			if (!Body.HasTownCraftPromptNeed())
+				return;
+
+			foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+				Body.TrySendTownCraftPromptTo(player);
+		}
 
         public virtual bool CheckProximityAggro()
         {

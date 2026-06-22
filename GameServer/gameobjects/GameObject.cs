@@ -802,7 +802,6 @@ namespace DOL.GS
 				}
 
                 List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => IsStepForQuest(step, quest)).ToList();
-				//Console.WriteLine($"FillDataQuestCache 1");
 
 				if (string.IsNullOrEmpty(quest.ClassType))
 				{
@@ -1101,7 +1100,6 @@ namespace DOL.GS
 				else
                 {
 
-                    //  Console.WriteLine($"Loading quest nahh");
 
                 }
 			}

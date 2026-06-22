@@ -74,7 +74,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBMacroTemplate));
 
-            Console.WriteLine("DBMacroTemplate DB registered!");
         }
 
     }

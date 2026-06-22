@@ -44,7 +44,6 @@ namespace DOL.GS
             Dto dto = JsonConvert.DeserializeObject<Dto>(body);
             foreach (var sss in RealmHonor.Skills)
             {
-                Console.WriteLine($"{sss.Name}  -  {sss.Type.ToString()}");
             }
 
             var skill = RealmHonor.Skills.Where(a => (int)a.Type == dto.type).FirstOrDefault();

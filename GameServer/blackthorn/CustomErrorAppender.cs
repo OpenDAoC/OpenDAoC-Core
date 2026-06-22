@@ -12,7 +12,6 @@ namespace Blackthorn.GS
     {
         protected override void Append(LoggingEvent loggingEvent)
         {
-            Console.WriteLine($"oooooooo");
             if (loggingEvent.Level == Level.Error)
             {
                 // Your special logic here
@@ -25,7 +24,6 @@ namespace Blackthorn.GS
             // Example special logic: log to a different system, send an alert, etc.
             var message = RenderLoggingEvent(loggingEvent);
             // Implement your custom logic here
-            Console.WriteLine($"Error logged: {message}");
         }
     }
 }

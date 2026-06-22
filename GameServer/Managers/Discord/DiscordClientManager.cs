@@ -56,9 +56,8 @@ namespace DOL.GS
                 DiscordWebhookClient discordClient = new(webhookHttpClient);
                 _clients[type] = discordClient;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Failed to create Discord client for {type} with URL {webhookUrl}: {ex.Message}");
             }
         }
     }

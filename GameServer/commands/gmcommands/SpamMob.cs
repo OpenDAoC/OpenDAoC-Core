@@ -247,7 +247,6 @@ namespace DOL.GS.SpamMob
 
             if (Body != null && Body.Spells != null && Body.Spells.Count > 0)
             {
-                //Console.WriteLine("checking spells " + type);
                 ArrayList spell_rec = new ArrayList();
                 Spell spellToCast = null;
 
@@ -681,16 +680,13 @@ namespace DOL.GS.SpamMob
                 dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Target) && a.Target != "ground" && a.Type != "PetSpell").ToList();
                 dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Type) && !(a.Type.Contains("Necro"))).ToList();
             }
-            Console.WriteLine($"dbspells has {dbspells.Count} spells");
             var toAdd = dbspells.Where(a => a.Type.Contains("Theurg") == false).OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
 
             Spells = new List<Spell>();
             foreach (var spell in toAdd)
             {
                 Spells.Add(new Spell(spell, 39));
-                Console.WriteLine($"spell {spell.Name} - {spell.Type}");
             }
-            Console.WriteLine($"Mob has {Spells.Count} spells");
 
         }
         static List<DbSpell> dbspells = null;

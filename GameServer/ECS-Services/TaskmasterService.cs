@@ -314,7 +314,6 @@ namespace DOL.GS
             }
 
             int maxKeeps = realmKeepCounts.Values.Max();
-            Console.WriteLine($"keep check: {realmKeepCounts[eRealm.Albion]} Albion, {realmKeepCounts[eRealm.Midgard]} Midgard, {realmKeepCounts[eRealm.Hibernia]} Hibernia. Max: {maxKeeps}");
             if (maxKeeps == 0)
             {
                 if (IsTaskmasterActive)

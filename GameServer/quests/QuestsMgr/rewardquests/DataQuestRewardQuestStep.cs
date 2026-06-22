@@ -166,12 +166,6 @@ namespace DOL.GS.Quests
 
             } else
             {
-                /*
-                Stopwatch w2 = Stopwatch.StartNew();
-                m_id = DynamicQuest.GetAvailableID();
-                w2.Stop();
-                Console.WriteLine($"Id grab took {w2.ElapsedMilliseconds}ms");*/
-
                 m_id = quest.Goals.Count + 1;
             }
             
@@ -320,7 +314,6 @@ namespace DOL.GS.Quests
                     long lastTime = player.TempProperties.GetProperty<long>(weirdKey);
                     if (GameLoop.GameLoopTime - lastTime < 10000)
                     {
-                        Console.WriteLine($"no double dipping");
                         return;
                     }
                     player.TempProperties.SetProperty(weirdKey, GameLoop.GameLoopTime);

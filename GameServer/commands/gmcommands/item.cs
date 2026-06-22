@@ -2737,7 +2737,6 @@ namespace DOL.GS.Commands
             }
 
             player.TargetObject = player;
-            //   Console.WriteLine($"{lines.Count} line s");
             player.Out.SendMessage(string.Join("\n", lines), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             player.TempProperties.SetProperty("currentmenu", actions);
         }

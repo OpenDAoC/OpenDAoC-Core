@@ -365,7 +365,6 @@ namespace DOL.GS.Keeps
 							//create the object
 							try
 							{
-								//Console.WriteLine($"Creating {position.ClassType}");
 								Assembly asm = Assembly.GetExecutingAssembly();
 								IKeepItem obj = (IKeepItem)asm.CreateInstance(position.ClassType, true);
 								if (obj != null)

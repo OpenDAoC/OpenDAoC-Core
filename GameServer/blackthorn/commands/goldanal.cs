@@ -54,7 +54,6 @@ namespace DOL.GS.Commands
                 player.Inventory.RemoveItem(item);
 
 
-            Console.WriteLine($"Removed items");
 
 
             var regionNPCs = WorldMgr.GetNPCsFromRegion(player.CurrentRegionID).Where(a => a.Realm == eRealm.None).ToList();
