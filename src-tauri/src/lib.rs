@@ -583,6 +583,12 @@ pub fn run() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     #[cfg(windows)]
+    if let Err(err) = ensure_vcredist_ready() {
+        eprintln!("[Setup] VC++ prerequisite failed: {err}");
+        return;
+    }
+
+    #[cfg(windows)]
     ensure_launcher_updater_exists();
 
     let flags = StateFlags::POSITION;
@@ -832,7 +838,7 @@ pub fn run() {
                         let p: u32 = pid.as_u32();
                         set_daoc_pid(app.state::<DAOCProcessId>(), p);
                         log::info!(
-                            "[Setup] Game already running with PID {}, installing foreground and anti-macro hooks",
+                            "[Setup] Game already running with PID {}",
                             p
                         );
                         let _ = crate::win_help::antimacro::start(p, "<unknown>");

@@ -168,7 +168,7 @@ fn run_elevated_file(file_path: &Path, working_dir: Option<&Path>) -> Result<(),
 }
 
 #[cfg(windows)]
-fn run_vcredist_installer(_app: &AppHandle) -> Result<(), String> {
+fn run_vcredist_installer() -> Result<(), String> {
     let installer_path = extract_embedded_vcredist_to_temp()?;
 
     log::info!(
@@ -206,13 +206,15 @@ fn vcredist_runtime_files_present() -> bool {
 }
 
 #[cfg(windows)]
-fn ensure_vcredist_ready(app: &AppHandle) -> Result<(), String> {
+pub(crate) fn ensure_vcredist_ready() -> Result<(), String> {
     if vcredist_runtime_files_present() {
+        println!("[Prereqs] VC++ runtime check passed. Required x64 runtime DLLs are present.");
         log::info!("[Prereqs] VC++ runtime DLLs detected. Skipping bundled installer.");
         return Ok(());
     }
 
-    run_vcredist_installer(app)
+    println!("[Prereqs] VC++ runtime missing. Launching bundled installer.");
+    run_vcredist_installer()
 }
 
 //use zip_extensions::zip_extract;
@@ -574,12 +576,6 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        let app = window.app_handle();
-        ensure_vcredist_ready(app)?;
-    }
-
     let exe_dir = crate::launcher_working_directory()
         .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
 
@@ -696,15 +692,6 @@ pub fn set_token(val: &str, state: State<AppState>) {
 pub fn set_launcher_account_name(account_name: &str) {
     #[cfg(windows)]
     crate::win_help::antimacro::set_current_account_name(account_name);
-
-    log::info!(
-        "[Commands] Updated launcher account name for anti-macro monitoring: {}",
-        if account_name.trim().is_empty() {
-            "<unknown>"
-        } else {
-            account_name
-        }
-    );
 }
 
 #[tauri::command]
