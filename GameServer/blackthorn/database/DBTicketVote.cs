@@ -55,7 +55,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBTicketVote));
 
-            Console.WriteLine("DBTicketVote DB registered!");
         }
     }
 }

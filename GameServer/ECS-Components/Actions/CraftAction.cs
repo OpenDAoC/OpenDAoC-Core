@@ -214,7 +214,6 @@ namespace DOL.GS
             }
             if (BlackthornUtils.Debug)
             {
-                Console.WriteLine($"MakeItem");
             }
             //player.WebSocket.SendUpdateInventory();
         }

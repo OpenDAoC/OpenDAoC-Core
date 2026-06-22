@@ -322,9 +322,8 @@ namespace Blackthorn.GS
                 GameServer.Database.AddObject(template);
                 return template;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error creating skull template: {ex.Message}");
                 return null;
             }
         }

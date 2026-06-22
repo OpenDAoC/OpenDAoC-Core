@@ -259,7 +259,6 @@ namespace DOL.GS.Spells
         {
 			if (target == null && Caster.TargetObject != null && Caster.TargetObject is GameLiving)
 			{
-				Console.WriteLine("Resettingt target to caster target");
 				target = Caster.TargetObject as GameLiving;
 			}
             if (!base.CheckBeginCast(target))

@@ -2266,14 +2266,11 @@ namespace DOL.GS
 				if ( this.Inventory is GameNpcInventoryTemplate oldEquipInventory)
 				{
 					currentEquippedSlots = oldEquipInventory.VisibleItems.Select(A => A.SlotPosition).ToList();
-                  //  Console.WriteLine($"{this.Name} has {oldEquipInventory.VisibleItems.Count} oldEquipInventory.VisibleItems");
 
                 } 
-				Console.WriteLine($"{this.Name} has {currentEquippedSlots.Count} currentEquippedSlots");
 
                 foreach (var f in currentEquippedSlots)
 				{
-					//Console.WriteLine($"hmmmm equipped {(eInventorySlot)f}");
 				}*/
 
 				List<NpcTemplateMgr.eBodyType> equipBodyTypes = new List<NpcTemplateMgr.eBodyType>()
@@ -2290,7 +2287,6 @@ namespace DOL.GS
 
                         foreach (var item in this.Inventory.AllItems)
 						{
-							//Console.WriteLine($"Item {item.Item_Type} model {item.Model}  color {item.Color}");
 							//item.Color = 74;
 							newInventory.AddNPCEquipment((eInventorySlot)item.SlotPosition, item.Model, item.Color, item.Effect, item.Extension, objectType: item.Object_Type);
                         }
@@ -2299,7 +2295,6 @@ namespace DOL.GS
                     if (this.Inventory is GameNpcInventoryTemplate == false)
 					{
                         this.Inventory = new GameNpcInventoryTemplate();
-						//Console.WriteLine("Created new!");
                     } 
 					foreach (DbItemTemplate item in drops)
 					{
@@ -5362,7 +5357,6 @@ namespace DOL.GS
 				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
-					//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel} ({ConLevels.GetConColor(conLevel)}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
 				}
 
 				//return (byte)(player.Level + doo);
@@ -5374,7 +5368,6 @@ namespace DOL.GS
 				//Player lvltouse = 35, this level = 33
 				//diff is 2
                 int diff = (int)player.LevelToUse - (int)this.Level;
-				//Console.WriteLine($"{ player.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{player.LevelToUse}");
 				return (byte)(player.Level - diff);*/
 			}
             return base.GetDisplayLevel(player);

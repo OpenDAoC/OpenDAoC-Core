@@ -157,9 +157,7 @@ namespace DOL.GS
                             //current 0 should become [2]
                             //current 1 should be [3]
                             //current 2 should become [4]
-                            //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
                             int sindex = (grpAvailableSpells.Count - grpCurrentSpells.Count) + i;
-                            //Console.WriteLine($"Index {sindex} length {grpAvailableSpells.Count}");
                             if (sindex > grpAvailableSpells.Count)
                             {
                                 //OwnerPlayer.Say($"{spell.Name} cant be downgraded {sindex}");
@@ -263,7 +261,6 @@ namespace DOL.GS
                 /*
                 int lvlToUse = OwnerPlayer.LevelToUse - 5;
                 int afBuff = GetLevelAFCap(OwnerPlayer, lvlToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
-                Console.WriteLine($"ahhh Giving {afBuff} AF");
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);*/
 

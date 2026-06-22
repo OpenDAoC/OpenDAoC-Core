@@ -217,9 +217,8 @@ namespace DOL.GS
                         return true; // Don't fail chest creation if effect NPC fails
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Console.WriteLine($"[ExplorationChest] Error creating effect NPC: {ex.Message}");
                     _effectNPC = null;
                     // Continue anyway - chest should work without effect
                 }
@@ -240,9 +239,8 @@ namespace DOL.GS
                 {
                     _effectNPC.RemoveFromWorld();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Console.WriteLine($"[ExplorationChest] Error removing effect NPC: {ex.Message}");
                 }
                 finally
                 {
@@ -264,9 +262,8 @@ namespace DOL.GS
                 {
                     _effectNPC.Delete();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Console.WriteLine($"[ExplorationChest] Error deleting effect NPC: {ex.Message}");
                 }
                 finally
                 {
@@ -583,9 +580,8 @@ namespace DOL.GS
                 chest.CurrentRegion = mob.CurrentRegion;
                 return chest;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"[ExplorationChest] Error creating chest for player {intendedPlayer.Name}: {ex.Message}");
                 return null;
             }
         }

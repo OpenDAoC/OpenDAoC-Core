@@ -238,7 +238,6 @@ public sealed class BolsterMeleeDamageTests
     private void WriteLine(string message)
     {
         _output.WriteLine(message);
-        Console.WriteLine(message);
     }
 
     private sealed class ForcedBolsterPlayer : GamePlayer

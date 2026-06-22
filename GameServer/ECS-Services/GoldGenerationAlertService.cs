@@ -22,7 +22,6 @@ namespace DOL.GS
         {
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
-                Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
 
                 List<GamePlayer> list = ClientService.Instance.GetPlayers();
 

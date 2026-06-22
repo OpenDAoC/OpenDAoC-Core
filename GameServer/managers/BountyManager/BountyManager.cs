@@ -259,9 +259,8 @@ public class BountyManager
                         BroadcastExpiration(bP);
                         m_nextPosterToExpire = null;
                     }    
-                } catch (Exception e)
+                } catch (Exception)
                 {
-                    Console.WriteLine($"Error handling bounty expiration: {e}");
                 }
             }
         }
@@ -270,16 +269,6 @@ public class BountyManager
             m_nextPosterToExpire = null;
         }
 
-        //debug
-        // if (m_nextPosterToExpire != null)
-        // {
-        //     Console.WriteLine(
-        //         $"bounty heartbeat {GameLoop.GameLoopTime} - next bounty to expire was posted at {m_nextPosterToExpire?.PostedTime} by {m_nextPosterToExpire?.Ganked.Name} on {m_nextPosterToExpire?.Target.Name} for {m_nextPosterToExpire?.Reward}g and will expire at {expireTime} in {(GameLoop.GameLoopTime - expireTime) / 1000}s");
-        // }
-        // else
-        // {
-        //     Console.WriteLine($"bounty heartbeat {GameLoop.GameLoopTime} - no bounties");
-        // }
     }
 
     private static List<BountyPoster> GetActiveBountiesForPlayer(GamePlayer player)

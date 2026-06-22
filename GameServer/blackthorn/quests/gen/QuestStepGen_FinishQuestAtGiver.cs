@@ -167,7 +167,6 @@ namespace Blackthorn.GS
                 foreach (GameNPC potential in potentials.OrderBy(a => a.GetDistanceTo(questGiver)))
                 {
 
-                    //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
 
                     // Check global used mobs first
                     if (QuestGen.IsMobNameUsed(potential.Name) && !ignoreGlobalCheck)

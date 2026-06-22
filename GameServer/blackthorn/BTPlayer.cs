@@ -398,7 +398,6 @@ namespace DOL.GS
                         {
                              var color = (ConColor)this.GetCharacterConLevel(npc);
                             //var color = (ConColor)npc.GetCharacterConLevel(this);
-                            //Console.WriteLine($"{npc.Name} has level {npc.Level} v player {Level}, color is {color}");
                             if (!conColorXCount.ContainsKey(color))
                             {
                                 conColorXCount.Add(color, 0);
@@ -415,7 +414,6 @@ namespace DOL.GS
                         });
 
                       //  heatmap[x, y] = (int)highest.Key;
-                        //Console.WriteLine($"At {x}, {y} concolor is {highest.Key}");
                     }
                 }
 
@@ -569,7 +567,6 @@ namespace DOL.GS
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
                 playerMarker.y = Y - (CurrentZone.YOffset);
-                //Console.WriteLine($"playerMarker {playerMarker.x}, {playerMarker.y}. offsets: {CurrentZone.XOffset}, {CurrentZone.YOffset}");
                 playerMarker.z = Y - Z;
                 playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
@@ -603,7 +600,6 @@ namespace DOL.GS
                 }
 
                 WebSocket.SendUpdateMapObjects(markers);
-                //Console.WriteLine($"Sending {markers.Count} dynamic markers");
 
             }
             
@@ -1094,7 +1090,6 @@ namespace DOL.GS
                 {
                     if (doneOrInProgressDbQuestIds.Contains(questId))
                     {
-                        Console.WriteLine($"Player already doing {questId}");
 
                     }
                     else
@@ -1438,7 +1433,6 @@ namespace DOL.GS
                 /*
                 int diff = (int)viewer.LevelToUse - (int)this.Level;
                 int ret = (int)viewer.Level - diff;
-                Console.WriteLine($"GamePlayer GetDisplayLevel {viewer.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{viewer.LevelToUse} ret:{ret}");
                 */
 
                 if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
@@ -1792,7 +1786,6 @@ namespace DOL.GS
         }
         public void PurchaseSkill(RealmHonorSkill skill)
         {
-            Console.WriteLine($"PurchaseSkill {skill.ToString()}");
             DBCharacterXRealmHonorSkill existing = null;
             int skillType = (int)skill.Type;
             foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
@@ -2330,7 +2323,6 @@ namespace DOL.GS
             }
             else
             {
-                Console.WriteLine($"This shouldn't be happening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
@@ -3049,7 +3041,6 @@ namespace DOL.GS
 
         public override bool WhisperReceive(GameLiving source, string str)
         {
-            //Console.WriteLine($"Whisper receive {str}");
             if (source == this) {
                 Dictionary<string, BTDialogMenu> menuActions = this.TempProperties.GetProperty<Dictionary<string, BTDialogMenu>>("currentmenu");
                 if (menuActions != null && menuActions.ContainsKey(str))

@@ -59,7 +59,6 @@ namespace DOL.GS
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
                     {
-                        Console.WriteLine($"Gameserver isnt open yet, can't create fakeplayers");
                     }
                     else
                     {
