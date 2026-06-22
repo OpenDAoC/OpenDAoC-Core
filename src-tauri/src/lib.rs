@@ -832,9 +832,10 @@ pub fn run() {
                         let p: u32 = pid.as_u32();
                         set_daoc_pid(app.state::<DAOCProcessId>(), p);
                         log::info!(
-                            "[Setup] Game already running with PID {}, installing foreground hook",
+                            "[Setup] Game already running with PID {}, installing foreground and anti-macro hooks",
                             p
                         );
+                        let _ = crate::win_help::antimacro::start(p, "<unknown>");
                         thread::spawn(|| {
                             crate::win_help::window_listener::set_foreground_hook();
                         });
@@ -946,6 +947,7 @@ pub fn run() {
             greet,
             get_token,
             set_token,
+            set_launcher_account_name,
             write_text_file,
             get_exe_path,
             run_command,

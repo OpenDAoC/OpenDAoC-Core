@@ -230,3 +230,14 @@ pub fn read_chat_open(process_id: u32) -> Result<bool, String> {
 
     Ok(value != 0)
 }
+
+pub fn read_account_name(process_id: u32) -> Option<String> {
+    let game = Game::new(process_id);
+    let game_ptrs = GamePointers::new(process_id);
+    if game_ptrs.player_names_state == 0 {
+        return None;
+    }
+
+    let name_state = read_struct::<PlayerNamesState>(process_id, game_ptrs.player_names_state).ok()?;
+    name_state.account_name(&game).filter(|value| !value.trim().is_empty())
+}

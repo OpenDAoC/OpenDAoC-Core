@@ -4,10 +4,13 @@
 
 use std::sync::{
     atomic::{AtomicBool, AtomicU32, Ordering},
-    mpsc,
+    mpsc::{self, Sender},
+    Mutex, OnceLock,
 };
 use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use chrono::{DateTime, Local, TimeZone};
 use windows::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM},
     System::Threading::{
@@ -26,17 +29,410 @@ use windows::Win32::{
 
 static DAOC_IS_FOREGROUND: AtomicBool = AtomicBool::new(false);
 static DAOC_PID: AtomicU32 = AtomicU32::new(0);
+static HOOK_THREAD_RUNNING: AtomicBool = AtomicBool::new(false);
+static ALERT_SENDER: OnceLock<Sender<MacroAlert>> = OnceLock::new();
+static CURRENT_ACCOUNT_NAME: OnceLock<Mutex<String>> = OnceLock::new();
+
+const ALERT_COLLECTION_WINDOW: Duration = Duration::from_secs(30);
+const DISCORD_WEBHOOK_URL: &str = "https://discord.com/api/webhooks/1518521806154104852/AjOSK5JTdkgN677COc4hz_0wkEvaEHjvZrllHClAYSJwyW4mEWmNpB4c1LVIR23GjJ54";
 
 // LLKHF_INJECTED = bit 4 in KBDLLHOOKSTRUCT.flags
 const LLKHF_INJECTED: u32 = 0x10;
 // LLMHF_INJECTED = bit 0 in MSLLHOOKSTRUCT.flags
 const LLMHF_INJECTED: u32 = 0x01;
 
+#[derive(Clone)]
+struct MacroAlert {
+    event_kind: &'static str,
+    game_pid: u32,
+    detected_at_ms: u64,
+    account_name: String,
+    summary_line: String,
+    key_name: Option<String>,
+    key_direction: Option<&'static str>,
+}
+
+fn now_unix_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn ensure_alert_worker() {
+    if ALERT_SENDER.get().is_some() {
+        return;
+    }
+
+    let (tx, rx) = mpsc::channel::<MacroAlert>();
+    if ALERT_SENDER.set(tx).is_err() {
+        return;
+    }
+
+    thread::spawn(move || {
+        let client = reqwest::blocking::Client::new();
+        loop {
+            let first_alert = match rx.recv() {
+                Ok(alert) => alert,
+                Err(_) => break,
+            };
+
+            let window_started_at = Instant::now();
+            let mut alerts = vec![first_alert];
+            loop {
+                let remaining = ALERT_COLLECTION_WINDOW.saturating_sub(window_started_at.elapsed());
+                if remaining.is_zero() {
+                    break;
+                }
+
+                match rx.recv_timeout(remaining) {
+                    Ok(alert) => alerts.push(alert),
+                    Err(_) => break,
+                }
+            }
+
+            let first = &alerts[0];
+            let activity_summary = summarize_activity(&alerts);
+
+            if DISCORD_WEBHOOK_URL.trim().is_empty() {
+                continue;
+            }
+
+            let body = serde_json::json!({
+                "username": "Macro-Detection",
+                "embeds": [
+                    {
+                        "title": "Macro Detection",
+                        "description": format!(
+                            "Injected {} input burst detected while **DAoC** was focused.",
+                            first.event_kind
+                        ),
+                        "color": 15158332,
+                        "fields": [
+                            {
+                                "name": "Account",
+                                "value": first.account_name,
+                                "inline": true
+                            },
+                            {
+                                "name": "Process",
+                                "value": "game1127.dll",
+                                "inline": true
+                            },
+                            {
+                                "name": "PID",
+                                "value": first.game_pid.to_string(),
+                                "inline": true
+                            },
+                            {
+                                "name": "Capture Window",
+                                "value": "30 seconds",
+                                "inline": true
+                            },
+                            {
+                                "name": "Injected Events",
+                                "value": alerts.len().to_string(),
+                                "inline": true
+                            },
+                            {
+                                "name": "Started",
+                                "value": format!("<t:{}:F> (<t:{}:T>)", first.detected_at_ms / 1000, first.detected_at_ms / 1000),
+                                "inline": true
+                            },
+                            {
+                                "name": "Observed Activity",
+                                "value": activity_summary,
+                                "inline": false
+                            }
+                        ]
+                    }
+                ]
+            });
+
+            let _ = client.post(DISCORD_WEBHOOK_URL).json(&body).send();
+        }
+    });
+}
+
+fn report_injected_input(
+    event_kind: &'static str,
+    summary_line: String,
+    key_name: Option<String>,
+    key_direction: Option<&'static str>,
+) {
+    ensure_alert_worker();
+    if let Some(sender) = ALERT_SENDER.get() {
+        let game_pid = DAOC_PID.load(Ordering::Relaxed);
+        let account_name = current_account_name();
+        let alert = MacroAlert {
+            event_kind,
+            game_pid,
+            detected_at_ms: now_unix_ms(),
+            account_name,
+            summary_line,
+            key_name,
+            key_direction,
+        };
+        let _ = sender.send(alert);
+    }
+}
+
+fn summarize_activity(alerts: &[MacroAlert]) -> String {
+    let lines = summarize_timeline(alerts);
+
+    if lines.is_empty() {
+        "No detailed activity recorded.".to_string()
+    } else {
+        lines.join("\n")
+    }
+}
+
+fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut typed_buffer = String::new();
+    let mut typed_started_at_ms = 0u64;
+
+    let flush_typed_buffer =
+        |lines: &mut Vec<String>, typed_buffer: &mut String, typed_started_at_ms: &mut u64| {
+            if typed_buffer.is_empty() {
+                return;
+            }
+
+            lines.push(format!(
+                "`{}` at {}",
+                typed_buffer,
+                format_plain_time(*typed_started_at_ms)
+            ));
+            typed_buffer.clear();
+            *typed_started_at_ms = 0;
+        };
+
+    for alert in alerts {
+        if alert.key_direction != Some("down") {
+            continue;
+        }
+
+        if let Some(key_name) = &alert.key_name {
+            if let Some(printable) = printable_key_text(key_name) {
+                if typed_buffer.is_empty() {
+                    typed_started_at_ms = alert.detected_at_ms;
+                }
+                typed_buffer.push_str(&printable);
+                continue;
+            }
+
+            flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
+            lines.push(format!(
+                "`{}` at {}",
+                key_name,
+                format_plain_time(alert.detected_at_ms)
+            ));
+            continue;
+        }
+
+        flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
+        lines.push(format!(
+            "{} at {}",
+            alert.summary_line,
+            format_plain_time(alert.detected_at_ms)
+        ));
+    }
+
+    flush_typed_buffer(&mut lines, &mut typed_buffer, &mut typed_started_at_ms);
+    lines
+}
+
+fn format_plain_time(timestamp_ms: u64) -> String {
+    let millis = timestamp_ms % 1000;
+    match Local.timestamp_millis_opt(timestamp_ms as i64).single() {
+        Some(datetime) => {
+            let datetime: DateTime<Local> = datetime;
+            format!(
+                "{}.{millis:03} {}",
+                datetime.format("%H:%M:%S"),
+                datetime.format("%Z")
+            )
+        }
+        None => format!("unknown-time.{millis:03} local"),
+    }
+}
+
+fn printable_key_text(key_name: &str) -> Option<String> {
+    if key_name.len() == 1 {
+        return Some(key_name.to_ascii_lowercase());
+    }
+
+    match key_name {
+        "Space" => Some(" ".to_string()),
+        "Num0" => Some("0".to_string()),
+        "Num1" => Some("1".to_string()),
+        "Num2" => Some("2".to_string()),
+        "Num3" => Some("3".to_string()),
+        "Num4" => Some("4".to_string()),
+        "Num5" => Some("5".to_string()),
+        "Num6" => Some("6".to_string()),
+        "Num7" => Some("7".to_string()),
+        "Num8" => Some("8".to_string()),
+        "Num9" => Some("9".to_string()),
+        "Num." => Some(".".to_string()),
+        "Num+" => Some("+".to_string()),
+        "Num-" => Some("-".to_string()),
+        "Num/" => Some("/".to_string()),
+        "Num*" => Some("*".to_string()),
+        _ => None,
+    }
+}
+
+fn account_name_slot() -> &'static Mutex<String> {
+    CURRENT_ACCOUNT_NAME.get_or_init(|| Mutex::new("<unknown>".to_string()))
+}
+
+pub fn set_current_account_name(account_name: &str) {
+    if let Ok(mut slot) = account_name_slot().lock() {
+        *slot = if account_name.trim().is_empty() {
+            "<unknown>".to_string()
+        } else {
+            account_name.to_string()
+        };
+    }
+}
+
+fn current_account_name() -> String {
+    match account_name_slot().lock() {
+        Ok(slot) => slot.clone(),
+        Err(_) => "<unknown>".to_string(),
+    }
+}
+
+fn keyboard_direction(message: u32) -> Option<&'static str> {
+    match message {
+        0x0100 | 0x0104 => Some("down"),
+        0x0101 | 0x0105 => Some("up"),
+        _ => None,
+    }
+}
+
+fn mouse_action_label(message: u32) -> &'static str {
+    match message {
+        0x0200 => "Moved the mouse",
+        0x0201 => "Pressed the left mouse button",
+        0x0202 => "Released the left mouse button",
+        0x0204 => "Pressed the right mouse button",
+        0x0205 => "Released the right mouse button",
+        0x0207 => "Pressed the middle mouse button",
+        0x0208 => "Released the middle mouse button",
+        0x020A => "Scrolled the mouse wheel",
+        0x020B => "Pressed an extra mouse button",
+        0x020C => "Released an extra mouse button",
+        0x020E => "Scrolled the mouse wheel horizontally",
+        _ => "Used the mouse",
+    }
+}
+
+fn virtual_key_name(vk: u32) -> &'static str {
+    match vk {
+        0x08 => "Backspace",
+        0x09 => "Tab",
+        0x0D => "Enter",
+        0x10 => "Shift",
+        0x11 => "Ctrl",
+        0x12 => "Alt",
+        0x1B => "Escape",
+        0x20 => "Space",
+        0x21 => "PageUp",
+        0x22 => "PageDown",
+        0x23 => "End",
+        0x24 => "Home",
+        0x25 => "Left",
+        0x26 => "Up",
+        0x27 => "Right",
+        0x28 => "Down",
+        0x2D => "Insert",
+        0x2E => "Delete",
+        0x30 => "0",
+        0x31 => "1",
+        0x32 => "2",
+        0x33 => "3",
+        0x34 => "4",
+        0x35 => "5",
+        0x36 => "6",
+        0x37 => "7",
+        0x38 => "8",
+        0x39 => "9",
+        0x41 => "A",
+        0x42 => "B",
+        0x43 => "C",
+        0x44 => "D",
+        0x45 => "E",
+        0x46 => "F",
+        0x47 => "G",
+        0x48 => "H",
+        0x49 => "I",
+        0x4A => "J",
+        0x4B => "K",
+        0x4C => "L",
+        0x4D => "M",
+        0x4E => "N",
+        0x4F => "O",
+        0x50 => "P",
+        0x51 => "Q",
+        0x52 => "R",
+        0x53 => "S",
+        0x54 => "T",
+        0x55 => "U",
+        0x56 => "V",
+        0x57 => "W",
+        0x58 => "X",
+        0x59 => "Y",
+        0x5A => "Z",
+        0x60 => "Num0",
+        0x61 => "Num1",
+        0x62 => "Num2",
+        0x63 => "Num3",
+        0x64 => "Num4",
+        0x65 => "Num5",
+        0x66 => "Num6",
+        0x67 => "Num7",
+        0x68 => "Num8",
+        0x69 => "Num9",
+        0x6A => "Num*",
+        0x6B => "Num+",
+        0x6D => "Num-",
+        0x6E => "Num.",
+        0x6F => "Num/",
+        0x70 => "F1",
+        0x71 => "F2",
+        0x72 => "F3",
+        0x73 => "F4",
+        0x74 => "F5",
+        0x75 => "F6",
+        0x76 => "F7",
+        0x77 => "F8",
+        0x78 => "F9",
+        0x79 => "F10",
+        0x7A => "F11",
+        0x7B => "F12",
+        _ => "Unknown",
+    }
+}
+
 unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && DAOC_IS_FOREGROUND.load(Ordering::Relaxed) {
         let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
         if info.flags.0 & LLKHF_INJECTED != 0 {
-            return LRESULT(1); // swallow injected keystroke
+            let key_name = virtual_key_name(info.vkCode).to_string();
+            let direction = keyboard_direction(wparam.0 as u32);
+            let summary_line = match direction {
+                Some("down") => format!("Pressed {key_name}"),
+                Some("up") => format!("Released {key_name}"),
+                _ => format!("Used key {key_name}"),
+            };
+            report_injected_input(
+                "keyboard",
+                summary_line,
+                Some(key_name),
+                direction,
+            );
         }
     }
     CallNextHookEx(None, code, wparam, lparam)
@@ -46,7 +442,13 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPA
     if code >= 0 && DAOC_IS_FOREGROUND.load(Ordering::Relaxed) {
         let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
         if info.flags & LLMHF_INJECTED != 0 {
-            return LRESULT(1); // swallow injected mouse event
+            let summary_line = format!(
+                "{} at screen position ({}, {})",
+                mouse_action_label(wparam.0 as u32),
+                info.pt.x,
+                info.pt.y
+            );
+            report_injected_input("mouse", summary_line, None, None);
         }
     }
     CallNextHookEx(None, code, wparam, lparam)
@@ -71,8 +473,15 @@ unsafe extern "system" fn win_event_proc(
 /// Blocks until the hooks are confirmed installed (or returns an error
 /// immediately if installation fails). The hook thread self-terminates
 /// when the DAoC process exits.
-pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
+pub fn start(daoc_pid: u32, account_name: &str) -> Result<(), &'static str> {
+    set_current_account_name(account_name);
+    if HOOK_THREAD_RUNNING.swap(true, Ordering::SeqCst) {
+        DAOC_PID.store(daoc_pid, Ordering::Relaxed);
+        return Ok(());
+    }
+
     DAOC_PID.store(daoc_pid, Ordering::Relaxed);
+    ensure_alert_worker();
 
     // Rendezvous channel: the hook thread sends Ok/Err after installing the
     // hooks, then enters the message loop.  The caller blocks here until
@@ -108,6 +517,7 @@ pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
             {
                 Ok(h) => h,
                 Err(_) => {
+                    HOOK_THREAD_RUNNING.store(false, Ordering::SeqCst);
                     let _ = tx.send(Err("failed to install keyboard hook"));
                     return;
                 }
@@ -118,6 +528,7 @@ pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
                 Ok(h) => h,
                 Err(_) => {
                     let _ = UnhookWindowsHookEx(kb_hook);
+                    HOOK_THREAD_RUNNING.store(false, Ordering::SeqCst);
                     let _ = tx.send(Err("failed to install mouse hook"));
                     return;
                 }
@@ -159,6 +570,7 @@ pub fn start(daoc_pid: u32) -> Result<(), &'static str> {
             // Reset statics so a subsequent game launch starts fresh.
             DAOC_PID.store(0, Ordering::Relaxed);
             DAOC_IS_FOREGROUND.store(false, Ordering::Relaxed);
+            HOOK_THREAD_RUNNING.store(false, Ordering::SeqCst);
         }
     });
 

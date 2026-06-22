@@ -690,6 +690,21 @@ pub fn set_token(val: &str, state: State<AppState>) {
 }
 
 #[tauri::command]
+pub fn set_launcher_account_name(account_name: &str) {
+    #[cfg(windows)]
+    crate::win_help::antimacro::set_current_account_name(account_name);
+
+    log::info!(
+        "[Commands] Updated launcher account name for anti-macro monitoring: {}",
+        if account_name.trim().is_empty() {
+            "<unknown>"
+        } else {
+            account_name
+        }
+    );
+}
+
+#[tauri::command]
 pub fn get_daoc_active(state: State<AppState>) -> bool {
     let active = state.daoc_window_has_focus.lock().unwrap();
     active.clone()
