@@ -9,7 +9,7 @@ using DOL.AI.Brain;
 
 namespace DOL.GS.Scripts
 {
-    public class OFMerchant : GameMerchant
+    public class OFMerchant : GameDiamondSealsMerchant
     {
         #region Constructor
 
