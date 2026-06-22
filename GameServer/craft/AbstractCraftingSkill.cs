@@ -1579,7 +1579,6 @@ namespace DOL.GS
 				newItem.CopyBreadcrumbsFrom(weapon.GetBreadcrumbs());
 				newItem.AddBreadcrumb($"Enhanced");
 
-				Console.WriteLine($"CompleteEnhancement 22");
 
                 // Set up item data for the enhanced item
 				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem);

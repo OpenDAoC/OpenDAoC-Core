@@ -71,7 +71,6 @@ namespace DOL.GS
             base.CommitChanges();
             if (BlackthornUtils.Debug)
             {
-                Console.WriteLine($"CommitChanges");
             }
             (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
         }

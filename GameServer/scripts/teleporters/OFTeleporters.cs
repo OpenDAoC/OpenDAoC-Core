@@ -112,7 +112,6 @@ namespace DOL.GS.Scripts
                         if (assistant is OFAssistant ofAssistant)
                         {
                             _assistants.Add(ofAssistant);
-                            Console.WriteLine($"Adding assistant {assistant}");
                         }
                     }
                 }

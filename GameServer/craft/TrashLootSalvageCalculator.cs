@@ -322,7 +322,6 @@ namespace DOL.GS.SalvageCalc
 
             if (itemLevelToBaseOn > 51)
                 itemLevelToBaseOn = 51;
-           // Console.WriteLine("Looking for Item3 " + craftSkill + " and Item1 " + itemLevelToBaseOn);
 
 
             eObjectType armorType = eObjectType.HouseNPC;
@@ -375,7 +374,6 @@ namespace DOL.GS.SalvageCalc
                  return new SalvageReturn() { Count = 0, };
              }*/
 
-           // Console.WriteLine("Using calc");
             SalvageCalculator calc = new SalvageCalculator();
             var  normalCalc = calc.GetSalvage(Player, item, false, tier);
             normalCalc.Count = normalCalc.Count / 3;

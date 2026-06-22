@@ -61,7 +61,6 @@ namespace DOL.GS
 
         static ReportBug()
         {
-            Console.WriteLine($"Handle ReportBug");
             log.Error($"REportBug create");
             log.Error($"REportBug done");
         }
@@ -212,7 +211,6 @@ namespace DOL.GS
         {
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
-            Console.WriteLine($"Handle requesteeesse");   
 
             string btToken = c.Request.Headers["BT"];
             string btApiKey = c.Request.Headers["BTAPI_KEY"];
@@ -255,7 +253,6 @@ namespace DOL.GS
                     });
                     return;
                 }
-                Console.WriteLine($"Handle request 2");
 
 
                 string ticketId = Guid.NewGuid().ToString().Replace("-", "");

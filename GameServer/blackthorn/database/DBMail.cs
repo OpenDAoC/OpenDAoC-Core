@@ -104,7 +104,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBMail));
 
-            Console.WriteLine("DBMail DB registered!");
         }
 
     }

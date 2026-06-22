@@ -185,7 +185,6 @@ namespace Blackthorn.GS
 
             if (chooseCraftArgs.Skill != Player.CraftingPrimarySkill)
                 return;
-            Console.WriteLine($"Woo");
             Quest.AdvanceQuestStep();
         }
 

@@ -450,7 +450,6 @@ namespace DOL.GS
             measurer?.End($"generator.GetLoot");
 			/*
             var chests = mob.GetItemsInRadius(2000);
-			//Console.WriteLine($"{chests.Count} chests");
 			foreach (var chest in chests)
 			{
 				if (chest is LootChest lootChest && lootChest.keyItem != null)

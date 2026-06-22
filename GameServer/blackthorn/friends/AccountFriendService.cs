@@ -96,10 +96,6 @@ namespace DOL.GS
 			AccountHomeSqlData homeData = LoadAccountHomeSqlData(normalizedAccountName, recommendedAccountNames, activityEntries);
 			if (homeData?.Account == null)
 			{
-				Console.WriteLine("AccountFriendService.GetAccountHome: account={0}, found=false, redisMs={1}, totalMs={2}",
-					normalizedAccountName,
-					redisMs,
-					MonotonicTime.NowMs - totalStart);
 				return null;
 			}
 
@@ -136,19 +132,6 @@ namespace DOL.GS
 			};
 
 			long shapeMs = MonotonicTime.NowMs - shapeStart;
-			Console.WriteLine(
-				"AccountFriendService.GetAccountHome: account={0}, found=true, friends={1}, recommendedInput={2}, recommended={3}, pending={4}, activityInput={5}, activity={6}, redisMs={7}, dbMs={8}, shapeMs={9}, totalMs={10}",
-				normalizedAccountName,
-				home.friends.Count,
-				recommendedAccountNames.Count,
-				home.recommendedFriends.Count,
-				home.pendingFriendRequests.Count,
-				activityEntries.Count,
-				home.activityFeed.Count,
-				redisMs,
-				homeData.QueryMs,
-				shapeMs,
-				MonotonicTime.NowMs - totalStart);
 
 			return home;
 		}
@@ -1700,16 +1683,6 @@ WHERE {activityInClause};";
 			});
 
 			data.QueryMs = MonotonicTime.NowMs - start;
-			Console.WriteLine(
-				"AccountFriendService.GetAccountHome SQL: account={0}, friends={1}, pending={2}, pendingExclusions={3}, recommended={4}, activityAccounts={5}, params={6}, queryMs={7}",
-				accountName,
-				data.Friends.Count,
-				data.PendingRequests.Count,
-				data.PendingRecommendationExclusions.Count,
-				data.RecommendedAccounts.Count,
-				data.ActivityAccountsByName.Count,
-				parameters.Count,
-				data.QueryMs);
 
 			return data;
 		}

@@ -185,7 +185,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,
@@ -893,7 +892,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,

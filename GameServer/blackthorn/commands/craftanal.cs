@@ -62,7 +62,6 @@ namespace DOL.GS.Commands
                 var allCraftedItemsIds = craftedItems.Select(A => A.Id_nb.ToLower()).Distinct().ToList();
                 allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>().Where(a => allMaterialsIds.Contains(a.Id_nb.ToLower()) || allCraftedItemsIds.Contains(a.Id_nb.ToLower())).ToList();
             }
-            Console.WriteLine($"{craftedItems.Count} craftedItems");
             List<int> pointOutputs = new List<int>();
             long totalTimeToCraft = 0;
             long totalSpent = 0;
@@ -107,7 +106,6 @@ namespace DOL.GS.Commands
                 var recipe = RecipeDB.FindBy(ushort.Parse(itemToCraft.CraftedItemID));
                 if (recipe == null)
                 {
-                    Console.WriteLine($"Recipe not found {itemToCraft.CraftedItemID}");
                     craftedItems.Remove(itemToCraft);
                     continue;
 
@@ -179,7 +177,6 @@ namespace DOL.GS.Commands
                     long xp = CraftingMgr.GetXPGainForRecipe(player, recipe, acraftSkill); 
                     if (loops % 100 == 0)
                     {
-                        Console.WriteLine($"Added xp {xp}, now {expToGive}. recipe: {recipe.Level}, playerlevel: {player.Level}");
                     }
    
                     if (xp > 0)

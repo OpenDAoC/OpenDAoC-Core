@@ -1462,19 +1462,16 @@ namespace DOL.GS.ServerRules
             if (uniqueChestRecipients.Count > 0)
             {
                 string recipientNames = string.Join(", ", uniqueChestRecipients.Select(p => p.Name));
-                Console.WriteLine($"[ExplorationChest] Created {uniqueChestRecipients.Count} chests with unique items for: {recipientNames}");
 
                 // Log discarded items if any
                 int discarded = uniqueItems.Count - chestsToCreate;
                 if (discarded > 0)
                 {
-                    Console.WriteLine($"[ExplorationChest] {discarded} unique item(s) discarded (more items than eligible players)");
                 }
             }
 
             if (consolationChestRecipients.Count > 0)
             {
-                Console.WriteLine($"[ExplorationChest] Created {consolationChestRecipients.Count} consolation prize chests");
             }
         }
 
@@ -1997,7 +1994,6 @@ namespace DOL.GS.ServerRules
             // Check if item is equippable (weapons, armor, jewelry, etc.)
             // Items between MinEquipable (10) and MaxEquipable (37) are equippable
             int itemType = item.Item_Type;
-            Console.WriteLine($"Chest equippable check for item {item?.Name} of type {item?.Object_Type}");
             if (itemType >= (int)eInventorySlot.MinEquipable && itemType <= (int)eInventorySlot.MaxEquipable)
                 return true;
 

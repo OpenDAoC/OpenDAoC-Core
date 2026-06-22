@@ -73,7 +73,6 @@ namespace DOL.GS.Commands
                 WindowName = "Items",
                 Scale = scale,
             };
-            Console.WriteLine($"Sending Map Window: {JsonConvert.SerializeObject(iii)}");
             BlackthornWebSocket.PushOpenWindow(token, iii);
 
 

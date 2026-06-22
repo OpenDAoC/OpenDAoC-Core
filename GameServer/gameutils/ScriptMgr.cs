@@ -723,13 +723,11 @@ namespace DOL.GS
 
             if (charClass == null)
             {
-                Console.WriteLine($"Couldn't find charClass for {id}");
                 return null;
             } 
 
             if (!charClass.HasAdvancedFromBaseClass())
             {
-                Console.WriteLine($"hasnt advanced yet {id}");
                 return charClass;	
             }
 
@@ -744,7 +742,6 @@ namespace DOL.GS
                         if (baseClass != null && !baseClass.HasAdvancedFromBaseClass())
                             return baseClass;
                     } else {
-                        Console.WriteLine($"Nope {attrib.Name} vs  {charClass.BaseName} atttr {attrib.BaseName}");
                     }
                 }
             }
@@ -948,7 +945,7 @@ namespace DOL.GS
                             {
                                 handlerConstructor = CompiledConstructorFactory.CompileConstructor(type, [typeof(GameLiving), typeof(Spell), typeof(SpellLine)]) as Func<GameLiving, Spell, SpellLine, ISpellHandler>;
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 if (log.IsErrorEnabled)
                                     log.Error($"Couldn't find a SpellHandler constructor for {spellType}");

@@ -662,7 +662,6 @@ namespace DOL.GS
 			if (m_dbNpcTemplate != null)
 			{
 				bool saved = GameServer.Database.SaveObject(m_dbNpcTemplate);
-				Console.WriteLine($"Saved template {saved} {m_dbNpcTemplate.TemplateId}");
 				return;
 			}
 
@@ -765,12 +764,10 @@ namespace DOL.GS
 			if (add)
 			{
 				bool added = GameServer.Database.AddObject(tmp);
-                Console.WriteLine($"added? {added}");
             }
 			else
 			{
 				bool saved = GameServer.Database.SaveObject(tmp);
-				Console.WriteLine($"Saved? {saved}");
 			}
 		}
 	}

@@ -169,7 +169,6 @@ namespace DOL.GS
         public virtual void Debug(string msg)
         { 
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            //Console.WriteLine(msg);
         }
 
         public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
@@ -6064,7 +6063,6 @@ namespace DOL.GS
             {
                 int baseSpecLevel = WeaponSpecLevel((eObjectType)weapon.Object_Type, weapon.SlotPosition);
                 double div = (double)baseSpecLevel / Level;
-                Console.WriteLine($"Level: {Level}. baseSpec: {baseSpecLevel} Div is {div}, returning {(int)Math.Round(div * BolsterLevel)}");
                 return (int)Math.Round(div * BolsterLevel);
             }
             */
@@ -12384,10 +12382,8 @@ namespace DOL.GS
                     var recentGoldEvents = GoldEvents.Where(a => a.Time >= tenMinsAgo).ToList();
                     var totalGoldMade = recentGoldEvents.Sum(a => a.Amount);
 
-                    Console.WriteLine($"In past 10mins made {Money.GetShortString(totalGoldMade)} gold");
                     if (totalGoldMade >= Money.GetMoney(0, 0, 0, 0, 10))
                     {
-                        Console.WriteLine($"Over threshold, marking player as dodgy");
                     }
                 }*/
 
@@ -13415,7 +13411,6 @@ namespace DOL.GS
 
                         DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
                         var dq = new DQRewardQ(this, steps, null, quest, charQuest);
                         dq.Step = 1;
                         this.AddQuest(dq);

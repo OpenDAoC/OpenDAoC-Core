@@ -153,7 +153,6 @@ namespace DOL.GS
                             foreach (var otherRequest in  role.JoinRequests)
                             {
                                 if (!otherRequest.IsPending) continue;
-                                Console.WriteLine($"otherREquest pending! {otherRequest.CharacterName}");
                                 if (otherRequest.AccountName == request.AccountName)
                                 {
                                     //Cancel other pending requests for this posting, as a human can.. only be in one place at a time!

@@ -202,7 +202,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBPlayerExplored));
 
-            Console.WriteLine("DBPlayerSettings DB registered!");
         }
 
     }

@@ -949,9 +949,7 @@ namespace DOL.GS
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-            Console.WriteLine($"ReceiveItem {item.Id_nb} v {keyItem.Id_nb}");
              
-            Console.WriteLine($"tru");
             if (item.Id_nb == keyItem.Id_nb)
             {
                 BTPlayer player = source as BTPlayer;
@@ -1001,7 +999,6 @@ namespace DOL.GS
             {
                 if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
                 
-                Console.WriteLine($"Has {this.DataQuestList.Count} Quests");
                 if (completedQuests)
                 {
                     player.Out.SendMessage($"You have already opened this chest!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1009,7 +1006,6 @@ namespace DOL.GS
                 }
                 foreach (var quest in DataQuestList)
                 {
-                    Console.WriteLine($"Completed {quest.Name} ? {player.HasFinishedQuest(quest)}");
                 }
                 return true;
                 if (player.LootObjectTimer != null)
