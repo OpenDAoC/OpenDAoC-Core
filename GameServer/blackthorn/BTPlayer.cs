@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -543,6 +544,8 @@ namespace DOL.GS
 
         // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
         public long LastTrackPositionChangeTime = 0;
+        internal long ZoneObjectiveAlertLastGlobalMessageTime;
+        internal readonly ConcurrentDictionary<string, long> ZoneObjectiveAlertCooldowns = new(StringComparer.Ordinal);
 
         BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()

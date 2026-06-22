@@ -48,13 +48,31 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            long now = GameLoop.GameLoopTime;
+            if (player is BTPlayer btPlayer)
+            {
+                long observed = Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime);
+                if (IsCooldownActive(observed, ObjectiveAlertGlobalCooldownMilliseconds, now))
+                {
+                    return false;
+                }
+
+                if (Interlocked.CompareExchange(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime, now, observed) != observed)
+                {
+                    return false;
+                }
+
+                player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
+                return true;
+            }
+
             long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertGlobalCooldownMilliseconds)
+            if (IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, now))
             {
                 return false;
             }
 
-            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, GameLoop.GameLoopTime);
+            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
             return true;
         }
 
@@ -1311,8 +1329,33 @@ namespace Blackthorn.GS
 
         private static bool IsObjectiveAlertGlobalCooldownActive(GamePlayer player)
         {
+            if (player is BTPlayer btPlayer)
+            {
+                return IsCooldownActive(
+                    Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime),
+                    ObjectiveAlertGlobalCooldownMilliseconds,
+                    GameLoop.GameLoopTime);
+            }
+
             long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            return lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertGlobalCooldownMilliseconds;
+            return IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, GameLoop.GameLoopTime);
+        }
+
+        private static bool IsCooldownActive(long lastMessageTime, int cooldownMilliseconds, long now)
+        {
+            return lastMessageTime != 0 && now - lastMessageTime <= cooldownMilliseconds;
+        }
+
+        private static bool IsObjectiveAlertCooldownActive(BTPlayer player, string key, int cooldownMilliseconds, long now)
+        {
+            return player.ZoneObjectiveAlertCooldowns.TryGetValue(key, out long lastMessageTime)
+                && IsCooldownActive(lastMessageTime, cooldownMilliseconds, now);
+        }
+
+        private static void SetObjectiveAlertCooldown(BTPlayer player, string key, long now)
+        {
+            player.ZoneObjectiveAlertCooldowns[key] = now;
+            player.TempProperties.SetProperty(key, now);
         }
 
         private static bool TrySendDirectQuestObjectiveAlert(BTPlayer player, GameNPC npc)
@@ -1334,6 +1377,8 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            DQRewardQ[] playerRewardQuests = null;
+            long now = GameLoop.GameLoopTime;
             foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
             {
                 if (questTemplate == null || !questTemplate.IsActive || questTemplate is not AreaQuest)
@@ -1341,15 +1386,15 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                DQRewardQ existingQuest = FindPlayerQuestByIdentity(player, questTemplate);
-                if (existingQuest is AreaQuest)
+                string tempPropKey = $"objectivee_{questTemplate.Name}";
+                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveAlertQuestCooldownMilliseconds, now))
                 {
                     continue;
                 }
 
-                string tempPropKey = $"objectivee_{questTemplate.Name}";
-                long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertQuestCooldownMilliseconds)
+                playerRewardQuests ??= GetPlayerRewardQuestSnapshot(player);
+                DQRewardQ existingQuest = FindPlayerQuestByIdentity(playerRewardQuests, questTemplate);
+                if (existingQuest is AreaQuest)
                 {
                     continue;
                 }
@@ -1367,18 +1412,28 @@ namespace Blackthorn.GS
                 ushort heading = player.GetHeading(npc);
                 string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {npc.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                SetObjectiveAlertCooldown(player, tempPropKey, now);
                 return true;
             }
 
             return false;
         }
 
-        private static DQRewardQ FindPlayerQuestByIdentity(BTPlayer player, DQRewardQ questTemplate)
+        private static DQRewardQ[] GetPlayerRewardQuestSnapshot(BTPlayer player)
         {
-            foreach (AbstractQuest quest in player.QuestList.Keys)
+            return player.QuestList.Keys.OfType<DQRewardQ>().ToArray();
+        }
+
+        private static DQRewardQ FindPlayerQuestByIdentity(DQRewardQ[] playerRewardQuests, DQRewardQ questTemplate)
+        {
+            if (playerRewardQuests == null || playerRewardQuests.Length == 0)
             {
-                if (quest is DQRewardQ rewardQuest && DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                return null;
+            }
+
+            foreach (DQRewardQ rewardQuest in playerRewardQuests)
+            {
+                if (DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
                 {
                     return rewardQuest;
                 }
@@ -1428,15 +1483,11 @@ namespace Blackthorn.GS
 
         private static bool TrySendNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
         {
+            long now = GameLoop.GameLoopTime;
             for (int i = 0; i < activeQuests.Length; i++)
             {
                 DQRewardQ quest = activeQuests[i];
                 if (quest == null || !quest.IsActive || quest is not AreaQuest)
-                {
-                    continue;
-                }
-
-                if (!quest.CheckQuestQualification(npc, player))
                 {
                     continue;
                 }
@@ -1448,8 +1499,12 @@ namespace Blackthorn.GS
                 }
 
                 string tempPropKey = $"last_quest_alert_{questObjective.Name}";
-                long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveRumorCooldownMilliseconds)
+                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveRumorCooldownMilliseconds, now))
+                {
+                    continue;
+                }
+
+                if (!quest.CheckQuestQualification(npc, player))
                 {
                     continue;
                 }
@@ -1479,7 +1534,7 @@ namespace Blackthorn.GS
                 bool shouldYell = !npc.IsWithinRadius(player, ObjectiveRumorYellDistance);
                 string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading, shouldYell);
                 player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                SetObjectiveAlertCooldown(player, tempPropKey, now);
                 return true;
             }
 
