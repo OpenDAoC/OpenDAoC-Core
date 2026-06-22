@@ -41,7 +41,7 @@ namespace DOL.GS
 						characterId = player.InternalID,
 						characterName = player.Name,
 						level = player.Level,
-						classId = player.CharacterClass?.ID,
+						className = player.CharacterClass?.Name,
 						zoneId = player.CurrentZone?.ID,
 						zoneName = player.CurrentZone?.Description
 					});
@@ -64,7 +64,7 @@ namespace DOL.GS
 		public string characterId { get; set; }
 		public string characterName { get; set; }
 		public int? level { get; set; }
-		public int? classId { get; set; }
+		public string className { get; set; }
 		public int? zoneId { get; set; }
 		public string zoneName { get; set; }
 
@@ -76,7 +76,7 @@ namespace DOL.GS
 				characterId = null,
 				characterName = null,
 				level = null,
-				classId = null,
+				className = null,
 				zoneId = null,
 				zoneName = null
 			};
