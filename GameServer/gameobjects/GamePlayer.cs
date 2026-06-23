@@ -11594,7 +11594,7 @@ namespace DOL.GS
             m_previousLoginDate = DBCharacter.LastPlayed;
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
-
+            PlayerSimType = Client.Account.DiscordID == "BlackthornSimulator" ?  ePlayerSimType.WIZARD_PBAOE : ePlayerSimType.NONE;
             // Prepare the tasks.
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
