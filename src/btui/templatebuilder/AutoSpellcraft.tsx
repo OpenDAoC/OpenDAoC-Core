@@ -115,13 +115,13 @@ export const AUTO_SC_STAT_LIST: StatTarget[] = [
   { property: eProperty.MaxMana, name: "Power", max: 26 },
   { property: eProperty.Resist_Body, name: "Body", max: 26 },
   { property: eProperty.Resist_Cold, name: "Cold", max: 26 },
-  { property: eProperty.Resist_Crush, name: "Crush Resist", max: 26 },
+  { property: eProperty.Resist_Crush, name: "Crush", max: 26 },
   { property: eProperty.Resist_Energy, name: "Energy", max: 26 },
   { property: eProperty.Resist_Heat, name: "Heat", max: 26 },
   { property: eProperty.Resist_Matter, name: "Matter", max: 26 },
-  { property: eProperty.Resist_Slash, name: "Slash Resist", max: 26 },
+  { property: eProperty.Resist_Slash, name: "Slash", max: 26 },
   { property: eProperty.Resist_Spirit, name: "Spirit", max: 26 },
-  { property: eProperty.Resist_Thrust, name: "Thrust Resist", max: 26 },
+  { property: eProperty.Resist_Thrust, name: "Thrust", max: 26 },
 ];
 
 /** Stats that only apply to specific caster archetypes. */

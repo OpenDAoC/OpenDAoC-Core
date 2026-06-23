@@ -334,9 +334,9 @@ const getEffectsByType = (type: string): { value: number; label: string }[] => {
       return [{ value: eProperty.MaxMana, label: "Power" }];
     case "Resists":
       return [
-        { value: eProperty.Resist_Thrust, label: "Thrust Resist" },
-        { value: eProperty.Resist_Crush, label: "Crush Resist" },
-        { value: eProperty.Resist_Slash, label: "Slash Resist" },
+        { value: eProperty.Resist_Thrust, label: "Thrust" },
+        { value: eProperty.Resist_Crush, label: "Crush" },
+        { value: eProperty.Resist_Slash, label: "Slash" },
         { value: eProperty.Resist_Heat, label: "Heat" },
         { value: eProperty.Resist_Cold, label: "Cold" },
         { value: eProperty.Resist_Matter, label: "Matter" },
