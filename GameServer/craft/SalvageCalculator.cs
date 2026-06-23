@@ -329,7 +329,6 @@ namespace DOL.GS.SalvageCalc
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
             SalvageCalculator.Init();
-            Console.WriteLine("SalvageCalc loaded");
         }
         public static string[] ClothSalvageList = new string[30];
         public static string[] LeatherSalvageList = new string[30];

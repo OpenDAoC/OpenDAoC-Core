@@ -377,7 +377,7 @@ public class AchievementReskinVendor : GameNPC
             newInventoryItem.Count = 1;
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             // player.RemoveBountyPoints(300);
             //player.RealmPoints -= price;
             //player.RespecRealm();
@@ -456,8 +456,7 @@ public class AchievementReskinVendor : GameNPC
             newInventoryItem.Color = item.Color;
             newInventoryItem.Count = 1;
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             // player.RemoveBountyPoints(300);
             //player.RealmPoints -= price;
             //player.RespecRealm();

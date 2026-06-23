@@ -173,60 +173,7 @@ namespace DOL.AI.Brain
                 }
             } */
 
-            if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
-            {
-                foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
-                {
-                    if (player.Level == 50) continue;
-
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
-                    {
-                        foreach (DQRewardQ questTemplate in this.Body.QuestsPartOf)
-                        {
-                            if (!questTemplate.IsActive) continue;
-                            if (!(questTemplate is AreaQuest)) continue;
-                            var tempPropKey = $"objectivee_{questTemplate.Name}";
-
-                            DQRewardQ existingQuest = player.QuestList.Keys
-                                .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
-
-                            if (existingQuest is AreaQuest existingAreaQuest)
-                            {
-                                continue;
-                            }
-
-                            if (!questTemplate.CheckQuestQualification(this.Body, player))
-                            {
-                                continue;
-                            }
-                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 30))
-                            {
-                                ushort heading = player.GetHeading(this.Body);
-                                //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                if (!ZoneTaskGen.TryReserveObjectiveAlert(player))
-                                {
-                                    continue;
-                                }
-
-                                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
-                            }
-                        }
-                    }
-                }
-            }
-
-            //NPCs should tell players where nearby quest objectives are
-
-
-            if (m_totalThinks % 2 == 0)
-            {
-                ZoneTaskGen.SendNPCDialog(this.Body);
-            }
+            // Quest objective alerts are sent when the NPC is added to a player's object cache.
             #endregion Blackthorn Stuff
         }
 
@@ -246,12 +193,15 @@ namespace DOL.AI.Brain
 
             m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
 
-            if (!Body.IsAlive)
-                return;
+			if (!Body.IsAlive)
+				return;
 
-            foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
-                Body.TrySendTownCraftPromptTo(player);
-        }
+			if (!Body.HasTownCraftPromptNeed())
+				return;
+
+			foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+				Body.TrySendTownCraftPromptTo(player);
+		}
 
         public virtual bool CheckProximityAggro()
         {

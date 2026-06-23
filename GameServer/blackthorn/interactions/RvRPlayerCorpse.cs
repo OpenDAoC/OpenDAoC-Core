@@ -596,9 +596,8 @@ namespace Blackthorn.GS
                         }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Console.WriteLine($"Error saving random unique skull to database: {ex.Message}");
                 }
             }
         }
@@ -724,9 +723,8 @@ namespace Blackthorn.GS
             {
                 GameServer.Database.AddObject(uniqueSkull);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error saving unique skull to database: {ex.Message}");
                 return false;
             }
 
@@ -822,9 +820,8 @@ namespace Blackthorn.GS
                 GameServer.Database.AddObject(template);
                 return template;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error creating skull template: {ex.Message}");
                 return null;
             }
         }
@@ -1015,10 +1012,9 @@ namespace Blackthorn.GS
                 // Create a timer that will spawn the corpse after 25 seconds
                 new ECSGameTimer(deadPlayer, timer => SpawnPlayerCorpse(timer, deadPlayer), CORPSE_SPAWN_DELAY);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log error
-                Console.WriteLine($"Error starting corpse spawn timer: {ex.Message}");
             }
         }
 
@@ -1061,10 +1057,9 @@ namespace Blackthorn.GS
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log error
-                Console.WriteLine($"Error spawning RvR corpse: {ex.Message}");
             }
 
             return 0; // Timer only fires once

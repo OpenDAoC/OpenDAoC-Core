@@ -71,14 +71,6 @@ namespace DOL.GS
                 //dataQuest.LoadTriggers(); dont do this, bad perf
 
                 BTUIQuest btQuest = new BTUIQuest(dataQuest, player, refreshActiveGoals: false);
-                /*
-                Console.WriteLine("@@@@@@@@@@@@@@@@@@");
-                Console.WriteLine($"allMapMarkers {allMapMarkers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"dataQuest markers {btQuest.Markers.Count}");*/
-
                 if (btQuest.Markers == null)
                 {
                     btQuest.Markers = new List<BTUIMapMarker>();
@@ -182,7 +174,6 @@ namespace DOL.GS
             List<BTUIQuest> availableQuests = new List<BTUIQuest>();
 
            
-            //Console.WriteLine($"{realm} forrr validQuests " + validQuests.Count);
 
             ERegion startRegion = 0;
             switch (realm)
@@ -339,7 +330,6 @@ namespace DOL.GS
                     if (!isQuestValid)
                     {
 
-                        //Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
                         continue;
                     }
                     availableQuests.Add(availableQuest);

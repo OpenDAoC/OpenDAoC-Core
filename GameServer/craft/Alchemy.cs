@@ -432,12 +432,10 @@ namespace DOL.GS
                 return string.Empty;
             }
             procValue = procValues[procType];
-            Console.WriteLine($"ProcValue was {procValue}");
             if (preview != null && preview.EffectiveTierDifference < 0)
             {
                 procValue = (int)((double)procValue * (Math.Pow(0.85d, Math.Abs((double)preview.EffectiveTierDifference))));
             }
-            Console.WriteLine($"ProcValue now {procValue}");
 
 
             DbSpell procSpell = null;

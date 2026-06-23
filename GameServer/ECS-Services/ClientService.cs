@@ -59,7 +59,6 @@ namespace DOL.GS
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
                     {
-                        Console.WriteLine($"Gameserver isnt open yet, can't create fakeplayers");
                     }
                     else
                     {
@@ -766,6 +765,9 @@ namespace DOL.GS
                     break;
                 }
             }
+
+            if (player is BTPlayer btPlayer)
+                btPlayer.OnObjectAddedToCache(gameObject);
         }
 
         private static void OnObjectCreateOrUpdateForPlayer(GamePlayer player, GameObject gameObject)

@@ -44,7 +44,6 @@ namespace DOL.GS
 			EmptyTemplate = temp;
 		}
 
-		public override ICollection<DbInventoryItem> AllItems => m_items.Values;
 		/// <summary>
 		/// Create the hash table
 		/// </summary>
@@ -346,7 +345,6 @@ namespace DOL.GS
 				
 				foreach (DbNpcEquipment npcItem in npcEquip)
 				{
-					//Console.WriteLine("Doood adding to " + npcItem.Slot)
 					if (!AddNPCEquipment((eInventorySlot)npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
 					{
 						//if (log.IsWarnEnabled)

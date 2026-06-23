@@ -40,7 +40,6 @@ namespace DOL.GS
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
 			Init();
-            Console.WriteLine("LootList initialized!");
         }
         private static IMemoryCache _cache;
 		public static void Init()
@@ -206,7 +205,6 @@ namespace DOL.GS
                         if (--(lootCandidates[tmpidx].Count) <= 0)
                         {
                             lootCandidates.RemoveAt(tmpidx);
-                            Console.WriteLine($"none left, lets remove at {i}");
                         }*/
                     }
 

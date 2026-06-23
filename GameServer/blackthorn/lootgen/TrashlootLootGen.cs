@@ -1235,7 +1235,6 @@ namespace DOL.GS
             {
                 
 
-                //Console.WriteLine($"there are {Trashloot.Count} Trashloot items");
                 if (player == null)
                 {
                     return loot;
@@ -1279,7 +1278,6 @@ namespace DOL.GS
 
                 if (killer.Level > 35) chance = chance / 2;
 
-                //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))
                     return loot;
 

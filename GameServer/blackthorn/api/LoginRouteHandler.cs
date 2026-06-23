@@ -82,8 +82,7 @@ namespace DOL.GS.API.Routes
                 }
 
                 // Normal username/password login
-                username = request.username;
-                username = username.ToLower();
+                username = NormalizeAccountName(request.username);
                 password = request.password;
 
                 if (string.IsNullOrEmpty(version))
@@ -402,6 +401,11 @@ namespace DOL.GS.API.Routes
             return playerAccount;
         }
 
+        internal static string NormalizeAccountName(string username)
+        {
+            return string.IsNullOrWhiteSpace(username) ? null : username.Trim().ToLowerInvariant();
+        }
+
         internal static async Task<bool> TryWriteLauncherErrorAsync(HttpContext context)
         {
             if (string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
@@ -598,8 +602,7 @@ namespace DOL.GS.API.Routes
                 var body = await reader.ReadToEndAsync();
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
 
-                string username = request.username;
-                username = username?.ToLower();
+                string username = LoginRouteHandler.NormalizeAccountName(request.username);
                 string password = request.password;
                 string version = "";
                 string hwid = null;
@@ -666,7 +669,16 @@ namespace DOL.GS.API.Routes
                 if (log.IsInfoEnabled)
                     log.Info("New account created via API: " + username);
 
-                GameServer.Database.AddObject(playerAccount);
+                if (!GameServer.Database.AddObject(playerAccount))
+                {
+                    log.Warn($"API Account Create Attempt - AddObject failed for {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Unable to create account right now. Please try again."
+                    });
+                    return;
+                }
 
                 await c.Response.WriteAsJsonAsync(new
                 {

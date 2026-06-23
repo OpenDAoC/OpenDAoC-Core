@@ -1,4 +1,4 @@
-using System.Linq;
+using DOL.Database;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -7,15 +7,33 @@ namespace DOL.GS.PacketHandler.Client.v168
 	{
 		protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
 		{
-			var slot = packet.ReadByte();
-			if (slot >= 0x14)
-				slot += 300 - 0x14;
-			else if (slot >= 0x0A)
-				slot += 200 - 0x0A;
-			else
-				slot += 100;
-			slot += client.CharacterPage == 2 ? 10 : 0;
-			var character = client.Account.Characters.FirstOrDefault(c => c.AccountSlot == slot);
+			int slot = packet.ReadByte();
+			if (!client.TryGetCharacterSelectSlot(slot, out int accountSlot))
+			{
+				if (slot >= 0x14)
+					accountSlot = slot + 300 - 0x14;
+				else if (slot >= 0x0A)
+					accountSlot = slot + 200 - 0x0A;
+				else
+					accountSlot = slot + 100;
+
+				accountSlot += client.CharacterPage == 2 ? 10 : 0;
+			}
+
+			DbCoreCharacter character = null;
+			DbCoreCharacter[] characters = client.Account.Characters;
+
+			if (characters != null)
+			{
+				for (int i = 0; i < characters.Length; i++)
+				{
+					if (characters[i] != null && characters[i].AccountSlot == accountSlot)
+					{
+						character = characters[i];
+						break;
+					}
+				}
+			}
 
 			if (character == null)
 				return;

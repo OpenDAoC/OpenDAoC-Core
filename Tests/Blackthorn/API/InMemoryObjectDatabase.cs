@@ -1,8 +1,5 @@
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 using DOL.Database;
 
 namespace DOL.GS.Blackthorn.API
@@ -77,7 +74,7 @@ namespace DOL.GS.Blackthorn.API
                 : null;
         }
 
-        public IList<TObject> FindObjectsByKey<TObject>(IEnumerable<object> keys) where TObject : DataObject
+        public List<TObject> FindObjectsByKey<TObject>(IEnumerable<object> keys) where TObject : DataObject
         {
             return (keys ?? Enumerable.Empty<object>())
                 .Select(FindObjectByKey<TObject>)
@@ -90,7 +87,7 @@ namespace DOL.GS.Blackthorn.API
             throw new NotSupportedException("Use explicit seeded objects or FindObjectByKey in fast API endpoint tests.");
         }
 
-        public IList<TObject> SelectObjects<TObject>(WhereClause whereClause) where TObject : DataObject
+        public List<TObject> SelectObjects<TObject>(WhereClause whereClause) where TObject : DataObject
         {
             throw new NotSupportedException("Use explicit seeded objects or FindObjectByKey in fast API endpoint tests.");
         }
@@ -100,12 +97,12 @@ namespace DOL.GS.Blackthorn.API
             throw new NotSupportedException("Raw SQL is not available in fast API endpoint tests.");
         }
 
-        public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch) where TObject : DataObject
+        public List<List<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch) where TObject : DataObject
         {
             throw new NotSupportedException("Use explicit seeded objects in fast API endpoint tests.");
         }
 
-        public IList<TObject> SelectAllObjects<TObject>() where TObject : DataObject
+        public List<TObject> SelectAllObjects<TObject>() where TObject : DataObject
         {
             return _objects.TryGetValue(typeof(TObject), out ConcurrentDictionary<object, DataObject> table)
                 ? table.Values.Cast<TObject>().ToList()

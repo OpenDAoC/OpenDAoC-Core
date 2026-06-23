@@ -367,7 +367,6 @@ namespace DOL.GS.Quests
             watch.Start();
             ParseQuestData(null, steps);
             watch.Stop();
-            // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
 
             if (Goals.Count > 0)
             {
@@ -634,7 +633,7 @@ namespace DOL.GS.Quests
                         var inner = JsonConvert.DeserializeObject<string>(dataQuest.StartObject.ToString());
                         StartObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(inner);
                     }
-                    catch (Exception ex2)
+                    catch (Exception)
                     {
                         log.Error($"Inner also failed - Failed to load quest startobject {dataQuest.ID}");
                         StartObject = new Dictionary<string, object>();
@@ -852,7 +851,6 @@ namespace DOL.GS.Quests
                         List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                         if (cachedMarkers == null)
                         {
-                            //Console.WriteLine($"null cachedmarkers");
                             //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
                             var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
                             if (npcs.Count == 0)
@@ -862,7 +860,6 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
-                                //Console.WriteLine($"Got {npcs.Count} npcs");
                                 foreach (GameNPC npc in npcs)
                                 {
                                     npc.AddQuestPartOf(this);
@@ -2303,8 +2300,6 @@ namespace DOL.GS.Quests
         }
         public void PrintCustomProperties()
         {
-            Console.WriteLine(" ");
-            Console.WriteLine($"GetDQCustomProperty {m_DQcustomProperties.Keys.Count} keys");
 
             var builder = new StringBuilder();
             foreach (string hKey in m_DQcustomProperties.Keys)
@@ -2314,7 +2309,6 @@ namespace DOL.GS.Quests
                 builder.Append(m_DQcustomProperties[hKey]);
                 builder.Append(";");
             }
-            Console.WriteLine($"builder {builder.ToString()}");
         }
         /// <summary>
         /// This method clears the custom property string to remove problems with repeatable quests

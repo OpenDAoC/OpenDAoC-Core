@@ -42,7 +42,6 @@ namespace DOL.GS
             string username = request.username;
             username = username.ToLower();
             string password = request.password;
-            Console.WriteLine($"hi> {request.accountsCount}");
             long accountsCount = request.accountsCount;
             string version = "";
 

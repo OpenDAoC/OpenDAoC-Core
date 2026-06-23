@@ -325,7 +325,6 @@ namespace DOL.GS.Commands
 					{
 						if (test.FullName.Contains("Trainer"))
 						{
-							//Console.WriteLine($"Found {test.FullName}");
 						}
 					}
 					if (mob != null)
@@ -1507,7 +1506,6 @@ namespace DOL.GS.Commands
 
 			if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
 			{
-				Console.WriteLine($"huh");
 				string oldValue = targetMob.NPCTemplate.Level;
 				targetMob.NPCTemplate.Level = args[2];
                 var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
@@ -1522,7 +1520,6 @@ namespace DOL.GS.Commands
             } 
 			else {
 
-                Console.WriteLine($"hsaduh");
                 byte level;
 
                 if (args.Length > 2 && byte.TryParse(args[2], out level))

@@ -139,11 +139,6 @@ namespace DOL.GS
 				.Take(MaxRecommendations)
 				.ToList();
 
-			Console.WriteLine("AccountSocialProfileService.GetRecommendations: account={0}, candidates={1}, recommendations={2}, ms={3}",
-				normalizedAccountName,
-				data.Candidates.Count,
-				recommendations.Count,
-				MonotonicTime.NowMs - start);
 
 			return recommendations;
 		}

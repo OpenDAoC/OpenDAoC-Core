@@ -90,7 +90,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBTrigger));
 
-            Console.WriteLine("DBTrigger DB registered!");
         }
 
     }

@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using System.Reflection;
 
 namespace Blackthorn.UnitTests;
 
@@ -198,5 +199,37 @@ public sealed class KeepReforgeUtilityBudgetTests
 
         Assert.True(result.success, result.error);
         Assert.Equal(50.00, result.finalUtility);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AssignStats_ClearsInheritedExtraBonusSlot()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Hidden Cap Greatsword",
+            Level = 50,
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = (int)eObjectType.TwoHandedWeapon,
+            ExtraBonusType = (int)eProperty.QuiCapBonus,
+            ExtraBonus = 25,
+        };
+
+        InvokeAssignStats(
+            item,
+            new List<KeepReforgeStatLine>
+            {
+                new() { property = (int)eProperty.Quickness, value = 25 },
+            });
+
+        Assert.Equal(0, item.ExtraBonusType);
+        Assert.Equal(0, item.ExtraBonus);
+    }
+
+    private static void InvokeAssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("AssignStats", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, stats });
     }
 }

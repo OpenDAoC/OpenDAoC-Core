@@ -148,7 +148,6 @@ namespace DOL.GS
 
         public static void GenerateReward(GameLiving living, int amount)
         {
-            Console.WriteLine($"Atlas generatereward isnt implemented");
         }
 
         public static GeneratedUniqueItem GenerateMonsterLootROG(eRealm realm, eCharacterClass charClass, byte level, bool isFrontierKill)

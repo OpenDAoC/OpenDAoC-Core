@@ -79,7 +79,6 @@ namespace DOL.GS.Commands
                 WindowName = "Customise",
                 Scale = scale
             };
-            Console.WriteLine($"Sending Customise Window: {JsonConvert.SerializeObject(iii)}");
             BlackthornWebSocket.PushOpenWindow(token, iii);
         }
     }

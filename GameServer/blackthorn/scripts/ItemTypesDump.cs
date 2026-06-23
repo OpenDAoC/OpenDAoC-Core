@@ -130,7 +130,6 @@ namespace DOL.GS.GameEvents
                     }
                     if (category == null)
                     {
-                        Console.WriteLine($"We don't support this {gennedItem.Object_Type}");
                     }
 
                     ObjectTypeDump exists = category.objectTypeDumps.Where(A => A.objectType == gennedItem.Object_Type).FirstOrDefault();

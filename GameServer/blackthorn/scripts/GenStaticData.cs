@@ -42,7 +42,6 @@ namespace DOL.GS.GameEvents
             return;
 
             List<DbItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
-            Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
             foreach (eCharacterClass eCharacterClass in Enum.GetValues(typeof(eCharacterClass)))
@@ -60,7 +59,6 @@ namespace DOL.GS.GameEvents
                     eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
                     GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand) {
-                        Console.WriteLine($"Fixed {brokenItem.Id_nb} after {attempts} attempts");
                         brokenItem.SPD_ABS = gennedItem.SPD_ABS;
                         brokenItem.Dirty = true;
                         GameServer.Database.ExecuteNonQuery($"update ItemTemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
@@ -70,11 +68,9 @@ namespace DOL.GS.GameEvents
                     }
 
                     if (attempts % 500 == 0 ){
-                        Console.WriteLine($"spd_abs issue Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"spd_Abs - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -99,7 +95,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -109,12 +104,10 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
 
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -138,7 +131,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -148,12 +140,10 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
 
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -180,7 +170,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -190,19 +179,14 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight - Can't fix {brokenItem.Id_nb} ({brokenItem.Object_Type}) sad face, too many attempts");
                         break;
                     }
                 }
 
             }
-            Console.WriteLine($"Completed weight/price fixes");
-            Console.WriteLine($"Completed weight/price fixes");
-            Console.WriteLine($"Completed weight/price fixes");
 
 
 
@@ -222,7 +206,6 @@ namespace DOL.GS.GameEvents
         { 
 
             List<DbItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
-            Console.WriteLine($"Going through {brokenItems.Count} staffs");
 
 
             int fixeditems = 0;
@@ -243,7 +226,6 @@ namespace DOL.GS.GameEvents
                         int max = Math.Min(50, brokenItem.Level);
                         if (amount < max)
                         {
-                            Console.WriteLine($"{brokenItem.Name} has {amount} {statType} but needs to be {brokenItem.Level}");
 
                             GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Bonus{(i + 1)} = {max} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                             fixeditems += 1;
@@ -251,7 +233,6 @@ namespace DOL.GS.GameEvents
                     }
                 }
             }
-            Console.WriteLine($"Fixed {fixeditems} focus staffs");
 
 
         }
@@ -760,8 +741,6 @@ namespace DOL.GS.GameEvents
                 {
                     item.Bonus = 4;
                     GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set `Bonus` = {item.Bonus} where Id_nb = '{item.Id_nb}'");
-                    Console.WriteLine($"Item Name '{itemName}'");
-                    Console.WriteLine($"Updated {item.Id_nb} to {item.Bonus}");
                 }
 
             }
@@ -899,7 +878,6 @@ namespace DOL.GS.GameEvents
                     Material = response.ID
                 });
 
-                Console.WriteLine($"generated {item.GeneratedSalvage}");
                 if (prior != item.GeneratedSalvage)
                 {
                     item.Dirty = true;
@@ -908,7 +886,6 @@ namespace DOL.GS.GameEvents
 
                     if (itemsDone % 50 == 0)
                     {
-                        Console.WriteLine($"Doneee {itemsDone}");
                         
                     }
                 }
@@ -940,8 +917,6 @@ namespace DOL.GS.GameEvents
                 var exists = allItems.Where(a => a.Id_nb == merchantItem.ItemTemplateID).FirstOrDefault();
                 if (exists != null) continue;
 
-                Console.WriteLine(" ");
-                Console.WriteLine($"Trying to fix merchantitem {merchantItem.ItemListID} - {merchantItem.ItemTemplateID}");
 
                 var matchingItems = allItems.Where(item => item.Id_nb.Substring(0, item.Id_nb.Length - 1) == merchantItem.ItemTemplateID).ToList();
                 if (matchingItems.Count == 0)
@@ -950,17 +925,14 @@ namespace DOL.GS.GameEvents
                 }
                 if (matchingItems.Count == 0)
                 {
-                    Console.WriteLine($"Can't fix it, no matching items");
                     continue;
                 }
                 if (matchingItems.Count > 1)
                 {
-                    Console.WriteLine($"Can't fix it, too many matching items {matchingItems.Count}");
                     continue;
                 }
                 if (matchingItems.Count == 1)
                 {
-                    Console.WriteLine($"Easy fix!");
                     DbItemTemplate item = matchingItems.FirstOrDefault();
                     merchantItem.ItemTemplateID = item.Id_nb;
                     merchantItem.Dirty = true;
@@ -977,13 +949,11 @@ namespace DOL.GS.GameEvents
                 string key = $"{merchantItem.ItemListID}_{merchantItem.ItemTemplateID}_{merchantItem.PageNumber}_{merchantItem.SlotPosition}";
                 if (doneKeys.Contains(key))
                 {
-                    Console.WriteLine($"Already done key {key}");
                     continue;
                 }
                 var sameSlots = merchantItems.Where(a => a.ItemListID == merchantItem.ItemListID && a.PageNumber == merchantItem.PageNumber && a.SlotPosition == merchantItem.SlotPosition && a.ObjectId != merchantItem.ObjectId).ToList();
                 if (sameSlots.Count > 0)
                 {
-                    Console.WriteLine($"{merchantItem.ObjectId} {merchantItem.ItemListID} has {merchantItem.ItemTemplateID} x{sameSlots.Count}! removing all of them except 1");
                     foreach (var slot in sameSlots)
                     {
                         GameServer.Database.ExecuteNonQuery($"delete from merchantitem where MerchantItem_ID = '{slot.ObjectId}'");

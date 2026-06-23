@@ -8,7 +8,6 @@ using DOL.GS.PacketHandler;
 using DOL.Language;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
-using System.Linq;
 using System.Diagnostics;
 
 namespace DOL.GS;
@@ -106,13 +105,26 @@ public class ExplorationAreaControllerNPC : NPCArea
             //    player.GainExperience(eXPSource.Exploration, xp);
                 player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
                 Stopwatch e = Stopwatch.StartNew();
-                var zonePoints = Areas.Where(a => a is ExplorationAreaControllerNPC && a.CurrentZone.ID == this.CurrentZone.ID).ToList();
+                int zonePointCount = 0;
+                int explored = 0;
+                foreach (ExplorationAreaControllerNPC area in Areas)
+                {
+                    if (area?.CurrentZone == null || area.CurrentZone.ID != this.CurrentZone.ID)
+                    {
+                        continue;
+                    }
 
-                int explored = zonePoints.Where(a => player.ExploreList.Contains(a.InternalID)).Count();
+                    zonePointCount++;
+                    if (player.ExploreList.Contains(area.InternalID))
+                    {
+                        explored++;
+                    }
+                }
+
                 var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
                 player.ExploreZones[this.CurrentZone.ID].current = explored + namedProgress.current;
-                player.ExploreZones[this.CurrentZone.ID].max = zonePoints.Count + namedProgress.max;
-                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored + namedProgress.current}/{zonePoints.Count + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.ExploreZones[this.CurrentZone.ID].max = zonePointCount + namedProgress.max;
+                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored + namedProgress.current}/{zonePointCount + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 e.Stop();
                 //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }

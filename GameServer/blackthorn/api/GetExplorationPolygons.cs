@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using BlackthornLauncher;
@@ -62,6 +64,7 @@ namespace DOL.GS
     {
         public ushort ZoneId { get; set; }
         public ExplorationPolygonDefinition[] Polygons { get; set; } = Array.Empty<ExplorationPolygonDefinition>();
+        public GameNPC[][] MonstersByPolygon { get; set; } = Array.Empty<GameNPC[]>();
     }
 
     internal sealed class ExplorationPolygonLevelCacheEntry
@@ -172,8 +175,8 @@ namespace DOL.GS
         private const long LevelCacheSeconds = 60;
         internal const string DungeonZoneKeyPrefix = "zonedb_";
 
-        private static readonly object CacheLock = new();
-        private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
+        private static ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
+        private static readonly ConcurrentDictionary<ushort, Lazy<ExplorationZonePolygonCacheEntry>> ZonePolygonCacheBuildsByZone = new();
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -199,42 +202,73 @@ namespace DOL.GS
             return inside;
         }
 
-        private static void WarmZonePolygonCaches()
+        internal static void WarmZonePolygonCaches(IEnumerable<GameNPC> worldNpcs = null)
         {
+            Dictionary<ushort, List<GameNPC>> worldNpcsByZone = BuildWorldNpcLookup(worldNpcs);
             var zoneIds = ExplorationAreaControllerNPC.Areas
                 .Where(npc => npc.CurrentZone != null && npc.Brain is NPCAreaBrain areaBrain && areaBrain.AggroRange >= 1000)
                 .Select(npc => npc.CurrentZone.ID)
+                .Concat(worldNpcsByZone
+                    .Where(entry => WorldMgr.GetZone(entry.Key)?.IsDungeon == true)
+                    .Select(entry => entry.Key))
                 .Distinct()
                 .ToList();
 
-            var zoneCaches = new Dictionary<ushort, ExplorationZonePolygonCacheEntry>();
+            var zoneCaches = new ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry>();
             foreach (ushort zoneId in zoneIds)
             {
-                zoneCaches[zoneId] = BuildZonePolygonCache(zoneId);
+                zoneCaches[zoneId] = BuildZonePolygonCache(zoneId, worldNpcsByZone);
             }
 
-            lock (CacheLock)
-            {
-                _zonePolygonCacheByZone = zoneCaches;
-            }
+            Volatile.Write(ref _zonePolygonCacheByZone, zoneCaches);
+        }
+
+        private static Dictionary<ushort, List<GameNPC>> BuildWorldNpcLookup(IEnumerable<GameNPC> worldNpcs)
+        {
+            return (worldNpcs ?? WorldMgr.GetAllNPCs())
+                .Where(npc => npc?.CurrentZone != null)
+                .GroupBy(npc => npc.CurrentZone.ID)
+                .ToDictionary(group => group.Key, group => group.ToList());
         }
 
         private static ExplorationZonePolygonCacheEntry GetOrBuildZonePolygonCache(ushort zoneId)
         {
-            lock (CacheLock)
+            ConcurrentDictionary<ushort, ExplorationZonePolygonCacheEntry> zoneCaches = Volatile.Read(ref _zonePolygonCacheByZone);
+            if (zoneCaches.TryGetValue(zoneId, out ExplorationZonePolygonCacheEntry cachedZone))
             {
-                if (_zonePolygonCacheByZone.TryGetValue(zoneId, out ExplorationZonePolygonCacheEntry cachedZone))
-                {
-                    return cachedZone;
-                }
+                return cachedZone;
+            }
 
-                ExplorationZonePolygonCacheEntry builtZone = BuildZonePolygonCache(zoneId);
-                _zonePolygonCacheByZone[zoneId] = builtZone;
-                return builtZone;
+            Lazy<ExplorationZonePolygonCacheEntry> zoneBuild = ZonePolygonCacheBuildsByZone.GetOrAdd(
+                zoneId,
+                static zone => new Lazy<ExplorationZonePolygonCacheEntry>(
+                    () => BuildZonePolygonCache(zone),
+                    LazyThreadSafetyMode.ExecutionAndPublication));
+
+            try
+            {
+                ExplorationZonePolygonCacheEntry builtZone = zoneBuild.Value;
+                zoneCaches = Volatile.Read(ref _zonePolygonCacheByZone);
+                return zoneCaches.GetOrAdd(zoneId, builtZone);
+            }
+            finally
+            {
+                RemoveZonePolygonCacheBuild(zoneId, zoneBuild);
             }
         }
 
+        private static void RemoveZonePolygonCacheBuild(ushort zoneId, Lazy<ExplorationZonePolygonCacheEntry> zoneBuild)
+        {
+            ((ICollection<KeyValuePair<ushort, Lazy<ExplorationZonePolygonCacheEntry>>>)ZonePolygonCacheBuildsByZone)
+                .Remove(new KeyValuePair<ushort, Lazy<ExplorationZonePolygonCacheEntry>>(zoneId, zoneBuild));
+        }
+
         private static ExplorationZonePolygonCacheEntry BuildZonePolygonCache(ushort zoneId)
+        {
+            return BuildZonePolygonCache(zoneId, BuildWorldNpcLookup(null));
+        }
+
+        private static ExplorationZonePolygonCacheEntry BuildZonePolygonCache(ushort zoneId, IReadOnlyDictionary<ushort, List<GameNPC>> worldNpcsByZone)
         {
             var zone = WorldMgr.GetZone(zoneId);
             if (zone == null)
@@ -248,7 +282,7 @@ namespace DOL.GS
 
             if (zone.IsDungeon)
             {
-                return BuildDungeonZonePolygonCache(zone);
+                return BuildDungeonZonePolygonCache(zone, worldNpcsByZone);
             }
 
             var zoneSites = ExplorationAreaControllerNPC.Areas
@@ -304,14 +338,17 @@ namespace DOL.GS
                 });
             }
 
-            return new ExplorationZonePolygonCacheEntry
+            var zoneCache = new ExplorationZonePolygonCacheEntry
             {
                 ZoneId = zoneId,
                 Polygons = polygons.ToArray()
             };
+
+            zoneCache.MonstersByPolygon = BuildMonstersByPolygon(zoneCache, zone, worldNpcsByZone);
+            return zoneCache;
         }
 
-        private static ExplorationZonePolygonCacheEntry BuildDungeonZonePolygonCache(Zone zone)
+        private static ExplorationZonePolygonCacheEntry BuildDungeonZonePolygonCache(Zone zone, IReadOnlyDictionary<ushort, List<GameNPC>> worldNpcsByZone)
         {
             int zoneWidth = zone.Width > 0 ? zone.Width : (int)ZoneBounds;
             int zoneHeight = zone.Height > 0 ? zone.Height : (int)ZoneBounds;
@@ -344,11 +381,60 @@ namespace DOL.GS
                     .ToArray()
             };
 
-            return new ExplorationZonePolygonCacheEntry
+            var zoneCache = new ExplorationZonePolygonCacheEntry
             {
                 ZoneId = zone.ID,
                 Polygons = new[] { polygon }
             };
+
+            zoneCache.MonstersByPolygon = BuildMonstersByPolygon(zoneCache, zone, worldNpcsByZone);
+            return zoneCache;
+        }
+
+        private static GameNPC[][] BuildMonstersByPolygon(
+            ExplorationZonePolygonCacheEntry zoneCache,
+            Zone zone,
+            IReadOnlyDictionary<ushort, List<GameNPC>> worldNpcsByZone)
+        {
+            var monstersByPolygon = zoneCache.Polygons
+                .Select(_ => new List<GameNPC>())
+                .ToArray();
+
+            if (zone == null || zoneCache.Polygons.Length == 0 || worldNpcsByZone == null || !worldNpcsByZone.TryGetValue(zone.ID, out List<GameNPC> zoneNpcs))
+            {
+                return monstersByPolygon.Select(monsters => monsters.ToArray()).ToArray();
+            }
+
+            foreach (GameNPC zoneNpc in zoneNpcs)
+            {
+                if (zoneNpc?.CurrentZone?.ID != zone.ID || zoneNpc.Realm != eRealm.None)
+                {
+                    continue;
+                }
+
+                int zoneX = zoneNpc.X - zone.XOffset;
+                int zoneY = zoneNpc.Y - zone.YOffset;
+                int polygonIndex = FindPolygonIndex(zoneCache, zoneX, zoneY);
+                if (polygonIndex >= 0)
+                {
+                    monstersByPolygon[polygonIndex].Add(zoneNpc);
+                }
+            }
+
+            return monstersByPolygon.Select(monsters => monsters.ToArray()).ToArray();
+        }
+
+        private static IReadOnlyList<GameNPC> GetCachedMonstersForPolygon(ExplorationZonePolygonCacheEntry zoneCache, int polygonIndex)
+        {
+            if (zoneCache.MonstersByPolygon == null
+                || polygonIndex < 0
+                || polygonIndex >= zoneCache.MonstersByPolygon.Length
+                || zoneCache.MonstersByPolygon[polygonIndex] == null)
+            {
+                return Array.Empty<GameNPC>();
+            }
+
+            return zoneCache.MonstersByPolygon[polygonIndex];
         }
 
         private static bool ContainsPoint(ExplorationPolygonDefinition polygon, int x, int y)
@@ -383,25 +469,18 @@ namespace DOL.GS
                 return Array.Empty<GameNPC>();
             }
 
-            Zone zone = WorldMgr.GetZone(zoneId);
-            if (zone == null)
+            return GetCachedMonstersForPolygon(zoneCache, polygonIndex);
+        }
+
+        private static bool HasExaminedMonsterInPolygon(BTPlayer player, ExplorationZonePolygonCacheEntry zoneCache, int polygonIndex)
+        {
+            if (player == null)
             {
-                return Array.Empty<GameNPC>();
+                return false;
             }
 
-            return zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
-                .Where(npc =>
-                {
-                    if (npc.CurrentZone?.ID != zone.ID || npc.Realm != eRealm.None)
-                    {
-                        return false;
-                    }
-
-                    int zoneX = npc.X - zone.XOffset;
-                    int zoneY = npc.Y - zone.YOffset;
-                    return FindPolygonIndex(zoneCache, zoneX, zoneY) == polygonIndex;
-                })
-                .ToList();
+            return GetCachedMonstersForPolygon(zoneCache, polygonIndex)
+                .Any(mob => ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetMobExaminedKey(mob)));
         }
 
         private static List<BTUIQuest> GetQuestsInLevelRange(IEnumerable<BTUIQuest> quests, byte playerLevel)
@@ -422,12 +501,8 @@ namespace DOL.GS
 
         private static ExplorationPolygonLevelCacheEntry BuildLevelCache(ExplorationZonePolygonCacheEntry zoneCache, eRealm realm, byte playerLevel)
         {
-            var availableQuestIdsByPolygon = zoneCache.Polygons
-                .Select(_ => new HashSet<int>())
-                .ToArray();
-            var availableAreaQuestIdsByPolygon = zoneCache.Polygons
-                .Select(_ => new HashSet<int>())
-                .ToArray();
+            HashSet<int>[] availableQuestIdsByPolygon = new HashSet<int>[zoneCache.Polygons.Length];
+            HashSet<int>[] availableAreaQuestIdsByPolygon = new HashSet<int>[zoneCache.Polygons.Length];
 
             if (realm != eRealm.None)
             {
@@ -450,9 +525,11 @@ namespace DOL.GS
                         int polygonIndex = FindPolygonIndex(zoneCache, marker.x, marker.y);
                         if (polygonIndex >= 0)
                         {
+                            availableQuestIdsByPolygon[polygonIndex] ??= new HashSet<int>();
                             availableQuestIdsByPolygon[polygonIndex].Add(quest.ID);
                             if (quest.IsAreaQuest)
                             {
+                                availableAreaQuestIdsByPolygon[polygonIndex] ??= new HashSet<int>();
                                 availableAreaQuestIdsByPolygon[polygonIndex].Add(quest.ID);
                             }
                         }
@@ -471,69 +548,56 @@ namespace DOL.GS
 
         private static PolygonTooltipMonsterSummary[] BuildMonsterSummaries(ExplorationZonePolygonCacheEntry zoneCache, byte playerLevel)
         {
-            var zone = WorldMgr.GetZone(zoneCache.ZoneId);
             var monsterSummaries = zoneCache.Polygons
                 .Select(_ => new PolygonTooltipMonsterSummary())
                 .ToArray();
 
-            if (zone == null || zoneCache.Polygons.Length == 0)
+            if (zoneCache.Polygons.Length == 0)
             {
                 return monsterSummaries;
             }
 
-            List<GameNPC> zoneMobs = zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
-                .Where(npc => npc.CurrentZone?.ID == zone.ID)
-                .ToList();
-
-            foreach (GameNPC zoneMob in zoneMobs)
+            for (int polygonIndex = 0; polygonIndex < zoneCache.Polygons.Length; polygonIndex++)
             {
-                int zoneX = zoneMob.X - zone.XOffset;
-                int zoneY = zoneMob.Y - zone.YOffset;
-                int polygonIndex = FindPolygonIndex(zoneCache, zoneX, zoneY);
-                if (polygonIndex < 0)
-                {
-                    continue;
-                }
-
                 PolygonTooltipMonsterSummary monsterSummary = monsterSummaries[polygonIndex];
-                ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
-                switch (conColor)
+                foreach (GameNPC zoneMob in GetCachedMonstersForPolygon(zoneCache, polygonIndex))
                 {
-                    case ConColor.YELLOW:
-                        monsterSummary.yellowCount++;
-                        break;
-                    case ConColor.ORANGE:
-                        monsterSummary.orangeCount++;
-                        break;
-                    case ConColor.RED:
-                        monsterSummary.redCount++;
-                        break;
-                    case ConColor.PURPLE:
-                        monsterSummary.purpleCount++;
-                        break;
-                }
+                    ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
+                    switch (conColor)
+                    {
+                        case ConColor.YELLOW:
+                            monsterSummary.yellowCount++;
+                            break;
+                        case ConColor.ORANGE:
+                            monsterSummary.orangeCount++;
+                            break;
+                        case ConColor.RED:
+                            monsterSummary.redCount++;
+                            break;
+                        case ConColor.PURPLE:
+                            monsterSummary.purpleCount++;
+                            break;
+                    }
 
-                if (zoneMob.IsNamed)
-                {
-                    monsterSummary.namedCount++;
+                    if (zoneMob.IsNamed)
+                    {
+                        monsterSummary.namedCount++;
+                    }
                 }
             }
 
             return monsterSummaries;
         }
 
-        private static HashSet<int>[] BuildPlayerQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, BTPlayer player, byte playerLevel)
+        private static HashSet<int>[] BuildPlayerQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<BTUIQuest> playerQuests)
         {
-            var playerQuestIdsByPolygon = zoneCache.Polygons
-                .Select(_ => new HashSet<int>())
-                .ToArray();
+            HashSet<int>[] playerQuestIdsByPolygon = new HashSet<int>[zoneCache.Polygons.Length];
 
-            if (player == null)
+            if (playerQuests == null)
             {
                 return playerQuestIdsByPolygon;
             }
 
-            List<BTUIQuest> playerQuests = GetQuestsInLevelRange(GetQuests.GetPlayerQuests(player), playerLevel);
             foreach (BTUIQuest quest in playerQuests)
             {
                 if (quest.Markers == null)
@@ -551,6 +615,7 @@ namespace DOL.GS
                     int polygonIndex = FindPolygonIndex(zoneCache, marker.x, marker.y);
                     if (polygonIndex >= 0)
                     {
+                        playerQuestIdsByPolygon[polygonIndex] ??= new HashSet<int>();
                         playerQuestIdsByPolygon[polygonIndex].Add(quest.ID);
                     }
                 }
@@ -559,18 +624,15 @@ namespace DOL.GS
             return playerQuestIdsByPolygon;
         }
 
-        private static HashSet<int>[] BuildPlayerAreaQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, BTPlayer player, byte playerLevel)
+        private static HashSet<int>[] BuildPlayerAreaQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<BTUIQuest> playerQuests)
         {
-            var playerAreaQuestIdsByPolygon = zoneCache.Polygons
-                .Select(_ => new HashSet<int>())
-                .ToArray();
+            HashSet<int>[] playerAreaQuestIdsByPolygon = new HashSet<int>[zoneCache.Polygons.Length];
 
-            if (player == null)
+            if (playerQuests == null)
             {
                 return playerAreaQuestIdsByPolygon;
             }
 
-            List<BTUIQuest> playerQuests = GetQuestsInLevelRange(GetQuests.GetPlayerQuests(player), playerLevel);
             foreach (BTUIQuest quest in playerQuests.Where(quest => quest.IsAreaQuest))
             {
                 if (quest.Markers == null)
@@ -588,6 +650,7 @@ namespace DOL.GS
                     int polygonIndex = FindPolygonIndex(zoneCache, marker.x, marker.y);
                     if (polygonIndex >= 0)
                     {
+                        playerAreaQuestIdsByPolygon[polygonIndex] ??= new HashSet<int>();
                         playerAreaQuestIdsByPolygon[polygonIndex].Add(quest.ID);
                     }
                 }
@@ -599,11 +662,17 @@ namespace DOL.GS
         private static int GetQuestCount(ExplorationPolygonLevelCacheEntry levelCache, HashSet<int>[] playerQuestIdsByPolygon, HashSet<int> finishedQuestIds, int polygonIndex)
         {
             HashSet<int> playerQuestIds = playerQuestIdsByPolygon[polygonIndex];
-            int questCount = playerQuestIds.Count;
+            HashSet<int> availableQuestIds = levelCache.AvailableQuestIdsByPolygon[polygonIndex];
+            int questCount = playerQuestIds?.Count ?? 0;
 
-            foreach (int questId in levelCache.AvailableQuestIdsByPolygon[polygonIndex])
+            if (availableQuestIds == null)
             {
-                if (playerQuestIds.Contains(questId) || finishedQuestIds.Contains(questId))
+                return questCount;
+            }
+
+            foreach (int questId in availableQuestIds)
+            {
+                if ((playerQuestIds?.Contains(questId) ?? false) || (finishedQuestIds?.Contains(questId) ?? false))
                 {
                     continue;
                 }
@@ -617,11 +686,17 @@ namespace DOL.GS
         private static int GetAreaQuestCount(ExplorationPolygonLevelCacheEntry levelCache, HashSet<int>[] playerAreaQuestIdsByPolygon, HashSet<int> finishedQuestIds, int polygonIndex)
         {
             HashSet<int> playerAreaQuestIds = playerAreaQuestIdsByPolygon[polygonIndex];
-            int questCount = playerAreaQuestIds.Count;
+            HashSet<int> availableAreaQuestIds = levelCache.AvailableAreaQuestIdsByPolygon[polygonIndex];
+            int questCount = playerAreaQuestIds?.Count ?? 0;
 
-            foreach (int questId in levelCache.AvailableAreaQuestIdsByPolygon[polygonIndex])
+            if (availableAreaQuestIds == null)
             {
-                if (playerAreaQuestIds.Contains(questId) || finishedQuestIds.Contains(questId))
+                return questCount;
+            }
+
+            foreach (int questId in availableAreaQuestIds)
+            {
+                if ((playerAreaQuestIds?.Contains(questId) ?? false) || (finishedQuestIds?.Contains(questId) ?? false))
                 {
                     continue;
                 }
@@ -632,20 +707,21 @@ namespace DOL.GS
             return questCount;
         }
 
-        private static HashSet<int>[] BuildFinishedAreaQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, BTPlayer player, byte playerLevel)
+        private static HashSet<int>[] BuildFinishedAreaQuestIdsByPolygon(
+            ExplorationZonePolygonCacheEntry zoneCache,
+            BTPlayer player,
+            byte playerLevel,
+            IEnumerable<DQRewardQ> finishedRewardQuests)
         {
-            var finishedAreaQuestIdsByPolygon = zoneCache.Polygons
-                .Select(_ => new HashSet<int>())
-                .ToArray();
+            HashSet<int>[] finishedAreaQuestIdsByPolygon = new HashSet<int>[zoneCache.Polygons.Length];
 
-            if (player == null)
+            if (player == null || finishedRewardQuests == null)
             {
                 return finishedAreaQuestIdsByPolygon;
             }
 
-            List<BTUIQuest> finishedAreaQuests = GetQuestsInLevelRange(player.GetFinishedQuests()
-                    .Where(quest => quest is DQRewardQ)
-                    .Select(quest => new BTUIQuest(quest as DQRewardQ, player))
+            List<BTUIQuest> finishedAreaQuests = GetQuestsInLevelRange(finishedRewardQuests
+                    .Select(quest => new BTUIQuest(quest, player))
                     .Where(quest => quest.IsAreaQuest),
                 playerLevel);
 
@@ -666,6 +742,7 @@ namespace DOL.GS
                     int polygonIndex = FindPolygonIndex(zoneCache, marker.x, marker.y);
                     if (polygonIndex >= 0)
                     {
+                        finishedAreaQuestIdsByPolygon[polygonIndex] ??= new HashSet<int>();
                         finishedAreaQuestIdsByPolygon[polygonIndex].Add(quest.ID);
                     }
                 }
@@ -682,27 +759,70 @@ namespace DOL.GS
             int polygonIndex,
             bool areaQuestMarkersRevealed)
         {
-            var totalQuestIds = new HashSet<int>(levelCache.AvailableAreaQuestIdsByPolygon[polygonIndex]);
-            totalQuestIds.UnionWith(playerAreaQuestIdsByPolygon[polygonIndex]);
-            totalQuestIds.UnionWith(finishedAreaQuestIdsByPolygon[polygonIndex]);
+            HashSet<int> availableAreaQuestIds = levelCache.AvailableAreaQuestIdsByPolygon[polygonIndex];
+            HashSet<int> playerAreaQuestIds = playerAreaQuestIdsByPolygon[polygonIndex];
+            HashSet<int> finishedAreaQuestIds = finishedAreaQuestIdsByPolygon[polygonIndex];
+            bool hasAvailableAreaQuests = availableAreaQuestIds?.Count > 0;
+            bool hasPlayerAreaQuests = playerAreaQuestIds?.Count > 0;
+            bool hasFinishedAreaQuests = finishedAreaQuestIds?.Count > 0;
 
-            var discoveredQuestIds = new HashSet<int>(playerAreaQuestIdsByPolygon[polygonIndex]);
-            discoveredQuestIds.UnionWith(finishedAreaQuestIdsByPolygon[polygonIndex]);
-
-            if (areaQuestMarkersRevealed)
+            if (!hasAvailableAreaQuests && !hasPlayerAreaQuests && !hasFinishedAreaQuests)
             {
-                discoveredQuestIds.UnionWith(levelCache.AvailableAreaQuestIdsByPolygon[polygonIndex]);
+                return (0, 0);
             }
 
-            foreach (int questId in finishedQuestIds)
+            var totalQuestIds = hasAvailableAreaQuests
+                ? new HashSet<int>(availableAreaQuestIds)
+                : new HashSet<int>();
+            if (hasPlayerAreaQuests)
             {
-                if (totalQuestIds.Contains(questId))
+                totalQuestIds.UnionWith(playerAreaQuestIds);
+            }
+            if (hasFinishedAreaQuests)
+            {
+                totalQuestIds.UnionWith(finishedAreaQuestIds);
+            }
+
+            int discoveredCount = 0;
+            foreach (int questId in totalQuestIds)
+            {
+                bool discovered = (hasPlayerAreaQuests && playerAreaQuestIds.Contains(questId))
+                    || (hasFinishedAreaQuests && finishedAreaQuestIds.Contains(questId))
+                    || (areaQuestMarkersRevealed && hasAvailableAreaQuests && availableAreaQuestIds.Contains(questId))
+                    || (finishedQuestIds?.Contains(questId) ?? false);
+
+                if (discovered)
+                    discoveredCount++;
+            }
+
+            return (discoveredCount, totalQuestIds.Count);
+        }
+
+        private static List<ExplorationProgressService.NamedRosterEntry>[] BuildNamedRosterByPolygon(
+            ExplorationZonePolygonCacheEntry zoneCache,
+            Zone zone,
+            IReadOnlyList<ExplorationProgressService.NamedRosterEntry> namedRoster)
+        {
+            var namedByPolygon = new List<ExplorationProgressService.NamedRosterEntry>[zoneCache.Polygons.Length];
+
+            if (zone == null || namedRoster == null)
+            {
+                return namedByPolygon;
+            }
+
+            foreach (ExplorationProgressService.NamedRosterEntry named in namedRoster)
+            {
+                int zoneX = named.X - zone.XOffset;
+                int zoneY = named.Y - zone.YOffset;
+                int polygonIndex = FindPolygonIndex(zoneCache, zoneX, zoneY);
+                if (polygonIndex >= 0)
                 {
-                    discoveredQuestIds.Add(questId);
+                    namedByPolygon[polygonIndex] ??= new List<ExplorationProgressService.NamedRosterEntry>();
+                    namedByPolygon[polygonIndex].Add(named);
                 }
             }
 
-            return (discoveredQuestIds.Count, totalQuestIds.Count);
+            return namedByPolygon;
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -744,23 +864,38 @@ namespace DOL.GS
             byte playerLevel = player != null ? (byte)player.Level : (byte)1;
             eRealm playerRealm = player?.Realm ?? eRealm.None;
             ExplorationPolygonLevelCacheEntry levelCache = GetOrBuildLevelCache(zoneCache, playerRealm, playerLevel);
-            HashSet<int>[] playerQuestIdsByPolygon = BuildPlayerQuestIdsByPolygon(zoneCache, player, playerLevel);
-            HashSet<int>[] playerAreaQuestIdsByPolygon = BuildPlayerAreaQuestIdsByPolygon(zoneCache, player, playerLevel);
-            HashSet<int>[] finishedAreaQuestIdsByPolygon = BuildFinishedAreaQuestIdsByPolygon(zoneCache, player, playerLevel);
-            HashSet<int> finishedQuestIds = player?.GetFinishedQuests()
-                .Where(quest => quest is DQRewardQ)
-                .Select(quest => (quest as DQRewardQ).ID)
-                .ToHashSet() ?? new HashSet<int>();
+            IEnumerable<BTUIQuest> playerQuests = player != null
+                ? GetQuestsInLevelRange(GetQuests.GetPlayerQuests(player), playerLevel)
+                : Array.Empty<BTUIQuest>();
+            IReadOnlyList<DQRewardQ> finishedRewardQuests = player != null
+                ? player.GetFinishedQuests()
+                    .Where(quest => quest is DQRewardQ)
+                    .Cast<DQRewardQ>()
+                    .ToList()
+                : Array.Empty<DQRewardQ>();
+            HashSet<int>[] playerQuestIdsByPolygon = BuildPlayerQuestIdsByPolygon(zoneCache, playerQuests);
+            HashSet<int>[] playerAreaQuestIdsByPolygon = BuildPlayerAreaQuestIdsByPolygon(zoneCache, playerQuests);
+            HashSet<int>[] finishedAreaQuestIdsByPolygon = BuildFinishedAreaQuestIdsByPolygon(zoneCache, player, playerLevel, finishedRewardQuests);
+            HashSet<int> finishedQuestIds = finishedRewardQuests.Count > 0
+                ? finishedRewardQuests.Select(quest => quest.ID).ToHashSet()
+                : null;
+            IReadOnlyList<ExplorationProgressService.NamedRosterEntry> namedRosterForZone =
+                zone != null
+                    ? ExplorationProgressService.GetNamedRosterForZone(zone.ID)
+                    : Array.Empty<ExplorationProgressService.NamedRosterEntry>();
+            List<ExplorationProgressService.NamedRosterEntry>[] namedRosterByPolygon =
+                BuildNamedRosterByPolygon(zoneCache, zone, namedRosterForZone);
 
             var polygons = new List<object>(zoneCache.Polygons.Length);
-            foreach ((ExplorationPolygonDefinition polygon, int index) in zoneCache.Polygons.Select((polygon, index) => (polygon, index)))
+            for (int index = 0; index < zoneCache.Polygons.Length; index++)
             {
+                ExplorationPolygonDefinition polygon = zoneCache.Polygons[index];
                 bool discovered = player?.ExploreList?.Contains(polygon.NpcId) ?? false;
                 int questCount = GetQuestCount(levelCache, playerQuestIdsByPolygon, finishedQuestIds, index);
                 PolygonTooltipMonsterSummary cachedMonsterSummary = levelCache.MonsterSummaries[index];
                 bool areaQuestMarkersRevealed = player == null
                     || discovered
-                    || ExplorationProgressService.HasExaminedMonsterInPolygon(player, zoneCache.ZoneId, polygon.CenterX, polygon.CenterY);
+                    || HasExaminedMonsterInPolygon(player, zoneCache, index);
                 (int areaQuestDiscoveredCount, int areaQuestCount) = GetAreaQuestProgress(
                     levelCache,
                     playerAreaQuestIdsByPolygon,
@@ -772,9 +907,10 @@ namespace DOL.GS
                 int totalThings = 1;
                 int namedDiscoveredCount = 0;
                 int namedCount = 0;
-                var missingThings = new List<object>();
+                List<object> missingThings = null;
                 if (!discovered)
                 {
+                    missingThings ??= new List<object>();
                     missingThings.Add(new
                     {
                         type = "Area",
@@ -783,28 +919,29 @@ namespace DOL.GS
                 }
                 if (zone != null)
                 {
-                    var namedInPolygon = ExplorationProgressService.GetNamedRosterForZone(zone.ID)
-                        .Where(named =>
-                        {
-                            int zoneX = named.X - zone.XOffset;
-                            int zoneY = named.Y - zone.YOffset;
-                            return FindPolygonIndex(zoneCache, zoneX, zoneY) == index;
-                        })
-                        .ToList();
-
-                    namedCount = namedInPolygon.Count;
+                    List<ExplorationProgressService.NamedRosterEntry> namedInPolygon = namedRosterByPolygon[index];
+                    namedCount = namedInPolygon?.Count ?? 0;
                     totalThings += namedCount;
-                    if (player != null)
+                    if (player != null && namedInPolygon != null)
                     {
-                        namedDiscoveredCount = namedInPolygon.Count(named => ExplorationProgressService.HasKilledNamed(player, zone.ID, named.Name));
-                        exploredThings += namedDiscoveredCount;
-                        missingThings.AddRange(namedInPolygon
-                            .Where(named => !ExplorationProgressService.HasKilledNamed(player, zone.ID, named.Name))
-                            .Select(named => new
+                        foreach (ExplorationProgressService.NamedRosterEntry named in namedInPolygon)
+                        {
+                            if (ExplorationProgressService.HasKilledNamed(player, zone.ID, named.Name))
                             {
-                                type = "Named",
-                                name = named.Name
-                            }));
+                                namedDiscoveredCount++;
+                            }
+                            else
+                            {
+                                missingThings ??= new List<object>();
+                                missingThings.Add(new
+                                {
+                                    type = "Named",
+                                    name = named.Name
+                                });
+                            }
+                        }
+
+                        exploredThings += namedDiscoveredCount;
                     }
                 }
 
@@ -839,7 +976,7 @@ namespace DOL.GS
                         current = exploredThings,
                         max = totalThings,
                         percent = totalThings <= 0 ? 100 : (int)Math.Round((double)exploredThings / totalThings * 100),
-                        missing = missingThings
+                        missing = missingThings != null ? missingThings : (IEnumerable<object>)Array.Empty<object>()
                     },
                     points = polygon.Points
                 });

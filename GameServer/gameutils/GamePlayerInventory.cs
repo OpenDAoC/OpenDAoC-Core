@@ -71,7 +71,6 @@ namespace DOL.GS
             base.CommitChanges();
             if (BlackthornUtils.Debug)
             {
-                Console.WriteLine($"CommitChanges");
             }
             (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
         }
@@ -1303,7 +1302,7 @@ namespace DOL.GS
 
 
         //[BT] FOR PATTERNS VISUALIZATION
-        public override ICollection<DbInventoryItem> VisibleItems
+        public override List<DbInventoryItem> VisibleItems
         {
             get
             {

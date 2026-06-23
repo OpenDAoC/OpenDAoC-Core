@@ -39,8 +39,6 @@ namespace DOL.GS
         {
         }
 
-        public override ICollection<DbInventoryItem> AllItems => m_items.Values;
-
         #region AddNPCEquipment/RemoveNPCEquipment/CloseTemplate/CloneTemplate
 
         /// <summary>

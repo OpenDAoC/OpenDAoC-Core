@@ -56,9 +56,8 @@ namespace DOL.GS
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error handling dialog response: {ex.Message}");
             }
         }
 

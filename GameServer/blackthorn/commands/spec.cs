@@ -195,7 +195,6 @@ namespace DOL.GS.Commands
                 _player.DBCharacter.SpecSwapId = (byte)_newSpecSwapId;
                 _player.Client.Account.ActiveSpecId = (byte)_newSpecId;
                 _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
-                Console.WriteLine($"SpecSwap from {_previousActiveSpecId} > {_newSpecSwapId}");
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {

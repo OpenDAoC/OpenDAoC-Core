@@ -61,7 +61,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBDiscordLink));
 
-            Console.WriteLine("DBDiscordLink DB registered!");
         }
     }
 }

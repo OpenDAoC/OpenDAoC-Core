@@ -1,3 +1,10 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -10,15 +17,6 @@ using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using NLog.Targets;
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Threading;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -1036,6 +1034,9 @@ namespace DOL.GS
 			// target's offensive RA, debuffs, and a few others. (The type of weapon - large, 1H,
 			// etc - doesn't matter.) ...."
 
+			// 120 degrees angle according to https://www.chadwickgjohnson.com/data/20080715114516/index.html.
+
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
@@ -1050,10 +1051,10 @@ namespace DOL.GS
 					player.EffectList.GetOfType<CombatAwarenessEffect>() != null ||
 					player.EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
 					evadeChance = GetModified(eProperty.EvadeChance);
-				else if (IsObjectInFront(ad.Attacker, 180) && (evadeBuff != null || player.HasAbility(Abilities.Evade)))
+				else if (IsObjectInFront(ad.Attacker, 120) && (evadeBuff != null || player.HasAbility(Abilities.Evade)))
 					evadeChance = Math.Max(GetModified(eProperty.EvadeChance), 0);
 			}
-			else if (this is GameNPC && IsObjectInFront(ad.Attacker, 180))
+			else if (this is GameNPC && IsObjectInFront(ad.Attacker, 120))
 				evadeChance = GetModified(eProperty.EvadeChance);
 
 			if (evadeChance > 0)
@@ -1100,22 +1101,21 @@ namespace DOL.GS
 
 		public virtual double TryParry(AttackData ad, AttackData lastAD, int attackerCount)
 		{
-			//1.  Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
-			//2.  There is no hard cap on ability to Parry.  Grab Bag 8/13/02
-			//3.  Your chances of doing so are best when you are solo, trying to block or parry a style from someone who is also solo. The chances of doing so decrease with grouped, simultaneous attackers.  Grab Bag 7/19/02
-			//4.  The parry chance is divided up amongst the attackers, such that if you had a 50% chance to parry normally, and were under attack by two targets, you would get a 25% chance to parry one, and a 25% chance to parry the other. So, the more people or monsters attacking you, the lower your chances to parry any one attacker. -   Grab Bag 11/05/04
-			//Your chance to parry is affected by the number of attackers, the size of the weapon youre using, and your spec in parry.
+			// 1. Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
+			// 2. There is no hard cap on ability to Parry.  Grab Bag 8/13/02
+			// 3. Your chances of doing so are best when you are solo, trying to block or parry a style from someone who is also solo. The chances of doing so decrease with grouped, simultaneous attackers.  Grab Bag 7/19/02
+			// 4. The parry chance is divided up amongst the attackers, such that if you had a 50% chance to parry normally, and were under attack by two targets, you would get a 25% chance to parry one, and a 25% chance to parry the other. So, the more people or monsters attacking you, the lower your chances to parry any one attacker. -   Grab Bag 11/05/04
+			// Your chance to parry is affected by the number of attackers, the size of the weapon youre using, and your spec in parry.
 
-			//Parry % = (5% + 0.5% * Parry) / # of Attackers
-			//Parry: (((Dex*2)-100)/40)+(Parry/2)+(Mastery of P*3)+5. < Possible relation to buffs
-			//So, if you have parry of 20 you will have a chance of parrying 15% if there is one attacker. If you have parry of 20 you will have a chance of parrying 7.5%, if there are two attackers.
-			//From Grab Bag: "Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon. Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon."
-			//So, when facing a 2H weapon, you may see a penalty to your evade.
+			// Parry % = (5% + 0.5% * Parry) / # of Attackers
+			// Parry: (((Dex*2)-100)/40)+(Parry/2)+(Mastery of P*3)+5. < Possible relation to buffs
+			// So, if you have parry of 20 you will have a chance of parrying 15% if there is one attacker. If you have parry of 20 you will have a chance of parrying 7.5%, if there are two attackers.
+			// From Grab Bag: "Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon. Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon."
+			// So, when facing a 2H weapon, you may see a penalty to your evade.
 
-			//http://www.camelotherald.com/more/453.php
+			// 120 degrees angle according to https://www.chadwickgjohnson.com/data/20080715114516/index.html.
 
-			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
-
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
@@ -1231,14 +1231,21 @@ namespace DOL.GS
 			// You can Engage one archer and still get normal blocking chances against other archers you are facing, if you have a Medium or Large shield.
 			// Essentially, Engage works exactly the same against arrows as it does against melee attacks.
 
+			// 120 degrees angle for block (and maybe Guard) according to https://www.chadwickgjohnson.com/data/20080715114516/index.html (2002).
+			// 120 for both block and Guard according to http://web.archive.org/web/20040210014020/http://guides.rpgaheris.com/paladin.htm#_Toc57081020 (2003~2004).
+			// 180 for Guard according to https://www.chadwickgjohnson.com/data/20110518210634/index.html (2010).
+			// 180 for block according to: https://www.darkageofcamelot.com/2017/03/09/friday-grab-bag-03102017/ (2017).
+			// 180 on Live for both block and Guard (2026).
+
 			// Shield size isn't meant be used by Guard.
 			shieldSize = 0;
 
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
 			// Not sure if the angle is meant to be different for block and Guard.
-			if (!IsObjectInFront(ad.Attacker, isGuard ? 180 : 120))
+			if (!IsObjectInFront(ad.Attacker, 120))
 				return 0;
 
 			double blockChance;
@@ -1304,7 +1311,23 @@ namespace DOL.GS
 			// Engage mechanics are not fully known.
 			// Traditionally, people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
 			// It is also apparently meant to work with Guard.
-			// [BT] Engage check was moved after defense penetration / cap.
+			if (IsEngaging)
+			{
+				EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
+
+				if (IsValidEngageState(engage, attackComponent, ad) && CanEngageTarget(engage, player))
+				{
+					if (!HasSufficientEndurance())
+						engage.Cancel(false, true);
+					else
+					{
+						// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
+						// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
+						blockChance += 0.65;
+						ConsumeEngageEndurance(player);
+					}
+				}
+			}
 
 			blockChance *= 1 - ad.DefensePenetration;
 
@@ -1336,26 +1359,6 @@ namespace DOL.GS
 			// RvR cap. Engage shouldn't be affected by it: https://darkageofcamelot.com/article/friday-grab-bag-11032017
 			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 				blockChance = Properties.BLOCK_CAP;
-
-			// [BT] Moved engage block here.
-			if (IsEngaging)
-			{
-				EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
-
-				if (IsValidEngageState(engage, attackComponent, ad) && CanEngageTarget(engage, player))
-				{
-					if (!HasSufficientEndurance())
-						engage.Cancel(false, true);
-					else
-					{
-						// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
-						// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
-						// [BT] Forced to 95%.
-						blockChance = 0.95;
-						ConsumeEngageEndurance(player);
-					}
-				}
-			}
 
 			return blockChance;
 		}
@@ -3639,25 +3642,25 @@ namespace DOL.GS
 			return GameServer.ServerRules.CheckAbilityToUseItem(this, item);
 		}
 
-        public bool InKeepArea
-        {
-            get
-            {
-                if (CurrentAreas == null) return false;
-                foreach (var area in CurrentAreas)
-                {
-                    if (area is KeepArea) return true;
-                }
-                return false;
-            }
-        }
+		public bool InKeepArea
+		{
+			get
+			{
+				if (CurrentAreas == null) return false;
+				foreach (var area in CurrentAreas)
+				{
+					if (area is KeepArea) return true;
+				}
+				return false;
+			}
+		}
 
-        /// <summary>
-        /// Table of skills currently disabled
-        /// Key is a pair of skill ID and skill Type
-        /// Value is a tuple of (disable timeout in ms, Skill, timestamp when skill was used)
-        /// </summary>
-        private readonly Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>> m_disabledSkills = new Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>>();
+		/// <summary>
+		/// Table of skills currently disabled
+		/// Key is a pair of skill ID and skill Type
+		/// Value is a tuple of (disable timeout in ms, Skill, timestamp when skill was used)
+		/// </summary>
+		private readonly Dictionary<(int, Type), (long, Skill, long)> m_disabledSkills = new();
 		private readonly Lock _disabledSkillsLock = new();
 
 		/// <summary>
@@ -3669,9 +3672,9 @@ namespace DOL.GS
 		{
 			lock (_disabledSkillsLock)
 			{
-				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+				(int, Type) key = new(skill.ID, skill.GetType());
 
-				if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
+				if (m_disabledSkills.TryGetValue(key, out var value))
 				{
 					long timeout = value.Item1;
 					long left = timeout - GameLoop.GameLoopTime;
@@ -3704,9 +3707,9 @@ namespace DOL.GS
         {
             lock (_disabledSkillsLock)
             {
-                KeyValuePair<int, Type> key = new(ability.ID, ability.GetType());
+                (int, Type) key = new(ability.ID, ability.GetType());
 
-                if (this is GamePlayer player && m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> oldValue))
+                if (this is GamePlayer player && m_disabledSkills.TryGetValue(key, out var oldValue))
                 {
                     // We are gaining an ability that was disabled, so we need to restore the duration from the DB
                     string dbDisabledSkill = player.GetDisabledAbilityString(ability.KeyName);
@@ -3716,7 +3719,7 @@ namespace DOL.GS
                         bool parsedDuration = int.TryParse(values[1], out int duration);
                         if (parsedDuration)
                         {
-                            var newValue = new Tuple<long, Skill, long>(duration + GameLoop.GameLoopTime, oldValue.Item2, oldValue.Item3);
+                            (long, Skill, long) newValue = new(duration + GameLoop.GameLoopTime, oldValue.Item2, oldValue.Item3);
                             m_disabledSkills[key] = newValue;
                         }
                     }
@@ -3733,9 +3736,9 @@ namespace DOL.GS
         {
             lock (_disabledSkillsLock)
             {
-                KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+                (int, Type) key = new(skill.ID, skill.GetType());
 
-                if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
+                if (m_disabledSkills.TryGetValue(key, out var value))
                 {
                     return value.Item3;
                 }
@@ -3754,7 +3757,7 @@ namespace DOL.GS
 			{
 				List<Skill> skillList = new List<Skill>();
 				
-				foreach(Tuple<long, Skill, long> disabled in m_disabledSkills.Values)
+				foreach((long, Skill, long) disabled in m_disabledSkills.Values)
 					skillList.Add(disabled.Item2);
 				
 				return skillList;
@@ -3771,7 +3774,7 @@ namespace DOL.GS
 		{
 			lock (_disabledSkillsLock)
 			{
-				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+				(int, Type) key = new(skill.ID, skill.GetType());
 
 				if (duration > 0)
 				{
@@ -3799,18 +3802,18 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="skill">the skill to disable</param>
 		/// <param name="duration">duration of disable in milliseconds</param>
-		public virtual void DisableSkills(ICollection<Tuple<Skill, int>> skills)
+		public virtual void DisableSkills(List<(Skill, int)> skills)
 		{
 			if (skills.Count == 0)
 				return;
 
 			lock (_disabledSkillsLock)
 			{
-				foreach (Tuple<Skill, int> tuple in skills)
+				foreach ((Skill, int) tuple in skills)
 				{
 					Skill skill = tuple.Item1;
 					int duration = tuple.Item2;
-					KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+					(int, Type) key = new(skill.ID, skill.GetType());
 
 					if (duration > 0)
 						m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
