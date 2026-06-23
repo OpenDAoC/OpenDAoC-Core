@@ -1243,6 +1243,8 @@ namespace DOL.GS
         /// </summary>
         public long QuestStateVersion => Volatile.Read(ref _questStateVersion);
         private long _questStateVersion;
+        public long ExplorationStateVersion => Volatile.Read(ref _explorationStateVersion);
+        private long _explorationStateVersion;
 
         public void OnQuestsChanged()
         {
@@ -1271,6 +1273,12 @@ namespace DOL.GS
             this.WebSocket?.SendRefetchQuests();
 
         }
+
+        public void OnExplorationChanged()
+        {
+            Interlocked.Increment(ref _explorationStateVersion);
+        }
+
         public override void Die(GameObject killer) 
         {
             base.Die(killer);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -21,11 +22,16 @@ namespace DOL.GS
         private static readonly Dictionary<ushort, GameNPC> TomeRedeemerByZoneId = new();
         private static readonly object NamedRosterCacheLock = new();
         private static readonly Dictionary<ushort, Dictionary<string, NamedRosterEntry>> NamedRosterByZoneId = new();
+        private static readonly Dictionary<ushort, NamedRosterEntry[]> NamedRosterSnapshotByZoneId = new();
+        private static long _namedRosterVersion = 1;
+
+        public static long NamedRosterVersion => Volatile.Read(ref _namedRosterVersion);
 
         public sealed class NamedRosterEntry
         {
             public string Name { get; set; }
             public string InternalID { get; set; }
+            public string KillExploreKey { get; set; }
             public int X { get; set; }
             public int Y { get; set; }
             public int Z { get; set; }
@@ -64,6 +70,25 @@ namespace DOL.GS
             return player != null && !string.IsNullOrWhiteSpace(key) && player.ExploreList?.Contains(key) == true;
         }
 
+        internal static bool HasAnyExplored(BTPlayer player, IReadOnlyList<string> keys)
+        {
+            if (player?.ExploreList == null || keys == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                if (!string.IsNullOrWhiteSpace(key) && player.ExploreList.Contains(key))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool MarkExplored(BTPlayer player, string key, string type, bool accountWide = false)
         {
             if (player == null || string.IsNullOrWhiteSpace(key))
@@ -93,6 +118,7 @@ namespace DOL.GS
 
             GameServer.Database.AddObject(dbEntity);
             player.ExploreList.Add(key);
+            player.OnExplorationChanged();
             return true;
         }
 
@@ -125,11 +151,25 @@ namespace DOL.GS
         public static (int current, int max) GetNamedProgress(BTPlayer player, ushort zoneId)
         {
             IReadOnlyList<NamedRosterEntry> named = GetNamedRosterForZone(zoneId);
-            int killed = player == null
-                ? 0
-                : named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(name => HasKilledNamed(player, zoneId, name));
+            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int killed = 0;
+            int max = 0;
 
-            return (killed, named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            foreach (NamedRosterEntry entry in named)
+            {
+                if (entry == null || !distinctNames.Add(entry.Name))
+                {
+                    continue;
+                }
+
+                max++;
+                if (player != null && HasKilledNamed(player, entry))
+                {
+                    killed++;
+                }
+            }
+
+            return (killed, max);
         }
 
         public static GameNPC GetFirstUnkilledNamed(BTPlayer player, ushort zoneId)
@@ -141,7 +181,7 @@ namespace DOL.GS
 
             RefreshNamedRosterForZone(zoneId);
             return GetNamedRosterForZone(zoneId)
-                .Where(entry => !HasKilledNamed(player, zoneId, entry.Name))
+                .Where(entry => !HasKilledNamed(player, entry))
                 .OrderBy(entry => entry.Name)
                 .Select(entry => entry.Npc ?? NpcMgr.GetNPCByInternalID(entry.InternalID))
                 .FirstOrDefault(IsNamedPortTarget);
@@ -201,7 +241,17 @@ namespace DOL.GS
 
         public static bool HasKilledNamed(BTPlayer player, ushort zoneId, string name)
         {
-            return player != null && (player.HasPlayerKilledMob(name) || HasExplored(player, GetNamedKillKey(zoneId, name)));
+            return HasKilledNamed(player, name, GetNamedKillKey(zoneId, name));
+        }
+
+        public static bool HasKilledNamed(BTPlayer player, NamedRosterEntry named)
+        {
+            return named != null && HasKilledNamed(player, named.Name, named.KillExploreKey);
+        }
+
+        private static bool HasKilledNamed(BTPlayer player, string name, string killExploreKey)
+        {
+            return player != null && (player.HasPlayerKilledMob(name) || HasExplored(player, killExploreKey));
         }
 
         public static void SendNamedZoneTomeProgress(BTPlayer player, ushort zoneId)
@@ -359,8 +409,8 @@ namespace DOL.GS
                 return false;
             }
 
-            IReadOnlyList<GameNPC> mobs = GetExplorationPolygons.GetHostileMobsInPolygon(zoneId, zoneX, zoneY);
-            return mobs.Any(mob => HasExplored(player, GetMobExaminedKey(mob)));
+            IReadOnlyList<string> mobExaminedKeys = GetExplorationPolygons.GetHostileMobExaminedKeysInPolygon(zoneId, zoneX, zoneY);
+            return HasAnyExplored(player, mobExaminedKeys);
         }
 
         public static IReadOnlyList<NamedRosterEntry> GetNamedRosterForZone(ushort zoneId)
@@ -377,7 +427,13 @@ namespace DOL.GS
                     }
                 }
 
-                return roster.Values.OrderBy(entry => entry.Name).ToList();
+                if (!NamedRosterSnapshotByZoneId.TryGetValue(zoneId, out NamedRosterEntry[] snapshot))
+                {
+                    snapshot = roster.Values.OrderBy(entry => entry.Name).ToArray();
+                    NamedRosterSnapshotByZoneId[zoneId] = snapshot;
+                }
+
+                return snapshot;
             }
         }
 
@@ -433,10 +489,17 @@ namespace DOL.GS
                 return;
             }
 
+            bool changed = !roster.TryGetValue(npc.Name, out NamedRosterEntry existing)
+                || !string.Equals(existing.InternalID, npc.InternalID, StringComparison.Ordinal)
+                || existing.X != npc.X
+                || existing.Y != npc.Y
+                || existing.Z != npc.Z;
+
             roster[npc.Name] = new NamedRosterEntry
             {
                 Name = npc.Name,
                 InternalID = npc.InternalID,
+                KillExploreKey = GetNamedKillKey(npc.CurrentZone.ID, npc.Name),
                 X = npc.X,
                 Y = npc.Y,
                 Z = npc.Z,
@@ -444,6 +507,12 @@ namespace DOL.GS
                 Heading = npc.Heading,
                 Npc = npc
             };
+
+            if (changed)
+            {
+                NamedRosterSnapshotByZoneId.Remove(npc.CurrentZone.ID);
+                Interlocked.Increment(ref _namedRosterVersion);
+            }
         }
 
         private static List<GameNPC> GetCurrentNamedMobsForZone(ushort zoneId)

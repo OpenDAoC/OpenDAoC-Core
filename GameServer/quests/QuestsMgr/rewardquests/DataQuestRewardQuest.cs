@@ -22,6 +22,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
@@ -255,6 +256,9 @@ namespace DOL.GS.Quests
         }
         private static readonly List<BTUIMapMarker> s_emptyMarkers = new List<BTUIMapMarker>(0);
         private List<BTUIMapMarker> m_markers;
+        private readonly object m_btuiQuestTemplateLock = new();
+        private DOL.GS.BTUIQuest m_btuiQuestTemplate;
+        private long m_btuiQuestTemplateVersion;
 
         public List<BTUIMapMarker> Markers
         {
@@ -263,6 +267,39 @@ namespace DOL.GS.Quests
         }
 
         internal IReadOnlyList<BTUIMapMarker> MarkersForRead => m_markers ?? s_emptyMarkers;
+
+        internal DOL.GS.BTUIQuest GetOrBuildBTUIQuestTemplate()
+        {
+            long templateVersion = AppInventoryItemDtoCache.TemplateVersion;
+            DOL.GS.BTUIQuest template = Volatile.Read(ref m_btuiQuestTemplate);
+            if (template != null && Volatile.Read(ref m_btuiQuestTemplateVersion) == templateVersion)
+            {
+                return template;
+            }
+
+            lock (m_btuiQuestTemplateLock)
+            {
+                template = m_btuiQuestTemplate;
+                if (template != null && m_btuiQuestTemplateVersion == templateVersion)
+                {
+                    return template;
+                }
+
+                template = DOL.GS.BTUIQuest.CreateCatalogTemplate(this);
+                m_btuiQuestTemplateVersion = templateVersion;
+                Volatile.Write(ref m_btuiQuestTemplate, template);
+                return template;
+            }
+        }
+
+        internal void InvalidateBTUIQuestTemplate()
+        {
+            lock (m_btuiQuestTemplateLock)
+            {
+                m_btuiQuestTemplate = null;
+                m_btuiQuestTemplateVersion = 0;
+            }
+        }
 
         public string MessageOnReceive
         {
