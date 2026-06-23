@@ -1,5 +1,6 @@
 ﻿using DOL.GS;
 using System;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
+    [JsonConverter(typeof(BTUIMapMarkerJsonConverter))]
     public class BTUIMapMarker
     {
         public string id
@@ -70,7 +72,96 @@ namespace Blackthorn.GS
             get;
             set;
         }
+
+        public BTUIMapMarker Clone()
+        {
+            return new BTUIMapMarker
+            {
+                id = id,
+                name = name,
+                type = type,
+                x = x,
+                y = y,
+                z = z,
+                heading = heading,
+                zoneId = zoneId,
+                objectId = objectId,
+                metadata = metadata,
+                questId = questId,
+                questStepId = questStepId
+            };
+        }
+
+        public BTUIMapMarker CloneWithMetadata(object markerMetadata)
+        {
+            BTUIMapMarker clone = Clone();
+            clone.metadata = markerMetadata;
+            return clone;
+        }
     }
+
+    public sealed class BTUIMapMarkerJsonConverter : JsonConverter
+    {
+        public override bool CanRead => false;
+
+        public override bool CanConvert(Type objectType)
+        {
+            return objectType == typeof(BTUIMapMarker);
+        }
+
+        public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+        {
+            if (value == null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            BTUIMapMarker marker = (BTUIMapMarker)value;
+
+            writer.WriteStartObject();
+            WriteString(writer, nameof(BTUIMapMarker.id), marker.id);
+            WriteString(writer, nameof(BTUIMapMarker.name), marker.name);
+            WriteString(writer, nameof(BTUIMapMarker.type), marker.type);
+            WriteInt(writer, nameof(BTUIMapMarker.x), marker.x);
+            WriteInt(writer, nameof(BTUIMapMarker.y), marker.y);
+            WriteInt(writer, nameof(BTUIMapMarker.z), marker.z);
+            WriteInt(writer, nameof(BTUIMapMarker.heading), marker.heading);
+            writer.WritePropertyName(nameof(BTUIMapMarker.zoneId));
+            if (marker.zoneId.HasValue)
+            {
+                writer.WriteValue((int)marker.zoneId.Value);
+            }
+            else
+            {
+                writer.WriteNull();
+            }
+            WriteString(writer, nameof(BTUIMapMarker.objectId), marker.objectId);
+            writer.WritePropertyName(nameof(BTUIMapMarker.metadata));
+            serializer.Serialize(writer, marker.metadata);
+            WriteInt(writer, nameof(BTUIMapMarker.questId), marker.questId);
+            WriteInt(writer, nameof(BTUIMapMarker.questStepId), marker.questStepId);
+            writer.WriteEndObject();
+        }
+
+        public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+        {
+            throw new NotSupportedException($"{nameof(BTUIMapMarkerJsonConverter)} is only used for writing.");
+        }
+
+        private static void WriteString(JsonWriter writer, string name, string value)
+        {
+            writer.WritePropertyName(name);
+            writer.WriteValue(value);
+        }
+
+        private static void WriteInt(JsonWriter writer, string name, int value)
+        {
+            writer.WritePropertyName(name);
+            writer.WriteValue(value);
+        }
+    }
+
     public enum EMapMarkerType : int
     {
         [StringValue("None")]

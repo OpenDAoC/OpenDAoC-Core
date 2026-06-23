@@ -306,6 +306,7 @@ namespace DOL.GS.Housing
             // save the house, broadcast an update
             house.SaveIntoDatabase();
             house.SendUpdate();
+            DOL.GS.BTUIMapMarkerService.InvalidateEmptyLotMapMarkers(house.RegionID);
         }
 
         public static bool UpgradeHouse(House house, DbInventoryItem deed)
@@ -431,6 +432,7 @@ namespace DOL.GS.Housing
 
             // spawn a lot marker for the now-empty lot
             GameLotMarker.SpawnLotMarker(house.DatabaseItem);
+            DOL.GS.BTUIMapMarkerService.InvalidateEmptyLotMapMarkers(house.RegionID);
         }
 
         public static void RemoveHouseItems(House house)
