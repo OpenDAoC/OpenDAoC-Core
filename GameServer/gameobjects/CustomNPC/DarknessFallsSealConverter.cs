@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
-using DOL.GS.PacketHandler;
 using DOL.GS.Services;
 
 namespace DOL.GS
@@ -19,9 +18,9 @@ namespace DOL.GS
 
         private static readonly ConversionRule[] ConversionRules =
         {
-            new("emerald diamond", EmeraldSeal, DiamondSeal, 15),
-            new("emerald sapphire", EmeraldSeal, SapphireSeal, 5),
-            new("sapphire diamond", SapphireSeal, DiamondSeal, 3)
+            new("emerald seal to diamond seal", EmeraldSeal, DiamondSeal, 15, "emerald diamond"),
+            new("emerald seal to sapphire seal", EmeraldSeal, SapphireSeal, 5, "emerald sapphire"),
+            new("sapphire seal to diamond seal", SapphireSeal, DiamondSeal, 3, "sapphire diamond")
         };
 
         public override bool Interact(GamePlayer player)
@@ -29,7 +28,7 @@ namespace DOL.GS
             if (!base.Interact(player))
                 return false;
 
-            SayTo(player, "I can bind the lesser seals of Darkness Falls into greater marks: [emerald diamond], [emerald sapphire], or [sapphire diamond].");
+            SayTo(player, "I can bind the lesser seals of Darkness Falls into greater marks: [emerald seal to diamond seal], [emerald seal to sapphire seal], or [sapphire seal to diamond seal].");
             return true;
         }
 
@@ -38,7 +37,7 @@ namespace DOL.GS
             if (!base.WhisperReceive(source, text) || source is not GamePlayer player)
                 return false;
 
-            ConversionRule rule = ConversionRules.FirstOrDefault(r => string.Equals(r.Command, text, StringComparison.OrdinalIgnoreCase));
+            ConversionRule rule = ConversionRules.FirstOrDefault(r => r.Matches(text));
             if (rule == null)
                 return false;
 
@@ -189,25 +188,30 @@ namespace DOL.GS
             return targetCapacity >= outputCount;
         }
 
-        private static void SayTo(GamePlayer player, string message)
-        {
-            player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-        }
-
         private sealed class ConversionRule
         {
-            public ConversionRule(string command, string sourceSealId, string targetSealId, int sourceCount)
+            public ConversionRule(string command, string sourceSealId, string targetSealId, int sourceCount, params string[] aliases)
             {
                 Command = command;
                 SourceSealId = sourceSealId;
                 TargetSealId = targetSealId;
                 SourceCount = sourceCount;
+                Aliases = aliases ?? Array.Empty<string>();
             }
 
             public string Command { get; }
             public string SourceSealId { get; }
             public string TargetSealId { get; }
             public int SourceCount { get; }
+            public string[] Aliases { get; }
+
+            public bool Matches(string text)
+            {
+                if (string.Equals(Command, text, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                return Aliases.Any(alias => string.Equals(alias, text, StringComparison.OrdinalIgnoreCase));
+            }
         }
     }
 }
