@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.ServerProperties;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace DOL.GS.API.Realtime
@@ -106,19 +107,38 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
-        public static Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
             Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));
+            bool legacySent = false;
+
+            if (messageType == BTWebSocketMessageType.UpdateMapObjects)
+            {
+                // Released launchers still consume live player-marker updates through the legacy ServerMessage envelope.
+                legacySent = await SendLegacyMapObjectsAsync(token, messageType, mapMarkers);
+            }
 
             switch (messageType)
             {
                 case BTWebSocketMessageType.AllMapObjects:
-                    return SendToTokenConnections(token, "AllMapObjectsUpdated", client => client.AllMapObjectsUpdated(message.Value));
+                    return await SendToTokenConnections(token, "AllMapObjectsUpdated", client => client.AllMapObjectsUpdated(message.Value));
                 case BTWebSocketMessageType.UpdateMapObjects:
-                    return SendToTokenConnections(token, "MapObjectsUpdated", client => client.MapObjectsUpdated(message.Value));
+                    bool typedSent = await SendToTokenConnections(token, "MapObjectsUpdated", client => client.MapObjectsUpdated(message.Value));
+                    return legacySent || typedSent;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(messageType), messageType, "Unsupported map object message type.");
             }
+        }
+
+        private static Task<bool> SendLegacyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            var legacyMessage = new
+            {
+                Type = messageType,
+                Data = mapMarkers ?? new List<BTUIMapMarker>()
+            };
+
+            return SendTokenMessageAsync(token, JsonConvert.SerializeObject(legacyMessage));
         }
 
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)
