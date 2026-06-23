@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.ServerProperties;
 using Newtonsoft.Json.Linq;
@@ -103,6 +104,21 @@ namespace DOL.GS.API.Realtime
             {
                 Updates = updates,
             }));
+        }
+
+        public static Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));
+
+            switch (messageType)
+            {
+                case BTWebSocketMessageType.AllMapObjects:
+                    return SendToTokenConnections(token, "AllMapObjectsUpdated", client => client.AllMapObjectsUpdated(message.Value));
+                case BTWebSocketMessageType.UpdateMapObjects:
+                    return SendToTokenConnections(token, "MapObjectsUpdated", client => client.MapObjectsUpdated(message.Value));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(messageType), messageType, "Unsupported map object message type.");
+            }
         }
 
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)

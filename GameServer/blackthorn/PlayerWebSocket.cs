@@ -192,72 +192,29 @@ namespace DOL.GS
         }
         public void SendAllMapObjects()
         {
-            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers().ToList();
-            Task.Run( () =>
-            {
-                try
-                {
-
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.AllMapObjects,
-                        Data = mapMarkers
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
-                }
-                catch (Exception ex)
-                {
-
-                    log.Error("WebSocket update failed", ex);
-                }
-            });
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+            SendMapObjects(BTWebSocketMessageType.AllMapObjects, mapMarkers);
         }
 
         public void SendAllMapObjects(List<BTUIMapMarker> mapMarkers)
         {
-            Task.Run(() =>
-            {
-                try
-                {
-
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.AllMapObjects,
-                        Data = mapMarkers
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
-                }
-                catch (Exception ex)
-                {
-
-                    log.Error("WebSocket update failed", ex);
-                }
-            });
+            SendMapObjects(BTWebSocketMessageType.AllMapObjects, mapMarkers);
         }
         public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
         {
-            Task.Run( () =>
+            SendMapObjects(BTWebSocketMessageType.UpdateMapObjects, updatedMarkers);
+        }
+
+        private void SendMapObjects(BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            Task.Run(async () =>
             {
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
+                    if (string.IsNullOrEmpty(token)) return;
 
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.UpdateMapObjects,
-                        Data = updatedMarkers
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
+                    await LauncherSignalRNotifier.NotifyMapObjectsAsync(token, messageType, mapMarkers);
                 }
                 catch (Exception ex)
                 {
