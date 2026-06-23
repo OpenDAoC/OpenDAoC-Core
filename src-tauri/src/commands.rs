@@ -287,6 +287,78 @@ fn daoc_process_debug_enabled() -> bool {
         .unwrap_or(false)
 }
 
+fn parse_env_bool(value: &str) -> bool {
+    matches!(
+        value.trim().trim_matches('"').trim_matches('\'').to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes" | "on"
+    )
+}
+
+fn read_bool_from_env_file(path: &Path, key: &str) -> Option<bool> {
+    let contents = std::fs::read_to_string(path).ok()?;
+
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+
+        let without_export = trimmed.strip_prefix("export ").unwrap_or(trimmed);
+        let (current_key, current_value) = without_export.split_once('=')?;
+        if current_key.trim() != key {
+            continue;
+        }
+
+        return Some(parse_env_bool(current_value));
+    }
+
+    None
+}
+
+fn client_patching_disabled() -> bool {
+    for key in [
+        "VITE_SKIP_CLIENT_PATCHING",
+    ] {
+        if let Ok(value) = env::var(key) {
+            if parse_env_bool(&value) {
+                return true;
+            }
+        }
+    }
+
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(working_dir) = crate::launcher_working_directory() {
+        candidates.push(working_dir.join(".env.local"));
+    }
+    if let Ok(exe_path) = env::current_exe() {
+        if let Some(parent) = exe_path.parent() {
+            let candidate = parent.join(".env.local");
+            if !candidates.iter().any(|existing| existing == &candidate) {
+                candidates.push(candidate);
+            }
+        }
+    }
+
+    for candidate in candidates {
+        for key in [
+            "VITE_SKIP_CLIENT_PATCHING",
+        ] {
+            if let Some(disabled) = read_bool_from_env_file(&candidate, key) {
+                if disabled {
+                    log::info!(
+                        "[Commands] client patching disabled by {} in {}",
+                        key,
+                        candidate.display()
+                    );
+                    return true;
+                }
+            }
+        }
+    }
+
+    false
+}
+
 fn process_debug_summary(process: &Process) -> String {
     let exe = process
         .exe()
@@ -3496,6 +3568,11 @@ pub fn is_camelot_exe_running() -> bool {
 
 #[tauri::command]
 pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
+    if client_patching_disabled() {
+        log::info!("[Commands] patch_client skipped because client patching is disabled");
+        return Ok(());
+    }
+
     let config_state = app.state::<ConfigState>();
     let conf = get_config(config_state.clone());
     let target_path = PathBuf::from(conf.game_path.clone());
@@ -3512,6 +3589,11 @@ pub async fn client_update(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
+    if client_patching_disabled() {
+        log::info!("[Commands] client_update skipped because client patching is disabled");
+        return Ok(());
+    }
+
     let config_state = app.state::<ConfigState>();
     setup_daoc_base_client(&app, config_state.clone())
         .await
