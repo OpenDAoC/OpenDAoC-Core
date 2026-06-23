@@ -8,6 +8,7 @@ using DOL.GS;
 using log4net;
 using System.Reflection;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.GameEvents;
 using DOL.GS.Services;
 
@@ -280,6 +281,7 @@ namespace DOL.GS.Scripts
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
             ItemLookupsBuilt = true;
+            AppInventoryItemDtoCache.InvalidateAll();
         }
 
         private static void RebuildGuildFinderLookups()
