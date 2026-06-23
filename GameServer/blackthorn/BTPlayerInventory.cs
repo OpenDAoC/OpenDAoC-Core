@@ -17,12 +17,10 @@ namespace DOL.GS
             m_items.TryGetValue(fromSlot, out DbInventoryItem itemBeingEquipped);
             m_items.TryGetValue(toSlot, out DbInventoryItem itemBeingReplaced);
 
-            // After we know the swap will work, we can do things in preparation to that swap
             if (!CanSwapItems(itemBeingEquipped, itemBeingReplaced))
                 return false;
 
-            if (!base.SwapItems(fromSlot, toSlot))
-                return false;
+            base.SwapItems(fromSlot, toSlot);
 
             if (IsWeaponSlot(toSlot))
                 ClearPoison(itemBeingEquipped);
