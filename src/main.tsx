@@ -1,6 +1,10 @@
 import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
 import "./styles.css";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -143,7 +147,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/chat",
-    element: <Chat />,
+    element: isTauri ? <Chat /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -163,7 +167,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/sequences",
-    element: isTauri ? <Sequences /> : <Login />,
+    element: isTauri ? <Sequences /> : <Navigate to="/" replace />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -228,7 +232,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/patterns",
-    element: isTauri || USE_PATTERN_MOCK_ROUTE ? <PatternsWindow /> : <Login />,
+    element: isTauri ? <PatternsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

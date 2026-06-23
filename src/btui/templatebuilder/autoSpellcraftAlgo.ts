@@ -1,7 +1,7 @@
 import { scgems } from "../../data/scgems";
 import { eInventorySlot, eProperty } from "../../util";
 
-export const AUTO_SC_ALGO_VERSION = "2026-05-27-rebuild-split-pack-7";
+export const AUTO_SC_ALGO_VERSION = "2026-06-20-priority-partial-pack-8";
 
 const CRAFT_OVERCHARGE_MAX = 5.5;
 const MAX_GEMS_PER_PIECE = 4;
@@ -1067,7 +1067,7 @@ async function runPriorityPartialPackSolver(params: {
   } = params;
 
   let best = clonePieces(emptyPieces);
-  let lastFullPrefixLength = 0;
+  const selectedEntries: PatternEntry[] = [];
 
   const publish = (results: PieceResult[]): void => {
     best = clonePieces(results);
@@ -1075,13 +1075,13 @@ async function runPriorityPartialPackSolver(params: {
     onCurrentUpdate?.(best);
   };
 
-  for (let prefixLength = 1; prefixLength <= entries.length; prefixLength++) {
+  for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
     if (signal?.aborted) break;
-    onProgress?.(prefixLength - 1, Math.max(1, entries.length));
+    onProgress?.(entryIndex, Math.max(1, entries.length));
 
-    const prefix = entries.slice(0, prefixLength);
+    const entry = entries[entryIndex];
     const packed = await runPatternSetPackSolver({
-      entries: prefix,
+      entries: [...selectedEntries, entry],
       emptyPieces,
       priorityList,
       initialDeficit,
@@ -1092,19 +1092,16 @@ async function runPriorityPartialPackSolver(params: {
     });
 
     if (packed) {
-      lastFullPrefixLength = prefixLength;
+      selectedEntries.push(entry);
       publish(packed);
       continue;
     }
 
-    const partialEntry = entries[prefixLength - 1];
-    const completedPrefix = entries.slice(0, lastFullPrefixLength);
-
-    for (let value = partialEntry.deficit - 1; value > 0; value--) {
+    for (let value = entry.deficit - 1; value > 0; value--) {
       if (signal?.aborted) break;
 
       const partialPatterns = generateSplitPatterns(
-        partialEntry.stat,
+        entry.stat,
         value,
         realm,
         slotCount,
@@ -1113,9 +1110,9 @@ async function runPriorityPartialPackSolver(params: {
 
       const partialPacked = await runPatternSetPackSolver({
         entries: [
-          ...completedPrefix,
+          ...selectedEntries,
           {
-            stat: partialEntry.stat,
+            stat: entry.stat,
             deficit: value,
             patterns: partialPatterns,
           },
@@ -1130,12 +1127,15 @@ async function runPriorityPartialPackSolver(params: {
       });
 
       if (partialPacked) {
+        selectedEntries.push({
+          stat: entry.stat,
+          deficit: value,
+          patterns: partialPatterns,
+        });
         publish(partialPacked);
-        return best;
+        break;
       }
     }
-
-    return best;
   }
 
   return best;

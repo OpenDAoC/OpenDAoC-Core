@@ -29,11 +29,33 @@ const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
 const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
+const DEFAULT_WEB_WINDOW_SCALE = 1.2;
+const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
+const WEB_WINDOW_VERTICAL_MARGIN = 136;
 const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
   import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+
+const getMaxWebWindowScale = (width?: number, height?: number) => {
+  if (isTauri || !width || !height) {
+    return MAX_SCALE;
+  }
+
+  const availableWidth = Math.max(
+    width * MIN_SCALE,
+    window.innerWidth - WEB_WINDOW_HORIZONTAL_MARGIN,
+  );
+  const availableHeight = Math.max(
+    height * MIN_SCALE,
+    window.innerHeight - WEB_WINDOW_VERTICAL_MARGIN,
+  );
+
+  return clampWindowScale(
+    Math.min(MAX_SCALE, availableWidth / width, availableHeight / height),
+  );
+};
 
 const getWindowScaleStorageKey = (type: WindowType) =>
   `${WINDOW_SCALE_STORAGE_PREFIX}:${WindowType[type]}`;
@@ -46,9 +68,14 @@ const getWindowOpacityStorageKey = (type: WindowType) =>
 
 const readWindowScaleFromQuery = () => {
   try {
-    const queryValue = Number(
-      new URLSearchParams(window.location.search).get("windowScale"),
+    const rawQueryValue = new URLSearchParams(window.location.search).get(
+      "windowScale",
     );
+    if (rawQueryValue == null) {
+      return null;
+    }
+
+    const queryValue = Number(rawQueryValue);
     if (!Number.isFinite(queryValue)) {
       return null;
     }
@@ -60,6 +87,10 @@ const readWindowScaleFromQuery = () => {
 };
 
 const readStoredWindowScale = (type: WindowType) => {
+  if (!isTauri) {
+    return null;
+  }
+
   try {
     const storedValue = localStorage.getItem(getWindowScaleStorageKey(type));
     if (!storedValue) {
@@ -78,6 +109,10 @@ const readStoredWindowScale = (type: WindowType) => {
 };
 
 const readStoredWindowOpacity = (type: WindowType) => {
+  if (!isTauri) {
+    return null;
+  }
+
   try {
     const storedValue = localStorage.getItem(getWindowOpacityStorageKey(type));
     if (!storedValue) {
@@ -95,13 +130,27 @@ const readStoredWindowOpacity = (type: WindowType) => {
   }
 };
 
-const resolveInitialWindowScale = (type: WindowType) =>
-  readWindowScaleFromQuery() ?? readStoredWindowScale(type) ?? 1;
+const resolveInitialWindowScale = (
+  type: WindowType,
+  width?: number,
+  height?: number,
+) => {
+  const initialScale =
+    readWindowScaleFromQuery() ??
+    readStoredWindowScale(type) ??
+    (isTauri ? 1 : DEFAULT_WEB_WINDOW_SCALE);
+
+  return Math.min(initialScale, getMaxWebWindowScale(width, height));
+};
 
 const resolveInitialWindowOpacity = (type: WindowType) =>
   readStoredWindowOpacity(type) ?? 1;
 
 const persistWindowScale = (type: WindowType, scale: number) => {
+  if (!isTauri) {
+    return;
+  }
+
   try {
     localStorage.setItem(
       getWindowScaleStorageKey(type),
@@ -111,6 +160,10 @@ const persistWindowScale = (type: WindowType, scale: number) => {
 };
 
 const persistWindowOpacity = (type: WindowType, opacity: number) => {
+  if (!isTauri) {
+    return;
+  }
+
   try {
     localStorage.setItem(
       getWindowOpacityStorageKey(type),
@@ -172,8 +225,9 @@ export default function BTUIWindow({
     null,
   );
   const lastWindowScale = useRef<number>(1);
+  const webMaxWindowScale = getMaxWebWindowScale(width, height);
   const [windowScale, setWindowScale] = useState<number>(() =>
-    resolveInitialWindowScale(type),
+    resolveInitialWindowScale(type, width, height),
   );
   const [windowOpacity, setWindowOpacity] = useState<number>(() =>
     resolveInitialWindowOpacity(type),
@@ -185,7 +239,7 @@ export default function BTUIWindow({
   const pendingScaleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const nextScale = resolveInitialWindowScale(type);
+    const nextScale = resolveInitialWindowScale(type, width, height);
     setWindowScale(nextScale);
     windowScaleRef.current = nextScale;
     lastWindowScale.current = nextScale;
@@ -195,7 +249,30 @@ export default function BTUIWindow({
     const nextOpacity = resolveInitialWindowOpacity(type);
     setWindowOpacity(nextOpacity);
     persistWindowOpacity(type, nextOpacity);
-  }, [type]);
+  }, [type, width, height]);
+
+  useEffect(() => {
+    if (isTauri) {
+      return;
+    }
+
+    const syncScaleToViewport = () => {
+      const nextMaxScale = getMaxWebWindowScale(width, height);
+      setWindowScale((currentScale) => {
+        const nextScale = Math.min(currentScale, nextMaxScale);
+        windowScaleRef.current = nextScale;
+        lastWindowScale.current = nextScale;
+        return nextScale;
+      });
+    };
+
+    window.addEventListener("resize", syncScaleToViewport);
+    syncScaleToViewport();
+
+    return () => {
+      window.removeEventListener("resize", syncScaleToViewport);
+    };
+  }, [width, height]);
 
   useEffect(() => {
     if (isTauri && authStatus === AuthStatus.InValid) {
@@ -573,7 +650,10 @@ export default function BTUIWindow({
 
   const changeScale = async (scale: number) => {
     //   getCurrentWebView().setZoom(scale);
-    const nextScale = clampWindowScale(scale);
+    const nextScale = Math.min(
+      clampWindowScale(scale),
+      getMaxWebWindowScale(width, height),
+    );
     setWindowScale(nextScale);
     persistWindowScale(type, nextScale);
     ws = nextScale;
@@ -617,7 +697,10 @@ export default function BTUIWindow({
       const scaleDelta = delta / width;
       const newScale = Math.max(
         MIN_SCALE,
-        Math.min(MAX_SCALE, resizeStartRef.current.scale + scaleDelta),
+        Math.min(
+          getMaxWebWindowScale(width, height),
+          resizeStartRef.current.scale + scaleDelta,
+        ),
       );
 
       // Throttle state updates (and Tauri setSize IPC calls) to one per
@@ -633,7 +716,7 @@ export default function BTUIWindow({
         });
       }
     },
-    [width],
+    [width, height],
   );
 
   const handleResizeEnd = useCallback(() => {
@@ -953,7 +1036,7 @@ export default function BTUIWindow({
                   setContextMenu(null);
                   changeScale(1.0);
                 }}
-                disabled={windowScale === 1}
+                disabled={windowScale === Math.min(1, webMaxWindowScale)}
               >
                 Reset Size
               </button>
@@ -973,7 +1056,7 @@ export default function BTUIWindow({
       {/* Resize handle in bottom-right corner */}
       <div
         onMouseDown={handleResizeStart}
-        onDoubleClick={() => changeScale(1)}
+        onDoubleClick={() => changeScale(Math.min(1, webMaxWindowScale))}
         className="group"
         style={{
           position: "absolute",
@@ -985,7 +1068,7 @@ export default function BTUIWindow({
           zIndex: 9999,
           background: "transparent",
         }}
-        title="Drag to resize. Double-click to reset to 100%."
+        title="Drag to resize. Double-click to reset to the default fit."
       >
         {/* Resize grip visual */}
         <svg

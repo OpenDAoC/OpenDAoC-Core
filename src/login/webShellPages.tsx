@@ -27,7 +27,6 @@ const RealmWarContainer = lazy(() => import("../btui/realmwar/container"));
 const Chat = lazy(() => import("../btui/chat"));
 const BTFormWindow = lazy(() => import("../btui/form"));
 const GuildContainer = lazy(() => import("../btui/guild/container"));
-const Sequences = lazy(() => import("../btui/macros"));
 const GmNpcWindow = lazy(() => import("../btui/gmnpc"));
 const LoyaltyWindow = lazy(() => import("../btui/loyalty"));
 const PatternsWindow = lazy(() => import("../btui/patterns"));
@@ -81,11 +80,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Character Customiser",
     path: "/btui/charactercustomiser",
     Component: CharacterCustomiser,
-  },
-  {
-    label: "Sequences",
-    path: "/btui/sequences",
-    Component: Sequences,
   },
   {
     label: "Inventory",

@@ -594,7 +594,7 @@ function PatternsWindow() {
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.Patterns}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName={`bg_61p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       onBeforeClose={clearVisualPreview}
     >
@@ -602,7 +602,7 @@ function PatternsWindow() {
         className="ysabeau relative h-full w-full select-none overflow-hidden text-[#d8d0bb]"
         style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       >
-        <div className="absolute inset-0 pl-[11px] pr-[34px] bg_61p text-sm">
+        <div className="absolute inset-0 pl-[11px] pr-[34px] text-sm">
           <div className="flex h-full flex-col pt-2 pb-[48px]">
             <div className="mb-2 flex items-center justify-between border-b border-neutral-700/50 pb-1.5">
               <div className="flex items-center gap-2">

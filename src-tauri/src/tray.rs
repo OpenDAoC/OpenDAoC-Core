@@ -214,7 +214,7 @@ impl Tray {
             .text(TRAY_REALM_WAR_MAP, "Show BT UI Realm War Map")
             .text(TRAY_ENHANCE, "Show BT UI Enhance")
             .text(TRAY_CRAFTING, "Show BT UI Crafting")
-            .text(TRAY_SEQUENCES, "Show BT UI Sequences")
+            //.text(TRAY_SEQUENCES, "Show BT UI Sequences")
             .text(TRAY_HIDE_ALL, "Hide all windows");
         #[cfg(debug_assertions)]
         {
