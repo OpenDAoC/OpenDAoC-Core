@@ -23,11 +23,13 @@ namespace DOL.Events
         public double BafBonusPercent { get; }
         public double OutputBonusPercent { get; }
         public double LfgBufferBonusPercent { get; }
+        public int DownlevelXpPenaltyPercent { get; }
 
         public GameLiving Source { get; }
 
         public GainedExperienceEventArgs(GameLiving source, long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource,
-            double campBonusPercent = 0.0, double groupBonusPercent = 0.0, double guildBonusPercent = 0.0, double bafBonusPercent = 0.0, double outpostBonusPercent = 0.0, long expLfgBufferBonus = 0, double lfgBufferBonusPercent = 0.0)
+            double campBonusPercent = 0.0, double groupBonusPercent = 0.0, double guildBonusPercent = 0.0, double bafBonusPercent = 0.0, double outpostBonusPercent = 0.0, long expLfgBufferBonus = 0, double lfgBufferBonusPercent = 0.0,
+            int downlevelXpPenaltyPercent = 0)
         {
             Source = source;
             ExpBase = expBase;
@@ -47,6 +49,7 @@ namespace DOL.Events
             BafBonusPercent = bafBonusPercent;
             OutputBonusPercent = outpostBonusPercent;
             LfgBufferBonusPercent = lfgBufferBonusPercent;
+            DownlevelXpPenaltyPercent = downlevelXpPenaltyPercent;
         }
     }
 }

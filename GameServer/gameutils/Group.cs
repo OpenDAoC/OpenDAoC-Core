@@ -26,6 +26,7 @@ namespace DOL.GS
         private readonly Lock _groupMembersLock = new();
         private AbstractMission _mission;
         private GroupTaskQuest _groupTaskQuest;
+        private DownlevelMobKillTracker _downlevelMobKillTracker;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
@@ -50,6 +51,7 @@ namespace DOL.GS
         public bool AutosplitLoot { get; set; } = true;
         public bool AutosplitCoins { get; set; } = true;
         public byte Status { get; set; } = 0x0A;
+        public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 
         public AbstractMission Mission
         {
@@ -103,6 +105,20 @@ namespace DOL.GS
             }
 
             return temp;
+        }
+
+        public bool HasActiveDownlevelMember()
+        {
+            lock (_groupMembersLock)
+            {
+                foreach (GameLiving groupMember in _groupMembers)
+                {
+                    if (groupMember is GamePlayer player && DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         public bool AddMember(GameLiving living)
@@ -224,7 +240,7 @@ namespace DOL.GS
             }
 
             // Groups that contain a downleveled player cannot keep XP off enabled.
-            if (GetPlayersInTheGroup().Any(groupMember => EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null))
+            if (HasActiveDownlevelMember())
             {
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
