@@ -10,7 +10,7 @@ namespace DOL.GS
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private const bool DYNAMIC_BUSY_WAIT_THRESHOLD = true;
+        private readonly bool DYNAMIC_BUSY_WAIT_THRESHOLD = OperatingSystem.IsWindows();
 
         private readonly double _tickDurationMs;
         private readonly long _tickDurationTicks;
