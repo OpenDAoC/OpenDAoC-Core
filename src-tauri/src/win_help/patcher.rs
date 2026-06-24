@@ -203,6 +203,40 @@ pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usi
     None
 }
 
+/// Directly reads a sequence of bytes from a specific memory address.
+pub fn read_memory(process_id: u32, address: usize, length: usize) -> Result<Vec<u8>, String> {
+    let handle = unsafe {
+        OpenProcess(
+            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+            false,
+            process_id,
+        )
+    }
+    .map_err(|e| format!("Failed to open process for reading: {}", e))?;
+
+    let mut data = vec![0u8; length];
+    let mut bytes_read = 0;
+    let read_result = unsafe {
+        ReadProcessMemory(
+            handle,
+            address as *const _,
+            data.as_mut_ptr() as *mut _,
+            length,
+            Some(&mut bytes_read),
+        )
+    };
+    unsafe { CloseHandle(handle) };
+
+    read_result.map_err(|e| format!("ReadProcessMemory failed: {}", e))?;
+    if bytes_read != length {
+        return Err(format!(
+            "Could not read all requested memory at 0x{:X}. Wanted {}, got {}",
+            address, length, bytes_read
+        ));
+    }
+
+    Ok(data)
+}
 /// Directly writes a sequence of bytes to a specific memory address.
 pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result<(), String> {
     let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }

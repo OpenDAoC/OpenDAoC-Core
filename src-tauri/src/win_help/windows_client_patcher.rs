@@ -15,9 +15,9 @@ use regex::Regex;
 use sysinfo::System;
 #[cfg(windows)]
 use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 #[cfg(windows)]
 use windows::Win32::Foundation::CloseHandle;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 #[cfg(windows)]
 use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 #[cfg(windows)]
@@ -162,9 +162,7 @@ fn find_camelot_patcher_window() -> Option<(HWND, String)> {
         );
     }
 
-    search
-        .window_handle
-        .zip(search.window_title)
+    search.window_handle.zip(search.window_title)
 }
 
 #[cfg(windows)]

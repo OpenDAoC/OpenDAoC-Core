@@ -238,6 +238,9 @@ pub fn read_account_name(process_id: u32) -> Option<String> {
         return None;
     }
 
-    let name_state = read_struct::<PlayerNamesState>(process_id, game_ptrs.player_names_state).ok()?;
-    name_state.account_name(&game).filter(|value| !value.trim().is_empty())
+    let name_state =
+        read_struct::<PlayerNamesState>(process_id, game_ptrs.player_names_state).ok()?;
+    name_state
+        .account_name(&game)
+        .filter(|value| !value.trim().is_empty())
 }

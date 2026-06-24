@@ -100,22 +100,19 @@ pub(crate) const WINDOWS_TOAST_ENTER_REALM_URI: &str = "blackthorn-launcher://en
 #[cfg(windows)]
 fn init_windows_app_id() {
     let _ = unsafe {
-        SetCurrentProcessExplicitAppUserModelID(&windows::core::HSTRING::from(
-            WINDOWS_TOAST_APP_ID,
-        ))
+        SetCurrentProcessExplicitAppUserModelID(&windows::core::HSTRING::from(WINDOWS_TOAST_APP_ID))
     };
 }
 
 #[cfg(windows)]
 fn has_toast_enter_realm_arg(args: &[String]) -> bool {
-    args.iter()
-        .any(|arg| {
-            arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_ARG)
-                || arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_URI)
-                || arg
-                    .to_ascii_lowercase()
-                    .starts_with("blackthorn-launcher://enter-realm")
-        })
+    args.iter().any(|arg| {
+        arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_ARG)
+            || arg.eq_ignore_ascii_case(WINDOWS_TOAST_ENTER_REALM_URI)
+            || arg
+                .to_ascii_lowercase()
+                .starts_with("blackthorn-launcher://enter-realm")
+    })
 }
 
 #[cfg(not(windows))]
@@ -837,10 +834,7 @@ pub fn run() {
                     if process.name() == "game1127.dll" {
                         let p: u32 = pid.as_u32();
                         set_daoc_pid(app.state::<DAOCProcessId>(), p);
-                        log::info!(
-                            "[Setup] Game already running with PID {}",
-                            p
-                        );
+                        log::info!("[Setup] Game already running with PID {}", p);
                         let _ = crate::win_help::antimacro::start(p, "<unknown>");
                         thread::spawn(|| {
                             crate::win_help::window_listener::set_foreground_hook();
