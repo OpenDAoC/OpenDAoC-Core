@@ -4038,7 +4038,6 @@ namespace DOL.GS
 			(ControlledBrain as ControlledMobBrain)?.OnRelease();
 		}
 
-		public static int TOTAL_NPC_DEATHS = 0;
 		public bool DeathRealmTaskCalculated
 		{
 			get;
@@ -4050,15 +4049,6 @@ namespace DOL.GS
 		/// </summary>
 		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
 		{
-			// [BT] Stuff
-			TOTAL_NPC_DEATHS += 1;
-			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
-			{
-				List<GameNPC> waypoints = WorldMgr.GetNPCsByGuild("waypoint", eRealm.None);
-				System.Diagnostics.Debug.WriteLine($"{DateTime.UtcNow.ToString()} TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
-				GameNPC waypoint = waypoints.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X + Util.Random(-30, 30), waypoint.Y + Util.Random(-30, 30), waypoint.Z, waypoint.Heading);
-			}
 
 			performanceMeasurer?.Start("Stage1");
 			if (Brain is StandardMobBrain standardMobBrain)
