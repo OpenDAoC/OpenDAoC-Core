@@ -360,6 +360,41 @@ export class SignalRService {
       },
     );
 
+    const getMapObjectMarkers = (message: {
+      markers?: unknown[];
+      Markers?: unknown[];
+    }): unknown[] => {
+      if (Array.isArray(message?.markers)) {
+        return message.markers;
+      }
+
+      if (Array.isArray(message?.Markers)) {
+        return message.Markers;
+      }
+
+      return [];
+    };
+
+    connection.on(
+      "AllMapObjectsUpdated",
+      (message: { markers?: unknown[]; Markers?: unknown[] }) => {
+        handleServerMessage({
+          Type: MessageType.AllMapObjects,
+          Data: getMapObjectMarkers(message),
+        });
+      },
+    );
+
+    connection.on(
+      "MapObjectsUpdated",
+      (message: { markers?: unknown[]; Markers?: unknown[] }) => {
+        handleServerMessage({
+          Type: MessageType.UpdateMapObjects,
+          Data: getMapObjectMarkers(message),
+        });
+      },
+    );
+
     connection.on(
       "OpenWindowRequested",
       (message: {
