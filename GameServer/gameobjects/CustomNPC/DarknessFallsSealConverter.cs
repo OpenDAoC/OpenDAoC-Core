@@ -11,6 +11,10 @@ namespace DOL.GS
         private const string EmeraldSeal = "EmeraldSeal";
         private const string SapphireSeal = "SapphireSeal";
         private const string DiamondSeal = "DiamondSeal";
+        private const string PendingConversionProperty = "DarknessFallsSealConverter.PendingConversion";
+        private const string ConfirmCommand = "confirm seal conversion";
+        private const string CancelCommand = "cancel seal conversion";
+        private static readonly TimeSpan ConfirmationTimeout = TimeSpan.FromSeconds(30);
 
         private static readonly string[] SealIds = { EmeraldSeal, SapphireSeal, DiamondSeal };
         private static readonly object SealTemplateLock = new();
@@ -37,26 +41,142 @@ namespace DOL.GS
             if (!base.WhisperReceive(source, text) || source is not GamePlayer player)
                 return false;
 
+            if (string.Equals(text, ConfirmCommand, StringComparison.OrdinalIgnoreCase))
+            {
+                ConfirmPendingConversion(player);
+                return true;
+            }
+
+            if (string.Equals(text, CancelCommand, StringComparison.OrdinalIgnoreCase))
+            {
+                player.TempProperties.RemoveProperty(PendingConversionProperty);
+                SayTo(player, "Very well. No seals were converted.");
+                return true;
+            }
+
             ConversionRule rule = ConversionRules.FirstOrDefault(r => r.Matches(text));
             if (rule == null)
                 return false;
 
-            ConvertSeals(player, rule);
+            AskForConfirmation(player, rule);
             return true;
+        }
+
+        private void AskForConfirmation(GamePlayer player, ConversionRule rule)
+        {
+            if (!TryCreateConversionPlan(player, rule, out ConversionPlan plan, out string error))
+            {
+                player.TempProperties.RemoveProperty(PendingConversionProperty);
+                SayTo(player, error);
+                return;
+            }
+
+            player.TempProperties.SetProperty(PendingConversionProperty, new PendingConversion(InternalID, rule.Command, DateTime.UtcNow));
+            SayTo(player, $"This will convert {plan.ConsumedCount} {plan.SourceTemplate.Name} into {plan.OutputCount} {plan.TargetTemplate.Name}. No seals have been changed yet. Click [confirm seal conversion] to proceed, or [cancel seal conversion] to stop.");
+        }
+
+        private void ConfirmPendingConversion(GamePlayer player)
+        {
+            PendingConversion pending = player.TempProperties.GetProperty<PendingConversion>(PendingConversionProperty, null);
+            if (pending == null)
+            {
+                SayTo(player, "No seal conversion is waiting for confirmation.");
+                return;
+            }
+
+            player.TempProperties.RemoveProperty(PendingConversionProperty);
+
+            if (DateTime.UtcNow - pending.CreatedAt > ConfirmationTimeout)
+            {
+                SayTo(player, "That seal conversion confirmation expired. Choose a conversion again.");
+                return;
+            }
+
+            if (!string.Equals(pending.NpcInternalId, InternalID, StringComparison.Ordinal))
+            {
+                SayTo(player, "That confirmation was for another seal converter. Choose a conversion here first.");
+                return;
+            }
+
+            ConversionRule rule = ConversionRules.FirstOrDefault(r => string.Equals(r.Command, pending.Command, StringComparison.Ordinal));
+            if (rule == null)
+            {
+                SayTo(player, "That seal conversion is no longer available.");
+                return;
+            }
+
+            ConvertSeals(player, rule);
         }
 
         private void ConvertSeals(GamePlayer player, ConversionRule rule)
         {
+            if (!TryCreateConversionPlan(player, rule, out ConversionPlan plan, out string error))
+            {
+                SayTo(player, error);
+                return;
+            }
+
+            if (!player.Inventory.RemoveTemplate(rule.SourceSealId, plan.ConsumedCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                SayTo(player, "I could not take the seals from your backpack.");
+                return;
+            }
+
+            InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, plan.SourceTemplate, plan.ConsumedCount);
+
+            if (!player.Inventory.AddTemplate(GameInventoryItem.Create(plan.TargetTemplate), plan.OutputCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Inventory.AddTemplate(GameInventoryItem.Create(plan.SourceTemplate), plan.ConsumedCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                SayTo(player, "I could not place the converted seals in your backpack, so your original seals were returned.");
+                return;
+            }
+
+            InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, plan.TargetTemplate, plan.OutputCount);
+            SayTo(player, $"I have converted {plan.ConsumedCount} {plan.SourceTemplate.Name} into {plan.OutputCount} {plan.TargetTemplate.Name}.");
+
+            AuditLogService.Record(player, AuditLogService.DarknessFallsSealConverted, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                npc = new
+                {
+                    name = Name,
+                    objectId = InternalID,
+                    regionId = CurrentRegionID,
+                    x = X,
+                    y = Y,
+                    z = Z
+                },
+                conversion = new
+                {
+                    sourceSealId = rule.SourceSealId,
+                    sourceSealName = plan.SourceTemplate.Name,
+                    sourceCount = plan.ConsumedCount,
+                    targetSealId = rule.TargetSealId,
+                    targetSealName = plan.TargetTemplate.Name,
+                    targetCount = plan.OutputCount,
+                    rateSourceCount = rule.SourceCount,
+                    rateTargetCount = 1
+                },
+                sourceSeal = AuditLogService.SnapshotItem(plan.SourceTemplate),
+                targetSeal = AuditLogService.SnapshotItem(plan.TargetTemplate)
+            });
+        }
+
+        private bool TryCreateConversionPlan(GamePlayer player, ConversionRule rule, out ConversionPlan plan, out string error)
+        {
+            plan = null;
+            error = null;
+
             if (!player.IsWithinRadius(this, WorldMgr.INTERACT_DISTANCE))
             {
-                SayTo(player, $"You are too far away to trade seals with {GetName(0, false)}.");
-                return;
+                error = $"You are too far away to trade seals with {GetName(0, false)}.";
+                return false;
             }
 
             if (!TryLoadSealTemplates(out string templateError))
             {
-                SayTo(player, templateError);
-                return;
+                error = templateError;
+                return false;
             }
 
             DbItemTemplate sourceTemplate = _sealTemplates[rule.SourceSealId];
@@ -74,61 +194,19 @@ namespace DOL.GS
             int outputCount = available / rule.SourceCount;
             if (outputCount <= 0)
             {
-                SayTo(player, $"You need {rule.SourceCount} {sourceTemplate.Name} to receive 1 {targetTemplate.Name}. You have {available}.");
-                return;
+                error = $"You need {rule.SourceCount} {sourceTemplate.Name} to receive 1 {targetTemplate.Name}. You have {available}.";
+                return false;
             }
 
             int consumedCount = outputCount * rule.SourceCount;
             if (!CanFitReward(backpackItems, sourceSeals, consumedCount, targetTemplate, outputCount))
             {
-                SayTo(player, $"You need more backpack space to receive {outputCount} {targetTemplate.Name}.");
-                return;
+                error = $"You need more backpack space to receive {outputCount} {targetTemplate.Name}.";
+                return false;
             }
 
-            if (!player.Inventory.RemoveTemplate(rule.SourceSealId, consumedCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                SayTo(player, "I could not take the seals from your backpack.");
-                return;
-            }
-
-            InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, sourceTemplate, consumedCount);
-
-            if (!player.Inventory.AddTemplate(GameInventoryItem.Create(targetTemplate), outputCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                player.Inventory.AddTemplate(GameInventoryItem.Create(sourceTemplate), consumedCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                SayTo(player, "I could not place the converted seals in your backpack, so your original seals were returned.");
-                return;
-            }
-
-            InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, targetTemplate, outputCount);
-            SayTo(player, $"I have converted {consumedCount} {sourceTemplate.Name} into {outputCount} {targetTemplate.Name}.");
-
-            AuditLogService.Record(player, AuditLogService.DarknessFallsSealConverted, new
-            {
-                player = AuditLogService.SnapshotPlayer(player),
-                npc = new
-                {
-                    name = Name,
-                    objectId = InternalID,
-                    regionId = CurrentRegionID,
-                    x = X,
-                    y = Y,
-                    z = Z
-                },
-                conversion = new
-                {
-                    sourceSealId = rule.SourceSealId,
-                    sourceSealName = sourceTemplate.Name,
-                    sourceCount = consumedCount,
-                    targetSealId = rule.TargetSealId,
-                    targetSealName = targetTemplate.Name,
-                    targetCount = outputCount,
-                    rateSourceCount = rule.SourceCount,
-                    rateTargetCount = 1
-                },
-                sourceSeal = AuditLogService.SnapshotItem(sourceTemplate),
-                targetSeal = AuditLogService.SnapshotItem(targetTemplate)
-            });
+            plan = new ConversionPlan(sourceTemplate, targetTemplate, consumedCount, outputCount);
+            return true;
         }
 
         private static bool TryLoadSealTemplates(out string error)
@@ -212,6 +290,36 @@ namespace DOL.GS
 
                 return Aliases.Any(alias => string.Equals(alias, text, StringComparison.OrdinalIgnoreCase));
             }
+        }
+
+        private sealed class ConversionPlan
+        {
+            public ConversionPlan(DbItemTemplate sourceTemplate, DbItemTemplate targetTemplate, int consumedCount, int outputCount)
+            {
+                SourceTemplate = sourceTemplate;
+                TargetTemplate = targetTemplate;
+                ConsumedCount = consumedCount;
+                OutputCount = outputCount;
+            }
+
+            public DbItemTemplate SourceTemplate { get; }
+            public DbItemTemplate TargetTemplate { get; }
+            public int ConsumedCount { get; }
+            public int OutputCount { get; }
+        }
+
+        private sealed class PendingConversion
+        {
+            public PendingConversion(string npcInternalId, string command, DateTime createdAt)
+            {
+                NpcInternalId = npcInternalId;
+                Command = command;
+                CreatedAt = createdAt;
+            }
+
+            public string NpcInternalId { get; }
+            public string Command { get; }
+            public DateTime CreatedAt { get; }
         }
     }
 }
