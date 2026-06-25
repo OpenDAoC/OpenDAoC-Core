@@ -47,15 +47,22 @@ namespace DOL.AI.Brain
 		{
 			foreach (GameNPC npc in Body.GetNPCsInRadius((ushort)AggroRange))
 			{
-				if (!CanAggroTarget(npc))
-					continue;
-				if ((npc.Flags & GameNPC.eFlags.FLYING) != 0)
-					continue;
-
-				AddToAggroList(npc);
-				// No LoS check, we just attack what's in range
-				return;
+				if (TryAggroNpc(npc))
+					return;
 			}
+		}
+
+		protected override bool TryAggroNpc(GameNPC npc)
+		{
+			if (!CanAggroTarget(npc))
+				return false;
+
+			if ((npc.Flags & GameNPC.eFlags.FLYING) != 0)
+				return false;
+
+			AddToAggroList(npc);
+			// No LoS check, we just attack what's in range.
+			return true;
 		}
 
 		/// <summary>

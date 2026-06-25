@@ -53,22 +53,28 @@ namespace DOL.AI.Brain
         {
             foreach (GameNPC npc in Body.GetNPCsInRadius((ushort)AggroRange))
             {
-                // Non-pet NPCs are ignored.
-                if (npc is GameKeepGuard || npc.Brain == null || npc.Brain is not IControlledBrain npcBrain)
-                    continue;
-
-                GamePlayer player = npcBrain.GetPlayerOwner();
-
-                if (player == null)
-                    continue;
-
-                if (!CanAggroTarget(npc))
-                    continue;
-
-                WarMapMgr.AddGroup((byte) player.CurrentZone.ID, player.X, player.Y, player.Name, (byte) player.Realm);
-                SendAggroLosCheck(player, npc);
-                // We don't know if the LoS check will be positive, so we have to ask other players.
+                TryAggroNpc(npc);
             }
+        }
+
+        protected override bool TryAggroNpc(GameNPC npc)
+        {
+            // Non-pet NPCs are ignored.
+            if (npc is GameKeepGuard || npc.Brain == null || npc.Brain is not IControlledBrain npcBrain)
+                return false;
+
+            GamePlayer player = npcBrain.GetPlayerOwner();
+
+            if (player == null)
+                return false;
+
+            if (!CanAggroTarget(npc))
+                return false;
+
+            WarMapMgr.AddGroup((byte) player.CurrentZone.ID, player.X, player.Y, player.Name, (byte) player.Realm);
+            SendAggroLosCheck(player, npc);
+            // We don't know if the LoS check will be positive, so we have to ask other players.
+            return true;
         }
 
         public override bool CanAggroTarget(GameLiving target)

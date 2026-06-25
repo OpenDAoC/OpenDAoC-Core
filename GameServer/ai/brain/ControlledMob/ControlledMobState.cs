@@ -52,6 +52,7 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             ControlledMobBrain brain = _brain as ControlledMobBrain;
+            brain.CheckNearbyMonstersForPetAggro();
             GamePlayer playerOwner = brain.GetPlayerOwner();
 
             if (playerOwner != null)
@@ -100,6 +101,7 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             ControlledMobBrain brain = _brain as ControlledMobBrain;
+            brain.CheckNearbyMonstersForPetAggro();
             GamePlayer playerOwner = brain.GetPlayerOwner();
 
             if (playerOwner != null)
@@ -175,6 +177,7 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             ControlledMobBrain brain = _brain as ControlledMobBrain;
+            brain.CheckNearbyMonstersForPetAggro();
             GamePlayer playerOwner = brain.GetPlayerOwner();
 
             if (playerOwner != null)

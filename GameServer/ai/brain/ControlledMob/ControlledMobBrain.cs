@@ -49,6 +49,10 @@ namespace DOL.AI.Brain
 
 		private HashSet<GameLiving> _buffedTargets = new();
 		private readonly Lock _buffedTargetsLock = new();
+		private long _nextPetDrivenNpcAggroTick;
+
+		private const int PET_DRIVEN_NPC_AGGRO_MIN_INTERVAL = 750;
+		private const int PET_DRIVEN_NPC_AGGRO_MAX_INTERVAL = 1500;
 
 		/// <summary>
 		/// Constructs new controlled npc brain
@@ -95,6 +99,7 @@ namespace DOL.AI.Brain
 		}
 
 		protected override int ThinkOffsetOnStart => 0;
+		protected override bool ShouldCheckNpcAggroOnThink => true;
 
 		#region Control
 
@@ -178,6 +183,25 @@ namespace DOL.AI.Brain
 
             return null;
         }
+
+		public void CheckNearbyMonstersForPetAggro()
+		{
+			if (GameLoop.GameLoopTime < _nextPetDrivenNpcAggroTick)
+				return;
+
+			_nextPetDrivenNpcAggroTick = GameLoop.GameLoopTime + Util.Random(PET_DRIVEN_NPC_AGGRO_MIN_INTERVAL, PET_DRIVEN_NPC_AGGRO_MAX_INTERVAL);
+
+			if (Body == null || !Body.IsAlive || Body.ObjectState is not GameObject.eObjectState.Active)
+				return;
+
+			foreach (GameNPC npc in Body.GetNPCsInRadius(MAX_AGGRO_DISTANCE))
+			{
+				if (npc == Body || npc.Brain is not StandardMobBrain brain || brain == this)
+					continue;
+
+				brain.TryAggroControlledNpc(Body);
+			}
+		}
 
         /// <summary>
         /// Gets or sets the walk state of the brain
