@@ -554,6 +554,7 @@ namespace DOL.GS
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
@@ -568,6 +569,7 @@ namespace DOL.GS
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 

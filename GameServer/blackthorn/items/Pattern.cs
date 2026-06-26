@@ -607,6 +607,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(originalItem.Creator))
                     newInventoryItem.Creator = originalItem.Creator;
                 newInventoryItem.Count = 1;
+                BlackthornPatternItemCopyHelper.CopyProgressionData(originalItem, newInventoryItem);
 
                 if (!player.Inventory.AddItem(availableSlot, newInventoryItem))
                 {
@@ -1563,6 +1564,43 @@ namespace DOL.GS
             unique.Bonus8Type = originalItem.Bonus8Type;
             unique.Bonus9Type = originalItem.Bonus9Type;
             unique.Bonus10Type = originalItem.Bonus10Type;
+        }
+
+        /// <summary>
+        /// Copies enhancement and progression state that lives on the inventory record, not the unique template.
+        /// </summary>
+        public static void CopyProgressionData(DbInventoryItem originalItem, DbInventoryItem newInventoryItem)
+        {
+            if (originalItem?.ItemData == null || newInventoryItem == null)
+                return;
+
+            DbItemData originalData = originalItem.ItemData;
+            DbItemData copiedData = new()
+            {
+                ObjectId = newInventoryItem.ObjectId,
+                IsCrafted = originalData.IsCrafted,
+                CraftedBy = originalData.CraftedBy,
+                EnhancedBy = originalData.EnhancedBy,
+                BaseEnhancementType = originalData.BaseEnhancementType,
+                HasAlchemyEnhancement = originalData.HasAlchemyEnhancement,
+                HasSpellcraftEnhancement = originalData.HasSpellcraftEnhancement,
+                AlchemyEnhancedBy = originalData.AlchemyEnhancedBy,
+                SpellcraftEnhancedBy = originalData.SpellcraftEnhancedBy,
+                QualityAssessmentXP = originalData.QualityAssessmentXP,
+                QualityAssessmentCompleted = originalData.QualityAssessmentCompleted,
+                BoughtInTown = originalData.BoughtInTown,
+                CraftedInTown = originalData.CraftedInTown,
+                Deleted = originalData.Deleted,
+                ItemLevelPreEnhancement = originalData.ItemLevelPreEnhancement,
+                AccountEnhancedBy = originalData.AccountEnhancedBy,
+                AccountAlchemyEnhancedBy = originalData.AccountAlchemyEnhancedBy,
+                AccountSpellcraftEnhancedBy = originalData.AccountSpellcraftEnhancedBy,
+                AccountCraftedBy = originalData.AccountCraftedBy,
+            };
+
+            copiedData.SetMetadata(originalData.GetMetadata());
+            copiedData.Dirty = true;
+            newInventoryItem.ItemData = copiedData;
         }
     }
 
