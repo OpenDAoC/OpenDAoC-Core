@@ -51,8 +51,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 attackComponent.Tick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {attackComponent.owner.Name}({attackComponent.owner.ObjectID}) Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("attack", attackComponent.GetType().Name, elapsedMs, $"{attackComponent.owner.Name}({attackComponent.owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {attackComponent.owner.Name}({attackComponent.owner.ObjectID}) Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {

@@ -52,8 +52,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 effectListComponent.BeginTick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(BeginTickInternal)} for {effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID}) Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("effectList.begin", effectListComponent.GetType().Name, elapsedMs, $"{effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(BeginTickInternal)} for {effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID}) Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
@@ -73,8 +78,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 effectListComponent.EndTick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(EndTickInternal)} for {effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID}) Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("effectList.end", effectListComponent.GetType().Name, elapsedMs, $"{effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(EndTickInternal)} for {effectListComponent.Owner.Name}({effectListComponent.Owner.ObjectID}) Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
