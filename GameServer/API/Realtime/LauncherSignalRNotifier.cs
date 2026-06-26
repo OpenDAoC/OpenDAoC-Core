@@ -47,7 +47,7 @@ namespace DOL.GS.API.Realtime
             return LauncherHubConnectionStore.HasOpenWindowForToken(token, windowName);
         }
 
-        public static async Task<bool> SendTokenMessageAsync(string token, string messageJson)
+        public static async Task<bool> SendTokenMessageAsync(string token, string messageJson, int maxConnections = 0 /* 0 means no limit on connections */)
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
@@ -59,10 +59,24 @@ namespace DOL.GS.API.Realtime
                 return false;
             }
 
-            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
-                connectionId,
-                "ServerMessage",
-                () => _hubContext.Clients.Client(connectionId).ServerMessage(messageJson))));
+            var tasks = new List<Task>(maxConnections == 0
+                ? connectionIds.Count
+                : Math.Min(connectionIds.Count, maxConnections));
+
+            int count = 0;
+            foreach (var connectionId in connectionIds)
+            {
+                if (maxConnections != 0 && count++ >= maxConnections)
+                    break;
+
+                tasks.Add(SendToConnection(
+                    connectionId,
+                    "ServerMessage",
+                    () => _hubContext.Clients.Client(connectionId).ServerMessage(messageJson)));
+            }
+
+            await Task.WhenAll(tasks);
+
             return true;
         }
 
