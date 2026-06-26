@@ -139,16 +139,16 @@ namespace DOL.AI.Brain
 
             _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
-
             FSM.Think();
-
             ThinkTownCraftPrompt();
 
             #region Blackthorn Stuff
             //None of this stuff should be in standardmobbrain.. refactor
             //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
             if (!Body.AfterAddToWorldHook)
+            {
                 Body.OnAfterAddToWorld();
+            }
             /*
              *
              * empty - disabling echo messages 19th april, as they're now on the map
@@ -205,24 +205,13 @@ namespace DOL.AI.Brain
 
         public virtual bool CheckProximityAggro()
         {
-            if (NpcBrainRegionOverrides.IsProximityAggroDisabled(Body))
-                return HasAggro;
-
             FireAmbientSentence();
 
-            int aggroLevel = AggroLevel;
-            int aggroRange = AggroRange;
-            bool hasCurrentSpellHandler = Body.CurrentSpellHandler != null;
-            bool hasAggro = HasAggro;
-            bool hasPendingLosChecks = _aggroLosCheckListener.HasPendingLosChecks;
-
             // Check aggro only if our aggro list is empty and we're not in combat.
-            if (aggroLevel > 0 && aggroRange > 0 && !hasCurrentSpellHandler && !hasAggro && !hasPendingLosChecks)
+            if (AggroLevel > 0 && AggroRange > 0 && Body.CurrentSpellHandler == null && !HasAggro && !_aggroLosCheckListener.HasPendingLosChecks)
             {
                 CheckPlayerAggro();
-
-                if (!HasAggro && !_aggroLosCheckListener.HasPendingLosChecks && ShouldCheckNpcAggroOnThink)
-                    CheckNpcAggro();
+                CheckNpcAggro();
             }
 
             // Some calls rely on this method to return if there's something in the aggro list, not necessarily to perform a proximity aggro check.
@@ -255,7 +244,7 @@ namespace DOL.AI.Brain
 
             FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
             Body.PathTo(new Point3D(town.X, town.Y, town.Z), Body.MaxSpeed);
-            WakeNow();
+            NextThinkTick = GameLoop.GameLoopTime;
         }
 
         public void ClearTownInvasion(bool restoreMovement)
@@ -294,7 +283,7 @@ namespace DOL.AI.Brain
             Body.RoamingRange = 0;
 
             FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
-            WakeNow();
+            NextThinkTick = GameLoop.GameLoopTime;
         }
 
         public void ClearTownDefense(bool restoreMovement)
@@ -471,6 +460,7 @@ namespace DOL.AI.Brain
 
             return true;
         }
+         
 
         /// <summary>
         /// Check for aggro against players
@@ -510,63 +500,34 @@ namespace DOL.AI.Brain
         {
             foreach (GameNPC npc in Body.GetNPCsInRadius((ushort) AggroRange))
             {
-                if (TryAggroNpc(npc))
-                    return;
-            }
-        }
+                if (!CanAggroTarget(npc))
+                    continue;
 
-        protected virtual bool ShouldCheckNpcAggroOnThink => false;
+                if (npc is GameTaxi or GameTrainingDummy)
+                    continue;
 
-        public virtual bool TryAggroControlledNpc(GameNPC npc)
-        {
-            if (NpcBrainRegionOverrides.IsProximityAggroDisabled(Body))
-                return false;
+                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 
+                    owner.IsRiding && owner.Steed is GameTaxi)
+                    continue;
 
-            if (npc?.Brain is not ControlledMobBrain)
-                return false;
-
-            if (Body == null || !Body.IsAlive || Body.ObjectState is not GameObject.eObjectState.Active ||
-                !npc.IsAlive || npc.ObjectState is not GameObject.eObjectState.Active)
-                return false;
-
-            if (AggroLevel <= 0 || AggroRange <= 0 || Body.CurrentSpellHandler != null || HasAggro || _aggroLosCheckListener.HasPendingLosChecks)
-                return false;
-
-            if (!Body.IsWithinRadius(npc, AggroRange))
-                return false;
-
-            return TryAggroNpc(npc);
-        }
-
-        protected virtual bool TryAggroNpc(GameNPC npc)
-        {
-            if (!CanAggroTarget(npc))
-                return false;
-
-            if (npc is GameTaxi or GameTrainingDummy)
-                return false;
-
-            if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner &&
-                owner.IsRiding && owner.Steed is GameTaxi)
-                return false;
-
-            if (Properties.CHECK_LOS_BEFORE_AGGRO)
-            {
-                // Check LoS if either the target or the current mob is a pet.
-                if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
+                if (Properties.CHECK_LOS_BEFORE_AGGRO)
                 {
-                    SendAggroLosCheck(theirOwner, npc);
-                    return true;
+                    // Check LoS if either the target or the current mob is a pet
+                    if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
+                    {
+                        SendAggroLosCheck(theirOwner, npc);
+                        continue;
+                    }
+                    else if (this is ControlledMobBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
+                    {
+                        SendAggroLosCheck(ourOwner, npc);
+                        continue;
+                    }
                 }
-                else if (this is ControlledMobBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
-                {
-                    SendAggroLosCheck(ourOwner, npc);
-                    return true;
-                }
-            }
 
-            AddToAggroList(npc);
-            return true;
+                AddToAggroList(npc);
+                return;
+            }
         }
 
         protected void SendAggroLosCheck(GamePlayer losChecker, GameObject target)
@@ -598,8 +559,6 @@ namespace DOL.AI.Brain
                     if (!currentPlayersSeen.Contains(PlayersSeen[i]))
                         PlayersSeen.SwapRemoveAt(i);
                 }
-
-                currentPlayersSeen.Clear();
             }
         }
 
@@ -776,7 +735,7 @@ namespace DOL.AI.Brain
             if (FSM.GetCurrentState() != FSM.GetState(eFSMStateType.AGGRO) && HasAggro)
             {
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
-                WakeNow();
+                NextThinkTick = GameLoop.GameLoopTime;
             }
 
             static AggroAmount Add(GameLiving key, long arg)
@@ -852,7 +811,7 @@ namespace DOL.AI.Brain
                 if (FSM.GetCurrentState() != FSM.GetState(eFSMStateType.AGGRO))
                     FSM.SetCurrentState(eFSMStateType.AGGRO);
 
-                WakeNow();
+                NextThinkTick = GameLoop.GameLoopTime;
             }
 
             return true;
@@ -1595,13 +1554,10 @@ namespace DOL.AI.Brain
 
             foreach (Spell spell in spells)
             {
-
                 if (!CanCastOffensiveSpell(spell, out bool selfInterrupt))
                 {
                     if (selfInterrupt)
-                    {
                         blockedBySelfInterrupt = true;
-                    }
 
                     continue;
                 }
@@ -1656,13 +1612,10 @@ namespace DOL.AI.Brain
 
             foreach (Spell spell in spells)
             {
-
                 if (!CanCastDefensiveSpell(spell, out GameLiving target, out bool selfInterrupt))
                 {
                     if (selfInterrupt)
-                    {
                         blockedBySelfInterrupt = true;
-                    }
 
                     continue;
                 }
@@ -1684,7 +1637,6 @@ namespace DOL.AI.Brain
             Body.TargetObject = candidate.target;
             bool cast = Body.CastSpell(candidate.spell, m_mobSpellLine);
             Body.TargetObject = oldTarget;
-
             return cast;
         }
 

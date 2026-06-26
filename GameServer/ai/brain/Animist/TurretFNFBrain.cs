@@ -21,9 +21,6 @@ namespace DOL.AI.Brain
 
         public override bool CheckProximityAggro()
         {
-            if (NpcBrainRegionOverrides.IsProximityAggroDisabled(Body))
-                return HasAggro;
-
             // FnF turrets need to add all players and NPCs to their aggro list to be able to switch target randomly and effectively.
             CheckPlayerAggro();
             CheckNpcAggro();

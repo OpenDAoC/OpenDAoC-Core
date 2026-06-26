@@ -9,9 +9,7 @@ namespace DOL.GS.Commands
         "Overrides NPC brain activity in your current region.",
         "/npcbrains all on",
         "/npcbrains all off",
-        "/npcbrains all default",
-        "/npcbrains proximityaggro on",
-        "/npcbrains proximityaggro off")]
+        "/npcbrains all default")]
     public class NpcBrainsCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -28,14 +26,6 @@ namespace DOL.GS.Commands
             if (region == null)
             {
                 DisplayMessage(client, "You are not in a region.");
-                return;
-            }
-
-            if (args[1].Equals("proximityaggro", StringComparison.OrdinalIgnoreCase) ||
-                args[1].Equals("proximity", StringComparison.OrdinalIgnoreCase) ||
-                args[1].Equals("aggro", StringComparison.OrdinalIgnoreCase))
-            {
-                HandleProximityAggroOverride(client, region, args[2]);
                 return;
             }
 
@@ -76,26 +66,6 @@ namespace DOL.GS.Commands
                 $"NPC brains in region {region.ID} ({region.Name}) are now {modeName}. NPCs: {result.TotalNpcs}, brains: {result.TotalBrains}, started: {result.Started}, stopped: {result.Stopped}, skipped: {result.Skipped}.");
         }
 
-        private void HandleProximityAggroOverride(GameClient client, Region region, string mode)
-        {
-            if (mode.Equals("on", StringComparison.OrdinalIgnoreCase) ||
-                mode.Equals("default", StringComparison.OrdinalIgnoreCase))
-            {
-                NpcBrainRegionOverrides.SetProximityAggroDisabled(region.ID, false);
-                DisplayMessage(client, $"CheckProximityAggro is enabled in region {region.ID} ({region.Name}).");
-                return;
-            }
-
-            if (mode.Equals("off", StringComparison.OrdinalIgnoreCase))
-            {
-                NpcBrainRegionOverrides.SetProximityAggroDisabled(region.ID, true);
-                DisplayMessage(client, $"CheckProximityAggro is disabled in region {region.ID} ({region.Name}).");
-                return;
-            }
-
-            DisplaySyntax(client);
-        }
-
         private static BrainOverrideResult ApplyRegionMode(Region region, NpcBrainRegionMode mode)
         {
             NpcBrainRegionOverrides.SetMode(region.ID, mode);
@@ -133,7 +103,7 @@ namespace DOL.GS.Commands
                         if (brain.Start())
                             result.Started++;
 
-                        brain.WakeNow();
+                        brain.NextThinkTick = GameLoop.GameLoopTime;
                         break;
                     }
                     case NpcBrainRegionMode.ForcedOff:
@@ -150,7 +120,7 @@ namespace DOL.GS.Commands
                             if (brain.Start())
                                 result.Started++;
 
-                            brain.WakeNow();
+                            brain.NextThinkTick = GameLoop.GameLoopTime;
                         }
                         else if (StopIfRegistered(brain))
                             result.Stopped++;

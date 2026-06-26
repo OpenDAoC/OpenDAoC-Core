@@ -1,15 +1,12 @@
-using System.Threading;
-
-namespace DOL.GS
+﻿namespace DOL.GS
 {
     public class ServiceObjectId
     {
         public const int UNSET_ID = -1;
 
-        private int _action = (int) PendingAction.None;
-        private int _value = UNSET_ID;
+        private PendingAction _action = PendingAction.None;
 
-        public int Value => Volatile.Read(ref _value);
+        public int Value { get; private set; } = UNSET_ID;
         public ServiceObjectType Type { get; }
 
         public bool IsRegistered => Value != UNSET_ID;
@@ -23,27 +20,35 @@ namespace DOL.GS
 
         public bool TrySetAction(PendingAction action)
         {
-            return Interlocked.Exchange(ref _action, (int) action) != (int) action;
+            if (_action == action)
+                return false;
+
+            _action = action;
+            return true;
         }
 
         public bool TryConsumeAction(PendingAction expectedAction)
         {
-            return Interlocked.CompareExchange(ref _action, (int) PendingAction.None, (int) expectedAction) == (int) expectedAction;
+            if (_action != expectedAction)
+                return false;
+
+            _action = PendingAction.None;
+            return true;
         }
 
         public PendingAction PeekAction()
         {
-            return (PendingAction) Volatile.Read(ref _action);
+            return _action;
         }
 
         public virtual void MoveTo(int index)
         {
-            Volatile.Write(ref _value, index);
+            Value = index;
         }
 
         public void Unset()
         {
-            Volatile.Write(ref _action, (int) PendingAction.None);
+            _action = PendingAction.None;
             MoveTo(UNSET_ID); // Ensure MoveTo overrides are called.
         }
 
