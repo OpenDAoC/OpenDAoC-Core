@@ -621,6 +621,13 @@ namespace DOL.GS
             return !Owner.IsCrowdControlled && !Owner.IsSilenced;
         }
 
+        private static bool IsMatchingInstrument(DbInventoryItem item, int instrumentRequirement)
+        {
+            return item != null
+                && item.Object_Type == (int)eObjectType.Instrument
+                && (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement);
+        }
+
         /// <summary>
         /// Attempts to auto-equip the proper instrument for a song in the ranged slot.
         /// Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
@@ -630,11 +637,13 @@ namespace DOL.GS
         /// <returns>True if the correct instrument is equipped or successfully auto-equipped</returns>
         private bool TryAutoEquipInstrument(GamePlayer player, int instrumentRequirement)
         {
+            // Respect the instrument the player is already actively holding.
+            if (IsMatchingInstrument(player.ActiveWeapon, instrumentRequirement))
+                return true;
+
             // Check if the player already has the correct instrument equipped in ranged slot
             var currentRangedWeapon = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-            if (currentRangedWeapon != null && 
-                currentRangedWeapon.Object_Type == (int)eObjectType.Instrument &&
-                (currentRangedWeapon.DPS_AF == 4 || currentRangedWeapon.DPS_AF == instrumentRequirement))
+            if (IsMatchingInstrument(currentRangedWeapon, instrumentRequirement))
             {
                 if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
                     return true; // Already have the correct instrument equipped and active
@@ -648,9 +657,7 @@ namespace DOL.GS
 
             // Check if the player already has the correct instrument equipped in twohanded slot
             var currentTwoHandedItem = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            if (currentTwoHandedItem != null &&
-                currentTwoHandedItem.Object_Type == (int)eObjectType.Instrument &&
-                (currentTwoHandedItem.DPS_AF == 4 || currentTwoHandedItem.DPS_AF == instrumentRequirement))
+            if (IsMatchingInstrument(currentTwoHandedItem, instrumentRequirement))
             {
                 if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
                     return true; // Already have the correct instrument equipped and active
@@ -666,12 +673,7 @@ namespace DOL.GS
             DbInventoryItem matchingInstrument = null;
             foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (item == null || item.Object_Type != (int)eObjectType.Instrument)
-                    continue;
-
-                // Check if this instrument matches the requirement
-                // DPS_AF = 4 means universal instrument (harp), otherwise must match exactly
-                if (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement)
+                if (IsMatchingInstrument(item, instrumentRequirement))
                 {
                     matchingInstrument = item;
                     break; // Take the first matching instrument found
