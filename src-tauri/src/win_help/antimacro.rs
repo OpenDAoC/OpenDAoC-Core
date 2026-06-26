@@ -2,6 +2,7 @@
 //! Runs on a dedicated background thread so the launcher UI is not blocked.
 //! The thread self-terminates when the DAoC process exits.
 
+use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicBool, AtomicU32, Ordering},
     mpsc::{self, Sender},
@@ -33,12 +34,15 @@ static HOOK_THREAD_RUNNING: AtomicBool = AtomicBool::new(false);
 static ALERT_SENDER: OnceLock<Sender<MacroAlert>> = OnceLock::new();
 static CURRENT_ACCOUNT_NAME: OnceLock<Mutex<String>> = OnceLock::new();
 static CURRENT_BT_TOKEN: OnceLock<Mutex<String>> = OnceLock::new();
+static ACTIVE_DISCORD_ALERTS: OnceLock<Mutex<HashMap<String, ActiveDiscordAlert>>> =
+    OnceLock::new();
 
 const ALERT_COLLECTION_WINDOW: Duration = Duration::from_secs(30);
 const DISCORD_WEBHOOK_URL: &str = "https://discord.com/api/webhooks/1518521806154104852/AjOSK5JTdkgN677COc4hz_0wkEvaEHjvZrllHClAYSJwyW4mEWmNpB4c1LVIR23GjJ54";
 const PROD_SERVER_API_URL: &str = "https://game-prod.blackthorn-daoc.com/api";
 const LOCAL_SERVER_API_URL: &str = "http://localhost:5000";
 const DISCORD_SPACER: &str = "\u{200B}";
+const DISCORD_EMBED_FIELD_LIMIT: usize = 1024;
 
 // LLKHF_INJECTED = bit 4 in KBDLLHOOKSTRUCT.flags
 const LLKHF_INJECTED: u32 = 0x10;
@@ -54,6 +58,19 @@ struct MacroAlert {
     summary_line: String,
     key_name: Option<String>,
     key_direction: Option<&'static str>,
+}
+
+#[derive(Clone)]
+struct ActiveDiscordAlert {
+    message_id: String,
+    started_at_ms: u64,
+    total_events: usize,
+    activity_log: String,
+}
+
+#[derive(serde::Deserialize)]
+struct DiscordWebhookMessage {
+    id: String,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -126,6 +143,24 @@ fn ensure_alert_worker() {
                 continue;
             }
 
+            let account_key = first.account_name.clone();
+            let active_alert = load_active_discord_alert(&account_key);
+            let started_at_ms = active_alert
+                .as_ref()
+                .map(|alert| alert.started_at_ms)
+                .unwrap_or(first.detected_at_ms);
+            let total_events = active_alert
+                .as_ref()
+                .map(|alert| alert.total_events)
+                .unwrap_or(0)
+                + alerts.len();
+            let accumulated_activity = merge_activity_log(
+                active_alert
+                    .as_ref()
+                    .map(|alert| alert.activity_log.as_str()),
+                &activity_summary,
+            );
+
             let character_name = current_character
                 .as_ref()
                 .map(format_character_name)
@@ -177,7 +212,7 @@ fn ensure_alert_worker() {
                 }),
                 serde_json::json!({
                     "name": "Started",
-                    "value": format!("<t:{}:f>", first.detected_at_ms / 1000),
+                    "value": format!("<t:{}:f>", started_at_ms / 1000),
                     "inline": true
                 }),
                 serde_json::json!({
@@ -187,7 +222,7 @@ fn ensure_alert_worker() {
                 }),
                 serde_json::json!({
                     "name": "Injected Events",
-                    "value": alerts.len().to_string(),
+                    "value": total_events.to_string(),
                     "inline": true
                 }),
                 serde_json::json!({
@@ -196,9 +231,9 @@ fn ensure_alert_worker() {
                     "inline": false
                 }),
                 serde_json::json!({
-                "name": "Observed Activity",
-                "value": activity_summary,
-                "inline": false
+                    "name": "Observed Activity",
+                    "value": accumulated_activity,
+                    "inline": false
                 }),
             ];
 
@@ -217,7 +252,48 @@ fn ensure_alert_worker() {
                 ]
             });
 
-            let _ = client.post(DISCORD_WEBHOOK_URL).json(&body).send();
+            let message_id = match active_alert.as_ref() {
+                Some(existing) => {
+                    match edit_discord_webhook_message(&client, &existing.message_id, &body) {
+                        Ok(()) => Some(existing.message_id.clone()),
+                        Err(error) => {
+                            log::warn!(
+                                "[AntiMacro] Failed to edit Discord webhook message: {error}"
+                            );
+                            match create_discord_webhook_message(&client, &body) {
+                                Ok(message_id) => Some(message_id),
+                                Err(error) => {
+                                    log::error!("[AntiMacro] Failed to create Discord webhook message: {error}");
+                                    let _ = send_discord_webhook_message(&client, &body);
+                                    None
+                                }
+                            }
+                        }
+                    }
+                }
+                None => match create_discord_webhook_message(&client, &body) {
+                    Ok(message_id) => Some(message_id),
+                    Err(error) => {
+                        log::error!(
+                            "[AntiMacro] Failed to create Discord webhook message: {error}"
+                        );
+                        let _ = send_discord_webhook_message(&client, &body);
+                        None
+                    }
+                },
+            };
+
+            if let Some(message_id) = message_id {
+                store_active_discord_alert(
+                    account_key,
+                    ActiveDiscordAlert {
+                        message_id,
+                        started_at_ms,
+                        total_events,
+                        activity_log: accumulated_activity,
+                    },
+                );
+            }
         }
     });
 }
@@ -255,19 +331,137 @@ fn summarize_activity(alerts: &[MacroAlert]) -> String {
     }
 }
 
+fn discord_alerts_slot() -> &'static Mutex<HashMap<String, ActiveDiscordAlert>> {
+    ACTIVE_DISCORD_ALERTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn load_active_discord_alert(account_name: &str) -> Option<ActiveDiscordAlert> {
+    discord_alerts_slot()
+        .lock()
+        .ok()
+        .and_then(|alerts| alerts.get(account_name).cloned())
+}
+
+fn store_active_discord_alert(account_name: String, alert: ActiveDiscordAlert) {
+    if let Ok(mut alerts) = discord_alerts_slot().lock() {
+        alerts.insert(account_name, alert);
+    }
+}
+
+fn merge_activity_log(existing: Option<&str>, batch_summary: &str) -> String {
+    match existing {
+        Some(existing) if !existing.trim().is_empty() => {
+            trim_for_discord_embed_field(&format!("{existing}\n\n{batch_summary}"))
+        }
+        _ => trim_for_discord_embed_field(batch_summary),
+    }
+}
+
+fn trim_for_discord_embed_field(text: &str) -> String {
+    if text.chars().count() <= DISCORD_EMBED_FIELD_LIMIT {
+        return text.to_string();
+    }
+
+    let prefix = "... older activity omitted ...\n";
+    let keep_chars = DISCORD_EMBED_FIELD_LIMIT.saturating_sub(prefix.chars().count());
+    let total_chars = text.chars().count();
+    let tail: String = text
+        .chars()
+        .skip(total_chars.saturating_sub(keep_chars))
+        .collect();
+    format!("{prefix}{tail}")
+}
+
+fn create_discord_webhook_message(
+    client: &reqwest::blocking::Client,
+    body: &serde_json::Value,
+) -> Result<String, String> {
+    let response = client
+        .post(format!("{DISCORD_WEBHOOK_URL}?wait=true"))
+        .json(body)
+        .send()
+        .map_err(|error| error.to_string())?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let response_text = response.text().unwrap_or_default();
+        return Err(format!("status={status} body={response_text}"));
+    }
+
+    response
+        .json::<DiscordWebhookMessage>()
+        .map_err(|error| error.to_string())
+        .map(|message| message.id)
+}
+
+fn edit_discord_webhook_message(
+    client: &reqwest::blocking::Client,
+    message_id: &str,
+    body: &serde_json::Value,
+) -> Result<(), String> {
+    let response = client
+        .patch(format!("{DISCORD_WEBHOOK_URL}/messages/{message_id}"))
+        .json(body)
+        .send()
+        .map_err(|error| error.to_string())?;
+
+    if response.status().is_success() {
+        Ok(())
+    } else {
+        let status = response.status();
+        let response_text = response.text().unwrap_or_default();
+        Err(format!("status={status} body={response_text}"))
+    }
+}
+
+fn send_discord_webhook_message(
+    client: &reqwest::blocking::Client,
+    body: &serde_json::Value,
+) -> Result<(), String> {
+    let response = client
+        .post(DISCORD_WEBHOOK_URL)
+        .json(body)
+        .send()
+        .map_err(|error| error.to_string())?;
+
+    if response.status().is_success() {
+        Ok(())
+    } else {
+        let status = response.status();
+        let response_text = response.text().unwrap_or_default();
+        Err(format!("status={status} body={response_text}"))
+    }
+}
+
 fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
-    let mut entries: Vec<(String, u64)> = Vec::new();
+    enum TimelineEntry {
+        Coded {
+            prefix: &'static str,
+            value: String,
+            timestamp_ms: u64,
+        },
+        Plain {
+            label: String,
+            timestamp_ms: u64,
+        },
+    }
+
+    let mut entries: Vec<TimelineEntry> = Vec::new();
     let mut typed_buffer = String::new();
     let mut typed_started_at_ms = 0u64;
 
-    let flush_typed_buffer = |entries: &mut Vec<(String, u64)>,
+    let flush_typed_buffer = |entries: &mut Vec<TimelineEntry>,
                               typed_buffer: &mut String,
                               typed_started_at_ms: &mut u64| {
         if typed_buffer.is_empty() {
             return;
         }
 
-        entries.push((format!("Typed \"{}\"", typed_buffer), *typed_started_at_ms));
+        entries.push(TimelineEntry::Coded {
+            prefix: "Typed ",
+            value: typed_buffer.clone(),
+            timestamp_ms: *typed_started_at_ms,
+        });
         typed_buffer.clear();
         *typed_started_at_ms = 0;
     };
@@ -275,7 +469,10 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
     for alert in alerts {
         if alert.event_kind == "mouse" {
             flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
-            entries.push((alert.summary_line.clone(), alert.detected_at_ms));
+            entries.push(TimelineEntry::Plain {
+                label: alert.summary_line.clone(),
+                timestamp_ms: alert.detected_at_ms,
+            });
             continue;
         }
 
@@ -293,19 +490,31 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
             }
 
             flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
-            entries.push((format_keyboard_entry(key_name), alert.detected_at_ms));
+            entries.push(TimelineEntry::Coded {
+                prefix: "Pressed ",
+                value: key_name.clone(),
+                timestamp_ms: alert.detected_at_ms,
+            });
             continue;
         }
 
         flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
-        entries.push((alert.summary_line.clone(), alert.detected_at_ms));
+        entries.push(TimelineEntry::Plain {
+            label: alert.summary_line.clone(),
+            timestamp_ms: alert.detected_at_ms,
+        });
     }
 
     flush_typed_buffer(&mut entries, &mut typed_buffer, &mut typed_started_at_ms);
 
     let max_label_width = entries
         .iter()
-        .map(|(label, _)| label.chars().count())
+        .map(|entry| match entry {
+            TimelineEntry::Coded { prefix, value, .. } => {
+                prefix.chars().count() + value.chars().count()
+            }
+            TimelineEntry::Plain { label, .. } => label.chars().count(),
+        })
         .max()
         .unwrap_or(0);
 
@@ -313,28 +522,40 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
 
     entries
         .into_iter()
-        .map(|(label, timestamp_ms)| {
+        .map(|entry| {
+            let (label, timestamp_ms) = match entry {
+                TimelineEntry::Coded {
+                    prefix,
+                    value,
+                    timestamp_ms,
+                } => {
+                    let visible_width = prefix.chars().count() + value.chars().count();
+                    let pad = max_label_width.saturating_sub(visible_width);
+                    let padded_value = format!("{}{} ", value.replace('`', "\\`"), " ".repeat(pad));
+                    (format!("{prefix}`{padded_value}`"), timestamp_ms)
+                }
+                TimelineEntry::Plain {
+                    label,
+                    timestamp_ms,
+                } => (
+                    format!("{label:<width$}", width = max_label_width),
+                    timestamp_ms,
+                ),
+            };
+
             let delta_suffix = previous_timestamp_ms
                 .map(|previous| format!(" +{}ms", timestamp_ms.saturating_sub(previous)))
                 .unwrap_or_default();
             previous_timestamp_ms = Some(timestamp_ms);
 
             format!(
-                "{label:<width$} at {}{}",
+                "{label:<width$}at {}{}",
                 format_plain_time(timestamp_ms),
                 delta_suffix,
                 width = max_label_width
             )
         })
         .collect()
-}
-
-fn format_keyboard_entry(key_name: &str) -> String {
-    match key_name {
-        "Unknown" => "Pressed an unknown key".to_string(),
-        "Space" => "Pressed Space".to_string(),
-        _ => format!("Pressed {key_name}"),
-    }
 }
 
 fn format_plain_time(timestamp_ms: u64) -> String {
