@@ -266,7 +266,10 @@ function LoyaltyWindow() {
                   </div>
 
                   <div className="mt-[4px] grid grid-cols-3 gap-[4px] text-[10px] leading-[11px]">
-                    <DailyPoint label="Play" earned={loyalty.todayPlayedPoint} />
+                    <DailyPoint
+                      label="Play"
+                      earned={loyalty.todayPlayedPoint}
+                    />
                     <DailyPoint
                       label="Group"
                       earned={loyalty.todayGroupedPoint}

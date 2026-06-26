@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../http/http";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -118,6 +119,13 @@ export function handleServerMessage(message: any): void {
         extraData: message.ExtraData,
       });
       openWindow(message.Data, message.ExtraData, { forceShow: true });
+      break;
+    case MessageType.OpenLink:
+      console.info("[Realtime] Handling OpenLink message", {
+        data: message.Data,
+        extraData: message.ExtraData,
+      });
+      handleOpenLink(message.Data);
       break;
     case MessageType.LootRollUpdate:
       emit("lootrollupdate", message.Data);
