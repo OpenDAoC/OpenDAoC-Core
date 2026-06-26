@@ -1058,8 +1058,6 @@ namespace DOL.GS
                 return false;
             }
 
-            AwardResourceContribution(player, deposited);
-            AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
             AbstractGameKeep currentKeep = GetNearbyFriendlyKeep(player);
             AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
             {
@@ -1220,12 +1218,6 @@ namespace DOL.GS
             timer.Properties.SetProperty("startY", player.Y);
             timer.Properties.SetProperty("startZ", player.Z);
             player.TempProperties.SetProperty(InitiationTimerProperty, timer);
-
-            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
-            {
-                player.GainBountyPoints(CrafterBountyReward, false, false, true);
-                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
 
             return true;
         }
@@ -3211,6 +3203,12 @@ namespace DOL.GS
 
             eCraftingSkill requiredSkill = (eCraftingSkill)order.RequiredCraftSkill;
             player.GainCraftingSkill(requiredSkill, CrafterSkillReward);
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                player.GainBountyPoints(CrafterBountyReward, false, false, true);
+                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for successfully starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
             NotifyKeepRealm(keep, (eRealm)order.Realm, $"{order.KeepName} has begun reforging {order.OwnerName}'s {order.ItemName}. Deliver frontier resources to shorten the timer.", eChatType.CT_System);
