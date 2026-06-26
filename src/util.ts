@@ -1183,12 +1183,12 @@ export function getItemHandLabel(hand?: number | null) {
     case 2:
       return "Useable in Left Hand";
     default:
-      return "Useable in Either Hand";
+      return "Main Hand";
   }
 }
 
 export function canUseItemInLeftHand(hand?: number | null) {
-  return hand !== 1;
+  return hand !== 2;
 }
 
 export enum eCraftingSkill {
