@@ -19,6 +19,7 @@ use windows::Win32::{
     },
     UI::{
         Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK},
+        Input::KeyboardAndMouse::{GetKeyNameTextW, MapVirtualKeyW, MAPVK_VK_TO_VSC_EX},
         WindowsAndMessaging::{
             CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW,
             GetWindowThreadProcessId, PostThreadMessageW, SetWindowsHookExW, TranslateMessage,
@@ -831,11 +832,44 @@ fn virtual_key_name(vk: u32) -> &'static str {
     }
 }
 
+fn key_name_from_hook(info: &KBDLLHOOKSTRUCT) -> String {
+    let scan_code = if info.scanCode == 0 {
+        unsafe { MapVirtualKeyW(info.vkCode, MAPVK_VK_TO_VSC_EX) }
+    } else {
+        info.scanCode
+    };
+
+    let is_extended = info.flags.0 & 0x01 != 0;
+    let lparam = (((scan_code & 0xFF) << 16) | if is_extended { 1 << 24 } else { 0 }) as i32;
+
+    let mut buffer = [0u16; 128];
+    let written = unsafe { GetKeyNameTextW(lparam, &mut buffer) };
+
+    if written > 0 {
+        let key_text = String::from_utf16_lossy(&buffer[..written as usize])
+            .trim()
+            .to_string();
+        if !key_text.is_empty() {
+            return key_text;
+        }
+    }
+
+    let fallback = virtual_key_name(info.vkCode);
+    if fallback != "Unknown" {
+        return fallback.to_string();
+    }
+
+    format!(
+        "Unknown(vk=0x{:02X}, sc=0x{:02X}, flags=0x{:X})",
+        info.vkCode, scan_code, info.flags.0
+    )
+}
+
 unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && DAOC_IS_FOREGROUND.load(Ordering::Relaxed) {
         let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
         if info.flags.0 & LLKHF_INJECTED != 0 {
-            let key_name = virtual_key_name(info.vkCode).to_string();
+            let key_name = key_name_from_hook(info);
             let direction = keyboard_direction(wparam.0 as u32);
             let summary_line = match direction {
                 Some("down") => format!("Pressed {key_name}"),
