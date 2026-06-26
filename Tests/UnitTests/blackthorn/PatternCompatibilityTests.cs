@@ -209,6 +209,68 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void ItemCopyHelper_PreservesReforgeAndMutableItemState()
+    {
+        var sourceTemplate = new DbItemTemplate
+        {
+            Id_nb = "source_weapon",
+            Name = "Source Weapon",
+            Object_Type = (int)eObjectType.Sword,
+            MaxCount = 1,
+            ProcChance = 10
+        };
+        var source = new DbInventoryItem(sourceTemplate)
+        {
+            ProcChance = 11,
+            ProcSpellID = 123,
+            ProcSpellID1 = 124,
+            SpellID = 456,
+            SpellID1 = 457,
+            Charges = 3,
+            MaxCharges = 7,
+            Charges1 = 2,
+            MaxCharges1 = 6,
+            Quality = 99,
+            Level = 50,
+            SPD_ABS = 42,
+            DPS_AF = 165,
+            Bonus1Type = (int)eProperty.Strength,
+            Bonus1 = 15,
+            Bonus10Type = (int)eProperty.Resist_Heat,
+            Bonus10 = 5
+        };
+        var destination = new DbItemUnique(new DbItemTemplate
+        {
+            Id_nb = "destination_weapon",
+            Name = "Destination Weapon",
+            Object_Type = (int)eObjectType.Sword,
+            MaxCount = 1,
+            ProcChance = 10
+        });
+
+        BlackthornPatternItemCopyHelper.CopyItemProperties(source, destination);
+
+        Assert.Equal(11, destination.ProcChance);
+        Assert.Equal(123, destination.ProcSpellID);
+        Assert.Equal(124, destination.ProcSpellID1);
+        Assert.Equal(456, destination.SpellID);
+        Assert.Equal(457, destination.SpellID1);
+        Assert.Equal(3, destination.Charges);
+        Assert.Equal(7, destination.MaxCharges);
+        Assert.Equal(2, destination.Charges1);
+        Assert.Equal(6, destination.MaxCharges1);
+        Assert.Equal(99, destination.Quality);
+        Assert.Equal(50, destination.Level);
+        Assert.Equal(42, destination.SPD_ABS);
+        Assert.Equal(165, destination.DPS_AF);
+        Assert.Equal((int)eProperty.Strength, destination.Bonus1Type);
+        Assert.Equal(15, destination.Bonus1);
+        Assert.Equal((int)eProperty.Resist_Heat, destination.Bonus10Type);
+        Assert.Equal(5, destination.Bonus10);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void SkinPreviewOptions_UseConcreteOneHandedWeaponObjectType()
     {
         var pattern = new BlackthornPattern_Skin

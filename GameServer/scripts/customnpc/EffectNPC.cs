@@ -1392,6 +1392,7 @@ namespace DOL.GS
 
             player.Inventory.RemoveItem(item);
             DbItemUnique itemUnique = new DbItemUnique(item.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(item, itemUnique);
             itemUnique.Effect = effect;
             itemUnique.Id_nb = IdGenerator.GenerateID();
             itemUnique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();

@@ -577,7 +577,7 @@ namespace DOL.GS
             try
             {
                 DbItemUnique unique = new DbItemUnique(originalItem.Template);
-                CopyItemProperties(originalItem, unique);
+                BlackthornPatternItemCopyHelper.CopyItemProperties(originalItem, unique);
 
                 UpgradeResult result = modificationAction(unique, pattern);
 
@@ -629,28 +629,6 @@ namespace DOL.GS
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Copies properties from the original item to the unique item template
-        /// </summary>
-        private void CopyItemProperties(DbInventoryItem originalItem, DbItemUnique unique)
-        {
-            unique.Color = originalItem.Color;
-            unique.Effect = originalItem.Effect;
-            unique.Charges = originalItem.Charges;
-            unique.MaxCharges = originalItem.MaxCharges;
-            unique.SpellID = originalItem.SpellID;
-            unique.ProcSpellID = originalItem.ProcSpellID;
-            unique.ProcChance = originalItem.ProcChance;
-            unique.Quality = originalItem.Quality;
-            unique.Level = originalItem.Level;
-            unique.SPD_ABS = originalItem.SPD_ABS;
-            unique.Flags = originalItem.Flags;
-            unique.Extension = originalItem.Extension;
-            unique.Model = originalItem.Model;
-            unique.DPS_AF = originalItem.DPS_AF;
-            // Copy any other relevant properties that might exist
         }
 
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
@@ -1529,6 +1507,62 @@ namespace DOL.GS
         public override string GetCompatibilityDescription()
         {
             return "Can be applied to level 49 items to upgrade them to level 50.";
+        }
+    }
+
+    public static class BlackthornPatternItemCopyHelper
+    {
+        /// <summary>
+        /// Copies player-owned mutable item state onto a newly-created unique template.
+        /// </summary>
+        public static void CopyItemProperties(DbInventoryItem originalItem, DbItemUnique unique)
+        {
+            if (originalItem == null || unique == null)
+                return;
+
+            unique.Color = originalItem.Color;
+            unique.Effect = originalItem.Effect;
+            unique.Charges = originalItem.Charges;
+            unique.MaxCharges = originalItem.MaxCharges;
+            unique.Charges1 = originalItem.Charges1;
+            unique.MaxCharges1 = originalItem.MaxCharges1;
+            unique.SpellID = originalItem.SpellID;
+            unique.SpellID1 = originalItem.SpellID1;
+            unique.ProcSpellID = originalItem.ProcSpellID;
+            unique.ProcSpellID1 = originalItem.ProcSpellID1;
+            unique.ProcChance = originalItem.ProcChance;
+            unique.Quality = originalItem.Quality;
+            unique.Level = originalItem.Level;
+            unique.SPD_ABS = originalItem.SPD_ABS;
+            unique.Flags = originalItem.Flags;
+            unique.Extension = originalItem.Extension;
+            unique.Model = originalItem.Model;
+            unique.DPS_AF = originalItem.DPS_AF;
+            unique.Condition = originalItem.Condition;
+            unique.Durability = originalItem.Durability;
+            unique.Bonus = originalItem.Bonus;
+            unique.ExtraBonus = originalItem.ExtraBonus;
+            unique.ExtraBonusType = originalItem.ExtraBonusType;
+            unique.Bonus1 = originalItem.Bonus1;
+            unique.Bonus2 = originalItem.Bonus2;
+            unique.Bonus3 = originalItem.Bonus3;
+            unique.Bonus4 = originalItem.Bonus4;
+            unique.Bonus5 = originalItem.Bonus5;
+            unique.Bonus6 = originalItem.Bonus6;
+            unique.Bonus7 = originalItem.Bonus7;
+            unique.Bonus8 = originalItem.Bonus8;
+            unique.Bonus9 = originalItem.Bonus9;
+            unique.Bonus10 = originalItem.Bonus10;
+            unique.Bonus1Type = originalItem.Bonus1Type;
+            unique.Bonus2Type = originalItem.Bonus2Type;
+            unique.Bonus3Type = originalItem.Bonus3Type;
+            unique.Bonus4Type = originalItem.Bonus4Type;
+            unique.Bonus5Type = originalItem.Bonus5Type;
+            unique.Bonus6Type = originalItem.Bonus6Type;
+            unique.Bonus7Type = originalItem.Bonus7Type;
+            unique.Bonus8Type = originalItem.Bonus8Type;
+            unique.Bonus9Type = originalItem.Bonus9Type;
+            unique.Bonus10Type = originalItem.Bonus10Type;
         }
     }
 

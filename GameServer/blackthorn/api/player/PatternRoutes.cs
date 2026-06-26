@@ -545,23 +545,9 @@ namespace DOL.GS
     {
         private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Model = modelId,
-                Color = sourceItem.Color,
-                Effect = sourceItem.Effect,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Model = modelId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
@@ -573,23 +559,9 @@ namespace DOL.GS
 
         private static DbInventoryItem CreateGlowingItem(DbInventoryItem sourceItem, int effectId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Effect = effectId,
-                Model = sourceItem.Model,
-                Color = sourceItem.Color,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Effect = effectId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
