@@ -142,9 +142,9 @@ namespace BlackthornLauncher
             return LauncherSignalRNotifier.HasConnectionsForToken(token);
         }
 
-        public static System.Threading.Tasks.Task<bool> SendToLauncherAsync(string token, string messageJson)
+        public static System.Threading.Tasks.Task<bool> SendToLauncherAsync(string token, string messageJson, int maxConnections = 0 /* 0 means no limit on connections */)
         {
-            return LauncherSignalRNotifier.SendTokenMessageAsync(token, messageJson);
+            return LauncherSignalRNotifier.SendTokenMessageAsync(token, messageJson, maxConnections);
         }
 
         public static IReadOnlyCollection<string> GetConnectedLauncherTokens()
