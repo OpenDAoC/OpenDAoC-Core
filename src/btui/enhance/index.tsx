@@ -379,7 +379,6 @@ const getEnhancementChoiceDetails = (option?: EnhancePreviewResponse) => {
 
   if (isDarknessFallsOption(option)) {
     details.push(`${option.rewardMultiplier || 2}x quality assessment rewards`);
-    details.push("Basic weapon glow");
     if (option.completedMasterpieceBonus) details.push("Rewards paid now");
   }
 
@@ -1272,15 +1271,15 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             </div>
             <div className="df-seal-metric">
               <small>
-                {selectedOption.completedMasterpieceBonus ? "Payout" : "Visual"}
+                {selectedOption.completedMasterpieceBonus ? "Payout" : "Rite"}
               </small>
               <span>
-                {selectedOption.completedMasterpieceBonus ? "Now" : "Glow"}
+                {selectedOption.completedMasterpieceBonus ? "Now" : "Sealed"}
               </span>
               <em>
                 {selectedOption.completedMasterpieceBonus
                   ? "100% QA"
-                  : "basic weapon aura"}
+                  : "DF reward bonus"}
               </em>
             </div>
           </div>
