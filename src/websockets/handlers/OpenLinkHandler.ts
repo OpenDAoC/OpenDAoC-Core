@@ -8,10 +8,11 @@ interface LinkMessage {
 
 const LINK_URLS = {
   wiki: "https://blackthorn-daoc.com/wiki",
-  discord: "https://discord.gg/sFmA5zqHZ4",
+  discord: "https://discord.gg/uwPRfPyT3",
   rules: "https://blackthorn-daoc.com/rules",
   herald: "https://herald.blackthorn-daoc.com/",
   charbuilder: "https://blackthorn-daoc.com/class",
+  community: "https://blackthorn-daoc.com/community",
 } as const;
 
 //export const openWindow = async (dto: Dto, extraData?: any) => {
@@ -38,6 +39,9 @@ export const handleOpenLink = async (data: LinkMessage) => {
         break;
       case "herald":
         open(LINK_URLS.herald);
+        break;
+      case "community":
+        open(LINK_URLS.community);
         break;
       case "charbuilder":
         let baseUrl = LINK_URLS.charbuilder;

@@ -7,6 +7,7 @@ export enum MessageType {
   ClientState = 6,
   UpdateQuestProgress = 7,
   RefetchQuests = 8,
+  OpenLink = 9,
   PartialInventoryUpdate = 10,
   AllMapObjects = 11,
   UpdateMapObjects = 12,
