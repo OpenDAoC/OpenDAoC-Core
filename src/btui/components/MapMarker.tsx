@@ -13,6 +13,7 @@ interface Props {
   setSelectedMarker: (marker: MapMarker) => void;
   width?: number; // Optional width parameter for the marker
   isFocused?: boolean;
+  sizeScale?: number;
 }
 export enum MapMarkerType {
   QuestAccept = "QuestAccept",
@@ -131,8 +132,11 @@ export default function UIMapMarker({
   setSelectedMarker,
   width = 40,
   isFocused = false,
+  sizeScale = 1,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  const markerWidth = width * sizeScale;
+  const scaledSize = (size: number) => size * sizeScale;
   // Tracks accumulated rotation (unbounded degrees) to ensure the shortest-path
   // CSS transition is taken across the 0°/360° boundary.
   const accumulatedRotationRef = useRef<number | null>(null);
@@ -225,31 +229,8 @@ export default function UIMapMarker({
     }
     return `/client/maps/objects/${marker.imagePath}`;
   };
-  const getKeepDropShadow = (_marker: MapMarker) => {
-    switch (_marker.metadata?.realm) {
-      case 1:
-        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(239, 68, 68, 0.9)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
-      case 2:
-        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(96, 165, 250, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
-      case 3:
-        return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(74, 222, 128, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
-    }
-    return "drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 7px rgba(250, 204, 21, 0.8)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
-  };
-  const getKeepRingColor = (marker: MapMarker) => {
-    if (marker.metadata?.isPlayerGuildKeep) {
-      return "rgba(245, 158, 11, 0.92)";
-    }
-    switch (marker.metadata?.realm) {
-      case 1:
-        return "rgba(127, 29, 29, 0.78)";
-      case 2:
-        return "rgba(30, 64, 175, 0.78)";
-      case 3:
-        return "rgba(22, 101, 52, 0.78)";
-    }
-    return "rgba(120, 113, 108, 0.78)";
-  };
+  const getKeepDropShadow = () =>
+    "drop-shadow(0 0 1px rgba(255, 255, 255, 0.65)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
   const stopMarkerEvent = (event: React.SyntheticEvent) => {
     event.stopPropagation();
   };
@@ -281,7 +262,7 @@ export default function UIMapMarker({
           rotation = accumulatedRotationRef.current ?? 0;
         }
 
-        const markerSize = width * 0.28;
+        const markerSize = markerWidth * 0.28;
 
         return (
           <div
@@ -330,10 +311,12 @@ export default function UIMapMarker({
           <button
             key={marker.id}
             onClick={() => setSelectedMarker(marker)}
-            className="group absolute z-30 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            className="group absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
+              width: `${scaledSize(34)}px`,
+              height: `${scaledSize(34)}px`,
               filter:
                 "drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 8px rgba(52,211,153,0.9)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
             }}
@@ -361,8 +344,8 @@ export default function UIMapMarker({
             className="btmap-pop-marker cursor-pointer"
             style={{
               zIndex: 24,
-              width: `${width}px`,
-              height: `${width}px`,
+              width: `${markerWidth}px`,
+              height: `${markerWidth}px`,
               position: "absolute",
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
@@ -392,8 +375,8 @@ export default function UIMapMarker({
             className="btmap-pop-marker cursor-pointer"
             style={{
               zIndex: 25,
-              width: `${width}px`,
-              height: `${width}px`,
+              width: `${markerWidth}px`,
+              height: `${markerWidth}px`,
               position: "absolute",
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
@@ -414,10 +397,13 @@ export default function UIMapMarker({
           <button
             key={marker.id}
             onClick={() => setSelectedMarker(marker)}
-            className="absolute z-20 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 text-[18px] leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+            className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
+              width: `${scaledSize(26)}px`,
+              height: `${scaledSize(26)}px`,
+              fontSize: `${Math.max(scaledSize(18), 10)}px`,
             }}
             title={marker.name}
           >
@@ -435,7 +421,7 @@ export default function UIMapMarker({
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              width: `${width}px`,
+              width: `${markerWidth}px`,
               height: "auto",
               filter:
                 "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(125, 211, 252, 0.6))",
@@ -481,7 +467,7 @@ export default function UIMapMarker({
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
-              width: `${width}px`,
+              width: `${markerWidth}px`,
               transform: "translateX(-50%) translateY(-50%)",
               filter: isCampMarker
                 ? `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`
@@ -510,7 +496,7 @@ export default function UIMapMarker({
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
-              width: `${width}px`,
+              width: `${markerWidth}px`,
               transform: "translateX(-50%) translateY(-50%)",
               filter:
                 "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 8px rgba(129,140,248,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
@@ -534,7 +520,7 @@ export default function UIMapMarker({
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
-              width: `${Math.max(width * 0.82, 28)}px`,
+              width: `${Math.max(markerWidth * 0.82, 16)}px`,
               transform: "translateX(-50%) translateY(-50%)",
               filter:
                 "drop-shadow(0 0 2px rgba(255,255,255,0.72)) drop-shadow(0 0 7px rgba(251,191,36,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
@@ -561,7 +547,7 @@ export default function UIMapMarker({
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              width: `${width}px`, // Town markers are larger than regular markers
+              width: `${markerWidth}px`, // Town markers are larger than regular markers
               height: "auto",
               filter:
                 "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
@@ -594,7 +580,7 @@ export default function UIMapMarker({
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              width: `${width}px`, // Town markers are larger than regular markers
+              width: `${markerWidth}px`, // Town markers are larger than regular markers
               height: "auto",
               filter:
                 "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
@@ -615,7 +601,14 @@ export default function UIMapMarker({
             />
           </div>
         );
-      case MapMarkerType.Keep:
+      case MapMarkerType.Keep: {
+        const keepScale = 0.7;
+        const keepImageWidth = markerWidth * 2 * keepScale;
+        const keepBackdropWidth = markerWidth * 1.85 * keepScale;
+        const keepBackdropHeight = markerWidth * 1.3 * keepScale;
+        const combatFlameWidth = markerWidth * 2 * keepScale;
+        const combatFlameOffset = markerWidth * 0.6 * keepScale;
+
         return (
           <div
             key={marker.id}
@@ -633,12 +626,11 @@ export default function UIMapMarker({
                 left: `${drawCoords.x - 0}px`,
                 top: `${drawCoords.y - 0}px`,
                 transform: "translateX(-50%) translateY(-50%)",
-                width: `${width * 1.85}px`,
-                height: `${width * 1.3}px`,
+                width: `${keepBackdropWidth}px`,
+                height: `${keepBackdropHeight}px`,
                 borderRadius: "999px",
                 background:
-                  "radial-gradient(circle, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.72) 48%, rgba(0,0,0,0) 74%)",
-                boxShadow: `0 0 0 2px ${getKeepRingColor(marker)}, 0 0 10px ${getKeepRingColor(marker)}`,
+                  "radial-gradient(circle, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.48) 48%, rgba(0,0,0,0) 74%)",
                 zIndex: 2,
                 pointerEvents: "none",
               }}
@@ -648,9 +640,9 @@ export default function UIMapMarker({
                 style={{
                   position: "absolute",
                   left: `${drawCoords.x - 0}px`,
-                  top: `${drawCoords.y - width * 0.95}px`,
+                  top: `${drawCoords.y - markerWidth * 0.95 * keepScale}px`,
                   transform: "translateX(-50%) translateY(-50%)",
-                  minWidth: `${Math.max(width * 1.2, 52)}px`,
+                  minWidth: `${Math.max(markerWidth * 1.2 * keepScale, 28)}px`,
                   padding: "2px 6px",
                   border: "1px solid rgba(245, 158, 11, 0.85)",
                   background:
@@ -679,9 +671,9 @@ export default function UIMapMarker({
                 style={{
                   position: "absolute",
                   left: `${drawCoords.x - 0}px`,
-                  top: `${drawCoords.y - 30}px`,
+                  top: `${drawCoords.y - combatFlameOffset}px`,
                   transform: "translateX(-50%) translateY(-50%)",
-                  width: `${width * 2}px`, // Town markers are larger than regular markers
+                  width: `${combatFlameWidth}px`,
                   height: "auto",
                   display: "block",
                   zIndex: 2,
@@ -696,15 +688,16 @@ export default function UIMapMarker({
                 left: `${drawCoords.x - 0}px`,
                 top: `${drawCoords.y - 0}px`,
                 transform: "translateX(-50%) translateY(-50%)",
-                width: `${width * 2}px`, // Town markers are larger than regular markers
+                width: `${keepImageWidth}px`,
                 height: "auto",
                 display: "block",
-                filter: getKeepDropShadow(marker),
+                filter: getKeepDropShadow(),
                 zIndex: 3,
               }}
             />
           </div>
         );
+      }
       case MapMarkerType.LootRecommendation:
         return (
           <div
@@ -714,8 +707,8 @@ export default function UIMapMarker({
               zIndex: 3,
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
-              width: `${32}px`,
-              height: `${32}px`,
+              width: `${scaledSize(32)}px`,
+              height: `${scaledSize(32)}px`,
               transform: "translateX(-50%) translateY(-50%)",
               transition: "all 0.2s ease",
             }}
@@ -831,7 +824,7 @@ export default function UIMapMarker({
               left: `${drawCoords.x - 0}px`,
               top: `${drawCoords.y - 0}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              width: `${width}px`, // Town markers are larger than regular markers
+              width: `${markerWidth}px`, // Town markers are larger than regular markers
               height: "auto",
               filter:
                 "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
@@ -857,10 +850,13 @@ export default function UIMapMarker({
           <button
             key={marker.id}
             onClick={() => setSelectedMarker(marker)}
-            className="absolute z-40 flex h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-yellow-200 bg-black/80 text-[16px] leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.8)]"
+            className="absolute z-40 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-yellow-200 bg-black/80 leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.8)]"
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
+              width: `${scaledSize(22)}px`,
+              height: `${scaledSize(22)}px`,
+              fontSize: `${Math.max(scaledSize(16), 10)}px`,
             }}
             title={marker.name}
           >
@@ -872,16 +868,24 @@ export default function UIMapMarker({
           <button
             key={marker.id}
             onClick={() => setSelectedMarker(marker)}
-            className="absolute z-50 h-[52px] w-[52px] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            className="absolute z-50 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
             style={{
               left: `${drawCoords.x}px`,
               top: `${drawCoords.y}px`,
+              width: `${scaledSize(52)}px`,
+              height: `${scaledSize(52)}px`,
               filter:
                 "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 12px rgba(250,204,21,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.95))",
             }}
             title={marker.name}
           >
-            <span className="absolute left-1/2 top-1/2 h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20" />
+            <span
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20"
+              style={{
+                width: `${scaledSize(46)}px`,
+                height: `${scaledSize(46)}px`,
+              }}
+            />
             <img
               src="/client/maps/objects/map_ping_marker_96.webp"
               alt="Group map ping"
@@ -902,8 +906,8 @@ export default function UIMapMarker({
           style={{
             left: `${drawCoords.x}px`,
             top: `${drawCoords.y}px`,
-            width: `${Math.max(width * 2.1, 58)}px`,
-            height: `${Math.max(width * 2.1, 58)}px`,
+            width: `${Math.max(markerWidth * 2.1, 34)}px`,
+            height: `${Math.max(markerWidth * 2.1, 34)}px`,
           }}
         >
           <div className="btmap-focused-marker-ring" />
