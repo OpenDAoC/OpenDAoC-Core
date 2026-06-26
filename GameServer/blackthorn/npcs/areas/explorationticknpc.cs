@@ -220,16 +220,26 @@ public class ExplorationAreaControllerNPC : NPCArea
             player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
             if (xp > 0)
             {
-            //    player.GainExperience(eXPSource.Exploration, xp);
-                player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
                 Stopwatch e = Stopwatch.StartNew();
+                if (player.GainXP)
+                {
+                    player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
+                }
+
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = BuildAreaProgressByZone(player.ExploreList);
                 areaProgressByZone.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress areaProgress);
                 areaProgress ??= new ExploreZoneProgress();
                 var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
                 player.ExploreZones[this.CurrentZone.ID].current = areaProgress.current + namedProgress.current;
                 player.ExploreZones[this.CurrentZone.ID].max = areaProgress.max + namedProgress.max;
-                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (player.GainXP)
+                {
+                    player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"You have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
                 e.Stop();
                 //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }

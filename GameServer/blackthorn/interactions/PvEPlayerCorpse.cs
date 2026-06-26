@@ -176,8 +176,11 @@ namespace Blackthorn.GS
             foreach (GamePlayer pl in this.GetPlayersInRadius(1500))
             {
                 long expReward = GameServer.ServerRules.GetExperienceForLiving(pl.Level) * 3;
-                pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
-                pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                if (pl.GainXP)
+                {
+                    pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
+                    pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
 

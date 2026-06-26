@@ -2120,6 +2120,9 @@ namespace DOL.GS
 
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
+            if (!GainXP && arguments.ExpTotal > 0)
+                return;
+
             base.GainExperience(arguments, notify);
 
             switch (arguments.XPSource)
@@ -3147,4 +3150,3 @@ namespace DOL.GS
         }
     }
 }
-
