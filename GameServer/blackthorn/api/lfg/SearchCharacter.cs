@@ -55,8 +55,6 @@ namespace DOL.GS
                          .And(DB.Column("Realm").IsEqualTo(player.Realm))
                      ).Take(10).ToList();*/
 
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG character search: SelectObjects<DbCoreCharacter> by name LIKE before taking 10 results. account={0} query={1}", player.Client?.Account?.Name, query);
 
                     var characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("Name").IsLike($"%{query}%")).Take(10);
 

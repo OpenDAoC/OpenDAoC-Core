@@ -70,7 +70,9 @@ namespace DOL.GS.Quests
             m_questPlayer = questingPlayer;
             m_dbQuest = dbQuest;
             ParseCustomProperties();
-            SaveIntoDatabase();
+
+            if (m_dbQuest is { IsPersisted: false })
+                SaveIntoDatabase();
         }
 
         public static AbstractQuest LoadFromDatabase(GamePlayer targetPlayer, DbQuest dbQuest)

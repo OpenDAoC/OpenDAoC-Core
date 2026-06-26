@@ -11878,7 +11878,9 @@ namespace DOL.GS
                     newMoney.Platinum = realmPlatinum;
                     newMoney.Mithril = realmMithril;
 
-                    GameServer.Database.AddObject(newMoney);
+                    if (Client.Account?.DiscordID != "BlackthornSimulator")
+                        GameServer.Database.AddObject(newMoney);
+
                     moneyForRealm = newMoney;
                 }
 
@@ -12136,32 +12138,35 @@ namespace DOL.GS
                 QuestList.Clear();
                 _questListFinished.Clear();
                 int activeQuestCount = 0;
-                DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
+                if (Client.Account?.DiscordID != "BlackthornSimulator")
                 {
-                    IsPersisted = false,CustomPropertiesString = "",
-                    Character_ID = this.InternalID
-                };
-                var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
-                fakeQuest.Name = "For a better experience";
-                fakeQuest.Category = $"ingameonly";
-                fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
-                DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
-                {
-                    Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
-                    Target = 1,
-                    Current = 0,
-                    HideFromJournal = true
-                };
-                fakeQuest.Goals.Add(step1); 
-                 
+                    DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
+                    {
+                        IsPersisted = false,
+                        CustomPropertiesString = "",
+                        Character_ID = this.InternalID
+                    };
+                    var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
+                    fakeQuest.Name = "For a better experience";
+                    fakeQuest.Category = $"ingameonly";
+                    fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
+                    DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
+                    {
+                        Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
+                        Target = 1,
+                        Current = 0,
+                        HideFromJournal = true
+                    };
+                    fakeQuest.Goals.Add(step1);
 
-                var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-                if (firstUncompleteStep != null)
-                {
-                    fakeQuest.CurrentGoal = firstUncompleteStep;
-                    fakeQuest.CurrentGoal.Load();
+                    var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                    if (firstUncompleteStep != null)
+                    {
+                        fakeQuest.CurrentGoal = firstUncompleteStep;
+                        fakeQuest.CurrentGoal.Load();
+                    }
+                    QuestList.TryAdd(fakeQuest, (byte)activeQuestCount++);
                 }
-                QuestList.TryAdd(fakeQuest, (byte)activeQuestCount++);
 
 
                 //---------
@@ -13130,6 +13135,14 @@ namespace DOL.GS
             lock (m_mobKillLock)
             {
                 return m_firstTimeMobKills.Contains(name);
+            }
+        }
+
+        public HashSet<string> GetPlayerKilledMobNamesSnapshot()
+        {
+            lock (m_mobKillLock)
+            {
+                return new HashSet<string>(m_firstTimeMobKills);
             }
         }
 

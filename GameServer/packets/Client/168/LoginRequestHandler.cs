@@ -265,9 +265,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 				}
 				else
 				{
-					if (Log.IsWarnEnabled)
-						Log.WarnFormat("[DBTRACE_CONTEXT] Login account lookup: FindObjectByKey<DbAccount> for account={0}; DbAccount relations autoload DOLCharacters and character custom params.", username);
-
 					playerAccount = await DOLDB<DbAccount>.FindObjectByKeyAsync(username);
 					client.PingTime = GameLoop.GameLoopTime;
 

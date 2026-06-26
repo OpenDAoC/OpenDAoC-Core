@@ -84,8 +84,6 @@ namespace DOL.GS
                      
 
 
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG manage request: FindObjectByKey<DbCoreCharacter> for posting creator. account={0} postingId={1} creatorCharacterId={2} requestId={3} action={4}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId, dto.requestId, dto.Action);
 
                     var creatorCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
  
