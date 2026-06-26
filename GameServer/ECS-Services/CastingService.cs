@@ -51,8 +51,14 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 castingComponent.Tick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {castingComponent.Owner.Name}({castingComponent.Owner.ObjectID}) Spell: {castingComponent.SpellHandler?.Spell?.Name} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    string spellName = castingComponent.SpellHandler?.Spell?.Name;
+                    Diagnostics.RecordLongOperation("casting", spellName, elapsedMs, $"{castingComponent.Owner.Name}({castingComponent.Owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {castingComponent.Owner.Name}({castingComponent.Owner.ObjectID}) Spell: {spellName} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {

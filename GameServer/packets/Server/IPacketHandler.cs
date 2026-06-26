@@ -18,11 +18,15 @@ namespace DOL.GS.PacketHandler
             TickMonitor monitor = new();
             HandlePacketInternal(client, packet);
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
+            if (monitor.IsLongTick(out long elapsedMs))
             {
                 string context = GetLogContext(client, packet);
                 string contextMsg = string.IsNullOrEmpty(context) ? string.Empty : $" Context: {context}";
-                log.Warn($"Long {nameof(PacketHandler)}.{nameof(HandlePacket)} ({(eClientPackets)packet.Code}) for {client.Player?.Name}({client.Player?.ObjectID}){contextMsg} Time: {elapsedMs}ms");
+                string packetName = ((eClientPackets) packet.Code).ToString();
+                Diagnostics.RecordLongOperation("packet", packetName, elapsedMs, $"{client.Player?.Name}({client.Player?.ObjectID}) {context}");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {nameof(PacketHandler)}.{nameof(HandlePacket)} ({packetName}) for {client.Player?.Name}({client.Player?.ObjectID}){contextMsg} Time: {elapsedMs}ms");
             }
         }
 
