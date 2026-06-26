@@ -615,6 +615,8 @@ export default function KeepReforgeWindow() {
       ? `next ${secondsToLabel(intel.nextCompletionSeconds)}`
       : "";
   const carriedResources = state?.carriedResources;
+  const carriedResourceTotalCap =
+    (state?.frontierResourceCarryCap ?? 5) * FRONTIER_RESOURCES.length;
   const resourceTask = state?.resourceTask;
   const resourceTaskComplete =
     !!resourceTask?.completedAt &&
@@ -799,8 +801,7 @@ export default function KeepReforgeWindow() {
             <div className="flex h-[18px] justify-between border-b border-[#241a11]/80">
               <span>Carried</span>
               <span>
-                {carriedResources?.total ?? 0} /{" "}
-                {state?.frontierResourceCarryCap ?? 5}
+                {carriedResources?.total ?? 0} / {carriedResourceTotalCap}
               </span>
             </div>
             <div className="mt-[3px] grid h-[20px] grid-cols-[58px_repeat(3,1fr)] items-center gap-[5px]">
