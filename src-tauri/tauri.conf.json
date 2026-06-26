@@ -7,7 +7,7 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "plugins": {},
   "identifier": "com.blackthorn",
   "bundle": {
