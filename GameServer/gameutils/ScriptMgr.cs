@@ -147,7 +147,7 @@ namespace DOL.GS
         }
         public static List<GameCommand> GetCommands(string partialSearch, uint maxPrivLevel)
         {
-            return m_gameCommands.Where(a => a.Key.Contains(partialSearch) && a.Value.m_lvl <= maxPrivLevel).Select(a => a.Value).ToList();
+            return m_gameCommands.Where(a => a.Key.Contains(partialSearch) && a.Value.m_lvl <= maxPrivLevel && a.Key.Equals(a.Value.m_cmd, StringComparison.InvariantCultureIgnoreCase)).Select(a => a.Value).ToList();
         }
 
         /// <summary>
