@@ -127,9 +127,10 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return DBDataQuest?.Creator == "InFieldQuestGen"
+                return this is AreaQuest;// DBDataQuest?.ClassType == "Blackthorn.GS.AreaQuest";
+               /* return DBDataQuest?.Creator == "InFieldQuestGen"
                     || DBDataQuest?.Creator == "ZoneQuestGen"
-                    || DBDataQuest?.Creator == "ZoneTaskGen"; 
+                    || DBDataQuest?.Creator == "ZoneTaskGen"; */
             }
         }
 
