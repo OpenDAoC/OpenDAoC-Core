@@ -72,7 +72,7 @@ namespace DOL.GS
                         log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {npc.Name}({npc.ObjectID}) Interval: {brain.ThinkInterval} BrainType: {brainType} Time: {elapsedMs}ms");
                 }
 
-                brain.ScheduleNextThink(GameLoop.GameLoopTime + brain.ThinkInterval);
+                brain.NextThinkTick = GameLoop.GameLoopTime + brain.ThinkInterval;
             }
             catch (Exception e)
             {

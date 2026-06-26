@@ -131,7 +131,7 @@ namespace DOL.GS.Commands
                 brain.ClearAggroList();
                 brain.ClearTownInvasion(true);
                 brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
-                brain.WakeNow();
+                brain.NextThinkTick = GameLoop.GameLoopTime;
                 stopped++;
             }
 
@@ -152,7 +152,7 @@ namespace DOL.GS.Commands
                 brain.ClearAggroList();
                 brain.ClearTownDefense(true);
                 brain.FSM.SetCurrentState(eFSMStateType.IDLE);
-                brain.WakeNow();
+                brain.NextThinkTick = GameLoop.GameLoopTime;
                 defendersStopped++;
             }
 
