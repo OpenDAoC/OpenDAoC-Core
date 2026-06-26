@@ -186,8 +186,13 @@ namespace DOL.GS
             TickMonitor monitor = new();
             client.Receive();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.receive", client.GetType().Name, elapsedMs, $"{client.Account?.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void Send(GameClient client)
@@ -199,8 +204,13 @@ namespace DOL.GS
             TickMonitor monitor = new();
             client.PacketProcessor.SendPendingPackets();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.send", client.GetType().Name, elapsedMs, $"{client.Account.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         public void OnClientConnect(GameClient client)
@@ -901,8 +911,13 @@ namespace DOL.GS
                 UpdateHouses(player);
             }
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.updateWorld", player.GetType().Name, elapsedMs, $"{player.Name}({player.ObjectID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void UpdateNpcs(GamePlayer player)

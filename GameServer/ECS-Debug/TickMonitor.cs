@@ -5,7 +5,7 @@ namespace ECS.Debug
 {
     public readonly ref struct TickMonitor
     {
-        private readonly bool _isEnabled = Diagnostics.EnableTickProfiling;
+        private readonly bool _isEnabled = Diagnostics.EnableTickProfiling || Diagnostics.IsPerfCountersEnabled;
         private readonly long _startTick;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
