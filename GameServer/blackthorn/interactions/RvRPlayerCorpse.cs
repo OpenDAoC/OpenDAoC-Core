@@ -27,7 +27,8 @@ namespace Blackthorn.GS
 
         // Static cache for base skull templates to avoid database duplication
         private static readonly Dictionary<string, DbItemTemplate> _skullTemplateCache = new();
-        private static readonly Dictionary<eObjectType, List<DbItemTemplate>> _brokenItemTemplateCache = new();
+        // Broken Items are disabled
+        // private static readonly Dictionary<eObjectType, List<DbItemTemplate>> _brokenItemTemplateCache = new();
         private static readonly object _templateCacheLock = new();
 
         public const int LOOT_TIME_SECONDS = 2; // Time to loot in seconds
@@ -124,9 +125,12 @@ namespace Blackthorn.GS
                 }
             }
 
+            /*
             PreloadBrokenItemTemplates();
+            */
         }
 
+        /*
         private static void PreloadBrokenItemTemplates()
         {
             var brokenItemTypes = new[]
@@ -143,6 +147,7 @@ namespace Blackthorn.GS
                 _brokenItemTemplateCache[brokenItemType] = templates.ToList();
             }
         }
+        */
 
         private int CompleteLoot(ECSGameTimer timer, GamePlayer player)
         {
@@ -170,7 +175,11 @@ namespace Blackthorn.GS
                 }
                 else
                 {
+                    /*
                     GiveBrokenItemToPlayer(player);
+                    */
+                    player.Out.SendMessage("You find nothing of value on the corpse.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     new ECSGameTimer(this, RemoveCorpse, 3000);
                 }
 
@@ -645,6 +654,7 @@ namespace Blackthorn.GS
 
         #region Original RvRPlayerCorpse Methods
 
+        /*
         private bool GiveBrokenItemToPlayer(GamePlayer player)
         {
             DbItemTemplate selectedItem = GetBrokenItemTemplate(player.Realm);
@@ -694,6 +704,7 @@ namespace Blackthorn.GS
 
             return candidates[Util.Random(0, candidates.Count - 1)];
         }
+        */
 
         private bool GiveSkullToPlayer(GamePlayer player)
         {
