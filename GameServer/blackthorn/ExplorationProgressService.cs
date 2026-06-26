@@ -172,6 +172,48 @@ namespace DOL.GS
             return (killed, max);
         }
 
+        public static Dictionary<ushort, (int current, int max)> GetNamedProgressForZones(BTPlayer player, IEnumerable<ushort> zoneIds)
+        {
+            Dictionary<ushort, (int current, int max)> progressByZone = new();
+            if (zoneIds == null)
+            {
+                return progressByZone;
+            }
+
+            HashSet<string> killedMobNames = player?.GetPlayerKilledMobNamesSnapshot();
+            HashSet<string> exploredKeys = player?.ExploreList;
+            foreach (ushort zoneId in new HashSet<ushort>(zoneIds))
+            {
+                progressByZone[zoneId] = CalculateNamedProgress(GetNamedRosterForZone(zoneId), killedMobNames, exploredKeys);
+            }
+
+            return progressByZone;
+        }
+
+        private static (int current, int max) CalculateNamedProgress(IReadOnlyList<NamedRosterEntry> named, ISet<string> killedMobNames, ISet<string> exploredKeys)
+        {
+            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int killed = 0;
+            int max = 0;
+
+            foreach (NamedRosterEntry entry in named)
+            {
+                if (entry == null || !distinctNames.Add(entry.Name))
+                {
+                    continue;
+                }
+
+                max++;
+                if (killedMobNames?.Contains(entry.Name) == true
+                    || (!string.IsNullOrWhiteSpace(entry.KillExploreKey) && exploredKeys?.Contains(entry.KillExploreKey) == true))
+                {
+                    killed++;
+                }
+            }
+
+            return (killed, max);
+        }
+
         public static GameNPC GetFirstUnkilledNamed(BTPlayer player, ushort zoneId)
         {
             if (player == null)

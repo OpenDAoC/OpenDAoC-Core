@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -2547,7 +2548,6 @@ namespace DOL.GS
  
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
-
             await base.LoadFromDatabaseAsync(obj);
 
             OnQuestsChanged();
@@ -2557,7 +2557,8 @@ namespace DOL.GS
             if (this is FakePlayer == false)
             {
                 ExploreList = new HashSet<string>();
-                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)))
+                var playerExplored = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId));
+                foreach (DBPlayerExplored explored in playerExplored)
                 {
                     if (!string.IsNullOrEmpty(explored?.EntityID))
                     {
@@ -2567,7 +2568,8 @@ namespace DOL.GS
 
                 //Things with AccountName in will be shared across all characters
                 //!!! make sure AccountName is indexed in the database
-                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName)))
+                var accountExplored = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName));
+                foreach (DBPlayerExplored explored in accountExplored)
                 {
                     if (!string.IsNullOrEmpty(explored?.EntityID))
                     {
@@ -2575,36 +2577,10 @@ namespace DOL.GS
                     }
                 }
 
-                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = new();
-                foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas)
-                {
-                    if (area?.CurrentZone == null)
-                    {
-                        continue;
-                    }
+                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
+                    ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);
 
-                    ushort zoneId = area.CurrentZone.ID;
-                    if (!areaProgressByZone.TryGetValue(zoneId, out ExploreZoneProgress progress))
-                    {
-                        progress = new ExploreZoneProgress();
-                        areaProgressByZone[zoneId] = progress;
-                    }
-
-                    progress.max++;
-                    if (!string.IsNullOrEmpty(area.InternalID) && ExploreList.Contains(area.InternalID))
-                    {
-                        progress.current++;
-                    }
-                }
-
-                foreach (KeyValuePair<ushort, ExploreZoneProgress> entry in areaProgressByZone)
-                {
-                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, entry.Key);
-                    entry.Value.current += namedProgress.current;
-                    entry.Value.max += namedProgress.max;
-                    this.ExploreZones[entry.Key] = entry.Value;
-                }
-
+                List<Zone> dungeonZones = [];
                 foreach (Zone dungeonZone in WorldMgr.Zones.Values)
                 {
                     if (dungeonZone == null || !dungeonZone.IsDungeon)
@@ -2612,8 +2588,25 @@ namespace DOL.GS
                         continue;
                     }
 
+                    dungeonZones.Add(dungeonZone);
+                    areaProgressByZone.TryAdd(dungeonZone.ID, new ExploreZoneProgress());
+                }
+
+                Dictionary<ushort, (int current, int max)> namedProgressByZone =
+                    ExplorationProgressService.GetNamedProgressForZones(this, areaProgressByZone.Keys);
+
+                foreach (KeyValuePair<ushort, ExploreZoneProgress> entry in areaProgressByZone)
+                {
+                    namedProgressByZone.TryGetValue(entry.Key, out var namedProgress);
+                    entry.Value.current += namedProgress.current;
+                    entry.Value.max += namedProgress.max;
+                    this.ExploreZones[entry.Key] = entry.Value;
+                }
+
+                foreach (Zone dungeonZone in dungeonZones)
+                {
                     string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
-                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, dungeonZone.ID);
+                    namedProgressByZone.TryGetValue(dungeonZone.ID, out var namedProgress);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
                     {
                         current = (ExploreList.Contains(dungeonZoneKey) ? 1 : 0) + namedProgress.current,

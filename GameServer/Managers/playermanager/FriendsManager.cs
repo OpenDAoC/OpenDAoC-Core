@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,8 +76,6 @@ namespace DOL.GS.Friends
 			if (friends.Length == 0)
 				return;
 
-			if (log.IsWarnEnabled)
-				log.WarnFormat("[DBTRACE_CONTEXT] Classic friends cache: SelectObjects<DbCoreCharacter> by friend names on player enter. player={0} friendCount={1}", player.Name, friends.Length);
 
 			IList<DbCoreCharacter> offlineFriends = await DOLDB<DbCoreCharacter>.SelectObjectsAsync(DB.Column("Name").IsIn(friends));
 			FriendStatus[] offlineFriendStatus = offlineFriends.Select(chr => new FriendStatus(chr.Name, chr.Level, chr.Class, chr.LastPlayed)).ToArray();
@@ -133,8 +131,6 @@ namespace DOL.GS.Friends
 
 			player.Out.SendAddFriends(new[] { friend });
 			player.SerializedFriendsList = this[player];
-			if (log.IsWarnEnabled)
-				log.WarnFormat("[DBTRACE_CONTEXT] Classic friends add: SelectObjects<DbCoreCharacter> by friend name before updating offline status cache. player={0} friend={1}", player.Name, friend);
 
 			DbCoreCharacter offlineFriend = Database.SelectObjects<DbCoreCharacter>(DB.Column("Name").IsEqualTo(friend)).FirstOrDefault();
 			FriendStatus[] currentFriendsStatus;

@@ -19,6 +19,52 @@ public class ExploratonAreaControllerNPC : ExplorationAreaControllerNPC
 public class ExplorationAreaControllerNPC : NPCArea
 {
     public static List<ExplorationAreaControllerNPC> Areas = new List<ExplorationAreaControllerNPC>();
+    private static readonly object AreasLock = new();
+    private static readonly Dictionary<ushort, int> AreaCountByZoneId = new();
+    private static readonly Dictionary<string, AreaIndexEntry> AreaIndexByInternalId = new(StringComparer.Ordinal);
+    private ushort? _indexedZoneId;
+    private string _indexedInternalId;
+
+    private sealed class AreaIndexEntry
+    {
+        public ushort ZoneId { get; init; }
+        public ExplorationAreaControllerNPC Area { get; init; }
+    }
+
+    public static Dictionary<ushort, ExploreZoneProgress> BuildAreaProgressByZone(HashSet<string> exploredKeys)
+    {
+        Dictionary<ushort, ExploreZoneProgress> progressByZone = new();
+
+        lock (AreasLock)
+        {
+            foreach (KeyValuePair<ushort, int> entry in AreaCountByZoneId)
+            {
+                progressByZone[entry.Key] = new ExploreZoneProgress { max = entry.Value };
+            }
+
+            if (exploredKeys == null)
+            {
+                return progressByZone;
+            }
+
+            foreach (string exploredKey in exploredKeys)
+            {
+                if (string.IsNullOrEmpty(exploredKey)
+                    || !AreaIndexByInternalId.TryGetValue(exploredKey, out AreaIndexEntry areaEntry))
+                {
+                    continue;
+                }
+
+                if (progressByZone.TryGetValue(areaEntry.ZoneId, out ExploreZoneProgress progress))
+                {
+                    progress.current++;
+                }
+            }
+        }
+
+        return progressByZone;
+    }
+
     public override bool AddToWorld()
     {
         bool added = base.AddToWorld();
@@ -36,9 +82,80 @@ public class ExplorationAreaControllerNPC : NPCArea
             {
                 Areas.Add(this);
             }
+            AddToAreaIndex();
         } 
         return added;
     }
+
+    public override bool RemoveFromWorld()
+    {
+        bool removed = base.RemoveFromWorld();
+        if (removed)
+        {
+            RemoveFromAreaIndex();
+        }
+
+        return removed;
+    }
+
+    private void AddToAreaIndex()
+    {
+        if (CurrentZone == null)
+        {
+            return;
+        }
+
+        lock (AreasLock)
+        {
+            if (_indexedZoneId.HasValue)
+            {
+                return;
+            }
+
+            ushort zoneId = CurrentZone.ID;
+            AreaCountByZoneId.TryGetValue(zoneId, out int count);
+            AreaCountByZoneId[zoneId] = count + 1;
+
+            if (!string.IsNullOrEmpty(InternalID))
+            {
+                AreaIndexByInternalId[InternalID] = new AreaIndexEntry { ZoneId = zoneId, Area = this };
+                _indexedInternalId = InternalID;
+            }
+
+            _indexedZoneId = zoneId;
+        }
+    }
+
+    private void RemoveFromAreaIndex()
+    {
+        lock (AreasLock)
+        {
+            Areas.Remove(this);
+
+            if (_indexedZoneId.HasValue && AreaCountByZoneId.TryGetValue(_indexedZoneId.Value, out int count))
+            {
+                if (count <= 1)
+                {
+                    AreaCountByZoneId.Remove(_indexedZoneId.Value);
+                }
+                else
+                {
+                    AreaCountByZoneId[_indexedZoneId.Value] = count - 1;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(_indexedInternalId)
+                && AreaIndexByInternalId.TryGetValue(_indexedInternalId, out AreaIndexEntry entry)
+                && ReferenceEquals(entry.Area, this))
+            {
+                AreaIndexByInternalId.Remove(_indexedInternalId);
+            }
+
+            _indexedZoneId = null;
+            _indexedInternalId = null;
+        }
+    }
+
     public override void LoadFromDatabase(DataObject obj)
     {
         DbMob dbMob = (DbMob)obj;
@@ -106,26 +223,13 @@ public class ExplorationAreaControllerNPC : NPCArea
             //    player.GainExperience(eXPSource.Exploration, xp);
                 player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
                 Stopwatch e = Stopwatch.StartNew();
-                int zonePointCount = 0;
-                int explored = 0;
-                foreach (ExplorationAreaControllerNPC area in Areas)
-                {
-                    if (area?.CurrentZone == null || area.CurrentZone.ID != this.CurrentZone.ID)
-                    {
-                        continue;
-                    }
-
-                    zonePointCount++;
-                    if (player.ExploreList.Contains(area.InternalID))
-                    {
-                        explored++;
-                    }
-                }
-
+                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = BuildAreaProgressByZone(player.ExploreList);
+                areaProgressByZone.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress areaProgress);
+                areaProgress ??= new ExploreZoneProgress();
                 var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
-                player.ExploreZones[this.CurrentZone.ID].current = explored + namedProgress.current;
-                player.ExploreZones[this.CurrentZone.ID].max = zonePointCount + namedProgress.max;
-                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored + namedProgress.current}/{zonePointCount + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.ExploreZones[this.CurrentZone.ID].current = areaProgress.current + namedProgress.current;
+                player.ExploreZones[this.CurrentZone.ID].max = areaProgress.max + namedProgress.max;
+                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 e.Stop();
                 //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }

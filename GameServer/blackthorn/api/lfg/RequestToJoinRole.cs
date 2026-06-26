@@ -60,8 +60,6 @@ namespace DOL.GS
                 try
                 {
                     // Get the character data from database
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for requesting character. account={0} postingId={1} roleId={2} characterId={3}", accountName, dto.PostingId, dto.RoleId, dto.CharacterId);
 
                     var character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(dto.CharacterId);
                     if (character == null)
@@ -94,8 +92,6 @@ namespace DOL.GS
                         });
                         return;
                     }
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} characterId={2}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId);
 
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     

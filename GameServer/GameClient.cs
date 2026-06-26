@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -201,6 +202,7 @@ namespace DOL.GS
 
         public async Task LoadPlayer(int accountIndex)
         {
+            Stopwatch loadWatch = Stopwatch.StartNew();
             DbCoreCharacter dolChar = Account.Characters[accountIndex];
             ActiveCharIndex = 0;
 
@@ -210,9 +212,6 @@ namespace DOL.GS
                     break;
                 ActiveCharIndex++;
             }
-
-            if (log.IsWarnEnabled)
-                log.WarnFormat("[DBTRACE_CONTEXT] Character enter-world load: FillObjectRelations<DbCoreCharacter> for character={0} account={1}; this loads DOLCharactersXCustomParam and other character relations.", dolChar.Name, Account?.Name);
 
             await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
@@ -259,6 +258,10 @@ namespace DOL.GS
 
             await player.LoadFromDatabaseAsync(dolChar);
             Player = player;
+
+            long elapsedMs = loadWatch.ElapsedMilliseconds;
+            if (elapsedMs > 100)
+                log.WarnFormat("Slow player load: player={0} account={1} took {2}ms", dolChar.Name, Account?.Name, elapsedMs);
         }
 
         public void SavePlayer()

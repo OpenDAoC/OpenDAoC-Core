@@ -69,7 +69,7 @@ namespace DOL.Database
         /// <summary>
         /// DOLCharacters_ID of this player
         /// </summary>
-        [DataElement(Varchar = 100, AllowDbNull = false, IndexColumns = "DataQuestID")]
+        [DataElement(Varchar = 100, AllowDbNull = false, Index = true)]
         public string Character_ID
         {
             get { return m_characterID; }

@@ -76,9 +76,6 @@ namespace DOL.GS.Services
 
 			try
 			{
-				if (log.IsWarnEnabled)
-					log.Warn($"[DBTRACE_CONTEXT] ELO load: querying DOLCharactersXCustomParam for PvP ELO params. character={player.Name} objectId={player.ObjectId}");
-
 				var eloParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
 					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
 					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Rating"))
@@ -129,9 +126,6 @@ namespace DOL.GS.Services
 
 			try
 			{
-				if (log.IsWarnEnabled)
-					log.Warn($"[DBTRACE_CONTEXT] ELO save: querying DOLCharactersXCustomParam before upserting PvP ELO params. character={player.Name} objectId={player.ObjectId}");
-
 				var eloParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
 					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
 					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Rating"))

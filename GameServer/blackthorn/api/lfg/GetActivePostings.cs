@@ -296,8 +296,6 @@ namespace DOL.GS
                 }
 
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
-                if (log.IsWarnEnabled)
-                    log.WarnFormat("[DBTRACE_CONTEXT] LFG active postings: resolved characters via batched SelectObjects<DbCoreCharacter>. account={0} postings={1} characters={2}", accountName, postings.Count, charactersById.Count);
 
                 List<object> postingList = new List<object>();
                 foreach (var p in postings)

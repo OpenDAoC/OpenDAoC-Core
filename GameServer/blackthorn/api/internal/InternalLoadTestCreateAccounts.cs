@@ -661,11 +661,49 @@ namespace DOL.GS
                 }
             }
 
+            SeedMissingBotMoneyRows(existingAccounts.Values);
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
                 madeNewStuff
             });
+        }
+
+        private static void SeedMissingBotMoneyRows(IEnumerable<DbAccount> accounts)
+        {
+            List<DbAccount> accountList = accounts
+                .Where(account => account != null && !string.IsNullOrWhiteSpace(account.ObjectId))
+                .ToList();
+
+            if (accountList.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<string> accountIdsWithMoney = GameServer.Database
+                .SelectObjects<DbAccountXMoney>(
+                    DB.Column("AccountID").IsIn(accountList.Select(account => account.ObjectId))
+                        .And(DB.Column("Realm").IsEqualTo(1)))
+                .Select(money => money.AccountId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            List<DbAccountXMoney> missingMoneyRows = accountList
+                .Where(account => !accountIdsWithMoney.Contains(account.ObjectId))
+                .Select(account => new DbAccountXMoney
+                {
+                    AccountId = account.ObjectId,
+                    Realm = 1
+                })
+                .ToList();
+
+            if (missingMoneyRows.Count == 0)
+            {
+                return;
+            }
+
+            GameServer.Database.AddObject(missingMoneyRows);
+            log.Info($"Seeded {missingMoneyRows.Count} load-test AccountXMoney rows");
         }
     }
 }
