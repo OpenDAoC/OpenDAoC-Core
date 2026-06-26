@@ -61,6 +61,100 @@ struct Patch {
     description: String,
 }
 
+const CLASSIC_ICONS_RUNTIME_SOURCE: usize = 0x4FB6F2;
+const CLASSIC_ICONS_RUNTIME_CAVE: usize = 0x5DFB05;
+const CLASSIC_ICONS_OPTIONS_SOURCE: usize = 0x55F4FB;
+const CLASSIC_ICONS_OPTIONS_CAVE: usize = 0x5DFB20;
+
+fn bytes_to_hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|byte| format!("{:02X}", byte))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn write_checked_memory_patch(
+    process_id: u32,
+    address: usize,
+    expected: &[u8],
+    patch: &[u8],
+    label: &str,
+) -> Result<(), String> {
+    let current = patcher::read_memory(process_id, address, expected.len())?;
+    if current == patch {
+        log::debug!(
+            "[ClassicIconsDefaultPatch] {} already applied at 0x{:X}",
+            label,
+            address
+        );
+        return Ok(());
+    }
+    if current != expected {
+        return Err(format!(
+            "{} bytes at 0x{:X} did not match expected. expected=[{}] current=[{}]",
+            label,
+            address,
+            bytes_to_hex(expected),
+            bytes_to_hex(&current)
+        ));
+    }
+
+    patcher::write_memory(process_id, address, patch)
+        .map_err(|e| format!("Failed to write {} at 0x{:X}: {}", label, address, e))
+}
+
+fn apply_classic_icons_default_patch(process_id: u32) -> Result<(), String> {
+    const RUNTIME_SOURCE_EXPECTED: [u8; 6] = [0x57, 0x57, 0x8D, 0x45, 0xF0, 0x50];
+    const RUNTIME_SOURCE_PATCH: [u8; 6] = [0xE9, 0x0E, 0x44, 0x0E, 0x00, 0x90];
+    const RUNTIME_CAVE_EXPECTED: [u8; 12] = [0xCC; 12];
+    const RUNTIME_CAVE_PATCH: [u8; 12] = [
+        0x57, 0x6A, 0x01, 0x8D, 0x45, 0xF0, 0x50, 0xE9, 0xE7, 0xBB, 0xF1, 0xFF,
+    ];
+
+    const OPTIONS_SOURCE_EXPECTED: [u8; 7] = [0x33, 0xC0, 0x50, 0x50, 0x89, 0x45, 0xE8];
+    const OPTIONS_SOURCE_PATCH: [u8; 7] = [0xE9, 0x20, 0x06, 0x08, 0x00, 0x90, 0x90];
+    const OPTIONS_CAVE_EXPECTED: [u8; 13] = [0xCC; 13];
+    const OPTIONS_CAVE_PATCH: [u8; 13] = [
+        0x33, 0xC0, 0x50, 0x6A, 0x01, 0x89, 0x45, 0xE8, 0xE9, 0xD5, 0xF9, 0xF7, 0xFF,
+    ];
+
+    write_checked_memory_patch(
+        process_id,
+        CLASSIC_ICONS_RUNTIME_CAVE,
+        &RUNTIME_CAVE_EXPECTED,
+        &RUNTIME_CAVE_PATCH,
+        "runtime cave stub",
+    )?;
+    write_checked_memory_patch(
+        process_id,
+        CLASSIC_ICONS_RUNTIME_SOURCE,
+        &RUNTIME_SOURCE_EXPECTED,
+        &RUNTIME_SOURCE_PATCH,
+        "runtime default trampoline",
+    )?;
+    write_checked_memory_patch(
+        process_id,
+        CLASSIC_ICONS_OPTIONS_CAVE,
+        &OPTIONS_CAVE_EXPECTED,
+        &OPTIONS_CAVE_PATCH,
+        "options cave stub",
+    )?;
+    write_checked_memory_patch(
+        process_id,
+        CLASSIC_ICONS_OPTIONS_SOURCE,
+        &OPTIONS_SOURCE_EXPECTED,
+        &OPTIONS_SOURCE_PATCH,
+        "options default trampoline",
+    )?;
+
+    log::info!(
+        "[ClassicIconsDefaultPatch] ClassicIcons missing-key default patched to 1 for pid={}",
+        process_id
+    );
+    Ok(())
+}
+
 fn app_handle<'a>() -> &'a AppHandle {
     APP_HANDLE.get().unwrap()
 }
@@ -179,6 +273,16 @@ pub fn start_daoc(
         Err(e) => log::error!("❌ Failed to apply patch: {:?}", e),
     }
 
+    if let Err(e) = apply_classic_icons_default_patch(pi.dwProcessId) {
+        log::error!("[ClassicIconsDefaultPatch] Failed to apply patch: {}", e);
+        unsafe {
+            use windows::Win32::System::Threading::TerminateProcess;
+            let _ = TerminateProcess(pi.hProcess, 1);
+            let _ = CloseHandle(pi.hProcess);
+            let _ = CloseHandle(pi.hThread);
+        }
+        return Err(format!("classic icons default patch failed: {e}").into());
+    }
     match crate::win_help::nameplate_table_patch::apply_nameplate_table_patch(pi.dwProcessId) {
         Ok(result) => log::info!(
             "[NameplateTablePatch] {} table_base={:#x} table_count={} usable_slots={} patches={}",

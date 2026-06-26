@@ -10,7 +10,6 @@ fn rpc_client_slot() -> &'static Mutex<Option<DiscordIpcClient>> {
     DISCORD_RPC_CLIENT.get_or_init(|| Mutex::new(None))
 }
 
-
 pub fn init_discord_rpc() {
     if DISCORD_CLIENT_ID.trim().is_empty() {
         log::warn!("[DiscordRPC] No Discord client ID configured yet.");

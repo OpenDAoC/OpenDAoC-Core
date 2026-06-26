@@ -263,14 +263,14 @@ fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
     let flush_typed_buffer = |entries: &mut Vec<(String, u64)>,
                               typed_buffer: &mut String,
                               typed_started_at_ms: &mut u64| {
-            if typed_buffer.is_empty() {
-                return;
-            }
+        if typed_buffer.is_empty() {
+            return;
+        }
 
-            entries.push((format!("Typed \"{}\"", typed_buffer), *typed_started_at_ms));
-            typed_buffer.clear();
-            *typed_started_at_ms = 0;
-        };
+        entries.push((format!("Typed \"{}\"", typed_buffer), *typed_started_at_ms));
+        typed_buffer.clear();
+        *typed_started_at_ms = 0;
+    };
 
     for alert in alerts {
         if alert.event_kind == "mouse" {
@@ -413,7 +413,9 @@ fn current_bt_token() -> String {
 }
 
 fn resolve_server_api_url() -> String {
-    if let Ok(explicit_url) = std::env::var("VITE_SERVER_API_URL").or_else(|_| std::env::var("BT_SERVER_API_URL")) {
+    if let Ok(explicit_url) =
+        std::env::var("VITE_SERVER_API_URL").or_else(|_| std::env::var("BT_SERVER_API_URL"))
+    {
         let trimmed = explicit_url.trim().trim_end_matches('/');
         if !trimmed.is_empty() {
             return trimmed.to_string();
@@ -619,12 +621,7 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: 
                 Some("up") => format!("Released {key_name}"),
                 _ => format!("Used key {key_name}"),
             };
-            report_injected_input(
-                "keyboard",
-                summary_line,
-                Some(key_name),
-                direction,
-            );
+            report_injected_input("keyboard", summary_line, Some(key_name), direction);
         }
     }
     CallNextHookEx(None, code, wparam, lparam)

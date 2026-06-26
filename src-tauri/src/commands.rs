@@ -24,47 +24,48 @@ use tauri::{
     WebviewWindowBuilder, Wry,
 };
 
+use crate::discord_rpc;
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use crate::win_help::windows_client_patcher::{
     ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
     setup_daoc_base_client,
 };
-use crate::discord_rpc;
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
 
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use mslnk::ShellLink;
-#[cfg(target_os = "windows")]
-use windows::{
-    Data::Xml::Dom::XmlDocument,
-    UI::Notifications::{ToastNotification, ToastNotificationManager},
-    UI::ViewManagement::UISettings,
-};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use windows::{
     core::{BSTR, HSTRING, PCWSTR},
-    Win32::Foundation::{PROPERTYKEY, HWND, POINT, RECT},
+    Win32::Foundation::{HWND, POINT, PROPERTYKEY, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
+    Win32::System::Com::StructuredStorage::{
+        PropVariantClear, PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0,
+    },
     Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
-    Win32::System::Com::StructuredStorage::{PropVariantClear, PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0},
     Win32::System::Threading::{
         AttachThreadInput, GetCurrentThreadId, GetExitCodeProcess, WaitForSingleObject, INFINITE,
     },
     Win32::System::Variant::VT_BSTR,
     Win32::UI::Shell::{
         PropertiesSystem::{
-            IPropertyStore, SHGetPropertyStoreFromParsingName, GETPROPERTYSTOREFLAGS,
-            GPS_READWRITE,
+            IPropertyStore, SHGetPropertyStoreFromParsingName, GETPROPERTYSTOREFLAGS, GPS_READWRITE,
         },
         ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
     },
     Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
-        IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+        BringWindowToTop, GetCursorPos, GetForegroundWindow, GetWindowRect,
+        GetWindowThreadProcessId, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
     },
+};
+#[cfg(target_os = "windows")]
+use windows::{
+    Data::Xml::Dom::XmlDocument,
+    UI::Notifications::{ToastNotification, ToastNotificationManager},
+    UI::ViewManagement::UISettings,
 };
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 const TEXT_SCALE_LOCK_INIT_SCRIPT: &str = r#"
@@ -285,6 +286,79 @@ fn daoc_process_debug_enabled() -> bool {
             matches!(value.as_str(), "1" | "true" | "yes" | "on")
         })
         .unwrap_or(false)
+}
+
+fn parse_env_bool(value: &str) -> bool {
+    matches!(
+        value
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'')
+            .to_ascii_lowercase()
+            .as_str(),
+        "1" | "true" | "yes" | "on"
+    )
+}
+
+fn read_bool_from_env_file(path: &Path, key: &str) -> Option<bool> {
+    let contents = std::fs::read_to_string(path).ok()?;
+
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+
+        let without_export = trimmed.strip_prefix("export ").unwrap_or(trimmed);
+        let (current_key, current_value) = without_export.split_once('=')?;
+        if current_key.trim() != key {
+            continue;
+        }
+
+        return Some(parse_env_bool(current_value));
+    }
+
+    None
+}
+
+fn client_patching_disabled() -> bool {
+    for key in ["VITE_SKIP_CLIENT_PATCHING"] {
+        if let Ok(value) = env::var(key) {
+            if parse_env_bool(&value) {
+                return true;
+            }
+        }
+    }
+
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(working_dir) = crate::launcher_working_directory() {
+        candidates.push(working_dir.join(".env.local"));
+    }
+    if let Ok(exe_path) = env::current_exe() {
+        if let Some(parent) = exe_path.parent() {
+            let candidate = parent.join(".env.local");
+            if !candidates.iter().any(|existing| existing == &candidate) {
+                candidates.push(candidate);
+            }
+        }
+    }
+
+    for candidate in candidates {
+        for key in ["VITE_SKIP_CLIENT_PATCHING"] {
+            if let Some(disabled) = read_bool_from_env_file(&candidate, key) {
+                if disabled {
+                    log::info!(
+                        "[Commands] client patching disabled by {} in {}",
+                        key,
+                        candidate.display()
+                    );
+                    return true;
+                }
+            }
+        }
+    }
+
+    false
 }
 
 fn process_debug_summary(process: &Process) -> String {
@@ -3282,12 +3356,14 @@ fn set_shortcut_app_id(shortcut_path: &Path, app_id: &str) -> Result<(), String>
             .map_err(|error| format!("Failed to initialize COM for toast registration: {error}"))?;
 
         let result = (|| -> Result<(), String> {
-            let shortcut_hstring = HSTRING::from(shortcut_path.as_os_str().to_string_lossy().as_ref());
-            let property_store: IPropertyStore = SHGetPropertyStoreFromParsingName::<_, _, IPropertyStore>(
-                PCWSTR::from_raw(shortcut_hstring.as_ptr()),
-                None,
-                GETPROPERTYSTOREFLAGS(GPS_READWRITE.0),
-            )
+            let shortcut_hstring =
+                HSTRING::from(shortcut_path.as_os_str().to_string_lossy().as_ref());
+            let property_store: IPropertyStore =
+                SHGetPropertyStoreFromParsingName::<_, _, IPropertyStore>(
+                    PCWSTR::from_raw(shortcut_hstring.as_ptr()),
+                    None,
+                    GETPROPERTYSTOREFLAGS(GPS_READWRITE.0),
+                )
                 .map_err(|error| format!("Failed to open launcher shortcut properties: {error}"))?;
 
             let app_id_bstr = BSTR::from(app_id);
@@ -3311,9 +3387,9 @@ fn set_shortcut_app_id(shortcut_path: &Path, app_id: &str) -> Result<(), String>
             let _ = unsafe { PropVariantClear(&mut app_id_variant) };
             set_result?;
 
-            property_store
-                .Commit()
-                .map_err(|error| format!("Failed to commit launcher shortcut properties: {error}"))?;
+            property_store.Commit().map_err(|error| {
+                format!("Failed to commit launcher shortcut properties: {error}")
+            })?;
 
             Ok(())
         })();
@@ -3355,8 +3431,8 @@ fn ensure_windows_toast_protocol_registration(exe_path: &Path) -> Result<(), Str
 
 #[cfg(target_os = "windows")]
 fn ensure_windows_notification_registration() -> Result<(), String> {
-    let exe_path =
-        env::current_exe().map_err(|error| format!("Failed to resolve launcher executable: {error}"))?;
+    let exe_path = env::current_exe()
+        .map_err(|error| format!("Failed to resolve launcher executable: {error}"))?;
     let shortcut_path = notification_shortcut_path()?;
 
     let needs_shortcut = !shortcut_path.exists();
@@ -3408,11 +3484,10 @@ pub fn show_queue_ready_notification() -> Result<(), String> {
 
         let notification = ToastNotification::CreateToastNotification(&document)
             .map_err(|error| format!("Failed to create Windows toast notification: {error}"))?;
-        let notifier =
-            ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
-                crate::WINDOWS_TOAST_APP_ID,
-            ))
-            .map_err(|error| format!("Failed to create Windows toast notifier: {error}"))?;
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+            crate::WINDOWS_TOAST_APP_ID,
+        ))
+        .map_err(|error| format!("Failed to create Windows toast notifier: {error}"))?;
         notifier
             .Show(&notification)
             .map_err(|error| format!("Failed to show Windows toast notification: {error}"))?;
@@ -3496,6 +3571,11 @@ pub fn is_camelot_exe_running() -> bool {
 
 #[tauri::command]
 pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
+    if client_patching_disabled() {
+        log::info!("[Commands] patch_client skipped because client patching is disabled");
+        return Ok(());
+    }
+
     let config_state = app.state::<ConfigState>();
     let conf = get_config(config_state.clone());
     let target_path = PathBuf::from(conf.game_path.clone());
@@ -3512,6 +3592,11 @@ pub async fn client_update(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
+    if client_patching_disabled() {
+        log::info!("[Commands] client_update skipped because client patching is disabled");
+        return Ok(());
+    }
+
     let config_state = app.state::<ConfigState>();
     setup_daoc_base_client(&app, config_state.clone())
         .await
