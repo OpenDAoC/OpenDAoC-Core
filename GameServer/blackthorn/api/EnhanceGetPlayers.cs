@@ -199,7 +199,6 @@ namespace DOL.GS
             response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
             response.SealCostCount = sealCost;
             response.SealCount = sealCount;
-            response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
             if (!DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill, out string availabilityError))
                 response.Error = availabilityError;

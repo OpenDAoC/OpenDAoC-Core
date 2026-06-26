@@ -1156,7 +1156,6 @@ namespace DOL.GS
 			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
 			response.SealCostCount = sealCost;
 			response.SealCount = sealCount;
-			response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
 			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill, out string availabilityError))
 				response.Error = availabilityError;
@@ -1587,7 +1586,6 @@ namespace DOL.GS
 				if (usesDarknessFallsSeals)
 				{
 					DarknessFallsSealEnhancementService.MarkForDoubleRewards(newItem);
-					DarknessFallsSealEnhancementService.ApplyVisuals(playerWithItemBeingEnhanced, newItem);
 				}
 				GameServer.Database.AddObject(newItemData);
 				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);

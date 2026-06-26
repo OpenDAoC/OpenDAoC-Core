@@ -328,7 +328,6 @@ namespace DOL.GS
                 }
 
                 DarknessFallsSealEnhancementService.MarkForDoubleRewards(item);
-                DarknessFallsSealEnhancementService.ApplyVisuals(targetPlayer, item);
                 if (DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item))
                     QualityAssessmentService.AwardDarknessFallsSealBonusRewards(targetPlayer, item, item.ItemData);
                 scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult

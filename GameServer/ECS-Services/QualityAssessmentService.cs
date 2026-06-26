@@ -987,7 +987,6 @@ namespace DOL.GS
             }
 
             DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
-            DarknessFallsSealEnhancementService.ApplyVisuals(player, item);
             player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
