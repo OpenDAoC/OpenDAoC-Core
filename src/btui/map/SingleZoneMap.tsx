@@ -97,6 +97,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
+  const markerSizeScale =
+    mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   const zoomPercent = Math.round(mapTransform.scale * 100);
   const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
 
@@ -262,6 +264,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             marker={marker}
             setSelectedMarker={() => onSelectMarker(marker)}
             width={getMarkerWidth(marker)}
+            sizeScale={markerSizeScale}
             isFocused={marker.id === focusedMarkerId}
           />
         ))}

@@ -69,6 +69,8 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const markerSizeScale =
+    mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
 
   // ── Zone layout (memoized — only recomputes when realm/zones change, not on
   //    every mapTransform update). allZones already carries Realm from JSON so
@@ -402,6 +404,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                   marker={adjustedMarker}
                   setSelectedMarker={() => onSelectMarker(marker)}
                   width={width}
+                  sizeScale={markerSizeScale}
                   isFocused={marker.id === focusedMarkerId}
                 />
               </div>
