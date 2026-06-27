@@ -1917,42 +1917,7 @@ namespace DOL.GS
 		/// <returns>true if this npc is the last step of one quest, false otherwise</returns>
 		public bool CanFinishOneQuest(GamePlayer player)
 		{
-			foreach (var pair in player.QuestList)
-			{
-                // Handle Data Reward Quest here.
-
-
-                if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
-                {
-					if (dqrQuest is AreaQuest)
-					{
-						continue;
-					}
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
-                    {
-                        return true;
-                    }
-
-                    // Check if this is the last goal and has a trigger with AdvanceQuestStep result
-                    if (dqrQuest != null && dqrQuest.CurrentGoal != null)
-                    {
-                        var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
-                        var currentGoalIndex = allGoals.FindIndex(g => g.ID == dqrQuest.CurrentGoal.ID);
-                        
-                        // Check if this is the last goal
-                        if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
-                        {
-                            // Check if the current goal has triggers with AdvanceQuestStep result
-                            if (dqrQuest.CanFinishQuestAtNPC(this, player))
-                            {
-								return true;
-                            }
-                        }
-                    }
-                }
-            }
-
-			return false;
+			return player.HasQuestToFinishAt(this);
 		}
 
 		/// <summary>
@@ -2690,22 +2655,22 @@ namespace DOL.GS
 
 					switch (Faction.GetStandingToFaction(player))
 					{
-						case Faction.Standing.AGGRESIVE:
+						case Faction.Standing.Aggresive:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Aggressive1";
 							break;
 						}
-						case Faction.Standing.HOSTILE:
+						case Faction.Standing.Hostile:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Hostile1";
 							break;
 						}
-						case Faction.Standing.NEUTRAL:
+						case Faction.Standing.Neutral:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Neutral1";
 							break;
 						}
-						case Faction.Standing.FRIENDLY:
+						case Faction.Standing.Friendly:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Friendly1";
 							break;
@@ -3140,7 +3105,7 @@ namespace DOL.GS
 						}
 					}
 				}
-				if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
+				if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.Hostile)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.DirtyLook",
 						GetName(0, true, player.Client.Account.Language, this)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
