@@ -13,6 +13,8 @@ const config = {
   dryRun: envBool("BUG_TRIAGE_DRY_RUN", false),
 };
 
+const log = console;
+
 main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
@@ -85,6 +87,7 @@ async function fetchPendingBugs() {
 }
 
 async function triageBug(client, bug) {
+  log.info(`OpenAI API call from ${triageBug.name}`);
   const response = await client.responses.create({
     model: config.openAiModel,
     instructions: buildInstructions(),
