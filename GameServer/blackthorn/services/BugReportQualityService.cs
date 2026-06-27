@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -65,6 +66,7 @@ namespace DOL.GS.Services
             };
             message.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
 
+            LogOpenAiCall();
             using var response = await HttpClient.SendAsync(message);
             string responseContent = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
@@ -75,6 +77,11 @@ namespace DOL.GS.Services
             JObject apiResponse = JObject.Parse(responseContent);
             string content = apiResponse["choices"]?[0]?["message"]?["content"]?.ToString() ?? string.Empty;
             return ParseModelResult(content, request);
+        }
+
+        private static void LogOpenAiCall([CallerMemberName] string caller = null)
+        {
+            Log.Info($"OpenAI API call from {nameof(BugReportQualityService)}.{caller}");
         }
 
         private static string BuildPrompt(BugReportQualityRequest request)

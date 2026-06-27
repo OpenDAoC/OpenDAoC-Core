@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -678,6 +679,7 @@ namespace Blackthorn.GS
                 _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
             }
 
+            LogOpenAiCall();
             var response = await _httpClient.PostAsync(OPENAI_API_URL, content);
             var responseContent = await response.Content.ReadAsStringAsync();
 
@@ -710,6 +712,11 @@ namespace Blackthorn.GS
                 // If JSON parsing fails, try to extract name and story from text
                 return ParseTextResponse(aiResponse);
             }
+        }
+
+        private static void LogOpenAiCall([CallerMemberName] string caller = null)
+        {
+            log.Info($"OpenAI API call from {nameof(QuestGenBase)}.{caller}");
         }
 
         private static string ExtractJsonFromMarkdown(string response)
