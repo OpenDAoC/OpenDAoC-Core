@@ -116,7 +116,7 @@ namespace DOL.GS
                         }
                         else if (!string.IsNullOrEmpty(crafterObjectId))
                         {
-                            BugCommentNotificationService.QueueOfflineNotification(crafterObjectId, crafterMsg);
+                            PendingIngameMessageService.QueueSystemMessage(crafterObjectId, "craft_order", crafterMsg);
                         }
 
                         // Confirm to the orderer that their acceptance went through

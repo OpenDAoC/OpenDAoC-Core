@@ -103,7 +103,7 @@ namespace DOL.GS
                         }
                         else if (!string.IsNullOrEmpty(ordererObjId))
                         {
-                            BugCommentNotificationService.QueueOfflineNotification(ordererObjId, ordererMsg);
+                            PendingIngameMessageService.QueueSystemMessage(ordererObjId, "craft_order", ordererMsg);
                         }
 
                         // Confirm to the crafter that their quote was sent

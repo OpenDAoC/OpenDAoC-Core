@@ -210,7 +210,7 @@ namespace DOL.GS
                         if (onlineOrderer != null)
                             onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
-                            BugCommentNotificationService.QueueOfflineNotification(offlineOrdererObjectId, ordererMsg);
+                            PendingIngameMessageService.QueueSystemMessage(offlineOrdererObjectId, "craft_order", ordererMsg);
 
                         responseCompletionSource.SetResult(new { success = true, copperEarned = payout });
                     }
