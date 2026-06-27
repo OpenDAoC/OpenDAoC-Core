@@ -716,6 +716,9 @@ namespace DOL.GS
                 PolygonTooltipMonsterSummary monsterSummary = monsterSummaries[polygonIndex];
                 foreach (GameNPC zoneMob in GetCachedMonstersForPolygon(zoneCache, polygonIndex))
                 {
+                    if (zoneMob.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS) || zoneMob.Flags.HasFlag(GameNPC.eFlags.PEACE) || zoneMob is GameTrainingDummy)
+                        continue;
+
                     ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
                     switch (conColor)
                     {
