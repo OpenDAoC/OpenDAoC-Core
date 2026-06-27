@@ -151,7 +151,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         marker.type === MapMarkerType.SupplyCamp ||
         marker.type === MapMarkerType.ScoutCamp
       ) {
-        return 58;
+        return 58 * 0.7;
       }
       return 34;
     }
