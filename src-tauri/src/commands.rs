@@ -2920,9 +2920,14 @@ pub fn get_hwid(key: String) -> String {
     }
 }
 
-fn wait_for_stable_file(path: &PathBuf, max_checks: usize, wait_ms: u64) -> Result<(), String> {
-    let mut previous_len: u64 = 0;
-    let mut previous_modified: SystemTime = SystemTime::UNIX_EPOCH;
+fn wait_for_recent_stable_file(
+    path: &PathBuf,
+    earliest_modified: SystemTime,
+    max_checks: usize,
+    wait_ms: u64,
+) -> Result<(), String> {
+    let mut previous_len: Option<u64> = None;
+    let mut previous_modified: Option<SystemTime> = None;
     let mut stable_checks = 0usize;
 
     for _ in 0..max_checks {
@@ -2930,17 +2935,21 @@ fn wait_for_stable_file(path: &PathBuf, max_checks: usize, wait_ms: u64) -> Resu
             if metadata.is_file() {
                 let current_len = metadata.len();
                 let current_modified = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+                let is_recent = current_modified.duration_since(earliest_modified).is_ok();
+                let is_same = previous_len == Some(current_len)
+                    && previous_modified == Some(current_modified);
 
-                if current_len == previous_len && current_modified == previous_modified {
+                if is_recent && is_same {
                     stable_checks += 1;
                     if stable_checks >= 2 {
                         return Ok(());
                     }
                 } else {
                     stable_checks = 0;
-                    previous_len = current_len;
-                    previous_modified = current_modified;
                 }
+
+                previous_len = Some(current_len);
+                previous_modified = Some(current_modified);
             }
         }
 
@@ -2948,8 +2957,8 @@ fn wait_for_stable_file(path: &PathBuf, max_checks: usize, wait_ms: u64) -> Resu
     }
 
     Err(format!(
-        "Timed out waiting for INI write to stabilize: {}",
-        path.display()
+        "Timed out waiting for recent INI write to stabilize: {}",
+        path.display(),
     ))
 }
 
@@ -2989,6 +2998,9 @@ pub fn handle_spec_swap_ini(
         ));
     }
 
+    let earliest_logout_write = SystemTime::now()
+        .checked_sub(Duration::from_secs(3))
+        .unwrap_or(SystemTime::UNIX_EPOCH);
     let appdata = std::env::var("APPDATA")
         .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
     let blackthorn_path = PathBuf::from(&appdata)
@@ -3013,12 +3025,12 @@ pub fn handle_spec_swap_ini(
 
     let current_ini = blackthorn_path.join(format!("{character_name}-5.ini"));
     log::info!(
-        "[SpecSwapINI] Waiting for current INI to stabilize: {}",
+        "[SpecSwapINI] Waiting for recent logout INI write to stabilize: {}",
         current_ini.display()
     );
-    wait_for_stable_file(&current_ini, 80, 250)?;
+    wait_for_recent_stable_file(&current_ini, earliest_logout_write, 120, 250)?;
     log::info!(
-        "[SpecSwapINI] Current INI stabilized: {}",
+        "[SpecSwapINI] Recent logout INI write stabilized: {}",
         current_ini.display()
     );
 
@@ -3032,8 +3044,8 @@ pub fn handle_spec_swap_ini(
         new_slot_ini.display()
     );
 
-    // First-time swap: save the outgoing active INI, then let the client create
-    // a fresh current INI for the target spec on next login.
+    // First-time swap: save the outgoing active INI, then remove the live INI
+    // so the client creates a fresh layout for the target spec on next login.
     if !new_slot_ini.exists() {
         log::info!(
             "[SpecSwapINI] First-time path detected (new slot file missing): {}",
@@ -3042,7 +3054,7 @@ pub fn handle_spec_swap_ini(
 
         if previous_slot_ini.exists() {
             log::info!(
-                "[SpecSwapINI] Removing existing previous slot INI before first-time rename: {}",
+                "[SpecSwapINI] Removing existing previous slot INI before first-time copy: {}",
                 previous_slot_ini.display()
             );
             std::fs::remove_file(&previous_slot_ini).map_err(|e| {
@@ -3059,9 +3071,9 @@ pub fn handle_spec_swap_ini(
             })?;
         }
 
-        std::fs::rename(&current_ini, &previous_slot_ini).map_err(|e| {
+        std::fs::copy(&current_ini, &previous_slot_ini).map_err(|e| {
             log::error!(
-                "[SpecSwapINI] Failed first-time rename from {} to {}: {}",
+                "[SpecSwapINI] Failed first-time copy from {} to {}: {}",
                 current_ini.display(),
                 previous_slot_ini.display(),
                 e
@@ -3074,9 +3086,26 @@ pub fn handle_spec_swap_ini(
             )
         })?;
         log::info!(
-            "[SpecSwapINI] First-time rename succeeded from {} to {}",
+            "[SpecSwapINI] First-time copy succeeded from {} to {}",
             current_ini.display(),
             previous_slot_ini.display()
+        );
+
+        std::fs::remove_file(&current_ini).map_err(|e| {
+            log::error!(
+                "[SpecSwapINI] Failed removing current INI after first-time copy {}: {}",
+                current_ini.display(),
+                e
+            );
+            format!(
+                "Failed to remove current INI after saving first-time slot {}: {}",
+                current_ini.display(),
+                e
+            )
+        })?;
+        log::info!(
+            "[SpecSwapINI] Removed current INI after first-time save: {}",
+            current_ini.display()
         );
 
         return Ok(json!({
@@ -3091,11 +3120,11 @@ pub fn handle_spec_swap_ini(
     }
 
     log::info!(
-        "[SpecSwapINI] Returning-user path detected. Saving current INI into previous slot and restoring new slot."
+        "[SpecSwapINI] Returning-user path detected. Copying current INI into previous slot and restoring new slot."
     );
     if previous_slot_ini.exists() {
         log::info!(
-            "[SpecSwapINI] Removing existing previous slot INI before rename: {}",
+            "[SpecSwapINI] Removing existing previous slot INI before copy: {}",
             previous_slot_ini.display()
         );
         std::fs::remove_file(&previous_slot_ini).map_err(|e| {
@@ -3112,22 +3141,22 @@ pub fn handle_spec_swap_ini(
         })?;
     }
 
-    std::fs::rename(&current_ini, &previous_slot_ini).map_err(|e| {
+    std::fs::copy(&current_ini, &previous_slot_ini).map_err(|e| {
         log::error!(
-            "[SpecSwapINI] Failed renaming {} to {}: {}",
+            "[SpecSwapINI] Failed copying {} to {}: {}",
             current_ini.display(),
             previous_slot_ini.display(),
             e
         );
         format!(
-            "Failed to rename {} to {}: {}",
+            "Failed to copy {} to {}: {}",
             current_ini.display(),
             previous_slot_ini.display(),
             e
         )
     })?;
     log::info!(
-        "[SpecSwapINI] Renamed current INI {} -> {}",
+        "[SpecSwapINI] Copied current INI {} -> {}",
         current_ini.display(),
         previous_slot_ini.display()
     );
