@@ -1097,6 +1097,14 @@ namespace DOL.GS
                 return ad;
             }
 
+            // DamageImmunity Ability.
+            if (ad.Target.HasAbility(Abilities.DamageImmunity))
+            {
+                ad.AttackResult = eAttackResult.NoValidTarget;
+                SendAttackingCombatMessages(action, ad);
+                return ad;
+            }
+
             AttackData lastAttackData = attackAction.LastAttackData;
             bool successfulStyle = true; // Whether this is a perfectly executed style or not.
 
