@@ -1726,13 +1726,13 @@ namespace DOL.GS
         private bool _onCircle;
         private double _currentAngle;
 
+        public override eFSMStateType StateType => eFSMStateType.ROAMING;
         public bool HasArrived => _onCircle;
 
         public EchoCampCircleState(StandardMobBrain brain, EchoService.EchoCamp camp,
             double startAngleFraction, bool hasSpellEffect)
             : base(brain)
         {
-            StateType = eFSMStateType.ROAMING;
             _camp = camp;
             _startAngleFraction = startAngleFraction;
             _hasSpellEffect = hasSpellEffect;

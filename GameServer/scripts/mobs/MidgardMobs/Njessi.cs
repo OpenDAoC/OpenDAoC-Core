@@ -313,7 +313,7 @@ namespace DOL.AI.Brain
         }
     }
 
-    public class NjessiState : StandardMobState
+    public abstract class NjessiState : StandardMobState
     {
         protected new NjessiBrain _brain;
 
@@ -325,10 +325,9 @@ namespace DOL.AI.Brain
 
     public class NjessiState_IDLE : NjessiState
     {
-        public NjessiState_IDLE(NjessiBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.IDLE;
-        }
+        public override eFSMStateType StateType => eFSMStateType.IDLE;
+
+        public NjessiState_IDLE(NjessiBrain brain) : base(brain) { }
 
         public override void Think()
         {
@@ -353,10 +352,9 @@ namespace DOL.AI.Brain
 
     public class NjessiState_AGGRO : NjessiState
     {
-        public NjessiState_AGGRO(NjessiBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.AGGRO;
-        }
+        public override eFSMStateType StateType => eFSMStateType.AGGRO;
+
+        public NjessiState_AGGRO(NjessiBrain brain) : base(brain) { }
 
         public override void Enter()
         {

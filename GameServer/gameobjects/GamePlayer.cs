@@ -13203,6 +13203,136 @@ namespace DOL.GS
         public ConcurrentQueue<byte> AvailableQuestIndexes { get; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
         public ECSGameTimer QuestActionTimer;
 
+        public List<AbstractQuest> GetActiveQuests()
+        {
+            return QuestList.Keys.ToList();
+        }
+
+        internal bool TryGetQuestIndex(AbstractQuest quest, out byte index)
+        {
+            return QuestList.TryGetValue(quest, out index);
+        }
+
+        public AbstractQuest GetQuestByIndex(int index)
+        {
+            foreach (KeyValuePair<AbstractQuest, byte> entry in QuestList)
+            {
+                if (entry.Value == index)
+                    return entry.Key;
+            }
+
+            return null;
+        }
+
+        internal bool NeedsQuestListRefreshAfterRemove(byte visibleQuestCount)
+        {
+            if (QuestList.Count > visibleQuestCount)
+                return true;
+
+            foreach (byte questIndex in QuestList.Values)
+            {
+                if (questIndex >= visibleQuestCount)
+                    return true;
+            }
+
+            return false;
+        }
+
+        public bool IsDoingDataQuest(int id)
+        {
+            return QuestList.Keys.OfType<DQRewardQ>().Any(quest => quest.ID == id);
+        }
+
+        public bool IsDoingDataQuest(int id, int step)
+        {
+            return QuestList.Keys.OfType<DQRewardQ>().Any(quest => quest.ID == id && quest.Step == step);
+        }
+
+        public bool HasQuestToFinishAt(GameNPC npc)
+        {
+            foreach (DQRewardQ quest in QuestList.Keys.OfType<DQRewardQ>())
+            {
+                if (quest.CurrentGoal == null || quest is AreaQuest)
+                    continue;
+
+                if (quest.CheckGoalsCompleted() && quest.FinisherInternalIDs.Contains(npc.InternalID))
+                    return true;
+
+                List<DQRQuestGoal> allGoals = quest.Goals.OrderBy(goal => goal.GoalIndex).ToList();
+                int currentGoalIndex = allGoals.FindIndex(goal => goal.ID == quest.CurrentGoal.ID);
+
+                if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1 && quest.CanFinishQuestAtNPC(npc, this))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public bool CommandActiveQuests(AbstractQuest.eQuestCommand command, AbstractArea area = null)
+        {
+            bool handled = false;
+
+            foreach (AbstractQuest quest in GetActiveQuests())
+            {
+                if (quest.Command(this, command, area))
+                    handled = true;
+            }
+
+            return handled;
+        }
+
+        internal void SendQuestListUpdate(byte indexOffset, int visibleQuestCount, Action<AbstractQuest, byte> sendQuestPacket)
+        {
+            byte questIndex;
+            byte lastIndex = (byte) (visibleQuestCount + indexOffset);
+            HashSet<byte> sentIndexes = [];
+            HashSet<AbstractQuest> questsWithTooHighIndex = null;
+
+            foreach (KeyValuePair<AbstractQuest, byte> entry in QuestList)
+            {
+                questIndex = (byte) (entry.Value + indexOffset);
+
+                if (questIndex < lastIndex)
+                {
+                    sendQuestPacket(entry.Key, questIndex);
+                    sentIndexes.Add(questIndex);
+                }
+                else
+                {
+                    questsWithTooHighIndex ??= [];
+                    questsWithTooHighIndex.Add(entry.Key);
+                }
+            }
+
+            if (questsWithTooHighIndex != null)
+            {
+                questIndex = indexOffset;
+
+                foreach (AbstractQuest questWithTooHighIndex in questsWithTooHighIndex)
+                {
+                    for (; questIndex < lastIndex; questIndex++)
+                    {
+                        if (sentIndexes.Contains(questIndex))
+                            continue;
+
+                        QuestList[questWithTooHighIndex] = (byte) (questIndex - indexOffset);
+                        sendQuestPacket(questWithTooHighIndex, questIndex);
+                        sentIndexes.Add(questIndex);
+                        break;
+                    }
+
+                    if (questIndex == lastIndex)
+                        break;
+                }
+            }
+
+            for (questIndex = indexOffset; questIndex < lastIndex; questIndex++)
+            {
+                if (!sentIndexes.Contains(questIndex))
+                    sendQuestPacket(null, questIndex);
+            }
+        }
+
         /// <summary>
         /// List of login rewards to be processed when the player enters the world
         /// </summary>
@@ -13329,6 +13459,24 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        public bool RemoveQuest(AbstractQuest quest, bool notifyPlayer)
+        {
+            if (quest == null || !QuestList.TryRemove(quest, out byte index))
+                return false;
+
+            AvailableQuestIndexes.Enqueue(index);
+
+            if (notifyPlayer)
+            {
+                if (quest is DQRewardQ)
+                    Out.SendQuestListUpdate();
+                else
+                    Out.SendQuestRemove(index);
+            }
+
+            return true;
         }
 
         /// <summary>

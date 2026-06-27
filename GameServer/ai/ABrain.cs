@@ -103,11 +103,14 @@ namespace DOL.AI
         /// <param name="args">The event arguments</param>
         public virtual void Notify(DOLEvent e, object sender, EventArgs args) { }
 
+        public virtual void KillFSM()
+        {
+            FSM?.KillFSM();
+        }
+
         /// <summary>
         /// This method is called whenever the brain does some thinking
         /// </summary>
         public abstract void Think();
-
-        public abstract void KillFSM();
     }
 }
