@@ -665,7 +665,8 @@ namespace DOL.GS.Scripts
                                 log.Info($"Player {player.Name} denied access to RvR zone via zonepoint due to realm switching timer");
                             }
 
-                            return; // Don't teleport the player
+                            // Skip only this player so one blocked account doesn't cancel the whole pad teleport.
+                            continue;
                         }
                     }
 
