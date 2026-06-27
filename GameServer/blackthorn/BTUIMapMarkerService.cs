@@ -127,55 +127,10 @@ namespace DOL.GS
 
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
             {
-                if (keep.CurrentZone == null) continue;
-
-                List<KeepRelicMapMarkerMetadata> keepRelics = null;
-                if (keep.IsRelic)
+                BTUIMapMarker keepMarker = CreateKeepMapMarker(player, keep);
+                if (keepMarker != null)
                 {
-                    keepRelics = new List<KeepRelicMapMarkerMetadata>();
-                    foreach (var relic in RelicMgr.GetRelics())
-                    {
-                        if (relic.CurrentRelicPad?.CurrentZone?.ID != keep.CurrentZone.ID)
-                        {
-                            continue;
-                        }
-
-                        keepRelics.Add(new KeepRelicMapMarkerMetadata
-                        {
-                            id = relic.InternalID,
-                            name = relic.Name,
-                            type = relic.RelicType.ToString(),
-                            originalRealm = relic.OriginalRealm,
-                            ownerRealm = relic.Realm,
-                            lastRealm = relic.LastRealm,
-                            isMounted = relic.IsMounted,
-                            carrierName = relic.CurrentCarrier?.Name,
-                            padName = relic.CurrentRelicPad?.Name,
-                            padRealm = relic.CurrentRelicPad?.Realm,
-                            lastCaptureDate = relic.LastCaptureDate
-                        });
-                    }
-                }
-
-                BTUIMapMarker keepTemplate = GetKeepMapMarkerTemplate(keep);
-                if (keepTemplate != null)
-                {
-                    markers.Add(keepTemplate.CloneWithMetadata(new KeepMapMarkerMetadata
-                    {
-                        keepId = keep.KeepID,
-                        level = keep.Level,
-                        baseLevel = keep.BaseLevel,
-                        originalRealm = keep.OriginalRealm,
-                        inCombat = keep.InCombat,
-                        realm = keep.Realm,
-                        guildName = keep.Guild?.Name,
-                        guildId = keep.Guild?.GuildID,
-                        isPlayerGuildKeep = player.Guild != null && keep.Guild?.GuildID == player.Guild.GuildID,
-                        capturedTime = keep.CapturedTime,
-                        isPortalKeep = keep.IsPortalKeep,
-                        isRelic = keep.IsRelic,
-                        relics = keepRelics
-                    }));
+                    markers.Add(keepMarker);
                 }
             }
 
@@ -198,6 +153,50 @@ namespace DOL.GS
             markers.AddRange(EchoService.Instance.EchoCampMapMarkers);
 
             return markers;
+        }
+
+        public static void SendKeepMapMarkerUpdate(AbstractGameKeep keep)
+        {
+            if (keep == null)
+            {
+                return;
+            }
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+            {
+                if (player is not BTPlayer btPlayer)
+                {
+                    continue;
+                }
+
+                BTUIMapMarker marker = CreateKeepMapMarker(btPlayer, keep);
+                if (marker == null)
+                {
+                    continue;
+                }
+
+                btPlayer.WebSocket?.SendUpdateMapObjects(new List<BTUIMapMarker> { marker });
+            }
+        }
+
+        public static void SendNamedNpcMapMarkerUpdate(BTPlayer player, GameNPC npc)
+        {
+            if (player?.WebSocket == null || npc?.CurrentZone == null)
+            {
+                return;
+            }
+
+            if (!npc.IsNamed || npc.Realm != eRealm.None || npc.CurrentRegionID != player.CurrentRegionID)
+            {
+                return;
+            }
+
+            if (!ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetMobExaminedKey(npc)))
+            {
+                return;
+            }
+
+            player.WebSocket.SendUpdateMapObjects(new List<BTUIMapMarker> { CreateNamedNpcMapMarker(npc) });
         }
 
         private static void AddSupplyCampMapMarkers(List<BTUIMapMarker> markers)
@@ -236,6 +235,32 @@ namespace DOL.GS
             return template;
         }
 
+        private static BTUIMapMarker CreateKeepMapMarker(BTPlayer player, AbstractGameKeep keep)
+        {
+            BTUIMapMarker keepTemplate = GetKeepMapMarkerTemplate(keep);
+            if (keepTemplate == null)
+            {
+                return null;
+            }
+
+            return keepTemplate.CloneWithMetadata(new KeepMapMarkerMetadata
+            {
+                keepId = keep.KeepID,
+                level = keep.Level,
+                baseLevel = keep.BaseLevel,
+                originalRealm = keep.OriginalRealm,
+                inCombat = keep.InCombat,
+                realm = keep.Realm,
+                guildName = keep.Guild?.Name,
+                guildId = keep.Guild?.GuildID,
+                isPlayerGuildKeep = player.Guild != null && keep.Guild?.GuildID == player.Guild.GuildID,
+                capturedTime = keep.CapturedTime,
+                isPortalKeep = keep.IsPortalKeep,
+                isRelic = keep.IsRelic,
+                relics = BuildKeepRelicMetadata(keep)
+            });
+        }
+
         private static BTUIMapMarker CreateKeepMapMarkerTemplate(AbstractGameKeep keep)
         {
             Zone zone = keep.CurrentZone;
@@ -254,6 +279,40 @@ namespace DOL.GS
                 z = keep.Z,
                 zoneId = zone.ID
             };
+        }
+
+        private static List<KeepRelicMapMarkerMetadata> BuildKeepRelicMetadata(AbstractGameKeep keep)
+        {
+            if (!keep.IsRelic || keep.CurrentZone == null)
+            {
+                return null;
+            }
+
+            List<KeepRelicMapMarkerMetadata> keepRelics = new List<KeepRelicMapMarkerMetadata>();
+            foreach (var relic in RelicMgr.GetRelics())
+            {
+                if (relic.CurrentRelicPad?.CurrentZone?.ID != keep.CurrentZone.ID)
+                {
+                    continue;
+                }
+
+                keepRelics.Add(new KeepRelicMapMarkerMetadata
+                {
+                    id = relic.InternalID,
+                    name = relic.Name,
+                    type = relic.RelicType.ToString(),
+                    originalRealm = relic.OriginalRealm,
+                    ownerRealm = relic.Realm,
+                    lastRealm = relic.LastRealm,
+                    isMounted = relic.IsMounted,
+                    carrierName = relic.CurrentCarrier?.Name,
+                    padName = relic.CurrentRelicPad?.Name,
+                    padRealm = relic.CurrentRelicPad?.Realm,
+                    lastCaptureDate = relic.LastCaptureDate
+                });
+            }
+
+            return keepRelics;
         }
 
         private static void AddScoutCampMapMarkers(List<BTUIMapMarker> markers)

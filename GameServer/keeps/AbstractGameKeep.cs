@@ -54,14 +54,17 @@ namespace DOL.GS.Keeps
 
 		protected long m_lastAttackedByEnemyTick = 0;
 		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
+		private ECSGameTimer _mapMarkerCombatClearTimer;
 
 		public long LastAttackedByEnemyTick
 		{
 			get { return m_lastAttackedByEnemyTick; }
 			set
 			{
+				bool wasInCombat = InCombat;
+
 				// if we aren't currently in combat then treat this attack as the beginning of combat
-				if (!InCombat)
+				if (!wasInCombat)
 				{
 					bool underAttack = false;
 					foreach (GameKeepDoor door in this.Doors.Values)
@@ -78,6 +81,7 @@ namespace DOL.GS.Keeps
 				}
 
 				m_lastAttackedByEnemyTick = value;
+				HandleMapMarkerCombatStateChange(wasInCombat);
 			}
 		}
 
@@ -100,6 +104,47 @@ namespace DOL.GS.Keeps
 				LastAttackedByEnemyTick = currentTick;
 
 			return thresholdMet;
+		}
+
+		private void HandleMapMarkerCombatStateChange(bool wasInCombat)
+		{
+			bool isInCombat = InCombat;
+			if (isInCombat)
+			{
+				ScheduleMapMarkerCombatClearUpdate();
+			}
+
+			if (wasInCombat != isInCombat)
+			{
+				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			}
+		}
+
+		private void ScheduleMapMarkerCombatClearUpdate()
+		{
+			if (_mapMarkerCombatClearTimer == null)
+			{
+				_mapMarkerCombatClearTimer = new ECSGameTimer(new GameNPC(), MapMarkerCombatClearTimerCallback);
+			}
+
+			_mapMarkerCombatClearTimer.Start(GetMapMarkerCombatClearDelay());
+		}
+
+		private int MapMarkerCombatClearTimerCallback(ECSGameTimer timer)
+		{
+			if (InCombat)
+			{
+				return GetMapMarkerCombatClearDelay();
+			}
+
+			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			_mapMarkerCombatClearTimer = null;
+			return 0;
+		}
+
+		private static int GetMapMarkerCombatClearDelay()
+		{
+			return Math.Max(1000, (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000) + 1000);
 		}
 
 		protected long m_startCombatTick = 0;

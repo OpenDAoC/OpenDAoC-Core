@@ -144,6 +144,7 @@ namespace DOL.GS
 
             if (MarkExplored(btPlayer, GetMobExaminedKey(npc), MobExaminedType))
             {
+                BTUIMapMarkerService.SendNamedNpcMapMarkerUpdate(btPlayer, npc);
                 btPlayer.WebSocket?.SendPlayerInfo();
             }
         }
