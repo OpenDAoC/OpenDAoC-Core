@@ -85,6 +85,7 @@ interface MapPingContextMenu {
 }
 
 const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
+const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
 
 const readPersistedMapView = (): PersistedMapView => {
   try {
@@ -672,8 +673,6 @@ function Map() {
     }
   }, [customRightSide]);
 
-  const [allmapobjects] = useLocalStorage("allmapobjects", null);
-
   // On the realm overview / frontiers map, only show Towns and Keeps to keep
   // rendering fast. The user's personal settings are preserved in `markerVisibility`
   // and restore automatically when they select a zone.
@@ -696,7 +695,6 @@ function Map() {
     stateMarkers,
     showRealmOverview,
     showingFrontiers,
-    allmapobjects,
     lootRecommendationsMapMarkers,
     focusedMarkerId,
     markerVisibility: effectiveMarkerVisibility,
@@ -909,6 +907,7 @@ function Map() {
   };
 
   useEffect(() => {
+    localStorage.removeItem(LEGACY_MAP_OBJECT_STORAGE_KEY);
     requestDynamicMapUpdate(true);
   }, []);
 

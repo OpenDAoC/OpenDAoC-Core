@@ -27,7 +27,6 @@ interface UseMapMarkersProps {
   stateMarkers: MapMarker[];
   showRealmOverview: boolean;
   showingFrontiers: boolean;
-  allmapobjects: any;
   lootRecommendationsMapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   markerVisibility: MarkerVisibilitySettings;
@@ -192,7 +191,6 @@ export const useMapMarkers = ({
   stateMarkers,
   showRealmOverview,
   showingFrontiers,
-  allmapobjects,
   lootRecommendationsMapMarkers,
   focusedMarkerId,
   markerVisibility,
@@ -286,16 +284,6 @@ export const useMapMarkers = ({
       }
 
       markers.push(...staticBTUIMarkers);
-
-      if (allmapobjects) {
-        let serverMapMarkers = allmapobjects as MapMarker[];
-        if (!showingFrontiers && !showRealmOverview) {
-          serverMapMarkers = serverMapMarkers.filter(
-            (a) => a.zoneId === currentMap?.ZoneID,
-          );
-        }
-        markers.push(...serverMapMarkers);
-      }
 
       if (lootRecommendationsMapMarkers) {
         markers.push(...lootRecommendationsMapMarkers);
@@ -407,7 +395,6 @@ export const useMapMarkers = ({
     stateMarkers,
     showRealmOverview,
     showingFrontiers,
-    allmapobjects,
     lootRecommendationsMapMarkers,
     viewedZoneBounds,
     playerLevel,
