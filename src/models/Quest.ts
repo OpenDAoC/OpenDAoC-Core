@@ -71,4 +71,5 @@ export class MapMarker {
   metadata?: any;
   questId?: number;
   imagePath?: string | null;
+  remove?: boolean;
 }

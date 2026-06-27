@@ -5,60 +5,20 @@ import { MessageType } from "../../websockets/MessageType";
 import { MapMarker } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
 
-const MAP_OBJECT_STORAGE_KEY = "allmapobjects";
-
-const readCachedMapObjects = (): MapMarker[] => {
-  try {
-    const raw = localStorage.getItem(MAP_OBJECT_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    const markers = Array.isArray(parsed) ? parsed : [];
-    if (markers.length > 0) {
-      console.log("[BTMap] cached map objects", {
-        total: markers.length,
-        classTrainers: markers.filter(
-          (marker) => marker.type === MapMarkerType.ClassTrainer,
-        ),
-      });
-    }
-    return markers;
-  } catch {
-    return [];
-  }
-};
-
-const writeCachedMapObjects = (markers: MapMarker[]) => {
-  try {
-    const worldMarkers = markers.filter(
-      (marker) =>
-        marker.type !== MapMarkerType.MainPlayer &&
-        marker.type !== MapMarkerType.GroupMember &&
-        marker.type !== MapMarkerType.EmptyLot &&
-        marker.type !== MapMarkerType.MapPing,
-    );
-    if (worldMarkers.length > 0) {
-      localStorage.setItem(
-        MAP_OBJECT_STORAGE_KEY,
-        JSON.stringify(worldMarkers),
-      );
-    }
-  } catch {
-    // Map markers are a convenience cache; storage failures should never break the map.
-  }
-};
-
 const isExpiredMapPing = (marker: MapMarker) =>
   marker.type === MapMarkerType.MapPing &&
   typeof marker.metadata?.expiresAt === "string" &&
   Date.parse(marker.metadata.expiresAt) <= Date.now();
+
+const isRemoveMapObject = (marker: MapMarker) =>
+  marker.remove === true || marker.metadata?.remove === true;
 
 export const useMapWebsocket = (
   setEntityInfluences: (data: any) => void,
   refetchQuests: () => Promise<any>,
   setPlayerInfo: (data: any) => void,
 ) => {
-  const [stateMarkers, setStateMarkers] =
-    useState<MapMarker[]>(readCachedMapObjects);
+  const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
 
   // Cache of zone bounds fetched from Rust backend, keyed by zone ID.
   // null means we already fetched and there are no bounds for that zone.
@@ -98,6 +58,14 @@ export const useMapWebsocket = (
                 marker.type !== MapMarkerType.GroupMember),
           );
           for (const marker of markers) {
+            if (isRemoveMapObject(marker)) {
+              const idx = next.findIndex((m) => m.id === marker.id);
+              if (idx !== -1) {
+                next.splice(idx, 1);
+              }
+              continue;
+            }
+
             const idx = next.findIndex((m) => m.id === marker.id);
             if (idx === -1) {
               next.push(marker);
@@ -137,7 +105,6 @@ export const useMapWebsocket = (
               };
             }
           }
-          writeCachedMapObjects(next);
           return next;
         });
       } else if (message.Type === MessageType.PlayerInfo) {
@@ -183,7 +150,6 @@ export const useMapWebsocket = (
               marker.type === MapMarkerType.GroupMember,
           );
           const next = [...playerMarkers, ...markersWithCachedBounds];
-          writeCachedMapObjects(next);
           return next;
         });
 
@@ -221,7 +187,7 @@ export const useMapWebsocket = (
               zoneBoundsCache.current.set(zoneId, bounds);
               if (bounds) {
                 setStateMarkers((prev) => {
-                  const next = prev.map((m) => {
+                  return prev.map((m) => {
                     if (m.zoneId !== zoneId) return m;
                     if (m.mapAreaWidth != null && m.mapAreaWidth > 0) return m;
                     return {
@@ -232,8 +198,6 @@ export const useMapWebsocket = (
                       mapAreaHeight: bounds.height,
                     };
                   });
-                  writeCachedMapObjects(next);
-                  return next;
                 });
               }
             })
