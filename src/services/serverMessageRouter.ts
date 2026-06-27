@@ -7,6 +7,7 @@ import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
+const NAMEPLATE_DISTANCE_PATCH_TYPE = "NameplateDistancePatch";
 
 const normalizeBtChatAppTabId = (name: string) =>
   `app-${
@@ -85,10 +86,44 @@ function emit(event: string, payload?: any): void {
   }
 }
 
+function clampMonsterNameplateRange(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 1200;
+  }
+
+  return Math.min(4000, Math.max(1200, value));
+}
+
+function isNameplateDistancePatchMessage(message: any): boolean {
+  if (!message || typeof message !== "object") {
+    return false;
+  }
+
+  if (message.Type === NAMEPLATE_DISTANCE_PATCH_TYPE) {
+    return true;
+  }
+
+  const data = message.Data;
+  if (!data || typeof data !== "object") {
+    return false;
+  }
+
+  const hasMonsterRange =
+    typeof data.monsterRange !== "undefined" ||
+    typeof data.MonsterRange !== "undefined";
+  const dataKeys = Object.keys(data);
+
+  return hasMonsterRange && dataKeys.length <= 2;
+}
+
 export function handleServerMessage(message: any): void {
   if (!message?.Type) {
     console.log("[Realtime] Message without type received");
     return;
+  }
+
+  if (isNameplateDistancePatchMessage(message)) {
+    message.Type = NAMEPLATE_DISTANCE_PATCH_TYPE;
   }
 
   console.info("[Realtime] received server message", {
@@ -150,6 +185,35 @@ export function handleServerMessage(message: any): void {
       }
       emit("clientstateupdate", { payload: state });
       break;
+    case NAMEPLATE_DISTANCE_PATCH_TYPE: {
+      if (!isTauri) {
+        console.warn(
+          "[Realtime] NameplateDistancePatch received outside Tauri; skipping patch.",
+        );
+        break;
+      }
+
+      const nextMonsterRange = clampMonsterNameplateRange(
+        Number(message.Data?.monsterRange ?? message.Data?.MonsterRange),
+      );
+      console.info("[Realtime] Applying server-driven nameplate distance", {
+        originalType: message.Type,
+        nextMonsterRange,
+        data: message.Data,
+      });
+      emit("nameplatedistanceupdate", { monsterRange: nextMonsterRange });
+
+      void invoke("apply_nameplate_distance_patch", {
+        playerRange: 1800,
+        monsterRange: nextMonsterRange,
+      }).catch((error) => {
+        console.error(
+          "[Realtime] failed to apply server-driven nameplate patch",
+          error,
+        );
+      });
+      break;
+    }
     case MessageType.SpecSwap:
       if (!isTauri) {
         console.warn(

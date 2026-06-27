@@ -18,6 +18,7 @@ import {
   normalizeKeyBindings,
 } from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { useListen } from "../hooks/useListen";
 
 const DEFAULT_CONFIG: Config = {
   gamePath: "",
@@ -47,6 +48,11 @@ export interface InitResult {
   config: Config;
   hwid: string;
   lastUsername: string;
+}
+
+function clampMonsterNameplateRange(value: number) {
+  if (!Number.isFinite(value)) return 1200;
+  return Math.min(4000, Math.max(1200, value));
 }
 
 export function useLoginConfig() {
@@ -90,6 +96,28 @@ export function useLoginConfig() {
       });
     await saveConfigQueueRef.current;
   };
+
+  useListen("nameplatedistanceupdate", (event) => {
+    const monsterRange = Number(event.payload?.monsterRange);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur: config.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+        btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
+        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+        linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
+        nameplateDistancePatch: {
+          enabled: true,
+          playerRange: 1800,
+          monsterRange: clampMonsterNameplateRange(monsterRange),
+        },
+      },
+    };
+    setConfig(nextConfig);
+    setKeyBindings(normalizeKeyBindings(nextConfig.keyBindings));
+    void saveConfig(nextConfig);
+  });
 
   const getExeExists = async (selectedPath: string) => {
     console.debug(`[Login] checking "${selectedPath}" for camelot.exe`);
@@ -222,12 +250,8 @@ export function useLoginConfig() {
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
-        monsterRange: Math.min(
-          4000,
-          Math.max(
-            1200,
-            conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 1200,
-          ),
+        monsterRange: clampMonsterNameplateRange(
+          conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 1200,
         ),
       },
     };
