@@ -3291,6 +3291,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
         public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
 
+        [ServerProperty("blackthorn", "discourse_connect_secret", "Shared DiscourseConnect secret from the forum SSO settings", "")]
+        public static string DISCOURSE_CONNECT_SECRET;
+
+        [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
+        public static string DISCOURSE_FORUM_URL;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
