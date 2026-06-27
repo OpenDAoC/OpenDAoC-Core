@@ -11,6 +11,15 @@ const HOOK_VA: usize = 0x0048_8EA1;
 const CAVE_VA: usize = 0x005D_FBAE;
 const PLAYER_CONST_VA: usize = 0x005D_FBE8;
 const MONSTER_CONST_VA: usize = 0x005D_FBEC;
+const TABLE_BASE_REF_VA: usize = 0x0048_9891;
+const TABLE_COUNT_REF_VA: usize = 0x0048_98A5;
+const NAMEPLATE_ENTRY_STRIDE: usize = 0x0334;
+const NAMEPLATE_FLAGS_OFFSET: usize = 0x0028;
+const NAMEPLATE_ROOT_OBJECT_OFFSET: usize = 0x0000;
+const NAMEPLATE_MONSTER_FLAG: u32 = 0x0004;
+const NAMEPLATE_CACHE_CHILD_OFFSET: usize = 0x0118;
+const RANGE_ARRAY_PTR_OFFSET: usize = 0x0028;
+const RANGE_SLOT0_MONSTER_OFFSET: usize = 0x0004;
 const CALL_TARGET_VA: usize = 0x0047_42AB;
 const RETURN_VA: usize = 0x0048_8EC0;
 
@@ -44,6 +53,7 @@ pub struct NameplatePatchResult {
     pub status: String,
     pub player_range: f32,
     pub monster_range: f32,
+    pub refreshed_monster_entries: usize,
 }
 
 struct ProcessHandle(HANDLE);
@@ -188,6 +198,81 @@ fn write_memory(handle: HANDLE, address: usize, bytes: &[u8]) -> Result<(), Stri
     Ok(())
 }
 
+fn read_u32(handle: HANDLE, address: usize) -> Result<u32, String> {
+    let bytes = read_memory(handle, address, 4)?;
+    Ok(u32::from_le_bytes(
+        bytes
+            .try_into()
+            .expect("ReadProcessMemory length was already checked"),
+    ))
+}
+
+fn try_read_u32(handle: HANDLE, address: usize) -> Option<u32> {
+    read_u32(handle, address).ok()
+}
+
+fn refresh_existing_monster_nameplates(
+    handle: HANDLE,
+    module_base: usize,
+    monster_range: f32,
+) -> Result<usize, String> {
+    let table_base = read_u32(handle, module_base + va_to_rva(TABLE_BASE_REF_VA))? as usize;
+    let table_count = read_u32(handle, module_base + va_to_rva(TABLE_COUNT_REF_VA))? as usize;
+
+    if table_base == 0 || table_count <= 1 {
+        return Ok(0);
+    }
+
+    let range_bytes = monster_range.to_le_bytes();
+    let mut refreshed = 0usize;
+
+    for index in 1..table_count {
+        let entry = table_base + index * NAMEPLATE_ENTRY_STRIDE;
+        let Some(flags) = try_read_u32(handle, entry + NAMEPLATE_FLAGS_OFFSET) else {
+            continue;
+        };
+        if (flags & NAMEPLATE_MONSTER_FLAG) == 0 {
+            continue;
+        }
+
+        let Some(root_object_ptr) = try_read_u32(handle, entry + NAMEPLATE_ROOT_OBJECT_OFFSET)
+        else {
+            continue;
+        };
+        if root_object_ptr == 0 {
+            continue;
+        }
+
+        let Some(cache_child_ptr) =
+            try_read_u32(handle, root_object_ptr as usize + NAMEPLATE_CACHE_CHILD_OFFSET)
+        else {
+            continue;
+        };
+        if cache_child_ptr == 0 {
+            continue;
+        }
+
+        let Some(range_array_ptr) =
+            try_read_u32(handle, cache_child_ptr as usize + RANGE_ARRAY_PTR_OFFSET)
+        else {
+            continue;
+        };
+        if range_array_ptr == 0 {
+            continue;
+        }
+
+        let range_address = range_array_ptr as usize + RANGE_SLOT0_MONSTER_OFFSET;
+        if read_memory(handle, range_address, 4).is_err() {
+            continue;
+        }
+
+        write_memory(handle, range_address, &range_bytes)?;
+        refreshed += 1;
+    }
+
+    Ok(refreshed)
+}
+
 pub fn apply_nameplate_distance_patch(
     process_id: u32,
     options: NameplateDistanceOptions,
@@ -238,14 +323,21 @@ pub fn apply_nameplate_distance_patch(
 
     write_memory(handle.0, cave_address, &cave)?;
     write_memory(handle.0, hook_address, &hook)?;
+    let refreshed_monster_entries =
+        refresh_existing_monster_nameplates(handle.0, module_base, options.monster_range)?;
 
     Ok(NameplatePatchResult {
         process_id,
         module_base,
         hook_address,
         cave_address,
-        status: status.to_string(),
+        status: if refreshed_monster_entries > 0 {
+            format!("{status}; refreshed {refreshed_monster_entries} live monster nameplates")
+        } else {
+            status.to_string()
+        },
         player_range: options.player_range,
         monster_range: options.monster_range,
+        refreshed_monster_entries,
     })
 }

@@ -2124,8 +2124,6 @@ export function SettingsPanel({
         DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange,
     ),
   };
-  const [nameplateStatus, setNameplateStatus] = React.useState("");
-  const [nameplateIsError, setNameplateIsError] = React.useState(false);
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
@@ -2215,27 +2213,22 @@ export function SettingsPanel({
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
   };
+  const buildNameplateDistancePatch = (monsterRange: number) => ({
+    ...nameplateDistancePatch,
+    enabled: true,
+    playerRange: 1800,
+    monsterRange,
+  });
   const applyNameplateDistancePatch = async (
     nextPatch = nameplateDistancePatch,
   ) => {
-    setNameplateStatus("");
-    setNameplateIsError(false);
     try {
-      const result = await invoke<{ status: string }>(
-        "apply_nameplate_distance_patch",
-        {
-          playerRange: 1800,
-          monsterRange: nextPatch.monsterRange,
-        },
-      );
-      setNameplateStatus(result.status || "Nameplate distance applied.");
+      await invoke<{ status: string }>("apply_nameplate_distance_patch", {
+        playerRange: 1800,
+        monsterRange: nextPatch.monsterRange,
+      });
     } catch (error) {
-      setNameplateIsError(true);
-      setNameplateStatus(
-        typeof error === "string"
-          ? error
-          : "Failed to apply nameplate distance.",
-      );
+      console.error("Failed to apply nameplate distance.", error);
     }
   };
   return (
@@ -2573,12 +2566,33 @@ export function SettingsPanel({
                     const monsterRange = clampMonsterNameplateRange(
                       Number(event.target.value),
                     );
-                    setNameplateDistancePatch({
-                      ...nameplateDistancePatch,
-                      enabled: true,
-                      playerRange: 1800,
-                      monsterRange,
-                    });
+                    setNameplateDistancePatch(
+                      buildNameplateDistancePatch(monsterRange),
+                    );
+                  }}
+                  onPointerUp={(event) => {
+                    const monsterRange = clampMonsterNameplateRange(
+                      Number(event.currentTarget.value),
+                    );
+                    void applyNameplateDistancePatch(
+                      buildNameplateDistancePatch(monsterRange),
+                    );
+                  }}
+                  onKeyUp={(event) => {
+                    const monsterRange = clampMonsterNameplateRange(
+                      Number(event.currentTarget.value),
+                    );
+                    void applyNameplateDistancePatch(
+                      buildNameplateDistancePatch(monsterRange),
+                    );
+                  }}
+                  onBlur={(event) => {
+                    const monsterRange = clampMonsterNameplateRange(
+                      Number(event.currentTarget.value),
+                    );
+                    void applyNameplateDistancePatch(
+                      buildNameplateDistancePatch(monsterRange),
+                    );
                   }}
                 />
                 <div className="settings-slider-scale">
@@ -2592,20 +2606,6 @@ export function SettingsPanel({
                   </span>
                 </div>
               </div>
-              <button
-                className="settings-mini-action-btn"
-                disabled={!isTauri}
-                onClick={() => applyNameplateDistancePatch()}
-              >
-                Apply Nameplate Distance
-              </button>
-              {nameplateStatus && (
-                <div
-                  className={`settings-feedback ${nameplateIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                >
-                  {nameplateStatus}
-                </div>
-              )}
             </>
           )}
 

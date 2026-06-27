@@ -2213,7 +2213,27 @@ pub fn apply_nameplate_distance_patch(
             monster_range: monster_range.unwrap_or(1200.0).clamp(1200.0, 4000.0),
         };
 
+        if pid == 0 {
+            log::error!(
+                "[NameplatePatch] Manual apply could not find a running DAoC process"
+            );
+        } else {
+            log::info!(
+                "[NameplatePatch] Manual apply request pid={} player_range={} monster_range={}",
+                pid,
+                options.player_range,
+                options.monster_range
+            );
+        }
+
         let result = nameplate_patch::apply_nameplate_distance_patch(pid, options)?;
+        log::info!(
+            "[NameplatePatch] Manual apply result status={} player_range={} monster_range={} refreshed_monster_entries={}",
+            result.status,
+            result.player_range,
+            result.monster_range,
+            result.refreshed_monster_entries
+        );
         serde_json::to_value(result).map_err(|err| err.to_string())
     }
 }
