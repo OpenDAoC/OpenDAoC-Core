@@ -9,11 +9,6 @@ using DOL.AI.Brain;
 
 namespace DOL.GS.Scripts
 {
-    internal static class OFMerchantInteractionText
-    {
-        public const string Value = "These medallions bear the old frontier wards, friend. Purchase one and its magic will speed your journey to the battle lines where your realm has need of you most.";
-    }
-
     public class OFMerchant : GameDiamondSealsMerchant
     {
         #region Constructor
@@ -94,7 +89,7 @@ namespace DOL.GS.Scripts
 
         protected override void SendInteractMessage(GamePlayer player)
         {
-            player.Out.SendMessage(OFMerchantInteractionText.Value, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"Greetings, {player.CharacterClass.Name}. Our portal ceremony affects only those bearing the proper medallion. Choose your destination.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
         }
 
         #endregion OnPlayerBuy
@@ -199,7 +194,7 @@ namespace DOL.GS.Scripts
                 return false;
 
             player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
-            player.Out.SendMessage(OFMerchantInteractionText.Value, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"Greetings, {player.CharacterClass.Name}. Our portal ceremony affects only those bearing the proper medallion. Choose your destination.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             player.Out.SendMerchantWindow(TradeItems, eMerchantWindowType.Normal);
             return true;
         }
