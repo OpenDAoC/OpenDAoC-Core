@@ -2,6 +2,7 @@ import ExperienceBar from "./ExperienceBar";
 
 interface Props {
   expPercentage: number;
+  hideLowExperienceWarning?: boolean;
 }
 
 const LOW_EXPERIENCE_LEVEL_THRESHOLD = 1;
@@ -10,9 +11,12 @@ export const isVeryLowQuestExperienceReward = (expPercentage?: number) =>
   typeof expPercentage === "number" &&
   expPercentage < LOW_EXPERIENCE_LEVEL_THRESHOLD;
 
-export default function QuestExperienceReward({ expPercentage }: Props) {
+export default function QuestExperienceReward({
+  expPercentage,
+  hideLowExperienceWarning = false,
+}: Props) {
   const showLowExperienceWarning =
-    isVeryLowQuestExperienceReward(expPercentage);
+    !hideLowExperienceWarning && isVeryLowQuestExperienceReward(expPercentage);
 
   return (
     <div className="flex w-[254px] flex-col gap-1">

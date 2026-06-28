@@ -317,7 +317,10 @@ export default function DetailedQuest({
             <div className="flex flex-col gap-2 mt-2">
               <div className="flex justify-start gap-4">
                 {quest.expReward !== undefined ? (
-                  <QuestExperienceReward expPercentage={quest.expReward} />
+                  <QuestExperienceReward
+                    expPercentage={quest.expReward}
+                    hideLowExperienceWarning={quest.category === "Introduction"}
+                  />
                 ) : null}
                 <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
                   <DAoCGold

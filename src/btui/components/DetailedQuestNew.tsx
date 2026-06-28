@@ -239,6 +239,9 @@ export default function DetailedQuestNew({
                       {quest.expReward && quest.expReward > 0 ? (
                         <QuestExperienceReward
                           expPercentage={quest.expReward}
+                          hideLowExperienceWarning={
+                            quest.category === "Introduction"
+                          }
                         />
                       ) : null}
                       <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
@@ -324,6 +327,9 @@ export default function DetailedQuestNew({
                       {quest.expReward && quest.expReward > 0 ? (
                         <QuestExperienceReward
                           expPercentage={quest.expReward}
+                          hideLowExperienceWarning={
+                            quest.category === "Introduction"
+                          }
                         />
                       ) : null}
                       <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
