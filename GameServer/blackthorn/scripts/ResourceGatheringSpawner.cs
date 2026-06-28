@@ -205,7 +205,7 @@ namespace DOL.GS.Scripts
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = anchor.X + (int)(Math.Cos(radians) * distance);
                 node.Y = anchor.Y + (int)(Math.Sin(radians) * distance);
                 node.Z = anchor.Z;
@@ -242,7 +242,7 @@ namespace DOL.GS.Scripts
             for (int attempt = 0; attempt < PlacementAttempts; attempt++)
             {
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = zone.XOffset + Util.Random(512, Math.Max(512, zone.Width - 512));
                 node.Y = zone.YOffset + Util.Random(512, Math.Max(512, zone.Height - 512));
                 node.Z = Math.Max(0, zone.Waterlevel + 64);
@@ -343,7 +343,7 @@ namespace DOL.GS.Scripts
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = mob.X + (int)(Math.Cos(radians) * distance);
                 node.Y = mob.Y + (int)(Math.Sin(radians) * distance);
                 node.Z = mob.Z;
@@ -372,7 +372,7 @@ namespace DOL.GS.Scripts
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.BindToKeep(keep.KeepID, keep.Name);
                 node.X = keep.X + (int)(Math.Cos(radians) * distance);
                 node.Y = keep.Y + (int)(Math.Sin(radians) * distance);
@@ -434,16 +434,5 @@ namespace DOL.GS.Scripts
             return Math.Clamp((mob.Level - 1) / 5, 0, 9);
         }
 
-        private static int GetYieldMax(ResourceGatheringKind kind)
-        {
-            return kind switch
-            {
-                ResourceGatheringKind.Ore => 2,
-                ResourceGatheringKind.Wood => 3,
-                ResourceGatheringKind.Leather => 2,
-                ResourceGatheringKind.Herb => 3,
-                _ => 2
-            };
-        }
     }
 }

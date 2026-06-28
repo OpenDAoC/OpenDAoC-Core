@@ -33,7 +33,7 @@ namespace DOL.GS
 
         public ResourceGatheringKind ResourceKind { get; set; } = ResourceGatheringKind.Ore;
         public int ResourceTier { get; set; }
-        public int YieldCountMin { get; set; } = 1;
+        public int YieldCountMin { get; set; } = 2;
         public int YieldCountMax { get; set; } = 3;
         public int GatherSeconds { get; set; } = DefaultGatherSeconds;
         public int RespawnMinSeconds { get; set; } = DefaultRespawnMinSeconds;
@@ -50,7 +50,7 @@ namespace DOL.GS
             SetAppearance();
         }
 
-        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 1, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
+        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 2, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
         {
             ResourceKind = kind;
             ResourceTier = Math.Clamp(tier, 0, 9);
@@ -72,8 +72,8 @@ namespace DOL.GS
         public void MarkAsKeepReforgeSupplyNode()
         {
             IsKeepReforgeSupplyNode = true;
-            YieldCountMin = 1;
-            YieldCountMax = 1;
+            YieldCountMin = 2;
+            YieldCountMax = 3;
             SetAppearance();
         }
 
@@ -81,8 +81,8 @@ namespace DOL.GS
         {
             IsKeepReforgeSupplyNode = true;
             FrontierResourceRealm = NormalizeFrontierResourceRealm(resourceRealm);
-            YieldCountMin = 1;
-            YieldCountMax = 1;
+            YieldCountMin = 2;
+            YieldCountMax = 3;
             SetAppearance();
         }
 
@@ -253,7 +253,8 @@ namespace DOL.GS
             if (IsKeepReforgeSupplyNode)
             {
                 FrontierResourceInfo info = GetResolvedFrontierResourceInfo();
-                if (!KeepReforgeService.TryGiveFrontierResource(player, info.realm, 1, out int given))
+                int resourceCount = RollResourceYield();
+                if (!KeepReforgeService.TryGiveFrontierResource(player, info.realm, resourceCount, out int given))
                     return false;
 
                 string supplyLocalText = BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
@@ -298,7 +299,7 @@ namespace DOL.GS
             }
 
             GameInventoryItem item = GameInventoryItem.Create(template);
-            item.Count = Math.Max(1, Util.Random(YieldCountMin, YieldCountMax));
+            item.Count = RollResourceYield();
             if (!player.ReceiveItem(null, item))
             {
                 player.Out.SendMessage("Your backpack is full.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -311,6 +312,11 @@ namespace DOL.GS
             player.Out.SendMessage($"You gather {item.Count} {template.Name}{localText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             AwardGatheringSkill(player);
             return true;
+        }
+
+        private static int RollResourceYield()
+        {
+            return Util.Chance(50) ? 2 : 3;
         }
 
         private DbItemTemplate GetRewardTemplate(eRealm playerRealm)
@@ -515,6 +521,12 @@ namespace DOL.GS
 
             if (parts.Length > 11 && int.TryParse(parts[11], out int resourceRealm))
                 FrontierResourceRealm = NormalizeFrontierResourceRealm((eRealm)resourceRealm);
+
+            if (IsKeepReforgeSupplyNode)
+            {
+                YieldCountMin = 2;
+                YieldCountMax = 3;
+            }
         }
     }
 }

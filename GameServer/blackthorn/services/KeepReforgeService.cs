@@ -93,6 +93,7 @@ namespace DOL.GS
         public const int ReforgeHours = ActiveReforgeHours;
         public const int CrafterBountyReward = 500;
         public const int CrafterSkillReward = 5;
+        public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
         public const int RealmResourcesPerSet = 5;
@@ -890,13 +891,6 @@ namespace DOL.GS
             }
 
             eCraftingSkill craftSkill = GetRequiredCraftSkill(item);
-            SalvageReturn salvage = new SalvageCalculator().GetSalvage(player, item, true);
-            DbItemTemplate material = string.IsNullOrWhiteSpace(salvage?.ID) ? null : StartDbCache.GetItemTemplate(salvage.ID);
-            if (material == null)
-            {
-                error = "This item does not produce a valid salvage material for reforge initiation";
-                return null;
-            }
 
             string orderId = Guid.NewGuid().ToString("N");
             int originalSlot = item.SlotPosition;
@@ -932,10 +926,10 @@ namespace DOL.GS
                 OriginalUtility = Math.Round(GetReforgeUtilityBudget(item), 2),
                 FinalUtility = statValidation.finalUtility,
                 RequiredCraftSkill = (int)craftSkill,
-                RequiredMaterialId = material.Id_nb,
-                RequiredMaterialName = material.Name,
-                MaterialsRequired = Math.Max(1, salvage.Count),
-                MaterialsDeposited = 0,
+                RequiredMaterialId = string.Empty,
+                RequiredMaterialName = string.Empty,
+                MaterialsRequired = CrafterMaterialCost,
+                MaterialsDeposited = CrafterMaterialCost,
                 AlbionResourcesRequired = RealmResourcesPerSet,
                 MidgardResourcesRequired = RealmResourcesPerSet,
                 HiberniaResourcesRequired = RealmResourcesPerSet,
@@ -963,12 +957,12 @@ namespace DOL.GS
                 {
                     id = order.RequiredMaterialId,
                     name = order.RequiredMaterialName,
-                    count = order.MaterialsRequired,
+                    count = CrafterMaterialCost,
                 },
                 requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
             });
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -1077,8 +1071,8 @@ namespace DOL.GS
             {
                 order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it with {order.MaterialsRequired} {order.RequiredMaterialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}. Required material: {order.MaterialsRequired} {order.RequiredMaterialName}.", player.ObjectId);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}.", player.ObjectId);
                 return true;
             }
 
@@ -1181,18 +1175,6 @@ namespace DOL.GS
             if (!EnsureCapacityForStart(player, keep, order, out error))
                 return false;
 
-            if (!HasCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
-            if (!ConsumeCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
             if (pveDrop != null)
             {
                 order.PveDropItemId = pveDrop.Id_nb;
@@ -1205,7 +1187,10 @@ namespace DOL.GS
             order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
-            order.MaterialsDeposited = order.MaterialsRequired;
+            order.RequiredMaterialId = string.Empty;
+            order.RequiredMaterialName = string.Empty;
+            order.MaterialsRequired = CrafterMaterialCost;
+            order.MaterialsDeposited = CrafterMaterialCost;
             GameServer.Database.SaveObject(order);
 
             player.Out.SendMessage($"You begin the 10 second initiation craft for {order.ItemName}. Stand still and keep the forge work steady.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2417,77 +2402,6 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
-        private static bool HasCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(materialId) || count <= 0)
-                return false;
-
-            int available = 0;
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item == null || !string.Equals(item.Id_nb, materialId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                available += Math.Max(1, item.Count);
-                if (available >= count)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            return ConsumeItems(player, materialId, count);
-        }
-
-        private static bool ConsumeItems(GamePlayer player, string itemId, int count)
-        {
-            if (count <= 0)
-                return true;
-
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemId))
-                return false;
-
-            List<DbInventoryItem> matching = new();
-            int available = 0;
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item == null || !string.Equals(item.Id_nb, itemId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                matching.Add(item);
-                available += Math.Max(1, item.Count);
-            }
-
-            if (available < count)
-                return false;
-
-            int remaining = count;
-            foreach (DbInventoryItem item in matching)
-            {
-                if (remaining <= 0)
-                    break;
-
-                int itemCount = Math.Max(1, item.Count);
-                int take = Math.Min(itemCount, remaining);
-                if (take >= itemCount)
-                    player.Inventory.RemoveItem(item);
-                else
-                    player.Inventory.RemoveCountFromStack(item, take);
-
-                remaining -= take;
-            }
-
-            return true;
-        }
-
         public static bool BuyPriorityContract(BTPlayer player, string orderId, out string error)
         {
             error = null;
@@ -3185,7 +3099,7 @@ namespace DOL.GS
                 order.CrafterPlayerId = null;
                 order.CrafterName = null;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage("The initiation craft was interrupted. The consumed crafting materials are lost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("The initiation craft was interrupted. The reforge is ready for another attempt.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 NotifyOwnerExcept(order, $"{player.Name}'s initiation craft for your {order.ItemName} was interrupted. The reforge is ready for another attempt at {order.KeepName}.", player.ObjectId);
                 return 0;
             }
