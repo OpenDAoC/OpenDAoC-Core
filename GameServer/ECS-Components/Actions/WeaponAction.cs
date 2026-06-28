@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DOL.Database;
@@ -222,6 +222,27 @@ namespace DOL.GS
             }
 
             return 0;
+        }
+
+        public static bool IsDualWieldAttack(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon, GameLiving attacker)
+        {
+            if (mainWeapon == null || mainWeapon.Item_Type is Slot.TWOHAND || mainWeapon.SlotPosition is Slot.RANGED)
+                return false;
+
+            if (leftWeapon == null || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield)
+                return false;
+
+            if (attacker is GamePlayer)
+            {
+                return (eObjectType) mainWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) mainWeapon.Object_Type is not eObjectType.TwoHandedWeapon &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.TwoHandedWeapon;
+            }
+            else if (attacker is GameNPC npcAttacker)
+                return npcAttacker.LeftHandSwingChance > 0;
+
+            return false;
         }
 
         public void ShowAttackAnimation(AttackData ad, DbInventoryItem weapon)

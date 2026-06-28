@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -694,7 +694,7 @@ namespace DOL.GS
 
                 StartAntiExploitImmunity();
             }
-            else if (!Owner.InCombat && !petBrain.Owner.InCombat && 
+            else if (!Owner.InCombat && !petBrain.Owner.InCombat &&
                      FollowTarget != null && petBrain.Owner == FollowTarget)
             {
                 if (TeleportPetToFloorBeneathOwner(this, petBrain))

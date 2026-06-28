@@ -155,7 +155,7 @@ namespace DOL.AI.Brain
 
                 return;
             }
-            
+
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
             // Stop hunting player entering in stealth
             if (_brain.Body.TargetObject != null && _brain.Body.TargetObject is GamePlayer p)

@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -1222,7 +1222,7 @@ namespace DOL.GS
                             // Update style damage tracking
                             styleDamage = postResistStyle;
                             ad.AttackResult = eAttackResult.HitStyle;
-                            
+
                             // Handle Shadow Run effect after successful style execution
                             if (owner.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
                             {
@@ -2434,7 +2434,7 @@ namespace DOL.GS
              * The rates at 44+16 are as follows:
              * Triple: 14%
              * Quad: 4.75%
-             * 
+             *
              * Unknown grab bag:
              * The realm ability raises your chance to get a second attack.
              * It doesn't directly influence the triple or the quad hit chances,
@@ -2443,12 +2443,12 @@ namespace DOL.GS
              * So by increasing your chances to get a second,
              * you're automatically upping your chances to GET a third, and then a forth.
              * So the answer is the RA only helps get more double attacks, but the effect will trickle down into your other attacks.
-             * 
+             *
              * https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.65
              * A bug in Savage's chances to triple or quad has been fixed.
              * Savages should now triple more frequently than before, and quad less frequently than before.
              * Due to this, overall savage damage should decrease.
-             * 
+             *
              * https://www.tapatalk.com/groups/lighttanksofdaoc/hth-quad-i-noticed-t1604.html
              * I noticed something interesting with my savage when I used a pierce HTH in my right and slash HTH in my left.
              * When I did a quad hit, hit number 1 and 3 had the same damage mod and hit 2 and 4 had the same damage mod.
@@ -2464,10 +2464,10 @@ namespace DOL.GS
              * where triple hit chances dropped to almost 0, fully consumed by quad hit chances:
              * https://forums.jeuxonline.info/sujet/212949-3/guide-le-sauvage#post4333752
              * Unfortunately, there is no data post 1.65 to confirm the new rates, or if anything else changed.
-             * 
+             *
              * One interesting thing about the old formula is that it appears to have triple and quad hit chances consuming from double hit chance,
              * But it's unclear if this is actually how it worked.
-             * 
+             *
              * Both the post on tapatalk and the way the grab bag mentions "10,000 swing tests" suggest the final chances weren't pre-calculated with a formula,
              * but rather a logic flow was used, where the game would first check if an offhand swing occurred, then each hand would check for a double hit.
              * This would also make Dualist Reflex naturally "trickles down" to triple and quads hits.

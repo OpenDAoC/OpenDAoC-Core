@@ -31,7 +31,7 @@ namespace DOL.GS.Spells
 
         public override double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster, GameLiving target)
         {
-            return base.CalculateDamageVarianceOffsetFromLevelDifference(caster, target);   
+            return base.CalculateDamageVarianceOffsetFromLevelDifference(caster, target);
         }
 
         protected override double CalculateDistanceFallOff(int distance, int radius)
