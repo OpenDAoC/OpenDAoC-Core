@@ -50,6 +50,24 @@ namespace DOL.GS.Keeps
 
         public bool IsRelic => Component.Keep.IsRelic;
 
+        public override bool IsPostern
+        {
+            get
+            {
+                if (Position != null)
+                    return Position.IsPostern;
+
+                return base.IsPostern;
+            }
+            set
+            {
+                if (Position != null)
+                    Position.IsPostern = value;
+                else
+                    base.IsPostern = value;
+            }
+        }
+
         public void UpdateLevel()
         {
             if (MaxHealth != _oldMaxHealth)

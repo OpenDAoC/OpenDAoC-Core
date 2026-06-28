@@ -66,7 +66,7 @@ namespace DOL.GS.RealmAbilities
             if (m_target == null)
                 return;
 
-            if (m_target is not GameSiegeWeapon and not GameKeepDoor)
+            if (m_target is not GameSiegeWeapon and not GameKeepDoor || m_target is GameKeepDoor targetDoor && targetDoor.IsPostern)
             {
                 m_caster.Out.SendMessage("You can only cast this spell on keep doors and siege weapons.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;

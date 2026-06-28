@@ -26,6 +26,7 @@ namespace DOL.GS.Commands
 		"GMCommands.Keep.Usage.Save",
 		"GMCommands.Keep.Usage.AddTeleporter",
 		"GMCommands.Keep.Usage.AddBanner",
+		"GMCommands.Keep.Usage.RegisterPostern",
 		"GMCommands.Keep.Usage.Realm",
 		"GMCommands.Keep.Usage.Radius")]
 	public class KeepCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -65,6 +66,74 @@ namespace DOL.GS.Commands
 			CKBG40_44 = 28,
 			BG40_44 = 29,
 			TBG40_44 = 30,
+		}
+
+		private static bool ShouldRefreshDoorComponent(GameKeepComponent component, DbKeepPosition position)
+		{
+			if (component == null || position == null || component.Skin != position.ComponentSkin)
+				return false;
+
+			if (component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or
+				(int)GameKeepComponent.eComponentSkin.Tower or
+				(int)GameKeepComponent.eComponentSkin.Gate)
+			{
+				return true;
+			}
+
+			return component.ComponentHeading == position.ComponentRotation;
+		}
+
+		private static void RefreshDoorComponent(GameKeepComponent component)
+		{
+			if (component?.Keep == null)
+				return;
+
+			List<string> doorKeysToRemove = new();
+			List<GameKeepDoor> doorsToRemove = new();
+
+			foreach (KeyValuePair<string, GameKeepDoor> entry in component.Keep.Doors)
+			{
+				GameKeepDoor door = entry.Value;
+				if (door?.Component != component)
+					continue;
+
+				doorKeysToRemove.Add(entry.Key);
+				doorsToRemove.Add(door);
+			}
+
+			foreach (string key in doorKeysToRemove)
+				component.Keep.Doors.Remove(key);
+
+			foreach (GameKeepDoor door in doorsToRemove)
+			{
+				DoorMgr.UnregisterDoor(door.DoorId);
+				door.RemoveFromWorld();
+			}
+
+			component.LoadPositions();
+			component.FillPositions();
+		}
+
+		private static int RefreshKeepDoorPosition(DbKeepPosition position)
+		{
+			if (position == null)
+				return 0;
+
+			int refreshedComponents = 0;
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					if (!ShouldRefreshDoorComponent(component, position))
+						continue;
+
+					RefreshDoorComponent(component);
+					refreshedComponents++;
+				}
+			}
+
+			return refreshedComponents;
 		}
 
 		public void OnCommand(GameClient client, string[] args)
@@ -2425,6 +2494,34 @@ namespace DOL.GS.Commands
 						break;
 					}
 					#endregion Save
+				case "registerpostern":
+					{
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						if (keepDoor?.Position == null || keepDoor.Component?.Keep == null)
+						{
+							DisplayMessage(client, "Target a keep door that was loaded from keepposition.");
+							return;
+						}
+
+						bool isPostern = true;
+						if (args.Length > 2)
+						{
+							string option = args[2].ToLower();
+							if (option is "clear" or "false" or "off" or "0")
+								isPostern = false;
+						}
+
+						DbKeepPosition position = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID) ?? keepDoor.Position;
+						position.IsPostern = isPostern;
+						GameServer.Database.SaveObject(position);
+
+						keepDoor.Position.IsPostern = position.IsPostern;
+
+						int refreshedComponents = RefreshKeepDoorPosition(position);
+						string posternState = isPostern ? "postern" : "non-postern";
+						DisplayMessage(client, $"KeepPosition {position.ObjectId} saved as {posternState}. Refreshed {refreshedComponents} component(s).");
+						break;
+					}
 				#region AddTeleport
 				case "addteleporter":
 					{
