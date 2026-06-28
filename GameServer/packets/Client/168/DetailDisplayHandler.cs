@@ -1324,7 +1324,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", item.ConditionPercent));
 
-			GameInventoryItem.WriteSalvageWornInfo(output, item);
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
 
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType", damageType));
 			output.Add(" ");
@@ -1383,7 +1383,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSpd.ToString("0.0")));
 			}
 
-			GameInventoryItem.WriteSalvageWornInfo(output, item);
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
 
 			output.Add(" ");
 
@@ -1439,7 +1439,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", 100 /*item.ConditionPercent*/));
 
-			GameInventoryItem.WriteSalvageWornInfo(output, item);
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
 
 			output.Add(" ");
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));

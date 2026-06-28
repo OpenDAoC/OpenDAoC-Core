@@ -224,12 +224,17 @@ namespace DOL.GS
             return Math.Clamp(SalvageWearCapPercent - item.ConditionPercent, 0, SalvageWearCapPercent);
         }
 
-        public static void WriteSalvageWornInfo(ICollection<string> delve, DbInventoryItem item)
+        public static int GetSalvageYieldPercent(DbInventoryItem item)
+        {
+            return 50 + GetSalvageWornPercent(item);
+        }
+
+        public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
         {
             if (delve == null || item?.MaxCondition <= 0)
                 return;
 
-            delve.Add($"- {GetSalvageWornPercent(item)}% Worn");
+            delve.Add($"- {GetSalvageYieldPercent(item)}% Salvage Yield");
         }
 
         public static bool ApplyMobKillWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
@@ -572,7 +577,7 @@ namespace DOL.GS
 
             if (!UsesClassicEquipmentDelveStats())
             {
-                WriteSalvageWornInfo(delve, this);
+                WriteSalvageYieldInfo(delve, this);
             }
 
             // Display applied patterns
@@ -1461,7 +1466,7 @@ namespace DOL.GS
                 output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSPD.ToString("0.0")));
             }
 
-            WriteSalvageWornInfo(output, this);
+            WriteSalvageYieldInfo(output, this);
 
             output.Add(" ");
 
@@ -1507,7 +1512,7 @@ namespace DOL.GS
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", ConditionPercent));
             }
 
-            WriteSalvageWornInfo(delve, this);
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
                                                  "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType",
@@ -1560,7 +1565,7 @@ namespace DOL.GS
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", ConditionPercent));
             }
 
-            WriteSalvageWornInfo(delve, this);
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(" ");
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));

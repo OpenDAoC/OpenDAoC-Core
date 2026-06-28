@@ -106,16 +106,28 @@ public sealed class SalvageCalculatorTests
         Assert.Equal(50, GameInventoryItem.GetSalvageWornPercent(item));
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(50000, 50)]
+    [InlineData(25000, 100)]
+    [InlineData(0, 150)]
+    public void GetSalvageYieldPercent_MapsConditionToDisplayYield(int condition, int expectedYieldPercent)
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: condition, maxCondition: 50000);
+
+        Assert.Equal(expectedYieldPercent, GameInventoryItem.GetSalvageYieldPercent(item));
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
-    public void WriteSalvageWornInfo_AddsWornPercentToDelve()
+    public void WriteSalvageYieldInfo_AddsSalvageYieldPercentToDelve()
     {
         DbInventoryItem item = CreateConditionedItem(condition: 25000, maxCondition: 50000);
         List<string> delve = new();
 
-        GameInventoryItem.WriteSalvageWornInfo(delve, item);
+        GameInventoryItem.WriteSalvageYieldInfo(delve, item);
 
-        Assert.Contains("- 50% Worn", delve);
+        Assert.Contains("- 100% Salvage Yield", delve);
     }
 
     [Fact]
