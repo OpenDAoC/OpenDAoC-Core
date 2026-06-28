@@ -56,8 +56,24 @@ export interface GroupWindowState {
   lfgCandidates: GroupWindowCandidate[];
 }
 
-export const getGroupWindow = async (): Promise<GroupWindowState> => {
-  return await httpGet("group/window");
+export interface GroupWindowFilters {
+  minLevel?: number;
+  maxLevel?: number;
+}
+
+export const getGroupWindow = async (
+  filters?: GroupWindowFilters,
+): Promise<GroupWindowState> => {
+  const params = new URLSearchParams();
+  if (filters?.minLevel) {
+    params.set("minLevel", filters.minLevel.toString());
+  }
+  if (filters?.maxLevel) {
+    params.set("maxLevel", filters.maxLevel.toString());
+  }
+
+  const query = params.toString();
+  return await httpGet(`group/window${query ? `?${query}` : ""}`);
 };
 
 export const replaceGroupLfgFlags = async (

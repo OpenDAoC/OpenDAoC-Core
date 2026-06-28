@@ -4,11 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   FaChevronDown,
-  FaChevronLeft,
-  FaChevronRight,
   FaCrown,
   FaInfoCircle,
-  FaPlus,
   FaSearch,
   FaSyncAlt,
   FaTimes,
@@ -44,7 +41,9 @@ const SIZE = {
   Height: 580,
 };
 
-const GROUP_DISPLAY_SLOTS = 5;
+const GROUP_CAPACITY = 8;
+const MIN_LEVEL = 1;
+const MAX_LEVEL = 50;
 const serifText = "[font-family:Georgia,Times_New_Roman,serif]";
 const formatPercent = (value?: number) => `${Math.round((value ?? 0) * 100)}%`;
 const formatBufferPercent = (value?: number) =>
@@ -57,6 +56,56 @@ const getUniqueClassRatePercent = (breakdown?: GroupBonusBreakdown) =>
     : 0;
 const isBufferPaused = (pausedUntil?: string) =>
   pausedUntil ? new Date(pausedUntil).getTime() > Date.now() : false;
+const clampLevel = (value: number) =>
+  Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, value));
+
+const CLASS_IDS_BY_REALM: Record<number, number[]> = {
+  1: [
+    eCharacterClass.Armsman,
+    eCharacterClass.Cabalist,
+    eCharacterClass.Cleric,
+    eCharacterClass.Friar,
+    eCharacterClass.Infiltrator,
+    eCharacterClass.Mercenary,
+    eCharacterClass.Minstrel,
+    eCharacterClass.Necromancer,
+    eCharacterClass.Paladin,
+    eCharacterClass.Reaver,
+    eCharacterClass.Scout,
+    eCharacterClass.Sorcerer,
+    eCharacterClass.Theurgist,
+    eCharacterClass.Wizard,
+  ],
+  2: [
+    eCharacterClass.Berserker,
+    eCharacterClass.Bonedancer,
+    eCharacterClass.Healer,
+    eCharacterClass.Hunter,
+    eCharacterClass.Runemaster,
+    eCharacterClass.Savage,
+    eCharacterClass.Shadowblade,
+    eCharacterClass.Shaman,
+    eCharacterClass.Skald,
+    eCharacterClass.Spiritmaster,
+    eCharacterClass.Thane,
+    eCharacterClass.Warrior,
+  ],
+  3: [
+    eCharacterClass.Animist,
+    eCharacterClass.Bard,
+    eCharacterClass.Blademaster,
+    eCharacterClass.Champion,
+    eCharacterClass.Druid,
+    eCharacterClass.Eldritch,
+    eCharacterClass.Enchanter,
+    eCharacterClass.Hero,
+    eCharacterClass.Mentalist,
+    eCharacterClass.Nightshade,
+    eCharacterClass.Ranger,
+    eCharacterClass.Valewalker,
+    eCharacterClass.Warden,
+  ],
+};
 
 type ClassGlyph = {
   Icon: IconType;
@@ -297,13 +346,26 @@ function IconTile({
   );
 }
 
-function SelectBox({ label }: { label: string }) {
+function FilterButton({
+  label,
+  active = false,
+  onClick,
+}: {
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
-      className={`flex h-[26px] w-[96px] items-center justify-between border border-[#39342e] bg-[linear-gradient(180deg,#1d1b19,#11100f)] px-[8px] ${serifText} text-[11px] text-[#afa493] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),inset_0_0_0_1px_#080808]`}
+      onClick={onClick}
+      className={`flex h-[26px] w-[104px] items-center justify-between border bg-[linear-gradient(180deg,#1d1b19,#11100f)] px-[8px] ${serifText} text-[11px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),inset_0_0_0_1px_#080808] ${
+        active
+          ? "border-[#7c6941] text-[#d6c38d]"
+          : "border-[#39342e] text-[#afa493] hover:border-[#5a5146] hover:text-[#d0c5b6]"
+      }`}
     >
-      <span>{label}</span>
+      <span className="truncate">{label}</span>
       <FaChevronDown size={10} className="text-[#aaa193]" />
     </button>
   );
@@ -316,7 +378,7 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
       : `LFG ${formatBufferPercent(member.lfgBufferPercent)}`;
 
   return (
-    <div className="relative mb-[4px] grid h-[49px] grid-cols-[42px_1fr_40px] items-center gap-[5px] overflow-hidden px-[5px]">
+    <div className="relative mb-[4px] grid h-[49px] w-full grid-cols-[42px_1fr_40px] items-center gap-[5px] overflow-hidden px-[5px]">
       <img
         src="/client/btui/group-icons/left-member-row-bg.webp"
         alt=""
@@ -357,7 +419,7 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
 
   return (
     <div
-      className="relative grid h-[48px] grid-cols-[42px_minmax(0,1fr)_62px_108px_86px] items-center gap-[8px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
+      className="relative grid h-[48px] w-full grid-cols-[42px_minmax(0,1fr)_62px_108px_86px] items-center gap-[8px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
       style={{
         clipPath:
           "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)",
@@ -432,13 +494,20 @@ function CharacterFlagRow({
     <button
       type="button"
       disabled={disabled}
+      aria-pressed={selected}
       onClick={onToggle}
-      className={`grid h-[50px] grid-cols-[44px_1fr_86px] items-center gap-[8px] border px-[5px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#080808] ${
+      className={`relative grid h-[54px] w-full grid-cols-[44px_minmax(0,1fr)_126px] items-center gap-[8px] overflow-hidden border px-[5px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#080808] ${
         selected
-          ? "border-[#655b43] bg-[#242016]"
+          ? "border-[#b59643] bg-[linear-gradient(90deg,rgba(80,103,44,0.58),#242016_36%,#171513)] shadow-[inset_0_0_0_1px_#211806,inset_0_0_20px_rgba(92,151,61,0.24),0_0_0_1px_rgba(197,158,67,0.34)]"
           : "border-[#36322d] bg-[linear-gradient(180deg,#211f1c,#171615)] hover:border-[#5b554b]"
       } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
     >
+      {selected && (
+        <>
+          <div className="pointer-events-none absolute bottom-[4px] left-[3px] top-[4px] w-[3px] bg-[#79b65b] shadow-[0_0_8px_rgba(121,182,91,0.72)]" />
+          <div className="pointer-events-none absolute inset-x-[4px] top-[3px] h-px bg-[#d7bb64] opacity-45" />
+        </>
+      )}
       <IconTile classId={character.classId} />
       <div className="min-w-0 text-left">
         <div className="truncate text-[13px] leading-[15px] text-[#c59a4a]">
@@ -449,15 +518,27 @@ function CharacterFlagRow({
           Level {character.level} {getClassName(character.classId)}
         </div>
       </div>
-      <div className="flex items-center justify-end gap-[6px] text-[11px] text-[#c8c0b0]">
-        {character.isGrouped
-          ? "Grouped"
-          : selected
-            ? paused
-              ? "Paused"
-              : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`
-            : "Available"}
-        {selected ? <FaUserCheck size={12} /> : <FaUserPlus size={12} />}
+      <div className="flex min-w-0 items-center justify-end gap-[6px] text-[11px] text-[#c8c0b0]">
+        {character.isGrouped ? (
+          <span className="truncate text-[#9d9385]">Grouped</span>
+        ) : selected ? (
+          <div className="min-w-0 text-right">
+            <div className="inline-flex h-[18px] items-center gap-[4px] border border-[#6a8d42] bg-[#172513] px-[5px] text-[10px] leading-[16px] text-[#8fd36f] shadow-[inset_0_0_0_1px_#071006]">
+              <FaUserCheck size={10} />
+              <span>LFG ON</span>
+            </div>
+            <div className="truncate text-[9px] leading-[11px] text-[#b9ad82]">
+              {paused
+                ? "Paused"
+                : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
+            </div>
+          </div>
+        ) : (
+          <>
+            <span className="truncate">Available</span>
+            <FaUserPlus size={12} />
+          </>
+        )}
       </div>
     </button>
   );
@@ -471,10 +552,31 @@ export default function GroupWindow() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   const [activeTab, setActiveTab] = useState<"find" | "characters">("find");
+  const [searchText, setSearchText] = useState("");
+  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  const [levelFilter, setLevelFilter] = useState({
+    min: MIN_LEVEL,
+    max: MAX_LEVEL,
+  });
+  const [openFilter, setOpenFilter] = useState<"class" | "level" | null>(null);
+
+  const normalizedLevelFilter = useMemo(() => {
+    const min = clampLevel(Math.min(levelFilter.min, levelFilter.max));
+    const max = clampLevel(Math.max(levelFilter.min, levelFilter.max));
+    return { min, max };
+  }, [levelFilter.max, levelFilter.min]);
 
   const { data, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ["group-window"],
-    queryFn: getGroupWindow,
+    queryKey: [
+      "group-window",
+      normalizedLevelFilter.min,
+      normalizedLevelFilter.max,
+    ],
+    queryFn: () =>
+      getGroupWindow({
+        minLevel: normalizedLevelFilter.min,
+        maxLevel: normalizedLevelFilter.max,
+      }),
     refetchInterval: 20000,
   });
 
@@ -508,13 +610,76 @@ export default function GroupWindow() {
   const groupUniqueClassRate = getUniqueClassRatePercent(groupBreakdown);
   const isGrouped = currentPlayer?.isGrouped === true;
   const canEditFlags = !isGrouped;
-  const groupDisplaySlots = Math.max(GROUP_DISPLAY_SLOTS, members.length);
+  const currentRealm =
+    currentPlayer?.realm ??
+    myCharacters.find((character) => character.isCurrent)?.realm ??
+    myCharacters[0]?.realm ??
+    0;
+  const classOptions = useMemo(
+    () =>
+      (CLASS_IDS_BY_REALM[currentRealm] ?? []).map((classId) => ({
+        classId,
+        label: getClassName(classId),
+      })),
+    [currentRealm],
+  );
+  const filteredCandidates = useMemo(() => {
+    const normalizedSearch = searchText.trim().toLowerCase();
+
+    return candidates.filter((candidate) => {
+      if (selectedClassId !== null && candidate.classId !== selectedClassId) {
+        return false;
+      }
+
+      if (
+        candidate.level < normalizedLevelFilter.min ||
+        candidate.level > normalizedLevelFilter.max
+      ) {
+        return false;
+      }
+
+      if (!normalizedSearch) {
+        return true;
+      }
+
+      return (
+        candidate.name.toLowerCase().includes(normalizedSearch) ||
+        getClassName(candidate.classId).toLowerCase().includes(normalizedSearch)
+      );
+    });
+  }, [
+    candidates,
+    normalizedLevelFilter.max,
+    normalizedLevelFilter.min,
+    searchText,
+    selectedClassId,
+  ]);
+  const selectedClassLabel =
+    selectedClassId === null ? "All Classes" : getClassName(selectedClassId);
+  const levelFilterLabel =
+    normalizedLevelFilter.min === MIN_LEVEL &&
+    normalizedLevelFilter.max === MAX_LEVEL
+      ? "Any Level"
+      : `Lvl ${normalizedLevelFilter.min}-${normalizedLevelFilter.max}`;
 
   useEffect(() => {
     if (isGrouped && activeTab === "characters") {
       setActiveTab("find");
     }
   }, [activeTab, isGrouped]);
+
+  useEffect(() => {
+    if (
+      selectedClassId !== null &&
+      !classOptions.some((option) => option.classId === selectedClassId)
+    ) {
+      setSelectedClassId(null);
+    }
+  }, [classOptions, selectedClassId]);
+
+  useEffect(() => {
+    setOpenFilter(null);
+  }, [activeTab]);
 
   const selectedSet = useMemo(
     () => new Set(selectedCharacterIds),
@@ -528,6 +693,14 @@ export default function GroupWindow() {
         ? current.filter((id) => id !== characterId)
         : [...current, characterId],
     );
+  };
+
+  const updateLevelFilter = (key: "min" | "max", value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    setLevelFilter((current) => ({
+      ...current,
+      [key]: Number.isFinite(parsed) ? clampLevel(parsed) : current[key],
+    }));
   };
 
   return (
@@ -596,29 +769,13 @@ export default function GroupWindow() {
             <div className="mb-[12px] px-[4px] text-left text-[12px] leading-[18px] text-[#aea493]">
               My Group{" "}
               <span className="pl-[8px] text-[#a3998b]">
-                ({members.length}/{groupDisplaySlots})
+                ({members.length}/{GROUP_CAPACITY})
               </span>
             </div>
-            <div className="h-[251px] overflow-y-auto pr-[2px]">
+            <div className="h-[300px] overflow-y-auto pr-[2px]">
               {members.map((member) => (
                 <GroupMemberCard key={member.characterId} member={member} />
               ))}
-              {members.length < groupDisplaySlots && (
-                <div className="relative grid h-[49px] grid-cols-[42px_1fr] items-center gap-[7px] overflow-hidden px-[5px] opacity-88">
-                  <img
-                    src="/client/btui/group-icons/left-invite-row-bg.webp"
-                    alt=""
-                    draggable={false}
-                    className="pointer-events-none absolute inset-0 z-0 h-full w-full object-fill"
-                  />
-                  <div className="relative z-10 flex h-[34px] w-[34px] items-center justify-center text-[#8a8579]">
-                    <FaPlus size={16} />
-                  </div>
-                  <div className="relative z-10 text-[12px] text-[#8f877b]">
-                    Invite Member
-                  </div>
-                </div>
-              )}
             </div>
             <div className="absolute bottom-[17px] left-[11px] right-[11px] h-[82px] border border-[#332f2a] bg-[linear-gradient(180deg,#1d1b19,#151412)] px-[9px] shadow-[inset_0_1px_0_rgba(255,255,255,0.02),inset_0_0_0_1px_#080808]">
               <div className="pointer-events-none absolute left-[3px] right-[3px] top-[3px] h-px bg-[#4b453c] opacity-14" />
@@ -667,18 +824,136 @@ export default function GroupWindow() {
             <div className="pointer-events-none absolute left-[5px] right-[5px] top-[5px] h-[69px] bg-[#050505] opacity-[0.09]" />
             {activeTab === "find" ? (
               <>
-                <div className="relative mb-[12px] flex h-[26px] items-center gap-[10px]">
-                  <div className="flex h-[26px] w-[210px] items-center gap-[8px] border border-[#37332d] bg-[#0d0d0c] px-[8px] text-[#81786d] shadow-[inset_0_0_0_1px_#050505]">
+                <div className="relative z-20 mb-[12px] flex h-[26px] items-center gap-[10px]">
+                  <label className="flex h-[26px] w-[250px] items-center gap-[8px] border border-[#37332d] bg-[#0d0d0c] px-[8px] text-[#81786d] shadow-[inset_0_0_0_1px_#050505] focus-within:border-[#655b43]">
                     <FaSearch size={13} />
-                    <span className="text-[10px] text-[#756d63]">
-                      Search by name or class...
-                    </span>
+                    <input
+                      value={searchText}
+                      onChange={(event) => setSearchText(event.target.value)}
+                      className={`h-full min-w-0 flex-1 bg-transparent ${serifText} text-[11px] text-[#d6d0bf] outline-none placeholder:text-[#756d63]`}
+                      placeholder="Search by name or class..."
+                    />
+                  </label>
+
+                  <div className="relative">
+                    <FilterButton
+                      label={selectedClassLabel}
+                      active={selectedClassId !== null}
+                      onClick={() =>
+                        setOpenFilter((current) =>
+                          current === "class" ? null : "class",
+                        )
+                      }
+                    />
+                    {openFilter === "class" && (
+                      <div className="absolute left-0 top-[30px] z-30 max-h-[274px] w-[152px] overflow-y-auto border border-[#4a4034] bg-[#0d0c0b] p-[4px] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedClassId(null);
+                            setOpenFilter(null);
+                          }}
+                          className={`mb-[3px] h-[23px] w-full border px-[7px] text-left ${serifText} text-[10px] ${
+                            selectedClassId === null
+                              ? "border-[#806b3d] bg-[#211b12] text-[#d8c389]"
+                              : "border-[#2c2823] bg-[#151311] text-[#afa493] hover:border-[#5a5146]"
+                          }`}
+                        >
+                          All Classes
+                        </button>
+                        {classOptions.length ? (
+                          classOptions.map((option) => (
+                            <button
+                              key={option.classId}
+                              type="button"
+                              onClick={() => {
+                                setSelectedClassId(option.classId);
+                                setOpenFilter(null);
+                              }}
+                              className={`mb-[3px] h-[23px] w-full border px-[7px] text-left ${serifText} text-[10px] ${
+                                selectedClassId === option.classId
+                                  ? "border-[#806b3d] bg-[#211b12] text-[#d8c389]"
+                                  : "border-[#2c2823] bg-[#151311] text-[#afa493] hover:border-[#5a5146] hover:text-[#d0c5b6]"
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-[7px] py-[6px] text-[10px] text-[#756d63]">
+                            Realm unavailable
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <SelectBox label="All Classes" />
-                  <SelectBox label="Any Level" />
-                  <div className="ml-auto flex items-center gap-[6px] whitespace-nowrap text-[8px] text-[#a89e8f]">
-                    <span className="h-[14px] w-[14px] border border-[#6d665c] bg-[#0f0f0e] shadow-[inset_0_0_0_1px_#050505]" />
-                    Groups with space
+
+                  <div className="relative">
+                    <FilterButton
+                      label={levelFilterLabel}
+                      active={
+                        normalizedLevelFilter.min !== MIN_LEVEL ||
+                        normalizedLevelFilter.max !== MAX_LEVEL
+                      }
+                      onClick={() =>
+                        setOpenFilter((current) =>
+                          current === "level" ? null : "level",
+                        )
+                      }
+                    />
+                    {openFilter === "level" && (
+                      <div className="absolute left-0 top-[30px] z-30 w-[178px] border border-[#4a4034] bg-[#0d0c0b] p-[8px] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505]">
+                        <div className="mb-[7px] grid grid-cols-[1fr_1fr] gap-[7px]">
+                          <label className="text-[9px] text-[#8f877b]">
+                            Min
+                            <input
+                              type="number"
+                              min={MIN_LEVEL}
+                              max={MAX_LEVEL}
+                              value={levelFilter.min}
+                              onChange={(event) =>
+                                updateLevelFilter("min", event.target.value)
+                              }
+                              className={`mt-[3px] h-[24px] w-full border border-[#312c26] bg-[#141210] px-[5px] ${serifText} text-[11px] text-[#d6d0bf] outline-none focus:border-[#655b43]`}
+                            />
+                          </label>
+                          <label className="text-[9px] text-[#8f877b]">
+                            Max
+                            <input
+                              type="number"
+                              min={MIN_LEVEL}
+                              max={MAX_LEVEL}
+                              value={levelFilter.max}
+                              onChange={(event) =>
+                                updateLevelFilter("max", event.target.value)
+                              }
+                              className={`mt-[3px] h-[24px] w-full border border-[#312c26] bg-[#141210] px-[5px] ${serifText} text-[11px] text-[#d6d0bf] outline-none focus:border-[#655b43]`}
+                            />
+                          </label>
+                        </div>
+                        <div className="flex gap-[6px]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLevelFilter({
+                                min: MIN_LEVEL,
+                                max: MAX_LEVEL,
+                              })
+                            }
+                            className={`h-[23px] flex-1 border border-[#2c2823] bg-[#151311] ${serifText} text-[10px] text-[#afa493] hover:border-[#5a5146]`}
+                          >
+                            Reset
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenFilter(null)}
+                            className={`h-[23px] flex-1 border border-[#5c4b2f] bg-[#211b12] ${serifText} text-[10px] text-[#d8c389] hover:border-[#806b3d]`}
+                          >
+                            Done
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -695,13 +970,13 @@ export default function GroupWindow() {
                   <div />
                 </div>
 
-                <div className="h-[308px] space-y-[4px] overflow-y-auto pr-[3px]">
+                <div className="h-[355px] space-y-[4px] overflow-y-auto pr-[3px]">
                   {isLoading ? (
                     <div className="pt-[120px] text-center text-[13px] text-[#948b7c]">
                       Searching...
                     </div>
-                  ) : candidates.length ? (
-                    candidates.map((candidate) => (
+                  ) : filteredCandidates.length ? (
+                    filteredCandidates.map((candidate) => (
                       <CandidateRow
                         key={candidate.characterId}
                         candidate={candidate}
@@ -709,7 +984,7 @@ export default function GroupWindow() {
                     ))
                   ) : (
                     <div className="flex h-full items-center justify-center text-[13px] text-[#948b7c]">
-                      No players looking for group in range.
+                      No players match these filters.
                     </div>
                   )}
                 </div>
@@ -763,38 +1038,22 @@ export default function GroupWindow() {
           </StonePanel>
 
           {activeTab === "find" && (
-            <>
-              <div className="absolute left-[406px] top-[530px] flex gap-[7px]">
-                {[
-                  <FaChevronLeft size={12} />,
-                  "1",
-                  "2",
-                  "3",
-                  <FaChevronRight size={12} />,
-                ].map((item, index) => (
-                  <button
-                    key={index}
-                    className={`h-[29px] w-[29px] border border-[#39332d] bg-[linear-gradient(180deg,#211f1c,#151412)] text-[12px] shadow-[inset_0_0_0_1px_#0a0908] ${
-                      index === 1 ? "text-[#b8ad9b]" : "text-[#6f675d]"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className={`absolute right-[16px] top-[528px] flex h-[32px] w-[124px] items-center justify-center border border-[#463f35] bg-[linear-gradient(180deg,#292620,#151311)] ${serifText} text-[12px] text-[#c9bda8] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] hover:text-white`}
-                title="Refresh List"
-                style={{
-                  clipPath:
-                    "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)",
-                }}
-              >
-                {isFetching ? "Refreshing" : "Refresh List"}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className={`absolute right-[16px] top-[528px] flex h-[32px] w-[124px] items-center justify-center gap-[6px] border border-[#463f35] bg-[linear-gradient(180deg,#292620,#151311)] ${serifText} text-[12px] text-[#c9bda8] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] hover:text-white`}
+              title="Refresh List"
+              style={{
+                clipPath:
+                  "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)",
+              }}
+            >
+              <FaSyncAlt
+                size={11}
+                className={isFetching ? "animate-spin" : ""}
+              />
+              {isFetching ? "Refreshing" : "Refresh List"}
+            </button>
           )}
 
           <button
@@ -807,15 +1066,6 @@ export default function GroupWindow() {
           >
             Leave Group
           </button>
-          <div className="absolute left-[146px] top-[536px] flex items-center gap-[7px] text-[10px] text-[#c7bda9]">
-            <img
-              src="/client/btui/group-checkbox-reference.webp"
-              alt=""
-              draggable={false}
-              className="h-[14px] w-[14px]"
-            />
-            <span className="whitespace-nowrap">Auto Accept Invites</span>
-          </div>
         </div>
       </div>
     </BTUIWindow>
