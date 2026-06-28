@@ -340,6 +340,27 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SkinPattern_RejectsMismatchedShieldSize()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Object_Type = (int)eObjectType.Shield,
+            Type_Damage = 3
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.LeftHandWeapon;
+        target.Object_Type = (int)eObjectType.Shield;
+        target.Type_Damage = 1;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.False(canApply);
+        Assert.Equal("This skin pattern cannot be applied to shields.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void GlowPattern_AllowsItemWithSpeedPatternFlag()
     {
         var pattern = new BlackthornPattern_Glow

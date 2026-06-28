@@ -1336,7 +1336,7 @@ namespace DOL.GS
             }
             else if (isShield)
             {
-                if (this.Item_Type != 11)
+                if (this.Item_Type != 11 || targetItem.Type_Damage != this.Type_Damage)
                 {
                     failureReason = "This skin pattern cannot be applied to shields.";
                     return false;
