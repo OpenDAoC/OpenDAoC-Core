@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -823,7 +823,7 @@ namespace DOL.GS
         /// <summary>
         /// Called whenever a single attack strike is made
         /// </summary>
-        public AttackData MakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool dualWield)
+        public AttackData MakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval)
         {
             if (owner is GamePlayer playerOwner)
             {
@@ -837,7 +837,7 @@ namespace DOL.GS
 
                 StopSalvagingWhenUnsheathing(playerOwner);
 
-                AttackData ad = LivingMakeAttack(action, target, weapon, style, effectiveness, interval, dualWield);
+                AttackData ad = LivingMakeAttack(action, target, weapon, style, effectiveness, interval);
 
                 switch (ad.AttackResult)
                 {
@@ -983,7 +983,7 @@ namespace DOL.GS
                 else
                     effectiveness = 1;
 
-                return LivingMakeAttack(action, target, weapon, style, effectiveness, interval, dualWield);
+                return LivingMakeAttack(action, target, weapon, style, effectiveness, interval);
             }
         }
 
@@ -992,7 +992,7 @@ namespace DOL.GS
         /// attacktimer and should not be called manually
         /// </summary>
         /// <returns>the object where we collect and modifiy all parameters about the attack</returns>
-        public AttackData LivingMakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool dualWield, bool ignoreLOS = false)
+        public AttackData LivingMakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool ignoreLOS = false)
         {
             AttackData ad = new()
             {
@@ -1009,13 +1009,13 @@ namespace DOL.GS
 
             if (style != null)
             {
-                StyleProcInfo styleProcInfo = style?.Procs.Where(x => x.Spell.SpellType is eSpellType.StyleRange).FirstOrDefault();
+                StyleProcInfo styleProcInfo = style?.Procs.FirstOrDefault(x => x.Spell.SpellType is eSpellType.StyleRange);
 
                 if (styleProcInfo != null && StyleProcessor.CanUseStyle(attackAction.LastAttackData, owner, style, weapon))
                     attackRange = (int) styleProcInfo.Spell.Value; // Fixed range for some reason, don't add to attack range.
             }
 
-            ad.AttackType = AttackData.GetAttackType(weapon, dualWield, ad.Attacker);
+            ad.AttackType = AttackData.GetAttackType(weapon, action, ad.Attacker);
 
             // No target.
             if (ad.Target == null)
@@ -1089,9 +1089,8 @@ namespace DOL.GS
             //}
 
             // DamageImmunity Ability.
-            if ((GameLiving) target != null && ((GameLiving) target).HasAbility(Abilities.DamageImmunity))
+            if (ad.Target.HasAbility(Abilities.DamageImmunity))
             {
-                //if (ad.Attacker is GamePlayer) ((GamePlayer)ad.Attacker).Out.SendMessage(string.Format("{0} can't be attacked!", ad.Target.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                 ad.AttackResult = eAttackResult.NoValidTarget;
                 SendAttackingCombatMessages(action, ad);
                 return ad;
@@ -1214,7 +1213,7 @@ namespace DOL.GS
                             // Update style damage tracking
                             styleDamage = postResistStyle;
                             ad.AttackResult = eAttackResult.HitStyle;
-                            
+
                             // Handle Shadow Run effect after successful style execution
                             if (owner.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
                             {
@@ -1523,7 +1522,7 @@ namespace DOL.GS
             return false;
         }
 
-        public bool CheckBlock(AttackData ad)
+        public bool CheckBlock(WeaponAction action, AttackData ad)
         {
             double blockChance = owner.TryBlock(ad, false, out int shieldSize);
             ad.BlockChance = blockChance * 100;
@@ -1539,7 +1538,7 @@ namespace DOL.GS
                 // If we consume blocks, then the reduction is lower the lower the base block chance, and identical with a theoretical 100% block chance.
                 if (blockSucceeded)
                 {
-                    if (!_blockRoundHandler.Consume(shieldSize, ad, out int usedBlockRoundCount))
+                    if (!_blockRoundHandler.Consume(shieldSize, ad, action, out int usedBlockRoundCount))
                         blockSucceeded = false;
 
                     // `usedBlockRoundCount` is 0 if the block was allowed without consuming a round.
@@ -1562,8 +1561,8 @@ namespace DOL.GS
             {
                 // Nature's shield, 100% block chance, 120° frontal angle.
                 StyleProcInfo styleProcInfo =
-                    owner.styleComponent.NextCombatStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault() ??
-                    owner.styleComponent.NextCombatBackupStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault();
+                    owner.styleComponent.NextCombatStyle?.Procs.FirstOrDefault(x => x.Spell.SpellType is eSpellType.NaturesShield) ??
+                    owner.styleComponent.NextCombatBackupStyle?.Procs.FirstOrDefault(x => x.Spell.SpellType is eSpellType.NaturesShield);
 
                 if (styleProcInfo != null && owner.IsObjectInFront(ad.Attacker, 120))
                 {
@@ -1776,7 +1775,7 @@ namespace DOL.GS
                     return eAttackResult.Parried;
                 }
 
-                if (CheckBlock(ad))
+                if (CheckBlock(action, ad))
                     return eAttackResult.Blocked;
             }
 
@@ -1789,7 +1788,7 @@ namespace DOL.GS
 
             if (dashingDefender != null)
             {
-                var blocked = dashingDefender.Source.attackComponent.CheckBlock(ad);
+                var blocked = dashingDefender.Source.attackComponent.CheckBlock(action, ad);
                 var parried = ad.IsMeleeAttack && dashingDefender.Source.attackComponent.CheckParry(ad, lastAttackData);
 
                 if (blocked || parried)
@@ -2414,7 +2413,7 @@ namespace DOL.GS
             return 0;
         }
 
-        public (double doubleChance, double tripleChance, double quadChance) CalculateHthSwingChances(DbInventoryItem leftWeapon)
+        public (double doubleChance, double tripleChance, double quadChance) CalculateHthSwingChances(DbInventoryItem mainWeapon)
         {
             /*
              * https://www.darkageofcamelot.com/2020/07/31/friday-grab-bag-07312020/:
@@ -2426,7 +2425,7 @@ namespace DOL.GS
              * The rates at 44+16 are as follows:
              * Triple: 14%
              * Quad: 4.75%
-             * 
+             *
              * Unknown grab bag:
              * The realm ability raises your chance to get a second attack.
              * It doesn't directly influence the triple or the quad hit chances,
@@ -2435,12 +2434,12 @@ namespace DOL.GS
              * So by increasing your chances to get a second,
              * you're automatically upping your chances to GET a third, and then a forth.
              * So the answer is the RA only helps get more double attacks, but the effect will trickle down into your other attacks.
-             * 
+             *
              * https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.65
              * A bug in Savage's chances to triple or quad has been fixed.
              * Savages should now triple more frequently than before, and quad less frequently than before.
              * Due to this, overall savage damage should decrease.
-             * 
+             *
              * https://www.tapatalk.com/groups/lighttanksofdaoc/hth-quad-i-noticed-t1604.html
              * I noticed something interesting with my savage when I used a pierce HTH in my right and slash HTH in my left.
              * When I did a quad hit, hit number 1 and 3 had the same damage mod and hit 2 and 4 had the same damage mod.
@@ -2456,29 +2455,34 @@ namespace DOL.GS
              * where triple hit chances dropped to almost 0, fully consumed by quad hit chances:
              * https://forums.jeuxonline.info/sujet/212949-3/guide-le-sauvage#post4333752
              * Unfortunately, there is no data post 1.65 to confirm the new rates, or if anything else changed.
-             * 
+             *
              * One interesting thing about the old formula is that it appears to have triple and quad hit chances consuming from double hit chance,
              * But it's unclear if this is actually how it worked.
-             * 
+             *
              * Both the post on tapatalk and the way the grab bag mentions "10,000 swing tests" suggest the final chances weren't pre-calculated with a formula,
              * but rather a logic flow was used, where the game would first check if an offhand swing occurred, then each hand would check for a double hit.
              * This would also make Dualist Reflex naturally "trickles down" to triple and quads hits.
              */
 
-            if (leftWeapon == null)
+            // The main hand enables H2H mechanics. Confirmed on Live (May 2026).
+
+            if (mainWeapon == null)
                 return (0, 0, 0);
 
             double spec = owner.GetModifiedSpecLevel(Specs.HandToHand);
 
-            if (spec <= 0 || (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand)
+            if (spec <= 0 || (eObjectType) mainWeapon.Object_Type is not eObjectType.HandToHand)
                 return (0, 0, 0);
 
             spec *= 0.01;
-            double doubleSwingChance = spec * 0.5;
+
+            // Adding 8/13 of the bonus to the double hit chance and letting it trickle down gives triple and quad 4/13 and 1/13 respectively.
+            // If we compare this to adding the full value to the double hit chance after calcualting the triple and quad hit chances,
+            // this makes Dualist's Reflexes scale better, but with an identical single hit chance.
+            double bonus = owner.GetModified(eProperty.OffhandDamageAndChance) * 0.01 * (8 / 13.0);
+            double doubleSwingChance = spec * 0.5 + bonus;
             double tripleSwingChance = doubleSwingChance * 0.5;
             double quadSwingChance = tripleSwingChance * 0.25;
-            double bonus = owner.GetModified(eProperty.OffhandDamageAndChance) * 0.01;
-            doubleSwingChance += bonus; // It's apparently supposed to only affect double swing chance around 1.65, which puts it more in line with DW / CD.
             return (doubleSwingChance, tripleSwingChance, quadSwingChance);
         }
 
@@ -2507,7 +2511,7 @@ namespace DOL.GS
                 _owner = owner;
             }
 
-            public bool Consume(int shieldSize, AttackData attackData, out int usedBlockRoundCount)
+            public bool Consume(int shieldSize, AttackData attackData, WeaponAction action, out int usedBlockRoundCount)
             {
                 // Block rounds work from the point of view of the attacker and use their attack speed, similar to how interrupts work.
                 // However, according to grab bags, it's supposed to be based on the defender's swing speed. But this sounds very wrong, since it implies haste buffs should make blocking more effective.
@@ -2518,9 +2522,9 @@ namespace DOL.GS
                     return true;
                 }
 
-                // There is no need to make dual wield even more effective against shields.
-                // Returning true allows the off-hand of dual wield attacks to be blocked without consuming a block.
-                if (attackData.AttackType is AttackData.eAttackType.MeleeDualWield && attackData.IsOffHand)
+                // Prevent multihit attacks from consuming more than one block round.
+                // The null check is to handle bolts.
+                if (action?.HasConsumedBlockRound == true)
                 {
                     usedBlockRoundCount = 0;
                     return true;
@@ -2535,6 +2539,7 @@ namespace DOL.GS
                     return false;
                 }
 
+                action?.HasConsumedBlockRound = true;
                 new BlockRoundCountDecrementTimer(_owner, Relinquish).Start(attackData.Interval);
                 return true;
             }

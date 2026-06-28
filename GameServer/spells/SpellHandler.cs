@@ -76,7 +76,7 @@ namespace DOL.GS.Spells
 		{
 			get { return true; }
 		}
-		
+
 		/// <summary>
 		/// Does this spell break stealth on Finish of cast?
 		/// </summary>
@@ -84,7 +84,7 @@ namespace DOL.GS.Spells
 		{
 			get { return true; }
 		}
-		
+
 		protected DbInventoryItem m_spellItem = null;
 
 		/// <summary>
@@ -149,7 +149,7 @@ namespace DOL.GS.Spells
 						default:
 							return false;
 					}
-				
+
 				return false;
 			}
 		}
@@ -232,7 +232,7 @@ namespace DOL.GS.Spells
 		}
 
 		/// <summary>
-		/// Checks if caster holds the right instrument for this 
+		/// Checks if caster holds the right instrument for this
 		/// </summary>
 		/// <returns>true if right instrument</returns>
 		protected bool CheckInstrument()
@@ -427,7 +427,7 @@ namespace DOL.GS.Spells
 		{
 			if (m_caster.ObjectState != GameObject.eObjectState.Active)
 				return false;
- 
+
 			if (!m_caster.IsAlive)
 			{
 				if (!quiet)
@@ -559,7 +559,7 @@ namespace DOL.GS.Spells
 				{
 					GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
-					if (EffectOwner==Target)
+					if (EffectOwner == Target)
 					{
 						if (playerCaster != null && !quiet)
 							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
@@ -569,7 +569,7 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			if (Target !=null && Target.HasAbility("DamageImmunity") && Spell.SpellType == eSpellType.DirectDamage && Spell.Radius == 0)
+			if (Target != null && Target.HasAbility(Abilities.DamageImmunity) && !Spell.IsAoE)
 			{
 				if (!quiet)
 					MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
@@ -906,7 +906,7 @@ namespace DOL.GS.Spells
 
 				return false;
 			}
-			
+
 			if (Caster != target && Caster is GameNPC casterNPC && Caster is not NecromancerPet)
 				casterNPC.TurnTo(target);
 
@@ -1228,16 +1228,16 @@ namespace DOL.GS.Spells
 
 			/*
 			 * Percent of base power if negative.
-			 * 
+			 *
 			 * Base power is calculated using:
 			 * Character's inherent acuity,
 			 * Acuity from buffs,
 			 * Acuity from RAs (Augmented Acuity).
-			 * 
+			 *
 			 * The following aren't used to calculate base power:
 			 * Acuity from items,
 			 * Power bonuses (from items and RAs).
-			 * 
+			 *
 			 * Focus mechanic is applied.
 			 */
 
@@ -1593,7 +1593,7 @@ namespace DOL.GS.Spells
 								list.Add(npc);
 							else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
-								if (!npc.HasAbility("DamageImmunity"))
+								if (!npc.HasAbility(Abilities.DamageImmunity))
 									list.Add(npc);
 							}
 						}
@@ -1691,7 +1691,7 @@ namespace DOL.GS.Spells
 							return null;
 
 						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-						{ 
+						{
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
 							{
 								if (!IsAoEZRadiusAllowed(player)) continue;
@@ -1717,7 +1717,7 @@ namespace DOL.GS.Spells
 							{
 								if (!IsAoEZRadiusAllowed(npc)) continue;
 
-                                if (!npc.HasAbility("DamageImmunity"))
+								if (!npc.HasAbility(Abilities.DamageImmunity))
 									list.Add(npc);
 							}
 						}
@@ -1743,13 +1743,13 @@ namespace DOL.GS.Spells
 
 									if (EffectOwner == target)
 										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
-									else if (!target.HasAbility("DamageImmunity"))
+									else if (!target.HasAbility(Abilities.DamageImmunity))
 										list.Add(target);
 								}
-								else if (!target.HasAbility("DamageImmunity"))
+								else if (!target.HasAbility(Abilities.DamageImmunity))
 									list.Add(target);
 							}
-							else if (!target.HasAbility("DamageImmunity"))
+							else if (!target.HasAbility(Abilities.DamageImmunity))
 								list.Add(target);
 						}
 					}
@@ -1964,7 +1964,7 @@ namespace DOL.GS.Spells
 						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							continue;
 
-						if (!npc.HasAbility("DamageImmunity"))
+						if (!npc.HasAbility(Abilities.DamageImmunity))
 							list.Add(npc);
 					}
 
@@ -1991,7 +1991,7 @@ namespace DOL.GS.Spells
                 return true;
             }
             bool IsAoEZRadiusAllowed(GameLiving npc)
-			{ 
+			{
                 if (npc.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
@@ -2001,7 +2001,7 @@ namespace DOL.GS.Spells
                         return false;
                     }
 					return true;
-                }	
+                }
 				return true;
             }
 		}
@@ -2009,14 +2009,14 @@ namespace DOL.GS.Spells
 		private bool IsTargetAffectedBySpellType(GameLiving target)
 		{
 			// [BT] More allowed spell types.
-			if ((target is GameKeepDoor or GameKeepComponent) 
+			if ((target is GameKeepDoor or GameKeepComponent)
 				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
 					&& Spell.SpellType is not eSpellType.SiegeArrow
 					&& Spell.SpellType is not eSpellType.DirectDamage
 					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
 					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
 					&& Spell.SpellType is not eSpellType.Bolt
-					&& Spell.SpellType is not eSpellType.Lifedrain) 
+					&& Spell.SpellType is not eSpellType.Lifedrain)
 				&& !IsSummoningSpell)
 			{
 				MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
@@ -2278,8 +2278,8 @@ namespace DOL.GS.Spells
 		}
 
         public int GetEffectDuration(GameLiving target) => CalculateEffectDuration(target);
-        public double GetBuffDebuffEffectiveness() => CalculateBuffDebuffEffectiveness(); 
-        
+        public double GetBuffDebuffEffectiveness() => CalculateBuffDebuffEffectiveness();
+
 		/// <summary>
 		/// Creates the corresponding spell effect for the spell
 		/// </summary>
@@ -2359,7 +2359,7 @@ namespace DOL.GS.Spells
 		{
 			if (neweffect.SpellHandler.Spell.Value >= oldeffect.SpellHandler.Spell.Value)
 				return true;
-			
+
 			return false;
 		}
 
@@ -2373,13 +2373,13 @@ namespace DOL.GS.Spells
 			if (PulseEffect != null)
 				PulseEffect.ChildEffects[target] = effect;
 		}
-		
+
 		/// <summary>
 		/// Called when Effect is Added to target Effect List
 		/// </summary>
 		/// <param name="effect"></param>
 		public virtual void OnEffectAdd(GameSpellEffect effect) { }
-		
+
 		/// <summary>
 		/// Check for Spell Effect Removed to Enable Best Cancellable
 		/// </summary>
