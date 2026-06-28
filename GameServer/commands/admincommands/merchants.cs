@@ -20,7 +20,9 @@ namespace DOL.GS.Commands
     {
         private const double MinimumUtility = 60;
         private const int LootTemplateLookupBatchSize = 500;
+        private const int MaxMerchantGuildNameLength = 48;
         private const int MaxMerchantNameLength = 32;
+        private const int MaxOpenAiMerchantNames = 100;
         private const string OpenAiApiUrl = "https://api.openai.com/v1/chat/completions";
 
         private static readonly int[] SpawnOffsetX = { 0, 90, -90, 0, 0, 90, -90, 90, -90 };
@@ -73,28 +75,27 @@ namespace DOL.GS.Commands
         private void CreateEndgameMerchants(GameClient client, eRealm realm)
         {
             GamePlayer player = client.Player;
-            List<DbItemTemplate> items = LoadEndgameLootItems(realm);
+            List<EndgameLootGroup> groups = LoadEndgameLootGroups(realm);
 
-            if (items.Count == 0)
+            if (groups.Count == 0)
             {
                 DisplayMessage(client, $"No {GetRealmName(realm)} item templates found with realm {(int)realm}, utility > {MinimumUtility:0}, and a loottemplate record.");
                 return;
             }
 
             int capacity = MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-            int merchantCount = (items.Count + capacity - 1) / capacity;
-            List<string> merchantNames = GetMerchantNames(merchantCount, realm, items);
+            List<EndgameMerchantBatch> batches = BuildMerchantBatches(groups, capacity);
+            List<string> merchantNames = GetMerchantNames(batches.Count, realm, batches);
             string batchId = DateTime.UtcNow.ToString("yyyyMMddHHmmss") + "_" + Guid.NewGuid().ToString("N").Substring(0, 6);
 
             int createdMerchants = 0;
             int createdItems = 0;
 
-            for (int merchantIndex = 0; merchantIndex < merchantCount; merchantIndex++)
+            for (int merchantIndex = 0; merchantIndex < batches.Count; merchantIndex++)
             {
-                int start = merchantIndex * capacity;
-                int count = Math.Min(capacity, items.Count - start);
+                EndgameMerchantBatch batch = batches[merchantIndex];
                 string listId = $"bt_endgame_{GetRealmSlug(realm)}_{batchId}_{merchantIndex + 1:00}";
-                List<DbMerchantItem> merchantItems = BuildMerchantItems(listId, items, start, count);
+                List<DbMerchantItem> merchantItems = BuildMerchantItems(listId, batch.Group.Items, batch.ItemStart, batch.ItemCount);
 
                 if (!GameServer.Database.AddObject(merchantItems))
                 {
@@ -102,7 +103,18 @@ namespace DOL.GS.Commands
                     break;
                 }
 
-                GameMerchant merchant = BuildMerchant(player, realm, merchantNames[merchantIndex], listId, merchantItems, items, start, count, merchantIndex);
+                GameMerchant merchant = BuildMerchant(
+                    player,
+                    realm,
+                    merchantNames[merchantIndex],
+                    BuildBatchGuildName(batch),
+                    listId,
+                    merchantItems,
+                    batch.Group.Items,
+                    batch.ItemStart,
+                    batch.ItemCount,
+                    merchantIndex);
+
                 if (!TryAddMerchantToWorld(merchant, player))
                 {
                     GameServer.Database.DeleteObject(merchantItems);
@@ -113,21 +125,21 @@ namespace DOL.GS.Commands
                 merchant.SaveIntoDatabase();
 
                 createdMerchants++;
-                createdItems += count;
+                createdItems += batch.ItemCount;
             }
 
             DisplayMessage(
                 client,
-                $"Created {createdMerchants} {GetRealmName(realm)} endgame merchant(s) with {createdItems} loot-backed item(s). Capacity per merchant: {capacity} slots.");
+                $"Created {createdMerchants} {GetRealmName(realm)} endgame merchant(s) from {groups.Count} loot list(s) with {createdItems} loot-backed item(s). Capacity per merchant: {capacity} slots.");
         }
 
-        private static List<DbItemTemplate> LoadEndgameLootItems(eRealm realm)
+        private static List<EndgameLootGroup> LoadEndgameLootGroups(eRealm realm)
         {
             List<DbItemTemplate> candidates = GameServer.Database.SelectObjects<DbItemTemplate>(
                 DB.Column("Realm").IsEqualTo((int)realm)
                     .And(DB.Column("Utility").IsGreaterThan(MinimumUtility)));
 
-            candidates.Sort(CompareItemsForMerchant);
+            candidates.Sort(CompareItemsAlphabetically);
 
             HashSet<string> candidateIds = new(StringComparer.OrdinalIgnoreCase);
             foreach (DbItemTemplate item in candidates)
@@ -136,30 +148,45 @@ namespace DOL.GS.Commands
                     candidateIds.Add(item.Id_nb);
             }
 
-            HashSet<string> lootItemIds = LoadLootTemplateItemIds(candidateIds);
-            HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-            List<DbItemTemplate> result = new();
+            Dictionary<string, string> firstLootListByItemId = LoadFirstLootListByItemId(candidateIds);
+            HashSet<string> seenItems = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, EndgameLootGroup> groupsByLootListId = new(StringComparer.OrdinalIgnoreCase);
 
             foreach (DbItemTemplate item in candidates)
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
                     continue;
 
-                if (!lootItemIds.Contains(item.Id_nb) || !seen.Add(item.Id_nb))
+                if (!seenItems.Add(item.Id_nb) || !firstLootListByItemId.TryGetValue(item.Id_nb, out string lootListId))
                     continue;
 
-                result.Add(item);
+                if (!groupsByLootListId.TryGetValue(lootListId, out EndgameLootGroup group))
+                {
+                    group = new EndgameLootGroup
+                    {
+                        LootListId = lootListId,
+                        MerchantGuildName = BuildMerchantGuildName(lootListId)
+                    };
+                    groupsByLootListId.Add(lootListId, group);
+                }
+
+                group.Items.Add(item);
             }
 
-            return result;
+            List<EndgameLootGroup> groups = new(groupsByLootListId.Values);
+            foreach (EndgameLootGroup group in groups)
+                group.Items.Sort(CompareItemsAlphabetically);
+
+            groups.Sort(CompareGroupsAlphabetically);
+            return groups;
         }
 
-        private static HashSet<string> LoadLootTemplateItemIds(HashSet<string> candidateIds)
+        private static Dictionary<string, string> LoadFirstLootListByItemId(HashSet<string> candidateIds)
         {
-            HashSet<string> lootItemIds = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, DbLootTemplate> firstLootTemplateByItemId = new(StringComparer.OrdinalIgnoreCase);
 
             if (candidateIds.Count == 0)
-                return lootItemIds;
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             List<string> batch = new(LootTemplateLookupBatchSize);
 
@@ -169,27 +196,67 @@ namespace DOL.GS.Commands
 
                 if (batch.Count >= LootTemplateLookupBatchSize)
                 {
-                    AddLootTemplateMatches(batch, lootItemIds);
+                    AddFirstLootTemplateMatches(batch, firstLootTemplateByItemId);
                     batch.Clear();
                 }
             }
 
             if (batch.Count > 0)
-                AddLootTemplateMatches(batch, lootItemIds);
+                AddFirstLootTemplateMatches(batch, firstLootTemplateByItemId);
 
-            return lootItemIds;
+            Dictionary<string, string> firstLootListByItemId = new(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, DbLootTemplate> entry in firstLootTemplateByItemId)
+                firstLootListByItemId[entry.Key] = entry.Value.TemplateName;
+
+            return firstLootListByItemId;
         }
 
-        private static void AddLootTemplateMatches(List<string> itemIds, HashSet<string> lootItemIds)
+        private static void AddFirstLootTemplateMatches(List<string> itemIds, Dictionary<string, DbLootTemplate> firstLootTemplateByItemId)
         {
             List<DbLootTemplate> lootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(
                 DB.Column("ItemTemplateID").IsIn(itemIds));
 
             foreach (DbLootTemplate lootTemplate in lootTemplates)
             {
-                if (!string.IsNullOrWhiteSpace(lootTemplate.ItemTemplateID))
-                    lootItemIds.Add(lootTemplate.ItemTemplateID);
+                if (lootTemplate == null ||
+                    string.IsNullOrWhiteSpace(lootTemplate.ItemTemplateID) ||
+                    string.IsNullOrWhiteSpace(lootTemplate.TemplateName))
+                {
+                    continue;
+                }
+
+                if (!firstLootTemplateByItemId.TryGetValue(lootTemplate.ItemTemplateID, out DbLootTemplate current) ||
+                    CompareLootTemplates(lootTemplate, current) < 0)
+                {
+                    firstLootTemplateByItemId[lootTemplate.ItemTemplateID] = lootTemplate;
+                }
             }
+        }
+
+        private static List<EndgameMerchantBatch> BuildMerchantBatches(List<EndgameLootGroup> groups, int capacity)
+        {
+            List<EndgameMerchantBatch> batches = new();
+
+            foreach (EndgameLootGroup group in groups)
+            {
+                int splitCount = (group.Items.Count + capacity - 1) / capacity;
+
+                for (int splitIndex = 0; splitIndex < splitCount; splitIndex++)
+                {
+                    int itemStart = splitIndex * capacity;
+                    int itemCount = Math.Min(capacity, group.Items.Count - itemStart);
+                    batches.Add(new EndgameMerchantBatch
+                    {
+                        Group = group,
+                        ItemStart = itemStart,
+                        ItemCount = itemCount,
+                        SplitIndex = splitIndex,
+                        SplitCount = splitCount
+                    });
+                }
+            }
+
+            return batches;
         }
 
         private static List<DbMerchantItem> BuildMerchantItems(string listId, List<DbItemTemplate> items, int start, int count)
@@ -216,6 +283,7 @@ namespace DOL.GS.Commands
             GamePlayer player,
             eRealm realm,
             string merchantName,
+            string guildName,
             string listId,
             List<DbMerchantItem> merchantItems,
             List<DbItemTemplate> items,
@@ -248,7 +316,7 @@ namespace DOL.GS.Commands
                 Name = merchantName,
                 Model = 9,
                 MaxSpeedBase = 200,
-                GuildName = $"{GetRealmName(realm)} Endgame Armory",
+                GuildName = guildName,
                 Size = 50,
                 TradeItems = new PreloadedMerchantTradeItems(listId, rows)
             };
@@ -282,17 +350,88 @@ namespace DOL.GS.Commands
             yOffset = row * 120;
         }
 
-        private static List<string> GetMerchantNames(int count, eRealm realm, List<DbItemTemplate> items)
+        private static string BuildBatchGuildName(EndgameMerchantBatch batch)
+        {
+            string guildName = batch.Group.MerchantGuildName;
+
+            if (batch.SplitCount <= 1)
+                return guildName;
+
+            string suffix = $" {batch.SplitIndex + 1}";
+            int maxBaseLength = Math.Max(1, MaxMerchantGuildNameLength - suffix.Length);
+            return TrimToLength(guildName, maxBaseLength) + suffix;
+        }
+
+        private static string BuildMerchantGuildName(string lootListId)
+        {
+            string sourceName = BuildReadableSourceName(lootListId);
+            int maxBaseLength = Math.Max(1, MaxMerchantGuildNameLength - "'s Merchant".Length);
+            sourceName = TrimToLength(sourceName, maxBaseLength);
+
+            string suffix = sourceName.EndsWith("s", StringComparison.OrdinalIgnoreCase) ? "' Merchant" : "'s Merchant";
+            return sourceName + suffix;
+        }
+
+        private static string BuildReadableSourceName(string lootListId)
+        {
+            if (string.IsNullOrWhiteSpace(lootListId))
+                return "Unknown Loot";
+
+            StringBuilder ascii = new();
+            foreach (char c in lootListId.Trim())
+            {
+                if (c >= 32 && c <= 126)
+                    ascii.Append(c);
+            }
+
+            string value = ascii.ToString();
+            value = Regex.Replace(value, @"[_.-]+", " ");
+            value = Regex.Replace(value, @"([a-z])([A-Z])", "$1 $2");
+            value = Regex.Replace(value, @"\s+", " ").Trim();
+
+            if (string.IsNullOrWhiteSpace(value))
+                return "Unknown Loot";
+
+            if (value.Equals(value.ToLowerInvariant(), StringComparison.Ordinal) ||
+                value.Equals(value.ToUpperInvariant(), StringComparison.Ordinal))
+            {
+                value = TitleCaseWords(value);
+            }
+
+            return value;
+        }
+
+        private static string TitleCaseWords(string value)
+        {
+            string[] words = value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            StringBuilder result = new();
+
+            for (int i = 0; i < words.Length; i++)
+            {
+                if (i > 0)
+                    result.Append(' ');
+
+                string word = words[i];
+                result.Append(char.ToUpperInvariant(word[0]));
+
+                if (word.Length > 1)
+                    result.Append(word.Substring(1).ToLowerInvariant());
+            }
+
+            return result.ToString();
+        }
+
+        private static List<string> GetMerchantNames(int count, eRealm realm, List<EndgameMerchantBatch> batches)
         {
             List<string> names = BuildFallbackNames(count, realm);
             string apiKey = OpenAiRuntimeSettings.ApiKey;
 
-            if (string.IsNullOrWhiteSpace(apiKey))
+            if (string.IsNullOrWhiteSpace(apiKey) || count > MaxOpenAiMerchantNames)
                 return names;
 
             try
             {
-                List<string> openAiNames = GenerateNamesWithOpenAiAsync(count, realm, items, apiKey).GetAwaiter().GetResult();
+                List<string> openAiNames = GenerateNamesWithOpenAiAsync(count, realm, batches, apiKey).GetAwaiter().GetResult();
 
                 for (int i = 0; i < count && i < openAiNames.Count; i++)
                 {
@@ -309,7 +448,7 @@ namespace DOL.GS.Commands
             return EnsureUniqueNames(names, realm);
         }
 
-        private static async System.Threading.Tasks.Task<List<string>> GenerateNamesWithOpenAiAsync(int count, eRealm realm, List<DbItemTemplate> items, string apiKey)
+        private static async System.Threading.Tasks.Task<List<string>> GenerateNamesWithOpenAiAsync(int count, eRealm realm, List<EndgameMerchantBatch> batches, string apiKey)
         {
             var requestBody = new
             {
@@ -324,10 +463,10 @@ namespace DOL.GS.Commands
                     new
                     {
                         role = "user",
-                        content = BuildOpenAiPrompt(count, realm, items)
+                        content = BuildOpenAiPrompt(count, realm, batches)
                     }
                 },
-                max_tokens = Math.Min(500, 80 + count * 24),
+                max_tokens = Math.Min(2500, 80 + count * 18),
                 temperature = 0.85
             };
 
@@ -349,17 +488,17 @@ namespace DOL.GS.Commands
             return ParseNameArray(content);
         }
 
-        private static string BuildOpenAiPrompt(int count, eRealm realm, List<DbItemTemplate> items)
+        private static string BuildOpenAiPrompt(int count, eRealm realm, List<EndgameMerchantBatch> batches)
         {
             StringBuilder prompt = new();
-            prompt.AppendLine($"Generate exactly {count} merchant name(s) for {GetRealmName(realm)} endgame loot merchants.");
+            prompt.AppendLine($"Generate exactly {count} personal NPC name(s) for {GetRealmName(realm)} endgame loot merchants.");
             prompt.AppendLine("Constraints: each name 2-4 words, 32 characters or fewer, plain ASCII, no titles like Merchant or Vendor, no numbering.");
-            prompt.AppendLine("The merchants sell high-utility loot-backed item templates.");
-            prompt.AppendLine("Sample items:");
+            prompt.AppendLine("Each NPC already has a guild label based on the loot source. Do not repeat the guild label in the name.");
+            prompt.AppendLine("Merchant guild labels:");
 
-            int sampleCount = Math.Min(items.Count, 18);
+            int sampleCount = Math.Min(batches.Count, 18);
             for (int i = 0; i < sampleCount; i++)
-                prompt.AppendLine("- " + LimitForPrompt(items[i].Name, 80));
+                prompt.AppendLine("- " + LimitForPrompt(BuildBatchGuildName(batches[i]), 80));
 
             return prompt.ToString();
         }
@@ -433,10 +572,16 @@ namespace DOL.GS.Commands
 
                 if (!seen.Add(name))
                 {
-                    string suffix = (i + 1).ToString();
-                    int maxBaseLength = Math.Max(1, MaxMerchantNameLength - suffix.Length - 1);
-                    name = TrimToLength(name, maxBaseLength) + " " + suffix;
-                    seen.Add(name);
+                    string baseName = name;
+                    for (int suffixValue = 2; suffixValue < 1000; suffixValue++)
+                    {
+                        string suffix = suffixValue.ToString();
+                        int maxBaseLength = Math.Max(1, MaxMerchantNameLength - suffix.Length - 1);
+                        name = TrimToLength(baseName, maxBaseLength) + " " + suffix;
+
+                        if (seen.Add(name))
+                            break;
+                    }
                 }
 
                 names[i] = name;
@@ -498,7 +643,7 @@ namespace DOL.GS.Commands
             return true;
         }
 
-        private static int CompareItemsForMerchant(DbItemTemplate left, DbItemTemplate right)
+        private static int CompareItemsAlphabetically(DbItemTemplate left, DbItemTemplate right)
         {
             if (ReferenceEquals(left, right))
                 return 0;
@@ -509,15 +654,47 @@ namespace DOL.GS.Commands
             if (right == null)
                 return -1;
 
-            int utility = right.Utility.CompareTo(left.Utility);
-            if (utility != 0)
-                return utility;
+            int name = string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase);
+            if (name != 0)
+                return name;
 
-            int level = right.Level.CompareTo(left.Level);
-            if (level != 0)
-                return level;
+            return string.Compare(left.Id_nb, right.Id_nb, StringComparison.OrdinalIgnoreCase);
+        }
 
-            return string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase);
+        private static int CompareGroupsAlphabetically(EndgameLootGroup left, EndgameLootGroup right)
+        {
+            if (ReferenceEquals(left, right))
+                return 0;
+
+            if (left == null)
+                return 1;
+
+            if (right == null)
+                return -1;
+
+            int guild = string.Compare(left.MerchantGuildName, right.MerchantGuildName, StringComparison.OrdinalIgnoreCase);
+            if (guild != 0)
+                return guild;
+
+            return string.Compare(left.LootListId, right.LootListId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static int CompareLootTemplates(DbLootTemplate left, DbLootTemplate right)
+        {
+            if (ReferenceEquals(left, right))
+                return 0;
+
+            if (left == null)
+                return 1;
+
+            if (right == null)
+                return -1;
+
+            int template = string.Compare(left.TemplateName, right.TemplateName, StringComparison.OrdinalIgnoreCase);
+            if (template != 0)
+                return template;
+
+            return string.Compare(left.ObjectId, right.ObjectId, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetRealmName(eRealm realm)
@@ -540,6 +717,22 @@ namespace DOL.GS.Commands
                 eRealm.Hibernia => "hibernia",
                 _ => "unknown"
             };
+        }
+
+        private sealed class EndgameLootGroup
+        {
+            public string LootListId { get; set; }
+            public string MerchantGuildName { get; set; }
+            public List<DbItemTemplate> Items { get; } = new();
+        }
+
+        private sealed class EndgameMerchantBatch
+        {
+            public EndgameLootGroup Group { get; set; }
+            public int ItemStart { get; set; }
+            public int ItemCount { get; set; }
+            public int SplitIndex { get; set; }
+            public int SplitCount { get; set; }
         }
 
         private sealed class PreloadedMerchantTradeItems : MerchantTradeItems
