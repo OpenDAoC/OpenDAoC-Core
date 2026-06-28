@@ -480,6 +480,41 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SpellAttributeLookup_WithTargetPreservesProcOrChargeTarget()
+    {
+        Spell petDamage = CreateSpell(990001, "Pet Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, target: eSpellTarget.PET, damage: 97);
+        Spell selfDamage = CreateSpell(990002, "Self Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, target: eSpellTarget.SELF, damage: 97);
+        Spell petHaste = CreateSpell(990003, "Pet Haste", eSpellType.CombatSpeedBuff, value: 23, durationSeconds: 60, target: eSpellTarget.PET);
+        Spell selfHaste = CreateSpell(990004, "Self Haste", eSpellType.CombatSpeedBuff, value: 23, durationSeconds: 60, target: eSpellTarget.SELF);
+
+        WithIndexedSpells([petDamage, selfDamage, petHaste, selfHaste], () =>
+        {
+            Spell damageResult = SkillBase.GetSpellByAttributes(
+                eSpellType.DirectDamage,
+                damage: 97,
+                value: 0,
+                damageType: eDamageType.Natural,
+                target: eSpellTarget.SELF);
+
+            Spell valueResult = SkillBase.GetSpellByAttributes(
+                eSpellType.CombatSpeedBuff,
+                damage: 0,
+                value: 23,
+                damageType: eDamageType.Natural,
+                duration: 60000,
+                target: eSpellTarget.SELF);
+
+            Assert.NotNull(damageResult);
+            Assert.Equal(selfDamage.ID, damageResult.ID);
+            Assert.Equal(eSpellTarget.SELF, damageResult.Target);
+            Assert.NotNull(valueResult);
+            Assert.Equal(selfHaste.ID, valueResult.ID);
+            Assert.Equal(eSpellTarget.SELF, valueResult.Target);
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void PatternVisualPreviewSlot_UsesActualSlotForEquippedItems()
     {
         var target = CreateEquippableItem();
@@ -564,15 +599,15 @@ public sealed class PatternCompatibilityTests
         return Assert.IsType<bool>(result);
     }
 
-    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds)
+    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds, eSpellTarget target = eSpellTarget.SELF, double damage = 0)
     {
         return new Spell(new DbSpell
         {
             SpellID = spellId,
             Name = name,
-            Target = "Self",
+            Target = target.ToString(),
             Type = spellType.ToString(),
-            Damage = 0,
+            Damage = damage,
             Value = value,
             DamageType = (int)eDamageType.Natural,
             Duration = durationSeconds
