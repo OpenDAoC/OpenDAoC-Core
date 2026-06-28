@@ -238,8 +238,9 @@ namespace DOL.GS
             {
                 DbCoreCharacter character = charactersById[characterId];
                 existingFlagsByCharacterId.TryGetValue(characterId, out DbLfgFlag flag);
+                bool isNewFlag = flag == null;
 
-                if (flag == null)
+                if (isNewFlag)
                 {
                     flag = new DbLfgFlag
                     {
@@ -247,7 +248,6 @@ namespace DOL.GS
                         CharacterId = character.ObjectId,
                         AccountName = accountName
                     };
-                    GameServer.Database.AddObject(flag);
                 }
 
                 flag.CharacterName = character.Name;
@@ -260,7 +260,11 @@ namespace DOL.GS
                 if (flag.LastBufferTickAt == DateTime.MinValue)
                     flag.LastBufferTickAt = now;
                 flag.Note = note;
-                GameServer.Database.SaveObject(flag);
+
+                if (isNewFlag)
+                    GameServer.Database.AddObject(flag);
+                else
+                    GameServer.Database.SaveObject(flag);
             }
 
             return BuildWindow(accountName, currentPlayer);
