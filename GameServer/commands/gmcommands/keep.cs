@@ -2503,23 +2503,30 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						bool isPostern = true;
+						int posternState = 1;
 						if (args.Length > 2)
 						{
 							string option = args[2].ToLower();
-							if (option is "clear" or "false" or "off" or "0")
-								isPostern = false;
+							if (option is "clear" or "false" or "off" or "0" or "normal")
+								posternState = 0;
+							else if (option is "2" or "gatehouse")
+								posternState = 2;
 						}
 
 						DbKeepPosition position = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID) ?? keepDoor.Position;
-						position.IsPostern = isPostern;
+						position.IsPostern = posternState;
 						GameServer.Database.SaveObject(position);
 
 						keepDoor.Position.IsPostern = position.IsPostern;
 
 						int refreshedComponents = RefreshKeepDoorPosition(position);
-						string posternState = isPostern ? "postern" : "non-postern";
-						DisplayMessage(client, $"KeepPosition {position.ObjectId} saved as {posternState}. Refreshed {refreshedComponents} component(s).");
+						string posternStateName = posternState switch
+						{
+							2 => "gatehouse",
+							1 => "postern",
+							_ => "normal"
+						};
+						DisplayMessage(client, $"KeepPosition {position.ObjectId} saved as {posternStateName}. Refreshed {refreshedComponents} component(s).");
 						break;
 					}
 				#region AddTeleport
