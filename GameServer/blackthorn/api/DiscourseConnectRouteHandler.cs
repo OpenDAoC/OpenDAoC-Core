@@ -297,6 +297,7 @@ namespace DOL.GS
         {
             c.Response.StatusCode = StatusCodes.Status200OK;
             c.Response.ContentType = "text/html; charset=utf-8";
+            string formAction = $"{c.Request.PathBase}{c.Request.Path}";
             string escapedError = string.IsNullOrWhiteSpace(error)
                 ? string.Empty
                 : $"<p class=\"error\">{System.Net.WebUtility.HtmlEncode(error)}</p>";
@@ -321,7 +322,7 @@ namespace DOL.GS
   <main>
     <h1>Blackthorn Forum Login</h1>
     {escapedError}
-    <form method=""post"" action=""/discourse/connect"">
+    <form method=""post"" action=""{System.Net.WebUtility.HtmlEncode(formAction)}"">
       <input type=""hidden"" name=""sso"" value=""{System.Net.WebUtility.HtmlEncode(sso)}"">
       <input type=""hidden"" name=""sig"" value=""{System.Net.WebUtility.HtmlEncode(sig)}"">
       <label for=""username"">Account name</label>
