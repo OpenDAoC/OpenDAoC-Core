@@ -95,7 +95,7 @@ namespace DOL.GS
         {
         }
 
-        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer)
+        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer, int? minLevel = null, int? maxLevel = null)
         {
             CleanupExpiredFlags();
 
@@ -148,7 +148,7 @@ namespace DOL.GS
                 });
             }
 
-            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown);
+            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown, minLevel, maxLevel);
 
             return new GroupWindowDto
             {
@@ -285,7 +285,9 @@ namespace DOL.GS
             string accountName,
             DbCoreCharacter currentCharacter,
             List<GroupWindowMemberDto> groupMembers,
-            GroupBonusBreakdownDto currentBonusBreakdown)
+            GroupBonusBreakdownDto currentBonusBreakdown,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
         {
             if (currentCharacter == null)
                 return new List<GroupWindowCandidateDto>();
@@ -325,7 +327,7 @@ namespace DOL.GS
             {
                 if (groupedFlagAccounts.Contains(flag.AccountName ?? string.Empty) ||
                     currentGroupMemberIds.Contains(flag.CharacterId) ||
-                    !IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers))
+                    !IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers, requestedMinLevel, requestedMaxLevel))
                 {
                     continue;
                 }
@@ -363,8 +365,22 @@ namespace DOL.GS
             return candidates;
         }
 
-        private static bool IsInLevelRange(int candidateLevel, int currentLevel, List<GroupWindowMemberDto> groupMembers)
+        private static bool IsInLevelRange(
+            int candidateLevel,
+            int currentLevel,
+            List<GroupWindowMemberDto> groupMembers,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
         {
+            if (requestedMinLevel.HasValue || requestedMaxLevel.HasValue)
+            {
+                int requestedMin = Math.Max(1, Math.Min(50, requestedMinLevel ?? 1));
+                int requestedMax = Math.Max(1, Math.Min(50, requestedMaxLevel ?? 50));
+                int requestedLowerLevel = Math.Min(requestedMin, requestedMax);
+                int requestedUpperLevel = Math.Max(requestedMin, requestedMax);
+                return candidateLevel >= requestedLowerLevel && candidateLevel <= requestedUpperLevel;
+            }
+
             if (groupMembers.Count <= 1)
                 return Math.Abs(candidateLevel - currentLevel) <= LevelRange;
 

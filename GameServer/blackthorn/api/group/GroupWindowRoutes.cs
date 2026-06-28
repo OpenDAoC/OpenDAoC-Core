@@ -22,15 +22,17 @@ namespace DOL.GS
             if (c.Response.HasStarted)
                 return;
 
+            int? minLevel = ReadLevelQuery(c, "minLevel");
+            int? maxLevel = ReadLevelQuery(c, "maxLevel");
             TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (accountName, player, completionSource) = state;
+                var (accountName, player, minLevel, maxLevel, completionSource) = state;
 
                 try
                 {
-                    GroupWindowDto dto = LiveGroupFinderService.Instance.BuildWindow(accountName, player);
+                    GroupWindowDto dto = LiveGroupFinderService.Instance.BuildWindow(accountName, player, minLevel, maxLevel);
                     completionSource.SetResult(dto);
                 }
                 catch (Exception ex)
@@ -42,10 +44,19 @@ namespace DOL.GS
                         error = "An error occurred while retrieving group data"
                     });
                 }
-            }, (accountName: AccountName, player: Player, completionSource));
+            }, (accountName: AccountName, player: Player, minLevel, maxLevel, completionSource));
 
             await c.Response.WriteAsJsonAsync(await completionSource.Task);
             taskCompletionSource.SetResult();
+        }
+
+        private static int? ReadLevelQuery(HttpContext c, string key)
+        {
+            string value = c.Request.Query[key];
+            if (!int.TryParse(value, out int parsed))
+                return null;
+
+            return Math.Max(1, Math.Min(50, parsed));
         }
     }
 
