@@ -1654,13 +1654,8 @@ namespace DOL.GS.Quests
                 }
             }(/*/
 
-            foreach (AbstractQuest q in player.QuestList.Keys)
-            {
-                if (q is DQRewardQ rewardQuest && IsSameQuestIdentity(rewardQuest, this))
-                { 
-                    return false;  // player is currently doing this quest
-                }
-            } 
+            if (player.IsDoingQuest(this) != null)
+                return false;  // player is currently doing this quest
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -2759,7 +2754,7 @@ namespace DOL.GS.Quests
         public virtual bool FinishQuest(GameObject obj)
         {
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
-            if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.QuestList.ContainsKey(this)) return false;
+            if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.IsQuestActive(this)) return false;
 
             isFinished = true;
 
@@ -2889,10 +2884,7 @@ namespace DOL.GS.Quests
             }
             // Remove this quest from the players active quest list and either
             // Add or update the quest in the players finished list
-            if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
-            {
-                m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
-            }
+            m_questPlayer.RemoveQuest(this, notifyPlayer: false);
             m_questPlayer.Out.SendQuestListUpdate();
             (m_questPlayer as BTPlayer)?.OnQuestsChanged();
 
@@ -3009,13 +3001,7 @@ namespace DOL.GS.Quests
             m_questPlayer.Out.SendMessage(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.AbortQuest"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
          
-            if (m_questPlayer.QuestList.ContainsKey(this))
-            {
-                if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
-                {
-                    m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
-                }
-            }
+            m_questPlayer.RemoveQuest(this, notifyPlayer: false);
 
             if (m_charQuest.Count == 0)
             {

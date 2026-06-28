@@ -321,7 +321,7 @@ namespace DOL.GS
   <main>
     <h1>Blackthorn Forum Login</h1>
     {escapedError}
-    <form method=""post"" action=""/discourse/connect"">
+    <form method=""post"">
       <input type=""hidden"" name=""sso"" value=""{System.Net.WebUtility.HtmlEncode(sso)}"">
       <input type=""hidden"" name=""sig"" value=""{System.Net.WebUtility.HtmlEncode(sig)}"">
       <label for=""username"">Account name</label>

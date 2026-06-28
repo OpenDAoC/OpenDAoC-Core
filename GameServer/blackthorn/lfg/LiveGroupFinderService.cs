@@ -95,9 +95,11 @@ namespace DOL.GS
         {
         }
 
-        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer)
+        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer, int? minLevel = null, int? maxLevel = null)
         {
             CleanupExpiredFlags();
+            if (currentPlayer?.Group != null)
+                RemoveFlagsForAccount(accountName);
 
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
             DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters);
@@ -148,7 +150,7 @@ namespace DOL.GS
                 });
             }
 
-            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown);
+            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown, minLevel, maxLevel);
 
             return new GroupWindowDto
             {
@@ -191,6 +193,7 @@ namespace DOL.GS
         {
             if (currentPlayer?.Group != null)
             {
+                RemoveFlagsForAccount(accountName);
                 return new GroupWindowDto
                 {
                     success = false,
@@ -263,6 +266,14 @@ namespace DOL.GS
             return BuildWindow(accountName, currentPlayer);
         }
 
+        public void RemoveFlagsForGroupedPlayer(GamePlayer player)
+        {
+            if (player?.Group == null)
+                return;
+
+            RemoveFlagsForAccount(player.AccountName);
+        }
+
         public GroupWindowDto RemoveFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds)
         {
             HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
@@ -285,7 +296,9 @@ namespace DOL.GS
             string accountName,
             DbCoreCharacter currentCharacter,
             List<GroupWindowMemberDto> groupMembers,
-            GroupBonusBreakdownDto currentBonusBreakdown)
+            GroupBonusBreakdownDto currentBonusBreakdown,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
         {
             if (currentCharacter == null)
                 return new List<GroupWindowCandidateDto>();
@@ -308,11 +321,14 @@ namespace DOL.GS
             HashSet<string> groupedFlagAccounts = new(StringComparer.OrdinalIgnoreCase);
             foreach (DbLfgFlag flag in activeFlags)
             {
-                if (ClientService.Instance.GetPlayerByDBID(flag.CharacterId)?.Group != null)
+                if (IsFlagAccountGrouped(flag))
                 {
                     groupedFlagAccounts.Add(flag.AccountName ?? string.Empty);
                 }
             }
+
+            foreach (string groupedAccountName in groupedFlagAccounts)
+                RemoveFlagsForAccount(groupedAccountName);
 
             HashSet<string> currentGroupMemberIds = BuildMemberIdSet(groupMembers);
 
@@ -325,7 +341,7 @@ namespace DOL.GS
             {
                 if (groupedFlagAccounts.Contains(flag.AccountName ?? string.Empty) ||
                     currentGroupMemberIds.Contains(flag.CharacterId) ||
-                    !IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers))
+                    !IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers, requestedMinLevel, requestedMaxLevel))
                 {
                     continue;
                 }
@@ -363,8 +379,34 @@ namespace DOL.GS
             return candidates;
         }
 
-        private static bool IsInLevelRange(int candidateLevel, int currentLevel, List<GroupWindowMemberDto> groupMembers)
+        private static bool IsFlagAccountGrouped(DbLfgFlag flag)
         {
+            if (flag == null)
+                return false;
+
+            if (ClientService.Instance.GetPlayerByDBID(flag.CharacterId)?.Group != null)
+                return true;
+
+            GameClient client = ClientService.Instance.GetClientFromAccountName(flag.AccountName);
+            return client?.Player?.Group != null;
+        }
+
+        private static bool IsInLevelRange(
+            int candidateLevel,
+            int currentLevel,
+            List<GroupWindowMemberDto> groupMembers,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
+        {
+            if (requestedMinLevel.HasValue || requestedMaxLevel.HasValue)
+            {
+                int requestedMin = Math.Max(1, Math.Min(50, requestedMinLevel ?? 1));
+                int requestedMax = Math.Max(1, Math.Min(50, requestedMaxLevel ?? 50));
+                int requestedLowerLevel = Math.Min(requestedMin, requestedMax);
+                int requestedUpperLevel = Math.Max(requestedMin, requestedMax);
+                return candidateLevel >= requestedLowerLevel && candidateLevel <= requestedUpperLevel;
+            }
+
             if (groupMembers.Count <= 1)
                 return Math.Abs(candidateLevel - currentLevel) <= LevelRange;
 
@@ -602,6 +644,13 @@ namespace DOL.GS
             }
 
             return flags;
+        }
+
+        private static void RemoveFlagsForAccount(string accountName)
+        {
+            List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
+            if (flags.Count > 0)
+                GameServer.Database.DeleteObject(flags);
         }
 
         private static void CleanupExpiredFlags()

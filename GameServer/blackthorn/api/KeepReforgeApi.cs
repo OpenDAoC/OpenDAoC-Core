@@ -79,10 +79,10 @@ namespace DOL.GS
             finalUtility = order.FinalUtility;
             requiredCraftSkill = order.RequiredCraftSkill;
             requiredCraftSkillName = CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill);
-            requiredMaterialId = order.RequiredMaterialId;
-            requiredMaterialName = order.RequiredMaterialName;
-            materialsRequired = order.MaterialsRequired;
-            materialsDeposited = System.Math.Max(0, order.MaterialsDeposited);
+            requiredMaterialId = string.Empty;
+            requiredMaterialName = string.Empty;
+            materialsRequired = KeepReforgeService.CrafterMaterialCost;
+            materialsDeposited = KeepReforgeService.CrafterMaterialCost;
             albionResourcesRequired = order.AlbionResourcesRequired;
             midgardResourcesRequired = order.MidgardResourcesRequired;
             hiberniaResourcesRequired = order.HiberniaResourcesRequired;
