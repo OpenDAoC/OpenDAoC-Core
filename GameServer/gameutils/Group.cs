@@ -191,6 +191,7 @@ namespace DOL.GS
 
             if (living is GamePlayer player)
             {
+                LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
                 player.Out.SendGroupMembersUpdate(true, true);
                 AbstractMission groupMission = Mission;
