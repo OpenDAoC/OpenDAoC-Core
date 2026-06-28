@@ -1247,6 +1247,7 @@ namespace DOL.GS.ServerRules
                         btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
                     }
 
+                    GameInventoryItem.ApplyMobKillWear(btPlayer);
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
                 }

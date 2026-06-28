@@ -1,3 +1,5 @@
+using DOL.Database;
+using DOL.GS;
 using DOL.GS.SalvageCalc;
 
 namespace Blackthorn.UnitTests;
@@ -79,5 +81,77 @@ public sealed class SalvageCalculatorTests
         int clamped = SalvageCalculator.ClampYieldCountToValueCap(desiredCount, materialUnitPrice, cap);
 
         Assert.Equal(expected, clamped);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(10, 0, 5)]
+    [InlineData(10, 50, 10)]
+    [InlineData(10, 100, 15)]
+    [InlineData(10, -20, 5)]
+    [InlineData(10, 120, 15)]
+    public void ApplyWornSalvageBonus_ScalesFromHalfBaseToOneAndAHalfBase(int previousBase, int wornPercent, int expected)
+    {
+        int adjusted = SalvageCalculator.ApplyWornSalvageBonus(previousBase, wornPercent);
+
+        Assert.Equal(expected, adjusted);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetSalvageWornPercent_UsesMissingConditionPercent()
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: 25000, maxCondition: 50000);
+
+        Assert.Equal(50, GameInventoryItem.GetSalvageWornPercent(item));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void WriteSalvageWornInfo_AddsWornPercentToDelve()
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: 25000, maxCondition: 50000);
+        List<string> delve = new();
+
+        GameInventoryItem.WriteSalvageWornInfo(delve, item);
+
+        Assert.Contains("- 50% Worn", delve);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyMobKillWear_RemovesTwoPercentConditionAndCapsAtFullyWorn()
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
+
+        Assert.True(GameInventoryItem.ApplyMobKillWear(item));
+        Assert.Equal(49000, item.Condition);
+
+        item.Condition = 500;
+        Assert.True(GameInventoryItem.ApplyMobKillWear(item));
+        Assert.Equal(0, item.Condition);
+        Assert.Equal(100, GameInventoryItem.GetSalvageWornPercent(item));
+    }
+
+    private static DbInventoryItem CreateConditionedItem(int condition, int maxCondition)
+    {
+        DbItemTemplate template = new()
+        {
+            Id_nb = "test_salvage_item",
+            Name = "test salvage item",
+            Level = 1,
+            PackSize = 1,
+            MaxCondition = maxCondition,
+            MaxDurability = maxCondition,
+            Condition = maxCondition,
+            Durability = maxCondition
+        };
+
+        DbInventoryItem item = new(template)
+        {
+            Condition = condition
+        };
+
+        return item;
     }
 }

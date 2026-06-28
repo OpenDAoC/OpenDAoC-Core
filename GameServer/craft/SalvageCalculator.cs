@@ -216,6 +216,19 @@ namespace DOL.GS.SalvageCalc
             return (int)Math.Min(maxAllowedCount, int.MaxValue);
         }
 
+        public static int ApplyWornSalvageBonus(int previousBaseCount, int wornPercent)
+        {
+            if (previousBaseCount <= 0)
+            {
+                return previousBaseCount;
+            }
+
+            int clampedWornPercent = Math.Clamp(wornPercent, 0, GameInventoryItem.SalvageWearCapPercent);
+            double multiplier = 0.5 + clampedWornPercent / 100.0;
+
+            return Math.Max(1, (int)Math.Round(previousBaseCount * multiplier, MidpointRounding.AwayFromZero));
+        }
+
         public static int FindHighestAffordableTier(int startingTier, long cap, params int[] tierUnitPrices)
         {
             if (cap <= 0 || tierUnitPrices == null || tierUnitPrices.Length == 0)
@@ -2566,6 +2579,9 @@ namespace DOL.GS.SalvageCalc
             }
 
             #endregion
+
+            Yield.Count = ApplyWornSalvageBonus(Yield.Count, GameInventoryItem.GetSalvageWornPercent(Item));
+
             bool isMerchantSoldItem = MerchantData.IsSoldOnMerchant(Item);
 
             //sumCraftIngredsPrice is the sum of the crafted ingredient material Price, before the sellback is applied (50%)

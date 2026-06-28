@@ -16,6 +16,8 @@ namespace DOL.GS
     /// </summary>
     public class GameInventoryItem : DbInventoryItem, IGameInventoryItem, ITranslatableObject {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const int SalvageWearPercentPerMobKill = 2;
+        public const int SalvageWearCapPercent = 100;
 
         protected GamePlayer m_owner = null;
 
@@ -212,6 +214,63 @@ namespace DOL.GS
         public virtual void OnLose(GamePlayer player)
         {
             m_owner = null;
+        }
+
+        public static int GetSalvageWornPercent(DbInventoryItem item)
+        {
+            if (item?.MaxCondition <= 0)
+                return 0;
+
+            return Math.Clamp(SalvageWearCapPercent - item.ConditionPercent, 0, SalvageWearCapPercent);
+        }
+
+        public static void WriteSalvageWornInfo(ICollection<string> delve, DbInventoryItem item)
+        {
+            if (delve == null || item?.MaxCondition <= 0)
+                return;
+
+            delve.Add($"- {GetSalvageWornPercent(item)}% Worn");
+        }
+
+        public static bool ApplyMobKillWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
+        {
+            if (item == null || item.MaxCondition <= 0 || item.Condition <= 0 || item.Count > 1)
+                return false;
+
+            if (item.IsNotLosingDur || item.IsIndestructible)
+                return false;
+
+            int clampedWearPercent = Math.Clamp(wearPercent, 0, SalvageWearCapPercent);
+            if (clampedWearPercent <= 0)
+                return false;
+
+            int oldCondition = item.Condition;
+            int conditionLoss = Math.Max(1, (int)Math.Ceiling(item.MaxCondition * clampedWearPercent / 100.0));
+            item.Condition = Math.Max(0, item.Condition - conditionLoss);
+
+            return item.Condition != oldCondition;
+        }
+
+        public static int ApplyMobKillWear(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            List<eInventorySlot> changedSlots = new();
+
+            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+            {
+                if (ApplyMobKillWear(item))
+                    changedSlots.Add((eInventorySlot)item.SlotPosition);
+            }
+
+            if (changedSlots.Count > 0)
+            {
+                player.Out.SendUpdateWeaponAndArmorStats();
+                player.Out.SendInventorySlotsUpdate(changedSlots);
+            }
+
+            return changedSlots.Count;
         }
 
         /// <summary>
@@ -509,6 +568,11 @@ namespace DOL.GS
                 WriteUsableClasses(delve, player.Client);
                 WriteMagicalBonuses(delve, player.Client, false);
                 DelveShieldStats(delve, player);
+            }
+
+            if (!UsesClassicEquipmentDelveStats())
+            {
+                WriteSalvageWornInfo(delve, this);
             }
 
             // Display applied patterns
@@ -1397,6 +1461,8 @@ namespace DOL.GS
                 output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSPD.ToString("0.0")));
             }
 
+            WriteSalvageWornInfo(output, this);
+
             output.Add(" ");
 
             switch (Type_Damage)
@@ -1440,6 +1506,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageWornInfo(delve, this);
 
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
                                                  "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType",
@@ -1491,6 +1559,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageWornInfo(delve, this);
 
             delve.Add(" ");
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
@@ -1628,6 +1698,14 @@ namespace DOL.GS
             delve.Add("     SalvageYieldID: " + SalvageYieldID);
             delve.Add("          PackageID: " + PackageID);
             delve.Add("Requested ClassType: " + ClassType);
+        }
+
+        private bool UsesClassicEquipmentDelveStats()
+        {
+            return (Object_Type >= (int)eObjectType.GenericWeapon && Object_Type <= (int)eObjectType._LastWeapon) ||
+                   Object_Type == (int)eObjectType.Instrument ||
+                   (Object_Type >= (int)eObjectType.Cloth && Object_Type <= (int)eObjectType.Scale) ||
+                   Object_Type == (int)eObjectType.Shield;
         }
     }
 }
