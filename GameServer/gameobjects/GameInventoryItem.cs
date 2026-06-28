@@ -218,10 +218,10 @@ namespace DOL.GS
 
         public static int GetSalvageWornPercent(DbInventoryItem item)
         {
-            if (item?.MaxCondition <= 0)
+            if (item == null)
                 return 0;
 
-            return Math.Clamp(SalvageWearCapPercent - item.ConditionPercent, 0, SalvageWearCapPercent);
+            return Math.Clamp((int)item.SalvageWornPercent, 0, SalvageWearCapPercent);
         }
 
         public static int GetSalvageYieldPercent(DbInventoryItem item)
@@ -231,51 +231,41 @@ namespace DOL.GS
 
         public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
         {
-            if (delve == null || item?.MaxCondition <= 0)
+            if (delve == null || item == null)
                 return;
 
             delve.Add($"- {GetSalvageYieldPercent(item)}% Salvage Yield");
         }
 
-        public static bool ApplyMobKillWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
+        public static bool ApplyMobKillSalvageWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
         {
-            if (item == null || item.MaxCondition <= 0 || item.Condition <= 0 || item.Count > 1)
-                return false;
-
-            if (item.IsNotLosingDur || item.IsIndestructible)
+            if (item == null || item.Count > 1 || !IsSalvageWearEligible(item.Object_Type))
                 return false;
 
             int clampedWearPercent = Math.Clamp(wearPercent, 0, SalvageWearCapPercent);
-            if (clampedWearPercent <= 0)
+            if (clampedWearPercent <= 0 || item.SalvageWornPercent >= SalvageWearCapPercent)
                 return false;
 
-            int oldCondition = item.Condition;
-            int conditionLoss = Math.Max(1, (int)Math.Ceiling(item.MaxCondition * clampedWearPercent / 100.0));
-            item.Condition = Math.Max(0, item.Condition - conditionLoss);
+            int oldWornPercent = item.SalvageWornPercent;
+            item.SalvageWornPercent = (byte)Math.Min(SalvageWearCapPercent, oldWornPercent + clampedWearPercent);
 
-            return item.Condition != oldCondition;
+            return item.SalvageWornPercent != oldWornPercent;
         }
 
-        public static int ApplyMobKillWear(GamePlayer player)
+        public static int ApplyMobKillSalvageWear(GamePlayer player)
         {
             if (player?.Inventory == null)
                 return 0;
 
-            List<eInventorySlot> changedSlots = new();
+            int changedCount = 0;
 
             foreach (DbInventoryItem item in player.Inventory.EquippedItems)
             {
-                if (ApplyMobKillWear(item))
-                    changedSlots.Add((eInventorySlot)item.SlotPosition);
+                if (ApplyMobKillSalvageWear(item))
+                    changedCount++;
             }
 
-            if (changedSlots.Count > 0)
-            {
-                player.Out.SendUpdateWeaponAndArmorStats();
-                player.Out.SendInventorySlotsUpdate(changedSlots);
-            }
-
-            return changedSlots.Count;
+            return changedCount;
         }
 
         /// <summary>
@@ -1707,10 +1697,15 @@ namespace DOL.GS
 
         private bool UsesClassicEquipmentDelveStats()
         {
-            return (Object_Type >= (int)eObjectType.GenericWeapon && Object_Type <= (int)eObjectType._LastWeapon) ||
-                   Object_Type == (int)eObjectType.Instrument ||
-                   (Object_Type >= (int)eObjectType.Cloth && Object_Type <= (int)eObjectType.Scale) ||
-                   Object_Type == (int)eObjectType.Shield;
+            return IsSalvageWearEligible(Object_Type);
+        }
+
+        private static bool IsSalvageWearEligible(int objectType)
+        {
+            return (objectType >= (int)eObjectType.GenericWeapon && objectType <= (int)eObjectType._LastWeapon) ||
+                   objectType == (int)eObjectType.Instrument ||
+                   (objectType >= (int)eObjectType.Cloth && objectType <= (int)eObjectType.Scale) ||
+                   objectType == (int)eObjectType.Shield;
         }
     }
 }

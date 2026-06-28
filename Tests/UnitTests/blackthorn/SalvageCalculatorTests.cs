@@ -99,21 +99,23 @@ public sealed class SalvageCalculatorTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void GetSalvageWornPercent_UsesMissingConditionPercent()
+    public void GetSalvageWornPercent_UsesSeparateSalvageWearValue()
     {
         DbInventoryItem item = CreateConditionedItem(condition: 25000, maxCondition: 50000);
+        item.SalvageWornPercent = 50;
 
         Assert.Equal(50, GameInventoryItem.GetSalvageWornPercent(item));
     }
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(50000, 50)]
-    [InlineData(25000, 100)]
-    [InlineData(0, 150)]
-    public void GetSalvageYieldPercent_MapsConditionToDisplayYield(int condition, int expectedYieldPercent)
+    [InlineData(0, 50)]
+    [InlineData(50, 100)]
+    [InlineData(100, 150)]
+    public void GetSalvageYieldPercent_MapsSalvageWearToDisplayYield(int salvageWornPercent, int expectedYieldPercent)
     {
-        DbInventoryItem item = CreateConditionedItem(condition: condition, maxCondition: 50000);
+        DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
+        item.SalvageWornPercent = (byte)salvageWornPercent;
 
         Assert.Equal(expectedYieldPercent, GameInventoryItem.GetSalvageYieldPercent(item));
     }
@@ -122,7 +124,8 @@ public sealed class SalvageCalculatorTests
     [Trait("Category", "Unit")]
     public void WriteSalvageYieldInfo_AddsSalvageYieldPercentToDelve()
     {
-        DbInventoryItem item = CreateConditionedItem(condition: 25000, maxCondition: 50000);
+        DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
+        item.SalvageWornPercent = 50;
         List<string> delve = new();
 
         GameInventoryItem.WriteSalvageYieldInfo(delve, item);
@@ -132,17 +135,20 @@ public sealed class SalvageCalculatorTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ApplyMobKillWear_RemovesTwoPercentConditionAndCapsAtFullyWorn()
+    public void ApplyMobKillSalvageWear_AddsTwoPercentPerKillAndCapsAtHundred()
     {
         DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
 
-        Assert.True(GameInventoryItem.ApplyMobKillWear(item));
-        Assert.Equal(49000, item.Condition);
+        Assert.True(GameInventoryItem.ApplyMobKillSalvageWear(item));
+        Assert.Equal(2, item.SalvageWornPercent);
+        Assert.Equal(50000, item.Condition);
 
-        item.Condition = 500;
-        Assert.True(GameInventoryItem.ApplyMobKillWear(item));
-        Assert.Equal(0, item.Condition);
-        Assert.Equal(100, GameInventoryItem.GetSalvageWornPercent(item));
+        item.SalvageWornPercent = 99;
+
+        Assert.True(GameInventoryItem.ApplyMobKillSalvageWear(item));
+        Assert.Equal(100, item.SalvageWornPercent);
+        Assert.Equal(50000, item.Condition);
+        Assert.False(GameInventoryItem.ApplyMobKillSalvageWear(item));
     }
 
     private static DbInventoryItem CreateConditionedItem(int condition, int maxCondition)
