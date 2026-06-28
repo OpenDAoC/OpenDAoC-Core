@@ -270,6 +270,7 @@ GMCommands.Keep.Usage.BaseLevel:			'/keep baselevel <level>' To change base leve
 GMCommands.Keep.Usage.Save:					'/keep save' To save keep into DB
 GMCommands.Keep.Usage.AddTeleporter:		'/keep addteleporter' To create a teleporter stone
 GMCommands.Keep.Usage.AddBanner:			'/keep addbanner <realm|guild>' To create a banner
+GMCommands.Keep.Usage.RegisterPostern:		'/keep registerpostern [clear]' Register the targeted keep door position as a postern and reload affected keep doors
 GMCommands.Keep.Usage.Realm:				'/keep realm <newrealm>' To change the realm of a keep
 GMCommands.Keep.Usage.Radius:				'/keep radius <newRadius (set to 0 for default)>' To change the radius of a keep
 GMCommands.Keep.FastCreate.TypeOfKeep:		Type of keep:
