@@ -1,9 +1,10 @@
-﻿using DOL.GS.Styles;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using DOL.Database;
+using DOL.GS.Styles;
 
 namespace DOL.GS
 {
@@ -83,7 +84,7 @@ namespace DOL.GS
                 return false;
             }
 
-            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
+            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
             if (isDualWieldStyle && !isDualWielding)
             {
                 outputReason = $"The style {style.Name} is a dual-wield style, but you are not currently dual-wielding.";
@@ -116,10 +117,33 @@ namespace DOL.GS
                 return false;
             }
 
-            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
+            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
             eActiveWeaponSlot weaponSlot = isDualWielding || Owner.ActiveLeftWeapon != null ? eActiveWeaponSlot.Standard : Owner.ActiveWeaponSlot;
             styleKey = ((eObjectType)Owner.ActiveWeapon.Object_Type, weaponSlot, isDualWielding);
             return true;
+        }
+
+        // [BT] This was removed from OD and used to be in WeaponAction.
+        private static bool IsDualWieldAttack(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon, GameLiving attacker)
+        {
+            if (mainWeapon == null || mainWeapon.Item_Type is Slot.TWOHAND || mainWeapon.SlotPosition is Slot.RANGED)
+                return false;
+
+            if (leftWeapon == null || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield)
+                return false;
+
+            if (attacker is GamePlayer)
+            {
+                // The two handed checks shouldn't be necessary.
+                return (eObjectType) mainWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand &&
+                    (eObjectType) mainWeapon.Object_Type is not eObjectType.TwoHandedWeapon &&
+                    (eObjectType) leftWeapon.Object_Type is not eObjectType.TwoHandedWeapon;
+            }
+            else if (attacker is GameNPC npcAttacker)
+                return npcAttacker.LeftHandSwingChance > 0;
+
+            return false;
         }
 
         public Style GetAutomaticBackupStyle((eObjectType, eActiveWeaponSlot, bool) styleKey)

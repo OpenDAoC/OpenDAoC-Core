@@ -322,6 +322,9 @@ namespace DOL.GS
                 { 
                     if (quest is GroupTaskQuest) continue;
                     if (quest is RealmWideTask) continue;
+                    if (playerLevel < quest.Level || playerLevel > quest.MaxLevel)
+                        continue;
+
                     if (IsDynamicTimedQuestExpired(quest.Type, quest.EndTime))
                     {
                         continue;

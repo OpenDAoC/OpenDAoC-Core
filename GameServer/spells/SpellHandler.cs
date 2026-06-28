@@ -1715,7 +1715,8 @@ namespace DOL.GS.Spells
 						{
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
-								if (!IsAoEZRadiusAllowed(npc)) continue;
+								if (!IsAoEZRadiusAllowed(npc))
+									continue;
 
 								if (!npc.HasAbility(Abilities.DamageImmunity))
 									list.Add(npc);

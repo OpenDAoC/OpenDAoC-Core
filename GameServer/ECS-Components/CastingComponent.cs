@@ -291,14 +291,20 @@ namespace DOL.GS
             {
                 SpellHandler currentHandler = SpellHandler;
 
-                // Only focus spells may be interrupted by a doublebind.
                 if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
-                    InterruptCasting(false);
-                else
                 {
-                    player?.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    InterruptCasting(false);
+                }
+                else if (player != null
+                         && entry.Spell1 != null && entry.Spell2 != null
+                         && !entry.Spell1.IsInstantCast && !entry.Spell2.IsInstantCast)
+                {
+                    // Both spells have cast times — only one can be queued without clipping the other.
+                    QueueAppropriateDoublebindSpell(player, entry);
                     return;
                 }
+                // At least one spell is instant or only one spell is bound — safe to fall through.
+                // Instants fire immediately during casting; at most one cast-time spell gets queued.
             }
 
             if (entry.Spell1 != null)
@@ -310,6 +316,32 @@ namespace DOL.GS
                 _pendingDoublebindTick = GameLoop.GameLoopTime + 1;
                 ServiceObjectStore.Add(this);
             }
+        }
+
+        private void QueueAppropriateDoublebindSpell(GamePlayer player, DoublebindEntry entry)
+        {
+            GameLiving target = player.TargetObject as GameLiving;
+            bool targetIsEnemy = target != null && GameServer.ServerRules.IsAllowedToAttack(player, target, true);
+
+            Spell spell;
+            SpellLine line;
+
+            if (targetIsEnemy)
+            {
+                if (entry.Spell1.IsHarmful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+            else
+            {
+                if (entry.Spell1.IsHelpful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+
+            RequestCastSpell(spell, line);
         }
 
         public void ClearSequencesOnRespec()

@@ -194,7 +194,6 @@ namespace DOL.GS.Commands
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
                 _player.DBCharacter.SpecSwapId = (byte)_newSpecSwapId;
                 _player.Client.Account.ActiveSpecId = (byte)_newSpecId;
-                _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {
@@ -202,7 +201,12 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                _player.Quit(false);
+                if (!_player.Quit(false))
+                {
+                    _player.GamePlayerQuit -= OnPlayerQuit;
+                    _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
+                    RollbackSpecSwap();
+                }
             }
 
             /// <summary>
@@ -243,6 +247,7 @@ namespace DOL.GS.Commands
                 // Even if a DBSpec row for this target id does not exist, the spec swap
                 // id and account active id were intentionally updated before quit.
                 _swapCommitted = true;
+                _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
             }
 
             /// <summary>
@@ -261,6 +266,11 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                RollbackSpecSwap();
+            }
+
+            private void RollbackSpecSwap()
+            {
                 _player.Client.Account.ActiveSpecId = _previousActiveSpecId;
                 _player.DBCharacter.SpecSwapId = (byte)_previousSpecSwapId;
             }

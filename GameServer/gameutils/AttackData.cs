@@ -99,14 +99,14 @@ namespace DOL.GS
 
         public enum eAttackType : byte
         {
-            Unknown = 0,
-            MeleeOneHand = 1,
-            MeleeDualWield = 2,
-            MeleeTwoHand = 3,
-            Ranged = 4,
-            Spell = 5,
-            Siege = 6,
-            MeleeHandToHand = 7
+            Unknown,
+            MeleeOneHand,
+            MeleeDualWield,
+            MeleeHandToHand,
+            MeleeTwoHand,
+            Ranged,
+            Spell,
+            Siege
         }
     }
 }

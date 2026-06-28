@@ -143,7 +143,7 @@ public sealed class BolsterMeleeDamageTests
 
         var interval = player.attackComponent.AttackSpeed(weapon, player.ActiveLeftWeapon);
         var action = new WeaponAction(player, target, weapon, player.ActiveLeftWeapon, player.Effectiveness, interval, combatStyle: null);
-        return player.attackComponent.MakeAttack(action, target, weapon, style: null, player.Effectiveness, interval, dualWield: false);
+        return player.attackComponent.MakeAttack(action, target, weapon, style: null, player.Effectiveness, interval);
     }
 
     private HeroTargetPlayer CreateHeroTarget()
