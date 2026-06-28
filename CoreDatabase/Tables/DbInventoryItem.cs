@@ -337,7 +337,7 @@ namespace DOL.Database
 			m_item = template;
 			m_color = template.Color;
 			m_emblem = template.Emblem;
-			m_count = template.PackSize;
+			m_count = template.PackSize < 1 ? 1 : template.PackSize;
 			m_extension = template.Extension;
 			m_salvageextension = template.SalvageExtension;
 			m_condition = template.MaxCondition;
