@@ -26,6 +26,46 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void HasReforgeProcUpgradeApplied_DetectsPreviousKeepReforgeMarkers()
+    {
+        var creatorMarked = new DbInventoryItem { Creator = "Reforged at Caer Benowyc by Smith" };
+        var descriptionMarked = new DbInventoryItem { Description = "Reforged in Caer Benowyc.\nOriginal description." };
+        var breadcrumbMarked = new DbInventoryItem();
+        breadcrumbMarked.AddBreadcrumb("Keep Reforged");
+
+        Assert.True(InvokeHasReforgeProcUpgradeApplied(creatorMarked));
+        Assert.True(InvokeHasReforgeProcUpgradeApplied(descriptionMarked));
+        Assert.True(InvokeHasReforgeProcUpgradeApplied(breadcrumbMarked));
+        Assert.False(InvokeHasReforgeProcUpgradeApplied(new DbInventoryItem { Creator = "Original Crafter" }));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyReforgeProcUpgrade_DoesNotStackWhenAlreadyApplied()
+    {
+        var chargedItem = new DbInventoryItem
+        {
+            Charges = 1,
+            MaxCharges = 15,
+            Charges1 = 1,
+            MaxCharges1 = 10,
+        };
+        var procItem = new DbInventoryItem
+        {
+            ProcSpellID = 123,
+            ProcChance = 11,
+        };
+
+        InvokeApplyReforgeProcUpgrade(chargedItem, alreadyApplied: true);
+        InvokeApplyReforgeProcUpgrade(procItem, alreadyApplied: true);
+
+        Assert.Equal(15, chargedItem.MaxCharges);
+        Assert.Equal(10, chargedItem.MaxCharges1);
+        Assert.Equal(11, procItem.ProcChance);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ValidateStats_AllowsExistingStatsWhenCachedUtilityIsRoundedDown()
     {
         var item = new DbInventoryItem
@@ -231,5 +271,19 @@ public sealed class KeepReforgeUtilityBudgetTests
         typeof(KeepReforgeService)
             .GetMethod("AssignStats", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { item, stats });
+    }
+
+    private static bool InvokeHasReforgeProcUpgradeApplied(DbInventoryItem item)
+    {
+        return (bool)typeof(KeepReforgeService)
+            .GetMethod("HasReforgeProcUpgradeApplied", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item })!;
+    }
+
+    private static void InvokeApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("ApplyReforgeProcUpgrade", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, alreadyApplied });
     }
 }

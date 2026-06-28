@@ -111,6 +111,9 @@ namespace DOL.GS
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
+        private const string KeepReforgeBreadcrumb = "Keep Reforged";
+        private const string KeepReforgeCreatorPrefix = "Reforged at ";
+        private const string KeepReforgeDescriptionPrefix = "Reforged in ";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -3247,6 +3250,7 @@ namespace DOL.GS
 
         private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
         {
+            bool reforgeProcUpgradeAlreadyApplied = HasReforgeProcUpgradeApplied(sourceItem);
             DbItemUnique unique = new(sourceItem.Template);
             unique.Name = GetReforgedItemName(sourceItem.Name);
             GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
@@ -3262,10 +3266,10 @@ namespace DOL.GS
             reforgedItem.IsTradable = false;
             PrependReforgeDescription(reforgedItem, order);
             reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
-            reforgedItem.AddBreadcrumb("Keep Reforged");
+            reforgedItem.AddBreadcrumb(KeepReforgeBreadcrumb);
 
             ApplyStats(reforgedItem, stats);
-            ApplyReforgeProcUpgrade(reforgedItem);
+            ApplyReforgeProcUpgrade(reforgedItem, reforgeProcUpgradeAlreadyApplied);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
         }
@@ -3286,7 +3290,7 @@ namespace DOL.GS
             if (item == null || order == null || string.IsNullOrWhiteSpace(order.KeepName))
                 return;
 
-            string line = $"Reforged in {order.KeepName}.";
+            string line = $"{KeepReforgeDescriptionPrefix}{order.KeepName}.";
             if (string.IsNullOrWhiteSpace(item.Description))
             {
                 item.Description = line;
@@ -3370,9 +3374,28 @@ namespace DOL.GS
             }
         }
 
-        private static void ApplyReforgeProcUpgrade(DbInventoryItem item)
+        private static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
             if (item == null)
+                return false;
+
+            foreach (ItemBreadcrumb breadcrumb in item.GetBreadcrumbs())
+            {
+                if (string.Equals(breadcrumb?.message, KeepReforgeBreadcrumb, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.Creator)
+                && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return !string.IsNullOrWhiteSpace(item.Description)
+                && item.Description.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)
+        {
+            if (item == null || alreadyApplied)
                 return;
 
             if (item.MaxCharges > 0 || item.Charges > 0 || item.MaxCharges1 > 0 || item.Charges1 > 0)
