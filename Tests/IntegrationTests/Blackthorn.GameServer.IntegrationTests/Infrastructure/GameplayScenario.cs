@@ -172,7 +172,7 @@ public sealed class GameplayScenario
 
         var interval = attacker.attackComponent.AttackSpeed(weapon, attacker.ActiveLeftWeapon);
         var action = new WeaponAction(attacker, target, weapon, attacker.ActiveLeftWeapon, attacker.Effectiveness, interval, combatStyle: null);
-        var attack = attacker.attackComponent.MakeAttack(action, target, weapon, style: null, attacker.Effectiveness, interval, dualWield: false);
+        var attack = attacker.attackComponent.MakeAttack(action, target, weapon, style: null, attacker.Effectiveness, interval);
 
         return new MeleeDamageSnapshot(
             Damage: attack.Damage,
