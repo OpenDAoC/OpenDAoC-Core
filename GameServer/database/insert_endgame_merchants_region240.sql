@@ -18,6 +18,8 @@ DROP TEMPORARY TABLE IF EXISTS bt_endgame_source_names;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_group_names;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchant_source;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchants;
+DROP TEMPORARY TABLE IF EXISTS bt_endgame_model_pool;
+DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchant_models;
 
 CREATE TEMPORARY TABLE bt_endgame_anchor AS
 SELECT
@@ -134,6 +136,31 @@ FROM (
     FROM bt_endgame_merchant_source
 ) numbered;
 
+CREATE TEMPORARY TABLE bt_endgame_model_pool AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY Mob_ID) - 1 AS ModelIndex,
+    Model
+FROM mob
+WHERE Realm <> 0
+  AND Model > 0;
+
+SET @bt_model_count := (SELECT COUNT(*) FROM bt_endgame_model_pool);
+
+CREATE TEMPORARY TABLE bt_endgame_merchant_models AS
+SELECT
+    pick.MerchantIndex,
+    COALESCE(mp.Model, 9) AS Model
+FROM (
+    SELECT
+        MerchantIndex,
+        CASE
+            WHEN @bt_model_count > 0 THEN FLOOR(RAND() * @bt_model_count)
+            ELSE NULL
+        END AS ModelIndex
+    FROM bt_endgame_merchants
+) pick
+LEFT JOIN bt_endgame_model_pool mp ON mp.ModelIndex = pick.ModelIndex;
+
 START TRANSACTION;
 
 DELETE FROM mob
@@ -244,7 +271,7 @@ SELECT
     200 AS Speed,
     a.Heading AS Heading,
     a.Region AS Region,
-    9 AS Model,
+    COALESCE(mm.Model, 9) AS Model,
     50 AS Size,
     30 AS Strength,
     30 AS Constitution,
@@ -285,6 +312,7 @@ SELECT
     '' AS ExplorationChestTag,
     NULL AS LastKilledTime
 FROM bt_endgame_merchants m
+LEFT JOIN bt_endgame_merchant_models mm ON mm.MerchantIndex = m.MerchantIndex
 CROSS JOIN bt_endgame_anchor a
 ORDER BY m.MerchantIndex;
 
@@ -295,6 +323,7 @@ SELECT
     @bt_spawn_region AS SpawnRegion,
     @bt_prefix AS GeneratedPrefix,
     (SELECT COUNT(*) FROM bt_endgame_anchor) AS AnchorCount,
+    (SELECT COUNT(*) FROM bt_endgame_model_pool) AS ModelPoolCount,
     (SELECT COUNT(*) FROM bt_endgame_merchants) AS MerchantCount,
     (SELECT SUM(ItemCount) FROM bt_endgame_merchants) AS ItemCount,
     (SELECT MIN(GuildName) FROM bt_endgame_merchants) AS FirstGuildName,
@@ -309,3 +338,5 @@ DROP TEMPORARY TABLE IF EXISTS bt_endgame_source_names;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_group_names;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchant_source;
 DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchants;
+DROP TEMPORARY TABLE IF EXISTS bt_endgame_model_pool;
+DROP TEMPORARY TABLE IF EXISTS bt_endgame_merchant_models;
