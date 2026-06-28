@@ -12376,10 +12376,6 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
-            // [BT] Temporary logging to track down save issues.
-            if (log.IsDebugEnabled)
-                log.Debug($"Saving player (Player: {this}) (Level: {Level})");
-
             try
             {
                 // [BT] GoldEvents
