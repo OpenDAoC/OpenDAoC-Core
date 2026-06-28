@@ -7,6 +7,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -693,6 +694,8 @@ namespace DOL.GS
                     return;
                 }
 
+                object patternSnapshot = AuditLogService.SnapshotItem(pattern);
+                object targetItemSnapshot = AuditLogService.SnapshotItem(targetItem);
                 bool applied;
                 string error = null;
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
@@ -720,12 +723,32 @@ namespace DOL.GS
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
 
+                string message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null);
+                string responseError = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied.";
+
+                if (applied)
+                {
+                    AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
+                    {
+                        player = AuditLogService.SnapshotPlayer(player),
+                        pattern = patternSnapshot,
+                        targetItem = targetItemSnapshot,
+                        patternType = pattern.GetType().Name,
+                        selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
+                        selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
+                        apiSuccess,
+                        patternConsumed = applied,
+                        message,
+                        error = responseError
+                    });
+                }
+
                 responseCompletionSource.SetResult(new
                 {
                     success = apiSuccess,
                     patternConsumed = applied,
-                    message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null),
-                    error = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied."
+                    message,
+                    error = responseError
                 });
             }, (Player, responseCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
 
