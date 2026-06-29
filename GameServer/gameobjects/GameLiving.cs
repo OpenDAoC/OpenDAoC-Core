@@ -758,6 +758,14 @@ namespace DOL.GS
 					return;
 			}
 
+			if (Properties.ENABLE_GROUP_FIGHT_TRACKING
+				&& attacker is GamePlayer interruptingPlayer
+				&& this is GamePlayer interruptedPlayer
+				&& interruptingPlayer.Realm != interruptedPlayer.Realm)
+			{
+				Services.PvPFightTrackingService.OnGroupPvPInterrupt(interruptingPlayer, interruptedPlayer);
+			}
+
 			// Perform the actual interrupt.
 			if (castingComponent.SpellHandler?.CasterIsAttacked(attacker) == true)
 				return;
