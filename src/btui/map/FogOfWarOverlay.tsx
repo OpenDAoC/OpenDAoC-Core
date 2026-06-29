@@ -122,6 +122,24 @@ function getMonsterComposition(
 } {
   const source = [
     {
+      label: "Grey",
+      count: monsters.greyCount,
+      color: "#adaba5",
+      glow: "rgba(173, 171, 165, 0.55)",
+    },
+    {
+      label: "Green",
+      count: monsters.greenCount,
+      color: "#87f753",
+      glow: "rgba(135, 247, 83, 0.55)",
+    },
+    {
+      label: "Blue",
+      count: monsters.blueCount,
+      color: "#5379f7",
+      glow: "rgba(83, 121, 247, 0.55)",
+    },
+    {
       label: "Yellow",
       count: monsters.yellowCount,
       color: "#f7cb53",
@@ -156,7 +174,7 @@ function getMonsterComposition(
     return {
       total: 0,
       dominantLabel: "No threats detected",
-      dominantColor: "#f2dfb2",
+      dominantColor: "#adaba5",
       segments: source.map((item) => ({ ...item, percent: 0 })),
     };
   }
