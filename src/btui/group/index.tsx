@@ -25,7 +25,6 @@ import { type IconType } from "react-icons";
 import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import BTUIWindow from "../components/BTUIWindow";
-import DAoCButton from "../components/DAoCButton";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import {
   getGroupWindow,
@@ -389,19 +388,19 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
         <IconTile classId={member.classId} small />
       </div>
       <div className="relative z-10 min-w-0 text-left">
-        <div className="truncate text-[12px] leading-[14px] text-[#9b7442] [text-shadow:0_1px_0_#000]">
+        <div className="truncate text-[13px] leading-[15px] text-[#ad854e] [text-shadow:0_1px_0_#000]">
           {member.name}
         </div>
-        <div className="truncate text-[9px] leading-[12px] text-[#91887b]">
+        <div className="truncate text-[10px] leading-[12px] text-[#a89e90]">
           Level {member.level} {getClassName(member.classId)}
         </div>
       </div>
       <div className="relative z-10 text-right">
-        <div className="flex items-center justify-end gap-[2px] text-[9px] leading-[12px] text-[#3f8537]">
+        <div className="flex items-center justify-end gap-[2px] text-[10px] leading-[12px] text-[#4d9f40]">
           {member.isLeader && <FaCrown size={9} className="text-[#b99a45]" />}+
           {formatPercent(member.bonusContributionPercent)}
         </div>
-        <div className="text-[7px] leading-[9px] text-[#8d8578]">
+        <div className="text-[8px] leading-[10px] text-[#9f9587]">
           {bufferLabel}
         </div>
       </div>
@@ -410,8 +409,6 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
 }
 
 function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
-  const tellCommand = `/send ${candidate.accountContactCharacterName} `;
-  const copyTell = () => void navigator.clipboard?.writeText(tellCommand);
   const projectedBreakdown = candidate.projectedBonusBreakdown;
   const uniqueClassRate = getUniqueClassRatePercent(projectedBreakdown);
   const bonusFormula = `${formatPercent(projectedBreakdown?.groupSizeBonusPercent)} group size + ${projectedBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(uniqueClassRate)} = ${formatPercent(projectedBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(projectedBreakdown?.totalBonusPercent)} total bonus with you`;
@@ -419,7 +416,7 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
 
   return (
     <div
-      className="relative grid h-[48px] w-full grid-cols-[42px_minmax(0,1fr)_62px_108px_86px] items-center gap-[8px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
+      className="relative grid h-[50px] w-full grid-cols-[42px_minmax(0,1fr)_76px_128px] items-center gap-[9px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
       style={{
         clipPath:
           "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)",
@@ -432,26 +429,26 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
       <div className="pointer-events-none absolute bottom-[5px] right-[5px] h-[9px] w-[9px] border-b border-r border-black opacity-30" />
       <IconTile classId={candidate.classId} small />
       <div className="min-w-0 text-left">
-        <div className="truncate text-[12px] leading-[14px] text-[#9b7442] [text-shadow:0_1px_0_#000]">
+        <div className="truncate text-[14px] leading-[16px] text-[#ad854e] [text-shadow:0_1px_0_#000]">
           {candidate.name}
         </div>
-        <div className="truncate text-[10px] leading-[12px] text-[#91887b]">
+        <div className="truncate text-[12px] leading-[14px] text-[#a89e90]">
           Level {candidate.level} {getClassName(candidate.classId)}
         </div>
       </div>
-      <div className="text-left text-[10px] text-[#9d9385]">
+      <div className="text-left text-[12px] text-[#afa493]">
         {paused
           ? "Paused"
           : `LFG ${formatBufferPercent(candidate.lfgBufferPercent)}`}
       </div>
       <div
-        className="grid h-[34px] grid-cols-[34px_1fr] items-center gap-[5px] border border-[#2a2622] bg-[#11100f] px-[5px] text-left [text-shadow:0_1px_0_#000]"
+        className="grid h-[36px] grid-cols-[40px_1fr] items-center gap-[6px] border border-[#2a2622] bg-[#11100f] px-[6px] text-left [text-shadow:0_1px_0_#000]"
         title={bonusFormula}
       >
-        <div className="text-center text-[14px] leading-[16px] text-[#428b38]">
+        <div className="text-center text-[16px] leading-[18px] text-[#4d9f40]">
           +{formatPercent(candidate.bonusDeltaPercent)}
         </div>
-        <div className="text-[8px] leading-[10px] text-[#8d8578]">
+        <div className="text-[10px] leading-[12px] text-[#a1988b]">
           <div>
             Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
           </div>
@@ -460,19 +457,6 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
           </div>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={copyTell}
-        disabled={!candidate.canInvite}
-        className={`h-[28px] border border-[#39332d] bg-[linear-gradient(180deg,#211f1c,#151412)] ${serifText} text-[11px] text-[#a49a8c] shadow-[inset_0_1px_0_rgba(255,255,255,0.018),inset_0_0_0_1px_#0a0908] hover:border-[#514940] disabled:text-[#60574d]`}
-        title={`Copy ${tellCommand}`}
-        style={{
-          clipPath:
-            "polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)",
-        }}
-      >
-        {candidate.canInvite ? "Invite" : "Group Full"}
-      </button>
     </div>
   );
 }
@@ -510,24 +494,24 @@ function CharacterFlagRow({
       )}
       <IconTile classId={character.classId} />
       <div className="min-w-0 text-left">
-        <div className="truncate text-[13px] leading-[15px] text-[#c59a4a]">
+        <div className="truncate text-[15px] leading-[17px] text-[#d1a456]">
           {character.name}
           {character.isCurrent ? " (Current)" : ""}
         </div>
-        <div className="truncate text-[11px] leading-[13px] text-[#bfb5a4]">
+        <div className="truncate text-[12px] leading-[14px] text-[#c9beac]">
           Level {character.level} {getClassName(character.classId)}
         </div>
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-[6px] text-[11px] text-[#c8c0b0]">
+      <div className="flex min-w-0 items-center justify-end gap-[6px] text-[12px] text-[#c8c0b0]">
         {character.isGrouped ? (
           <span className="truncate text-[#9d9385]">Grouped</span>
         ) : selected ? (
           <div className="min-w-0 text-right">
-            <div className="inline-flex h-[18px] items-center gap-[4px] border border-[#6a8d42] bg-[#172513] px-[5px] text-[10px] leading-[16px] text-[#8fd36f] shadow-[inset_0_0_0_1px_#071006]">
+            <div className="inline-flex h-[20px] items-center gap-[4px] border border-[#6a8d42] bg-[#172513] px-[6px] text-[11px] leading-[18px] text-[#8fd36f] shadow-[inset_0_0_0_1px_#071006]">
               <FaUserCheck size={10} />
               <span>LFG ON</span>
             </div>
-            <div className="truncate text-[9px] leading-[11px] text-[#b9ad82]">
+            <div className="truncate text-[10px] leading-[12px] text-[#b9ad82]">
               {paused
                 ? "Paused"
                 : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
@@ -549,8 +533,7 @@ export default function GroupWindow() {
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<string[]>(
     [],
   );
-  const [note, setNote] = useState("");
-  const [status, setStatus] = useState("");
+  const [flagUpdateError, setFlagUpdateError] = useState("");
   const [activeTab, setActiveTab] = useState<"find" | "characters">("find");
   const [searchText, setSearchText] = useState("");
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
@@ -590,16 +573,20 @@ export default function GroupWindow() {
   }, [data?.myCharacters]);
 
   const replaceFlagsMutation = useMutation({
-    mutationFn: () => replaceGroupLfgFlags(selectedCharacterIds, note),
-    onSuccess: async (response) => {
-      setStatus(
-        response.success
-          ? "LFG flags updated"
-          : response.error || "Unable to update flags",
-      );
+    mutationFn: (characterIds: string[]) => replaceGroupLfgFlags(characterIds),
+    onSuccess: async (response, characterIds) => {
+      if (response.success) {
+        setSelectedCharacterIds(characterIds);
+        setFlagUpdateError("");
+      } else {
+        setFlagUpdateError(response.error || "Unable to update flags");
+      }
       await refetch();
     },
-    onError: () => setStatus("Unable to reach the group service"),
+    onError: async () => {
+      setFlagUpdateError("Unable to reach the group service");
+      await refetch();
+    },
   });
 
   const currentPlayer = data?.currentPlayer;
@@ -687,12 +674,15 @@ export default function GroupWindow() {
   );
 
   const toggleCharacter = (characterId: string) => {
-    if (!canEditFlags) return;
-    setSelectedCharacterIds((current) =>
-      current.includes(characterId)
-        ? current.filter((id) => id !== characterId)
-        : [...current, characterId],
-    );
+    if (!canEditFlags || replaceFlagsMutation.isPending) return;
+
+    const nextCharacterIds = selectedCharacterIds.includes(characterId)
+      ? selectedCharacterIds.filter((id) => id !== characterId)
+      : [...selectedCharacterIds, characterId];
+
+    setSelectedCharacterIds(nextCharacterIds);
+    setFlagUpdateError("");
+    replaceFlagsMutation.mutate(nextCharacterIds);
   };
 
   const updateLevelFilter = (key: "min" | "max", value: string) => {
@@ -957,9 +947,9 @@ export default function GroupWindow() {
                   </div>
                 </div>
 
-                <div className="relative mb-[7px] grid grid-cols-[1fr_62px_108px_86px] pl-[50px] pr-[8px] text-[11px] leading-[16px] text-[#afa493]">
+                <div className="relative mb-[7px] grid grid-cols-[1fr_76px_128px] pl-[51px] pr-[8px] text-[12px] leading-[17px] text-[#afa493]">
                   <div className="text-left">Players Looking for Group</div>
-                  <div />
+                  <div className="text-left">LFG</div>
                   <div
                     className="flex items-center justify-center gap-[5px] whitespace-nowrap"
                     title="Shows the XP bonus this character adds to your current group. Formula: group size bonus plus class variety bonus."
@@ -967,12 +957,11 @@ export default function GroupWindow() {
                     <span>XP Bonus</span>
                     <FaInfoCircle size={10} className="text-[#8f877b]" />
                   </div>
-                  <div />
                 </div>
 
-                <div className="h-[355px] space-y-[4px] overflow-y-auto pr-[3px]">
+                <div className="h-[355px] space-y-[5px] overflow-y-auto pr-[3px]">
                   {isLoading ? (
-                    <div className="pt-[120px] text-center text-[13px] text-[#948b7c]">
+                    <div className="pt-[120px] text-center text-[14px] text-[#948b7c]">
                       Searching...
                     </div>
                   ) : filteredCandidates.length ? (
@@ -983,7 +972,7 @@ export default function GroupWindow() {
                       />
                     ))
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[13px] text-[#948b7c]">
+                    <div className="flex h-full items-center justify-center text-[14px] text-[#948b7c]">
                       No players match these filters.
                     </div>
                   )}
@@ -991,48 +980,30 @@ export default function GroupWindow() {
               </>
             ) : (
               <>
-                <div className="mb-[9px] flex items-center justify-between text-[13px] text-[#dcd4c0]">
+                <div className="mb-[9px] flex items-center justify-between text-[14px] text-[#dcd4c0]">
                   <span>Flag Characters Looking for Group</span>
                   <span className="text-[#948b7c]">
-                    {selectedCharacterIds.length} active
+                    {replaceFlagsMutation.isPending
+                      ? "Saving..."
+                      : `${selectedCharacterIds.length} active`}
                   </span>
                 </div>
-                <div className="h-[311px] space-y-[6px] overflow-y-auto pr-[3px]">
+                <div className="h-[390px] space-y-[6px] overflow-y-auto pr-[3px]">
                   {myCharacters.map((character) => (
                     <CharacterFlagRow
                       key={character.characterId}
                       character={character}
                       selected={selectedSet.has(character.characterId)}
-                      disabled={!canEditFlags}
+                      disabled={!canEditFlags || replaceFlagsMutation.isPending}
                       onToggle={() => toggleCharacter(character.characterId)}
                     />
                   ))}
                 </div>
-                <div className="absolute bottom-[12px] left-[10px] right-[10px] grid grid-cols-[1fr_112px] gap-[10px]">
-                  <textarea
-                    value={note}
-                    onChange={(event) =>
-                      setNote(event.target.value.slice(0, 120))
-                    }
-                    className="h-[50px] resize-none border border-[#3d3933] bg-[#101010] px-[8px] py-[6px] text-[12px] text-[#d6d0bf] outline-none placeholder:text-[#8f877b]"
-                    placeholder="Optional note..."
-                  />
-                  <div>
-                    <DAoCButton
-                      onClick={() => replaceFlagsMutation.mutate()}
-                      disabled={!canEditFlags || replaceFlagsMutation.isPending}
-                      type="ingame"
-                      className="h-[30px] w-full text-[12px]"
-                    >
-                      Save LFG
-                    </DAoCButton>
-                    <div className="mt-[5px] truncate text-[10px] text-[#948b7c]">
-                      {isGrouped
-                        ? "Disabled while grouped"
-                        : status || "Solo only"}
-                    </div>
+                {flagUpdateError && (
+                  <div className="absolute bottom-[13px] left-[12px] right-[12px] truncate text-[12px] text-[#c88d79]">
+                    {flagUpdateError}
                   </div>
-                </div>
+                )}
               </>
             )}
           </StonePanel>
@@ -1055,17 +1026,6 @@ export default function GroupWindow() {
               {isFetching ? "Refreshing" : "Refresh List"}
             </button>
           )}
-
-          <button
-            className={`absolute left-[17px] top-[528px] flex h-[32px] w-[116px] items-center justify-center border border-[#463f35] bg-[linear-gradient(180deg,#292620,#151311)] ${serifText} text-[12px] text-[#c9bda8] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] hover:text-white`}
-            title="Leave Group"
-            style={{
-              clipPath:
-                "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)",
-            }}
-          >
-            Leave Group
-          </button>
         </div>
       </div>
     </BTUIWindow>

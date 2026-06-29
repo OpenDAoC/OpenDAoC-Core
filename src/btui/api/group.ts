@@ -32,12 +32,10 @@ export interface GroupWindowCandidate extends GroupWindowCharacter {
   accountContactCharacterName: string;
   flaggedAt: string;
   expiresAt: string;
-  note?: string;
   projectedBonusPercent: number;
   currentBonusBreakdown: GroupBonusBreakdown;
   projectedBonusBreakdown: GroupBonusBreakdown;
   bonusDeltaPercent: number;
-  canInvite: boolean;
 }
 
 export interface GroupWindowState {
@@ -78,9 +76,8 @@ export const getGroupWindow = async (
 
 export const replaceGroupLfgFlags = async (
   characterIds: string[],
-  note?: string,
 ): Promise<GroupWindowState> => {
-  return await httpPost("group/lfg-flags", { characterIds, note });
+  return await httpPost("group/lfg-flags", { characterIds });
 };
 
 export const removeGroupLfgFlags = async (
