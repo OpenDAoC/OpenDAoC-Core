@@ -206,7 +206,12 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            return BTUtils.IsRegionInGame(zone.ZoneRegion.ID);
+            if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID))
+            {
+                return false;
+            }
+
+            return ResolveZoneGenerationRealm(zone) != eRealm.None;
         }
 
         private static int CountActiveGeneratedZoneQuests(ushort zoneId)
@@ -1038,13 +1043,18 @@ namespace Blackthorn.GS
 
         private static eRealm ResolveQuestRealm(Zone zone, GameNPC target)
         {
-            eRealm realm = BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
+            eRealm realm = ResolveZoneGenerationRealm(zone);
             if (realm != eRealm.None)
             {
                 return realm;
             }
 
             return BTUtils.GetRealmFromRegionId(target?.CurrentRegionID ?? 0);
+        }
+
+        private static eRealm ResolveZoneGenerationRealm(Zone zone)
+        {
+            return BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
         }
 
         private static DBRewardQuestStep BuildKillStep(ZoneQuestObjective objective)
