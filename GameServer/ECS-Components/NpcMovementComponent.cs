@@ -44,7 +44,6 @@ namespace DOL.GS
         public int MaxFollowDistance { get; private set; }
         public string PathID { get; set; }
         public PathPoint CurrentPathPoint { get; set; }
-        public bool IsReturningToSpawnPoint { get; private set; }
         public int RoamingRange { get; set; }
         public long MovementStartTick { get; set; }
         public long MovementElapsedTicks => IsMoving ? GameLoop.GameLoopTime - MovementStartTick : 0;
@@ -164,7 +163,6 @@ namespace DOL.GS
             _movementState = MovementState.None;
             StopFollowing();
             StopMovingOnPath();
-            CancelReturnToSpawnPoint();
 
             if (IsMoving)
                 UpdateMovement(0);
@@ -270,14 +268,7 @@ namespace DOL.GS
             Owner.TargetObject = null;
             Owner.attackComponent.StopAttack();
             (Owner.Brain as StandardMobBrain)?.ClearAggroList();
-            IsReturningToSpawnPoint = true;
             PathTo(new(Owner.SpawnPoint.X, Owner.SpawnPoint.Y, Owner.SpawnPoint.Z), speed);
-        }
-
-        public void CancelReturnToSpawnPoint()
-        {
-            ClearAntiExploitImmunity();
-            IsReturningToSpawnPoint = false;
         }
 
         public void Roam(short speed)
@@ -421,6 +412,12 @@ namespace DOL.GS
             // If the distance we are about to move is greater than the distance to the target, we have arrived.
             _ownerPosition = moveSqr >= distSqr ? _destination : potentialPosition;
             _lastPositionUpdateTick = GameLoop.GameLoopTime;
+        }
+
+        protected override void RemoveFromServiceObjectStore()
+        {
+            base.RemoveFromServiceObjectStore();
+            ClearAntiExploitImmunity();
         }
 
         private void ProcessMovementRequest()
@@ -680,7 +677,7 @@ namespace DOL.GS
         {
             // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
             // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
-            // NPCs that can't be teleported receive a damage immunity ability and start regenerating HP.
+            // NPCs that are in combat and can't be teleported receive a damage immunity ability and start regenerating HP.
             // This helps against exploits and misplaced NPCs.
 
             // Pets following their owner are teleported at their feet if both are out of combat.
@@ -692,10 +689,13 @@ namespace DOL.GS
                 if (JumpToClosestReachableNode(this, destination))
                     return;
 
-                StartAntiExploitImmunity();
+                if (Owner.InCombat || Owner.Brain is StandardMobBrain { HasAggro: true })
+                    StartAntiExploitImmunity();
             }
-            else if (!Owner.InCombat && !petBrain.Owner.InCombat &&
-                     FollowTarget != null && petBrain.Owner == FollowTarget)
+            else if (!Owner.InCombat &&
+                !petBrain.Owner.InCombat &&
+                FollowTarget != null &&
+                petBrain.Owner == FollowTarget)
             {
                 if (TeleportPetToFloorBeneathOwner(this, petBrain))
                     return;
@@ -769,15 +769,6 @@ namespace DOL.GS
 
             if (IsFlagSet(MovementState.Follow))
                 return;
-
-            if (IsReturningToSpawnPoint)
-            {
-                _ownerPosition = _destination;
-                UpdateMovement(0);
-                CancelReturnToSpawnPoint();
-                TurnTo(Owner.SpawnHeading);
-                return;
-            }
 
             if (IsFlagSet(MovementState.OnPath))
             {

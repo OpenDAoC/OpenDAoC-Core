@@ -824,7 +824,6 @@ namespace DOL.GS
 			get => movementComponent.CurrentPathPoint;
 			set => movementComponent.CurrentPathPoint = value;
 		}
-		public bool IsReturningToSpawnPoint => movementComponent.IsReturningToSpawnPoint;
 		public bool IsImmuneWalkingBack { get; set; }
 		public int RoamingRange
 		{
@@ -886,11 +885,6 @@ namespace DOL.GS
 		public virtual void ReturnToSpawnPoint(short speed)
 		{
 			movementComponent.ReturnToSpawnPoint(speed);
-		}
-
-		public virtual void CancelReturnToSpawnPoint()
-		{
-			movementComponent.CancelReturnToSpawnPoint();
 		}
 
 		public virtual void Roam(short speed)
