@@ -7,6 +7,8 @@ interface MapRendererProps {
   showRealmOverview: boolean;
   showingFrontiers: boolean;
   playerInfo: any;
+  overviewRealm?: number;
+  overviewFrontiersOnly?: boolean;
   currentMap: MapZone | undefined;
   allZones: MapZone[];
   mapMarkersToDraw: MapMarker[];
@@ -54,6 +56,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   showRealmOverview,
   showingFrontiers,
   playerInfo,
+  overviewRealm,
+  overviewFrontiersOnly,
   currentMap,
   allZones,
   mapMarkersToDraw,
@@ -85,6 +89,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       <RealmOverviewMap
         showingFrontiers={showingFrontiers}
         playerInfo={playerInfo}
+        overviewRealm={overviewRealm}
+        overviewFrontiersOnly={overviewFrontiersOnly}
         allZones={allZones}
         mapMarkersToDraw={mapMarkersToDraw}
         currentMap={currentMap}

@@ -12,6 +12,8 @@ import { CursorLoc, MapCursorLocDisplay } from "./MapCursorLoc";
 interface RealmOverviewMapProps {
   showingFrontiers: boolean;
   playerInfo: any;
+  overviewRealm?: number;
+  overviewFrontiersOnly?: boolean;
   allZones: MapZone[];
   mapMarkersToDraw: MapMarker[];
   currentMap: MapZone | undefined;
@@ -48,6 +50,8 @@ interface RealmOverviewMapProps {
 const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   showingFrontiers,
   playerInfo,
+  overviewRealm,
+  overviewFrontiersOnly,
   allZones,
   mapMarkersToDraw,
   currentMap,
@@ -72,32 +76,82 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   const markerSizeScale =
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
 
+  const getRegionEntryForZone = (zoneId: number) =>
+    Object.entries(regionData as Record<string, any>).find(([, region]) =>
+      (region?.Zones ?? []).some((zone: any) => zone.ZoneID === zoneId),
+    );
+
+  const getRealmForZone = (zone: MapZone): number => {
+    if (zone.Realm > 0) {
+      return zone.Realm;
+    }
+
+    const regionEntry = getRegionEntryForZone(zone.ZoneID);
+    const realm = Number(regionEntry?.[0]);
+    return Number.isFinite(realm) ? realm : zone.Realm;
+  };
+
+  const getRegionIdForRealm = (realm: number): number | undefined =>
+    (regionData as Record<string, any>)[String(realm)]?.RegionID;
+
+  const buildSelectedMapZone = (zone: MapZone): MapZone => {
+    const canonicalZone =
+      allZones.find((item) => item.ZoneID === zone.ZoneID) ?? zone;
+    const realm = getRealmForZone(canonicalZone);
+    const isFrontiers = canonicalZone.IsFrontiers ?? zone.IsFrontiers ?? false;
+
+    return {
+      ...canonicalZone,
+      ZoneID: zone.ZoneID,
+      RegionID:
+        canonicalZone.RegionID ??
+        zone.RegionID ??
+        getRegionIdForRealm(realm) ??
+        0,
+      ZoneName: zone.ZoneName,
+      Realm: realm,
+      color: "#FFFFFF",
+      IsFrontiers: isFrontiers,
+      ZoneType:
+        canonicalZone.ZoneType ??
+        zone.ZoneType ??
+        (isFrontiers ? "frontiers" : "normal"),
+      OffsetX: zone.OffsetX,
+      OffsetY: zone.OffsetY,
+    };
+  };
+
   // ── Zone layout (memoized — only recomputes when realm/zones change, not on
   //    every mapTransform update). allZones already carries Realm from JSON so
   //    we no longer mutate regionData on every render.
   const { zonesToShow, minX, minY, baseScale, zoneLayouts } = useMemo(() => {
     const baseScale = 588 / 8;
 
-    const realmToShow = playerInfo?.regionName
-      ? Number(
-          Object.keys(regionData).find(
-            (key) =>
-              (regionData[key as keyof typeof regionData] as any).RegionName ===
-              playerInfo.regionName,
-          ),
-        ) ||
-        playerInfo?.realm ||
-        1
-      : playerInfo?.realm || 1;
+    const realmToShow = overviewRealm
+      ? overviewRealm
+      : playerInfo?.regionName
+        ? Number(
+            Object.keys(regionData).find(
+              (key) =>
+                (regionData[key as keyof typeof regionData] as any)
+                  .RegionName === playerInfo.regionName,
+            ),
+          ) ||
+          playerInfo?.realm ||
+          1
+        : playerInfo?.realm || 1;
 
     const playerRegion =
       regionData[realmToShow.toString() as keyof typeof regionData];
 
     // Build playerRegionData with Realm tag — immutable, no side-effects on
     // imported data (the old mutation loop caused bugs + wasted every render).
-    const playerRegionData: any[] = playerRegion
+    const playerRegionZones: any[] = playerRegion
       ? playerRegion.Zones.map((zone: any) => ({ ...zone, Realm: realmToShow }))
       : [];
+    const playerRegionData = overviewFrontiersOnly
+      ? playerRegionZones.filter((zone: any) => zone.IsFrontiers)
+      : playerRegionZones;
 
     const zonesToShow: any[] = showingFrontiers ? allZones : playerRegionData;
 
@@ -136,7 +190,14 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
     });
 
     return { zonesToShow, minX, minY, baseScale, zoneLayouts };
-  }, [allZones, showingFrontiers, playerInfo?.realm, playerInfo?.regionName]);
+  }, [
+    allZones,
+    showingFrontiers,
+    overviewRealm,
+    overviewFrontiersOnly,
+    playerInfo?.realm,
+    playerInfo?.regionName,
+  ]);
 
   if (!playerInfo?.realm) {
     return <div>You are realm 0, no map found</div>;
@@ -308,17 +369,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                 e.stopPropagation();
 
                 if (dragDistance < 5) {
-                  onSelectMap({
-                    ZoneID: zone.ZoneID,
-                    RegionID: zone.RegionID,
-                    ZoneName: zone.ZoneName,
-                    Realm: playerInfo?.realm || 0,
-                    color: "#FFFFFF",
-                    IsFrontiers: zone.IsFrontiers || false,
-                    ZoneType: "normal",
-                    OffsetX: zone.OffsetX,
-                    OffsetY: zone.OffsetY,
-                  });
+                  onSelectMap(buildSelectedMapZone(zone));
                 }
               }}
               onContextMenu={handleMapContextMenu}

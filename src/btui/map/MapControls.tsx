@@ -1,5 +1,6 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import Tooltip from "rc-tooltip";
+import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { isAreaRegionsEnabled } from "./MapConstants";
@@ -35,6 +36,29 @@ interface MapControlsProps {
   setMarkerVisibility: (value: MarkerVisibilitySettings) => void;
 }
 
+const getRegionNameForMap = (
+  map: MapZone | undefined,
+  fallbackRegionName: string | undefined,
+): string | undefined => {
+  if (!map) {
+    return fallbackRegionName;
+  }
+
+  const regionEntry = Object.values(regionData as Record<string, any>).find(
+    (region) =>
+      region?.RegionID === map.RegionID ||
+      (region?.Zones ?? []).some((zone: any) => zone.ZoneID === map.ZoneID),
+  );
+
+  return (
+    regionEntry?.RegionName ??
+    (map.Realm > 0
+      ? (regionData as Record<string, any>)[String(map.Realm)]?.RegionName
+      : undefined) ??
+    fallbackRegionName
+  );
+};
+
 const MapControls: React.FC<MapControlsProps> = ({
   showingFrontiers,
   showRealmOverview,
@@ -66,6 +90,10 @@ const MapControls: React.FC<MapControlsProps> = ({
   };
   const isMarkerTypeVisible = (type: MapMarkerType) =>
     markerVisibility[type] ?? defaultMarkerVisibility[type] ?? true;
+  const currentMapRegionName = getRegionNameForMap(
+    currentMap,
+    playerInfo?.regionName,
+  );
   const areAllMarkersVisible = configurableMarkerTypes.every((type) =>
     isMarkerTypeVisible(type),
   );
@@ -98,7 +126,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                 className="ysabeauBold text-sm text-btgold transition-[filter]"
                 onClick={() => setShowRealmOverview(true)}
               >
-                {playerInfo?.regionName}
+                {currentMapRegionName}
               </button>
               <span className="text-neutral-600 text-xs">›</span>
               <button className="text-sm text-neutral-300 hover:text-white transition-colors whitespace-nowrap">

@@ -2,6 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { useEntityInfluences } from "../../hooks/useEntityInfluences";
 import zoneData from "../../data/zone_data.json";
+import regionData from "../../data/region_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -86,6 +87,8 @@ interface MapPingContextMenu {
 
 const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
 const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
+const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
+const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
 
 const readPersistedMapView = (): PersistedMapView => {
   try {
@@ -153,6 +156,33 @@ const normalizeSharedLocationPayload = (
     y,
     z: Number.isFinite(z) ? z : undefined,
   };
+};
+
+const getTransformForSelectedMap = (map: MapZone) =>
+  map.ZoneName === "Overview" && map.ZoneType === "frontiers"
+    ? FRONTIERS_OVERVIEW_TRANSFORM
+    : SINGLE_ZONE_TRANSFORM;
+
+const getRealmForMap = (
+  map: MapZone | undefined,
+  fallbackRealm: number | undefined,
+): number | undefined => {
+  if (!map) {
+    return fallbackRealm;
+  }
+
+  if (map.Realm > 0) {
+    return map.Realm;
+  }
+
+  const regionEntry = Object.entries(regionData as Record<string, any>).find(
+    ([, region]) =>
+      region?.RegionID === map.RegionID ||
+      (region?.Zones ?? []).some((zone: any) => zone.ZoneID === map.ZoneID),
+  );
+  const realm = Number(regionEntry?.[0]);
+
+  return Number.isFinite(realm) && realm > 0 ? realm : fallbackRealm;
 };
 
 const getAcceptedGroupSize = (posting: ActivePosting) =>
@@ -352,6 +382,18 @@ function Map() {
 
   const showingFrontiers =
     currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";
+  const overviewRealm =
+    showRealmOverview && !showingFrontiers
+      ? getRealmForMap(currentMap, playerInfo?.realm)
+      : undefined;
+  const overviewFocusZoneId =
+    showRealmOverview && !showingFrontiers
+      ? overrideMapZone?.ZoneID
+      : undefined;
+  const overviewFrontiersOnly =
+    showRealmOverview && !showingFrontiers
+      ? currentMap?.IsFrontiers === true
+      : false;
 
   // Use websocket hook
   const { stateMarkers } = useMapWebsocket(
@@ -504,13 +546,15 @@ function Map() {
     handleMouseLeave,
     handleWheel,
     centerOverviewOnPlayer,
-    defaultTransform,
   } = useMapPanZoom({
     showRealmOverview,
     showingFrontiers,
     playerInfo,
     stateMarkers,
     allZones,
+    overviewRealm,
+    overviewFocusZoneId,
+    overviewFrontiersOnly,
     initialTransform: persistedMapView.mapTransform,
     dragElementRef: innerTransformRef,
   });
@@ -554,7 +598,7 @@ function Map() {
     setShowRealmOverview(false);
     setSelectedMarker(marker);
     setFocusedMarkerId(marker.id);
-    setMapTransform(defaultTransform);
+    setMapTransform(SINGLE_ZONE_TRANSFORM);
     return true;
   };
 
@@ -609,7 +653,7 @@ function Map() {
       setFocusedMarkerId(marker.id);
       setOverrideMapZone(zone);
       setShowRealmOverview(false);
-      setMapTransform(defaultTransform);
+      setMapTransform(SINGLE_ZONE_TRANSFORM);
     };
 
     applySharedLocation();
@@ -622,7 +666,7 @@ function Map() {
     window.addEventListener("btui-window-extra-data", onExtraData);
     return () =>
       window.removeEventListener("btui-window-extra-data", onExtraData);
-  }, [allZones, defaultTransform, setMapTransform]);
+  }, [allZones, setMapTransform]);
 
   useEffect(() => {
     setParentSizes((a) => a + 1);
@@ -835,7 +879,7 @@ function Map() {
     setSelectedMarker(undefined);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
-    setMapTransform(defaultTransform);
+    setMapTransform(getTransformForSelectedMap(map));
   };
 
   const onSelectMarker = (marker: MapMarker) => {
@@ -854,7 +898,7 @@ function Map() {
       if (markerZone) {
         setOverrideMapZone(markerZone);
         setShowRealmOverview(false);
-        setMapTransform(defaultTransform);
+        setMapTransform(SINGLE_ZONE_TRANSFORM);
       }
     }
 
@@ -1045,6 +1089,8 @@ function Map() {
                       showRealmOverview={showRealmOverview}
                       showingFrontiers={showingFrontiers}
                       playerInfo={playerInfo}
+                      overviewRealm={overviewRealm}
+                      overviewFrontiersOnly={overviewFrontiersOnly}
                       currentMap={currentMap}
                       allZones={allZones}
                       mapMarkersToDraw={searchFilteredMapMarkers}

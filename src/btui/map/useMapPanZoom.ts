@@ -15,6 +15,9 @@ interface UseMapPanZoomProps {
   playerInfo: any;
   stateMarkers: MapMarker[];
   allZones: any[];
+  overviewRealm?: number;
+  overviewFocusZoneId?: number;
+  overviewFrontiersOnly?: boolean;
   initialTransform?: { x: number; y: number; scale: number };
   /** Ref to the inner transform div inside RealmOverviewMap. When provided,
    *  drag updates write directly to the DOM element's style instead of going
@@ -28,9 +31,33 @@ export const useMapPanZoom = ({
   playerInfo,
   stateMarkers,
   allZones,
+  overviewRealm,
+  overviewFocusZoneId,
+  overviewFrontiersOnly,
   initialTransform,
   dragElementRef,
 }: UseMapPanZoomProps) => {
+  const realmToShow = useMemo(() => {
+    if (overviewRealm && overviewRealm > 0) {
+      return overviewRealm;
+    }
+
+    if (playerInfo?.regionName) {
+      const regionRealm = Number(
+        Object.keys(regionData).find(
+          (key) =>
+            (regionData[key as keyof typeof regionData] as any).RegionName ===
+            playerInfo.regionName,
+        ),
+      );
+      if (Number.isFinite(regionRealm) && regionRealm > 0) {
+        return regionRealm;
+      }
+    }
+
+    return playerInfo?.realm;
+  }, [overviewRealm, playerInfo?.realm, playerInfo?.regionName]);
+
   // ── Content bounds for pan clamping ─────────────────────────────────────
   const contentBounds = useMemo(() => {
     if (!showRealmOverview && !showingFrontiers) {
@@ -41,21 +68,15 @@ export const useMapPanZoom = ({
     }
 
     const baseScale = VIEW / 8;
-    const realmToShow = playerInfo?.regionName
-      ? Number(
-          Object.keys(regionData).find(
-            (key) =>
-              (regionData[key as keyof typeof regionData] as any).RegionName ===
-              playerInfo.regionName,
-          ),
-        ) || playerInfo?.realm
-      : playerInfo?.realm;
     const playerRegion = realmToShow
       ? regionData[realmToShow.toString() as keyof typeof regionData]
       : null;
+    const playerRegionZones = playerRegion?.Zones ?? [];
     const zonesToUse: any[] = showingFrontiers
       ? allZones
-      : (playerRegion?.Zones ?? []);
+      : overviewFrontiersOnly
+        ? playerRegionZones.filter((zone: any) => zone.IsFrontiers)
+        : playerRegionZones;
     if (!zonesToUse.length) return null;
     const minOX = Math.min(...zonesToUse.map((z: any) => z.OffsetX));
     const maxOX = Math.max(...zonesToUse.map((z: any) => z.OffsetX));
@@ -67,10 +88,10 @@ export const useMapPanZoom = ({
     };
   }, [
     allZones,
+    overviewFrontiersOnly,
     showRealmOverview,
     showingFrontiers,
-    playerInfo?.realm,
-    playerInfo?.regionName,
+    realmToShow,
   ]);
 
   const clampPan = (
@@ -420,18 +441,11 @@ export const useMapPanZoom = ({
     const zoneSize = 588;
     const padding = 0;
 
-    const realmToShow = playerInfo.regionName
-      ? Number(
-          Object.keys(regionData).find(
-            (key) =>
-              (regionData[key as keyof typeof regionData] as any).RegionName ===
-              playerInfo.regionName,
-          ),
-        ) || playerInfo.realm
-      : playerInfo.realm;
     const playerRegion =
-      regionData[realmToShow.toString() as keyof typeof regionData];
-    const playerRegionData = playerRegion?.Zones;
+      regionData[realmToShow?.toString() as keyof typeof regionData];
+    const playerRegionData = overviewFrontiersOnly
+      ? playerRegion?.Zones?.filter((zone: any) => zone.IsFrontiers)
+      : playerRegion?.Zones;
     const zonesToShow = showingFrontiers ? allZones : playerRegionData;
     if (!zonesToShow || zonesToShow.length === 0) return;
 
@@ -507,20 +521,15 @@ export const useMapPanZoom = ({
 
     if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
 
-    const realmToShow = playerInfo.regionName
-      ? Number(
-          Object.keys(regionData).find(
-            (key) =>
-              (regionData[key as keyof typeof regionData] as any).RegionName ===
-              playerInfo.regionName,
-          ),
-        ) || playerInfo.realm
-      : playerInfo.realm;
     const playerRegion =
-      regionData[realmToShow.toString() as keyof typeof regionData];
+      regionData[realmToShow?.toString() as keyof typeof regionData];
     if (!playerRegion) return;
 
-    const playerRegionData = playerRegion.Zones;
+    const playerRegionData = overviewFrontiersOnly
+      ? playerRegion.Zones.filter((zone: any) => zone.IsFrontiers)
+      : playerRegion.Zones;
+
+    if (playerRegionData.length === 0) return;
 
     const minX = Math.min(...playerRegionData.map((zone: any) => zone.OffsetX));
     const maxX = Math.max(...playerRegionData.map((zone: any) => zone.OffsetX));
@@ -537,6 +546,22 @@ export const useMapPanZoom = ({
       Math.min(588 / contentWidth, 588 / contentHeight) * 0.85;
 
     const fitScale = Math.min(1, baseFitScale * 1.35);
+
+    if (overviewFocusZoneId != null) {
+      const focusZone = playerRegionData.find(
+        (z: any) => z.ZoneID === overviewFocusZoneId,
+      );
+
+      if (focusZone) {
+        const zoneLeft = (focusZone.OffsetX - minX) * baseScale;
+        const zoneTop = (focusZone.OffsetY - minY) * baseScale;
+        const x = 588 / 2 - (zoneLeft + zoneSize / 2) * fitScale;
+        const y = 588 / 2 - (zoneTop + zoneSize / 2) * fitScale;
+
+        setMapTransform({ x, y, scale: fitScale });
+        return;
+      }
+    }
 
     const playerMarker =
       stateMarkers.find(
@@ -578,7 +603,15 @@ export const useMapPanZoom = ({
     const x = (588 - contentWidth * fitScale) / 2;
     const y = (588 - contentHeight * fitScale) / 2;
     setMapTransform({ x, y, scale: fitScale });
-  }, [showRealmOverview, playerInfo?.realm, playerInfo?.zoneId, stateMarkers]);
+  }, [
+    overviewFocusZoneId,
+    overviewFrontiersOnly,
+    playerInfo?.realm,
+    playerInfo?.zoneId,
+    realmToShow,
+    showRealmOverview,
+    stateMarkers,
+  ]);
 
   return {
     mapTransform,
