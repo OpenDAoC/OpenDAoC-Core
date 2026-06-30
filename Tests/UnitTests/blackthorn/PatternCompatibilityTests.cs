@@ -398,10 +398,12 @@ public sealed class PatternCompatibilityTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(eSpellType.DirectDamage, false, 101)]
-    [InlineData(eSpellType.DirectDamage, true, 91)]
-    [InlineData(eSpellType.Lifedrain, false, 71)]
-    [InlineData(eSpellType.DamageAdd, false, 11.9)]
+    [InlineData(eSpellType.DirectDamage, false, 109)]
+    [InlineData(eSpellType.DirectDamage, true, 99)]
+    [InlineData(eSpellType.Lifedrain, false, 79)]
+    [InlineData(eSpellType.DamageOverTime, false, 71)]
+    [InlineData(eSpellType.DamageAdd, false, 12.0)]
+    [InlineData(eSpellType.DamageShield, false, 9.3)]
     public void PatternHelper_ReturnsExpectedDamageCaps(eSpellType spellType, bool aoe, double expected)
     {
         double result = BlackthornPatternHelper.GetMaxDamageForSpellType(spellType, aoe);
@@ -411,10 +413,14 @@ public sealed class PatternCompatibilityTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(eSpellType.Lifedrain, 100)]
-    [InlineData(eSpellType.Heal, 91)]
-    [InlineData(eSpellType.PowerHeal, 95)]
-    [InlineData(eSpellType.CombatSpeedBuff, 23)]
+    [InlineData(eSpellType.AblativeArmor, 121)]
+    [InlineData(eSpellType.Heal, 99)]
+    [InlineData(eSpellType.EnduranceHeal, 91)]
+    [InlineData(eSpellType.PowerHeal, 111)]
+    [InlineData(eSpellType.CombatSpeedBuff, 27)]
+    [InlineData(eSpellType.HealthRegenBuff, 65)]
+    [InlineData(eSpellType.DexterityQuicknessDebuff, 63)]
+    [InlineData(eSpellType.StrengthConstitutionDebuff, 63)]
     public void PatternHelper_ReturnsExpectedValueCaps(eSpellType spellType, double expected)
     {
         double result = BlackthornPatternHelper.GetMaxValueForSpellType(spellType);
@@ -424,28 +430,34 @@ public sealed class PatternCompatibilityTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(eSpellType.DirectDamage, false, false, 96, 101)]
-    [InlineData(eSpellType.DirectDamage, false, true, 96, 101)]
-    [InlineData(eSpellType.DirectDamage, true, false, 86, 91)]
-    [InlineData(eSpellType.AblativeArmor, false, true, 101, 115)]
-    [InlineData(eSpellType.CombatSpeedBuff, false, false, 21, 23)]
-    public void PatternHelper_GeneratedUpgradeStaysWithinDeclaredRange(eSpellType spellType, bool aoe, bool isRare, double min, double max)
+    [InlineData(eSpellType.DirectDamage, false, false, 105)]
+    [InlineData(eSpellType.DirectDamage, false, true, 107)]
+    [InlineData(eSpellType.DirectDamage, true, false, 95)]
+    [InlineData(eSpellType.DirectDamage, true, true, 97)]
+    [InlineData(eSpellType.DamageAdd, false, false, 11.8)]
+    [InlineData(eSpellType.DamageAdd, false, true, 11.9)]
+    [InlineData(eSpellType.AblativeArmor, false, true, 118)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, false, 25)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, true, 26)]
+    public void PatternHelper_GeneratedUpgradeReturnsPatternCap(eSpellType spellType, bool aoe, bool isRare, double expected)
     {
-        for (int i = 0; i < 25; i++)
-        {
-            double result = BlackthornPatternHelper.GenerateUpgradeForSpellType(spellType, isRare, aoe);
+        double result = BlackthornPatternHelper.GenerateUpgradeForSpellType(spellType, isRare, aoe);
 
-            Assert.InRange(result, min, max);
-        }
+        Assert.Equal(expected, result);
     }
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(eSpellType.CombatSpeedBuff, false, 21, false, 18)]
-    [InlineData(eSpellType.CombatSpeedBuff, false, 21, true, 90)]
-    [InlineData(eSpellType.DamageOverTime, false, 66, false, 60)]
-    [InlineData(eSpellType.DamageOverTime, false, 66, true, 90)]
-    public void PatternHelper_ReturnsWeightedUpgradeSuccessChance(eSpellType spellType, bool aoe, double currentValue, bool isRare, double expected)
+    [InlineData(eSpellType.CombatSpeedBuff, false, 24, false, 100)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 25, false, 0)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 24, true, 0)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 25, true, 100)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 26, true, 0)]
+    [InlineData(eSpellType.DamageOverTime, false, 68, false, 100)]
+    [InlineData(eSpellType.DamageOverTime, false, 68, true, 0)]
+    [InlineData(eSpellType.DamageOverTime, false, 69, true, 100)]
+    [InlineData(eSpellType.DamageOverTime, false, 70, true, 0)]
+    public void PatternHelper_ReturnsTierGateUpgradeSuccessChance(eSpellType spellType, bool aoe, double currentValue, bool isRare, double expected)
     {
         double result = BlackthornPatternHelper.GetUpgradeSuccessChanceForSpellType(
             spellType,
@@ -454,6 +466,56 @@ public sealed class PatternCompatibilityTests
             aoe);
 
         Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PatternHelper_CommonAndRareAmplificationUseTierCaps()
+    {
+        Spell dropDirectDamage = CreateSpell(990010, "103 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 103);
+        Spell commonDirectDamage = CreateSpell(990011, "105 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 105);
+
+        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(dropDirectDamage, isRare: false, out double commonValue, out int commonSteps));
+        Assert.Equal(105, commonValue);
+        Assert.Equal(1, commonSteps);
+
+        Assert.False(BlackthornPatternHelper.TryGetNextAmplificationValue(dropDirectDamage, isRare: true, out _, out _));
+        Assert.True(BlackthornPatternHelper.IsCommonAmplificationMaxed(commonDirectDamage));
+        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(commonDirectDamage, isRare: true, out double rareValue, out int rareSteps));
+        Assert.Equal(107, rareValue);
+        Assert.Equal(1, rareSteps);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PatternHelper_AmplificationPreviewDoesNotRollRareChance()
+    {
+        Spell commonDirectDamage = CreateSpell(990014, "105 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 105);
+
+        Assert.True(BlackthornPatternHelper.TryGetAmplificationPreviewValues(
+            commonDirectDamage,
+            isRare: true,
+            out double currentValue,
+            out double guaranteedValue,
+            out double rarePlusTwoValue,
+            out double rarePlusThreeValue));
+
+        Assert.Equal(105, currentValue);
+        Assert.Equal(107, guaranteedValue);
+        Assert.Equal(0, rarePlusTwoValue);
+        Assert.Equal(0, rarePlusThreeValue);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PatternHelper_CookingAddsOneTierUpToCookingCap()
+    {
+        Spell rareDirectDamage = CreateSpell(990012, "107 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 107);
+        Spell cookedDirectDamage = CreateSpell(990013, "109 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 109);
+
+        Assert.True(BlackthornPatternHelper.TryGetCookingAmplificationValue(rareDirectDamage, out double cookedValue));
+        Assert.Equal(109, cookedValue);
+        Assert.False(BlackthornPatternHelper.TryGetCookingAmplificationValue(cookedDirectDamage, out _));
     }
 
     [Fact]
@@ -510,6 +572,30 @@ public sealed class PatternCompatibilityTests
             Assert.NotNull(valueResult);
             Assert.Equal(selfHaste.ID, valueResult.ID);
             Assert.Equal(eSpellTarget.SELF, valueResult.Target);
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SpellAttributeLookup_WithRadiusPreservesAoeState()
+    {
+        Spell singleTargetDamage = CreateSpell(990005, "Single Target Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 97, radius: 0);
+        Spell areaDamage = CreateSpell(990006, "Area Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 97, radius: 350);
+
+        WithIndexedSpells([singleTargetDamage, areaDamage], () =>
+        {
+            Spell result = SkillBase.GetSpellByAttributes(
+                eSpellType.DirectDamage,
+                damage: 97,
+                value: 0,
+                damageType: eDamageType.Natural,
+                duration: 0,
+                target: eSpellTarget.SELF,
+                radius: 350);
+
+            Assert.NotNull(result);
+            Assert.Equal(areaDamage.ID, result.ID);
+            Assert.Equal(350, result.Radius);
         });
     }
 
@@ -599,7 +685,7 @@ public sealed class PatternCompatibilityTests
         return Assert.IsType<bool>(result);
     }
 
-    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds, eSpellTarget target = eSpellTarget.SELF, double damage = 0)
+    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds, eSpellTarget target = eSpellTarget.SELF, double damage = 0, int radius = 0)
     {
         return new Spell(new DbSpell
         {
@@ -610,7 +696,8 @@ public sealed class PatternCompatibilityTests
             Damage = damage,
             Value = value,
             DamageType = (int)eDamageType.Natural,
-            Duration = durationSeconds
+            Duration = durationSeconds,
+            Radius = radius
         }, requiredLevel: 1);
     }
 

@@ -90,6 +90,20 @@ public class DbItemDataMetadataTests
     }
 
     [Fact]
+    public void SetMetadata_PreservesRareAmplificationBonusFlags()
+    {
+        var itemData = new DbItemData();
+        var metadata = new ItemMetadata();
+        metadata.AdditionalData.RareAmplificationProcChanceApplied = true;
+        metadata.AdditionalData.RareAmplificationChargeBonusApplied = true;
+
+        itemData.SetMetadata(metadata);
+
+        Assert.True(itemData.Metadata.AdditionalData.RareAmplificationProcChanceApplied);
+        Assert.True(itemData.Metadata.AdditionalData.RareAmplificationChargeBonusApplied);
+    }
+
+    [Fact]
     public void AdditionalData_IsStronglyTyped()
     {
         var metadata = new ItemMetadata();

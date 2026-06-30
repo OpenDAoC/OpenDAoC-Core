@@ -66,6 +66,34 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void ApplyReforgeProcUpgrade_CooksProcAndChargeValues()
+    {
+        Spell rareDamage = CreateSpell(990020, "107 Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 107);
+        Spell cookedDamage = CreateSpell(990021, "109 Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 109);
+        Spell rareHaste = CreateSpell(990022, "26% Haste", eSpellType.CombatSpeedBuff, value: 26, durationSeconds: 60);
+        Spell cookedHaste = CreateSpell(990023, "27% Haste", eSpellType.CombatSpeedBuff, value: 27, durationSeconds: 60);
+        var item = new DbInventoryItem
+        {
+            ProcSpellID = rareDamage.ID,
+            ProcChance = 10,
+            SpellID = rareHaste.ID,
+            Charges = 1,
+            MaxCharges = 20,
+        };
+
+        WithIndexedSpells([rareDamage, cookedDamage, rareHaste, cookedHaste], () =>
+        {
+            InvokeApplyReforgeProcUpgrade(item, alreadyApplied: false);
+        });
+
+        Assert.Equal(cookedDamage.ID, item.ProcSpellID);
+        Assert.Equal(11, item.ProcChance);
+        Assert.Equal(cookedHaste.ID, item.SpellID);
+        Assert.Equal(25, item.MaxCharges);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ValidateStats_AllowsExistingStatsWhenCachedUtilityIsRoundedDown()
     {
         var item = new DbInventoryItem
@@ -213,9 +241,10 @@ public sealed class KeepReforgeUtilityBudgetTests
         };
 
         var inventoryItem = new GameInventoryItem(new DbInventoryItem(template));
+        double templateUtility = ItemUtilityCalculator.GetTotalUtility(template);
 
-        Assert.Equal(64.00, Math.Round(template.GetTotalUtility(), 2));
-        Assert.Equal(template.GetTotalUtility(), inventoryItem.GetTotalUtility());
+        Assert.Equal(64.00, Math.Round(templateUtility, 2));
+        Assert.Equal(templateUtility, inventoryItem.GetTotalUtility());
     }
 
     [Fact]
@@ -285,5 +314,54 @@ public sealed class KeepReforgeUtilityBudgetTests
         typeof(KeepReforgeService)
             .GetMethod("ApplyReforgeProcUpgrade", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { item, alreadyApplied });
+    }
+
+    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds, eSpellTarget target = eSpellTarget.SELF, double damage = 0, int radius = 0)
+    {
+        return new Spell(new DbSpell
+        {
+            SpellID = spellId,
+            Name = name,
+            Target = target.ToString(),
+            Type = spellType.ToString(),
+            Damage = damage,
+            Value = value,
+            DamageType = (int)eDamageType.Natural,
+            Duration = durationSeconds,
+            Radius = radius
+        }, requiredLevel: 1);
+    }
+
+    private static void WithIndexedSpells(IReadOnlyCollection<Spell> spells, Action action)
+    {
+        FieldInfo field = typeof(SkillBase).GetField("m_spellIndex", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingFieldException(nameof(SkillBase), "m_spellIndex");
+        var index = (Dictionary<int, Spell>)(field.GetValue(null)
+            ?? throw new InvalidOperationException("SkillBase spell index was not initialized."));
+
+        var previousValues = new Dictionary<int, Spell>();
+        foreach (Spell spell in spells)
+        {
+            if (index.TryGetValue(spell.ID, out Spell? existing) && existing != null)
+                previousValues[spell.ID] = existing;
+        }
+
+        try
+        {
+            foreach (Spell spell in spells)
+                index[spell.ID] = spell;
+
+            action();
+        }
+        finally
+        {
+            foreach (Spell spell in spells)
+            {
+                if (previousValues.TryGetValue(spell.ID, out Spell? previous) && previous != null)
+                    index[spell.ID] = previous;
+                else
+                    index.Remove(spell.ID);
+            }
+        }
     }
 }

@@ -248,6 +248,8 @@ namespace Blackthorn.Commands
                 return false;
             }
 
+            bool isRare = pattern.Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
+
             foreach (DbItemTemplate template in GetEffectItemTemplates())
             {
                 DbItemTemplate candidate = new(template);
@@ -262,7 +264,15 @@ namespace Blackthorn.Commands
                     continue;
                 }
 
-                if (!CanAmplificationItemStillUpgrade(candidate, procSpell, chargeSpell, procMatches, chargeMatches))
+                if (!PrepareAmplificationCandidate(candidate, procSpell, chargeSpell, procMatches, chargeMatches, isRare))
+                {
+                    continue;
+                }
+
+                procSpell = candidate.ProcSpellID != 0 ? SkillBase.GetSpellByID(candidate.ProcSpellID) : null;
+                chargeSpell = candidate.SpellID != 0 && candidate.MaxCharges > 0 ? SkillBase.GetSpellByID(candidate.SpellID) : null;
+
+                if (!CanAmplificationItemStillUpgrade(procSpell, chargeSpell, procMatches, chargeMatches, isRare))
                 {
                     continue;
                 }
@@ -286,50 +296,91 @@ namespace Blackthorn.Commands
             return false;
         }
 
-        private static bool CanAmplificationItemStillUpgrade(
+        private static bool PrepareAmplificationCandidate(
             DbItemTemplate itemTemplate,
             Spell procSpell,
             Spell chargeSpell,
             bool procMatches,
-            bool chargeMatches)
+            bool chargeMatches,
+            bool isRare)
         {
-            if ((procMatches && itemTemplate.ProcChance < 12) || (chargeMatches && itemTemplate.MaxCharges > 0 && itemTemplate.MaxCharges < 20))
+            if (!isRare)
             {
                 return true;
             }
 
-            if ((procMatches && SpellHasDamageHeadroom(procSpell)) || (chargeMatches && SpellHasDamageHeadroom(chargeSpell)))
+            bool preparedMatch = false;
+
+            if (procMatches)
             {
-                return true;
+                if (!TryGetCommonMaxedSpellId(procSpell, out int spellId))
+                {
+                    return false;
+                }
+
+                itemTemplate.ProcSpellID = spellId;
+                preparedMatch = true;
             }
 
-            if ((procMatches && SpellHasValueHeadroom(procSpell)) || (chargeMatches && SpellHasValueHeadroom(chargeSpell)))
+            if (chargeMatches)
             {
-                return true;
+                if (!TryGetCommonMaxedSpellId(chargeSpell, out int spellId))
+                {
+                    return false;
+                }
+
+                itemTemplate.SpellID = spellId;
+                preparedMatch = true;
             }
 
-            return false;
+            return preparedMatch;
         }
 
-        private static bool SpellHasDamageHeadroom(Spell spell)
+        private static bool TryGetCommonMaxedSpellId(Spell spell, out int spellId)
         {
-            if (spell == null || spell.Damage == 0)
+            spellId = 0;
+
+            if (spell == null)
             {
                 return false;
             }
 
-            return spell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(spell.SpellType, spell.Radius > 0);
-        }
+            if (BlackthornPatternHelper.IsCommonAmplificationMaxed(spell))
+            {
+                spellId = spell.ID;
+                return true;
+            }
 
-        private static bool SpellHasValueHeadroom(Spell spell)
-        {
-            if (spell == null || spell.Value == 0)
+            double cap = BlackthornPatternHelper.GetCommonAmplificationCap(spell.SpellType, spell.Radius > 0);
+            if (cap <= 0)
             {
                 return false;
             }
 
-            double currentValue = spell.SpellType == eSpellType.Lifedrain ? Math.Abs(spell.Value) : spell.Value;
-            return currentValue < BlackthornPatternHelper.GetMaxValueForSpellType(spell.SpellType);
+            Spell upgradedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cap);
+            if (upgradedSpell == null)
+            {
+                return false;
+            }
+
+            spellId = upgradedSpell.ID;
+            return true;
+        }
+
+        private static bool CanAmplificationItemStillUpgrade(
+            Spell procSpell,
+            Spell chargeSpell,
+            bool procMatches,
+            bool chargeMatches,
+            bool isRare)
+        {
+            if ((procMatches && BlackthornPatternHelper.CanUpgradeSpellWithAmplification(procSpell, isRare)) ||
+                (chargeMatches && BlackthornPatternHelper.CanUpgradeSpellWithAmplification(chargeSpell, isRare)))
+            {
+                return true;
+            }
+
+            return isRare && ((procMatches && procSpell != null) || (chargeMatches && chargeSpell != null));
         }
 
         private static GameInventoryItem CreateSpeedTarget(BlackthornPattern_Speed pattern)

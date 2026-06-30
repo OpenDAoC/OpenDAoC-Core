@@ -2930,25 +2930,35 @@ namespace DOL.GS
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType)
         {
-            return GetSpellByAttributes(spellType, damage, value, damageType, null, null);
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, null, null);
         }
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration)
         {
-            return GetSpellByAttributes(spellType, damage, value, damageType, duration, null);
+            return GetSpellByAttributes(spellType, damage, value, damageType, duration, null, null);
         }
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target)
         {
-            return GetSpellByAttributes(spellType, damage, value, damageType, null, target);
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, null);
         }
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target)
         {
-            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target);
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, null);
         }
 
-        private static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int? duration, eSpellTarget? target)
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, radius);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, radius);
+        }
+
+        private static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int? duration, eSpellTarget? target, int? radius)
         {
             Spell spell;
             m_syncLockUpdates.EnterReadLock();
@@ -2962,7 +2972,8 @@ namespace DOL.GS
                         Math.Abs(candidate.Value - value) >= .01 ||
                         candidate.DamageType != damageType ||
                         duration.HasValue && candidate.Duration != duration.Value ||
-                        target.HasValue && candidate.Target != target.Value)
+                        target.HasValue && candidate.Target != target.Value ||
+                        radius.HasValue && candidate.Radius != radius.Value)
                     {
                         continue;
                     }

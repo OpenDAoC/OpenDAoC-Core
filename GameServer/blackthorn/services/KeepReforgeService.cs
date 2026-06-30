@@ -3398,18 +3398,51 @@ namespace DOL.GS
             if (item == null || alreadyApplied)
                 return;
 
+            ApplyReforgeAmplificationValue(item);
+
             if (item.MaxCharges > 0 || item.Charges > 0 || item.MaxCharges1 > 0 || item.Charges1 > 0)
             {
                 item.MaxCharges = GetUpgradedReforgeMaxCharges(item.MaxCharges);
                 item.MaxCharges1 = GetUpgradedReforgeMaxCharges(item.MaxCharges1);
             }
-            else if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
+
+            if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
             {
                 item.ProcChance = GetUpgradedReforgeProcChance(item.ProcChance);
             }
 
             item.Dirty = true;
             GameServer.Database.SaveObject(item);
+        }
+
+        private static void ApplyReforgeAmplificationValue(DbInventoryItem item)
+        {
+            if (TryGetCookedSpellId(item.ProcSpellID, out int procSpellId))
+                item.ProcSpellID = procSpellId;
+            if (TryGetCookedSpellId(item.ProcSpellID1, out int procSpellId1))
+                item.ProcSpellID1 = procSpellId1;
+            if ((item.MaxCharges > 0 || item.Charges > 0) && TryGetCookedSpellId(item.SpellID, out int spellId))
+                item.SpellID = spellId;
+            if ((item.MaxCharges1 > 0 || item.Charges1 > 0) && TryGetCookedSpellId(item.SpellID1, out int spellId1))
+                item.SpellID1 = spellId1;
+        }
+
+        private static bool TryGetCookedSpellId(int spellId, out int cookedSpellId)
+        {
+            cookedSpellId = 0;
+            if (spellId <= 0)
+                return false;
+
+            Spell spell = SkillBase.GetSpellByID(spellId);
+            if (!BlackthornPatternHelper.TryGetCookingAmplificationValue(spell, out double cookedValue))
+                return false;
+
+            Spell cookedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cookedValue);
+            if (cookedSpell == null)
+                return false;
+
+            cookedSpellId = cookedSpell.ID;
+            return true;
         }
     }
 }

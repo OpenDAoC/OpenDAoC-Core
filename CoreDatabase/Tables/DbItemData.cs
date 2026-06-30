@@ -65,6 +65,12 @@ namespace DOL.Database
 
         [JsonPropertyName("darknessFallsSealBonusRewardsClaimed")]
         public bool DarknessFallsSealBonusRewardsClaimed { get; set; }
+
+        [JsonPropertyName("rareAmplificationProcChanceApplied")]
+        public bool RareAmplificationProcChanceApplied { get; set; }
+
+        [JsonPropertyName("rareAmplificationChargeBonusApplied")]
+        public bool RareAmplificationChargeBonusApplied { get; set; }
     }
 
     /// <summary>
@@ -420,7 +426,9 @@ namespace DOL.Database
                 SpellcraftEnhancementStatProperty = additionalData.SpellcraftEnhancementStatProperty,
                 SpellcraftEnhancementStatValue = additionalData.SpellcraftEnhancementStatValue,
                 DarknessFallsSealRewardMultiplier = additionalData.DarknessFallsSealRewardMultiplier,
-                DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed
+                DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed,
+                RareAmplificationProcChanceApplied = additionalData.RareAmplificationProcChanceApplied,
+                RareAmplificationChargeBonusApplied = additionalData.RareAmplificationChargeBonusApplied
             };
         }
     }

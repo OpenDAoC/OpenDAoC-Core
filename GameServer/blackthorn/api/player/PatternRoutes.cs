@@ -114,13 +114,81 @@ namespace DOL.GS
             if (pattern is BlackthornPattern_Amplification)
             {
                 Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+                bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
                 if (patternSpell != null)
-                    return $"Improves a matching {patternSpell.SpellType} proc or charge on a compatible item.";
+                {
+                    return isRare
+                        ? $"Improves a common-maxed {patternSpell.SpellType} proc or charge, with a chance at +2 or +3 value and a one-time proc/charge bonus."
+                        : $"Improves a matching {patternSpell.SpellType} proc or charge by +1 value, up to the next tier.";
+                }
 
                 return "Improves a matching proc or charge on a compatible item.";
             }
 
             return "Applies this pattern's modification to a compatible item.";
+        }
+
+        private static string GetUpgradePreviewDescription(BlackthornPattern pattern, DbInventoryItem selectedTarget)
+        {
+            if (pattern is not BlackthornPattern_Amplification || selectedTarget == null)
+                return null;
+
+            Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+            if (patternSpell == null || !pattern.CanApplyToItem(selectedTarget, out _))
+                return null;
+
+            bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
+            Spell procSpell = selectedTarget.ProcSpellID != 0 ? SkillBase.GetSpellByID(selectedTarget.ProcSpellID) : null;
+            Spell chargeSpell = selectedTarget.SpellID != 0 && selectedTarget.MaxCharges > 0 ? SkillBase.GetSpellByID(selectedTarget.SpellID) : null;
+            List<string> parts = new List<string>();
+
+            AddAmplificationPreviewPart(parts, "Proc", procSpell, patternSpell.SpellType, isRare);
+            AddAmplificationPreviewPart(parts, "Charge", chargeSpell, patternSpell.SpellType, isRare);
+
+            if (isRare && procSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(selectedTarget))
+            {
+                byte oldProcChance = selectedTarget.ProcChance > 0 ? selectedTarget.ProcChance : (byte)10;
+                byte newProcChance = BlackthornPatternHelper.GetRareAmplificationProcChance(selectedTarget.ProcChance);
+                parts.Add($"proc chance {oldProcChance}% -> {newProcChance}%");
+            }
+
+            if (isRare && chargeSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationChargeBonus(selectedTarget))
+            {
+                int newMaxCharges = BlackthornPatternHelper.GetRareAmplificationMaxCharges(selectedTarget.MaxCharges);
+                parts.Add($"charges {selectedTarget.MaxCharges} -> {newMaxCharges}");
+            }
+
+            return parts.Count > 0
+                ? $"Selected item: {string.Join("; ", parts)}."
+                : null;
+        }
+
+        private static void AddAmplificationPreviewPart(List<string> parts, string effectName, Spell spell, eSpellType patternSpellType, bool isRare)
+        {
+            if (spell == null || spell.SpellType != patternSpellType)
+                return;
+
+            if (!BlackthornPatternHelper.TryGetAmplificationPreviewValues(
+                    spell,
+                    isRare,
+                    out double currentValue,
+                    out double guaranteedValue,
+                    out double rarePlusTwoValue,
+                    out double rarePlusThreeValue))
+            {
+                return;
+            }
+
+            string valueText = $"{effectName.ToLowerInvariant()} value {BlackthornPatternHelper.FormatAmplificationValue(currentValue)} -> {BlackthornPatternHelper.FormatAmplificationValue(guaranteedValue)}";
+            List<string> luckyValues = new List<string>();
+            if (rarePlusTwoValue > 0)
+                luckyValues.Add($"25%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusTwoValue)}");
+            if (rarePlusThreeValue > 0)
+                luckyValues.Add($"10%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusThreeValue)}");
+            if (luckyValues.Count > 0)
+                valueText += $" ({string.Join(", ", luckyValues)})";
+
+            parts.Add(valueText);
         }
 
         private static bool IsAllowedSkinRarity(string patternName, int vendorPrice)
@@ -521,6 +589,7 @@ namespace DOL.GS
                         slot = pattern.SlotPosition
                     },
                     effectDescription = GetEffectDescription(pattern),
+                    upgradePreviewDescription = GetUpgradePreviewDescription(pattern, selectedTarget),
                     compatibilityDescription = pattern.GetCompatibilityDescription(),
                     successChance = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _)
                         ? pattern.GetSuccessChance(selectedTarget)
