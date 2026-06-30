@@ -1231,7 +1231,7 @@ pub async fn open_webview_window(
             url = "/btui/minimenu".to_string();
             type_str = "MiniMenu";
             width = 360.0;
-            height = 285.0;
+            height = 370.0;
             window_name_label = "MiniMenu".to_string();
         }
         "RealmHonor" => {

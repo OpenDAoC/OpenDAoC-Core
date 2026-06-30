@@ -9,7 +9,7 @@ import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 
 const SIZE = {
   Width: 360,
-  Height: 285,
+  Height: 370,
 };
 
 const MENU_ITEMS = [
@@ -18,7 +18,7 @@ const MENU_ITEMS = [
   { label: "Inventory", windowName: "Inventory" },
   { label: "Chat", windowName: "Chat" },
   { label: "Commands", windowName: "CommandCenter", tooltip: "Command Center" },
-  { label: "LFG", windowName: "LFG" },
+  { label: "Grp", windowName: "Group", tooltip: "/grp" },
   { label: "Guild", windowName: "Guild" },
   { label: "Items", windowName: "Items", tooltip: "Item Database" },
   { label: "Sequences", windowName: "Sequences" },
