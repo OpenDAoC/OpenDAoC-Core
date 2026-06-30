@@ -32,7 +32,7 @@ namespace Blackthorn.GS
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
         private const int AreaQuestMaxLevelOffset = 10;
-        private const int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * 2;
+        private static readonly int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * DOL.GS.ServerProperties.Properties.OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
         private const int ObjectiveRumorYellDistance = 2000;
         private const int ObjectiveAlertQuestCooldownMilliseconds = 1000 * 60 * 30;
         private const int ObjectiveRumorCooldownMilliseconds = 1000 * 60 * 3;
