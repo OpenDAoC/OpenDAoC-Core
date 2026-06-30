@@ -21,5 +21,6 @@ export enum MessageType {
   CommandCenterMessage = 21,
   QueueStateUpdate = 22,
   LootRollUpdate = 23,
+  RefetchExplorationPolygons = 24,
   Ping = 99,
 }

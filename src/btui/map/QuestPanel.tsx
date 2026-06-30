@@ -150,6 +150,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           destroyTooltipOnHide={true}
           placement="top"
           trigger={["hover"]}
+          getTooltipContainer={() => document.body}
           overlay={
             <div className="px-2 py-1 bg-black text-white">
               Click to refresh quests
@@ -163,24 +164,45 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             {isFetching ? "Refreshing..." : "Quests"}
           </button>
         </Tooltip>
-        <button
-          onClick={() => setShowAllQuests(!showAllQuests)}
-          className={`-mr-2 border px-2 py-1 text-xs transition-colors ${
-            showAllQuests
-              ? "border-white/60 bg-white/15 text-white"
-              : "border-neutral-700 text-neutral-500 hover:border-neutral-500 hover:text-neutral-200"
-          }`}
-        >
-          All Quests
-        </button>
+        <div className="-mr-2 flex items-center gap-1.5">
+          <span
+            className={`text-xs ${showAllQuests ? "text-white" : "text-neutral-500"}`}
+          >
+            All Quests
+          </span>
+          <Tooltip
+            overlayClassName="pop-in pointer-events-none"
+            destroyTooltipOnHide={true}
+            placement="left"
+            trigger={["hover"]}
+            getTooltipContainer={() => document.body}
+            overlay={
+              <div className="px-2 py-1 bg-black text-white whitespace-nowrap">
+                Toggle all quests
+              </div>
+            }
+          >
+            <button
+              type="button"
+              onClick={() => setShowAllQuests(!showAllQuests)}
+              className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
+            >
+              <img
+                src={
+                  showAllQuests
+                    ? "/client/checked.webp"
+                    : "/client/unchecked.webp"
+                }
+                alt="Toggle all quests"
+                className="h-[16px] w-[16px]"
+              />
+            </button>
+          </Tooltip>
+        </div>
       </div>
 
       {/* Zone explore progress */}
-      <button
-        type="button"
-        onClick={onShowMissingExploration}
-        className="relative block h-[26px] w-full overflow-hidden border-b border-neutral-800 bg-black text-left transition-colors hover:bg-neutral-950"
-      >
+      <div className="relative h-[30px] w-full overflow-hidden border-b border-neutral-800 bg-black">
         <div
           style={{
             width: zoneExploreProgress.percent,
@@ -191,32 +213,51 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           }}
           className="absolute inset-y-0 left-0"
         />
-        <div className="relative flex h-full items-center justify-between px-3">
-          <span className="text-xs leading-none text-neutral-400">
+        <div className="relative flex h-full items-center justify-between pl-3 pr-1">
+          <span className="-translate-y-px text-xs text-neutral-400">
             Explore {playerInfo?.zoneName}
           </span>
-          <span className="text-xs leading-none text-neutral-500">
-            {zoneExploreProgress.percent}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs leading-none text-neutral-500">
+              {zoneExploreProgress.percent}
+            </span>
+            <Tooltip
+              overlayClassName="pop-in pointer-events-none"
+              destroyTooltipOnHide={true}
+              placement="top"
+              trigger={["hover"]}
+              getTooltipContainer={() => document.body}
+              overlay={
+                <div className="px-2 py-1 bg-black text-white">
+                  Show missing exploration
+                </div>
+              }
+            >
+              <button
+                type="button"
+                onClick={onShowMissingExploration}
+                className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
+              >
+                <img
+                  src="/client/magnifying_glass.webp"
+                  alt="Show missing"
+                  className="h-[18px] w-[18px]"
+                />
+              </button>
+            </Tooltip>
+          </div>
         </div>
-      </button>
+      </div>
 
       {showNamedTomeProgress && (
-        <button
-          type="button"
-          onClick={onToggleNamedTomeHighlight}
-          className={`relative block h-[52px] w-full overflow-hidden border-b text-left transition-colors ${
+        <div
+          className={`relative h-[52px] w-full overflow-hidden border-b text-left transition-colors ${
             namedTomeProgress.highlighted
               ? "border-red-400/70 bg-[#2a0707] shadow-[inset_0_0_16px_rgba(185,28,28,0.55)]"
               : isNamedTomeReady
-                ? "border-[#7755b8]/70 bg-[#130c22] shadow-[inset_0_0_18px_rgba(124,58,237,0.2)] hover:bg-[#1a102f]"
-                : "border-neutral-800 bg-[#090706] hover:bg-[#120c0a]"
+                ? "border-[#7755b8]/70 bg-[#130c22] shadow-[inset_0_0_18px_rgba(124,58,237,0.2)]"
+                : "border-neutral-800 bg-[#090706]"
           }`}
-          title={
-            hasNamedTome
-              ? "Highlight polygons with unkilled named monsters"
-              : "Named tome progress"
-          }
         >
           <div
             style={{
@@ -233,7 +274,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           {isNamedTomeReady && (
             <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(12,8,24,0.12)_0%,rgba(12,8,24,0.5)_72%,rgba(12,8,24,0.7)_100%)]" />
           )}
-          <div className="relative flex h-full items-center justify-between gap-3 px-3">
+          <div className="relative flex h-full items-center justify-between gap-3 pl-3 pr-1">
             <div className="flex min-w-0 items-center gap-2">
               <div
                 className="slot h-[32px] w-[32px] shrink-0 border border-[#6d5740]/65 bg-black/75 shadow-[0_0_8px_rgba(0,0,0,0.65)]"
@@ -264,34 +305,60 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 )}
               </div>
             </div>
-            <div
-              className={`shrink-0 border px-2 py-1 text-right ${
-                isNamedTomeReady
-                  ? "border-purple-300/60 bg-[#080611]/85"
-                  : "border-[#5a4b38] bg-black/70"
-              }`}
-            >
-              <div
-                className={`text-[10px] uppercase leading-none ${
-                  isNamedTomeReady ? "text-purple-100" : "text-neutral-500"
-                }`}
-              >
-                {tomeBadgeLabel}
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="text-right">
+                <div
+                  className={`text-[10px] uppercase leading-none ${
+                    isNamedTomeReady ? "text-purple-100" : "text-neutral-500"
+                  }`}
+                >
+                  {tomeBadgeLabel}
+                </div>
+                <div
+                  className={`mt-0.5 text-xs font-semibold leading-none ${
+                    isNamedTomeReady ? "text-white" : "text-red-100"
+                  }`}
+                >
+                  {namedTomeProgress.loading
+                    ? "..."
+                    : hasNamedTome
+                      ? `${namedTomeProgress.current}/${namedTomeProgress.max}`
+                      : "-"}
+                </div>
               </div>
-              <div
-                className={`mt-0.5 text-xs font-semibold leading-none ${
-                  isNamedTomeReady ? "text-white" : "text-red-100"
-                }`}
+              <Tooltip
+                overlayClassName="pop-in pointer-events-none"
+                destroyTooltipOnHide={true}
+                placement="top"
+                trigger={["hover"]}
+                getTooltipContainer={() => document.body}
+                overlay={
+                  <div className="px-2 py-1 bg-black text-white">
+                    {hasNamedTome
+                      ? "Highlight polygons with unkilled named monsters"
+                      : "Named tome progress"}
+                  </div>
+                }
               >
-                {namedTomeProgress.loading
-                  ? "..."
-                  : hasNamedTome
-                    ? `${namedTomeProgress.current}/${namedTomeProgress.max}`
-                    : "-"}
-              </div>
+                <button
+                  type="button"
+                  onClick={onToggleNamedTomeHighlight}
+                  className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
+                >
+                  <img
+                    src={
+                      namedTomeProgress.highlighted
+                        ? "/client/checked.webp"
+                        : "/client/unchecked.webp"
+                    }
+                    alt="Toggle highlight"
+                    className="h-[16px] w-[16px]"
+                  />
+                </button>
+              </Tooltip>
             </div>
           </div>
-        </button>
+        </div>
       )}
       {/* Scrollable content */}
       <div

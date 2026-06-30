@@ -301,6 +301,9 @@ export interface ExplorationPolygon {
       areaQuestDiscoveredCount?: number;
     };
     monsters: {
+      greyCount: number;
+      greenCount: number;
+      blueCount: number;
       yellowCount: number;
       orangeCount: number;
       redCount: number;
