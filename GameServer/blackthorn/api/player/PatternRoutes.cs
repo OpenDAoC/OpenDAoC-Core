@@ -118,8 +118,8 @@ namespace DOL.GS
                 if (patternSpell != null)
                 {
                     return isRare
-                        ? $"Improves a common-maxed {patternSpell.SpellType} proc or charge, with a chance at +2 or +3 value and a one-time proc/charge bonus."
-                        : $"Improves a matching {patternSpell.SpellType} proc or charge by +1 value, up to the next tier.";
+                        ? $"Improves a matching {patternSpell.SpellType} proc or charge by at least +1 value, with a chance at +2 or +3 value and a one-time proc/charge bonus."
+                        : $"Improves a matching {patternSpell.SpellType} proc or charge by +1 value, up to one tier from that item's original value.";
                 }
 
                 return "Improves a matching proc or charge on a compatible item.";
@@ -142,8 +142,8 @@ namespace DOL.GS
             Spell chargeSpell = selectedTarget.SpellID != 0 && selectedTarget.MaxCharges > 0 ? SkillBase.GetSpellByID(selectedTarget.SpellID) : null;
             List<string> parts = new List<string>();
 
-            AddAmplificationPreviewPart(parts, "Proc", procSpell, patternSpell.SpellType, isRare);
-            AddAmplificationPreviewPart(parts, "Charge", chargeSpell, patternSpell.SpellType, isRare);
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Proc, "Proc", procSpell, patternSpell.SpellType, isRare);
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Charge, "Charge", chargeSpell, patternSpell.SpellType, isRare);
 
             if (isRare && procSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(selectedTarget))
             {
@@ -163,12 +163,21 @@ namespace DOL.GS
                 : null;
         }
 
-        private static void AddAmplificationPreviewPart(List<string> parts, string effectName, Spell spell, eSpellType patternSpellType, bool isRare)
+        private static void AddAmplificationPreviewPart(
+            List<string> parts,
+            DbInventoryItem selectedTarget,
+            BlackthornPatternHelper.AmplificationEffectSlot slot,
+            string effectName,
+            Spell spell,
+            eSpellType patternSpellType,
+            bool isRare)
         {
             if (spell == null || spell.SpellType != patternSpellType)
                 return;
 
             if (!BlackthornPatternHelper.TryGetAmplificationPreviewValues(
+                    selectedTarget,
+                    slot,
                     spell,
                     isRare,
                     out double currentValue,

@@ -287,25 +287,13 @@ namespace DOL.GS
             }
 
             bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
-            List<(bool IsProc, Spell Spell)> matchingEffects = new();
+            List<(bool IsProc, BlackthornPatternHelper.AmplificationEffectSlot Slot, Spell Spell)> matchingEffects = new();
             if (procMatches)
-                matchingEffects.Add((true, procSpell));
+                matchingEffects.Add((true, BlackthornPatternHelper.AmplificationEffectSlot.Proc, procSpell));
             if (chargeMatches)
-                matchingEffects.Add((false, chargeSpell));
+                matchingEffects.Add((false, BlackthornPatternHelper.AmplificationEffectSlot.Charge, chargeSpell));
 
-            if (isRare)
-            {
-                foreach ((_, Spell spell) in matchingEffects)
-                {
-                    if (!BlackthornPatternHelper.IsCommonAmplificationMaxed(spell))
-                    {
-                        player.Out.SendMessage("Rare amplification patterns can only be used after common patterns have maxed this proc or charge tier.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-                }
-            }
-
-            bool canUpgradeValue = matchingEffects.Any(effect => BlackthornPatternHelper.CanUpgradeSpellWithAmplification(effect.Spell, isRare));
+            bool canUpgradeValue = matchingEffects.Any(effect => BlackthornPatternHelper.CanUpgradeSpellWithAmplification(weaponOrArmor, effect.Slot, effect.Spell, isRare));
             bool canApplyRareProcBonus = isRare && procMatches && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(weaponOrArmor);
             bool canApplyRareChargeBonus = isRare && chargeMatches && !BlackthornPatternHelper.HasRareAmplificationChargeBonus(weaponOrArmor);
 
@@ -317,6 +305,7 @@ namespace DOL.GS
 
             bool markRareProcBonus = false;
             bool markRareChargeBonus = false;
+            List<(BlackthornPatternHelper.AmplificationEffectSlot Slot, Spell Spell, BlackthornPatternHelper.AmplificationMechanic Mechanic, double AddedValue)> contributionUpdates = new();
 
             return SafelyModifyItem(player, targetItem, this, (unique, pattern) =>
             {
@@ -325,9 +314,9 @@ namespace DOL.GS
                 bool upgraded = false;
                 bool hasError = false;
 
-                foreach ((bool isProcEffect, Spell spellToUpgrade) in matchingEffects)
+                foreach ((bool isProcEffect, BlackthornPatternHelper.AmplificationEffectSlot slot, Spell spellToUpgrade) in matchingEffects)
                 {
-                    if (!BlackthornPatternHelper.TryGetNextAmplificationValue(spellToUpgrade, isRare, out double newValue, out int rolledSteps))
+                    if (!BlackthornPatternHelper.TryGetNextAmplificationValue(weaponOrArmor, slot, spellToUpgrade, isRare, out double newValue, out double addedValue, out int rolledSteps))
                         continue;
 
                     Spell upgradedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spellToUpgrade, newValue);
@@ -348,6 +337,11 @@ namespace DOL.GS
                     string bonusText = rolledSteps > 1 ? $" Lucky +{rolledSteps} roll!" : string.Empty;
                     upgradeMessages.Add($"{effectType} value upgraded from {BlackthornPatternHelper.FormatAmplificationValue(oldValue)} to {BlackthornPatternHelper.FormatAmplificationValue(newValue)}.{bonusText}");
                     soundToPlay = rolledSteps > 1 ? (ushort)0x04 : (ushort)0x03;
+                    contributionUpdates.Add((
+                        slot,
+                        spellToUpgrade,
+                        isRare ? BlackthornPatternHelper.AmplificationMechanic.RarePattern : BlackthornPatternHelper.AmplificationMechanic.CommonPattern,
+                        addedValue));
                     upgraded = true;
                 }
 
@@ -390,6 +384,9 @@ namespace DOL.GS
                 return UpgradeResult.Success;
             }, newInventoryItem =>
             {
+                foreach ((BlackthornPatternHelper.AmplificationEffectSlot slot, Spell spell, BlackthornPatternHelper.AmplificationMechanic mechanic, double addedValue) in contributionUpdates)
+                    BlackthornPatternHelper.MarkAmplificationContribution(newInventoryItem, slot, spell, mechanic, addedValue);
+
                 if (markRareProcBonus || markRareChargeBonus)
                     BlackthornPatternHelper.MarkRareAmplificationBonuses(newInventoryItem, markRareProcBonus, markRareChargeBonus);
             });
@@ -995,19 +992,13 @@ namespace DOL.GS
             }
 
             bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
-            List<Spell> matchingSpells = new();
+            List<(BlackthornPatternHelper.AmplificationEffectSlot Slot, Spell Spell)> matchingSpells = new();
             if (procMatches)
-                matchingSpells.Add(procSpell);
+                matchingSpells.Add((BlackthornPatternHelper.AmplificationEffectSlot.Proc, procSpell));
             if (chargeMatches)
-                matchingSpells.Add(chargeSpell);
+                matchingSpells.Add((BlackthornPatternHelper.AmplificationEffectSlot.Charge, chargeSpell));
 
-            if (isRare && matchingSpells.Any(spell => !BlackthornPatternHelper.IsCommonAmplificationMaxed(spell)))
-            {
-                failureReason = "Rare amplification patterns can only be used after common patterns have maxed this proc or charge tier.";
-                return false;
-            }
-
-            bool canUpgradeValue = matchingSpells.Any(spell => BlackthornPatternHelper.CanUpgradeSpellWithAmplification(spell, isRare));
+            bool canUpgradeValue = matchingSpells.Any(effect => BlackthornPatternHelper.CanUpgradeSpellWithAmplification(targetItem, effect.Slot, effect.Spell, isRare));
             bool canApplyRareProcBonus = isRare && procMatches && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(targetItem);
             bool canApplyRareChargeBonus = isRare && chargeMatches && !BlackthornPatternHelper.HasRareAmplificationChargeBonus(targetItem);
 
@@ -1027,8 +1018,8 @@ namespace DOL.GS
             {
                 bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
                 return isRare
-                    ? $"Can be applied to common-maxed {patternSpell.SpellType} procs or charges. Adds +1 value with rare bonus rolls, capped two tiers above drop values."
-                    : $"Can be applied to items with {patternSpell.SpellType} procs or charges. Adds +1 value per application, capped one tier above drop values.";
+                    ? $"Can be applied to items with {patternSpell.SpellType} procs or charges. Adds at least +1 value with rare bonus rolls, using one rare tier of the item's original value budget."
+                    : $"Can be applied to items with {patternSpell.SpellType} procs or charges. Adds +1 value per application, using one common tier of the item's original value budget.";
             }
             return "Can be applied to items with matching proc or charge types.";
         }
@@ -1370,6 +1361,21 @@ namespace DOL.GS
 
     public static class BlackthornPatternHelper
     {
+        public enum AmplificationEffectSlot
+        {
+            Proc,
+            Proc1,
+            Charge,
+            Charge1
+        }
+
+        public enum AmplificationMechanic
+        {
+            CommonPattern,
+            RarePattern,
+            KeepReforge
+        }
+
         private enum AmplificationValueField
         {
             Damage,
@@ -1397,6 +1403,7 @@ namespace DOL.GS
             public double CommonCap => Normalize(Math.Min(MaxDropValue + TierValue, MaxTotalValue));
             public double RareCap => Normalize(Math.Min(MaxDropValue + TierValue * 2, MaxTotalValue));
             public double CookingCap => Normalize(MaxTotalValue);
+            public double PatternStep => Normalize(Math.Min(1, TierValue));
 
             public double GetPatternCap(bool isRare)
             {
@@ -1453,50 +1460,62 @@ namespace DOL.GS
             return spec.Normalize(value);
         }
 
-        public static bool IsCommonAmplificationMaxed(Spell spell)
+        public static bool IsCommonAmplificationMaxed(DbInventoryItem item, AmplificationEffectSlot slot, Spell spell)
         {
-            if (spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out _))
                 return false;
 
-            return GetAmplificationValue(spell) >= spec.CommonCap - 0.0001;
+            return progress.CommonContribution >= spec.TierValue - 0.0001;
         }
 
-        public static bool CanUpgradeSpellWithAmplification(Spell spell, bool isRare)
+        public static bool CanUpgradeSpellWithAmplification(DbInventoryItem item, AmplificationEffectSlot slot, Spell spell, bool isRare)
         {
-            if (spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
-                return false;
-
-            if (isRare && !IsCommonAmplificationMaxed(spell))
-                return false;
-
-            return GetAmplificationValue(spell) < spec.GetPatternCap(isRare) - 0.0001;
+            return TryGetAmplificationPreviewValues(
+                item,
+                slot,
+                spell,
+                isRare,
+                out _,
+                out _,
+                out _,
+                out _);
         }
 
-        public static bool TryGetNextAmplificationValue(Spell spell, bool isRare, out double newValue, out int rolledSteps)
+        public static bool TryGetNextAmplificationValue(
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            bool isRare,
+            out double newValue,
+            out double addedValue,
+            out int rolledSteps)
         {
             newValue = 0;
+            addedValue = 0;
             rolledSteps = 0;
 
-            if (spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out double currentValue))
                 return false;
 
-            double currentValue = GetAmplificationValue(spell);
-            double cap = spec.GetPatternCap(isRare);
-            if (isRare && currentValue < spec.CommonCap - 0.0001)
-                return false;
-            if (currentValue >= cap - 0.0001)
+            double remainingMechanicBudget = GetRemainingContributionBudget(progress, spec, isRare ? AmplificationMechanic.RarePattern : AmplificationMechanic.CommonPattern);
+            double remainingTotalBudget = GetRemainingTotalBudget(progress, spec, currentValue);
+            if (remainingMechanicBudget <= 0.0001 || remainingTotalBudget <= 0.0001)
                 return false;
 
             int requestedSteps = isRare
-                ? RollRareAmplificationSteps(currentValue, cap, spec.TierValue)
+                ? RollRareAmplificationSteps(remainingMechanicBudget, spec.PatternStep)
                 : 1;
-            newValue = spec.Normalize(Math.Min(cap, currentValue + spec.TierValue * requestedSteps));
-            rolledSteps = Math.Max(1, (int)Math.Round((newValue - currentValue) / spec.TierValue));
+            double requestedValue = spec.PatternStep * requestedSteps;
+            addedValue = spec.Normalize(Math.Min(Math.Min(requestedValue, remainingMechanicBudget), remainingTotalBudget));
+            newValue = spec.Normalize(currentValue + addedValue);
+            rolledSteps = Math.Max(1, (int)Math.Round(addedValue / spec.PatternStep));
 
-            return newValue > currentValue + 0.0001;
+            return addedValue > 0.0001 && newValue > currentValue + 0.0001;
         }
 
         public static bool TryGetAmplificationPreviewValues(
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
             Spell spell,
             bool isRare,
             out double currentValue,
@@ -1509,40 +1528,81 @@ namespace DOL.GS
             rarePlusTwoValue = 0;
             rarePlusThreeValue = 0;
 
-            if (spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out currentValue))
                 return false;
 
-            currentValue = GetAmplificationValue(spell);
-            double cap = spec.GetPatternCap(isRare);
-            if (isRare && currentValue < spec.CommonCap - 0.0001)
-                return false;
-            if (currentValue >= cap - 0.0001)
+            double remainingMechanicBudget = GetRemainingContributionBudget(progress, spec, isRare ? AmplificationMechanic.RarePattern : AmplificationMechanic.CommonPattern);
+            double remainingTotalBudget = GetRemainingTotalBudget(progress, spec, currentValue);
+            if (remainingMechanicBudget <= 0.0001 || remainingTotalBudget <= 0.0001)
                 return false;
 
-            int availableSteps = (int)Math.Floor((cap - currentValue) / spec.TierValue + 0.0001);
-            guaranteedValue = spec.Normalize(Math.Min(cap, currentValue + spec.TierValue));
+            double guaranteedAdd = spec.Normalize(Math.Min(Math.Min(spec.PatternStep, remainingMechanicBudget), remainingTotalBudget));
+            guaranteedValue = spec.Normalize(currentValue + guaranteedAdd);
+
+            int availableSteps = (int)Math.Floor(Math.Min(remainingMechanicBudget, remainingTotalBudget) / spec.PatternStep + 0.0001);
 
             if (isRare && availableSteps >= 2)
-                rarePlusTwoValue = spec.Normalize(Math.Min(cap, currentValue + spec.TierValue * 2));
+                rarePlusTwoValue = spec.Normalize(currentValue + Math.Min(spec.PatternStep * 2, Math.Min(remainingMechanicBudget, remainingTotalBudget)));
             if (isRare && availableSteps >= 3)
-                rarePlusThreeValue = spec.Normalize(Math.Min(cap, currentValue + spec.TierValue * 3));
+                rarePlusThreeValue = spec.Normalize(currentValue + Math.Min(spec.PatternStep * 3, Math.Min(remainingMechanicBudget, remainingTotalBudget)));
 
             return guaranteedValue > currentValue + 0.0001;
         }
 
-        public static bool TryGetCookingAmplificationValue(Spell spell, out double newValue)
+        public static bool TryGetCookingAmplificationValue(DbInventoryItem item, AmplificationEffectSlot slot, Spell spell, out double newValue, out double addedValue)
         {
             newValue = 0;
+            addedValue = 0;
 
-            if (spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out double currentValue))
                 return false;
 
-            double currentValue = GetAmplificationValue(spell);
-            if (currentValue >= spec.CookingCap - 0.0001)
+            double remainingMechanicBudget = GetRemainingContributionBudget(progress, spec, AmplificationMechanic.KeepReforge);
+            double remainingTotalBudget = GetRemainingTotalBudget(progress, spec, currentValue);
+            if (remainingMechanicBudget <= 0.0001 || remainingTotalBudget <= 0.0001)
                 return false;
 
-            newValue = spec.Normalize(Math.Min(spec.CookingCap, currentValue + spec.TierValue));
-            return newValue > currentValue + 0.0001;
+            addedValue = spec.Normalize(Math.Min(remainingMechanicBudget, remainingTotalBudget));
+            newValue = spec.Normalize(currentValue + addedValue);
+            return addedValue > 0.0001 && newValue > currentValue + 0.0001;
+        }
+
+        public static void MarkAmplificationContribution(
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            AmplificationMechanic mechanic,
+            double addedValue)
+        {
+            if (item == null || spell == null || addedValue <= 0)
+                return;
+
+            DbItemData itemData = item.ItemData ?? new DbItemData { ObjectId = item.ObjectId };
+            ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
+            metadata.AdditionalData ??= new ItemMetadataAdditionalData();
+            ItemAmplificationProgress progress = GetProgress(metadata.AdditionalData, slot);
+
+            InitializeProgressForSpell(progress, spell);
+            if (TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out AmplificationTierSpec spec))
+            {
+                addedValue = spec.Normalize(addedValue);
+                switch (mechanic)
+                {
+                    case AmplificationMechanic.CommonPattern:
+                        progress.CommonContribution = spec.Normalize(Math.Min(spec.TierValue, progress.CommonContribution + addedValue));
+                        break;
+                    case AmplificationMechanic.RarePattern:
+                        progress.RareContribution = spec.Normalize(Math.Min(spec.TierValue, progress.RareContribution + addedValue));
+                        break;
+                    case AmplificationMechanic.KeepReforge:
+                        progress.ReforgeContribution = spec.Normalize(Math.Min(spec.TierValue, progress.ReforgeContribution + addedValue));
+                        break;
+                }
+            }
+
+            itemData.SetMetadata(metadata);
+            itemData.Dirty = true;
+            item.ItemData = itemData;
         }
 
         public static Spell GetSpellWithAmplifiedValue(Spell sourceSpell, double newValue)
@@ -1661,15 +1721,98 @@ namespace DOL.GS
             if (!TryGetAmplificationSpec(spellType, AoE, out AmplificationTierSpec spec))
                 return 0;
 
-            if (isRare && currentValue < spec.CommonCap - 0.0001)
-                return 0;
-
             return currentValue < spec.GetPatternCap(isRare) - 0.0001 ? 100 : 0;
         }
 
-        private static int RollRareAmplificationSteps(double currentValue, double cap, double tierValue)
+        private static bool TryGetAmplificationState(
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            out AmplificationTierSpec spec,
+            out ItemAmplificationProgress progress,
+            out double currentValue)
         {
-            int availableSteps = (int)Math.Floor((cap - currentValue) / tierValue + 0.0001);
+            spec = default;
+            progress = null;
+            currentValue = 0;
+
+            if (item == null || spell == null || !TryGetAmplificationSpec(spell.SpellType, spell.Radius > 0, out spec))
+                return false;
+
+            currentValue = GetAmplificationValue(spell);
+            ItemMetadata metadata = item.ItemData?.GetMetadata() ?? new ItemMetadata();
+            metadata.AdditionalData ??= new ItemMetadataAdditionalData();
+            progress = GetProgress(metadata.AdditionalData, slot);
+            InitializeProgressForSpell(progress, spell);
+
+            if (progress.BaselineValue.HasValue && progress.BaselineValue.Value > currentValue + 0.0001)
+            {
+                ResetProgress(progress, spell);
+            }
+
+            return progress.BaselineValue.HasValue;
+        }
+
+        private static ItemAmplificationProgress GetProgress(ItemMetadataAdditionalData additionalData, AmplificationEffectSlot slot)
+        {
+            return slot switch
+            {
+                AmplificationEffectSlot.Proc => additionalData.ProcAmplification ??= new ItemAmplificationProgress(),
+                AmplificationEffectSlot.Proc1 => additionalData.Proc1Amplification ??= new ItemAmplificationProgress(),
+                AmplificationEffectSlot.Charge => additionalData.ChargeAmplification ??= new ItemAmplificationProgress(),
+                AmplificationEffectSlot.Charge1 => additionalData.Charge1Amplification ??= new ItemAmplificationProgress(),
+                _ => additionalData.ProcAmplification ??= new ItemAmplificationProgress()
+            };
+        }
+
+        private static void InitializeProgressForSpell(ItemAmplificationProgress progress, Spell spell)
+        {
+            if (progress == null || spell == null)
+                return;
+
+            string spellType = spell.SpellType.ToString();
+            bool isAoe = spell.Radius > 0;
+            if (!progress.BaselineValue.HasValue ||
+                !string.Equals(progress.SpellType, spellType, StringComparison.OrdinalIgnoreCase) ||
+                progress.IsAoe != isAoe)
+            {
+                ResetProgress(progress, spell);
+            }
+        }
+
+        private static void ResetProgress(ItemAmplificationProgress progress, Spell spell)
+        {
+            progress.SpellType = spell.SpellType.ToString();
+            progress.IsAoe = spell.Radius > 0;
+            progress.BaselineValue = GetAmplificationValue(spell);
+            progress.CommonContribution = 0;
+            progress.RareContribution = 0;
+            progress.ReforgeContribution = 0;
+        }
+
+        private static double GetRemainingContributionBudget(ItemAmplificationProgress progress, AmplificationTierSpec spec, AmplificationMechanic mechanic)
+        {
+            double alreadySpent = mechanic switch
+            {
+                AmplificationMechanic.CommonPattern => progress.CommonContribution,
+                AmplificationMechanic.RarePattern => progress.RareContribution,
+                AmplificationMechanic.KeepReforge => progress.ReforgeContribution,
+                _ => 0
+            };
+
+            return spec.Normalize(Math.Max(0, spec.TierValue - alreadySpent));
+        }
+
+        private static double GetRemainingTotalBudget(ItemAmplificationProgress progress, AmplificationTierSpec spec, double currentValue)
+        {
+            double baseline = progress.BaselineValue ?? currentValue;
+            double absoluteCap = spec.Normalize(Math.Min(baseline + spec.TierValue * 3, spec.MaxTotalValue));
+            return spec.Normalize(Math.Max(0, absoluteCap - currentValue));
+        }
+
+        private static int RollRareAmplificationSteps(double remainingBudget, double patternStep)
+        {
+            int availableSteps = (int)Math.Floor(remainingBudget / patternStep + 0.0001);
 
             int roll = Util.Random(1, 100);
             if (availableSteps >= 3)

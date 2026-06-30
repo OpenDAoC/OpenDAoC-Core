@@ -1,6 +1,7 @@
 using System.Reflection;
 using DOL.Database;
 using DOL.Database.Handlers;
+using DOL.GS;
 
 namespace Blackthorn.UnitTests;
 
@@ -90,17 +91,27 @@ public class DbItemDataMetadataTests
     }
 
     [Fact]
-    public void SetMetadata_PreservesRareAmplificationBonusFlags()
+    public void SetMetadata_PreservesRareAmplificationMetadata()
     {
         var itemData = new DbItemData();
         var metadata = new ItemMetadata();
         metadata.AdditionalData.RareAmplificationProcChanceApplied = true;
         metadata.AdditionalData.RareAmplificationChargeBonusApplied = true;
+        metadata.AdditionalData.ProcAmplification.SpellType = eSpellType.DirectDamage.ToString();
+        metadata.AdditionalData.ProcAmplification.BaselineValue = 95;
+        metadata.AdditionalData.ProcAmplification.CommonContribution = 2;
+        metadata.AdditionalData.ProcAmplification.RareContribution = 1;
+        metadata.AdditionalData.ProcAmplification.ReforgeContribution = 2;
 
         itemData.SetMetadata(metadata);
 
         Assert.True(itemData.Metadata.AdditionalData.RareAmplificationProcChanceApplied);
         Assert.True(itemData.Metadata.AdditionalData.RareAmplificationChargeBonusApplied);
+        Assert.Equal(eSpellType.DirectDamage.ToString(), itemData.Metadata.AdditionalData.ProcAmplification.SpellType);
+        Assert.Equal(95, itemData.Metadata.AdditionalData.ProcAmplification.BaselineValue);
+        Assert.Equal(2, itemData.Metadata.AdditionalData.ProcAmplification.CommonContribution);
+        Assert.Equal(1, itemData.Metadata.AdditionalData.ProcAmplification.RareContribution);
+        Assert.Equal(2, itemData.Metadata.AdditionalData.ProcAmplification.ReforgeContribution);
     }
 
     [Fact]

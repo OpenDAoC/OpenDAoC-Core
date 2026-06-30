@@ -450,11 +450,11 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     [InlineData(eSpellType.CombatSpeedBuff, false, 24, false, 100)]
     [InlineData(eSpellType.CombatSpeedBuff, false, 25, false, 0)]
-    [InlineData(eSpellType.CombatSpeedBuff, false, 24, true, 0)]
+    [InlineData(eSpellType.CombatSpeedBuff, false, 24, true, 100)]
     [InlineData(eSpellType.CombatSpeedBuff, false, 25, true, 100)]
     [InlineData(eSpellType.CombatSpeedBuff, false, 26, true, 0)]
     [InlineData(eSpellType.DamageOverTime, false, 68, false, 100)]
-    [InlineData(eSpellType.DamageOverTime, false, 68, true, 0)]
+    [InlineData(eSpellType.DamageOverTime, false, 68, true, 100)]
     [InlineData(eSpellType.DamageOverTime, false, 69, true, 100)]
     [InlineData(eSpellType.DamageOverTime, false, 70, true, 0)]
     public void PatternHelper_ReturnsTierGateUpgradeSuccessChance(eSpellType spellType, bool aoe, double currentValue, bool isRare, double expected)
@@ -470,39 +470,47 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void PatternHelper_CommonAndRareAmplificationUseTierCaps()
+    public void PatternHelper_CommonAmplificationAddsOneValueAtATime()
     {
-        Spell dropDirectDamage = CreateSpell(990010, "103 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 103);
-        Spell commonDirectDamage = CreateSpell(990011, "105 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 105);
+        var item = CreateEquippableItem();
+        item.ItemData = new DbItemData();
+        Spell dropDirectDamage = CreateSpell(990010, "95 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 95);
+        Spell oneCommonDirectDamage = CreateSpell(990011, "96 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 96);
 
-        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(dropDirectDamage, isRare: false, out double commonValue, out int commonSteps));
-        Assert.Equal(105, commonValue);
+        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, dropDirectDamage, isRare: false, out double commonValue, out double addedValue, out int commonSteps));
+        Assert.Equal(96, commonValue);
+        Assert.Equal(1, addedValue);
         Assert.Equal(1, commonSteps);
 
-        Assert.False(BlackthornPatternHelper.TryGetNextAmplificationValue(dropDirectDamage, isRare: true, out _, out _));
-        Assert.True(BlackthornPatternHelper.IsCommonAmplificationMaxed(commonDirectDamage));
-        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(commonDirectDamage, isRare: true, out double rareValue, out int rareSteps));
-        Assert.Equal(107, rareValue);
-        Assert.Equal(1, rareSteps);
+        BlackthornPatternHelper.MarkAmplificationContribution(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, dropDirectDamage, BlackthornPatternHelper.AmplificationMechanic.CommonPattern, addedValue);
+
+        Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, oneCommonDirectDamage, isRare: false, out commonValue, out addedValue, out commonSteps));
+        Assert.Equal(97, commonValue);
+        Assert.Equal(1, addedValue);
+        Assert.Equal(1, commonSteps);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
     public void PatternHelper_AmplificationPreviewDoesNotRollRareChance()
     {
-        Spell commonDirectDamage = CreateSpell(990014, "105 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 105);
+        var item = CreateEquippableItem();
+        item.ItemData = new DbItemData();
+        Spell dropDirectDamage = CreateSpell(990014, "95 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 95);
 
         Assert.True(BlackthornPatternHelper.TryGetAmplificationPreviewValues(
-            commonDirectDamage,
+            item,
+            BlackthornPatternHelper.AmplificationEffectSlot.Proc,
+            dropDirectDamage,
             isRare: true,
             out double currentValue,
             out double guaranteedValue,
             out double rarePlusTwoValue,
             out double rarePlusThreeValue));
 
-        Assert.Equal(105, currentValue);
-        Assert.Equal(107, guaranteedValue);
-        Assert.Equal(0, rarePlusTwoValue);
+        Assert.Equal(95, currentValue);
+        Assert.Equal(96, guaranteedValue);
+        Assert.Equal(97, rarePlusTwoValue);
         Assert.Equal(0, rarePlusThreeValue);
     }
 
@@ -510,12 +518,61 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void PatternHelper_CookingAddsOneTierUpToCookingCap()
     {
-        Spell rareDirectDamage = CreateSpell(990012, "107 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 107);
-        Spell cookedDirectDamage = CreateSpell(990013, "109 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 109);
+        var item = CreateEquippableItem();
+        item.ItemData = new DbItemData();
+        Spell originalDirectDamage = CreateSpell(990012, "95 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 95);
+        Spell cookedDirectDamage = CreateSpell(990013, "97 DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 97);
 
-        Assert.True(BlackthornPatternHelper.TryGetCookingAmplificationValue(rareDirectDamage, out double cookedValue));
-        Assert.Equal(109, cookedValue);
-        Assert.False(BlackthornPatternHelper.TryGetCookingAmplificationValue(cookedDirectDamage, out _));
+        Assert.True(BlackthornPatternHelper.TryGetCookingAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, originalDirectDamage, out double cookedValue, out double addedValue));
+        Assert.Equal(97, cookedValue);
+        Assert.Equal(2, addedValue);
+
+        BlackthornPatternHelper.MarkAmplificationContribution(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, originalDirectDamage, BlackthornPatternHelper.AmplificationMechanic.KeepReforge, addedValue);
+
+        Assert.False(BlackthornPatternHelper.TryGetCookingAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, cookedDirectDamage, out _, out _));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(95, 101)]
+    [InlineData(103, 109)]
+    public void PatternHelper_OriginalValueControlsAmplificationCeiling(double originalDamage, double expectedMaxDamage)
+    {
+        var item = CreateEquippableItem();
+        item.ItemData = new DbItemData();
+        Spell currentSpell = CreateSpell(990030 + (int)originalDamage, $"{originalDamage} DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: originalDamage);
+
+        currentSpell = ApplyAmplificationStep(item, currentSpell, BlackthornPatternHelper.AmplificationMechanic.KeepReforge, isRare: false);
+        currentSpell = ApplyAmplificationStep(item, currentSpell, BlackthornPatternHelper.AmplificationMechanic.CommonPattern, isRare: false);
+        currentSpell = ApplyAmplificationStep(item, currentSpell, BlackthornPatternHelper.AmplificationMechanic.RarePattern, isRare: true);
+
+        Assert.Equal(expectedMaxDamage, BlackthornPatternHelper.GetAmplificationValue(currentSpell));
+        Assert.False(BlackthornPatternHelper.TryGetNextAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, isRare: false, out _, out _, out _));
+        Assert.False(BlackthornPatternHelper.TryGetNextAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, isRare: true, out _, out _, out _));
+        Assert.False(BlackthornPatternHelper.TryGetCookingAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, out _, out _));
+    }
+
+    private static Spell ApplyAmplificationStep(DbInventoryItem item, Spell currentSpell, BlackthornPatternHelper.AmplificationMechanic mechanic, bool isRare)
+    {
+        double targetValue;
+        double addedValue;
+        if (mechanic == BlackthornPatternHelper.AmplificationMechanic.KeepReforge)
+        {
+            Assert.True(BlackthornPatternHelper.TryGetCookingAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, out targetValue, out addedValue));
+        }
+        else
+        {
+            while (BlackthornPatternHelper.TryGetNextAmplificationValue(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, isRare, out targetValue, out addedValue, out _))
+            {
+                BlackthornPatternHelper.MarkAmplificationContribution(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, mechanic, addedValue);
+                currentSpell = CreateSpell(990100 + (int)targetValue, $"{targetValue} DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: targetValue);
+            }
+
+            return currentSpell;
+        }
+
+        BlackthornPatternHelper.MarkAmplificationContribution(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, currentSpell, mechanic, addedValue);
+        return CreateSpell(990100 + (int)targetValue, $"{targetValue} DD", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: targetValue);
     }
 
     [Fact]

@@ -248,8 +248,6 @@ namespace Blackthorn.Commands
                 return false;
             }
 
-            bool isRare = pattern.Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
-
             foreach (DbItemTemplate template in GetEffectItemTemplates())
             {
                 DbItemTemplate candidate = new(template);
@@ -260,19 +258,6 @@ namespace Blackthorn.Commands
                 bool chargeMatches = chargeSpell != null && chargeSpell.SpellType == patternSpell.SpellType;
 
                 if (!procMatches && !chargeMatches)
-                {
-                    continue;
-                }
-
-                if (!PrepareAmplificationCandidate(candidate, procSpell, chargeSpell, procMatches, chargeMatches, isRare))
-                {
-                    continue;
-                }
-
-                procSpell = candidate.ProcSpellID != 0 ? SkillBase.GetSpellByID(candidate.ProcSpellID) : null;
-                chargeSpell = candidate.SpellID != 0 && candidate.MaxCharges > 0 ? SkillBase.GetSpellByID(candidate.SpellID) : null;
-
-                if (!CanAmplificationItemStillUpgrade(procSpell, chargeSpell, procMatches, chargeMatches, isRare))
                 {
                     continue;
                 }
@@ -294,93 +279,6 @@ namespace Blackthorn.Commands
 
             failureReason = $"No equippable item with a matching {patternSpell.SpellType} proc or charge could be found.";
             return false;
-        }
-
-        private static bool PrepareAmplificationCandidate(
-            DbItemTemplate itemTemplate,
-            Spell procSpell,
-            Spell chargeSpell,
-            bool procMatches,
-            bool chargeMatches,
-            bool isRare)
-        {
-            if (!isRare)
-            {
-                return true;
-            }
-
-            bool preparedMatch = false;
-
-            if (procMatches)
-            {
-                if (!TryGetCommonMaxedSpellId(procSpell, out int spellId))
-                {
-                    return false;
-                }
-
-                itemTemplate.ProcSpellID = spellId;
-                preparedMatch = true;
-            }
-
-            if (chargeMatches)
-            {
-                if (!TryGetCommonMaxedSpellId(chargeSpell, out int spellId))
-                {
-                    return false;
-                }
-
-                itemTemplate.SpellID = spellId;
-                preparedMatch = true;
-            }
-
-            return preparedMatch;
-        }
-
-        private static bool TryGetCommonMaxedSpellId(Spell spell, out int spellId)
-        {
-            spellId = 0;
-
-            if (spell == null)
-            {
-                return false;
-            }
-
-            if (BlackthornPatternHelper.IsCommonAmplificationMaxed(spell))
-            {
-                spellId = spell.ID;
-                return true;
-            }
-
-            double cap = BlackthornPatternHelper.GetCommonAmplificationCap(spell.SpellType, spell.Radius > 0);
-            if (cap <= 0)
-            {
-                return false;
-            }
-
-            Spell upgradedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cap);
-            if (upgradedSpell == null)
-            {
-                return false;
-            }
-
-            spellId = upgradedSpell.ID;
-            return true;
-        }
-
-        private static bool CanAmplificationItemStillUpgrade(
-            Spell procSpell,
-            Spell chargeSpell,
-            bool procMatches,
-            bool chargeMatches,
-            bool isRare)
-        {
-            if ((procMatches && BlackthornPatternHelper.CanUpgradeSpellWithAmplification(procSpell, isRare)) ||
-                (chargeMatches && BlackthornPatternHelper.CanUpgradeSpellWithAmplification(chargeSpell, isRare)))
-            {
-                return true;
-            }
-
-            return isRare && ((procMatches && procSpell != null) || (chargeMatches && chargeSpell != null));
         }
 
         private static GameInventoryItem CreateSpeedTarget(BlackthornPattern_Speed pattern)

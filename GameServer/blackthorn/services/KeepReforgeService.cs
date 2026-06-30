@@ -3417,24 +3417,24 @@ namespace DOL.GS
 
         private static void ApplyReforgeAmplificationValue(DbInventoryItem item)
         {
-            if (TryGetCookedSpellId(item.ProcSpellID, out int procSpellId))
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, item.ProcSpellID, out int procSpellId))
                 item.ProcSpellID = procSpellId;
-            if (TryGetCookedSpellId(item.ProcSpellID1, out int procSpellId1))
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc1, item.ProcSpellID1, out int procSpellId1))
                 item.ProcSpellID1 = procSpellId1;
-            if ((item.MaxCharges > 0 || item.Charges > 0) && TryGetCookedSpellId(item.SpellID, out int spellId))
+            if ((item.MaxCharges > 0 || item.Charges > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge, item.SpellID, out int spellId))
                 item.SpellID = spellId;
-            if ((item.MaxCharges1 > 0 || item.Charges1 > 0) && TryGetCookedSpellId(item.SpellID1, out int spellId1))
+            if ((item.MaxCharges1 > 0 || item.Charges1 > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge1, item.SpellID1, out int spellId1))
                 item.SpellID1 = spellId1;
         }
 
-        private static bool TryGetCookedSpellId(int spellId, out int cookedSpellId)
+        private static bool TryGetCookedSpellId(DbInventoryItem item, BlackthornPatternHelper.AmplificationEffectSlot slot, int spellId, out int cookedSpellId)
         {
             cookedSpellId = 0;
             if (spellId <= 0)
                 return false;
 
             Spell spell = SkillBase.GetSpellByID(spellId);
-            if (!BlackthornPatternHelper.TryGetCookingAmplificationValue(spell, out double cookedValue))
+            if (!BlackthornPatternHelper.TryGetCookingAmplificationValue(item, slot, spell, out double cookedValue, out double addedValue))
                 return false;
 
             Spell cookedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cookedValue);
@@ -3442,6 +3442,7 @@ namespace DOL.GS
                 return false;
 
             cookedSpellId = cookedSpell.ID;
+            BlackthornPatternHelper.MarkAmplificationContribution(item, slot, spell, BlackthornPatternHelper.AmplificationMechanic.KeepReforge, addedValue);
             return true;
         }
     }
