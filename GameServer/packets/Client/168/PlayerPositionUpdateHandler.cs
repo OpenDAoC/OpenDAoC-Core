@@ -29,7 +29,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
 
             Handle(client, packet);
-            client.Player.OnPositionUpdateFromPacket();
 
             // Broadcast the BG leader's position as a minimap icon to all battlegroup members.
             // Use isInBG as a cheap pre-check before touching TempProperties.
@@ -190,10 +189,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                client.Player.X = (int) x;
-                client.Player.Y = (int) y;
-                client.Player.Z = (int) z;
                 client.Player.Heading = heading;
+                client.Player.OnPositionUpdateFromPacket(new(x, y, z));
 
                 // [BT] Check for any fall-through issues in Capital Cities
                 switch (client.Player.CurrentRegion.ID)
@@ -362,9 +359,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 ProcessActionFlags(client.Player, (ActionFlags) packet.ReadByte());
 
                 client.Player.Heading = headingflag;
-                client.Player.X = realX;
-                client.Player.Y = realY;
-                client.Player.Z = realZ;
+                client.Player.OnPositionUpdateFromPacket(new(realX, realY, realZ));
 
                 // update client zone information for waterlevel and diving
                 if (zoneChange)
@@ -979,12 +974,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(201, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
 
@@ -1013,12 +1002,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(10, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
 
@@ -1047,12 +1030,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(101, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
     }

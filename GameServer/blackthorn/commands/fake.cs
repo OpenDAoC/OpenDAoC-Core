@@ -193,7 +193,7 @@ namespace DOL.GS.Commands
             }
 
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-            OnPositionUpdateFromPacket();
+            OnPositionUpdateFromPacket(new(X, Y, Z));
         }
          
         public static void Create(GameLiving living)
