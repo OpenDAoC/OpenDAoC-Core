@@ -882,16 +882,41 @@ function Map() {
     setMapTransform(getTransformForSelectedMap(map));
   };
 
+  // QuestAccept markers don't get their own detail view. Selecting one should
+  // open the associated quest in the quest panel instead, which already renders
+  // everything we want to show for a quest start.
+  const selectQuestFromMarker = (marker: MapMarker): boolean => {
+    if (marker.type !== MapMarkerType.QuestAccept) {
+      return false;
+    }
+
+    const quest = quests?.find((q) => q.id === marker.questId);
+    if (!quest) {
+      return false;
+    }
+
+    setCustomRightSide("");
+    setFocusedMarkerId(marker.id);
+    onSelectQuest(quest);
+    return true;
+  };
+
   const onSelectMarker = (marker: MapMarker) => {
+    if (selectQuestFromMarker(marker)) {
+      return;
+    }
     setFocusedMarkerId(marker.id);
     setCustomRightSide("");
-    if (marker.questId) {
-      setSelectedQuestId(marker.questId);
-    }
+    // Align the selected quest with this marker so dismissing the marker
+    // doesn't fall back to a previously selected quest's detail view.
+    setSelectedQuestId(marker.questId ?? -1);
     setSelectedMarker(marker);
   };
 
   const onFocusMarker = (marker: MapMarker) => {
+    if (selectQuestFromMarker(marker)) {
+      return;
+    }
     setFocusedMarkerId(marker.id);
     if (marker.zoneId != null) {
       const markerZone = allZones.find((zone) => zone.ZoneID === marker.zoneId);
@@ -903,6 +928,7 @@ function Map() {
     }
 
     setCustomRightSide("");
+    setSelectedQuestId(marker.questId ?? -1);
     setSelectedMarker(marker);
   };
 
@@ -911,6 +937,13 @@ function Map() {
     if (!marker) {
       setFocusedMarkerId(null);
     }
+  };
+
+  // Leaving the quest detail view should also drop any marker highlight that
+  // redirected us here (e.g. clicking a QuestAccept marker).
+  const handleQuestBackAndClearMarker = () => {
+    setFocusedMarkerId(null);
+    handleQuestBack();
   };
 
   const showMapPingContextMenu = (ping: {
@@ -1254,7 +1287,7 @@ function Map() {
                       <QuestDetailView
                         selectedQuest={selectedQuest}
                         refetchQuests={refetchQuests}
-                        onClickBack={handleQuestBack}
+                        onClickBack={handleQuestBackAndClearMarker}
                         inventoryItems={inventoryItems}
                         questMapMarkers={questMapMarkers}
                         onSelectQuest={onSelectQuest}
