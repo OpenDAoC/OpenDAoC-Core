@@ -13,7 +13,10 @@ namespace DOL.GS.Scripts
     {
         private const short AssistantWalkSpeed = NpcMovementComponent.DEFAULT_WALK_SPEED;
         private const int PositionArrivalRadius = 25;
+        private const int ReturnArrivalAdvanceMilliseconds = 3000;
         private const int ReturnTimingSafetyBufferMilliseconds = 1000;
+        private const int CeremonyVisualSpellId = 4310;
+        private static Spell _ceremonyVisualSpell;
 
         private sealed class AssistantRouteConfig
         {
@@ -120,9 +123,10 @@ namespace DOL.GS.Scripts
         private PathPoint _pendingRejoinPathPoint;
         private bool _pendingBreakOffAtPathPoint;
         private bool _pendingReturnToSpawnAtPathPoint;
-        private int _cachedReturnLeadTimeMilliseconds = -1;
         private long _nextCeremonyEffectTick;
         private ECSGameTimer _returnToCeremonyTimer;
+        private long _outboundWalkStartTick;
+        private int _observedOutboundWalkMilliseconds;
 
         public override bool AddToWorld()
         {
@@ -178,19 +182,49 @@ namespace DOL.GS.Scripts
 
         public void CastEffect()
         { 
-            Spell spell = SkillBase.GetSpellByID(4310);
+            Spell spell = GetCeremonyVisualSpell();
             // Send the casting animation to all players within visibility range
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4310, 40);
-                
-                new ECSGameTimer(this, (timer) =>
-                {
-                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
-                    return 0;
-                }, 4000);
-               
+                player.Out.SendSpellCastAnimation(this, CeremonyVisualSpellId, 40);
             }
+
+            new ECSGameTimer(this, SendDelayedCeremonyEffectAnimationCallback, 4000);
+        }
+
+        private static Spell GetCeremonyVisualSpell()
+        {
+            _ceremonyVisualSpell ??= SkillBase.GetSpellByID(CeremonyVisualSpellId);
+            return _ceremonyVisualSpell;
+        }
+
+        private int SendDelayedCeremonyEffectAnimationCallback(ECSGameTimer timer)
+        {
+            Spell spell = GetCeremonyVisualSpell();
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+            }
+
+            return 0;
+        }
+
+        public void EnsureReadyForCeremony()
+        {
+            if (SpawnPoint == null)
+                return;
+
+            if (_pathState == AssistantPathState.Idle && IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+                return;
+
+            StopReturnToCeremonyTimer();
+            _pendingBreakOffAtPathPoint = false;
+            _pendingReturnToSpawnAtPathPoint = false;
+            _pendingRejoinPathPoint = null;
+            ClearPathing();
+            StopMoving();
+            MoveTo(CurrentRegionID, SpawnPoint.X, SpawnPoint.Y, SpawnPoint.Z, SpawnHeading);
+            _pathState = AssistantPathState.Idle;
         }
 
         public void StartIdleWalkPath(long nextCeremonyStartTick)
@@ -199,6 +233,7 @@ namespace DOL.GS.Scripts
             _pendingBreakOffAtPathPoint = false;
             _pendingReturnToSpawnAtPathPoint = false;
             StopReturnToCeremonyTimer();
+            _outboundWalkStartTick = GameLoop.GameLoopTime;
             StartPath(GetForwardPathID(), AssistantPathState.WalkingAway);
         }
 
@@ -383,6 +418,7 @@ namespace DOL.GS.Scripts
         private void FinishWaitingAtPathEnd()
         {
             StopMoving();
+            CaptureObservedOutboundWalkTime();
             ScheduleReturnToCeremony();
             _pathState = AssistantPathState.WaitingForCeremony;
         }
@@ -390,6 +426,7 @@ namespace DOL.GS.Scripts
         private void FinishWaitingAtStandPoint()
         {
             StopMoving();
+            CaptureObservedOutboundWalkTime();
             ScheduleReturnToCeremony();
             _pathState = AssistantPathState.WaitingForCeremony;
         }
@@ -400,8 +437,8 @@ namespace DOL.GS.Scripts
                 return;
 
             int leadTimeMilliseconds = GetReturnLeadTimeMilliseconds();
-
-            long delayUntilReturn = _nextCeremonyEffectTick - leadTimeMilliseconds - GameLoop.GameLoopTime;
+            long deadlineTick = _nextCeremonyEffectTick - ReturnArrivalAdvanceMilliseconds;
+            long delayUntilReturn = deadlineTick - leadTimeMilliseconds - GameLoop.GameLoopTime;
             int safeDelayUntilReturn = delayUntilReturn <= 0
                 ? 0
                 : delayUntilReturn >= int.MaxValue
@@ -430,15 +467,11 @@ namespace DOL.GS.Scripts
 
         private int GetReturnLeadTimeMilliseconds()
         {
-            if (_cachedReturnLeadTimeMilliseconds >= 0)
-                return _cachedReturnLeadTimeMilliseconds;
-
             AssistantRouteConfig routeConfig = GetRouteConfig();
             PathPoint rejoinPathPoint = GetRejoinPathPoint(routeConfig);
             if (routeConfig?.StandPoint == null || rejoinPathPoint == null)
             {
-                _cachedReturnLeadTimeMilliseconds = ReturnTimingSafetyBufferMilliseconds;
-                return _cachedReturnLeadTimeMilliseconds;
+                return GetObservedReturnLeadTimeMilliseconds();
             }
 
             long totalMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandPoint, rejoinPathPoint, AssistantWalkSpeed);
@@ -455,11 +488,42 @@ namespace DOL.GS.Scripts
             }
 
             totalMilliseconds += ReturnTimingSafetyBufferMilliseconds;
-            _cachedReturnLeadTimeMilliseconds = totalMilliseconds >= int.MaxValue
+            int estimatedReturnLeadTimeMilliseconds = totalMilliseconds >= int.MaxValue
                 ? int.MaxValue
                 : (int)Math.Max(ReturnTimingSafetyBufferMilliseconds, totalMilliseconds);
 
-            return _cachedReturnLeadTimeMilliseconds;
+            return Math.Max(estimatedReturnLeadTimeMilliseconds, GetObservedReturnLeadTimeMilliseconds());
+        }
+
+        private void CaptureObservedOutboundWalkTime()
+        {
+            if (_outboundWalkStartTick <= 0)
+                return;
+
+            long observedMilliseconds = GameLoop.GameLoopTime - _outboundWalkStartTick;
+            _outboundWalkStartTick = 0;
+
+            if (observedMilliseconds <= 0)
+                return;
+
+            if (observedMilliseconds >= int.MaxValue)
+            {
+                _observedOutboundWalkMilliseconds = int.MaxValue;
+                return;
+            }
+
+            _observedOutboundWalkMilliseconds = Math.Max(_observedOutboundWalkMilliseconds, (int)observedMilliseconds);
+        }
+
+        private int GetObservedReturnLeadTimeMilliseconds()
+        {
+            if (_observedOutboundWalkMilliseconds <= 0)
+                return ReturnTimingSafetyBufferMilliseconds;
+
+            if (_observedOutboundWalkMilliseconds >= int.MaxValue - ReturnTimingSafetyBufferMilliseconds)
+                return int.MaxValue;
+
+            return _observedOutboundWalkMilliseconds + ReturnTimingSafetyBufferMilliseconds;
         }
 
         private bool IsAtConfiguredPosition(Point3D point, int radius)
@@ -726,9 +790,9 @@ namespace DOL.GS.Scripts
         private const int InitialCeremonyDelayMilliseconds = 20000;
         private const int CeremonyEffectToCastDelayMilliseconds = 6000;
         private const int CastToTeleportDelayMilliseconds = 5250;
-        private const int SecondaryCeremonyOffsetMilliseconds = 40000;
+        private const int SecondaryEffectOffsetMilliseconds = 40000;
+        private const int CeremonyVisualSpellId = 4310;
 
-        private long lastTeleportTime = 0;
         private int ReportInterval = ServerProperties.Properties.OF_REPORT_INTERVAL;
 
         private static readonly Dictionary<eRealm, string> RealmMessages = new Dictionary<eRealm, string>
@@ -785,123 +849,205 @@ namespace DOL.GS.Scripts
 
         private static Spell PORT_SPELL;
         private static Spell SECOND_PORT_SPELL;
+        private static Spell _ceremonyVisualSpell;
+        private ECSGameTimer _primaryEffectTimer;
         private ECSGameTimer castTimer;
+        private ECSGameTimer _primaryTeleportTimer;
+        private ECSGameTimer _secondaryEffectTimer;
         private ECSGameTimer followupTimer;
+        private ECSGameTimer _secondaryTeleportTimer;
+        private ECSGameTimer _assistantStartWalkTimer;
+        private long _nextPrimaryEffectTick;
+        private long _nextSecondaryEffectTick;
 
         public void CastEffect()
         {
-            Spell spell = SkillBase.GetSpellByID(4310);
+            Spell spell = GetCeremonyVisualSpell();
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4310, 40);
-                
-                new ECSGameTimer(this, (timer) =>
-                {
-                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
-                    return 0;
-                }, 4000);
+                player.Out.SendSpellCastAnimation(this, CeremonyVisualSpellId, 40);
             }
+
+            new ECSGameTimer(this, SendDelayedCeremonyEffectAnimationCallback, 4000);
         }
+
+        private static Spell GetCeremonyVisualSpell()
+        {
+            _ceremonyVisualSpell ??= SkillBase.GetSpellByID(CeremonyVisualSpellId);
+            return _ceremonyVisualSpell;
+        }
+
+        private int SendDelayedCeremonyEffectAnimationCallback(ECSGameTimer timer)
+        {
+            Spell spell = GetCeremonyVisualSpell();
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+            }
+
+            return 0;
+        }
+
+        private int SendDelayedPortSpellEffectAnimationCallback(ECSGameTimer timer)
+        {
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                player.Out.SendSpellEffectAnimation(this, this, PORT_SPELL.ClientEffect, 0, false, 1);
+            }
+
+            return 0;
+        }
+
+        private int SendDelayedSecondPortSpellEffectAnimationCallback(ECSGameTimer timer)
+        {
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                player.Out.SendSpellEffectAnimation(this, this, SECOND_PORT_SPELL.ClientEffect, 0, false, 1);
+            }
+
+            return 0;
+        }
+
         public void StartTeleporting()
         {
-            // Use GameLoop.GameLoopTime for the current time in milliseconds
             long currentTime = GameLoop.GameLoopTime;
-    
-            if (currentTime - lastTeleportTime >= ReportInterval * 1000)
-            {
-                lastTeleportTime = currentTime;
 
-                if (castTimer == null)
-                    castTimer = new(this, CastTimerCallback);
+            if (HasPendingCeremony(currentTime))
+                return;
 
-                if (followupTimer == null)
-                    followupTimer = new(this, CastTimerCallback);
+            ScheduleCeremonyCycle(currentTime + InitialCeremonyDelayMilliseconds);
+        }
 
-                // 20 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
-                int delay = InitialCeremonyDelayMilliseconds;
+        public void ForceStartCeremonyCycle()
+        {
+            ScheduleCeremonyCycle(GameLoop.GameLoopTime + InitialCeremonyDelayMilliseconds);
+        }
 
-                // Start the synchronized effect for PORT_SPELL 20 seconds from interval start
-                new ECSGameTimer(this, SynchronizedEffectCallback, delay);
+        public string GetCeremonyDebugInfo()
+        {
+            long currentTime = GameLoop.GameLoopTime;
+            return $"primaryEffect={_nextPrimaryEffectTick} primaryCast={castTimer?.NextTick ?? 0} secondaryEffect={_nextSecondaryEffectTick} secondaryCast={followupTimer?.NextTick ?? 0} " +
+                   $"timeToPrimary={(_nextPrimaryEffectTick > 0 ? _nextPrimaryEffectTick - currentTime : 0)} timeToSecondary={(_nextSecondaryEffectTick > 0 ? _nextSecondaryEffectTick - currentTime : 0)} intervalMs={(long)ReportInterval * 1000}";
+        }
 
-                // Start castTimer for PORT_SPELL 26 seconds from start of interval
-                castTimer.Start(CeremonyEffectToCastDelayMilliseconds + delay);
+        private bool HasPendingCeremony(long currentTime)
+        {
+            return _primaryEffectTimer != null
+                || castTimer != null
+                || _primaryTeleportTimer != null
+                || _secondaryEffectTimer != null
+                || followupTimer != null
+                || _secondaryTeleportTimer != null
+                || _nextPrimaryEffectTick > currentTime
+                || _nextSecondaryEffectTick > currentTime;
+        }
 
-                // Start the synchronized effect for SECOND_PORT_SPELL from interval start
-                new ECSGameTimer(this, SynchronizedEffectCallback, SecondaryCeremonyOffsetMilliseconds + delay);
+        private void ScheduleCeremonyCycle(long primaryEffectTick)
+        {
+            StopCeremonyTimers();
 
-                // Start followupTimer for SECOND_PORT_SPELL
-                followupTimer.Start(SecondaryCeremonyOffsetMilliseconds + CeremonyEffectToCastDelayMilliseconds + delay); 
-            }
+            long currentTime = GameLoop.GameLoopTime;
+            long primaryCastTick = primaryEffectTick + CeremonyEffectToCastDelayMilliseconds;
+            long secondaryEffectTick = primaryEffectTick + SecondaryEffectOffsetMilliseconds;
+            long secondaryCastTick = secondaryEffectTick + CeremonyEffectToCastDelayMilliseconds;
+
+            _nextPrimaryEffectTick = primaryEffectTick;
+            _nextSecondaryEffectTick = secondaryEffectTick;
+
+            _primaryEffectTimer = new ECSGameTimer(this, SynchronizedEffectCallback, GetSafeDelayMilliseconds(primaryEffectTick - currentTime));
+            castTimer = new ECSGameTimer(this, CastTimerCallback, GetSafeDelayMilliseconds(primaryCastTick - currentTime));
+            _secondaryEffectTimer = new ECSGameTimer(this, SecondarySynchronizedEffectCallback, GetSafeDelayMilliseconds(secondaryEffectTick - currentTime));
+            followupTimer = new ECSGameTimer(this, CastTimerCallback, GetSafeDelayMilliseconds(secondaryCastTick - currentTime));
+        }
+
+        private static int GetSafeDelayMilliseconds(long delayMilliseconds)
+        {
+            if (delayMilliseconds <= 0)
+                return 0;
+
+            return delayMilliseconds >= int.MaxValue ? int.MaxValue : (int)delayMilliseconds;
         }
 
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
-            OFTeleporter ofTel = this as OFTeleporter;
+            OFTeleporter ofTel = this;
+
             if (selfRegenerationTimer == castTimer)
             {
-                // Cast PORT_SPELL 1 second after the synchronized effect would have occurred
                 ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                Spell spell = PORT_SPELL;
+                new ECSGameTimer(this, SendDelayedPortSpellEffectAnimationCallback, 5000);
 
-                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                castTimer = null;
+                _primaryTeleportTimer = new ECSGameTimer(this, (timer) =>
                 {
-                    new ECSGameTimer(this, (timer) => 
-                    {
-                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
-                        return 0;
-                    }, 5000); 
-                }
-
-                // Schedule NecklaceTeleport to happen 5 seconds after PORT_SPELL starts casting
-                new ECSGameTimer(this, (timer) => 
-                {
-                    NecklaceTeleport(false); 
+                    _primaryTeleportTimer = null;
+                    NecklaceTeleport(false);
                     return 0;
-                }, CastToTeleportDelayMilliseconds); 
-
-                // Reset the castTimer for the next loop cycle using ReportInterval
-                castTimer.Start(ReportInterval * 1000);
-                
-
+                }, CastToTeleportDelayMilliseconds);
             }
             else if (selfRegenerationTimer == followupTimer)
             {
-                // Cast SECOND_PORT_SPELL 1 second after the synchronized effect would have occurred
                 ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                Spell spell = SECOND_PORT_SPELL; // Corrected from PORT_SPELL
-                
-                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    new ECSGameTimer(this, (timer) => 
-                    {
-                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
-                        return 0;
-                    }, 5000); 
-                }
+                new ECSGameTimer(this, SendDelayedSecondPortSpellEffectAnimationCallback, 5000);
 
-                // Schedule NecklaceTeleport
-                new ECSGameTimer(this, (timer) => 
+                followupTimer = null;
+                _secondaryTeleportTimer = new ECSGameTimer(this, (timer) =>
                 {
-                    NecklaceTeleport(true); 
+                    _secondaryTeleportTimer = null;
+                    NecklaceTeleport(true);
                     return 0;
-                }, CastToTeleportDelayMilliseconds); 
-
-                // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
-                // so we set followupTimer to start 20 seconds after that
-                followupTimer.Start(ReportInterval * 1000);
+                }, CastToTeleportDelayMilliseconds);
             }
+
             return 0;
         }
 
-         private int SynchronizedEffectCallback(ECSGameTimer timer)
+        private int SynchronizedEffectCallback(ECSGameTimer timer)
         {
-            // Both teleporter and assistants cast the synchronized effect
+            _primaryEffectTimer = null;
+
             foreach (OFAssistant assi in Assistants)
             {
                 assi.CastEffect();
             }
-            this.CastEffect(); // Assuming you add this method to OFTeleporter
-            return 0; 
+            CastEffect();
+            return 0;
+        }
+
+        private int SecondarySynchronizedEffectCallback(ECSGameTimer timer)
+        {
+            _secondaryEffectTimer = null;
+
+            foreach (OFAssistant assi in Assistants)
+            {
+                assi.CastEffect();
+            }
+            CastEffect();
+            return 0;
+        }
+
+        private void StopCeremonyTimers()
+        {
+            _primaryEffectTimer?.Stop();
+            _primaryEffectTimer = null;
+
+            castTimer?.Stop();
+            castTimer = null;
+
+            _primaryTeleportTimer?.Stop();
+            _primaryTeleportTimer = null;
+
+            _secondaryEffectTimer?.Stop();
+            _secondaryEffectTimer = null;
+
+            followupTimer?.Stop();
+            followupTimer = null;
+
+            _secondaryTeleportTimer?.Stop();
+            _secondaryTeleportTimer = null;
+
+            _assistantStartWalkTimer?.Stop();
+            _assistantStartWalkTimer = null;
         }
 
         private void NecklaceTeleport(bool secondaryCeremony)
@@ -1345,11 +1491,21 @@ namespace DOL.GS.Scripts
 
             long nextCeremonyEffectTick = GameLoop.GameLoopTime + (long)ReportInterval * 1000;
 
-            foreach (OFAssistant assistant in Assistants)
+            ScheduleCeremonyCycle(nextCeremonyEffectTick);
+            _assistantStartWalkTimer?.Stop();
+            _assistantStartWalkTimer = new ECSGameTimer(this, timer =>
             {
-                assistant.StartIdleWalkPath(nextCeremonyEffectTick);
-            }
+                _assistantStartWalkTimer = null;
+
+                foreach (OFAssistant assistant in Assistants)
+                {
+                    assistant.StartIdleWalkPath(nextCeremonyEffectTick);
+                }
+
+                return 0;
+            }, 1000);
         }
+
         public override bool AddToWorld()
         {
             if (Brain is not MainTeleporterBrain)
@@ -1419,28 +1575,13 @@ namespace DOL.GS.Scripts
 
         public override bool RemoveFromWorld()
         {
-            castTimer?.Stop();
-            castTimer = null;
-
-            followupTimer?.Stop();
-            followupTimer = null;
+            StopCeremonyTimers();
+            _nextPrimaryEffectTick = 0;
+            _nextSecondaryEffectTick = 0;
 
             _assistants = null;
 
             return base.RemoveFromWorld();
-        }
-
-        private void SetEquipmentTemplateForAlbion()
-        {
-            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
-            template.AddNPCEquipment(eInventorySlot.Cloak, 57, 66);
-            template.AddNPCEquipment(eInventorySlot.TorsoArmor, 1005, 86);
-            template.AddNPCEquipment(eInventorySlot.LegsArmor, 140, 6);
-            template.AddNPCEquipment(eInventorySlot.ArmsArmor, 141, 6);
-            template.AddNPCEquipment(eInventorySlot.HandsArmor, 142, 6);
-            template.AddNPCEquipment(eInventorySlot.FeetArmor, 143, 6);
-            template.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 1166);
-            Inventory = template.CloseTemplate();
         }
 
         private void SetEquipmentTemplateForHibernia()
@@ -1492,52 +1633,30 @@ namespace DOL.GS.Scripts
                 return false;
 
             TurnTo(player, 600);
+            StartTeleporting();
 
             long currentTime = GameLoop.GameLoopTime;
-
-            // Ensure timers are initialized
-            if (castTimer == null)
-                castTimer = new(this, CastTimerCallback);
-
-            if (followupTimer == null)
-                followupTimer = new(this, CastTimerCallback);
-
-            if (castTimer.NextTick <= currentTime)
-                castTimer.Start(ReportInterval * 1000);
-
-            if (followupTimer.NextTick <= currentTime)
-                followupTimer.Start(ReportInterval * 1000 + SecondaryCeremonyOffsetMilliseconds);
-
-            long timeToPortSpell = castTimer.NextTick - currentTime;
-            long timeToSecondPortSpell = followupTimer.NextTick - currentTime;
+            long timeToPortSpell = _nextPrimaryEffectTick - currentTime;
+            long timeToSecondPortSpell = _nextSecondaryEffectTick - currentTime;
             
-            // Adjust the window for PORT_SPELL
             const long beforeWindow = 12000; // 11 seconds before in milliseconds
             const long afterWindow = 9000;  // 9 seconds after in milliseconds
 
-            // Check if we're within the window for PORT_SPELL
-            if ((timeToPortSpell <= afterWindow && timeToPortSpell >= -beforeWindow))
+            if (timeToPortSpell <= afterWindow && timeToPortSpell >= -beforeWindow)
             {
-                // No interaction or message during this time
                 return false;
             }
 
-            // Now check for SECOND_PORT_SPELL, but only if we're not in the PORT_SPELL window
             if (timeToSecondPortSpell <= afterWindow && timeToSecondPortSpell >= -beforeWindow)
             {
-                // No interaction or message during SECOND_PORT_SPELL window
                 return false;
             }
 
-            // Calculate time for PORT_SPELL if outside the safety window
             long minutesToPortSpell = (timeToPortSpell / 1000) / 60;
             long secondsToPortSpell = (timeToPortSpell / 1000) % 60;
-
-            // Calculate time for SECOND_PORT_SPELL if outside the safety window
             long minutesToSecondPortSpell = (timeToSecondPortSpell / 1000) / 60;
             long secondsToSecondPortSpell = (timeToSecondPortSpell / 1000) % 60;
 
-            // Determine which spell is next to cast based on which timer has the least time remaining
             string nextSpellMessage;
             if (timeToPortSpell <= timeToSecondPortSpell)
             {
