@@ -22,7 +22,7 @@ namespace DOL.GS.Scripts
         {
             // Must match the TriggerName configured on the shared hallway path point.
             public string BreakTriggerName { get; init; }
-            public Point3D StandPoint { get; init; }
+            public GameLocation StandLocation { get; init; }
         }
 
         private sealed class RealmAssistantPathConfig
@@ -61,19 +61,19 @@ namespace DOL.GS.Scripts
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_first_room_break",
-                         StandPoint = new Point3D(334604, 421593, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_first_room_right_back", 241, 334604, 421593, 5696, 1102)
                     },
                     // left
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_first_room_break",
-                         StandPoint = new Point3D(334338, 421462, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_first_room_left", 241, 334338, 421462, 5696, 3683)
                     },
                     // right front
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_first_room_break",
-                         StandPoint = new Point3D(334427, 421744, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_first_room_right_front", 241, 334427, 421744, 5696, 2136)
                     },
 
 
@@ -82,19 +82,19 @@ namespace DOL.GS.Scripts
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_second_room_break",
-                         StandPoint = new Point3D(335261, 421031, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_second_room_right_back", 241, 335261, 421031, 5696, 1067)
                     },
                     // left
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_second_room_break",
-                         StandPoint = new Point3D(335009, 420906, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_second_room_left", 241, 335009, 420906, 5696, 3644)
                     },
                     // right front
                     new AssistantRouteConfig
                      {
                          BreakTriggerName = "ofassistant_hib_second_room_break",
-                         StandPoint = new Point3D(335100, 421179, 5696)
+                         StandLocation = new GameLocation("ofassistant_hib_second_room_right_front", 241, 335100, 421179, 5696, 2158)
                     }
                 }
             }
@@ -106,7 +106,7 @@ namespace DOL.GS.Scripts
             WalkingAway,
             WaitingForCeremony,
             WalkingToStandPoint,
-            WalkingToBreakPoint,
+            WalkingToReversePathStart,
             WalkingToRejoinPathPoint,
             WalkingBack,
             ReturningToSpawn
@@ -246,7 +246,7 @@ namespace DOL.GS.Scripts
             {
                 ClearPathing();
                 WalkTo(_pendingRejoinPathPoint, AssistantWalkSpeed);
-                _pathState = AssistantPathState.WalkingToBreakPoint;
+                _pathState = AssistantPathState.WalkingToReversePathStart;
                 return;
             }
 
@@ -279,12 +279,12 @@ namespace DOL.GS.Scripts
                     }
                     break;
                 case AssistantPathState.WalkingToStandPoint:
-                    if (!IsMoving && IsAtConfiguredPosition(GetRouteConfig()?.StandPoint, PositionArrivalRadius))
+                    if (!IsMoving && IsAtConfiguredPosition(GetRouteConfig()?.StandLocation, PositionArrivalRadius))
                     {
                         FinishWaitingAtStandPoint();
                     }
                     break;
-                case AssistantPathState.WalkingToBreakPoint:
+                case AssistantPathState.WalkingToReversePathStart:
                     if (!IsMoving && (_pendingRejoinPathPoint == null || IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius)))
                         StartReversePathFromPendingRejoinPoint();
                     break;
@@ -318,7 +318,7 @@ namespace DOL.GS.Scripts
             if (_pathState == AssistantPathState.WalkingAway)
             {
                 AssistantRouteConfig routeConfig = GetRouteConfig();
-                if (routeConfig == null || string.IsNullOrEmpty(routeConfig.BreakTriggerName) || routeConfig.StandPoint == null)
+                if (routeConfig == null || string.IsNullOrEmpty(routeConfig.BreakTriggerName) || routeConfig.StandLocation == null)
                     return false;
 
                 if (!string.Equals(pathPoint.TriggerName, routeConfig.BreakTriggerName, StringComparison.Ordinal))
@@ -400,11 +400,11 @@ namespace DOL.GS.Scripts
         private void StartWalkingToStandPoint()
         {
             AssistantRouteConfig routeConfig = GetRouteConfig();
-            if (routeConfig?.StandPoint == null)
+            if (routeConfig?.StandLocation == null)
                 return;
 
             ClearPathing();
-            WalkTo(routeConfig.StandPoint, AssistantWalkSpeed);
+            WalkTo(routeConfig.StandLocation, AssistantWalkSpeed);
             _pathState = AssistantPathState.WalkingToStandPoint;
         }
 
@@ -426,6 +426,9 @@ namespace DOL.GS.Scripts
         private void FinishWaitingAtStandPoint()
         {
             StopMoving();
+            AssistantRouteConfig routeConfig = GetRouteConfig();
+            if (routeConfig?.StandLocation != null)
+                Heading = routeConfig.StandLocation.Heading;
             CaptureObservedOutboundWalkTime();
             ScheduleReturnToCeremony();
             _pathState = AssistantPathState.WaitingForCeremony;
@@ -469,12 +472,12 @@ namespace DOL.GS.Scripts
         {
             AssistantRouteConfig routeConfig = GetRouteConfig();
             PathPoint rejoinPathPoint = GetRejoinPathPoint(routeConfig);
-            if (routeConfig?.StandPoint == null || rejoinPathPoint == null)
+            if (routeConfig?.StandLocation == null || rejoinPathPoint == null)
             {
                 return GetObservedReturnLeadTimeMilliseconds();
             }
 
-            long totalMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandPoint, rejoinPathPoint, AssistantWalkSpeed);
+            long totalMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandLocation, rejoinPathPoint, AssistantWalkSpeed);
             PathPoint returnToSpawnPathPoint = GetReturnToSpawnPathPoint();
 
             if (returnToSpawnPathPoint != null)
@@ -794,13 +797,6 @@ namespace DOL.GS.Scripts
         private const int CeremonyVisualSpellId = 4310;
 
         private int ReportInterval = ServerProperties.Properties.OF_REPORT_INTERVAL;
-
-        private static readonly Dictionary<eRealm, string> RealmMessages = new Dictionary<eRealm, string>
-        {
-            { eRealm.Albion, "From sodden ground to the glow of the moon, let each vessel in this circle depart to lands now lost from the light of our fair Camelot!" },
-            { eRealm.Midgard, "Huginn and Munnin guide you all and return with news of your journeys." },
-            { eRealm.Hibernia, "Go forth and rid Hibernia of the threat of foreign barbarians and fools forever." }
-        };
 
         private const string HadrianID = "hadrian_necklace";
         private const string EmainID = "emain_necklace";
@@ -1652,19 +1648,39 @@ namespace DOL.GS.Scripts
                 return false;
             }
 
-            long minutesToPortSpell = (timeToPortSpell / 1000) / 60;
-            long secondsToPortSpell = (timeToPortSpell / 1000) % 60;
-            long minutesToSecondPortSpell = (timeToSecondPortSpell / 1000) / 60;
-            long secondsToSecondPortSpell = (timeToSecondPortSpell / 1000) % 60;
+            bool primaryUpcoming = timeToPortSpell > afterWindow;
+            bool secondaryUpcoming = timeToSecondPortSpell > afterWindow;
 
-            string nextSpellMessage;
-            if (timeToPortSpell <= timeToSecondPortSpell)
+            long nextEventDelay;
+            bool useSecondaryMessage;
+
+            if (primaryUpcoming && secondaryUpcoming)
             {
-                nextSpellMessage = $"Hello Adventurer, our next portal ceremony starts in {(minutesToPortSpell > 0 ? $"{minutesToPortSpell} minutes " : "")}{secondsToPortSpell} seconds.";
+                useSecondaryMessage = timeToSecondPortSpell < timeToPortSpell;
+                nextEventDelay = useSecondaryMessage ? timeToSecondPortSpell : timeToPortSpell;
+            }
+            else if (secondaryUpcoming)
+            {
+                useSecondaryMessage = true;
+                nextEventDelay = timeToSecondPortSpell;
             }
             else
             {
-                nextSpellMessage = $"Hello Adventurer, our secondary portal ceremony starts in {(minutesToSecondPortSpell > 0 ? $"{minutesToSecondPortSpell} minutes " : "")}{secondsToSecondPortSpell} seconds.";
+                useSecondaryMessage = false;
+                nextEventDelay = Math.Max(0, timeToPortSpell);
+            }
+
+            long minutesToNextEvent = (nextEventDelay / 1000) / 60;
+            long secondsToNextEvent = (nextEventDelay / 1000) % 60;
+
+            string nextSpellMessage;
+            if (useSecondaryMessage)
+            {
+                nextSpellMessage = $"Hello Adventurer, our secondary portal ceremony starts in {(minutesToNextEvent > 0 ? $"{minutesToNextEvent} minutes " : "")}{secondsToNextEvent} seconds.";
+            }
+            else
+            {
+                nextSpellMessage = $"Hello Adventurer, our next portal ceremony starts in {(minutesToNextEvent > 0 ? $"{minutesToNextEvent} minutes " : "")}{secondsToNextEvent} seconds.";
             }
             
             string reinforcementText = "";
