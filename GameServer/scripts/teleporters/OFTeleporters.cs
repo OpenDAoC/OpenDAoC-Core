@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Housing;
+using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -11,6 +11,119 @@ namespace DOL.GS.Scripts
 {
     public class OFAssistant : GameNPC
     {
+        private const short AssistantWalkSpeed = NpcMovementComponent.DEFAULT_WALK_SPEED;
+        private const int PositionArrivalRadius = 25;
+        private const int ReturnTimingSafetyBufferMilliseconds = 1000;
+
+        private sealed class AssistantRouteConfig
+        {
+            // Must match the TriggerName configured on the shared hallway path point.
+            public string BreakTriggerName { get; init; }
+            public Point3D StandPoint { get; init; }
+        }
+
+        private sealed class RealmAssistantPathConfig
+        {
+            public string ForwardPathID { get; init; }
+            public string ReversePathID { get; init; }
+            public string ReturnToSpawnTriggerName { get; init; }
+            public AssistantRouteConfig[] Assistants { get; init; } = Array.Empty<AssistantRouteConfig>();
+        }
+
+        private static readonly Dictionary<eRealm, RealmAssistantPathConfig> RealmPathConfigs = new()
+        {
+            [eRealm.Albion] = new RealmAssistantPathConfig
+            {
+                ForwardPathID = "ofassistantalbionforwardplaceholder",
+                ReversePathID = "ofassistantalbionreverseplaceholder",
+                ReturnToSpawnTriggerName = "ofassistant_platform_return",
+                Assistants = Array.Empty<AssistantRouteConfig>()
+            },
+            [eRealm.Midgard] = new RealmAssistantPathConfig
+            {
+                ForwardPathID = "ofassistantmidgardforwardplaceholder",
+                ReversePathID = "ofassistantmidgardreverseplaceholder",
+                ReturnToSpawnTriggerName = "ofassistant_platform_return",
+                Assistants = Array.Empty<AssistantRouteConfig>()
+            },
+            [eRealm.Hibernia] = new RealmAssistantPathConfig
+            {
+                ForwardPathID = "DLPorterWalkUp",
+                ReversePathID = "DLPorterWalkDown",
+                ReturnToSpawnTriggerName = "ofassistant_platform_return",
+                Assistants = new[]
+                {
+                    // First Room
+                    // right back
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_first_room_break",
+                         StandPoint = new Point3D(334604, 421593, 5696)
+                    },
+                    // left
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_first_room_break",
+                         StandPoint = new Point3D(334338, 421462, 5696)
+                    },
+                    // right front
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_first_room_break",
+                         StandPoint = new Point3D(334427, 421744, 5696)
+                    },
+
+
+                    // Second Room
+                    // right back
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_second_room_break",
+                         StandPoint = new Point3D(335261, 421031, 5696)
+                    },
+                    // left
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_second_room_break",
+                         StandPoint = new Point3D(335009, 420906, 5696)
+                    },
+                    // right front
+                    new AssistantRouteConfig
+                     {
+                         BreakTriggerName = "ofassistant_hib_second_room_break",
+                         StandPoint = new Point3D(335100, 421179, 5696)
+                    }
+                }
+            }
+        };
+
+        private enum AssistantPathState
+        {
+            Idle,
+            WalkingAway,
+            WaitingForCeremony,
+            WalkingToStandPoint,
+            WalkingToBreakPoint,
+            WalkingToRejoinPathPoint,
+            WalkingBack,
+            ReturningToSpawn
+        }
+
+        private AssistantPathState _pathState = AssistantPathState.Idle;
+        private RealmAssistantPathConfig _resolvedRealmPathConfig;
+        private AssistantRouteConfig _resolvedRouteConfig;
+        private bool _routeConfigResolved;
+        private PathPoint _resolvedRejoinPathPoint;
+        private bool _rejoinPathPointResolved;
+        private PathPoint _resolvedReturnToSpawnPathPoint;
+        private bool _returnToSpawnPathPointResolved;
+        private PathPoint _pendingRejoinPathPoint;
+        private bool _pendingBreakOffAtPathPoint;
+        private bool _pendingReturnToSpawnAtPathPoint;
+        private int _cachedReturnLeadTimeMilliseconds = -1;
+        private long _nextCeremonyEffectTick;
+        private ECSGameTimer _returnToCeremonyTimer;
+
         public override bool AddToWorld()
         {
             if (Brain is not AssistantTeleporterBrain)
@@ -18,6 +131,10 @@ namespace DOL.GS.Scripts
 
             if (!base.AddToWorld())
                 return false;
+
+            // Use the assistant's actual placed world position as its home point for later return logic.
+            SpawnPoint = new Point3D(X, Y, Z);
+            SpawnHeading = Heading;
 
             Level = 100;
             Flags |= eFlags.PEACE;
@@ -49,6 +166,16 @@ namespace DOL.GS.Scripts
             return true;
         }
 
+        public override bool RemoveFromWorld()
+        {
+            _pendingBreakOffAtPathPoint = false;
+            _pendingReturnToSpawnAtPathPoint = false;
+            StopReturnToCeremonyTimer();
+            ClearPathing();
+            StopMoving();
+            return base.RemoveFromWorld();
+        }
+
         public void CastEffect()
         { 
             Spell spell = SkillBase.GetSpellByID(4310);
@@ -65,10 +192,542 @@ namespace DOL.GS.Scripts
                
             }
         }
+
+        public void StartIdleWalkPath(long nextCeremonyStartTick)
+        {
+            _nextCeremonyEffectTick = nextCeremonyStartTick;
+            _pendingBreakOffAtPathPoint = false;
+            _pendingReturnToSpawnAtPathPoint = false;
+            StopReturnToCeremonyTimer();
+            StartPath(GetForwardPathID(), AssistantPathState.WalkingAway);
+        }
+
+        public void StartCeremonyReturnPath()
+        {
+            AssistantRouteConfig routeConfig = GetRouteConfig();
+            _pendingRejoinPathPoint = GetRejoinPathPoint(routeConfig);
+
+            if (_pendingRejoinPathPoint != null && !IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius))
+            {
+                ClearPathing();
+                WalkTo(_pendingRejoinPathPoint, AssistantWalkSpeed);
+                _pathState = AssistantPathState.WalkingToBreakPoint;
+                return;
+            }
+
+            StartReversePathFromPendingRejoinPoint();
+        }
+
+        public void ThinkPathing()
+        {
+            if (_pendingBreakOffAtPathPoint)
+            {
+                _pendingBreakOffAtPathPoint = false;
+                StartWalkingToStandPoint();
+                return;
+            }
+
+            if (_pendingReturnToSpawnAtPathPoint)
+            {
+                _pendingReturnToSpawnAtPathPoint = false;
+                StartReturnToSpawn();
+                return;
+            }
+
+            switch (_pathState)
+            {
+                case AssistantPathState.WalkingAway:
+                    if (!IsMovingOnPath && !IsMoving)
+                    {
+                        ClearPathing();
+                        FinishWaitingAtPathEnd();
+                    }
+                    break;
+                case AssistantPathState.WalkingToStandPoint:
+                    if (!IsMoving && IsAtConfiguredPosition(GetRouteConfig()?.StandPoint, PositionArrivalRadius))
+                    {
+                        FinishWaitingAtStandPoint();
+                    }
+                    break;
+                case AssistantPathState.WalkingToBreakPoint:
+                    if (!IsMoving && (_pendingRejoinPathPoint == null || IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius)))
+                        StartReversePathFromPendingRejoinPoint();
+                    break;
+                case AssistantPathState.WalkingToRejoinPathPoint:
+                    if (!IsMoving && (_pendingRejoinPathPoint == null || IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius)))
+                    {
+                        CurrentPathPoint = _pendingRejoinPathPoint;
+                        _pendingRejoinPathPoint = null;
+                        MoveOnPath(AssistantWalkSpeed);
+                        _pathState = AssistantPathState.WalkingBack;
+                    }
+                    break;
+                case AssistantPathState.WalkingBack:
+                    if (!IsMovingOnPath && !IsMoving)
+                    {
+                        StartReturnToSpawn();
+                    }
+                    break;
+                case AssistantPathState.ReturningToSpawn:
+                    if (!IsMoving && IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+                        FinishAtSpawn();
+                    break;
+            }
+        }
+
+        public bool HandlePathPointReached(PathPoint pathPoint)
+        {
+            if (pathPoint == null)
+                return false;
+
+            if (_pathState == AssistantPathState.WalkingAway)
+            {
+                AssistantRouteConfig routeConfig = GetRouteConfig();
+                if (routeConfig == null || string.IsNullOrEmpty(routeConfig.BreakTriggerName) || routeConfig.StandPoint == null)
+                    return false;
+
+                if (!string.Equals(pathPoint.TriggerName, routeConfig.BreakTriggerName, StringComparison.Ordinal))
+                    return false;
+
+                _pendingBreakOffAtPathPoint = true;
+                return true;
+            }
+
+            if (_pathState == AssistantPathState.WalkingBack)
+            {
+                string returnToSpawnTriggerName = GetReturnToSpawnTriggerName();
+                if (string.IsNullOrEmpty(returnToSpawnTriggerName) || !string.Equals(pathPoint.TriggerName, returnToSpawnTriggerName, StringComparison.Ordinal))
+                    return false;
+
+                _pendingReturnToSpawnAtPathPoint = true;
+                return true;
+            }
+
+            return false;
+        }
+
+        private void StartPath(string pathID, AssistantPathState newState)
+        {
+            if (ObjectState != eObjectState.Active || string.IsNullOrEmpty(pathID))
+                return;
+
+            StopMoving();
+            PathID = pathID;
+            CurrentPathPoint = null;
+            _pathState = newState;
+            MoveOnPath(AssistantWalkSpeed);
+        }
+
+        private void StartReversePathFromPendingRejoinPoint()
+        {
+            string reversePathID = GetReversePathID();
+            if (string.IsNullOrEmpty(reversePathID))
+                return;
+
+            ClearPathing();
+            PathID = reversePathID;
+
+            if (_pendingRejoinPathPoint == null)
+            {
+                _pathState = AssistantPathState.WalkingBack;
+                MoveOnPath(AssistantWalkSpeed);
+                return;
+            }
+
+            if (IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius))
+            {
+                CurrentPathPoint = _pendingRejoinPathPoint;
+                _pendingRejoinPathPoint = null;
+                _pathState = AssistantPathState.WalkingBack;
+                MoveOnPath(AssistantWalkSpeed);
+                return;
+            }
+
+            WalkTo(_pendingRejoinPathPoint, AssistantWalkSpeed);
+            _pathState = AssistantPathState.WalkingToRejoinPathPoint;
+        }
+
+        private void ClearPathing()
+        {
+            StopMovingOnPath();
+            CurrentPathPoint = null;
+            PathID = null;
+        }
+
+        private void FinishAtSpawn()
+        {
+            ClearPathing();
+            StopMoving();
+            TurnTo(SpawnHeading);
+            _pathState = AssistantPathState.Idle;
+        }
+
+        private void StartWalkingToStandPoint()
+        {
+            AssistantRouteConfig routeConfig = GetRouteConfig();
+            if (routeConfig?.StandPoint == null)
+                return;
+
+            ClearPathing();
+            WalkTo(routeConfig.StandPoint, AssistantWalkSpeed);
+            _pathState = AssistantPathState.WalkingToStandPoint;
+        }
+
+        private void StartReturnToSpawn()
+        {
+            ClearPathing();
+            _pathState = AssistantPathState.ReturningToSpawn;
+            ReturnToSpawnPoint(AssistantWalkSpeed);
+        }
+
+        private void FinishWaitingAtPathEnd()
+        {
+            StopMoving();
+            ScheduleReturnToCeremony();
+            _pathState = AssistantPathState.WaitingForCeremony;
+        }
+
+        private void FinishWaitingAtStandPoint()
+        {
+            StopMoving();
+            ScheduleReturnToCeremony();
+            _pathState = AssistantPathState.WaitingForCeremony;
+        }
+
+        private void ScheduleReturnToCeremony()
+        {
+            if (_nextCeremonyEffectTick <= 0)
+                return;
+
+            int leadTimeMilliseconds = GetReturnLeadTimeMilliseconds();
+
+            long delayUntilReturn = _nextCeremonyEffectTick - leadTimeMilliseconds - GameLoop.GameLoopTime;
+            int safeDelayUntilReturn = delayUntilReturn <= 0
+                ? 0
+                : delayUntilReturn >= int.MaxValue
+                    ? int.MaxValue
+                    : (int)delayUntilReturn;
+
+            StopReturnToCeremonyTimer();
+            _returnToCeremonyTimer = new ECSGameTimer(this, ReturnToCeremonyTimerCallback, safeDelayUntilReturn);
+        }
+
+        private int ReturnToCeremonyTimerCallback(ECSGameTimer timer)
+        {
+            _returnToCeremonyTimer = null;
+            StartCeremonyReturnPath();
+            return 0;
+        }
+
+        private void StopReturnToCeremonyTimer()
+        {
+            if (_returnToCeremonyTimer == null)
+                return;
+
+            _returnToCeremonyTimer.Stop();
+            _returnToCeremonyTimer = null;
+        }
+
+        private int GetReturnLeadTimeMilliseconds()
+        {
+            if (_cachedReturnLeadTimeMilliseconds >= 0)
+                return _cachedReturnLeadTimeMilliseconds;
+
+            AssistantRouteConfig routeConfig = GetRouteConfig();
+            PathPoint rejoinPathPoint = GetRejoinPathPoint(routeConfig);
+            if (routeConfig?.StandPoint == null || rejoinPathPoint == null)
+            {
+                _cachedReturnLeadTimeMilliseconds = ReturnTimingSafetyBufferMilliseconds;
+                return _cachedReturnLeadTimeMilliseconds;
+            }
+
+            long totalMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandPoint, rejoinPathPoint, AssistantWalkSpeed);
+            PathPoint returnToSpawnPathPoint = GetReturnToSpawnPathPoint();
+
+            if (returnToSpawnPathPoint != null)
+            {
+                totalMilliseconds += GetPathTravelTimeMilliseconds(rejoinPathPoint, returnToSpawnPathPoint);
+                totalMilliseconds += GetTravelTimeMilliseconds(returnToSpawnPathPoint, SpawnPoint, AssistantWalkSpeed);
+            }
+            else
+            {
+                totalMilliseconds += GetBestReturnPathTravelTimeMilliseconds(rejoinPathPoint, SpawnPoint);
+            }
+
+            totalMilliseconds += ReturnTimingSafetyBufferMilliseconds;
+            _cachedReturnLeadTimeMilliseconds = totalMilliseconds >= int.MaxValue
+                ? int.MaxValue
+                : (int)Math.Max(ReturnTimingSafetyBufferMilliseconds, totalMilliseconds);
+
+            return _cachedReturnLeadTimeMilliseconds;
+        }
+
+        private bool IsAtConfiguredPosition(Point3D point, int radius)
+        {
+            return point != null && IsWithinRadius(point, radius);
+        }
+
+        private PathPoint GetRejoinPathPoint(AssistantRouteConfig routeConfig)
+        {
+            if (_rejoinPathPointResolved)
+                return _resolvedRejoinPathPoint;
+
+            RealmAssistantPathConfig realmPathConfig = GetRealmPathConfig();
+            if (routeConfig == null || realmPathConfig == null || string.IsNullOrEmpty(realmPathConfig.ReversePathID))
+                return null;
+
+            _rejoinPathPointResolved = true;
+            _resolvedRejoinPathPoint = FindPathPointByTrigger(realmPathConfig.ReversePathID, routeConfig.BreakTriggerName);
+            return _resolvedRejoinPathPoint;
+        }
+
+        private PathPoint GetReturnToSpawnPathPoint()
+        {
+            if (_returnToSpawnPathPointResolved)
+                return _resolvedReturnToSpawnPathPoint;
+
+            RealmAssistantPathConfig realmPathConfig = GetRealmPathConfig();
+            if (realmPathConfig == null || string.IsNullOrEmpty(realmPathConfig.ReversePathID) || string.IsNullOrEmpty(realmPathConfig.ReturnToSpawnTriggerName))
+                return null;
+
+            _returnToSpawnPathPointResolved = true;
+            _resolvedReturnToSpawnPathPoint = FindPathPointByTrigger(realmPathConfig.ReversePathID, realmPathConfig.ReturnToSpawnTriggerName);
+            return _resolvedReturnToSpawnPathPoint;
+        }
+
+        private PathPoint FindPathPointByTrigger(string pathID, string triggerName)
+        {
+            if (string.IsNullOrEmpty(pathID) || string.IsNullOrEmpty(triggerName))
+                return null;
+
+            PathPoint pathPoint = MovementMgr.LoadPath(pathID);
+            while (pathPoint != null)
+            {
+                if (string.Equals(pathPoint.TriggerName, triggerName, StringComparison.Ordinal))
+                    return pathPoint;
+
+                pathPoint = pathPoint.Next;
+            }
+
+            return null;
+        }
+
+        private static long GetBestReturnPathTravelTimeMilliseconds(PathPoint rejoinPathPoint, Point3D spawnPoint)
+        {
+            if (rejoinPathPoint == null)
+                return 0;
+
+            bool usePrevious = ShouldReturnViaPrevious(rejoinPathPoint, spawnPoint);
+            PathPoint terminalPathPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious);
+            long totalMilliseconds = GetDirectionalPathTravelTimeMilliseconds(rejoinPathPoint, usePrevious);
+
+            if (terminalPathPoint != null)
+                totalMilliseconds += GetTravelTimeMilliseconds(terminalPathPoint, spawnPoint, AssistantWalkSpeed);
+
+            return totalMilliseconds;
+        }
+
+        private static long GetPathTravelTimeMilliseconds(PathPoint startPathPoint, PathPoint targetPathPoint)
+        {
+            if (startPathPoint == null || targetPathPoint == null)
+                return 0;
+
+            long previousMilliseconds = GetDirectionalPathTravelTimeMilliseconds(startPathPoint, targetPathPoint, usePrevious: true);
+            long nextMilliseconds = GetDirectionalPathTravelTimeMilliseconds(startPathPoint, targetPathPoint, usePrevious: false);
+
+            if (previousMilliseconds < 0)
+                return Math.Max(0, nextMilliseconds);
+
+            if (nextMilliseconds < 0)
+                return previousMilliseconds;
+
+            return Math.Min(previousMilliseconds, nextMilliseconds);
+        }
+
+        private static bool ShouldReturnViaPrevious(PathPoint rejoinPathPoint, Point3D spawnPoint)
+        {
+            PathPoint previousEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: true);
+            PathPoint nextEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: false);
+
+            if (previousEndPoint == null)
+                return false;
+
+            if (nextEndPoint == null)
+                return true;
+
+            long previousDistanceSquared = GetDistanceSquared(previousEndPoint, spawnPoint);
+            long nextDistanceSquared = GetDistanceSquared(nextEndPoint, spawnPoint);
+            return previousDistanceSquared <= nextDistanceSquared;
+        }
+
+        private static PathPoint GetTerminalPathPoint(PathPoint startPathPoint, bool usePrevious)
+        {
+            PathPoint currentPathPoint = startPathPoint;
+            while (currentPathPoint != null)
+            {
+                PathPoint nextPathPoint = usePrevious ? currentPathPoint.Prev : currentPathPoint.Next;
+                if (nextPathPoint == null)
+                    return currentPathPoint;
+
+                currentPathPoint = nextPathPoint;
+            }
+
+            return null;
+        }
+
+        private static long GetDirectionalPathTravelTimeMilliseconds(PathPoint startPathPoint, bool usePrevious)
+        {
+            long totalMilliseconds = 0;
+            PathPoint currentPathPoint = startPathPoint;
+
+            while (currentPathPoint != null)
+            {
+                PathPoint nextPathPoint = usePrevious ? currentPathPoint.Prev : currentPathPoint.Next;
+                if (nextPathPoint == null)
+                    break;
+
+                short segmentSpeed = GetPathSpeed(nextPathPoint.MaxSpeed);
+                totalMilliseconds += GetTravelTimeMilliseconds(currentPathPoint, nextPathPoint, segmentSpeed);
+                currentPathPoint = nextPathPoint;
+            }
+
+            return totalMilliseconds;
+        }
+
+        private static long GetDirectionalPathTravelTimeMilliseconds(PathPoint startPathPoint, PathPoint targetPathPoint, bool usePrevious)
+        {
+            long totalMilliseconds = 0;
+            PathPoint currentPathPoint = startPathPoint;
+
+            while (currentPathPoint != null && !ReferenceEquals(currentPathPoint, targetPathPoint))
+            {
+                PathPoint nextPathPoint = usePrevious ? currentPathPoint.Prev : currentPathPoint.Next;
+                if (nextPathPoint == null)
+                    return -1;
+
+                short segmentSpeed = GetPathSpeed(nextPathPoint.MaxSpeed);
+                totalMilliseconds += GetTravelTimeMilliseconds(currentPathPoint, nextPathPoint, segmentSpeed);
+                currentPathPoint = nextPathPoint;
+            }
+
+            return currentPathPoint == null ? -1 : totalMilliseconds;
+        }
+
+        private static long GetDistanceSquared(Point3D fromPoint, Point3D toPoint)
+        {
+            if (fromPoint == null || toPoint == null)
+                return long.MaxValue;
+
+            long dx = toPoint.X - fromPoint.X;
+            long dy = toPoint.Y - fromPoint.Y;
+            long dz = toPoint.Z - fromPoint.Z;
+            return dx * dx + dy * dy + dz * dz;
+        }
+
+        private static short GetPathSpeed(short pathPointSpeed)
+        {
+            if (pathPointSpeed <= 0)
+                return AssistantWalkSpeed;
+
+            return Math.Min(AssistantWalkSpeed, pathPointSpeed);
+        }
+
+        private static long GetTravelTimeMilliseconds(Point3D fromPoint, Point3D toPoint, short speed)
+        {
+            if (fromPoint == null || toPoint == null || speed <= 0)
+                return 0;
+
+            long dx = toPoint.X - fromPoint.X;
+            long dy = toPoint.Y - fromPoint.Y;
+            long dz = toPoint.Z - fromPoint.Z;
+            double distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            return distance <= 0 ? 0 : (long)Math.Ceiling(distance * 1000d / speed);
+        }
+
+        private AssistantRouteConfig GetRouteConfig()
+        {
+            if (_routeConfigResolved)
+                return _resolvedRouteConfig;
+
+            _routeConfigResolved = true;
+
+            RealmAssistantPathConfig realmPathConfig = GetRealmPathConfig();
+            if (realmPathConfig == null || realmPathConfig.Assistants.Length == 0)
+                return null;
+
+            int assistantIndex = 0;
+            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            {
+                if (npc is OFAssistant assistant
+                    && assistant.Realm == Realm
+                    && assistant.CurrentRegionID == CurrentRegionID)
+                {
+                    if (CompareAssistantOrder(assistant, this) < 0)
+                        assistantIndex++;
+                }
+            }
+
+            if (assistantIndex < 0 || assistantIndex >= realmPathConfig.Assistants.Length)
+                return null;
+
+            _resolvedRouteConfig = realmPathConfig.Assistants[assistantIndex];
+            return _resolvedRouteConfig;
+        }
+
+        private RealmAssistantPathConfig GetRealmPathConfig()
+        {
+            if (_resolvedRealmPathConfig != null)
+                return _resolvedRealmPathConfig;
+
+            RealmPathConfigs.TryGetValue(Realm, out _resolvedRealmPathConfig);
+            return _resolvedRealmPathConfig;
+        }
+
+        private string GetForwardPathID()
+        {
+            return GetRealmPathConfig()?.ForwardPathID;
+        }
+
+        private string GetReversePathID()
+        {
+            return GetRealmPathConfig()?.ReversePathID;
+        }
+
+        private string GetReturnToSpawnTriggerName()
+        {
+            return GetRealmPathConfig()?.ReturnToSpawnTriggerName;
+        }
+
+        private static int CompareAssistantOrder(OFAssistant left, OFAssistant right)
+        {
+            int compare = ComparePoints(left.SpawnPoint, right.SpawnPoint);
+            if (compare != 0)
+                return compare;
+
+            return left.ObjectID.CompareTo(right.ObjectID);
+        }
+
+        private static int ComparePoints(Point3D left, Point3D right)
+        {
+            int compare = left.X.CompareTo(right.X);
+            if (compare != 0)
+                return compare;
+
+            compare = left.Y.CompareTo(right.Y);
+            if (compare != 0)
+                return compare;
+
+            return left.Z.CompareTo(right.Z);
+        }
     }
 
     public class OFTeleporter : GameNPC
     {
+        private const int InitialCeremonyDelayMilliseconds = 20000;
+        private const int CeremonyEffectToCastDelayMilliseconds = 6000;
+        private const int CastToTeleportDelayMilliseconds = 5250;
+        private const int SecondaryCeremonyOffsetMilliseconds = 40000;
+
         private long lastTeleportTime = 0;
         private int ReportInterval = ServerProperties.Properties.OF_REPORT_INTERVAL;
 
@@ -98,6 +757,9 @@ namespace DOL.GS.Scripts
         private const string BattlegroundsID = "battlegrounds_necklace";
         private const string DarknessFallsID = "df_necklace";
         private const string DarknessSealsPortID = "darkness_seals_port";
+        private static readonly int[] AlbionKeepIds = { 55, 56, 51 };
+        private static readonly int[] MidgardKeepIds = { 81, 80, 79 };
+        private static readonly int[] HiberniaKeepIds = { 105, 106, 103 };
 
         private IList<OFAssistant> _assistants;
         private IList<OFAssistant> Assistants
@@ -109,7 +771,9 @@ namespace DOL.GS.Scripts
                     _assistants = new List<OFAssistant>();
                     foreach (GameNPC assistant in GetNPCsInRadius(5000))
                     {
-                        if (assistant is OFAssistant ofAssistant)
+                        if (assistant is OFAssistant ofAssistant
+                            && ofAssistant.Realm == Realm
+                            && ofAssistant.CurrentRegionID == CurrentRegionID)
                         {
                             _assistants.Add(ofAssistant);
                         }
@@ -153,19 +817,20 @@ namespace DOL.GS.Scripts
                 if (followupTimer == null)
                     followupTimer = new(this, CastTimerCallback);
 
-                int delay = 20000; // 20 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
-                
+                // 20 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
+                int delay = InitialCeremonyDelayMilliseconds;
+
                 // Start the synchronized effect for PORT_SPELL 20 seconds from interval start
-                new ECSGameTimer(this, SynchronizedEffectCallback, + delay);
+                new ECSGameTimer(this, SynchronizedEffectCallback, delay);
 
                 // Start castTimer for PORT_SPELL 26 seconds from start of interval
-                castTimer.Start(6000+ delay);
+                castTimer.Start(CeremonyEffectToCastDelayMilliseconds + delay);
 
                 // Start the synchronized effect for SECOND_PORT_SPELL from interval start
-                new ECSGameTimer(this, SynchronizedEffectCallback, 40000+ delay);
+                new ECSGameTimer(this, SynchronizedEffectCallback, SecondaryCeremonyOffsetMilliseconds + delay);
 
                 // Start followupTimer for SECOND_PORT_SPELL
-                followupTimer.Start(46000 + delay); 
+                followupTimer.Start(SecondaryCeremonyOffsetMilliseconds + CeremonyEffectToCastDelayMilliseconds + delay); 
             }
         }
 
@@ -190,9 +855,9 @@ namespace DOL.GS.Scripts
                 // Schedule NecklaceTeleport to happen 5 seconds after PORT_SPELL starts casting
                 new ECSGameTimer(this, (timer) => 
                 {
-                    NecklaceTeleport(); 
+                    NecklaceTeleport(false); 
                     return 0;
-                }, 5250); 
+                }, CastToTeleportDelayMilliseconds); 
 
                 // Reset the castTimer for the next loop cycle using ReportInterval
                 castTimer.Start(ReportInterval * 1000);
@@ -217,9 +882,9 @@ namespace DOL.GS.Scripts
                 // Schedule NecklaceTeleport
                 new ECSGameTimer(this, (timer) => 
                 {
-                    NecklaceTeleport(); 
+                    NecklaceTeleport(true); 
                     return 0;
-                }, 5250); 
+                }, CastToTeleportDelayMilliseconds); 
 
                 // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
                 // so we set followupTimer to start 20 seconds after that
@@ -239,7 +904,7 @@ namespace DOL.GS.Scripts
             return 0; 
         }
 
-        private void NecklaceTeleport()
+        private void NecklaceTeleport(bool secondaryCeremony)
         {
             foreach (GamePlayer player in GetPlayersInRadius(400)) // 400 = same size of platform, when npc in middle
             {
@@ -674,6 +1339,16 @@ namespace DOL.GS.Scripts
                     player.MoveTo(PortLocation);
                 }
             }
+
+            if (!secondaryCeremony)
+                return;
+
+            long nextCeremonyEffectTick = GameLoop.GameLoopTime + (long)ReportInterval * 1000;
+
+            foreach (OFAssistant assistant in Assistants)
+            {
+                assistant.StartIdleWalkPath(nextCeremonyEffectTick);
+            }
         }
         public override bool AddToWorld()
         {
@@ -742,6 +1417,19 @@ namespace DOL.GS.Scripts
             return true;
         }
 
+        public override bool RemoveFromWorld()
+        {
+            castTimer?.Stop();
+            castTimer = null;
+
+            followupTimer?.Stop();
+            followupTimer = null;
+
+            _assistants = null;
+
+            return base.RemoveFromWorld();
+        }
+
         private void SetEquipmentTemplateForAlbion()
         {
             GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
@@ -777,44 +1465,49 @@ namespace DOL.GS.Scripts
 
         private bool IsAllowedToKeepJump(GamePlayer player)
         {
-            var keeps = new List<int>();
-            switch (player.Realm)
+            int[] keepIds = player.Realm switch
             {
-                case eRealm.Albion:
-                    keeps.AddRange(new[] { 55, 56, 51 }); break;
-                case eRealm.Midgard:
-                    keeps.AddRange(new[] { 81, 80, 79 }); break;
-                case eRealm.Hibernia:
-                    keeps.AddRange(new[] { 105, 106, 103 }); break;
-            }
+                eRealm.Albion => AlbionKeepIds,
+                eRealm.Midgard => MidgardKeepIds,
+                eRealm.Hibernia => HiberniaKeepIds,
+                _ => null
+            };
 
-            return keeps.All(keepId => 
+            if (keepIds == null)
+                return false;
+
+            foreach (int keepId in keepIds)
             {
                 var keep = GameServer.KeepManager.GetKeepByID(keepId);
-                return keep.Realm == player.Realm && !keep.InCombat;
-            });
+                if (keep == null || keep.Realm != player.Realm || keep.InCombat)
+                    return false;
+            }
+
+            return true;
         }
 
-       public override bool Interact(GamePlayer player)
+        public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player) || player == null || (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1))
                 return false;
 
             TurnTo(player, 600);
 
+            long currentTime = GameLoop.GameLoopTime;
+
             // Ensure timers are initialized
             if (castTimer == null)
-            {
                 castTimer = new(this, CastTimerCallback);
-                castTimer.Start(ReportInterval * 1000); // Start with the full interval if not already started
-            }
-            if (followupTimer == null)
-            {
-                followupTimer = new(this, CastTimerCallback);
-                // Note: followupTimer might not need to be started here if it's only for SECOND_PORT_SPELL
-            }
 
-            long currentTime = GameLoop.GameLoopTime;
+            if (followupTimer == null)
+                followupTimer = new(this, CastTimerCallback);
+
+            if (castTimer.NextTick <= currentTime)
+                castTimer.Start(ReportInterval * 1000);
+
+            if (followupTimer.NextTick <= currentTime)
+                followupTimer.Start(ReportInterval * 1000 + SecondaryCeremonyOffsetMilliseconds);
+
             long timeToPortSpell = castTimer.NextTick - currentTime;
             long timeToSecondPortSpell = followupTimer.NextTick - currentTime;
             
@@ -893,9 +1586,17 @@ namespace DOL.GS.Scripts
         public override void Think()
         {
             OFTeleporter teleporter = Body as OFTeleporter;
-
-            if (teleporter.EffectList.Any(e => e.Name == "TELEPORTER_EFFECT") || teleporter.IsCasting)
+            if (teleporter == null)
                 return;
+
+            if (teleporter.IsCasting)
+                return;
+
+            foreach (var effect in teleporter.EffectList)
+            {
+                if (effect.Name == "TELEPORTER_EFFECT")
+                    return;
+            }
 
             teleporter.StartTeleporting();
         }
@@ -903,9 +1604,17 @@ namespace DOL.GS.Scripts
 
     public class AssistantTeleporterBrain : StandardMobBrain
     {
+        public override bool OnPathPointReached(PathPoint pathPoint)
+        {
+            return Body is OFAssistant assistant && assistant.HandlePathPointReached(pathPoint);
+        }
+
         public override void Think()
         {
-            //do nothing
+            if (Body is OFAssistant assistant)
+            {
+                assistant.ThinkPathing();
+            }
         }
     }
 }
