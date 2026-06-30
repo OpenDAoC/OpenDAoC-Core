@@ -234,16 +234,17 @@ public class ExplorationAreaControllerNPC : NPCArea
                 player.ExploreZones[this.CurrentZone.ID].max = areaProgress.max + namedProgress.max;
                 if (player.GainXP)
                 {
-                    player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                 {
-                    player.Out.SendMessage($"You have explored {areaProgress.current + namedProgress.current}/{areaProgress.max + namedProgress.max} things in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"You have explored {areaProgress.current }/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 e.Stop();
                 //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }
             player.WebSocket.SendPlayerInfo();
+            player.WebSocket.SendRefetchExplorationPolygons(this.CurrentZone.ID);
 
         }
     }

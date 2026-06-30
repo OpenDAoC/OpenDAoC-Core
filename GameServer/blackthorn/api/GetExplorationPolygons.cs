@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.Events;
@@ -11,6 +6,11 @@ using DOL.GS.API.Routes;
 using DOL.GS.Quests;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -23,6 +23,9 @@ namespace DOL.GS
 
     internal sealed class PolygonTooltipMonsterSummary
     {
+        public int greyCount { get; set; }
+        public int greenCount { get; set; }
+        public int blueCount { get; set; }
         public int yellowCount { get; set; }
         public int orangeCount { get; set; }
         public int redCount { get; set; }
@@ -104,6 +107,7 @@ namespace DOL.GS
         public ExplorationPolygonDefinition[] Polygons { get; set; } = Array.Empty<ExplorationPolygonDefinition>();
         public GameNPC[][] MonstersByPolygon { get; set; } = Array.Empty<GameNPC[]>();
         public string[][] MobExaminedKeysByPolygon { get; set; } = Array.Empty<string[]>();
+        public string[][] DiscoverableAreaIdsByPolygon { get; set; } = Array.Empty<string[]>();
     }
 
     internal sealed class ExplorationPolygonLevelCacheEntry
@@ -217,7 +221,6 @@ namespace DOL.GS
             return output;
         }
     }
-
 
     [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone")]
     public class GetExplorationPolygons : InGameRouteHandler
@@ -383,6 +386,7 @@ namespace DOL.GS
 
             zoneCache.MonstersByPolygon = BuildMonstersByPolygon(zoneCache, zone, worldNpcsByZone);
             zoneCache.MobExaminedKeysByPolygon = BuildMobExaminedKeysByPolygon(zoneCache.MonstersByPolygon);
+            zoneCache.DiscoverableAreaIdsByPolygon = BuildDiscoverableAreaIdsByPolygon(zoneCache, zone);
             return zoneCache;
         }
 
@@ -427,6 +431,7 @@ namespace DOL.GS
 
             zoneCache.MonstersByPolygon = BuildMonstersByPolygon(zoneCache, zone, worldNpcsByZone);
             zoneCache.MobExaminedKeysByPolygon = BuildMobExaminedKeysByPolygon(zoneCache.MonstersByPolygon);
+            zoneCache.DiscoverableAreaIdsByPolygon = BuildDiscoverableAreaIdsByPolygon(zoneCache, zone);
             return zoneCache;
         }
 
@@ -494,6 +499,33 @@ namespace DOL.GS
             }
 
             return keysByPolygon;
+        }
+
+        private static string[][] BuildDiscoverableAreaIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, Zone zone)
+        {
+            var areaIdsByPolygon = new List<string>[zoneCache.Polygons.Length];
+            for (int i = 0; i < areaIdsByPolygon.Length; i++)
+                areaIdsByPolygon[i] = new List<string>();
+
+            if (zone != null)
+            {
+                foreach (ExplorationAreaControllerNPC npc in ExplorationAreaControllerNPC.Areas)
+                {
+                    if (npc?.CurrentZone?.ID != zone.ID || npc.Brain is not NPCAreaBrain)
+                        continue;
+
+                    int zoneX = npc.X - zone.XOffset;
+                    int zoneY = npc.Y - zone.YOffset;
+                    int polygonIndex = FindPolygonIndex(zoneCache, zoneX, zoneY);
+                    if (polygonIndex >= 0)
+                        areaIdsByPolygon[polygonIndex].Add(npc.InternalID);
+                }
+            }
+
+            var compact = new string[areaIdsByPolygon.Length][];
+            for (int i = 0; i < areaIdsByPolygon.Length; i++)
+                compact[i] = areaIdsByPolygon[i].Count > 0 ? areaIdsByPolygon[i].ToArray() : Array.Empty<string>();
+            return compact;
         }
 
         private static IReadOnlyList<GameNPC> GetCachedMonstersForPolygon(ExplorationZonePolygonCacheEntry zoneCache, int polygonIndex)
@@ -722,6 +754,15 @@ namespace DOL.GS
                     ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
                     switch (conColor)
                     {
+                        case ConColor.GREY:
+                            monsterSummary.greyCount++;
+                            break;
+                        case ConColor.GREEN:
+                            monsterSummary.greenCount++;
+                            break;
+                        case ConColor.BLUE:
+                            monsterSummary.blueCount++;
+                            break;
                         case ConColor.YELLOW:
                             monsterSummary.yellowCount++;
                             break;
@@ -1140,13 +1181,23 @@ namespace DOL.GS
                     finishedQuestIds,
                     index,
                     areaQuestMarkersRevealed);
-                int exploredThings = discovered ? 1 : 0;
-                int totalThings = 1;
+                string[] discoverableAreaIds = index < zoneCache.DiscoverableAreaIdsByPolygon.Length
+                    ? zoneCache.DiscoverableAreaIdsByPolygon[index]
+                    : Array.Empty<string>();
+                int totalThings = discoverableAreaIds.Length;
+                int exploredThings = 0;
+                if (player?.ExploreList != null)
+                {
+                    foreach (string areaId in discoverableAreaIds)
+                    {
+                        if (player.ExploreList.Contains(areaId))
+                            exploredThings++;
+                    }
+                }
                 int namedDiscoveredCount = 0;
                 ExplorationProgressService.NamedRosterEntry[] namedInPolygon =
                     index < namedRosterByPolygon.Length ? namedRosterByPolygon[index] : Array.Empty<ExplorationProgressService.NamedRosterEntry>();
                 int namedCount = namedInPolygon.Length;
-                totalThings += namedCount;
                 List<ExplorationPolygonMissingThingDto> missingThings = null;
 
                 if (!discovered)
@@ -1180,7 +1231,6 @@ namespace DOL.GS
                         }
                     }
 
-                    exploredThings += namedDiscoveredCount;
                 }
 
                 polygons.Add(new ExplorationPolygonDto
@@ -1201,6 +1251,9 @@ namespace DOL.GS
                         },
                         monsters = new PolygonTooltipMonsterSummary
                         {
+                            greyCount = cachedMonsterSummary.greyCount,
+                            greenCount = cachedMonsterSummary.greenCount,
+                            blueCount = cachedMonsterSummary.blueCount,
                             yellowCount = cachedMonsterSummary.yellowCount,
                             orangeCount = cachedMonsterSummary.orangeCount,
                             redCount = cachedMonsterSummary.redCount,

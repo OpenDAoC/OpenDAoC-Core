@@ -16,6 +16,7 @@ namespace DOL.GS.API.Realtime
         Task ClientStateUpdated(ClientStateUpdateMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
+        Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
         Task AccountHomeUpdated();
         Task InventoryUpdated();
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
@@ -29,6 +30,11 @@ namespace DOL.GS.API.Realtime
         Task AllMapObjectsUpdated(MapObjectsUpdateMessage message);
         Task MapObjectsUpdated(MapObjectsUpdateMessage message);
         Task ServerMessage(string messageJson);
+    }
+
+    public sealed class RefetchExplorationPolygonsMessage
+    {
+        public int ZoneId { get; set; }
     }
 
     public sealed class ClientStateUpdateMessage

@@ -278,6 +278,23 @@ namespace DOL.GS
             });
 
         }
+
+        public void SendRefetchExplorationPolygons(ushort zoneId)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+                    _ = LauncherSignalRNotifier.NotifyRefetchExplorationPolygonsAsync(token, zoneId);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
+        }
         
         /// <summary>
         /// Sends a dialog to the player via WebSocket
