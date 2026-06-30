@@ -113,16 +113,19 @@ const isGreyQuestForPlayer = (quest: Quest, playerLevel?: number) => {
 };
 
 const withQuestContext = (marker: MapMarker, quest: Quest): MapMarker => {
-  if (!isAreaTaskQuestStart(marker, quest)) {
+  if (marker.type !== MapMarkerType.QuestAccept) {
     return marker;
   }
 
   return {
     ...marker,
-    metadata: {
-      ...marker.metadata,
-      isAreaTask: true,
-    },
+    questId: marker.questId ?? quest.id,
+    metadata: isAreaTaskQuestStart(marker, quest)
+      ? {
+          ...marker.metadata,
+          isAreaTask: true,
+        }
+      : marker.metadata,
   };
 };
 
