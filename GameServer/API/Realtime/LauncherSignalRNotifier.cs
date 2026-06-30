@@ -103,6 +103,12 @@ namespace DOL.GS.API.Realtime
             return SendToTokenConnections(token, "RefetchQuests", client => client.RefetchQuests());
         }
 
+        public static Task<bool> NotifyRefetchExplorationPolygonsAsync(string token, int zoneId)
+        {
+            return SendToTokenConnections(token, "RefetchExplorationPolygons",
+                client => client.RefetchExplorationPolygons(new RefetchExplorationPolygonsMessage { ZoneId = zoneId }));
+        }
+
         public static Task<bool> NotifyAccountHomeUpdatedAsync(string token)
         {
             return SendToTokenConnections(token, "AccountHomeUpdated", client => client.AccountHomeUpdated());
