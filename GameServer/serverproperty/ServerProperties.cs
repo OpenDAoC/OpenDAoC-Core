@@ -3561,6 +3561,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
         public static bool FEATURE_ECHOES;
 
+        [ServerProperty("blackthorn", "objective_alert_global_cooldown_seconds", "How often should mobs tell the player about quests in the zone.", 30)]
+        public static int OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
+
 
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
