@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Movement;
 
 namespace DOL.AI
 {
@@ -84,6 +85,8 @@ namespace DOL.AI
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
             return ServiceObjectStore.Remove(this);
         }
+
+        public virtual void OnPathPointReached(PathPoint pathPoint) { }
 
         /// <summary>
         /// Stops the brain thinking, for use when being replaced by a new brain
