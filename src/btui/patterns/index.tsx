@@ -16,13 +16,25 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import InventoryItemList from "../inventory/InventoryItemList";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 const SIZE = {
   Width: 461,
   Height: 680,
 };
 
-const USE_PATTERN_MOCK_DATA = import.meta.env.DEV && true;
+const readMockMode = () => {
+  try {
+    return (
+      new URLSearchParams(window.location.search).get("mock")?.toLowerCase() ===
+      "true"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const USE_PATTERN_MOCK_DATA = readMockMode();
 
 interface PatternPreviewItem {
   item: InventoryItem;
@@ -35,6 +47,7 @@ interface PatternPreview {
   error?: string;
   pattern?: InventoryItem;
   effectDescription?: string;
+  upgradePreviewDescription?: string;
   compatibilityDescription?: string;
   successChance?: number;
   skinOptions?: PatternSkinOption[];
@@ -105,6 +118,7 @@ const MOCK_PATTERN_PREVIEW: PatternPreview = {
   ),
   effectDescription:
     "Adds a selectable glow effect to a compatible weapon or shield while preserving the target item's stats.",
+  upgradePreviewDescription: undefined,
   compatibilityDescription: "Can be applied to weapons and shields.",
   successChance: 100,
   glowOptions: [
@@ -323,6 +337,15 @@ function PatternsWindow() {
     setSelectedGlowEffectId(null);
   }, [usingMockData]);
 
+  const closePatternWindow = useCallback(async () => {
+    await clearVisualPreview();
+    try {
+      await getCurrentWebviewWindow().hide();
+    } catch {
+      window.close();
+    }
+  }, [clearVisualPreview]);
+
   const refreshPreview = async (
     objectId = patternObjectId,
     targetObjectId = selectedObjectId,
@@ -520,6 +543,7 @@ function PatternsWindow() {
           targetName: appliedTargetName,
           tone: "success",
         });
+        void closePatternWindow();
       }, 250);
       return;
     }
@@ -544,21 +568,7 @@ function PatternsWindow() {
         tone: "success",
       });
       consumedPatternObjectIdRef.current = appliedPatternObjectId;
-      setSelectedObjectId("");
-      setPreview((current) =>
-        current
-          ? {
-              ...current,
-              pattern: undefined,
-              items: [],
-              skinOptions: undefined,
-              glowOptions: undefined,
-              effectDescription: responseMessage,
-              compatibilityDescription: "",
-            }
-          : current,
-      );
-      await clearVisualPreview();
+      await closePatternWindow();
     } else {
       setMessage(responseMessage);
       setApplyResult({
@@ -570,21 +580,7 @@ function PatternsWindow() {
 
       if (response?.patternConsumed) {
         consumedPatternObjectIdRef.current = appliedPatternObjectId;
-        setSelectedObjectId("");
-        setPreview((current) =>
-          current
-            ? {
-                ...current,
-                pattern: undefined,
-                items: [],
-                skinOptions: undefined,
-                glowOptions: undefined,
-                effectDescription: responseMessage,
-                compatibilityDescription: "",
-              }
-            : current,
-        );
-        await clearVisualPreview();
+        await closePatternWindow();
       }
     }
   };
@@ -654,6 +650,11 @@ function PatternsWindow() {
                       preview?.error ||
                       "Loading pattern details..."}
                   </div>
+                  {preview?.upgradePreviewDescription && (
+                    <div className="mt-1 text-[11px] leading-3.5 text-cyan-100">
+                      {preview.upgradePreviewDescription}
+                    </div>
+                  )}
                   <div className="mt-1 text-[11px] leading-3.5 text-neutral-400">
                     {preview?.compatibilityDescription ||
                       preview?.error ||
