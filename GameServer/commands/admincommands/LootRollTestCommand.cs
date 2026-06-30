@@ -132,13 +132,13 @@ namespace DOL.GS.Commands
             {
                 return battleGroup.Members.Keys
                     .OfType<GamePlayer>()
-                    .Where(member => member.ObjectState is eObjectState.Active && member.CanSeeObject(player))
+                    .Where(member => member.ObjectState is eObjectState.Active)
                     .ToList();
             }
 
             if (player.Group != null)
                 return player.Group.GetPlayersInTheGroup()
-                    .Where(member => member.ObjectState is eObjectState.Active && member.CanSeeObject(player))
+                    .Where(member => member.ObjectState is eObjectState.Active)
                     .ToList();
 
             return new List<GamePlayer>();
