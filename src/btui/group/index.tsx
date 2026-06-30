@@ -413,10 +413,14 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
   const uniqueClassRate = getUniqueClassRatePercent(projectedBreakdown);
   const bonusFormula = `${formatPercent(projectedBreakdown?.groupSizeBonusPercent)} group size + ${projectedBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(uniqueClassRate)} = ${formatPercent(projectedBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(projectedBreakdown?.totalBonusPercent)} total bonus with you`;
   const paused = isBufferPaused(candidate.lfgBufferPausedUntil);
+  const contactCharacterName = candidate.accountContactCharacterName?.trim();
+  const showContactCharacter =
+    contactCharacterName &&
+    contactCharacterName.toLowerCase() !== candidate.name.toLowerCase();
 
   return (
     <div
-      className="relative grid h-[50px] w-full grid-cols-[42px_minmax(0,1fr)_76px_128px] items-center gap-[9px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
+      className="relative grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_76px_128px] items-center gap-[9px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
       style={{
         clipPath:
           "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)",
@@ -435,6 +439,11 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
         <div className="truncate text-[12px] leading-[14px] text-[#a89e90]">
           Level {candidate.level} {getClassName(candidate.classId)}
         </div>
+        {showContactCharacter && (
+          <div className="truncate text-[10px] leading-[12px] text-[#c6b27b]">
+            Currently online as {contactCharacterName}
+          </div>
+        )}
       </div>
       <div className="text-left text-[12px] text-[#afa493]">
         {paused
