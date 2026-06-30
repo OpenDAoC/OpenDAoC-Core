@@ -299,6 +299,16 @@ export class SignalRService {
       });
     });
 
+    connection.on(
+      "RefetchExplorationPolygons",
+      (message: { ZoneId: number }) => {
+        handleServerMessage({
+          Type: MessageType.RefetchExplorationPolygons,
+          Data: { zoneId: message.ZoneId },
+        });
+      },
+    );
+
     connection.on("AccountHomeUpdated", () => {
       handleServerMessage({
         Type: MessageType.AccountHomeUpdate,

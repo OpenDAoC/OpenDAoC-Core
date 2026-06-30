@@ -202,7 +202,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       </div>
 
       {/* Zone explore progress */}
-      <div className="relative h-[28px] w-full overflow-hidden border-b border-neutral-800 bg-black">
+      <div className="relative h-[30px] w-full overflow-hidden border-b border-neutral-800 bg-black">
         <div
           style={{
             width: zoneExploreProgress.percent,
@@ -214,7 +214,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           className="absolute inset-y-0 left-0"
         />
         <div className="relative flex h-full items-center justify-between pl-3 pr-1">
-          <span className="text-xs leading-none text-neutral-400">
+          <span className="-translate-y-px text-xs text-neutral-400">
             Explore {playerInfo?.zoneName}
           </span>
           <div className="flex items-center gap-1.5">
@@ -239,9 +239,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
               >
                 <img
-                  src="/client/checked.webp"
+                  src="/client/magnifying_glass.webp"
                   alt="Show missing"
-                  className="h-[16px] w-[16px]"
+                  className="h-[18px] w-[18px]"
                 />
               </button>
             </Tooltip>
