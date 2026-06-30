@@ -12,6 +12,7 @@ export interface GroupWindowCharacter {
   isGrouped: boolean;
   lfgBufferPercent: number;
   lfgBufferPausedUntil?: string;
+  lfgNote?: string;
 }
 
 export interface GroupWindowMember extends GroupWindowCharacter {
@@ -32,10 +33,12 @@ export interface GroupWindowCandidate extends GroupWindowCharacter {
   accountContactCharacterName: string;
   flaggedAt: string;
   expiresAt: string;
+  note?: string;
   projectedBonusPercent: number;
   currentBonusBreakdown: GroupBonusBreakdown;
   projectedBonusBreakdown: GroupBonusBreakdown;
   bonusDeltaPercent: number;
+  canInvite: boolean;
 }
 
 export interface GroupWindowState {
@@ -59,6 +62,12 @@ export interface GroupWindowFilters {
   maxLevel?: number;
 }
 
+export interface GroupInviteResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
 export const getGroupWindow = async (
   filters?: GroupWindowFilters,
 ): Promise<GroupWindowState> => {
@@ -76,12 +85,22 @@ export const getGroupWindow = async (
 
 export const replaceGroupLfgFlags = async (
   characterIds: string[],
+  notesByCharacterId?: Record<string, string>,
 ): Promise<GroupWindowState> => {
-  return await httpPost("group/lfg-flags", { characterIds });
+  return await httpPost("group/lfg-flags", {
+    characterIds,
+    notesByCharacterId,
+  });
 };
 
 export const removeGroupLfgFlags = async (
   characterIds?: string[],
 ): Promise<GroupWindowState> => {
   return await httpPost("group/lfg-flags/remove", { characterIds });
+};
+
+export const inviteGroupCandidate = async (
+  characterId: string,
+): Promise<GroupInviteResult> => {
+  return await httpPost("group/lfg-invite", { characterId });
 };

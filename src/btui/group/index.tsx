@@ -32,6 +32,7 @@ import {
   GroupWindowCandidate,
   GroupWindowCharacter,
   GroupWindowMember,
+  inviteGroupCandidate,
   replaceGroupLfgFlags,
 } from "../api/group";
 
@@ -370,11 +371,44 @@ function FilterButton({
   );
 }
 
+function InfoHint({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="group relative flex items-center">
+      <button
+        type="button"
+        className="flex h-[16px] w-[16px] items-center justify-center border border-[#51483a] bg-[#151311] text-[#a99f90] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),inset_0_0_0_1px_#050505] hover:border-[#7c6941] hover:text-[#d9c58b]"
+        aria-label="Bonus details"
+      >
+        <FaInfoCircle size={10} />
+      </button>
+      <div className="pointer-events-none absolute right-0 top-[20px] z-40 hidden w-[250px] border border-[#5a4f3e] bg-[#0d0c0b] p-[8px] text-left text-[11px] leading-[14px] text-[#c9beac] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505] group-hover:block">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function BonusInfoText() {
+  return (
+    <>
+      <div className="mb-[4px] text-[#d8c389]">XP Bonus</div>
+      <div>
+        Size comes from group size. Class comes from unique classes. Candidate
+        rows show the extra bonus that player would add to your current group.
+      </div>
+      <div className="mt-[5px] text-[#b9ad82]">
+        LFG Buffer is wait credit earned while flagged for group. A full buffer
+        can add the LFG XP bonus once grouped.
+      </div>
+    </>
+  );
+}
+
 function GroupMemberCard({ member }: { member: GroupWindowMember }) {
   const bufferLabel =
     member.lfgBufferPercent >= 1
-      ? "LFG 100%"
-      : `LFG ${formatBufferPercent(member.lfgBufferPercent)}`;
+      ? "Wait 100%"
+      : `Wait ${formatBufferPercent(member.lfgBufferPercent)}`;
 
   return (
     <div className="relative mb-[4px] grid h-[49px] w-full grid-cols-[42px_1fr_40px] items-center gap-[5px] overflow-hidden px-[5px]">
@@ -400,7 +434,10 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
           {member.isLeader && <FaCrown size={9} className="text-[#b99a45]" />}+
           {formatPercent(member.bonusContributionPercent)}
         </div>
-        <div className="text-[8px] leading-[10px] text-[#9f9587]">
+        <div
+          className="text-[9px] leading-[11px] text-[#b0a596]"
+          title="LFG Buffer wait credit earned while flagged for group."
+        >
           {bufferLabel}
         </div>
       </div>
@@ -408,19 +445,30 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
   );
 }
 
-function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
+function CandidateRow({
+  candidate,
+  inviteDisabled,
+  invitePending,
+  onInvite,
+}: {
+  candidate: GroupWindowCandidate;
+  inviteDisabled: boolean;
+  invitePending: boolean;
+  onInvite: () => void;
+}) {
   const projectedBreakdown = candidate.projectedBonusBreakdown;
   const uniqueClassRate = getUniqueClassRatePercent(projectedBreakdown);
   const bonusFormula = `${formatPercent(projectedBreakdown?.groupSizeBonusPercent)} group size + ${projectedBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(uniqueClassRate)} = ${formatPercent(projectedBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(projectedBreakdown?.totalBonusPercent)} total bonus with you`;
   const paused = isBufferPaused(candidate.lfgBufferPausedUntil);
   const contactCharacterName = candidate.accountContactCharacterName?.trim();
+  const note = candidate.note?.trim();
   const showContactCharacter =
     contactCharacterName &&
     contactCharacterName.toLowerCase() !== candidate.name.toLowerCase();
 
   return (
     <div
-      className="relative grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_76px_128px] items-center gap-[9px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
+      className="relative grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_68px_118px_64px] items-center gap-[7px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
       style={{
         clipPath:
           "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)",
@@ -439,25 +487,36 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
         <div className="truncate text-[12px] leading-[14px] text-[#a89e90]">
           Level {candidate.level} {getClassName(candidate.classId)}
         </div>
-        {showContactCharacter && (
+        {note ? (
+          <div
+            className="truncate text-[10px] leading-[12px] text-[#c6b27b]"
+            title={note}
+          >
+            "{note}"
+          </div>
+        ) : showContactCharacter ? (
           <div className="truncate text-[10px] leading-[12px] text-[#c6b27b]">
             Currently online as {contactCharacterName}
           </div>
-        )}
-      </div>
-      <div className="text-left text-[12px] text-[#afa493]">
-        {paused
-          ? "Paused"
-          : `LFG ${formatBufferPercent(candidate.lfgBufferPercent)}`}
+        ) : null}
       </div>
       <div
-        className="grid h-[36px] grid-cols-[40px_1fr] items-center gap-[6px] border border-[#2a2622] bg-[#11100f] px-[6px] text-left [text-shadow:0_1px_0_#000]"
+        className="text-left text-[11px] leading-[13px] text-[#afa493]"
+        title="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped."
+      >
+        <div className="text-[#7d7468]">Buffer</div>
+        <div className="text-[#c6b27b]">
+          {paused ? "Paused" : formatBufferPercent(candidate.lfgBufferPercent)}
+        </div>
+      </div>
+      <div
+        className="grid h-[36px] grid-cols-[38px_1fr] items-center gap-[5px] border border-[#2a2622] bg-[#11100f] px-[5px] text-left [text-shadow:0_1px_0_#000]"
         title={bonusFormula}
       >
         <div className="text-center text-[16px] leading-[18px] text-[#4d9f40]">
           +{formatPercent(candidate.bonusDeltaPercent)}
         </div>
-        <div className="text-[10px] leading-[12px] text-[#a1988b]">
+        <div className="text-[11px] leading-[13px] text-[#b0a596]">
           <div>
             Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
           </div>
@@ -466,6 +525,23 @@ function CandidateRow({ candidate }: { candidate: GroupWindowCandidate }) {
           </div>
         </div>
       </div>
+      <button
+        type="button"
+        disabled={inviteDisabled}
+        onClick={onInvite}
+        className={`h-[28px] w-[64px] border ${serifText} text-[10px] leading-[26px] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] ${
+          inviteDisabled
+            ? "cursor-not-allowed border-[#2d2924] bg-[#151311] text-[#6f685e]"
+            : "border-[#5c4b2f] bg-[linear-gradient(180deg,#2b2418,#18130d)] text-[#d9c58b] hover:border-[#806b3d] hover:text-[#fff1bd]"
+        }`}
+        title={
+          candidate.canInvite
+            ? `Invite ${candidate.name}`
+            : "Your group cannot invite this player right now"
+        }
+      >
+        {invitePending ? "..." : "Invite"}
+      </button>
     </div>
   );
 }
@@ -474,22 +550,36 @@ function CharacterFlagRow({
   character,
   selected,
   disabled,
+  note,
   onToggle,
+  onNoteChange,
+  onNoteCommit,
 }: {
   character: GroupWindowCharacter;
   selected: boolean;
   disabled: boolean;
+  note: string;
   onToggle: () => void;
+  onNoteChange: (value: string) => void;
+  onNoteCommit: () => void;
 }) {
   const paused = isBufferPaused(character.lfgBufferPausedUntil);
 
   return (
-    <button
-      type="button"
-      disabled={disabled}
+    <div
+      role="button"
+      aria-disabled={disabled}
       aria-pressed={selected}
-      onClick={onToggle}
-      className={`relative grid h-[54px] w-full grid-cols-[44px_minmax(0,1fr)_126px] items-center gap-[8px] overflow-hidden border px-[5px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#080808] ${
+      tabIndex={disabled ? -1 : 0}
+      onClick={() => {
+        if (!disabled) onToggle();
+      }}
+      onKeyDown={(event) => {
+        if (disabled || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        onToggle();
+      }}
+      className={`relative grid h-[76px] w-full grid-cols-[44px_minmax(0,1fr)_126px] grid-rows-[44px_22px] items-center gap-x-[8px] overflow-hidden border px-[5px] py-[5px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#080808] ${
         selected
           ? "border-[#b59643] bg-[linear-gradient(90deg,rgba(80,103,44,0.58),#242016_36%,#171513)] shadow-[inset_0_0_0_1px_#211806,inset_0_0_20px_rgba(92,151,61,0.24),0_0_0_1px_rgba(197,158,67,0.34)]"
           : "border-[#36322d] bg-[linear-gradient(180deg,#211f1c,#171615)] hover:border-[#5b554b]"
@@ -501,7 +591,9 @@ function CharacterFlagRow({
           <div className="pointer-events-none absolute inset-x-[4px] top-[3px] h-px bg-[#d7bb64] opacity-45" />
         </>
       )}
-      <IconTile classId={character.classId} />
+      <div className="row-span-1">
+        <IconTile classId={character.classId} />
+      </div>
       <div className="min-w-0 text-left">
         <div className="truncate text-[15px] leading-[17px] text-[#d1a456]">
           {character.name}
@@ -533,7 +625,25 @@ function CharacterFlagRow({
           </>
         )}
       </div>
-    </button>
+      <input
+        value={note}
+        disabled={disabled || !selected}
+        maxLength={120}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
+        }}
+        onChange={(event) => onNoteChange(event.target.value)}
+        onBlur={onNoteCommit}
+        placeholder={selected ? "Add a note other players will see..." : ""}
+        className={`col-span-3 h-[22px] border border-[#302b25] bg-[#11100f] px-[7px] ${serifText} text-[11px] text-[#d6d0bf] outline-none placeholder:text-[#756d63] focus:border-[#655b43] ${
+          selected ? "" : "opacity-0"
+        }`}
+      />
+    </div>
   );
 }
 
@@ -542,6 +652,9 @@ export default function GroupWindow() {
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<string[]>(
     [],
   );
+  const [flagNotesByCharacterId, setFlagNotesByCharacterId] = useState<
+    Record<string, string>
+  >({});
   const [flagUpdateError, setFlagUpdateError] = useState("");
   const [activeTab, setActiveTab] = useState<"find" | "characters">("find");
   const [searchText, setSearchText] = useState("");
@@ -551,6 +664,10 @@ export default function GroupWindow() {
     max: MAX_LEVEL,
   });
   const [openFilter, setOpenFilter] = useState<"class" | "level" | null>(null);
+  const [inviteMessage, setInviteMessage] = useState("");
+  const [pendingInviteCharacterId, setPendingInviteCharacterId] = useState<
+    string | null
+  >(null);
 
   const normalizedLevelFilter = useMemo(() => {
     const min = clampLevel(Math.min(levelFilter.min, levelFilter.max));
@@ -579,13 +696,28 @@ export default function GroupWindow() {
         .filter((character) => character.isFlaggedLfg)
         .map((character) => character.characterId),
     );
+    setFlagNotesByCharacterId((current) => {
+      const next = { ...current };
+      for (const character of data.myCharacters) {
+        if (character.isFlaggedLfg) {
+          next[character.characterId] = character.lfgNote ?? "";
+        } else if (next[character.characterId] === undefined) {
+          next[character.characterId] = "";
+        }
+      }
+      return next;
+    });
   }, [data?.myCharacters]);
 
   const replaceFlagsMutation = useMutation({
-    mutationFn: (characterIds: string[]) => replaceGroupLfgFlags(characterIds),
+    mutationFn: (request: {
+      characterIds: string[];
+      notesByCharacterId: Record<string, string>;
+    }) =>
+      replaceGroupLfgFlags(request.characterIds, request.notesByCharacterId),
     onSuccess: async (response, characterIds) => {
       if (response.success) {
-        setSelectedCharacterIds(characterIds);
+        setSelectedCharacterIds(characterIds.characterIds);
         setFlagUpdateError("");
       } else {
         setFlagUpdateError(response.error || "Unable to update flags");
@@ -595,6 +727,29 @@ export default function GroupWindow() {
     onError: async () => {
       setFlagUpdateError("Unable to reach the group service");
       await refetch();
+    },
+  });
+
+  const inviteCandidateMutation = useMutation({
+    mutationFn: (characterId: string) => inviteGroupCandidate(characterId),
+    onMutate: (characterId) => {
+      setPendingInviteCharacterId(characterId);
+      setInviteMessage("");
+    },
+    onSuccess: async (response) => {
+      setInviteMessage(
+        response.message ||
+          response.error ||
+          (response.success ? "Invitation sent." : "Unable to send invite"),
+      );
+      await refetch();
+    },
+    onError: async () => {
+      setInviteMessage("Unable to reach the group service");
+      await refetch();
+    },
+    onSettled: () => {
+      setPendingInviteCharacterId(null);
     },
   });
 
@@ -691,7 +846,33 @@ export default function GroupWindow() {
 
     setSelectedCharacterIds(nextCharacterIds);
     setFlagUpdateError("");
-    replaceFlagsMutation.mutate(nextCharacterIds);
+    replaceFlagsMutation.mutate({
+      characterIds: nextCharacterIds,
+      notesByCharacterId: flagNotesByCharacterId,
+    });
+  };
+
+  const updateFlagNote = (characterId: string, note: string) => {
+    setFlagNotesByCharacterId((current) => ({
+      ...current,
+      [characterId]: note.slice(0, 120),
+    }));
+  };
+
+  const saveFlagNotes = () => {
+    if (!canEditFlags || replaceFlagsMutation.isPending) return;
+
+    setFlagUpdateError("");
+    replaceFlagsMutation.mutate({
+      characterIds: selectedCharacterIds,
+      notesByCharacterId: flagNotesByCharacterId,
+    });
+  };
+
+  const inviteCandidate = (candidate: GroupWindowCandidate) => {
+    if (!candidate.canInvite || inviteCandidateMutation.isPending) return;
+
+    inviteCandidateMutation.mutate(candidate.characterId);
   };
 
   const updateLevelFilter = (key: "min" | "max", value: string) => {
@@ -779,33 +960,33 @@ export default function GroupWindow() {
             <div className="absolute bottom-[17px] left-[11px] right-[11px] h-[82px] border border-[#332f2a] bg-[linear-gradient(180deg,#1d1b19,#151412)] px-[9px] shadow-[inset_0_1px_0_rgba(255,255,255,0.02),inset_0_0_0_1px_#080808]">
               <div className="pointer-events-none absolute left-[3px] right-[3px] top-[3px] h-px bg-[#4b453c] opacity-14" />
               <div className="pointer-events-none absolute bottom-[2px] left-[3px] right-[3px] h-px bg-black opacity-32" />
-              <div className="absolute left-[9px] top-[7px] text-[10px] leading-[12px] text-[#aaa091]">
+              <div className="absolute left-[9px] top-[7px] text-[11px] leading-[13px] text-[#aaa091]">
                 Group XP Bonus
               </div>
               <div className="absolute left-[9px] right-[9px] top-[22px] flex h-[25px] items-end gap-[8px]">
                 <div className="min-w-[66px] text-[20px] leading-[21px] text-[#448d38]">
                   +{formatPercent(data?.group?.bonusPercent)}
                 </div>
-                <div className="pb-[3px] text-[9px] leading-[10px] text-[#968d7f]">
+                <div className="pb-[3px] text-[10px] leading-[12px] text-[#a69c8d]">
                   Base Bonus
                 </div>
                 {data?.group?.lfgBufferBonusPercent ? (
-                  <div className="ml-auto pb-[3px] text-right text-[9px] leading-[10px] text-[#c2a557]">
+                  <div className="ml-auto pb-[3px] text-right text-[10px] leading-[12px] text-[#c2a557]">
                     +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
                   </div>
                 ) : null}
               </div>
               <div
-                className="absolute bottom-[8px] left-[9px] right-[9px] grid h-[24px] grid-cols-[1fr_1fr] gap-[5px] text-[8px] leading-[10px] text-[#8d8578]"
+                className="absolute bottom-[6px] left-[9px] right-[9px] grid h-[29px] grid-cols-[1fr_1fr] gap-[5px] text-[10px] leading-[12px] text-[#9a9184]"
                 title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
               >
-                <div className="border border-[#28241f] bg-[#11100f] px-[4px] py-[2px]">
+                <div className="border border-[#28241f] bg-[#11100f] px-[5px] py-[2px]">
                   <div className="text-[#625b51]">Size</div>
                   <div className="text-[#a1988b]">
                     {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
                   </div>
                 </div>
-                <div className="border border-[#28241f] bg-[#11100f] px-[4px] py-[2px]">
+                <div className="border border-[#28241f] bg-[#11100f] px-[5px] py-[2px]">
                   <div className="truncate text-[#625b51]">
                     {groupBreakdown?.uniqueClassCount ?? 0} unique x{" "}
                     {formatPercent(groupUniqueClassRate)}
@@ -956,19 +1137,24 @@ export default function GroupWindow() {
                   </div>
                 </div>
 
-                <div className="relative mb-[7px] grid grid-cols-[1fr_76px_128px] pl-[51px] pr-[8px] text-[12px] leading-[17px] text-[#afa493]">
+                <div className="relative mb-[7px] grid grid-cols-[1fr_68px_118px_64px] pl-[51px] pr-[8px] text-[12px] leading-[17px] text-[#afa493]">
                   <div className="text-left">Players Looking for Group</div>
-                  <div className="text-left">LFG</div>
                   <div
-                    className="flex items-center justify-center gap-[5px] whitespace-nowrap"
-                    title="Shows the XP bonus this character adds to your current group. Formula: group size bonus plus class variety bonus."
+                    className="text-left"
+                    title="LFG Buffer wait credit earned while flagged for group."
                   >
-                    <span>XP Bonus</span>
-                    <FaInfoCircle size={10} className="text-[#8f877b]" />
+                    Buffer
                   </div>
+                  <div className="flex items-center justify-center gap-[5px] whitespace-nowrap">
+                    <span>XP Bonus</span>
+                    <InfoHint>
+                      <BonusInfoText />
+                    </InfoHint>
+                  </div>
+                  <div className="text-center">Action</div>
                 </div>
 
-                <div className="h-[355px] space-y-[5px] overflow-y-auto pr-[3px]">
+                <div className="h-[334px] space-y-[5px] overflow-y-auto pr-[3px]">
                   {isLoading ? (
                     <div className="pt-[120px] text-center text-[14px] text-[#948b7c]">
                       Searching...
@@ -978,6 +1164,14 @@ export default function GroupWindow() {
                       <CandidateRow
                         key={candidate.characterId}
                         candidate={candidate}
+                        inviteDisabled={
+                          !candidate.canInvite ||
+                          inviteCandidateMutation.isPending
+                        }
+                        invitePending={
+                          pendingInviteCharacterId === candidate.characterId
+                        }
+                        onInvite={() => inviteCandidate(candidate)}
                       />
                     ))
                   ) : (
@@ -985,6 +1179,15 @@ export default function GroupWindow() {
                       No players match these filters.
                     </div>
                   )}
+                </div>
+                <div
+                  className={`mt-[5px] h-[16px] truncate text-[11px] ${
+                    inviteMessage.includes("/send")
+                      ? "text-[#c6b27b]"
+                      : "text-[#a89e90]"
+                  }`}
+                >
+                  {inviteMessage}
                 </div>
               </>
             ) : (
@@ -1004,7 +1207,12 @@ export default function GroupWindow() {
                       character={character}
                       selected={selectedSet.has(character.characterId)}
                       disabled={!canEditFlags || replaceFlagsMutation.isPending}
+                      note={flagNotesByCharacterId[character.characterId] ?? ""}
                       onToggle={() => toggleCharacter(character.characterId)}
+                      onNoteChange={(note) =>
+                        updateFlagNote(character.characterId, note)
+                      }
+                      onNoteCommit={saveFlagNotes}
                     />
                   ))}
                 </div>
