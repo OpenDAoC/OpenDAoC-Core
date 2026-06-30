@@ -64,5 +64,76 @@ namespace DOL.GS.Blackthorn.API
             ClassicAssert.AreEqual((int)eRealm.Midgard, flags[0].Realm);
             ClassicAssert.AreEqual("ready for a dungeon", flags[0].Note);
         }
+
+        [Test]
+        public async Task ClearFlagsForAccount_RemovesAllAccountFlags()
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+
+            const string accountName = "offlineflagger";
+
+            host.Database.AddObject(CreateFlag("active-flag", accountName, "character-offlineflagger-001", DateTime.UtcNow.AddHours(1)));
+            host.Database.AddObject(CreateFlag("expired-flag", accountName, "character-offlineflagger-002", DateTime.UtcNow.AddHours(-1)));
+            host.Database.AddObject(CreateFlag("other-flag", "otheraccount", "character-other-001", DateTime.UtcNow.AddHours(1)));
+
+            LiveGroupFinderService.Instance.ClearFlagsForAccount(accountName);
+
+            List<DbLfgFlag> flags = host.Database.SelectAllObjects<DbLfgFlag>();
+            ClassicAssert.AreEqual(1, flags.Count);
+            ClassicAssert.AreEqual("otheraccount", flags[0].AccountName);
+        }
+
+        [Test]
+        public async Task OnPlayerLeave_ClearsFlagsWhenAccountHasNoInGameCharacters()
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+
+            const string accountName = "leavingflagger";
+            var account = new DbAccount
+            {
+                Name = accountName,
+                Password = "test",
+                PrivLevel = 1,
+                Characters = []
+            };
+            var character = new DbCoreCharacter
+            {
+                ObjectId = "character-leavingflagger-001",
+                AccountName = accountName,
+                Name = "Leaver",
+                Level = 28,
+                Realm = (int)eRealm.Albion,
+                Class = 11
+            };
+            var client = new GameClient(null)
+            {
+                Account = account
+            };
+            var player = new GamePlayer(client, character);
+
+            host.Database.AddObject(CreateFlag("leaving-flag", accountName, character.ObjectId, DateTime.UtcNow.AddHours(1)));
+
+            ClientService.Instance.OnPlayerLeave(player);
+
+            List<DbLfgFlag> flags = host.Database.SelectAllObjects<DbLfgFlag>();
+            ClassicAssert.AreEqual(0, flags.Count);
+        }
+
+        private static DbLfgFlag CreateFlag(string objectId, string accountName, string characterId, DateTime expiresAt)
+        {
+            return new DbLfgFlag
+            {
+                ObjectId = objectId,
+                CharacterId = characterId,
+                AccountName = accountName,
+                CharacterName = characterId,
+                Level = 30,
+                ClassId = 1,
+                Realm = (int)eRealm.Albion,
+                FlaggedAt = DateTime.UtcNow,
+                ExpiresAt = expiresAt,
+                Note = "test"
+            };
+        }
     }
 }

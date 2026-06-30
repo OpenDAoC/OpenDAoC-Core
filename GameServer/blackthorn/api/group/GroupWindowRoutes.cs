@@ -106,6 +106,7 @@ namespace DOL.GS
                         accountName,
                         player,
                         request.characterIds ?? new List<string>(),
+                        request.notesByCharacterId ?? new Dictionary<string, string>(),
                         request.note);
 
                     completionSource.SetResult(result);
@@ -191,14 +192,79 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/group/lfg-invite", "Invite a live LFG candidate to your group")]
+    public class InviteGroupLfgCandidate : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            InviteGroupLfgCandidateDto dto;
+            try
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                dto = string.IsNullOrWhiteSpace(body)
+                    ? new InviteGroupLfgCandidateDto()
+                    : JsonConvert.DeserializeObject<InviteGroupLfgCandidateDto>(body) ?? new InviteGroupLfgCandidateDto();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize InviteGroupLfgCandidateDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, request, completionSource) = state;
+
+                try
+                {
+                    GroupInviteResult result = LiveGroupFinderService.Instance.InviteCandidate(player, request.characterId);
+                    completionSource.SetResult(result);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error inviting group LFG candidate: {ex.Message}", ex);
+                    completionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while sending the invite"
+                    });
+                }
+            }, (player: Player, request: dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
     public class ReplaceGroupLfgFlagsDto
     {
         public List<string> characterIds { get; set; } = new List<string>();
+        public Dictionary<string, string> notesByCharacterId { get; set; } = new Dictionary<string, string>();
         public string note { get; set; }
     }
 
     public class RemoveGroupLfgFlagsDto
     {
         public List<string> characterIds { get; set; } = new List<string>();
+    }
+
+    public class InviteGroupLfgCandidateDto
+    {
+        public string characterId { get; set; }
     }
 }

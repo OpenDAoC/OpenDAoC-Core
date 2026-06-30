@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -146,7 +147,8 @@ namespace DOL.GS
                         : 0,
                     lfgBufferPausedUntil = characterFlag != null
                         ? GetBufferPausedUntil(characterFlag)
-                        : null
+                        : null,
+                    lfgNote = characterFlag?.Note
                 });
             }
 
@@ -173,6 +175,9 @@ namespace DOL.GS
                             : 0,
                         lfgBufferPausedUntil = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
                             ? GetBufferPausedUntil(flag)
+                            : null,
+                        lfgNote = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
+                            ? flag.Note
                             : null
                     },
                 group = new GroupWindowGroupDto
@@ -190,6 +195,11 @@ namespace DOL.GS
         }
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, string note)
+        {
+            return ReplaceFlags(accountName, currentPlayer, characterIds, new Dictionary<string, string>(), note);
+        }
+
+        public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, IDictionary<string, string> notesByCharacterId, string fallbackNote = null)
         {
             if (currentPlayer?.Group != null)
             {
@@ -259,7 +269,7 @@ namespace DOL.GS
                 flag.ExpiresAt = now.AddHours(FlagExpirationHours);
                 if (flag.LastBufferTickAt == DateTime.MinValue)
                     flag.LastBufferTickAt = now;
-                flag.Note = note;
+                flag.Note = NormalizeNote(GetNoteForCharacter(characterId, notesByCharacterId, fallbackNote));
 
                 if (isNewFlag)
                     GameServer.Database.AddObject(flag);
@@ -278,6 +288,11 @@ namespace DOL.GS
             RemoveFlagsForAccount(player.AccountName);
         }
 
+        public void ClearFlagsForAccount(string accountName)
+        {
+            RemoveFlagsForAccount(accountName);
+        }
+
         public GroupWindowDto RemoveFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds)
         {
             HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
@@ -294,6 +309,82 @@ namespace DOL.GS
             }
 
             return BuildWindow(accountName, currentPlayer);
+        }
+
+        private static string GetNoteForCharacter(string characterId, IDictionary<string, string> notesByCharacterId, string fallbackNote)
+        {
+            if (!string.IsNullOrWhiteSpace(characterId) &&
+                notesByCharacterId != null &&
+                notesByCharacterId.TryGetValue(characterId, out string note))
+            {
+                return note;
+            }
+
+            return fallbackNote;
+        }
+
+        private static string NormalizeNote(string note)
+        {
+            if (string.IsNullOrWhiteSpace(note))
+                return null;
+
+            note = note.Trim();
+            return note.Length <= 120 ? note : note[..120];
+        }
+
+        public GroupInviteResult InviteCandidate(GamePlayer inviter, string characterId)
+        {
+            if (inviter == null)
+                return GroupInviteResult.Fail("You must be in the realm to invite a player.");
+
+            if (string.IsNullOrWhiteSpace(characterId))
+                return GroupInviteResult.Fail("That LFG flag is no longer available.");
+
+            DbLfgFlag flag = GameServer.Database.SelectObject<DbLfgFlag>(
+                DB.Column(nameof(DbLfgFlag.CharacterId)).IsEqualTo(characterId));
+
+            if (flag == null || flag.ExpiresAt <= DateTime.UtcNow)
+                return GroupInviteResult.Fail("That LFG flag is no longer available.");
+
+            if (string.Equals(flag.AccountName, inviter.AccountName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(flag.CharacterId, inviter.InternalID, StringComparison.OrdinalIgnoreCase))
+            {
+                return GroupInviteResult.Fail("You can't invite yourself.");
+            }
+
+            GamePlayer target = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
+            if (target == null)
+            {
+                GameClient accountClient = ClientService.Instance.GetClientFromAccountName(flag.AccountName);
+                GamePlayer currentCharacter = accountClient?.Player;
+
+                if (currentCharacter != null && !string.IsNullOrWhiteSpace(currentCharacter.Name))
+                {
+                    string message = $"Your runner finds {currentCharacter.Name} in the field, not {flag.CharacterName}. Send word with /send {currentCharacter.Name} if you still wish to parley.";
+                    inviter.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return GroupInviteResult.Fail(message);
+                }
+
+                return GroupInviteResult.Fail($"{flag.CharacterName} is no longer in the realm.");
+            }
+
+            if (inviter.Group != null && inviter.Group.Leader != inviter)
+                return GroupInviteResult.Fail("You are not the leader of your group.");
+
+            if (inviter.Group != null && inviter.Group.MemberCount >= GameServer.ServerRules.GetGroupCap(inviter, target))
+                return GroupInviteResult.Fail("The group is full.");
+
+            if (!GameServer.ServerRules.IsAllowedToGroup(inviter, target, false))
+                return GroupInviteResult.Fail("That player cannot join your group.");
+
+            if (target.Group != null)
+                return GroupInviteResult.Fail("The player is still in a group.");
+
+            inviter.Out.SendMessage($"You have invited {target.Name} to join your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            target.Out.SendGroupInviteCommand(inviter, $"{inviter.Name} has invited you to join\n{inviter.GetPronoun(1, false)} group. Do you wish to join?");
+            target.Out.SendMessage($"{inviter.Name} has invited you to join {inviter.GetPronoun(1, false)} group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            return GroupInviteResult.Success($"Invitation sent to {target.Name}.");
         }
 
         private List<GroupWindowCandidateDto> BuildVisibleCandidates(
@@ -652,9 +743,26 @@ namespace DOL.GS
 
         private static void RemoveFlagsForAccount(string accountName)
         {
-            List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
+            List<DbLfgFlag> flags = GetAllFlagsForAccount(accountName);
             if (flags.Count > 0)
                 GameServer.Database.DeleteObject(flags);
+        }
+
+        private static List<DbLfgFlag> GetAllFlagsForAccount(string accountName)
+        {
+            if (string.IsNullOrWhiteSpace(accountName))
+                return new List<DbLfgFlag>();
+
+            List<DbLfgFlag> flags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.AccountName)).IsEqualTo(accountName)))
+            {
+                if (flag != null)
+                {
+                    flags.Add(flag);
+                }
+            }
+
+            return flags;
         }
 
         private static void CleanupExpiredFlags()
@@ -913,6 +1021,7 @@ namespace DOL.GS
         public bool isGrouped { get; set; }
         public double lfgBufferPercent { get; set; }
         public DateTime? lfgBufferPausedUntil { get; set; }
+        public string lfgNote { get; set; }
     }
 
     public class GroupWindowMemberDto : GroupWindowCharacterDto
@@ -933,5 +1042,31 @@ namespace DOL.GS
         public GroupBonusBreakdownDto projectedBonusBreakdown { get; set; }
         public double bonusDeltaPercent { get; set; }
         public bool canInvite { get; set; }
+    }
+
+    public class GroupInviteResult
+    {
+        public bool success { get; set; }
+        public string message { get; set; }
+        public string error { get; set; }
+
+        public static GroupInviteResult Success(string message)
+        {
+            return new GroupInviteResult
+            {
+                success = true,
+                message = message
+            };
+        }
+
+        public static GroupInviteResult Fail(string error)
+        {
+            return new GroupInviteResult
+            {
+                success = false,
+                error = error,
+                message = error
+            };
+        }
     }
 }

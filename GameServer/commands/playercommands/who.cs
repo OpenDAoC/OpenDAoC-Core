@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
+using DOL.Database;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
@@ -159,6 +161,7 @@ namespace DOL.GS.Commands
 			}
 
 			int resultCount = 0;
+			HashSet<string> activeLfgCharacterIds = BuildActiveLfgCharacterIds();
 			foreach (GameClient clients in clientsList)
 			{
 				if (clients.Player != null && clients.Player is not FakePlayer && ApplyFilter(filters, clients.Player))
@@ -166,7 +169,7 @@ namespace DOL.GS.Commands
 					resultCount++;
 					if (resultMessages.Count < MAX_LIST_SIZE && resultCount >= listStart)
 					{
-						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client));
+						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client, activeLfgCharacterIds));
 					}
 				}
 			}
@@ -190,7 +193,7 @@ namespace DOL.GS.Commands
 
 
 		// make /who line using GamePlayer
-		private string FormatLine(GamePlayer player, uint PrivLevel, GameClient source)
+		private string FormatLine(GamePlayer player, uint PrivLevel, GameClient source, HashSet<string> activeLfgCharacterIds)
 		{
 
 			// /setwho class | trade
@@ -290,6 +293,10 @@ namespace DOL.GS.Commands
 			{
 				result.Append(" <HC>");
 			}
+			if (!string.IsNullOrEmpty(player.InternalID) && activeLfgCharacterIds?.Contains(player.InternalID) == true)
+			{
+				result.Append(" <LFG>");
+			}
 			if(player.Client.Account.PrivLevel == (uint)ePrivLevel.GM)
 			{
 				result.Append(" <GM>");
@@ -304,6 +311,22 @@ namespace DOL.GS.Commands
 			}
 
 			return result.ToString();
+		}
+
+		private static HashSet<string> BuildActiveLfgCharacterIds()
+		{
+			HashSet<string> characterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			DateTime now = DateTime.UtcNow;
+
+			foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsGreaterThan(now)))
+			{
+				if (!string.IsNullOrWhiteSpace(flag?.CharacterId))
+				{
+					characterIds.Add(flag.CharacterId);
+				}
+			}
+
+			return characterIds;
 		}
 
 		private void AddFilters(ArrayList filters, string[] args, int skip)
