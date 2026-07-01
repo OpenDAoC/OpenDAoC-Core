@@ -79,7 +79,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            DisplayMessage(player, $"Spec swaps: {state.RemainingStoneSwaps}/{state.InvestedStoneCount} invested swaps available in the last 24 hours. Extra swaps cost {state.GoldFallbackCostText}.");
+            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots unlocked. Respec stones invested: {state.InvestedStoneCount}/{state.MaximumPermanentStoneUnlocks}.");
 
             foreach (DBSpec spec in player.Specs.Where(s => s.SpecId <= state.UnlockedSlots).OrderBy(s => s.SpecId))
             {
@@ -88,7 +88,12 @@ namespace DOL.GS.Commands
             }
 
             if (!state.ThirdSlotUnlocked)
-                DisplayMessage(player, $"Spec #3 unlocks at {state.ThirdSlotRequiredTierName}.");
+            {
+                string thirdSlotMessage = state.InvestedStoneCount >= SpecSwapPolicy.StonesRequiredForThirdSpecSlot
+                    ? "Spec #3 requires active realm loyalty to your current realm."
+                    : $"Spec #3 unlocks after {SpecSwapPolicy.StonesRequiredForThirdSpecSlot} invested respec stones and active realm loyalty.";
+                DisplayMessage(player, thirdSlotMessage);
+            }
         }
 
         /// <summary>
@@ -149,7 +154,6 @@ namespace DOL.GS.Commands
             private int _previousSpecSwapId;
             private readonly int _newSpecSwapId;
             private bool _swapCommitted;
-            private SpecSwapPayment _payment;
 
             public Wrapper(BTPlayer player, int newSpecId)
             {
@@ -178,12 +182,6 @@ namespace DOL.GS.Commands
                 }
 
                 _previousSpecSwapId = spec.NormalizeSpecSwapId(_player.DBCharacter.SpecSwapId);
-                _payment = SpecSwapService.BeginPayment(_player, _previousSpecSwapId, _newSpecSwapId, out string paymentMessage);
-                if (_payment == null)
-                {
-                    _player.Out.SendMessage(paymentMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
 
                 _player.GamePlayerQuit += OnPlayerQuit;
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
@@ -200,7 +198,6 @@ namespace DOL.GS.Commands
                 {
                     _player.GamePlayerQuit -= OnPlayerQuit;
                     _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
-                    SpecSwapService.RefundPayment(_player, _payment);
                     RollbackSpecSwap();
                 }
             }
@@ -243,7 +240,6 @@ namespace DOL.GS.Commands
                 // Even if a DBSpec row for this target id does not exist, the spec swap
                 // id and account active id were intentionally updated before quit.
                 _swapCommitted = true;
-                SpecSwapService.CommitPayment(_player, _payment);
                 _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
             }
 
@@ -264,7 +260,6 @@ namespace DOL.GS.Commands
                 }
 
                 RollbackSpecSwap();
-                SpecSwapService.RefundPayment(_player, _payment);
             }
 
             private void RollbackSpecSwap()

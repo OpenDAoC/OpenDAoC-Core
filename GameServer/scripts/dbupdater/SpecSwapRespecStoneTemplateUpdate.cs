@@ -13,12 +13,12 @@ namespace DOL.GS.DatabaseUpdate
             EnsureStoneTemplate(
                 SpecSwapService.LuminescentExeregumStoneId,
                 "Luminescent Exeregum Stone",
-                "A brilliant respec stone that a trainer can consume for a full skill respec or invest for spec swapping.");
+                "A brilliant respec stone that a trainer can consume for a full skill respec or permanently unlock a spec swap slot.");
 
             EnsureStoneTemplate(
                 SpecSwapService.LuminescentExerpiseStoneId,
                 "Luminescent Exerpise Stone",
-                "A brilliant respec stone that a trainer can consume for a realm skill respec or invest for spec swapping.");
+                "A brilliant respec stone that a trainer can consume for a realm skill respec or permanently unlock a spec swap slot.");
         }
 
         private static void EnsureStoneTemplate(string itemId, string name, string description)

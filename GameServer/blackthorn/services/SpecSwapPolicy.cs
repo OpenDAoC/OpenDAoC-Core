@@ -1,30 +1,38 @@
-using System;
-
 namespace DOL.GS
 {
     public static class SpecSwapPolicy
     {
-        public const int DefaultUnlockedSpecSlots = 2;
-        public const int ThirdSpecSlotLoyaltyTier = 3;
+        public const int BaseUnlockedSpecSlots = 1;
+        public const int StonesRequiredForSecondSpecSlot = 1;
+        public const int StonesRequiredForThirdSpecSlot = 2;
+        public const int MaximumPermanentStoneUnlocks = 2;
         public const int MaximumSpecSlots = 3;
-        public const long GoldFallbackCostCopper = 25 * 10000L;
 
-        public static int GetUnlockedSpecSlots(bool isLoyalToCurrentRealm, int loyaltyTier)
+        public static int GetUnlockedSpecSlots(int investedStoneCount, bool isLoyalToCurrentRealm)
         {
-            if (isLoyalToCurrentRealm && loyaltyTier >= ThirdSpecSlotLoyaltyTier)
+            if (investedStoneCount >= StonesRequiredForThirdSpecSlot && isLoyalToCurrentRealm)
                 return MaximumSpecSlots;
 
-            return DefaultUnlockedSpecSlots;
+            if (investedStoneCount >= StonesRequiredForSecondSpecSlot)
+                return 2;
+
+            return BaseUnlockedSpecSlots;
         }
 
-        public static bool IsSpecSlotUnlocked(int specId, bool isLoyalToCurrentRealm, int loyaltyTier)
+        public static bool IsSpecSlotUnlocked(int specId, int investedStoneCount, bool isLoyalToCurrentRealm)
         {
-            return specId >= 1 && specId <= GetUnlockedSpecSlots(isLoyalToCurrentRealm, loyaltyTier);
+            return specId >= 1 && specId <= GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
         }
 
-        public static int GetRemainingStoneSwaps(int investedStoneCount, int usedStoneSwapsLast24Hours)
+        public static int GetRequiredStoneCountForSlot(int specId)
         {
-            return Math.Max(0, investedStoneCount - usedStoneSwapsLast24Hours);
+            if (specId <= BaseUnlockedSpecSlots)
+                return 0;
+
+            if (specId >= MaximumSpecSlots)
+                return StonesRequiredForThirdSpecSlot;
+
+            return StonesRequiredForSecondSpecSlot;
         }
     }
 }

@@ -534,12 +534,12 @@ namespace DOL.GS
                 },
                 new RealmLoyaltyPerk
                 {
-                    Tier = SpecSwapPolicy.ThirdSpecSlotLoyaltyTier,
-                    TierName = "Loyalist III",
+                    Tier = 1,
+                    TierName = "Loyalist I",
                     Name = "Third Spec Swap",
-                    Description = "Unlock a third saved specialization and realm ability page.",
+                    Description = "Allows two invested respec stones to unlock the third specialization page.",
                     Command = "/spec swap 3",
-                    IsUnlocked = tier >= SpecSwapPolicy.ThirdSpecSlotLoyaltyTier
+                    IsUnlocked = tier >= 1
                 }
             };
         }
