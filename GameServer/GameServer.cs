@@ -111,6 +111,9 @@ namespace DOL.GS
 		/// </summary>
 		protected Timer m_timer;
 		private readonly Lock _saveTimerLock = new();
+		private Timer m_patchNotesTimer;
+		private readonly Lock _patchNotesTimerLock = new();
+		private readonly Lock _patchNotesLock = new();
 
 		/// <summary>
 		/// A general logger for the server
@@ -121,8 +124,10 @@ namespace DOL.GS
 		}
 
 		private const string DefaultPatchNotesFile = "patch-notes.md";
+		private const string DefaultPatchNotesMessage = "No server news is currently available.";
+		private const int PatchNotesRefreshIntervalMilliseconds = 60 * MINUTE_CONV;
 
-		public List<string> PatchNotes = ["No server news is currently available."];
+		public List<string> PatchNotes = [DefaultPatchNotesMessage];
 		public string LastPatchNotesPath { get; private set; }
 		public string LastPatchNotesError { get; private set; }
 
@@ -635,6 +640,7 @@ namespace DOL.GS
 				}
 
 				GetPatchNotes();
+				StartPatchNotesRefreshTimer();
 
 				if (log.IsInfoEnabled)
 					log.Info($"GameServer startup completed in {stopwatch.Elapsed.TotalSeconds:F3} seconds");
@@ -691,6 +697,11 @@ namespace DOL.GS
 
 		public async void GetPatchNotes()
 		{
+			DiscordPatchNotesResult discordResult = await RefreshPatchNotesFromDiscordAsync("server startup");
+
+			if (discordResult.Success)
+				return;
+
 			if (TryLoadPatchNotesFile())
 				return;
 
@@ -703,7 +714,12 @@ namespace DOL.GS
 			{
 				using var newsClient = new HttpClient();
 				var newsResult = await newsClient.GetStringAsync(url);
-				PatchNotes = FormatPatchNotes(newsResult);
+				List<string> patchNotes = FormatPatchNotes(newsResult);
+
+				if (patchNotes.Count == 0)
+					return;
+
+				SetPatchNotes(patchNotes, url);
 				log.Debug("Patch notes updated from remote URL.");
 			}
 			catch (Exception)
@@ -714,19 +730,89 @@ namespace DOL.GS
 
 		public void SendPatchNotesWindow(GameClient client)
 		{
-			if (PatchNotes.Count == 1 && PatchNotes[0] == "No server news is currently available.")
+			if (HasDefaultPatchNotes())
 				TryLoadPatchNotesFile();
 
-			client?.Out.SendCustomTextWindow("Patch Notes", PatchNotes);
+			client?.Out.SendCustomTextWindow("Patch Notes", GetPatchNotesSnapshot());
+		}
+
+		public bool ReloadPatchNotesFromDiscord(out string message)
+		{
+			DiscordPatchNotesResult result = GameLoopAsyncHelper.GetResult(RefreshPatchNotesFromDiscordAsync("GM /notes"));
+			message = result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
+			return result.Success;
 		}
 
 		public bool ReloadPatchNotesFile(out string message)
 		{
 			bool loaded = TryLoadPatchNotesFile();
+			(string source, string error) = GetPatchNotesStatus();
 			message = loaded
-				? $"Patch notes loaded from: {LastPatchNotesPath}"
-				: LastPatchNotesError;
+				? $"Patch notes loaded from: {source}"
+				: error;
 			return loaded;
+		}
+
+		private async Task<DiscordPatchNotesResult> RefreshPatchNotesFromDiscordAsync(string reason)
+		{
+			DiscordPatchNotesResult result = await DiscordPatchNotesService.FetchAsync();
+
+			if (!result.Success)
+			{
+				if (log.IsDebugEnabled)
+					log.Debug($"{reason}: {result.Message}");
+
+				return result;
+			}
+
+			SetPatchNotes(result.Lines, result.Source);
+
+			if (log.IsInfoEnabled)
+				log.Info($"Patch notes updated from {result.Source} ({reason}).");
+
+			return result;
+		}
+
+		private void StartPatchNotesRefreshTimer()
+		{
+			if (!DiscordPatchNotesService.HasMinimumConfiguration)
+				return;
+
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer != null)
+					return;
+
+				m_patchNotesTimer = new Timer(PatchNotesRefreshTimerProc, null, PatchNotesRefreshIntervalMilliseconds, PatchNotesRefreshIntervalMilliseconds);
+			}
+
+			if (log.IsInfoEnabled)
+				log.Info("Discord patch notes refresh timer: true");
+		}
+
+		private void StopPatchNotesRefreshTimer()
+		{
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer == null)
+					return;
+
+				m_patchNotesTimer.Change(Timeout.Infinite, Timeout.Infinite);
+				m_patchNotesTimer.Dispose();
+				m_patchNotesTimer = null;
+			}
+		}
+
+		private async void PatchNotesRefreshTimerProc(object sender)
+		{
+			try
+			{
+				await RefreshPatchNotesFromDiscordAsync("hourly refresh");
+			}
+			catch (Exception e)
+			{
+				log.Error("PatchNotesRefreshTimerProc", e);
+			}
 		}
 
 		private bool TryLoadPatchNotesFile()
@@ -738,8 +824,7 @@ namespace DOL.GS
 			{
 				if (string.IsNullOrEmpty(path))
 				{
-					LastPatchNotesPath = null;
-					LastPatchNotesError = $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}";
+					SetPatchNotesError(null, $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}");
 					log.Debug(LastPatchNotesError);
 					return false;
 				}
@@ -749,19 +834,56 @@ namespace DOL.GS
 				if (patchNotes.Count == 0)
 					return false;
 
-				PatchNotes = patchNotes;
-				LastPatchNotesPath = path;
-				LastPatchNotesError = null;
+				SetPatchNotes(patchNotes, path);
 				log.Debug($"Patch notes updated from file: {path}");
 				return true;
 			}
 			catch (Exception e)
 			{
-				LastPatchNotesPath = path;
-				LastPatchNotesError = $"Cannot retrieve patch notes from file: {path}. {e.Message}";
+				SetPatchNotesError(path, $"Cannot retrieve patch notes from file: {path}. {e.Message}");
 				log.Debug(LastPatchNotesError);
 				return false;
 			}
+		}
+
+		private void SetPatchNotes(List<string> patchNotes, string source)
+		{
+			if (patchNotes == null || patchNotes.Count == 0)
+				return;
+
+			lock (_patchNotesLock)
+			{
+				PatchNotes = patchNotes.ToList();
+				LastPatchNotesPath = source;
+				LastPatchNotesError = null;
+			}
+		}
+
+		private void SetPatchNotesError(string source, string error)
+		{
+			lock (_patchNotesLock)
+			{
+				LastPatchNotesPath = source;
+				LastPatchNotesError = error;
+			}
+		}
+
+		private bool HasDefaultPatchNotes()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.Count == 1 && PatchNotes[0] == DefaultPatchNotesMessage;
+		}
+
+		private List<string> GetPatchNotesSnapshot()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.ToList();
+		}
+
+		private (string Source, string Error) GetPatchNotesStatus()
+		{
+			lock (_patchNotesLock)
+				return (LastPatchNotesPath, LastPatchNotesError);
 		}
 
 		private IEnumerable<string> ResolvePatchNotesPath(string fileName)
@@ -1177,6 +1299,8 @@ namespace DOL.GS
 
 			if (log.IsInfoEnabled)
 				log.Info("No longer accepting incoming connections");
+
+			StopPatchNotesRefreshTimer();
 
 			// Shutdown Discord Gateway service
 			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))

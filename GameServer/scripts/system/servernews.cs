@@ -12,11 +12,17 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Account.PrivLevel > 1 && args.Length > 1 && args[1] == "update")
+            if (client.Account.PrivLevel > 1)
             {
-                GameServer.Instance.ReloadPatchNotesFile(out string message);
+                bool loadLocalFile = args.Length > 1 && args[1].Equals("local", System.StringComparison.OrdinalIgnoreCase);
+                string message;
+
+                if (loadLocalFile)
+                    GameServer.Instance.ReloadPatchNotesFile(out message);
+                else
+                    GameServer.Instance.ReloadPatchNotesFromDiscord(out message);
+
                 DisplayMessage(client, message);
-                return;
             }
 
             GameServer.Instance.SendPatchNotesWindow(client);

@@ -3476,6 +3476,19 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
+        // Server property for Discord patch notes sync
+        [ServerProperty("blackthorn", "discord_patch_notes_enabled", "Enable reading /notes text from Discord", true)]
+        public static bool DISCORD_PATCH_NOTES_ENABLED;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_id", "Discord channel ID to read patch notes from. If empty, the server will look for discord_patch_notes_channel_name in discord_guild_id.", "")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_ID;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_name", "Discord channel name to read patch notes from when discord_patch_notes_channel_id is empty.", "patch-notes")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_NAME;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_message_limit", "Number of recent Discord patch note messages to read. Discord allows 1 to 100.", 100)]
+        public static int DISCORD_PATCH_NOTES_MESSAGE_LIMIT;
+
         // Server property for Blackthorn Charplaner Link
         [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
         public static string BLACKTHORN_CHARPLANER_LINK;
