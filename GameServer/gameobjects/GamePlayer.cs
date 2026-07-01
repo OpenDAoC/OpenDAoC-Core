@@ -3303,12 +3303,13 @@ namespace DOL.GS
             CharacterClass.OnLevelUp(this, originalLevel);
         }
 
-        public virtual bool RespecAll()
+        public virtual bool RespecAll(bool useRespecPoint = true)
         {
             if (RespecAllLines())
             {
                 // Wipe skills and styles.
-                RespecAmountAllSkill--; // Decriment players respecs available.
+                if (useRespecPoint && !ServerProperties.Properties.FREE_RESPEC)
+                    RespecAmountAllSkill--; // Decriment players respecs available.
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
@@ -3329,10 +3330,10 @@ namespace DOL.GS
             return false;
         }
 
-        public virtual int RespecSingle(Specialization specLine)
+        public virtual int RespecSingle(Specialization specLine, bool useRespecPoint = true)
         {
             int specPoints = RespecSingleLine(specLine); // Wipe skills and styles.
-            if (!ServerProperties.Properties.FREE_RESPEC)
+            if (useRespecPoint && !ServerProperties.Properties.FREE_RESPEC)
                 RespecAmountSingleSkill--; // Decriment players respecs available.
             if (Level == 20 || Level == 40)
             {

@@ -531,6 +531,15 @@ namespace DOL.GS
                     Description = "Speak with Loyalist II+ realm-mates in your realm.",
                     Command = "/loyalist <message>",
                     IsUnlocked = tier >= 2
+                },
+                new RealmLoyaltyPerk
+                {
+                    Tier = SpecSwapPolicy.ThirdSpecSlotLoyaltyTier,
+                    TierName = "Loyalist III",
+                    Name = "Third Spec Swap",
+                    Description = "Unlock a third saved specialization and realm ability page.",
+                    Command = "/spec swap 3",
+                    IsUnlocked = tier >= SpecSwapPolicy.ThirdSpecSlotLoyaltyTier
                 }
             };
         }
