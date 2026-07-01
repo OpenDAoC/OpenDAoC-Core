@@ -103,6 +103,15 @@ function LoyaltyWindow() {
       command: "/loyalist <message>",
       isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 2),
     },
+    {
+      tier: 3,
+      tierName: "Loyalist III",
+      name: "Third Spec Swap",
+      description:
+        "Unlock a third saved specialization and realm ability page.",
+      command: "/spec swap 3",
+      isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 3),
+    },
   ];
   const visiblePerkNames = new Set(defaultPerks.map((perk) => perk.name));
   const apiPerks = (loyalty?.perks ?? []).filter((perk) =>
@@ -115,7 +124,7 @@ function LoyaltyWindow() {
           perk.tier === defaultPerk.tier && perk.name === defaultPerk.name,
       ) ?? defaultPerk,
   );
-  const tierBenefits = [1, 2].map((tier) => {
+  const tierBenefits = [1, 2, 3].map((tier) => {
     const perks = displayedPerks.filter((perk) => perk.tier === tier);
     return {
       tier,

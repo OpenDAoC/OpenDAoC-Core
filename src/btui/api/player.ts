@@ -27,6 +27,22 @@ export interface PlayerSpecialisation {
   effectiveLevel: number;
 }
 
+export interface PlayerSpecSwapInfo {
+  activeSpecSwapId: number;
+  unlockedSlots: number;
+  maximumSlots: number;
+  thirdSlotRequiredTier: number;
+  thirdSlotRequiredTierName: string;
+  thirdSlotUnlocked: boolean;
+  investedStoneCount: number;
+  usedStoneSwapsLast24Hours: number;
+  remainingStoneSwaps: number;
+  goldFallbackCostCopper: number;
+  goldFallbackCostText: string;
+  canAffordGoldFallback: boolean;
+  nextStoneAllowanceResetAt?: string;
+}
+
 export class PlayerInfo {
   name?: string;
   guildId?: string;
@@ -76,6 +92,7 @@ export class PlayerInfo {
   startingStats?: PlayerBaseStats;
   specialisations?: PlayerSpecialisation[];
   activeSpecSwapId?: number;
+  specSwap?: PlayerSpecSwapInfo;
 }
 
 export interface PublicPlayerInfo {
