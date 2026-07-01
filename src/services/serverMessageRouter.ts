@@ -142,7 +142,9 @@ export function handleServerMessage(message: any): void {
 
   switch (message.Type) {
     case MessageType.OpenWindow:
-      if (message.Data.Scale) {
+      const isMiniMenuToggleRequest =
+        message.Data?.WindowName === "MiniMenuToggle";
+      if (message.Data.Scale && !isMiniMenuToggleRequest) {
         console.log(`[Realtime] opening scale: ${message.Data.Scale}`);
         if (!message.ExtraData) {
           message.ExtraData = {};
@@ -153,7 +155,9 @@ export function handleServerMessage(message: any): void {
         data: message.Data,
         extraData: message.ExtraData,
       });
-      openWindow(message.Data, message.ExtraData, { forceShow: true });
+      openWindow(message.Data, message.ExtraData, {
+        forceShow: !isMiniMenuToggleRequest,
+      });
       break;
     case MessageType.OpenLink:
       console.info("[Realtime] Handling OpenLink message", {

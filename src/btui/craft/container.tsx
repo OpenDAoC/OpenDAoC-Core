@@ -1,12 +1,10 @@
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { craftSkills, eCraftingSkill, WindowType } from "../../util";
-import DAoCButton from "../components/DAoCButton";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 import "react-toastify/dist/ReactToastify.css";
-import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -17,6 +15,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
+import { BTClientTabButton, BTTabStrip, BTWindowShell } from "../design-system";
 
 type CraftTab = "Craft" | "Enhance";
 
@@ -78,13 +77,6 @@ function CraftContainer() {
 
     if (!isTauri) {
       websocketService.checkConnected();
-    }
-    // Clear stale window scale stored from the old smaller craft window
-    // so the new 1000×657 window always opens at scale 1.
-    const scaleKey = `btuiWindowScale:${WindowType[WindowType.Craft]}`;
-    const stored = localStorage.getItem(scaleKey);
-    if (stored && Number(stored) < 0.9) {
-      localStorage.removeItem(scaleKey);
     }
   }, []);
 
@@ -167,18 +159,15 @@ function CraftContainer() {
   );
 
   return (
-    <BTUIWindow
+    <BTWindowShell
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_craft_enhance w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      background="craft"
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
+      contentClassName="relative"
     >
-      <div
-        className="ysabeau relative select-none text-white"
-        style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
-      >
+      <div className="relative h-full w-full">
         {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
         {/* Content area: full height minus button bar */}
         <div
@@ -224,23 +213,25 @@ function CraftContainer() {
           className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
           style={{ height: `${BUTTON_BAR_H}px` }}
         >
-          <DAoCButton
-            disabled={selectedTab === "Craft"}
-            onClick={() => setSelectedTab("Craft")}
-            className="w-32 ysabeauBold"
-          >
-            Craft
-          </DAoCButton>
-          <DAoCButton
-            disabled={selectedTab === "Enhance"}
-            onClick={() => setSelectedTab("Enhance")}
-            className="ml-2 w-32 ysabeauBold"
-          >
-            Enhance
-          </DAoCButton>
+          <BTTabStrip>
+            <BTClientTabButton
+              selected={selectedTab === "Craft"}
+              onClick={() => setSelectedTab("Craft")}
+              className="w-[128px]"
+            >
+              Craft
+            </BTClientTabButton>
+            <BTClientTabButton
+              selected={selectedTab === "Enhance"}
+              onClick={() => setSelectedTab("Enhance")}
+              className="w-[128px]"
+            >
+              Enhance
+            </BTClientTabButton>
+          </BTTabStrip>
         </div>
       </div>
-    </BTUIWindow>
+    </BTWindowShell>
   );
 }
 export default CraftContainer;

@@ -46,6 +46,7 @@ const LootRollWindow = lazy(() => import("./btui/lootroll"));
 const Map = lazy(() => import("./btui/map"));
 const MerchantWindow = lazy(() => import("./btui/merchant"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
+const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
 const MyTest = lazy(() => import("./btui/mytest"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
@@ -203,6 +204,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/minimenu",
     element: <MiniMenu />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/minimenu-toggle",
+    element: <MiniMenuToggle />,
     errorElement: <RouterErrorBoundary />,
   },
   {

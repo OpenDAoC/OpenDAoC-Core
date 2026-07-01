@@ -98,9 +98,9 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     id: "miniMenu",
     category: "Interface",
     label: "Mini Menu",
-    description: "Open or hide the compact in-game menu.",
+    description: "Open or hide the parked mini-menu button.",
     defaultBinding: "",
-    windowName: "MiniMenu",
+    windowName: "MiniMenuToggle",
     globalSafe: true,
   },
 ];

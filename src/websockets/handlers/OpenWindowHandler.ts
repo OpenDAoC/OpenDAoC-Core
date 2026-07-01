@@ -56,6 +56,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Basic: { path: "/btui/basic" },
   Sequences: { path: "/btui/sequences" },
   Menu: { path: "/btui/menu" },
+  MiniMenuToggle: { path: "/btui/minimenu-toggle" },
   MiniMenu: { path: "/btui/minimenu" },
   RealmHonor: { path: "/btui/realmhonormenu" },
   Loyalty: { path: "/btui/loyalty" },
