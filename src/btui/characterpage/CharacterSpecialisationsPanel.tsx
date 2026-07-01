@@ -30,21 +30,21 @@ function CharacterSpecialisationsPanel({
     });
   }, [specialisations]);
   const maximumSlots = specSwap?.maximumSlots ?? 3;
-  const unlockedSlots = specSwap?.unlockedSlots ?? 2;
-  const remainingStoneSwaps = specSwap?.remainingStoneSwaps ?? 0;
+  const unlockedSlots = specSwap?.unlockedSlots ?? 1;
   const investedStoneCount = specSwap?.investedStoneCount ?? 0;
-  const usedStoneSwaps = specSwap?.usedStoneSwapsLast24Hours ?? 0;
-  const fallbackText = specSwap?.goldFallbackCostText ?? "25 gold";
-  const nextReset = specSwap?.nextStoneAllowanceResetAt
-    ? new Date(specSwap.nextStoneAllowanceResetAt)
-    : null;
-  const nextResetText =
-    nextReset && !Number.isNaN(nextReset.getTime())
-      ? nextReset.toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "-";
+  const maximumStoneUnlocks = specSwap?.maximumPermanentStoneUnlocks ?? 2;
+  const isRealmLoyal = specSwap?.isRealmLoyalToCurrentRealm ?? false;
+  const nextLockedSlot = unlockedSlots < maximumSlots ? unlockedSlots + 1 : null;
+  const nextRequiredStones =
+    nextLockedSlot === 2
+      ? (specSwap?.requiredStoneCountForSecondSlot ?? 1)
+      : (specSwap?.requiredStoneCountForThirdSlot ?? 2);
+  const lockText =
+    nextLockedSlot === null
+      ? "All spec swap slots are unlocked"
+      : investedStoneCount < nextRequiredStones
+        ? `Next slot: ${nextRequiredStones} stone${nextRequiredStones === 1 ? "" : "s"}`
+        : "Next slot: realm loyalty";
 
   return (
     <section className="flex h-full flex-col rounded-md border border-[#5b4a27] bg-[rgba(12,10,6,0.88)] px-4 py-3 text-[#e7dcc1] shadow-[inset_0_1px_0_rgba(255,223,140,0.08)]">
@@ -93,18 +93,19 @@ function CharacterSpecialisationsPanel({
 
       <div className="mb-2 grid h-[42px] grid-cols-3 gap-1 text-[10px] leading-[11px] text-[#a99b78]">
         <SpecSwapStat
-          label="Daily"
-          value={`${remainingStoneSwaps}/${investedStoneCount}`}
+          label="Slots"
+          value={`${unlockedSlots}/${maximumSlots}`}
         />
-        <SpecSwapStat label="Used" value={usedStoneSwaps.toString()} />
-        <SpecSwapStat label="Fallback" value={fallbackText} />
+        <SpecSwapStat
+          label="Stones"
+          value={`${investedStoneCount}/${maximumStoneUnlocks}`}
+        />
+        <SpecSwapStat label="Realm" value={isRealmLoyal ? "Loyal" : "Needed"} />
       </div>
 
-      {remainingStoneSwaps === 0 && investedStoneCount > 0 && (
-        <div className="mb-2 h-[20px] overflow-hidden border border-[#3d3525] bg-black/30 px-2 py-[3px] text-[10px] leading-[12px] text-[#8f8366]">
-          Next invested swap: {nextResetText}
-        </div>
-      )}
+      <div className="mb-2 h-[20px] overflow-hidden border border-[#3d3525] bg-black/30 px-2 py-[3px] text-[10px] leading-[12px] text-[#8f8366]">
+        {lockText}
+      </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_56px_70px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase tracking-[0.18em] text-[#8f7a49]">
         <div>Line</div>

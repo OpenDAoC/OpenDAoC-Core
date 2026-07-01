@@ -31,16 +31,13 @@ export interface PlayerSpecSwapInfo {
   activeSpecSwapId: number;
   unlockedSlots: number;
   maximumSlots: number;
-  thirdSlotRequiredTier: number;
-  thirdSlotRequiredTierName: string;
   thirdSlotUnlocked: boolean;
+  thirdSlotRequiresRealmLoyalty: boolean;
   investedStoneCount: number;
-  usedStoneSwapsLast24Hours: number;
-  remainingStoneSwaps: number;
-  goldFallbackCostCopper: number;
-  goldFallbackCostText: string;
-  canAffordGoldFallback: boolean;
-  nextStoneAllowanceResetAt?: string;
+  maximumPermanentStoneUnlocks: number;
+  isRealmLoyalToCurrentRealm: boolean;
+  requiredStoneCountForSecondSlot: number;
+  requiredStoneCountForThirdSlot: number;
 }
 
 export class PlayerInfo {
