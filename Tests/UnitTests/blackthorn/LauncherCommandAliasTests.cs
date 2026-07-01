@@ -82,6 +82,41 @@ public sealed class LauncherCommandAliasTests
         }
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetCommands_MatchesAnyCommandTokenInsideUsageText()
+    {
+        FieldInfo commandsField = typeof(ScriptMgr).GetField("m_gameCommands", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new InvalidOperationException("ScriptMgr.m_gameCommands field was not found.");
+        object? originalCommands = commandsField.GetValue(null);
+
+        ScriptMgr.GameCommand inventoryCommand = new()
+        {
+            m_cmd = "&bagpack",
+            m_lvl = (uint)ePrivLevel.Player,
+            m_desc = "inventory.",
+            Usage = new[] { "/bagpack, /inventory, /btinventory" }
+        };
+
+        Dictionary<string, ScriptMgr.GameCommand> commands = new(StringComparer.InvariantCultureIgnoreCase)
+        {
+            [inventoryCommand.m_cmd] = inventoryCommand
+        };
+
+        try
+        {
+            commandsField.SetValue(null, commands);
+
+            ScriptMgr.GameCommand command = Assert.Single(ScriptMgr.GetCommands("btinv", (uint)ePrivLevel.Player));
+            Assert.Same(inventoryCommand, command);
+            Assert.Equal("/btinventory", ScriptMgr.GetCommandDisplayName(command, "btinv"));
+        }
+        finally
+        {
+            commandsField.SetValue(null, originalCommands);
+        }
+    }
+
     private static CmdAttribute AssertCommand<TCommandHandler>(string command, ePrivLevel level, params string[] aliases)
     {
         CmdAttribute attribute = typeof(TCommandHandler).GetCustomAttributes<CmdAttribute>()

@@ -172,7 +172,7 @@ namespace DOL.GS
                 return true;
 
             return (command.Usage ?? Array.Empty<string>())
-                .Select(GetUsageCommandName)
+                .SelectMany(GetUsageCommandNames)
                 .Where(usageCommand => !string.IsNullOrEmpty(usageCommand))
                 .Any(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
         }
@@ -183,7 +183,7 @@ namespace DOL.GS
                 return null;
 
             return (command.Usage ?? Array.Empty<string>())
-                .Select(GetUsageCommandName)
+                .SelectMany(GetUsageCommandNames)
                 .FirstOrDefault(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
         }
 
@@ -193,24 +193,31 @@ namespace DOL.GS
                 && text.IndexOf(partialSearch, StringComparison.InvariantCultureIgnoreCase) >= 0;
         }
 
-        private static string GetUsageCommandName(string usage)
+        private static IEnumerable<string> GetUsageCommandNames(string usage)
         {
             if (string.IsNullOrWhiteSpace(usage))
-                return null;
+                yield break;
 
             string[] tokens = usage.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            bool foundExplicitCommand = false;
             foreach (string token in tokens)
             {
                 string candidate = TrimUsageToken(token);
                 if (candidate.StartsWith("/") || candidate.StartsWith("&"))
-                    return candidate;
+                {
+                    foundExplicitCommand = true;
+                    yield return candidate;
+                }
             }
+
+            if (foundExplicitCommand)
+                yield break;
 
             string firstToken = TrimUsageToken(tokens[0]);
             if (firstToken.Contains(".") || firstToken.Contains(":"))
-                return null;
+                yield break;
 
-            return firstToken;
+            yield return firstToken;
         }
 
         private static string TrimUsageToken(string token)
