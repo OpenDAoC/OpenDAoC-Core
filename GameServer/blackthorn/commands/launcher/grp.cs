@@ -6,9 +6,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&grp",
+        new[] { "&btgrp" },
         ePrivLevel.Player,
         "Open the Group window in the Blackthorn launcher.",
-        "/grp"
+        "/grp",
+        "/btgrp"
     )]
     public class GroupWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

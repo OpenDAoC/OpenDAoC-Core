@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&items",
+        new[] { "&btitems" },
         ePrivLevel.Player,
         "items.",
-        "items"
+        "items",
+        "btitems"
         )]
     public class ItemWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

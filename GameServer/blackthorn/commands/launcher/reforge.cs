@@ -7,9 +7,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&reforge",
+        new[] { "&btreforge" },
         ePrivLevel.Player,
         "Open the keep reforge window.",
-        "/reforge"
+        "/reforge",
+        "/btreforge"
     )]
     public class KeepReforgeWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

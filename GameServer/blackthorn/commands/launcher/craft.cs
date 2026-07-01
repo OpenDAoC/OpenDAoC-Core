@@ -38,9 +38,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&craft",
+        new[] { "&btcraft" },
         ePrivLevel.Player,
         "craft.",
-        "craft"
+        "craft",
+        "btcraft"
         )]
     public class CraftWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

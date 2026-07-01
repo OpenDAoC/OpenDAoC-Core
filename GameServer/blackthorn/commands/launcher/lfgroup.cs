@@ -25,9 +25,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&lfgroup",
-        ePrivLevel.Player,
+        new[] { "&btlfgroup" },
+        ePrivLevel.Admin,
         "Open the LFG window in the Blackthorn launcher.",
-        "/lfgroup"
+        "/lfgroup",
+        "/btlfgroup"
         )]
     public class LFGroupWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

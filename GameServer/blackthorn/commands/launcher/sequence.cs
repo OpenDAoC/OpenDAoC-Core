@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&sequence",
+        new[] { "&btsequence" },
         ePrivLevel.Admin,
         "sequence.",
-        "sequence"
+        "sequence",
+        "btsequence"
         )]
     public class BTMacrosWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

@@ -147,7 +147,89 @@ namespace DOL.GS
         }
         public static List<GameCommand> GetCommands(string partialSearch, uint maxPrivLevel)
         {
-            return m_gameCommands.Where(a => a.Key.Contains(partialSearch) && a.Value.m_lvl <= maxPrivLevel && a.Key.Equals(a.Value.m_cmd, StringComparison.InvariantCultureIgnoreCase)).Select(a => a.Value).ToList();
+            return m_gameCommands
+                .Where(a => a.Value.m_lvl <= maxPrivLevel && a.Key.Equals(a.Value.m_cmd, StringComparison.InvariantCultureIgnoreCase))
+                .Where(a => CommandMatchesSearch(a.Value, partialSearch))
+                .Select(a => a.Value)
+                .ToList();
+        }
+
+        public static string GetCommandDisplayName(GameCommand command, string partialSearch)
+        {
+            if (command == null)
+                return string.Empty;
+
+            string usageCommand = GetFirstMatchingUsageCommand(command, partialSearch);
+            return FormatCommandName(usageCommand ?? command.m_cmd);
+        }
+
+        private static bool CommandMatchesSearch(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return true;
+
+            if (TextMatchesSearch(command.m_cmd, partialSearch))
+                return true;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .Select(GetUsageCommandName)
+                .Where(usageCommand => !string.IsNullOrEmpty(usageCommand))
+                .Any(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static string GetFirstMatchingUsageCommand(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return null;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .Select(GetUsageCommandName)
+                .FirstOrDefault(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static bool TextMatchesSearch(string text, string partialSearch)
+        {
+            return !string.IsNullOrEmpty(text)
+                && text.IndexOf(partialSearch, StringComparison.InvariantCultureIgnoreCase) >= 0;
+        }
+
+        private static string GetUsageCommandName(string usage)
+        {
+            if (string.IsNullOrWhiteSpace(usage))
+                return null;
+
+            string[] tokens = usage.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string token in tokens)
+            {
+                string candidate = TrimUsageToken(token);
+                if (candidate.StartsWith("/") || candidate.StartsWith("&"))
+                    return candidate;
+            }
+
+            string firstToken = TrimUsageToken(tokens[0]);
+            if (firstToken.Contains(".") || firstToken.Contains(":"))
+                return null;
+
+            return firstToken;
+        }
+
+        private static string TrimUsageToken(string token)
+        {
+            return token.Trim('\'', '"', ',', '.', ';', ':', '[', ']', '(', ')');
+        }
+
+        private static string FormatCommandName(string commandName)
+        {
+            if (string.IsNullOrWhiteSpace(commandName))
+                return string.Empty;
+
+            if (commandName[0] == '&')
+                return "/" + commandName.Substring(1);
+
+            if (commandName[0] == '/')
+                return commandName;
+
+            return "/" + commandName;
         }
 
         /// <summary>
