@@ -55,6 +55,7 @@ const QuestLog = lazy(() => import("./btui/questlog"));
 const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
+const TipsWindow = lazy(() => import("./btui/tips"));
 const TemplateBuilderContainer = lazy(
   () => import("./btui/templatebuilder/container"),
 );
@@ -189,6 +190,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/loyalty",
     element: isTauri ? <LoyaltyWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/tips",
+    element: isTauri ? <TipsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

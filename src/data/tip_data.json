@@ -1,0 +1,46 @@
+[
+  {
+    "Title": "The LFG Tool",
+    "Description": "Looking for a group? Open the LFG Tool to browse parties or create your own listing. Be sure to include your preferred activity and role so other players can find you more easily. You can update or remove your listing at any time.",
+    "ClassID": 0,
+    "PlayerMinLevel": 5,
+    "PlayerMinRealmRank": 0,
+    "TipID": 0,
+    "IsNewbieTip": true,
+    "CanOpenUI": true,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/blackthorn-ui"
+  },
+  {
+    "Title": "Salvaging",
+    "Description": "Don't throw away unwanted equipment. Visit a Salvager to break down old gear into valuable crafting materials. Higher quality items often yield better resources, making salvaging an important source of upgrade materials throughout your adventure.",
+    "ClassID": 0,
+    "PlayerMinLevel": 5,
+    "PlayerMinRealmRank": 0,
+    "TipID": 1008,
+    "IsNewbieTip": true,
+    "CanOpenUI": true,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/crafting"
+  },
+  {
+    "Title": "Wizard",
+    "Description": "Wizards excel at dealing devastating ranged magical damage but have limited defenses. Keep your distance, control the battlefield with crowd control spells, and use terrain to avoid being overwhelmed. Positioning is often just as important as your spell rotation.",
+    "ClassID": 7,
+    "PlayerMinLevel": 5,
+    "PlayerMinRealmRank": 0,
+    "TipID": 1009,
+    "IsNewbieTip": true,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/wizard-guide"
+  },
+  {
+    "Title": "Wizard Veteran",
+    "Description": "Wizards excel at dealing devastating ranged magical damage but have limited defenses. Keep your distance, control the battlefield with crowd control spells, and use terrain to avoid being overwhelmed. Positioning is often just as important as your spell rotation.",
+    "ClassID": 7,
+    "PlayerMinLevel": 4,
+    "PlayerMinRealmRank": 0,
+    "TipID": 1010,
+    "IsNewbieTip": false,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/wizard-guide"
+  }
+]
