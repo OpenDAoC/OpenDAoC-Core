@@ -180,6 +180,11 @@ export class SignalRService {
     });
   }
 
+  async notifyMiniMenuToggleHidden(): Promise<void> {
+    await this.connect();
+    await this.connection?.send("NotifyMiniMenuToggleHidden");
+  }
+
   private async resendOpenWindowStates(): Promise<void> {
     if (
       this.openWindows.size === 0 ||

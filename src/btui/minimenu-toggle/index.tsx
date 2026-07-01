@@ -87,13 +87,11 @@ function MiniMenuToggle() {
       contentClassName="relative grid h-full w-full place-items-center p-0"
       shellClassName="h-full w-full overflow-hidden"
       showDefaultCloseButton={false}
-      showDefaultDragHandle={false}
-      showResizeHandle={false}
       type={WindowType.MiniMenuToggle}
     >
       <button
         type="button"
-        className="group relative grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing before:absolute before:inset-[13px_12px_11px] before:border before:border-transparent before:bg-black/20 before:opacity-0 before:transition before:content-[''] hover:before:border-[#e2bf81]/35 hover:before:opacity-100 focus-visible:before:border-[#e2bf81]/35 focus-visible:before:opacity-100 active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
+        className="group relative z-20 grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing before:absolute before:inset-[13px_12px_11px] before:border before:border-transparent before:bg-black/20 before:opacity-0 before:transition before:content-[''] hover:before:border-[#e2bf81]/35 hover:before:opacity-100 focus-visible:before:border-[#e2bf81]/35 focus-visible:before:opacity-100 active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
         onPointerDown={(event) => {
           if (!isTauri || event.button !== 0) {
             return;
@@ -221,7 +219,7 @@ function MiniMenuToggle() {
       </button>
       {showContextMenu && (
         <div
-          className="absolute left-[8px] top-[18px] z-20 w-[56px] overflow-hidden border border-[#514a42] bg-[#090807]/95 shadow-[0_8px_14px_rgba(0,0,0,0.78)]"
+          className="absolute left-[8px] top-[18px] z-30 w-[56px] overflow-hidden border border-[#514a42] bg-[#090807]/95 shadow-[0_8px_14px_rgba(0,0,0,0.78)]"
           onContextMenu={(event) => {
             event.preventDefault();
             event.stopPropagation();

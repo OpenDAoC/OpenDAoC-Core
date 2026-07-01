@@ -1227,11 +1227,18 @@ pub async fn open_webview_window(
             width = 600.0;
             height = 80.0;
         }
+        "MiniMenuToggle" => {
+            url = "/btui/minimenu-toggle".to_string();
+            type_str = "MiniMenuToggle";
+            width = 72.0;
+            height = 72.0;
+            window_name_label = "MiniMenuToggle".to_string();
+        }
         "MiniMenu" => {
             url = "/btui/minimenu".to_string();
             type_str = "MiniMenu";
-            width = 360.0;
-            height = 370.0;
+            width = 320.0;
+            height = 320.0;
             window_name_label = "MiniMenu".to_string();
         }
         "RealmHonor" => {
@@ -1285,7 +1292,7 @@ pub async fn open_webview_window(
         );
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map" | "Craft" | "Group" | "MiniMenu"
+            "Map" | "Craft" | "Group" | "MiniMenu" | "MiniMenuToggle"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {

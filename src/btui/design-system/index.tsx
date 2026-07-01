@@ -124,9 +124,7 @@ export interface BTWindowShellProps {
   parentSizes?: number;
   rightEdgeOverlay?: BTRightEdgeOverlay;
   shellClassName?: string;
-  showDefaultDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
-  showResizeHandle?: boolean;
   stickyInputFocus?: boolean;
   style?: CSSProperties;
   type: WindowType;
@@ -146,9 +144,7 @@ export function BTWindowShell({
   parentSizes,
   rightEdgeOverlay,
   shellClassName,
-  showDefaultDragHandle,
   showDefaultCloseButton,
-  showResizeHandle,
   stickyInputFocus,
   style,
   type,
@@ -165,8 +161,6 @@ export function BTWindowShell({
       onWebsocketMessage={onWebsocketMessage}
       stickyInputFocus={stickyInputFocus}
       showDefaultCloseButton={showDefaultCloseButton}
-      showDefaultDragHandle={showDefaultDragHandle}
-      showResizeHandle={showResizeHandle}
       containerClassName={cx(
         BT_WINDOW_BACKGROUND_CLASS[background],
         containerClassName,
