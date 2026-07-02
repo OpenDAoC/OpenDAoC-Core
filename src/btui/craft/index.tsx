@@ -37,6 +37,12 @@ import {
   startKeepReforge,
 } from "../api/keepReforge";
 import {
+  TownOrderNeed,
+  TownOrderNpc,
+  TownOrdersResponse,
+  getTownCraftOrders,
+} from "../api/townOrders";
+import {
   getCraftItemClassName,
   getCraftSkill,
   onBuyIngredients,
@@ -165,7 +171,21 @@ interface Props {
   setChosenCraftSkill: (skill: eCraftingSkill) => void;
   showOrdersPanel: boolean;
   setShowOrdersPanel: (v: boolean) => void;
+  windowExtraData?: CraftWindowExtraData | null;
 }
+
+export interface CraftWindowExtraData {
+  ordersTab?: string;
+  targetNpcId?: string;
+  npcId?: string;
+  focusTownNpc?: boolean;
+}
+
+interface PendingTownCraft {
+  npc: TownOrderNpc;
+  need: TownOrderNeed;
+}
+
 function Craft({
   chosenCraftSkill,
   setChosenCraftSkill,
@@ -175,6 +195,7 @@ function Craft({
   updatePlayerInfo,
   showOrdersPanel,
   setShowOrdersPanel,
+  windowExtraData,
 }: Props) {
   const { iconVersion } = useIconVersion();
   const [craftOrderModal, setCraftOrderModal] = useState<any | null>(null);
@@ -738,6 +759,13 @@ function Craft({
     bounty: 0,
     skill: 0,
   });
+  const [townOrders, setTownOrders] = useState<TownOrderNpc[]>([]);
+  const [townOrdersLoading, setTownOrdersLoading] = useState(false);
+  const [townOrdersResponse, setTownOrdersResponse] =
+    useState<TownOrdersResponse | null>(null);
+  const [focusedTownNpcId, setFocusedTownNpcId] = useState<string | null>(null);
+  const [pendingTownCraft, setPendingTownCraft] =
+    useState<PendingTownCraft | null>(null);
   // action loading
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
@@ -798,9 +826,9 @@ function Craft({
       setSendingRequestId(null);
     }
   };
-  const [ordersTab, setOrdersTab] = useState<"browse" | "mine" | "keepReforge">(
-    "browse",
-  );
+  const [ordersTab, setOrdersTab] = useState<
+    "browse" | "mine" | "town" | "keepReforge"
+  >("browse");
   const [ordersSearch, setOrdersSearch] = useState("");
 
   // Browse list with own orders stripped out (by ID, handles multi-char accounts)
@@ -881,6 +909,28 @@ function Craft({
     }
   };
 
+  const fetchTownOrders = async (targetNpcId = focusedTownNpcId) => {
+    if (!playerInfo) return;
+    setTownOrdersLoading(true);
+    try {
+      const res = await getTownCraftOrders(targetNpcId, chosenCraftSkill);
+      setTownOrdersResponse(res);
+      setTownOrders(res?.npcs ?? []);
+    } catch (e) {
+      console.error("[Craft] fetchTownOrders error", e);
+      setTownOrdersResponse({
+        success: false,
+        error: "Failed to load town orders.",
+        inTown: false,
+        searchRadius: 0,
+        npcs: [],
+      });
+      setTownOrders([]);
+    } finally {
+      setTownOrdersLoading(false);
+    }
+  };
+
   const handleAssign = async (orderId: string) => {
     setAssigningId(orderId);
     try {
@@ -944,19 +994,80 @@ function Craft({
     setCraftOrderModal({ order, stats: stats ?? {} });
   };
 
+  const handleCraftTownOrder = (npc: TownOrderNpc, need: TownOrderNeed) => {
+    const recipe = craftRecipes?.recipes?.find(
+      (item) =>
+        item.id_nb.toLowerCase() === need.recipeId.toLowerCase() ||
+        item.id_nb.toLowerCase() === (need.itemId ?? "").toLowerCase(),
+    );
+
+    if (!recipe) {
+      alert(`I could not find ${need.itemName} in your current recipe list.`);
+      return;
+    }
+
+    setSelectedItem(recipe);
+    setCountToCraft(1);
+    setCraftQueue([]);
+    setPendingTownCraft({ npc, need });
+    setShowOrdersPanel(false);
+
+    const category = parentCraftCategories
+      .flatMap((parent) => parent.children)
+      .find((child) =>
+        child.items.some((item: CraftRecipe) => item.id_nb === recipe.id_nb),
+      );
+    if (category && !openedCategories.includes(category.name)) {
+      setOpenedCategories([...openedCategories, category.name]);
+    }
+  };
+
   // Initial load + polling when panel is open
   useEffect(() => {
     if (!showOrdersPanel) return;
     fetchOrdersList();
     fetchMyOrders();
     fetchKeepReforgeOrders();
+    fetchTownOrders();
     const id = setInterval(() => {
       fetchOrdersList();
       fetchMyOrders();
       fetchKeepReforgeOrders();
+      fetchTownOrders();
     }, 12000);
     return () => clearInterval(id);
   }, [showOrdersPanel, chosenCraftSkill]);
+
+  useEffect(() => {
+    if (!showOrdersPanel || ordersTab !== "town") return;
+    fetchTownOrders();
+  }, [ordersTab, focusedTownNpcId]);
+
+  useEffect(() => {
+    if (!windowExtraData) return;
+
+    const nextNpcId =
+      windowExtraData.targetNpcId ?? windowExtraData.npcId ?? null;
+    if (nextNpcId) {
+      setFocusedTownNpcId(nextNpcId);
+    }
+
+    if (windowExtraData.ordersTab === "town" || windowExtraData.focusTownNpc) {
+      setShowOrdersPanel(true);
+      setOrdersTab("town");
+      setSelectedOrdersPlayer(null);
+    }
+  }, [windowExtraData]);
+
+  useEffect(() => {
+    if (
+      !pendingTownCraft ||
+      selectedItem?.id_nb === pendingTownCraft.need.recipeId
+    )
+      return;
+
+    setPendingTownCraft(null);
+  }, [selectedItem, pendingTownCraft]);
 
   // Safely resolve itemStats regardless of whether the server sends it
   // as a parsed object, a JSON string, or under the snake_case key "item_stats".
@@ -1350,6 +1461,17 @@ function Craft({
                       <BTTabButton
                         compact
                         surface="flat"
+                        selected={ordersTab === "town"}
+                        onClick={() => {
+                          setOrdersTab("town");
+                          setSelectedOrdersPlayer(null);
+                        }}
+                      >
+                        Town Orders
+                      </BTTabButton>
+                      <BTTabButton
+                        compact
+                        surface="flat"
                         selected={ordersTab === "keepReforge"}
                         onClick={() => {
                           setOrdersTab("keepReforge");
@@ -1371,6 +1493,7 @@ function Craft({
                       fetchOrdersList();
                       fetchMyOrders();
                       fetchKeepReforgeOrders();
+                      fetchTownOrders();
                     }}
                     className="h-[24px] min-w-0 px-[9px] text-[10px]"
                   >
@@ -1605,6 +1728,120 @@ function Craft({
                           </BTDataCard>
                         );
                       },
+                    )}
+                  </div>
+                )}
+
+                {/* Town Orders tab */}
+                {ordersTab === "town" && (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pt-1">
+                    <div className="mb-2 shrink-0 border border-neutral-900/95 bg-black/55 px-3 py-2">
+                      <div className="truncate text-sm font-semibold text-[#e8c96a]">
+                        {townOrdersResponse?.inTown
+                          ? townOrdersResponse?.townName || "This town"
+                          : "Town Orders"}
+                      </div>
+                      <div className="mt-0.5 truncate text-[10px] text-neutral-500">
+                        Nearby requests for{" "}
+                        {getCraftSkillName(chosenCraftSkill)}
+                      </div>
+                    </div>
+                    {townOrdersLoading && townOrders.length === 0 && (
+                      <BTEmptyState className="h-full">Loading...</BTEmptyState>
+                    )}
+                    {!townOrdersLoading &&
+                      townOrders.length === 0 &&
+                      townOrdersResponse?.highCraftReferralMessage && (
+                        <div className="flex min-h-0 flex-1 items-center justify-center px-12 text-center">
+                          <div className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 text-sm leading-6 text-[#f0cf62]">
+                            {townOrdersResponse.highCraftReferralMessage}
+                          </div>
+                        </div>
+                      )}
+                    {!townOrdersLoading &&
+                      townOrders.length === 0 &&
+                      !townOrdersResponse?.highCraftReferralMessage && (
+                        <BTEmptyState className="h-full px-8 text-center">
+                          {townOrdersResponse?.inTown
+                            ? "No one nearby needs this craft. Try a different town."
+                            : "Town orders are posted by NPCs inside towns. Try a nearby town."}
+                        </BTEmptyState>
+                      )}
+                    {townOrders.length > 0 && (
+                      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                        {townOrders.map((npc) => (
+                          <BTDataCard
+                            key={npc.npcId}
+                            className={`mx-1 mb-1 ${npc.isFocused ? "border-[#c9a34d]" : ""}`}
+                          >
+                            <BTDataCardHeader className="items-center gap-2 !px-2 !pb-1 !pt-1">
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-semibold leading-[15px] text-neutral-100">
+                                  {npc.npcName}
+                                </div>
+                                <div className="truncate text-[9px] leading-[11px] text-neutral-500">
+                                  {npc.guildName ? `${npc.guildName} · ` : ""}
+                                  level {npc.level} · {npc.distance} units away
+                                </div>
+                              </div>
+                              <BTChip
+                                surface="flat"
+                                tone="soft"
+                                className="h-[22px] shrink-0 px-1.5 text-[9px]"
+                              >
+                                {npc.needs.length} need
+                                {npc.needs.length === 1 ? "" : "s"}
+                              </BTChip>
+                            </BTDataCardHeader>
+                            <div className="space-y-1 border-t border-neutral-900/90 px-2 py-1.5">
+                              {npc.needs.map((need) => (
+                                <div
+                                  key={need.orderId}
+                                  className="flex min-h-[28px] items-center gap-2"
+                                >
+                                  <BTItemSlot
+                                    background={getItemImageUrl2(
+                                      need.model,
+                                      0.6875,
+                                      iconVersion,
+                                    )}
+                                    size={22}
+                                    surface="flat"
+                                    className="shrink-0 overflow-hidden"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="truncate text-[13px] leading-[15px] text-neutral-100">
+                                      {need.itemName}
+                                    </div>
+                                    <div className="truncate text-[9px] leading-[11px] text-neutral-500">
+                                      {need.recipeCraftLevel}+ · item level{" "}
+                                      {need.minimumItemLevel}+
+                                    </div>
+                                  </div>
+                                  <div className="w-[76px] shrink-0 text-right leading-[11px]">
+                                    <div className="text-[9px] text-[#d7c06a]">
+                                      Reward {need.rewardText}
+                                    </div>
+                                    <div className="text-[9px] leading-[11px] text-neutral-500">
+                                      +{need.craftPointReward} Craft pts
+                                    </div>
+                                  </div>
+                                  <BTButton
+                                    variant="toolbar"
+                                    surface="flat"
+                                    className="h-[24px] w-[52px] min-w-0 px-0 text-[10px]"
+                                    onClick={() =>
+                                      handleCraftTownOrder(npc, need)
+                                    }
+                                  >
+                                    Craft
+                                  </BTButton>
+                                </div>
+                              ))}
+                            </div>
+                          </BTDataCard>
+                        ))}
+                      </div>
                     )}
                   </div>
                 )}
@@ -2014,6 +2251,15 @@ function Craft({
                                 </span>
                               }
                             />
+                            {pendingTownCraft && (
+                              <div className="mt-2 border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center text-[11px] leading-4 text-[#e4c665]">
+                                Craft this for {pendingTownCraft.npc.npcName},
+                                then bring it back:{" "}
+                                <span className="text-neutral-100">
+                                  {pendingTownCraft.need.itemName}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                         {/* BOTTOM HALF: ingredients */}

@@ -16,6 +16,7 @@ import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 import { BTClientTabButton, BTTabStrip, BTWindowShell } from "../design-system";
+import type { CraftWindowExtraData } from ".";
 
 type CraftTab = "Craft" | "Enhance";
 
@@ -40,9 +41,26 @@ const readSelectedTab = (): CraftTab => {
   return "Craft";
 };
 
+const readWindowExtraData = (): CraftWindowExtraData | null => {
+  const raw = localStorage.getItem("WindowExtraData");
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (error) {
+    console.warn("[Craft Cont] Failed to parse WindowExtraData", error);
+    return null;
+  }
+};
+
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
   const [showOrdersPanel, setShowOrdersPanel] = useState(false);
+  const [windowExtraData, setWindowExtraData] =
+    useState<CraftWindowExtraData | null>(readWindowExtraData);
   const [loadedTabs, setLoadedTabs] = useState<Record<CraftTab, boolean>>(
     () => ({
       Craft: true,
@@ -92,6 +110,23 @@ function CraftContainer() {
     return () => {
       window.removeEventListener("storage", syncWindowContext);
       window.removeEventListener("btui-tab-updated", syncWindowContext);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncWindowExtraData = (event?: Event) => {
+      const detail = (event as CustomEvent<CraftWindowExtraData | undefined>)
+        ?.detail;
+      setWindowExtraData(detail ?? readWindowExtraData());
+    };
+
+    syncWindowExtraData();
+    window.addEventListener("storage", syncWindowExtraData);
+    window.addEventListener("btui-window-extra-data", syncWindowExtraData);
+
+    return () => {
+      window.removeEventListener("storage", syncWindowExtraData);
+      window.removeEventListener("btui-window-extra-data", syncWindowExtraData);
     };
   }, []);
 
@@ -188,6 +223,7 @@ function CraftContainer() {
                   refetchInventory={refetchInventory}
                   showOrdersPanel={showOrdersPanel}
                   setShowOrdersPanel={setShowOrdersPanel}
+                  windowExtraData={windowExtraData}
                 />
               </div>
             ) : null}
