@@ -867,10 +867,18 @@ export const BTMenuItems = forwardRef(BTMenuItemsBase);
 export function BTMenuItemButton({
   children,
   className,
+  type = "button",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...props} className={cx("bt-menu-item-button", className)}>
+    <button
+      {...props}
+      type={type}
+      className={cx(
+        "bt-menu-item-button flex h-[26px] w-full items-center justify-center whitespace-nowrap px-[8px] text-center text-[13px] leading-none text-neutral-100 transition-colors hover:bg-neutral-900 hover:text-white focus:bg-neutral-900 focus:text-white focus:outline-none data-[focus]:bg-neutral-900 data-[focus]:text-white",
+        className,
+      )}
+    >
       {children}
     </button>
   );
