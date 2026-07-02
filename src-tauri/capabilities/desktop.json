@@ -34,12 +34,14 @@
     "feedback",
     "sequences",
     "minimenu",
+    "minimenutoggle",
     "commandcenter",
     "patterns",
     "keybindings",
     "keepreforge",
     "lootchest",
-    "lootroll"
+    "lootroll",
+    "tips"
   ],
   "permissions": [
     "http:default",

@@ -54,6 +54,7 @@ export class PlayerInfo {
   craftSkills!: any;
   error?: string;
   isValid?: boolean;
+  isVeteran?: boolean;
   privLevel?: number;
   isGm?: boolean;
   craftSkillValue: number = 0;

@@ -107,16 +107,138 @@ const CLASS_IDS_BY_REALM: Record<number, number[]> = {
   ],
 };
 
+const ALBION_CLASS_SPRITE = "/client/btui/group-icons/albion-class-sprite.webp";
+const ALBION_CLASS_SPRITE_COLUMNS = 16;
+const ALBION_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
+  [eCharacterClass.Armsman]: 0,
+  [eCharacterClass.Cabalist]: 1,
+  [eCharacterClass.Cleric]: 2,
+  [eCharacterClass.Friar]: 3,
+  [eCharacterClass.Infiltrator]: 5,
+  [eCharacterClass.Mercenary]: 7,
+  [eCharacterClass.Minstrel]: 8,
+  [eCharacterClass.Necromancer]: 9,
+  [eCharacterClass.Paladin]: 10,
+  [eCharacterClass.Reaver]: 11,
+  [eCharacterClass.Scout]: 12,
+  [eCharacterClass.Sorcerer]: 13,
+  [eCharacterClass.Theurgist]: 14,
+  [eCharacterClass.Wizard]: 15,
+};
+
+const MIDGARD_CLASS_SPRITE =
+  "/client/btui/group-icons/midgard-class-sprite.webp";
+const MIDGARD_CLASS_SPRITE_COLUMNS = 12;
+const MIDGARD_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
+  [eCharacterClass.Thane]: 0,
+  [eCharacterClass.Shadowblade]: 1,
+  [eCharacterClass.Shaman]: 2,
+  [eCharacterClass.Berserker]: 3,
+  [eCharacterClass.Skald]: 4,
+  [eCharacterClass.Spiritmaster]: 5,
+  [eCharacterClass.Warrior]: 6,
+  [eCharacterClass.Bonedancer]: 7,
+  [eCharacterClass.Healer]: 8,
+  [eCharacterClass.Hunter]: 9,
+  [eCharacterClass.Runemaster]: 10,
+  [eCharacterClass.Savage]: 11,
+};
+
+const HIBERNIA_CLASS_SPRITE =
+  "/client/btui/group-icons/hibernia-class-sprite.webp";
+const HIBERNIA_CLASS_SPRITE_COLUMNS = 12;
+const HIBERNIA_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
+  [eCharacterClass.Animist]: 0,
+  [eCharacterClass.Nightshade]: 1,
+  [eCharacterClass.Hero]: 2,
+  [eCharacterClass.Champion]: 3,
+  [eCharacterClass.Eldritch]: 4,
+  [eCharacterClass.Druid]: 5,
+  [eCharacterClass.Mentalist]: 6,
+  [eCharacterClass.Enchanter]: 7,
+  [eCharacterClass.Bard]: 8,
+  [eCharacterClass.Blademaster]: 9,
+  [eCharacterClass.Ranger]: 10,
+  [eCharacterClass.Warden]: 11,
+};
+
 type ClassGlyph = {
   Icon: IconType;
   color: string;
   glow: string;
   imageSrc?: string;
+  sprite?: {
+    src: string;
+    index: number;
+    columns: number;
+  };
 };
 
 const getClassGlyph = (classId: number): ClassGlyph => {
+  const albionSpriteIndex = ALBION_CLASS_SPRITE_INDEX[classId];
+  if (albionSpriteIndex !== undefined) {
+    return {
+      Icon: GiAxeSword,
+      color: "#d65f6f",
+      glow: "rgba(214,95,111,0.30)",
+      sprite: {
+        src: ALBION_CLASS_SPRITE,
+        index: albionSpriteIndex,
+        columns: ALBION_CLASS_SPRITE_COLUMNS,
+      },
+    };
+  }
+
+  const midgardSpriteIndex = MIDGARD_CLASS_SPRITE_INDEX[classId];
+  if (midgardSpriteIndex !== undefined) {
+    return {
+      Icon: GiAxeSword,
+      color: "#5fb4de",
+      glow: "rgba(75,164,217,0.30)",
+      sprite: {
+        src: MIDGARD_CLASS_SPRITE,
+        index: midgardSpriteIndex,
+        columns: MIDGARD_CLASS_SPRITE_COLUMNS,
+      },
+    };
+  }
+
+  const hiberniaSpriteIndex = HIBERNIA_CLASS_SPRITE_INDEX[classId];
+  if (hiberniaSpriteIndex !== undefined) {
+    return {
+      Icon: GiAxeSword,
+      color: "#63c47a",
+      glow: "rgba(92,190,116,0.30)",
+      sprite: {
+        src: HIBERNIA_CLASS_SPRITE,
+        index: hiberniaSpriteIndex,
+        columns: HIBERNIA_CLASS_SPRITE_COLUMNS,
+      },
+    };
+  }
+
   switch (classId) {
+    case eCharacterClass.Armsman:
+      return {
+        Icon: GiBroadsword,
+        color: "#b78932",
+        glow: "rgba(183,137,50,0.24)",
+        imageSrc: "/client/btui/group-icons/armsman.svg",
+      };
+    case eCharacterClass.Cabalist:
+      return {
+        Icon: GiMagicPalm,
+        color: "#b78932",
+        glow: "rgba(183,137,50,0.24)",
+        imageSrc: "/client/btui/group-icons/cabalist.svg",
+      };
     case eCharacterClass.Cleric:
+      return {
+        Icon: GiBeveledStar,
+        color: "#b78932",
+        glow: "rgba(183,137,50,0.24)",
+        imageSrc: "/client/btui/group-icons/cleric.svg",
+      };
     case eCharacterClass.Healer:
     case eCharacterClass.Druid:
       return {
@@ -130,7 +252,6 @@ const getClassGlyph = (classId: number): ClassGlyph => {
     case eCharacterClass.Elementalist:
     case eCharacterClass.Mage:
     case eCharacterClass.Mystic:
-    case eCharacterClass.Cabalist:
     case eCharacterClass.Sorcerer:
     case eCharacterClass.Runemaster:
     case eCharacterClass.Spiritmaster:
@@ -173,7 +294,6 @@ const getClassGlyph = (classId: number): ClassGlyph => {
         glow: "rgba(185,156,97,0.27)",
         imageSrc: "/client/btui/group-icons/default.webp",
       };
-    case eCharacterClass.Armsman:
     case eCharacterClass.Fighter:
     case eCharacterClass.Viking:
     case eCharacterClass.Guardian:
@@ -307,21 +427,36 @@ function IconTile({
   classId: number;
   small?: boolean;
 }) {
-  const { Icon, color, glow, imageSrc } = getClassGlyph(classId);
+  const { Icon, color, glow, imageSrc, sprite } = getClassGlyph(classId);
   const iconSize = small ? 24 : 28;
+  const tileSize = small ? 37 : 40;
+  const tileClass = small ? "h-[37px] w-[37px]" : "h-[40px] w-[40px]";
+
+  if (sprite) {
+    return (
+      <div
+        className={`relative shrink-0 overflow-hidden ${tileClass}`}
+        style={{
+          backgroundImage: `url(${sprite.src})`,
+          backgroundPosition: `-${sprite.index * tileSize}px 0`,
+          backgroundRepeat: "no-repeat",
+          backgroundSize: `${sprite.columns * tileSize}px ${tileSize}px`,
+          filter: "drop-shadow(0 1px 1px #000)",
+        }}
+      />
+    );
+  }
 
   if (imageSrc) {
     return (
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden ${
-          small ? "h-[37px] w-[37px]" : "h-[40px] w-[40px]"
-        }`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden ${tileClass}`}
       >
         <img
           src={imageSrc}
           alt=""
           draggable={false}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       </div>
     );

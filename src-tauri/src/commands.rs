@@ -1227,11 +1227,18 @@ pub async fn open_webview_window(
             width = 600.0;
             height = 80.0;
         }
+        "MiniMenuToggle" => {
+            url = "/btui/minimenu-toggle".to_string();
+            type_str = "MiniMenuToggle";
+            width = 72.0;
+            height = 72.0;
+            window_name_label = "MiniMenuToggle".to_string();
+        }
         "MiniMenu" => {
             url = "/btui/minimenu".to_string();
             type_str = "MiniMenu";
-            width = 360.0;
-            height = 370.0;
+            width = 320.0;
+            height = 320.0;
             window_name_label = "MiniMenu".to_string();
         }
         "RealmHonor" => {
@@ -1246,6 +1253,13 @@ pub async fn open_webview_window(
             width = 720.0;
             height = 520.0;
             window_name_label = "Loyalty".to_string();
+        }
+        "Tips" => {
+            url = "/btui/tips".to_string();
+            type_str = "Tips";
+            width = 780.0;
+            height = 300.0;
+            window_name_label = "Tips".to_string();
         }
         "Template" => {
             url = "/btui/template".to_string();
@@ -1285,7 +1299,7 @@ pub async fn open_webview_window(
         );
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map" | "Craft" | "Group" | "MiniMenu"
+            "Map" | "Craft" | "Group" | "MiniMenu" | "MiniMenuToggle"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {
@@ -1454,6 +1468,23 @@ pub async fn open_webview_window(
 
             pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
             pos.y = monitor_y + ((monitor_height - final_height) / 2.0).max(0.0);
+        }
+    }
+
+    if type_str == "Tips" && !loaded_saved_position {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+            let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+            // Centered horizontally, roughly three-quarters of the way toward
+            // the top of the screen (window centered around the 1/4 height mark).
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y + (monitor_height * 0.25 - final_height / 2.0).max(0.0);
         }
     }
 

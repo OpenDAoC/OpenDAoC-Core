@@ -16,6 +16,8 @@ import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
+import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import { shouldAutoOpenMiniMenuOnLogin } from "../btui/minimenu/settings";
 import * as path from "@tauri-apps/api/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
@@ -682,6 +684,13 @@ export function useLoginActions({
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
+          if (shouldAutoOpenMiniMenuOnLogin()) {
+            window.setTimeout(() => {
+              void openWindow({ WindowName: "MiniMenuToggle" }, undefined, {
+                forceShow: true,
+              });
+            }, 1200);
+          }
           setError("");
           clearQueueState();
           setState("logged in");

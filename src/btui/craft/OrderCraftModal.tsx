@@ -4,8 +4,17 @@ import { toast } from "react-toastify";
 import { eCraftingSkill, getItemImageUrl2 } from "../../util";
 import { buyIngredients, craftItem } from "../api/inventory";
 import { httpPost } from "../../http/http";
-import DAoCButton from "../components/DAoCButton";
 import DAoCGold from "../components/DAoCGold";
+import {
+  BTButton,
+  BTChip,
+  BTContentWell,
+  BTEmptyState,
+  BTHeaderBar,
+  BTItemSlot,
+  BTPanel,
+  BTSectionLabel,
+} from "../design-system";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
@@ -234,68 +243,53 @@ const OrderCraftModal: React.FC<Props> = ({
       style={{ background: "rgba(0,0,0,0.72)" }}
       onClick={onClose}
     >
-      <div
-        className="border border-[#4b3d22] rounded w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
-        style={{ background: "url(/client/bg_152pn.webp) center/cover" }}
+      <BTPanel
+        variant="framed"
+        className="flex max-h-[550px] w-[560px] flex-col overflow-hidden p-0 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
-          <span className="text-sm font-semibold text-amber-100 ysabeau">
+        <BTHeaderBar surface="solid" className="px-4">
+          <span className="ysabeauBold min-w-0 truncate text-sm text-btgold">
             Craft — {displayName}
           </span>
-          <button
+          <BTButton
+            variant="toolbar"
+            surface="flat"
             onClick={onClose}
-            className="p-1 text-[#a08050] hover:text-amber-200 transition-colors rounded"
+            className="h-[24px] min-w-0 px-[8px] text-[11px]"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-              className="w-4 h-4"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18 18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
+            x
+          </BTButton>
+        </BTHeaderBar>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
           {/* ── Armor Piece ─────────────────────────────────────────────── */}
           {armorRecipe && (
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
-                Armor Piece
-              </div>
-              <div className="border border-[#4b3d22] bg-black/35 rounded p-3 space-y-2.5">
+              <BTSectionLabel className="mb-1.5">Armor Piece</BTSectionLabel>
+              <BTContentWell surface="solid" className="space-y-2.5 p-3">
                 <div className="flex items-center gap-3">
-                  <div
-                    style={{
-                      background: getItemImageUrl2(
-                        armorRecipe.model,
-                        1,
-                        iconVersion,
-                      ),
-                      backgroundRepeat: "no-repeat",
-                    }}
-                    className="w-8 h-8 flex-shrink-0 rounded border border-[#4b3d22] overflow-hidden"
+                  <BTItemSlot
+                    background={getItemImageUrl2(
+                      armorRecipe.model,
+                      1,
+                      iconVersion,
+                    )}
+                    size={32}
+                    surface="flat"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-amber-100 truncate">
+                    <div className="truncate text-xs font-semibold text-slate-100">
                       {armorRecipe.name}
                     </div>
                     {stats.armor?.minQuality != null && (
-                      <div className="text-[10px] text-[#a08050]">
+                      <div className="text-[10px] text-neutral-400">
                         Min Quality: {stats.armor.minQuality}%
                       </div>
                     )}
-                    <div className="text-[10px] text-[#a08050]">
+                    <div className="text-[10px] text-neutral-400">
                       {armorRecipe.item?.dps_af
                         ? `AF ${armorRecipe.item.dps_af} · `
                         : ""}
@@ -303,75 +297,80 @@ const OrderCraftModal: React.FC<Props> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <DAoCButton
-                      type="ingame"
-                      size="sm"
+                    <BTButton
+                      variant="toolbar"
+                      surface="flat"
                       disabled={
                         actionState["__armor__"] != null &&
                         actionState["__armor__"] !== "idle"
                       }
                       onClick={handleBuyArmor}
+                      className="h-[26px] min-w-0 px-[10px] text-[10px]"
                     >
                       {actionState["__armor__"] === "buying" ? "…" : "Buy"}
-                    </DAoCButton>
-                    <DAoCButton
-                      type="ingame"
-                      size="sm"
+                    </BTButton>
+                    <BTButton
+                      variant="toolbar"
+                      surface="flat"
                       disabled={
                         actionState["__armor__"] != null &&
                         actionState["__armor__"] !== "idle"
                       }
                       onClick={handleCraftArmor}
+                      className="h-[26px] min-w-0 px-[10px] text-[10px]"
                     >
                       {actionState["__armor__"] === "crafting" ? "…" : "Craft"}
-                    </DAoCButton>
+                    </BTButton>
                   </div>
                 </div>
                 {armorRecipe.ingredients?.length > 0 && (
                   <div>
-                    <div className="text-[9px] uppercase tracking-wider text-[#7a6040] mb-1.5">
+                    <BTSectionLabel className="mb-1.5 text-[9px]">
                       Ingredients
-                    </div>
+                    </BTSectionLabel>
                     <div className="flex flex-wrap gap-1.5">
                       {armorRecipe.ingredients.map((ing: any, ii: number) => (
-                        <div
+                        <BTChip
                           key={ii}
-                          className="flex items-center gap-1.5 pl-0 pr-2 rounded border border-[#4b3d22] bg-black/30 overflow-hidden"
+                          surface="flat"
+                          tone="soft"
+                          className="inline-flex items-center gap-1.5 overflow-hidden pl-0 pr-2"
                           title={ing.name}
                         >
-                          <div
-                            style={{
-                              background: getItemImageUrl2(
-                                ing.model,
-                                0.75,
-                                iconVersion,
-                              ),
-                              backgroundRepeat: "no-repeat",
-                            }}
-                            className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                          <BTItemSlot
+                            background={getItemImageUrl2(
+                              ing.model,
+                              0.75,
+                              iconVersion,
+                            )}
+                            size={24}
+                            surface="flat"
                           />
-                          <span className="text-[10px] text-amber-100/80 font-mono">
+                          <span className="font-mono text-[10px] text-slate-200/80">
                             ×{ing.count}
                           </span>
-                          <span className="text-[10px] text-[#a08050] truncate max-w-[80px]">
+                          <span className="max-w-[80px] truncate text-[10px] text-neutral-400">
                             {ing.name}
                           </span>
-                        </div>
+                        </BTChip>
                       ))}
                     </div>
                   </div>
                 )}
-              </div>
+              </BTContentWell>
             </div>
           )}
 
           {/* ── SC Gems ──────────────────────────────────────────────────── */}
           {gems.length > 0 && (
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+              <BTSectionLabel className="mb-1.5">
                 SC Gems ({gems.length})
-              </div>
-              <div className="border border-[#4b3d22] bg-black/35 rounded divide-y divide-[#3c3220]">
+              </BTSectionLabel>
+              <BTContentWell
+                surface="solid"
+                className="divide-y divide-neutral-900 p-0"
+              >
                 {gems.map((g, idx) => {
                   const idNb = (g.itemIdNb ?? g.item_id_nb ?? "").toLowerCase();
                   const gemName = g.itemName ?? g.item_name ?? `Gem ${idx + 1}`;
@@ -383,16 +382,14 @@ const OrderCraftModal: React.FC<Props> = ({
                       className="flex items-center gap-3 px-3 py-2"
                     >
                       {rec?.model ? (
-                        <div
-                          style={{
-                            background: getItemImageUrl2(
-                              rec.model,
-                              1,
-                              iconVersion,
-                            ),
-                            backgroundRepeat: "no-repeat",
-                          }}
-                          className="w-8 h-8 flex-shrink-0 overflow-hidden"
+                        <BTItemSlot
+                          background={getItemImageUrl2(
+                            rec.model,
+                            1,
+                            iconVersion,
+                          )}
+                          size={32}
+                          surface="flat"
                         />
                       ) : (
                         <svg
@@ -417,37 +414,37 @@ const OrderCraftModal: React.FC<Props> = ({
                         {rec?.ingredients?.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1.5">
                             {rec.ingredients.map((ing: any, ii: number) => (
-                              <div
+                              <BTChip
                                 key={ii}
-                                className="flex items-center gap-1 pl-0 pr-1.5 rounded border border-[#4b3d22] bg-black/30 overflow-hidden"
+                                surface="flat"
+                                tone="soft"
+                                className="inline-flex items-center gap-1 overflow-hidden pl-0 pr-1.5"
                                 title={ing.name}
                               >
-                                <div
-                                  style={{
-                                    background: getItemImageUrl2(
-                                      ing.model,
-                                      0.75,
-                                      iconVersion,
-                                    ),
-                                    backgroundRepeat: "no-repeat",
-                                  }}
-                                  className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                                <BTItemSlot
+                                  background={getItemImageUrl2(
+                                    ing.model,
+                                    0.75,
+                                    iconVersion,
+                                  )}
+                                  size={24}
+                                  surface="flat"
                                 />
-                                <span className="text-[10px] text-amber-100/80 font-mono">
+                                <span className="font-mono text-[10px] text-slate-200/80">
                                   ×{ing.count}
                                 </span>
-                                <span className="text-[10px] text-[#a08050] truncate max-w-[70px]">
+                                <span className="max-w-[70px] truncate text-[10px] text-neutral-400">
                                   {ing.name}
                                 </span>
-                              </div>
+                              </BTChip>
                             ))}
                           </div>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <DAoCButton
-                          type="ingame"
-                          size="sm"
+                        <BTButton
+                          variant="toolbar"
+                          surface="flat"
                           disabled={state !== "idle"}
                           onClick={() =>
                             handleBuyGem(
@@ -455,12 +452,13 @@ const OrderCraftModal: React.FC<Props> = ({
                               gemName,
                             )
                           }
+                          className="h-[26px] min-w-0 px-[10px] text-[10px]"
                         >
                           {state === "buying" ? "…" : "Buy"}
-                        </DAoCButton>
-                        <DAoCButton
-                          type="ingame"
-                          size="sm"
+                        </BTButton>
+                        <BTButton
+                          variant="toolbar"
+                          surface="flat"
                           disabled={state !== "idle"}
                           onClick={() =>
                             handleCraftGem(
@@ -468,45 +466,51 @@ const OrderCraftModal: React.FC<Props> = ({
                               gemName,
                             )
                           }
+                          className="h-[26px] min-w-0 px-[10px] text-[10px]"
                         >
                           {state === "crafting" ? "…" : "Craft"}
-                        </DAoCButton>
+                        </BTButton>
                       </div>
                     </div>
                   );
                 })}
-              </div>
+              </BTContentWell>
             </div>
           )}
 
           {!armorRecipe && gems.length === 0 && (
-            <div className="text-[#7a6040] text-sm text-center py-8">
+            <BTEmptyState className="py-8 text-sm text-[#7a6040]">
               No craftable items found for this order.
-            </div>
+            </BTEmptyState>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
+        <div className="flex h-[38px] flex-shrink-0 items-center justify-between border-t border-neutral-800 bg-black px-4">
           <div className="flex items-center gap-4">
             {armorRecipe && armorCost > 0 && (
-              <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
+              <span className="flex items-center gap-1 text-[11px] text-neutral-400">
                 Armor:
                 <DAoCGold price={armorCost} small />
               </span>
             )}
             {gemsCost > 0 && (
-              <span className="flex items-center gap-1 text-[11px] text-[#a08050]">
+              <span className="flex items-center gap-1 text-[11px] text-neutral-400">
                 Gems:
                 <DAoCGold price={gemsCost} small />
               </span>
             )}
           </div>
-          <DAoCButton type="ingame" size="sm" onClick={onClose}>
+          <BTButton
+            variant="toolbar"
+            surface="flat"
+            onClick={onClose}
+            className="h-[26px] min-w-0 px-[12px] text-[10px]"
+          >
             Close
-          </DAoCButton>
+          </BTButton>
         </div>
-      </div>
+      </BTPanel>
     </div>,
     document.body,
   );

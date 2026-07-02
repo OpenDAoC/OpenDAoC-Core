@@ -46,6 +46,7 @@ const LootRollWindow = lazy(() => import("./btui/lootroll"));
 const Map = lazy(() => import("./btui/map"));
 const MerchantWindow = lazy(() => import("./btui/merchant"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
+const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
 const MyTest = lazy(() => import("./btui/mytest"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
@@ -54,6 +55,7 @@ const QuestLog = lazy(() => import("./btui/questlog"));
 const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
+const TipsWindow = lazy(() => import("./btui/tips"));
 const TemplateBuilderContainer = lazy(
   () => import("./btui/templatebuilder/container"),
 );
@@ -191,6 +193,11 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/tips",
+    element: isTauri ? <TipsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/lootchest",
     element: CAN_OPEN_BTUI_WEB_PREVIEW ? <LootChestWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
@@ -203,6 +210,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/minimenu",
     element: <MiniMenu />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/minimenu-toggle",
+    element: <MiniMenuToggle />,
     errorElement: <RouterErrorBoundary />,
   },
   {

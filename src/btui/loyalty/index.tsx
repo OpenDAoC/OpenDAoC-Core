@@ -3,21 +3,28 @@ import "./../components/tooltip.css";
 
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import BTUIWindow from "../components/BTUIWindow";
-import DAoCButton from "../components/DAoCButton";
 import { getRealmName, WindowType } from "../../util";
 import { getRealmLoyalty } from "../api/player";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import {
+  BTButton,
+  BTChip,
+  BTContentWell,
+  BTEmptyState,
+  BTHeaderBar,
+  BTHeaderTitle,
+  BTPanel,
+  BTProgressBar,
+  BTWindowShell,
+} from "../design-system";
 
 const SIZE = {
   Width: 720,
   Height: 520,
 };
 
-const panelClass =
-  "border border-[#4a3f2d] bg-[linear-gradient(180deg,rgba(20,18,15,0.86),rgba(7,7,7,0.72))] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_rgba(0,0,0,0.72)]";
-const brassText = "text-[#d5bb78]";
-const mutedText = "text-[#a99f8e]";
+const accentText = "text-slate-200";
+const mutedText = "text-neutral-400";
 const monthNames = [
   "January",
   "February",
@@ -135,18 +142,20 @@ function LoyaltyWindow() {
   });
 
   return (
-    <BTUIWindow
+    <BTWindowShell
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       type={WindowType.Loyalty}
     >
-      <div className="h-full w-full select-none overflow-hidden pb-[28px] pl-[22px] pr-[42px] pt-[38px] text-white ysabeau">
+      <div className="h-full w-full overflow-hidden pb-[28px] pl-[22px] pr-[42px] pt-[38px]">
         <div className="grid h-full grid-cols-[245px_minmax(0,1fr)] gap-[12px]">
-          <div className={`${panelClass} h-full p-[12px]`}>
-            <div className="flex h-[70px] items-center gap-[12px] border-b border-[#5d5039]/70 pb-[12px]">
-              <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center border border-[#6a5a3a] bg-black/50 p-[5px] shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
+          <BTPanel variant="framed" className="flex h-full flex-col p-0">
+            <BTHeaderBar
+              surface="solid"
+              className="h-[76px] justify-start gap-[12px] px-3"
+            >
+              <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center border border-neutral-600 bg-black/50 p-[5px] shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
                 <img
                   src={realmAsset(loyalty?.realm || loyalty?.characterRealm)}
                   alt=""
@@ -155,18 +164,19 @@ function LoyaltyWindow() {
                 />
               </div>
               <div className="min-w-0 text-left">
-                <div
-                  className={`ysabeauBold text-[23px] leading-[24px] ${brassText}`}
-                >
+                <BTHeaderTitle className="text-[23px] leading-[24px]">
                   Realm Loyalty
-                </div>
-                <div className="mt-[3px] truncate text-[12px] text-[#8f8678]">
+                </BTHeaderTitle>
+                <div className="mt-[3px] truncate text-[12px] text-neutral-500">
                   Oath status and realm locks
                 </div>
               </div>
-            </div>
+            </BTHeaderBar>
 
-            <div className="mt-[15px] space-y-[9px] text-[14px] leading-tight">
+            <BTContentWell
+              surface="solid"
+              className="m-3 mb-0 flex-1 px-3 py-[10px] text-[14px] leading-tight"
+            >
               <Info label="Status" value={loyalty?.status || "Loading"} />
               <Info label="Loyal Realm" value={realmName} />
               <Info label="Current Realm" value={currentRealm} />
@@ -180,35 +190,49 @@ function LoyaltyWindow() {
               />
               <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
               <Info label="Points" value={loyaltyPoints.toString()} />
-            </div>
+            </BTContentWell>
 
-            <div className="mt-[20px] flex h-[36px] items-center justify-center border-t border-[#30291e] pt-[14px]">
-              <DAoCButton onClick={() => refetch()} className="w-[120px] py-1">
+            <div className="mt-3 flex h-[50px] items-center justify-center border-t border-neutral-800 bg-black px-3">
+              <BTButton
+                variant="secondary"
+                surface="flat"
+                onClick={() => refetch()}
+                className="h-[30px] w-[120px]"
+              >
                 Refresh
-              </DAoCButton>
+              </BTButton>
             </div>
-          </div>
+          </BTPanel>
 
-          <div className={`${panelClass} h-full min-w-0 p-[12px]`}>
+          <BTPanel
+            variant="framed"
+            className="h-full min-w-0 overflow-hidden p-3"
+          >
             {isLoading && (
-              <div className="pt-[120px] text-center text-[16px] text-neutral-300">
+              <BTEmptyState className="h-full text-[16px] text-neutral-300">
                 Reading oath records...
-              </div>
+              </BTEmptyState>
             )}
 
             {!isLoading && loyalty && (
               <div className="grid h-full grid-rows-[34px_100px_minmax(0,1fr)] gap-[8px]">
                 {loyalty.conflictStatus && (
-                  <div className="overflow-hidden border border-[#8c4a3b] bg-[#2a100d]/70 px-[9px] py-[5px] text-[11px] leading-[12px] text-[#f0c3b8]">
+                  <BTContentWell
+                    surface="solid"
+                    className="overflow-hidden border-red-400/40 bg-red-950/35 px-[9px] py-[5px] text-[11px] leading-[12px] text-red-100"
+                  >
                     Device loyalty conflict. Warning expires{" "}
                     {fmt(loyalty.warningExpiresAt)}.
-                  </div>
+                  </BTContentWell>
                 )}
                 {!loyalty.conflictStatus && (
-                  <div className="overflow-hidden border border-[#3d3628] bg-black/25 px-[9px] py-[5px] text-[11px] leading-[12px] text-[#b9ae9c]">
+                  <BTContentWell
+                    surface="solid"
+                    className="overflow-hidden px-[9px] py-[5px] text-[11px] leading-[12px] text-neutral-300"
+                  >
                     This oath applies to the launcher device and current
                     account.
-                  </div>
+                  </BTContentWell>
                 )}
 
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-[10px]">
@@ -245,20 +269,23 @@ function LoyaltyWindow() {
                   </Panel>
                 </div>
 
-                <div className="min-h-0 overflow-hidden border border-[#3c3220] bg-black/35 p-[8px] text-[13px] leading-[15px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+                <BTContentWell
+                  surface="solid"
+                  className="min-h-0 overflow-hidden p-[8px] text-[13px] leading-[15px]"
+                >
                   {loyalty.isActive ? (
                     <div>
-                      <span className={brassText}>
+                      <span className={accentText}>
                         {loyalty.tierName || "Loyalist I"}
                       </span>{" "}
-                      sworn to <span className={brassText}>{realmName}</span>.
+                      sworn to <span className={accentText}>{realmName}</span>.
                       Realm lock active.
                     </div>
                   ) : loyalty.canDeclare ? (
                     <div>
                       Declare loyalty to{" "}
-                      <span className={brassText}>{currentRealm}</span> with{" "}
-                      <span className={brassText}>/loyalty declare</span>.
+                      <span className={accentText}>{currentRealm}</span> with{" "}
+                      <span className={accentText}>/loyalty declare</span>.
                     </div>
                   ) : (
                     <div className="line-clamp-2">
@@ -270,8 +297,8 @@ function LoyaltyWindow() {
                     className={`mt-[5px] text-[11px] leading-[12px] ${mutedText}`}
                   >
                     Daily points: play, group 3+ for 15 minutes, meet one new
-                    player. <span className={brassText}>II: 50</span>,{" "}
-                    <span className={brassText}>V: 500</span>.
+                    player. <span className={accentText}>II: 50</span>,{" "}
+                    <span className={accentText}>V: 500</span>.
                   </div>
 
                   <div className="mt-[4px] grid grid-cols-3 gap-[4px] text-[10px] leading-[11px]">
@@ -289,9 +316,9 @@ function LoyaltyWindow() {
                     />
                   </div>
 
-                  <div className="mt-[5px] border-t border-[#332b1f] pt-[5px]">
+                  <div className="mt-[5px] border-t border-neutral-800 pt-[5px]">
                     <div
-                      className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${brassText}`}
+                      className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${accentText}`}
                     >
                       Tier Benefits
                     </div>
@@ -301,21 +328,21 @@ function LoyaltyWindow() {
                       ))}
                     </div>
                   </div>
-                </div>
+                </BTContentWell>
               </div>
             )}
-          </div>
+          </BTPanel>
         </div>
       </div>
-    </BTUIWindow>
+    </BTWindowShell>
   );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid min-h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px]">
+    <div className="grid min-h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px] border-b border-neutral-900/75 last:border-b-0">
       <span className={`min-w-0 text-left ${mutedText}`}>{label}</span>
-      <span className="min-w-0 whitespace-nowrap text-right text-[#eee4d0]">
+      <span className="min-w-0 whitespace-nowrap text-right text-neutral-100">
         {value}
       </span>
     </div>
@@ -324,14 +351,14 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="h-[100px] border border-[#3c3220] bg-black/35 p-[7px] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+    <BTContentWell surface="solid" className="h-[100px] p-[7px]">
       <div
-        className={`ysabeauBold mb-[4px] border-b border-[#403725] pb-[3px] text-[14px] leading-[15px] ${brassText}`}
+        className={`ysabeauBold mb-[4px] border-b border-neutral-800 pb-[3px] text-[14px] leading-[15px] ${accentText}`}
       >
         {title}
       </div>
       <div className="space-y-[2px] text-[11px]">{children}</div>
-    </div>
+    </BTContentWell>
   );
 }
 
@@ -345,50 +372,52 @@ function TierBenefitRow({
   };
 }) {
   return (
-    <div className="grid min-h-[16px] grid-cols-[9px_58px_minmax(0,1fr)] items-center gap-[5px]">
-      <span
-        className={`block h-[7px] w-[7px] border shadow-[inset_0_0_0_1px_rgba(0,0,0,0.7)] ${
-          tier.isUnlocked
-            ? "border-[#7ea36d] bg-[#476f3e]"
-            : "border-[#5f584e] bg-black/70"
-        }`}
-      />
+    <div className="grid min-h-[18px] grid-cols-[62px_minmax(0,1fr)_54px] items-center gap-[5px]">
       <span
         className={`truncate text-left leading-[12px] ${
-          tier.isUnlocked ? "text-[#eee4d0]" : "text-[#766f65]"
+          tier.isUnlocked ? "text-neutral-100" : "text-neutral-500"
         }`}
       >
         {tier.tierName}
       </span>
-      <span className="min-w-0 truncate text-left leading-[12px] text-[#8f8678]">
+      <span className="min-w-0 truncate text-left leading-[12px] text-neutral-500">
         {tier.benefits.join(", ")}
       </span>
+      <BTChip
+        surface="flat"
+        tone={tier.isUnlocked ? "highlight" : "soft"}
+        className="inline-flex justify-center px-[5px] py-[1px] text-[9px] leading-[10px]"
+      >
+        {tier.isUnlocked ? "Open" : "Locked"}
+      </BTChip>
     </div>
   );
 }
 
 function DailyPoint({ label, earned }: { label: string; earned?: boolean }) {
   return (
-    <div
-      className={`border px-[4px] py-[2px] text-center ${
+    <BTChip
+      surface="flat"
+      tone={earned ? "highlight" : "soft"}
+      className={`inline-flex w-full justify-center px-[4px] py-[2px] text-[10px] leading-[11px] ${
         earned
-          ? "border-[#6f8d55] bg-[#223719] text-[#d8e7c7]"
-          : "border-[#3a3329] bg-black/35 text-[#756d62]"
+          ? "!border-green-400/35 !bg-green-950/35 !text-green-100"
+          : "!border-neutral-700/45 !bg-black/30 !text-neutral-500"
       }`}
     >
       {label}
-    </div>
+    </BTChip>
   );
 }
 
 function ProgressBar({ percent }: { percent: number }) {
   return (
-    <div className="mt-[6px] h-[10px] border border-[#5a4c35] bg-black/60 p-[2px]">
-      <div
-        className="h-full bg-[#9d7f39] shadow-[0_0_7px_rgba(213,187,120,0.28)]"
-        style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
-      />
-    </div>
+    <BTProgressBar
+      percent={percent}
+      surface="flat"
+      className="mt-[6px] h-[10px] p-[2px]"
+      fillClassName="!bg-slate-400 shadow-[0_0_7px_rgba(148,163,184,0.28)]"
+    />
   );
 }
 

@@ -1,0 +1,921 @@
+import type {
+  ButtonHTMLAttributes,
+  CSSProperties,
+  ForwardedRef,
+  HTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  TextareaHTMLAttributes,
+} from "react";
+import { forwardRef } from "react";
+import type { AuthStatus } from "../../hooks/usePlayerInfo";
+import type { WindowType } from "../../util";
+import BTUIWindow from "../components/BTUIWindow";
+
+const cx = (...classes: Array<string | false | null | undefined>) =>
+  classes.filter(Boolean).join(" ");
+
+export const BT_WINDOW_BACKGROUND_CLASS = {
+  none: "",
+  primary: "bg_152p",
+  craft: "bg_craft_enhance",
+} as const;
+
+export type BTWindowBackground = keyof typeof BT_WINDOW_BACKGROUND_CLASS;
+export type BTWindowInset = "none" | "map";
+
+export const BT_PRIMARY_WINDOW_SOURCE_SIZE = {
+  Width: 1000,
+  Height: 657,
+} as const;
+
+const BT_WINDOW_INSET_CLASS: Record<BTWindowInset, string> = {
+  none: "",
+  map: "pl-[20px] pr-[20px] pt-[16px]",
+};
+
+type BTRightEdgeOverlay =
+  | boolean
+  | {
+      width?: number;
+      sourceWidth?: number;
+      sourceHeight?: number;
+      imageUrl?: string;
+    };
+
+export interface BTUIScreenShellProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode;
+  contentClassName?: string;
+  inset?: BTWindowInset;
+  rightEdgeOverlay?: BTRightEdgeOverlay;
+  width?: number;
+  height?: number;
+}
+
+export function BTUIScreenShell({
+  children,
+  className,
+  contentClassName,
+  inset = "none",
+  rightEdgeOverlay = false,
+  width,
+  height,
+  style,
+  ...props
+}: BTUIScreenShellProps) {
+  const overlayOptions =
+    typeof rightEdgeOverlay === "object" ? rightEdgeOverlay : {};
+  const shouldRenderOverlay = Boolean(rightEdgeOverlay);
+  const overlayWidth = overlayOptions.width ?? 20;
+  const overlaySourceWidth =
+    overlayOptions.sourceWidth ?? BT_PRIMARY_WINDOW_SOURCE_SIZE.Width;
+  const overlaySourceHeight =
+    overlayOptions.sourceHeight ?? BT_PRIMARY_WINDOW_SOURCE_SIZE.Height;
+  const overlayImageUrl = overlayOptions.imageUrl ?? "/client/bg_152pn.webp";
+
+  return (
+    <div
+      {...props}
+      className={cx(
+        "ysabeau relative h-full w-full select-none overflow-hidden text-white",
+        className,
+      )}
+      style={{
+        width: width ? `${width}px` : undefined,
+        height: height ? `${height}px` : undefined,
+        ...style,
+      }}
+    >
+      {shouldRenderOverlay && (
+        <div
+          className="pointer-events-none absolute bottom-0 right-0 top-0 z-50"
+          style={{
+            width: `${overlayWidth}px`,
+            backgroundImage: `url(${overlayImageUrl})`,
+            backgroundPosition: "right top",
+            backgroundSize: `${overlaySourceWidth}px ${overlaySourceHeight}px`,
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+      )}
+      <div
+        className={cx(
+          "relative h-full w-full overflow-hidden",
+          BT_WINDOW_INSET_CLASS[inset],
+          contentClassName,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export interface BTWindowShellProps {
+  authStatus?: AuthStatus;
+  background?: BTWindowBackground;
+  children: ReactNode;
+  containerClassName?: string;
+  contentClassName?: string;
+  height: number;
+  inset?: BTWindowInset;
+  onBeforeClose?: () => void | Promise<void>;
+  onWebsocketMessage?: (message: any) => void;
+  parentSizes?: number;
+  rightEdgeOverlay?: BTRightEdgeOverlay;
+  shellClassName?: string;
+  showDefaultCloseButton?: boolean;
+  stickyInputFocus?: boolean;
+  style?: CSSProperties;
+  type: WindowType;
+  width: number;
+}
+
+export function BTWindowShell({
+  authStatus,
+  background = "primary",
+  children,
+  containerClassName,
+  contentClassName,
+  height,
+  inset = "none",
+  onBeforeClose,
+  onWebsocketMessage,
+  parentSizes,
+  rightEdgeOverlay,
+  shellClassName,
+  showDefaultCloseButton,
+  stickyInputFocus,
+  style,
+  type,
+  width,
+}: BTWindowShellProps) {
+  return (
+    <BTUIWindow
+      authStatus={authStatus}
+      parentSizes={parentSizes}
+      width={width}
+      height={height}
+      type={type}
+      onBeforeClose={onBeforeClose}
+      onWebsocketMessage={onWebsocketMessage}
+      stickyInputFocus={stickyInputFocus}
+      showDefaultCloseButton={showDefaultCloseButton}
+      containerClassName={cx(
+        BT_WINDOW_BACKGROUND_CLASS[background],
+        containerClassName,
+      )}
+      style={{
+        width: `${width}px`,
+        height: `${height}px`,
+        ...style,
+      }}
+    >
+      <BTUIScreenShell
+        width={width}
+        height={height}
+        inset={inset}
+        className={shellClassName}
+        contentClassName={contentClassName}
+        rightEdgeOverlay={rightEdgeOverlay}
+      >
+        {children}
+      </BTUIScreenShell>
+    </BTUIWindow>
+  );
+}
+
+export interface BTPanelProps extends HTMLAttributes<HTMLDivElement> {
+  interactive?: boolean;
+  selected?: boolean;
+  variant?: "panel" | "subpanel" | "hero" | "framed" | "embedded";
+}
+
+const framedSurfaceClasses = cx(
+  "rounded-none border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)] backdrop-blur-0",
+);
+
+const embeddedSurfaceClasses = cx(
+  "rounded-none border-0 bg-transparent shadow-none backdrop-blur-0",
+);
+
+export function BTPanel({
+  children,
+  className,
+  interactive = false,
+  selected = false,
+  variant = "panel",
+  ...props
+}: BTPanelProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        variant === "framed"
+          ? framedSurfaceClasses
+          : variant === "embedded"
+            ? embeddedSurfaceClasses
+            : variant === "subpanel"
+              ? "lfg-subpanel"
+              : "lfg-panel",
+        variant === "hero" && "lfg-hero-panel",
+        interactive && "lfg-reference-row-interactive",
+        selected && "border-[#7a674e]/70 bg-neutral-900/70",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface BTHeaderBarProps extends HTMLAttributes<HTMLDivElement> {
+  surface?: "solid" | "transparent";
+}
+
+export function BTHeaderBar({
+  children,
+  className,
+  surface = "solid",
+  ...props
+}: BTHeaderBarProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "flex h-[34px] shrink-0 items-center justify-between border-b border-neutral-800 px-3",
+        surface === "solid" ? "bg-black" : "bg-transparent",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function BTHeaderButton({
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={cx(
+        "ysabeauBold min-w-0 text-left text-sm leading-none text-btgold transition-colors hover:text-yellow-100 disabled:text-neutral-500",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function BTHeaderTitle({
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "ysabeauBold min-w-0 truncate text-sm leading-none text-neutral-100",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface BTIconButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  selected?: boolean;
+  surface?: "flat" | "ghost";
+}
+
+export function BTIconButton({
+  children,
+  className,
+  selected = false,
+  surface = "flat",
+  ...props
+}: BTIconButtonProps) {
+  return (
+    <button
+      {...props}
+      className={cx(
+        "inline-grid h-[28px] w-[30px] place-items-center rounded-none text-neutral-400 transition-colors focus:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(226,191,129,0.78)] disabled:cursor-default disabled:opacity-45",
+        surface === "flat"
+          ? "border-0 border-l border-neutral-700/90 bg-black/75 hover:bg-neutral-900 hover:text-white"
+          : "border-0 bg-transparent hover:text-white",
+        selected && "bg-neutral-900 text-white",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface BTContentWellProps extends HTMLAttributes<HTMLDivElement> {
+  surface?: "solid" | "embedded";
+}
+
+export function BTContentWell({
+  children,
+  className,
+  surface = "solid",
+  ...props
+}: BTContentWellProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "min-h-0 overflow-hidden border text-left",
+        surface === "solid"
+          ? "border-neutral-900 bg-neutral-950/90"
+          : "border-[#262626]/70 bg-black/10",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function BTDataCard({
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={cx("border border-neutral-900/95 bg-black/55", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function BTDataCardHeader({
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "flex items-start justify-between border-b border-neutral-900/95 bg-neutral-900/70 px-3 pb-1.5 pt-2.5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function BTEmptyState({
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "flex items-center justify-center px-4 text-center text-xs text-neutral-500",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  surface?: "default" | "flat" | "ghost";
+  variant?: "primary" | "secondary" | "toolbar" | "action" | "danger";
+}
+
+export function BTButton({
+  children,
+  className,
+  surface = "default",
+  variant = "action",
+  ...props
+}: BTButtonProps) {
+  if (surface !== "default") {
+    return (
+      <button
+        {...props}
+        className={cx(
+          "inline-flex min-h-[24px] min-w-[64px] items-center justify-center gap-[6px] rounded-none px-[10px] text-[11px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          surface === "ghost"
+            ? "border-0 bg-transparent text-neutral-300 hover:text-white"
+            : "border border-neutral-700/90 bg-black/80 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900",
+          variant === "primary" &&
+            surface !== "ghost" &&
+            "border-[#6d5740]/90 text-btgold hover:border-[#9a7b48]",
+          variant === "danger" &&
+            surface !== "ghost" &&
+            "border-red-900/80 text-red-300 hover:border-red-700 hover:bg-[#1c0808]",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  const variantClass =
+    variant === "primary"
+      ? "lfg-reference-primary"
+      : variant === "secondary"
+        ? "lfg-reference-secondary"
+        : variant === "toolbar"
+          ? "lfg-toolbar-button"
+          : variant === "danger"
+            ? "lfg-action-button lfg-action-button-danger"
+            : "lfg-action-button";
+
+  return (
+    <button {...props} className={cx(variantClass, className)}>
+      {children}
+    </button>
+  );
+}
+
+export interface BTChipProps extends HTMLAttributes<HTMLSpanElement> {
+  surface?: "default" | "flat";
+  tone?: "default" | "soft" | "highlight";
+}
+
+export function BTChip({
+  children,
+  className,
+  surface = "default",
+  tone = "default",
+  ...props
+}: BTChipProps) {
+  if (surface === "flat") {
+    return (
+      <span
+        {...props}
+        className={cx(
+          "inline-flex items-center justify-center rounded-none border border-neutral-700/80 bg-black/70 text-neutral-300",
+          tone === "highlight" && "border-[#6d5740]/90 text-btgold",
+          className,
+        )}
+      >
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      {...props}
+      className={cx(
+        "lfg-chip",
+        tone === "soft" && "lfg-chip-soft",
+        tone === "highlight" && "lfg-chip-highlight",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export interface BTTabStripProps extends HTMLAttributes<HTMLDivElement> {
+  align?: "start" | "end" | "between";
+}
+
+export function BTTabStrip({
+  align = "start",
+  children,
+  className,
+  ...props
+}: BTTabStripProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "bt-tab-strip",
+        align === "end" && "bt-tab-strip-end",
+        align === "between" && "bt-tab-strip-between",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface BTTabButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  selected?: boolean;
+  compact?: boolean;
+  surface?: "default" | "flat";
+}
+
+export function BTTabButton({
+  children,
+  className,
+  compact = false,
+  selected = false,
+  surface = "default",
+  ...props
+}: BTTabButtonProps) {
+  if (surface === "flat") {
+    return (
+      <button
+        {...props}
+        className={cx(
+          "inline-flex items-center justify-center gap-[6px] rounded-none border text-[10px] font-semibold uppercase leading-none transition-colors disabled:cursor-default disabled:opacity-50",
+          compact
+            ? "h-[24px] min-w-0 px-[9px]"
+            : "h-[30px] min-w-[86px] px-[12px]",
+          selected
+            ? "border-neutral-500/80 bg-neutral-900 text-btgold shadow-[inset_0_-1px_0_rgba(226,191,129,0.65)]"
+            : "border-neutral-700/90 bg-black/80 text-neutral-300 hover:border-neutral-500 hover:bg-neutral-900 hover:text-white",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      {...props}
+      className={cx(
+        "bt-tab-button",
+        selected && "bt-tab-button-active",
+        compact && "bt-tab-button-compact",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface BTClientTabButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  selected?: boolean;
+}
+
+export function BTClientTabButton({
+  children,
+  className,
+  selected = false,
+  ...props
+}: BTClientTabButtonProps) {
+  return (
+    <button
+      {...props}
+      className={cx(
+        "bt-client-tab-button charCreationButton",
+        selected && "current",
+        className,
+      )}
+    >
+      <span className="text">{children}</span>
+    </button>
+  );
+}
+
+export interface BTListRowProps extends HTMLAttributes<HTMLDivElement> {
+  compact?: boolean;
+  selected?: boolean;
+  surface?: "default" | "flat" | "embedded";
+}
+
+export function BTListRow({
+  children,
+  className,
+  compact = false,
+  selected = false,
+  surface = "default",
+  ...props
+}: BTListRowProps) {
+  if (surface !== "default") {
+    return (
+      <div
+        {...props}
+        className={cx(
+          "flex w-full items-center gap-2 border-b text-left transition-colors last:border-b-0",
+          compact
+            ? "min-h-[27px] px-2 py-[3px] text-[13px]"
+            : "min-h-[34px] px-3 py-2 text-sm",
+          surface === "flat"
+            ? "border-neutral-900 bg-black/55 text-neutral-300"
+            : "border-[#262626]/70 bg-black/25 text-neutral-200",
+          selected &&
+            "bg-neutral-900 text-yellow-200 shadow-[inset_3px_0_0_rgba(226,191,129,0.78)]",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      {...props}
+      className={cx(
+        "bt-list-row",
+        compact && "bt-list-row-compact",
+        selected && "bt-list-row-selected",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface BTListRowButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  compact?: boolean;
+  selected?: boolean;
+  surface?: "default" | "flat" | "embedded";
+}
+
+export function BTListRowButton({
+  children,
+  className,
+  compact = false,
+  selected = false,
+  surface = "default",
+  ...props
+}: BTListRowButtonProps) {
+  if (surface !== "default") {
+    return (
+      <button
+        {...props}
+        className={cx(
+          "flex w-full items-center gap-2 border-b text-left transition-colors last:border-b-0 disabled:cursor-not-allowed disabled:opacity-45",
+          compact
+            ? "min-h-[27px] px-2 py-[3px] text-[13px]"
+            : "min-h-[34px] px-3 py-2 text-sm",
+          surface === "flat"
+            ? "border-neutral-900 bg-black/55 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+            : "border-[#262626]/70 bg-black/25 text-neutral-200 hover:border-[#4a4540]/80 hover:bg-black/45 hover:text-white",
+          selected &&
+            "border-[#4a4540]/80 bg-neutral-900 text-yellow-200 shadow-[inset_3px_0_0_rgba(226,191,129,0.78)]",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      {...props}
+      className={cx(
+        "bt-list-row bt-list-row-button",
+        compact && "bt-list-row-compact",
+        selected && "bt-list-row-selected",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface BTItemSlotProps extends HTMLAttributes<HTMLDivElement> {
+  background?: string;
+  size?: number;
+  surface?: "default" | "flat";
+}
+
+export function BTItemSlot({
+  background,
+  className,
+  size = 32,
+  surface = "default",
+  style,
+  ...props
+}: BTItemSlotProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "bt-item-slot",
+        surface === "flat" &&
+          "rounded-none border-neutral-700/90 bg-black/70 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.8)]",
+        className,
+      )}
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        background,
+        ...style,
+      }}
+    />
+  );
+}
+
+export interface BTProgressBarProps extends HTMLAttributes<HTMLDivElement> {
+  fillClassName?: string;
+  label?: ReactNode;
+  percent: number;
+  surface?: "default" | "flat" | "embedded";
+}
+
+export function BTProgressBar({
+  className,
+  fillClassName,
+  label,
+  percent,
+  surface = "default",
+  ...props
+}: BTProgressBarProps) {
+  const clampedPercent = Math.max(0, Math.min(100, percent));
+
+  return (
+    <div
+      {...props}
+      className={cx(
+        "bt-progress",
+        surface !== "default" &&
+          "rounded-none border-neutral-700/90 bg-black/80 shadow-none",
+        surface === "embedded" && "border-[#4a4540]/70 bg-black/35",
+        className,
+      )}
+    >
+      <div
+        className={cx(
+          "bt-progress-fill",
+          surface !== "default" &&
+            "bg-[linear-gradient(90deg,rgba(88,28,135,0.72),rgba(109,40,217,0.42)_72%,rgba(109,40,217,0.08))] shadow-none",
+          fillClassName,
+        )}
+        style={{ width: `${clampedPercent}%` }}
+      />
+      {label != null && <div className="bt-progress-label">{label}</div>}
+    </div>
+  );
+}
+
+export function BTSectionLabel({
+  children,
+  className,
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...props} className={cx("bt-section-label", className)}>
+      {children}
+    </div>
+  );
+}
+
+export interface BTMenuButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  compact?: boolean;
+  surface?: "default" | "flat" | "ghost" | "embedded";
+}
+
+function BTMenuButtonBase(
+  {
+    children,
+    className,
+    compact = false,
+    surface = "default",
+    ...props
+  }: BTMenuButtonProps,
+  ref: ForwardedRef<HTMLButtonElement>,
+) {
+  if (surface !== "default") {
+    return (
+      <button
+        {...props}
+        ref={ref}
+        className={cx(
+          "inline-flex items-center justify-center gap-[5px] rounded-none text-neutral-200 transition-colors hover:text-white disabled:cursor-default disabled:opacity-50",
+          compact
+            ? "min-h-[24px] px-[7px] text-[11px]"
+            : "min-h-[28px] px-[9px] text-[12px]",
+          surface === "ghost"
+            ? "border-0 bg-transparent"
+            : "border border-neutral-700/90 bg-black/80 hover:border-neutral-500 hover:bg-neutral-900",
+          surface === "embedded" &&
+            "border-[#4a4540]/70 bg-black/35 hover:bg-black/50",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      {...props}
+      ref={ref}
+      className={cx(
+        "bt-menu-button",
+        compact && "bt-menu-button-compact",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export const BTMenuButton = forwardRef(BTMenuButtonBase);
+
+function BTMenuItemsBase(
+  {
+    children,
+    className,
+    surface = "default",
+    ...props
+  }: HTMLAttributes<HTMLDivElement> & { surface?: "default" | "flat" },
+  ref: ForwardedRef<HTMLDivElement>,
+) {
+  return (
+    <div
+      {...props}
+      ref={ref}
+      className={cx(
+        "bt-menu-items",
+        surface === "flat" &&
+          "rounded-none border-neutral-700/90 bg-black shadow-[0_14px_30px_rgba(0,0,0,0.48)]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export const BTMenuItems = forwardRef(BTMenuItemsBase);
+
+export function BTMenuItemButton({
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button {...props} className={cx("bt-menu-item-button", className)}>
+      {children}
+    </button>
+  );
+}
+
+export function BTTextField({
+  className,
+  surface = "default",
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & {
+  surface?: "default" | "flat" | "embedded";
+}) {
+  return (
+    <input
+      {...props}
+      className={cx(
+        "lfg-field",
+        surface === "flat" &&
+          "rounded-none border-neutral-700/90 bg-black/80 shadow-none",
+        surface === "embedded" &&
+          "rounded-none border-[#4a4540]/70 bg-black/35 shadow-none",
+        className,
+      )}
+    />
+  );
+}
+
+export function BTTextArea({
+  className,
+  surface = "default",
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  surface?: "default" | "flat" | "embedded";
+}) {
+  return (
+    <textarea
+      {...props}
+      className={cx(
+        "lfg-field",
+        surface === "flat" &&
+          "rounded-none border-neutral-700/90 bg-black/80 shadow-none",
+        surface === "embedded" &&
+          "rounded-none border-[#4a4540]/70 bg-black/35 shadow-none",
+        className,
+      )}
+    />
+  );
+}

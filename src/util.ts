@@ -105,6 +105,8 @@ export enum WindowType {
   LootChest,
   LFG,
   Group,
+  MiniMenuToggle,
+  Tips,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
