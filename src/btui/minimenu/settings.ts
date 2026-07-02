@@ -1,15 +1,24 @@
-export type MiniMenuItemId = "craft" | "map" | "inventory" | "group" | "items";
+export type MiniMenuItemId =
+  | "craft"
+  | "map"
+  | "inventory"
+  | "group"
+  | "items"
+  | "dig"
+  | "template";
 
 export interface MiniMenuItemDefinition {
   id: MiniMenuItemId;
   label: string;
-  windowName: string;
+  windowName?: string;
+  command?: string;
   tooltip?: string;
 }
 
 export interface MiniMenuSettings {
   visibleItemIds: MiniMenuItemId[];
   autoOpenOnLogin: boolean;
+  settingsVersion: number;
 }
 
 export const MINI_MENU_ITEMS: MiniMenuItemDefinition[] = [
@@ -28,6 +37,12 @@ export const MINI_MENU_ITEMS: MiniMenuItemDefinition[] = [
     windowName: "Items",
     tooltip: "Item Database",
   },
+  { id: "dig", label: "Dig", command: "/dig", tooltip: "/dig" },
+  {
+    id: "template",
+    label: "Template",
+    windowName: "Template",
+  },
 ];
 
 export const DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS: MiniMenuItemId[] = [
@@ -36,14 +51,21 @@ export const DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS: MiniMenuItemId[] = [
   "inventory",
   "group",
   "items",
+  "dig",
+  "template",
 ];
 
 export const MINI_MENU_SETTINGS_STORAGE_KEY = "btuiMiniMenuSettings";
 export const MINI_MENU_SETTINGS_EVENT = "btui-mini-menu-settings-updated";
 
+const CURRENT_MINI_MENU_SETTINGS_VERSION = 3;
+const VERSION_2_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["dig"];
+const VERSION_3_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["template"];
+
 const DEFAULT_MINI_MENU_SETTINGS: MiniMenuSettings = {
   visibleItemIds: DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS,
   autoOpenOnLogin: true,
+  settingsVersion: CURRENT_MINI_MENU_SETTINGS_VERSION,
 };
 
 const MINI_MENU_ITEM_IDS = new Set<MiniMenuItemId>(
@@ -74,6 +96,26 @@ export function normalizeMiniMenuSettings(value: unknown): MiniMenuSettings {
   const visibleItemIds = rawVisibleItemIds
     .filter(isMiniMenuItemId)
     .filter((id, index, ids) => ids.indexOf(id) === index);
+  const settingsVersion =
+    typeof candidate.settingsVersion === "number"
+      ? candidate.settingsVersion
+      : 1;
+
+  if (settingsVersion < 2) {
+    VERSION_2_DEFAULT_ITEM_IDS.forEach((id) => {
+      if (!visibleItemIds.includes(id)) {
+        visibleItemIds.push(id);
+      }
+    });
+  }
+
+  if (settingsVersion < 3) {
+    VERSION_3_DEFAULT_ITEM_IDS.forEach((id) => {
+      if (!visibleItemIds.includes(id)) {
+        visibleItemIds.push(id);
+      }
+    });
+  }
 
   return {
     visibleItemIds,
@@ -81,6 +123,7 @@ export function normalizeMiniMenuSettings(value: unknown): MiniMenuSettings {
       typeof candidate.autoOpenOnLogin === "boolean"
         ? candidate.autoOpenOnLogin
         : DEFAULT_MINI_MENU_SETTINGS.autoOpenOnLogin,
+    settingsVersion: CURRENT_MINI_MENU_SETTINGS_VERSION,
   };
 }
 

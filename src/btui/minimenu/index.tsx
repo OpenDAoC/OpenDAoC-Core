@@ -22,9 +22,11 @@ import {
   normalizeMiniMenuSettings,
   readMiniMenuSettings,
   writeMiniMenuSettings,
+  type MiniMenuItemDefinition,
   type MiniMenuItemId,
   type MiniMenuSettings,
 } from "./settings";
+import { signalRService } from "../../services/signalRService";
 
 const SIZE = {
   Width: 320,
@@ -38,8 +40,16 @@ function closeMiniMenu() {
   void getCurrentWebviewWindow().hide();
 }
 
-function openMenuItem(windowName: string) {
-  void openWindow({ WindowName: windowName });
+function openMenuItem(item: MiniMenuItemDefinition) {
+  if (item.windowName) {
+    void openWindow({ WindowName: item.windowName });
+  } else if (item.command) {
+    void signalRService.sendChatMessage({
+      channel: "Say",
+      message: item.command,
+    });
+  }
+
   closeMiniMenu();
 }
 
@@ -151,7 +161,7 @@ function MiniMenu() {
 
                   return (
                     <Tooltip
-                      key={item.windowName}
+                      key={item.id}
                       overlayClassName="pop-in pointer-events-none"
                       destroyTooltipOnHide={true}
                       placement="top"
@@ -169,7 +179,7 @@ function MiniMenu() {
                             ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
                             : ""
                         }`}
-                        onClick={() => openMenuItem(item.windowName)}
+                        onClick={() => openMenuItem(item)}
                       >
                         <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
                           {item.label}
