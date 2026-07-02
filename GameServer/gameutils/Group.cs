@@ -137,6 +137,18 @@ namespace DOL.GS
                 return false;
             }
 
+            if (living is GamePlayer joiningPlayer)
+            {
+                lock (_groupMembersLock)
+                {
+                    foreach (GameLiving member in _groupMembers)
+                    {
+                        if (member is GamePlayer groupPlayer && !CharacterModeRules.CanInteract(joiningPlayer, groupPlayer))
+                            return false;
+                    }
+                }
+            }
+
             // // Hardcore check: HC players can only group with other HC players
             // if (living is GamePlayer HCplayer)
             // {

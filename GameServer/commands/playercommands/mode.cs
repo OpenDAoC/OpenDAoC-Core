@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -6,11 +7,13 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&mode",
+        new[] { "&race" },
         ePrivLevel.Player,
         "View or activate character modes.",
         "/mode",
         "/mode list",
-        "/mode <hardcore|permadeath|nightmare|i50> on")]
+        "/mode <hardcore|permadeath|nightmare|i50|raceto50> on",
+        "/race")]
     public class ModeCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string PendingModeProperty = "PENDING_CHARACTER_MODE";
@@ -19,6 +22,16 @@ namespace DOL.GS.Commands
         {
             if (IsSpammingCommand(client.Player, "mode"))
                 return;
+
+            if (args.Length > 0 && args[0].Equals("&race", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length == 1 || args[1].Equals("on", StringComparison.OrdinalIgnoreCase))
+                    RequestModeActivation(client, CharacterMode.RaceTo50);
+                else
+                    DisplaySyntax(client);
+
+                return;
+            }
 
             if (args.Length < 2 || args[1].Equals("status", StringComparison.OrdinalIgnoreCase))
             {
@@ -38,6 +51,11 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            RequestModeActivation(client, mode);
+        }
+
+        private static void RequestModeActivation(GameClient client, CharacterMode mode)
+        {
             if (client.Player.HasCharacterMode(mode))
             {
                 client.Out.SendMessage($"{GetModeName(mode)} mode is already active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -73,6 +91,9 @@ namespace DOL.GS.Commands
             else
                 player.SetCharacterMode(mode, true);
 
+            if (mode == CharacterMode.RaceTo50)
+                player.CancelRaceTo50ActivationBuffs();
+
             player.Out.SendMessage($"{GetModeName(mode)} mode is now active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
@@ -86,7 +107,15 @@ namespace DOL.GS.Commands
 
             if (player.Level != 1)
             {
-                player.Out.SendMessage("Character modes must be activated at level 1.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(mode == CharacterMode.RaceTo50
+                    ? "You must be level 1 to activate Race to 50 mode."
+                    : "Character modes must be activated at level 1.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (mode == CharacterMode.RaceTo50 && HasDisallowedRaceTo50Item(player, out DbInventoryItem item))
+            {
+                player.Out.SendMessage($"You cannot activate Race to 50 while carrying or wearing {item.Name} because it is above level 3.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -97,6 +126,12 @@ namespace DOL.GS.Commands
             }
 
             return true;
+        }
+
+        private static bool HasDisallowedRaceTo50Item(GamePlayer player, out DbInventoryItem item)
+        {
+            item = player.Inventory.AllItems.FirstOrDefault(inventoryItem => inventoryItem != null && inventoryItem.Level > 3);
+            return item != null;
         }
 
         private static void DisplayModeStatus(GamePlayer player)
@@ -112,6 +147,7 @@ namespace DOL.GS.Commands
             player.Out.SendMessage("permadeath - Death is always permanent.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("nightmare - Nightmare character mode flag.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("i50 - Instant-50 character mode flag.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("raceto50 - Fresh-start Race to 50 mode. Shared economy, shared crafting, and mixed-player help are blocked.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static string GetActiveModeText(GamePlayer player)
@@ -129,6 +165,7 @@ namespace DOL.GS.Commands
             AppendModeName(ref activeModes, modes, CharacterMode.Permadeath);
             AppendModeName(ref activeModes, modes, CharacterMode.Nightmare);
             AppendModeName(ref activeModes, modes, CharacterMode.I50);
+            AppendModeName(ref activeModes, modes, CharacterMode.RaceTo50);
             return activeModes;
         }
 
@@ -166,6 +203,11 @@ namespace DOL.GS.Commands
                 case "instant-50":
                     mode = CharacterMode.I50;
                     return true;
+                case "raceto50":
+                case "race50":
+                case "r50":
+                    mode = CharacterMode.RaceTo50;
+                    return true;
                 default:
                     return false;
             }
@@ -179,6 +221,7 @@ namespace DOL.GS.Commands
                 CharacterMode.Permadeath => "Permadeath",
                 CharacterMode.Nightmare => "Nightmare",
                 CharacterMode.I50 => "i50",
+                CharacterMode.RaceTo50 => "Race to 50",
                 _ => "Unknown"
             };
         }
@@ -191,6 +234,7 @@ namespace DOL.GS.Commands
                 CharacterMode.Permadeath => "Do you really want to activate Permadeath mode? Death will always be permanent.",
                 CharacterMode.Nightmare => "Do you really want to activate Nightmare mode?",
                 CharacterMode.I50 => "Do you really want to activate i50 mode?",
+                CharacterMode.RaceTo50 => "Do you really want to activate Race to 50 mode? Shared economy, shared crafting, and mixed-player help will be blocked.",
                 _ => "Do you really want to activate this mode?"
             };
         }

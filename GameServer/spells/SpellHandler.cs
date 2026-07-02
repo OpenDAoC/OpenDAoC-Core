@@ -502,6 +502,15 @@ namespace DOL.GS.Spells
                    // ..//.TurnTo(Target);
             }
 
+			if (Target is GamePlayer targetPlayer
+			    && Target != Caster
+			    && (HasPositiveEffect || Spell.IsHelpful)
+			    && TryGetPlayerCaster(out GamePlayer sourcePlayer)
+			    && !CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet))
+			{
+				return false;
+			}
+
 			if (m_spell.IsPulsing && m_spell.Frequency > 0)
 			{
 				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
@@ -1047,6 +1056,22 @@ namespace DOL.GS.Spells
 
 			Caster.castingComponent.OnSpellCast(Spell);
 			return true;
+		}
+
+		private bool TryGetPlayerCaster(out GamePlayer player)
+		{
+			player = Caster as GamePlayer;
+
+			if (player != null)
+				return true;
+
+			if (Caster is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+			{
+				player = controlledBrain.GetPlayerOwner();
+				return player != null;
+			}
+
+			return false;
 		}
 
 		public virtual bool CheckDuringCast(GameLiving target)

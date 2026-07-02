@@ -1288,6 +1288,8 @@ namespace DOL.GS.ServerRules
 
                 battlegroupCountAndDamage = null;
                 mostDamagingBattlegroup = null;
+                bool hasRaceTo50Contributor = false;
+                bool hasNonRaceTo50Contributor = false;
 
                 foreach (var pair in killedNpc.XPGainers)
                 {
@@ -1304,6 +1306,11 @@ namespace DOL.GS.ServerRules
                     // We only care about players in range.
                     if (pair.Key is not GamePlayer player || player.ObjectState is not GameObject.eObjectState.Active || !player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                         continue;
+
+                    if (CharacterModeRules.IsRaceTo50(player))
+                        hasRaceTo50Contributor = true;
+                    else
+                        hasNonRaceTo50Contributor = true;
 
                     ProcessDamage(player, pair.Value, player, mostDamagingPlayer, playerCountAndDamage);
 
@@ -1325,6 +1332,9 @@ namespace DOL.GS.ServerRules
                         ProcessDamage(player, pair.Value, battlegroup, mostDamagingBattlegroup, battlegroupCountAndDamage);
                     }
                 }
+
+                if (hasRaceTo50Contributor && hasNonRaceTo50Contributor)
+                    return false;
 
                 return true;
 

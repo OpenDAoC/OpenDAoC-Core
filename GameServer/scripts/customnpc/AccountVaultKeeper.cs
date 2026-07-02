@@ -18,6 +18,9 @@ namespace DOL.GS
                 return false;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             string message = $"Greetings {player.Name}, nice meeting you.\n";
             message += "I am happy to offer you my services.\n\n";
             message += "You can browse the [first] or [second] page of your Account Vault.";
@@ -33,6 +36,9 @@ namespace DOL.GS
                 return false;
 
             if (source is not GamePlayer player)
+                return false;
+
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
                 return false;
 
             if (text.Equals("first", StringComparison.OrdinalIgnoreCase))
@@ -96,17 +102,17 @@ namespace DOL.GS
 
         public override bool CanView(GamePlayer player)
         {
-            return BuildOwnerId(player) == _vaultOwner;
+            return CharacterModeRules.CanUseSharedEconomy(player, true) && BuildOwnerId(player) == _vaultOwner;
         }
 
         public override bool CanAddItems(GamePlayer player)
         {
-            return BuildOwnerId(player) == _vaultOwner;
+            return CharacterModeRules.CanUseSharedEconomy(player, true) && BuildOwnerId(player) == _vaultOwner;
         }
 
         public override bool CanRemoveItems(GamePlayer player)
         {
-            return BuildOwnerId(player) == _vaultOwner;
+            return CharacterModeRules.CanUseSharedEconomy(player, true) && BuildOwnerId(player) == _vaultOwner;
         }
 
         public override string GetOwner(GamePlayer player)

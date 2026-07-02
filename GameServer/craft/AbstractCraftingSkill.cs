@@ -1417,6 +1417,14 @@ namespace DOL.GS
 
         public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, bool allowDarknessFallsSeals = true)
         {
+			if (!CharacterModeRules.CanInteract(enhancerPlayer, playerWithItemBeingEnhanced))
+			{
+				return new EnhancementResult()
+				{
+					Error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+				};
+			}
+
 			if (weapon == null)
 			{
                 return new EnhancementResult()

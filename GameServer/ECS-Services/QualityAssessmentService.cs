@@ -904,12 +904,21 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(itemData.SpellcraftEnhancedBy))
                 playersToReward.Add(itemData.SpellcraftEnhancedBy);
 
-            if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                playersToReward.Clear();
+                playersToReward.Add(player.Name);
+            }
+
+            if (CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            }
 
             // Award XP to each unique player
             foreach (string playerName in playersToReward)

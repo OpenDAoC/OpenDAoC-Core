@@ -74,6 +74,17 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (!CharacterModeRules.CanInteract(player, playerToEnhance, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             GameInventoryItem item = new GameInventoryItem(dbItem);
 
             TaskCompletionSource<EnhancementPreviewResponse> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);

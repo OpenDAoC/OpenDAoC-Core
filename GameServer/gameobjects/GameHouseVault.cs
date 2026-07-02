@@ -133,7 +133,7 @@ namespace DOL.GS
         /// </summary>
         public override bool CanView(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.View);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.View);
         }
 
         /// <summary>
@@ -141,7 +141,7 @@ namespace DOL.GS
         /// </summary>
         public override bool CanAddItems(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.Add);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.Add);
         }
 
         /// <summary>
@@ -149,7 +149,7 @@ namespace DOL.GS
         /// </summary>
         public override bool CanRemoveItems(GamePlayer player)
         {
-            return !player.HCFlag && CurrentHouse.CanUseVault(player, this, VaultPermissions.Remove);
+            return !player.HCFlag && CharacterModeRules.CanUseSharedEconomy(player, true) && CurrentHouse.CanUseVault(player, this, VaultPermissions.Remove);
         }
     }
 }

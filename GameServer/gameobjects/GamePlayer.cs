@@ -6969,6 +6969,9 @@ namespace DOL.GS
             if (source == null || item == null || source == this)
                 return false;
 
+            if (!CharacterModeRules.CanInteract(source, this))
+                return false;
+
             lock (_tradeLock)
             {
                 lock (source)
@@ -7025,6 +7028,9 @@ namespace DOL.GS
         public virtual bool ReceiveTradeMoney(GamePlayer source, long money)
         {
             if (source == null || source == this || money == 0)
+                return false;
+
+            if (!CharacterModeRules.CanInteract(source, this))
                 return false;
 
             lock (_tradeLock)
@@ -10709,6 +10715,24 @@ namespace DOL.GS
             }
         }
 
+        public void CancelRaceTo50ActivationBuffs()
+        {
+            var effectsToCancel = effectListComponent.GetSpellEffects()
+                .Where(effect => effect.SpellHandler?.Spell?.IsBuff == true)
+                .ToList();
+
+            foreach (var effect in effectsToCancel)
+                effect.End();
+
+            CancelAllConcentrationEffects();
+
+            if (effectsToCancel.Count > 0)
+            {
+                Out.SendMessage("Your active buffs have been stripped for Race to 50 mode.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
         public virtual void RefreshItemBonuses()
         {
             ItemBonus.Clear();
@@ -11217,6 +11241,9 @@ namespace DOL.GS
                 return TryPickUpResult.DoesNotWant;
             }
 
+            if (!CharacterModeRules.CanPickUpPlayerDiscardedItem(this, item))
+                return TryPickUpResult.Blocked;
+
             if (!GiveItem(this, item.Item))
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -11625,7 +11652,7 @@ namespace DOL.GS
             HandleWorldPosition();
             HandleCharacterModel();
             HandleGuild();
-            HandleMoney(await moneyForRealmTask);
+            HandleMoney(CharacterModeRules.IsRaceTo50(this) ? null : await moneyForRealmTask);
             HandleInventory(await inventoryTask);
             HandleCharacterSkills();
             HandleCraftingSkills();
@@ -11640,7 +11667,7 @@ namespace DOL.GS
             HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
-            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
+            if (CharacterModeRules.CanUseSharedCrafting(this, true) && AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
             {
                 HandleAccountAssistanceCrafting(await accountAssistanceCraftingTask);
             }
@@ -11840,6 +11867,16 @@ namespace DOL.GS
 
             void HandleMoney(DbAccountXMoney moneyForRealm)
             {
+                if (CharacterModeRules.IsRaceTo50(this))
+                {
+                    m_Copper = DBCharacter.Copper;
+                    m_Silver = DBCharacter.Silver;
+                    m_Gold = DBCharacter.Gold;
+                    m_Platinum = DBCharacter.Platinum;
+                    m_Mithril = DBCharacter.Mithril;
+                    return;
+                }
+
                 if (moneyForRealm == null)
                 {
                     int realmMithril = 0;
@@ -12406,28 +12443,30 @@ namespace DOL.GS
                     }
                 }*/
 
-                DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
+                if (!CharacterModeRules.IsRaceTo50(this))
+                {
+                    DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
-                if (MoneyForRealm == null)
-                {
-                    DbAccountXMoney newMoney = new DbAccountXMoney();
-                    newMoney.AccountId = this.Client.Account.ObjectId;
-                    newMoney.Realm = (int)this.Realm;
-                    newMoney.Copper = DBCharacter.Copper;
-                    newMoney.Silver = DBCharacter.Silver;
-                    newMoney.Gold = DBCharacter.Gold;
-                    newMoney.Platinum = DBCharacter.Platinum;
-                    GameServer.Database.AddObject(newMoney);
-                    MoneyForRealm = newMoney;
-                }
-                else
-                {
-                    MoneyForRealm.Copper = Copper;
-                    MoneyForRealm.Silver = Silver;
-                    MoneyForRealm.Gold = Gold;
-                    MoneyForRealm.Platinum = Platinum;
-                    MoneyForRealm.Mithril = Mithril;
-                    GameServer.Database.SaveObject(MoneyForRealm);
+                    if (MoneyForRealm == null)
+                    {
+                        DbAccountXMoney newMoney = new DbAccountXMoney();
+                        newMoney.AccountId = this.Client.Account.ObjectId;
+                        newMoney.Realm = (int)this.Realm;
+                        newMoney.Copper = DBCharacter.Copper;
+                        newMoney.Silver = DBCharacter.Silver;
+                        newMoney.Gold = DBCharacter.Gold;
+                        newMoney.Platinum = DBCharacter.Platinum;
+                        GameServer.Database.AddObject(newMoney);
+                    }
+                    else
+                    {
+                        MoneyForRealm.Copper = Copper;
+                        MoneyForRealm.Silver = Silver;
+                        MoneyForRealm.Gold = Gold;
+                        MoneyForRealm.Platinum = Platinum;
+                        MoneyForRealm.Mithril = Mithril;
+                        GameServer.Database.SaveObject(MoneyForRealm);
+                    }
                 }
 
                 SaveSkillsToCharacter();

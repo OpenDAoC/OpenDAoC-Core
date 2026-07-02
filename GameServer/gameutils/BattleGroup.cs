@@ -101,6 +101,11 @@ namespace DOL.GS
 			{
 				if (m_battlegroupMembers.Contains(player))
 					return false;
+				foreach (GamePlayer member in Members.Keys)
+				{
+					if (!CharacterModeRules.CanInteract(player, member))
+						return false;
+				}
 				player.TempProperties.SetProperty(BATTLEGROUP_PROPERTY, this);
                 player.Out.SendMessage("You join the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				foreach(GamePlayer member in Members.Keys)
@@ -406,6 +411,15 @@ namespace DOL.GS
 
         public void SetBGTreasurer(GamePlayer treasurer)
         {
+            if (treasurer != null)
+            {
+                foreach (GamePlayer member in Members.Keys)
+                {
+                    if (!CharacterModeRules.CanInteract(treasurer, member))
+                        return;
+                }
+            }
+
             battlegroupTreasurer = treasurer;
             battlegroupLootType = treasurer != null ? eBGLootType.Treasurer : eBGLootType.Normal;
         }
@@ -455,6 +469,9 @@ namespace DOL.GS
 			if (!(GetBGLootType() == eBGLootType.Treasurer) || battlegroupTreasurer == null || item.IsPlayerDiscarded)
 				return TryPickUpResult.DoesNotWant;
 
+            if (source != null && !CharacterModeRules.CanInteract(source, battlegroupTreasurer))
+                return TryPickUpResult.Blocked;
+
 			if (!GiveItem(battlegroupTreasurer, item.Item))
 			{
 				battlegroupTreasurer.Out.SendMessage(LanguageMgr.GetTranslation(battlegroupTreasurer.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -488,7 +505,10 @@ namespace DOL.GS
 
 			foreach (GamePlayer member in Members.Keys)
 			{
-                if (member.ObjectState is eObjectState.Active && member.AutoSplitLoot && member.CanSeeObject(item))
+                if (member.ObjectState is eObjectState.Active
+                    && member.AutoSplitLoot
+                    && member.CanSeeObject(item)
+                    && (Leader is not GamePlayer leaderPlayer || CharacterModeRules.CanInteract(leaderPlayer, member, true)))
                     eligibleMembers.Add(member);
             }
 

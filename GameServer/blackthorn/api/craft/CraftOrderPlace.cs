@@ -32,6 +32,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 

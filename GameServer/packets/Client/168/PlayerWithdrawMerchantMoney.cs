@@ -10,6 +10,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player == null)
                 return;
 
+            if (!CharacterModeRules.CanUseSharedEconomy(client.Player))
+                return;
+
             if (client.Player.ActiveInventoryObject is not GameConsignmentMerchant conMerchant)
                 return;
 

@@ -49,6 +49,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters cannot claim mail"
+                });
+                return;
+            }
+
             List<DBMail> allMail = DOL.GS.GameServer.Database.SelectObjects<DBMail>(DB.Column("OwnerID").IsEqualTo(player.ObjectId).And(DB.Column("IsClaimed").IsEqualTo(false))).ToList();
 
             foreach (DBMail mail in allMail)

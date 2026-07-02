@@ -114,6 +114,8 @@ namespace DOL.GS
                 if (near.Name == player.Name) continue;
                 if (near is not BTPlayer nearBtPlayer)
                     continue;
+                if (!CharacterModeRules.CanInteract(player, nearBtPlayer, true))
+                    continue;
 
                 List<DbInventoryItem> nearItems = GetEnhanceableInventoryItems(nearBtPlayer).ToList();
                 EnhancePlayer nearByEnhance = new EnhancePlayer()
@@ -155,6 +157,8 @@ namespace DOL.GS
         private static EnhancementPreviewResponse BuildEnhancementPreview(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, eCraftingSkill craftSkill, bool useDarknessFallsSeals)
         {
             if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
+                return null;
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, targetPlayer, true))
                 return null;
 
             AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(craftSkill);

@@ -150,6 +150,9 @@ namespace DOL.GS.ServerRules
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{
 			if(source == null || target == null) return false;
+
+			if (!CharacterModeRules.CanInteract(source, target, quiet))
+				return false;
 			
 			if (source.Realm != target.Realm)
 			{
@@ -164,6 +167,9 @@ namespace DOL.GS.ServerRules
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
 			if (source == null) 
+				return false;
+
+			if (!CharacterModeRules.CanUseGuildSystems(source))
 				return false;
 
 			if (ServerProperties.Properties.ALLOW_CROSS_REALM_GUILDS == false && guild.Realm != eRealm.None && source.Realm != guild.Realm)
@@ -184,6 +190,9 @@ namespace DOL.GS.ServerRules
 			{
 				if ((source as GamePlayer).Client.Account.PrivLevel > 1 || (target as GamePlayer).Client.Account.PrivLevel > 1)
 					return true;
+
+				if (!CharacterModeRules.CanInteract(source as GamePlayer, target as GamePlayer, quiet))
+					return false;
 			}
 
 			//Peace flag NPCs can trade with everyone

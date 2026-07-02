@@ -58,6 +58,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters cannot claim mail"
+                });
+                return;
+            }
+
             DBMail mail = DOL.GS.GameServer.Database.FindObjectByKey<DBMail>(dto.objectId);
             if (mail == null)
             {
