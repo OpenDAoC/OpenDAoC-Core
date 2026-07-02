@@ -516,7 +516,7 @@ function InfoHint({ children }: { children: React.ReactNode }) {
       >
         <FaInfoCircle size={10} />
       </button>
-      <div className="pointer-events-none absolute right-0 top-[20px] z-40 hidden w-[250px] border border-[#5a4f3e] bg-[#0d0c0b] p-[8px] text-left text-[11px] leading-[14px] text-[#c9beac] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505] group-hover:block">
+      <div className="pointer-events-none absolute right-0 top-[20px] z-40 hidden w-[250px] whitespace-normal border border-[#5a4f3e] bg-[#0d0c0b] p-[8px] text-left text-[11px] leading-[14px] text-[#c9beac] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505] group-hover:block">
         {children}
       </div>
     </div>
