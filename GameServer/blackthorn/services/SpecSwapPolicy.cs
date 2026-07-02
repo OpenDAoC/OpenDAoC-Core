@@ -42,11 +42,11 @@ namespace DOL.GS
             return Math.Min(MaximumSpecSlots, Math.Max(1, 1 + investedStoneCount));
         }
 
-        public static bool IsSpecSwapFeeWaived(int specId, int investedStoneCount)
+        public static bool IsSpecSwapFeeWaived(int specId, int investedStoneCount, bool hasFreeRespecEligibility = false)
         {
             return specId >= 1
                 && specId <= MaximumSpecSlots
-                && investedStoneCount >= GetRequiredStoneCountForFreeSwap(specId);
+                && (hasFreeRespecEligibility || investedStoneCount >= GetRequiredStoneCountForFreeSwap(specId));
         }
     }
 }

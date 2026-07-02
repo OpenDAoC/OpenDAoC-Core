@@ -103,7 +103,7 @@ namespace DOL.GS
                 return false;
             }
 
-            long swapCost = GetSwapCost(state, targetSpecId);
+            long swapCost = GetSwapCost(player, targetSpecId);
             if (swapCost > 0 && player.GetCurrentMoney() < swapCost)
             {
                 message = BuildPaidSwapBlockedMessage(targetSpecId, swapCost);
@@ -125,17 +125,22 @@ namespace DOL.GS
 
         public static long GetSwapCost(BTPlayer player, int targetSpecId)
         {
-            return player?.DBCharacter == null ? 0 : GetSwapCost(GetState(player), targetSpecId);
+            return player?.DBCharacter == null ? 0 : GetSwapCost(GetState(player), targetSpecId, HasFreeSpecSwapEligibility(player));
         }
 
-        public static long GetSwapCost(SpecSwapState state, int targetSpecId)
+        public static long GetSwapCost(SpecSwapState state, int targetSpecId, bool hasFreeRespecEligibility = false)
         {
             if (targetSpecId <= 1 || state == null)
                 return 0;
 
-            return SpecSwapPolicy.IsSpecSwapFeeWaived(targetSpecId, state.InvestedStoneCount)
+            return SpecSwapPolicy.IsSpecSwapFeeWaived(targetSpecId, state.InvestedStoneCount, hasFreeRespecEligibility)
                 ? 0
                 : SpecSwapPolicy.PaidSpecSwapCost;
+        }
+
+        public static bool HasFreeSpecSwapEligibility(GamePlayer player)
+        {
+            return ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsWithinFreeLevelRespecWindow(player);
         }
 
         public static bool TryCollectSwapCost(BTPlayer player, int targetSpecId, out long collectedCost, out string message)

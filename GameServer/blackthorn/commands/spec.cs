@@ -83,7 +83,7 @@ namespace DOL.GS.Commands
 
             foreach (DBSpec spec in player.Specs.Where(s => s.SpecId <= state.UnlockedSlots).OrderBy(s => s.SpecId))
             {
-                long swapCost = SpecSwapService.GetSwapCost(state, spec.SpecId);
+                long swapCost = SpecSwapService.GetSwapCost(player, spec.SpecId);
                 string status = spec.Active
                     ? "active"
                     : swapCost > 0

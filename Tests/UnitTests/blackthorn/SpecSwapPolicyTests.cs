@@ -50,15 +50,17 @@ public sealed class SpecSwapPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(1, 0, true)]
-    [InlineData(2, 0, false)]
-    [InlineData(2, 1, true)]
-    [InlineData(3, 1, false)]
-    [InlineData(3, 2, true)]
-    [InlineData(4, 2, false)]
-    public void IsSpecSwapFeeWaived_UsesOneStonePerPaidSlot(int specId, int investedStoneCount, bool expected)
+    [InlineData(1, 0, false, true)]
+    [InlineData(2, 0, false, false)]
+    [InlineData(2, 0, true, true)]
+    [InlineData(2, 1, false, true)]
+    [InlineData(3, 1, false, false)]
+    [InlineData(3, 1, true, true)]
+    [InlineData(3, 2, false, true)]
+    [InlineData(4, 2, true, false)]
+    public void IsSpecSwapFeeWaived_UsesFreeRespecWindowOrOneStonePerPaidSlot(int specId, int investedStoneCount, bool hasFreeRespecEligibility, bool expected)
     {
-        bool actual = SpecSwapPolicy.IsSpecSwapFeeWaived(specId, investedStoneCount);
+        bool actual = SpecSwapPolicy.IsSpecSwapFeeWaived(specId, investedStoneCount, hasFreeRespecEligibility);
 
         Assert.Equal(expected, actual);
     }
