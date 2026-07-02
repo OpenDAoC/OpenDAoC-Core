@@ -115,7 +115,7 @@ function LoyaltyWindow() {
       tierName: "Loyalist I",
       name: "Third Spec Swap",
       description:
-        "Allows two invested respec stones to unlock the third specialization page.",
+        "Enables the third specialization page while loyal. It costs 25 gold until your second invested respec stone.",
       command: "/spec swap 3",
       isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 1),
     },

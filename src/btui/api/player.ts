@@ -31,11 +31,20 @@ export interface PlayerSpecSwapInfo {
   activeSpecSwapId: number;
   unlockedSlots: number;
   maximumSlots: number;
+  freeSwapSlots?: number;
+  feeWaivedSlots?: number;
+  paidSlotsMadeFree?: number;
   thirdSlotUnlocked: boolean;
   thirdSlotRequiresRealmLoyalty: boolean;
   investedStoneCount: number;
   maximumPermanentStoneUnlocks: number;
   isRealmLoyalToCurrentRealm: boolean;
+  paidSpecSwapCost?: number;
+  paidSpecSwapCostText?: string;
+  secondSlotFeeWaived?: boolean;
+  thirdSlotFeeWaived?: boolean;
+  requiredStoneCountForSecondSlotFreeSwap?: number;
+  requiredStoneCountForThirdSlotFreeSwap?: number;
   requiredStoneCountForSecondSlot: number;
   requiredStoneCountForThirdSlot: number;
 }
