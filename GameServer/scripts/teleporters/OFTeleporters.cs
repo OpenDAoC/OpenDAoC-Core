@@ -23,6 +23,7 @@ namespace DOL.GS.Scripts
         private const int PositionArrivalRadius = 25;
         private const int ReturnArrivalAdvanceMilliseconds = 3000;
         private const int ReturnTimingSafetyBufferMilliseconds = 1000;
+        private const int AssistantReverseCoordinationBufferMilliseconds = 3000;
         private const int CeremonyVisualSpellId = 4310;
         private static Spell _ceremonyVisualSpell;
 
@@ -215,8 +216,11 @@ namespace DOL.GS.Scripts
         private RealmAssistantPathConfig _resolvedRealmPathConfig;
         private AssistantRouteConfig _resolvedRouteConfig;
         private bool _routeConfigResolved;
+        private OFTeleporter _resolvedTeleporter;
         private PathPoint _resolvedForwardPathStartPoint;
         private bool _forwardPathStartPointResolved;
+        private PathPoint _resolvedReverseFormationPathPoint;
+        private bool _reverseFormationPathPointResolved;
         private PathPoint _resolvedReturnToSpawnPathPoint;
         private bool _returnToSpawnPathPointResolved;
         private Point3D _pendingReverseStagingPoint;
@@ -228,9 +232,7 @@ namespace DOL.GS.Scripts
         private ECSGameTimer _forwardPathJoinTimer;
         private ECSGameTimer _reversePathJoinTimer;
         private long _outboundWalkStartTick;
-        private long _returnStartTick;
         private int _observedOutboundWalkMilliseconds;
-        private int _observedReturnWalkMilliseconds;
 
         public override bool AddToWorld()
         {
@@ -280,7 +282,6 @@ namespace DOL.GS.Scripts
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingReverseStagingPoint = null;
             _pendingRejoinPathPoint = null;
-            _returnStartTick = 0;
             StopForwardPathJoinTimer();
             StopReversePathJoinTimer();
             StopReturnToCeremonyTimer();
@@ -333,7 +334,6 @@ namespace DOL.GS.Scripts
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingReverseStagingPoint = null;
             _pendingRejoinPathPoint = null;
-            _returnStartTick = 0;
             ClearPathing();
             StopMoving();
             MoveTo(CurrentRegionID, SpawnPoint.X, SpawnPoint.Y, SpawnPoint.Z, SpawnHeading);
@@ -347,7 +347,6 @@ namespace DOL.GS.Scripts
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingReverseStagingPoint = null;
             _pendingRejoinPathPoint = null;
-            _returnStartTick = 0;
             StopForwardPathJoinTimer();
             StopReversePathJoinTimer();
             StopReturnToCeremonyTimer();
@@ -357,7 +356,6 @@ namespace DOL.GS.Scripts
 
         public void StartCeremonyReturnPath()
         {
-            _returnStartTick = GameLoop.GameLoopTime;
             PathPoint reverseFormationPathPoint = GetReverseFormationPathPoint();
             _pendingRejoinPathPoint = reverseFormationPathPoint;
             _pendingReverseStagingPoint = GetReverseFormationStagingPoint(reverseFormationPathPoint);
@@ -561,9 +559,20 @@ namespace DOL.GS.Scripts
             return IsAtConfiguredPosition(_pendingReverseStagingPoint, PositionArrivalRadius);
         }
 
-        public int GetCoordinatedReturnLeadTimeMilliseconds()
+        public int GetCoordinatedReturnLeadTimeMilliseconds(int coordinatedSetupLeadTimeMilliseconds)
         {
-            return GetObservedOutboundLeadTimeMilliseconds();
+            int postSetupLeadTimeMilliseconds = GetPostSetupReturnLeadTimeMilliseconds();
+            if (coordinatedSetupLeadTimeMilliseconds >= int.MaxValue - postSetupLeadTimeMilliseconds)
+                return int.MaxValue;
+
+            int coordinatedLeadTimeMilliseconds = coordinatedSetupLeadTimeMilliseconds + postSetupLeadTimeMilliseconds;
+            int setupDelayMilliseconds = GetReverseFormationSetupDelayMilliseconds(coordinatedSetupLeadTimeMilliseconds);
+            int observedOutboundLeadTimeMilliseconds = GetObservedOutboundLeadTimeMilliseconds();
+            if (setupDelayMilliseconds >= int.MaxValue - observedOutboundLeadTimeMilliseconds)
+                return int.MaxValue;
+
+            int delayedObservedOutboundLeadTimeMilliseconds = setupDelayMilliseconds + observedOutboundLeadTimeMilliseconds;
+            return Math.Max(coordinatedLeadTimeMilliseconds, delayedObservedOutboundLeadTimeMilliseconds);
         }
 
         public int GetReverseFormationSetupLeadTimeMilliseconds()
@@ -576,6 +585,12 @@ namespace DOL.GS.Scripts
             Point3D reverseFormationStagingPoint = GetReverseFormationStagingPoint(reverseFormationPathPoint) ?? reverseFormationPathPoint;
             long setupMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandLocation, reverseFormationStagingPoint, AssistantWalkSpeed);
             return setupMilliseconds >= int.MaxValue ? int.MaxValue : (int)Math.Max(0, setupMilliseconds);
+        }
+
+        private int GetReverseFormationSetupDelayMilliseconds(int coordinatedSetupLeadTimeMilliseconds)
+        {
+            int assistantSetupLeadTimeMilliseconds = GetReverseFormationSetupLeadTimeMilliseconds();
+            return Math.Max(0, coordinatedSetupLeadTimeMilliseconds - assistantSetupLeadTimeMilliseconds);
         }
 
         public void BeginCoordinatedReturn(int delayMilliseconds)
@@ -758,7 +773,6 @@ namespace DOL.GS.Scripts
         {
             ClearPathing();
             StopMoving();
-            CaptureObservedReturnWalkTime();
             TurnTo(SpawnHeading);
             _pathState = AssistantPathState.Idle;
         }
@@ -778,7 +792,11 @@ namespace DOL.GS.Scripts
         {
             ClearPathing();
             _pathState = AssistantPathState.ReturningToSpawn;
-            ReturnToSpawnPoint(AssistantWalkSpeed);
+
+            if (SpawnPoint == null)
+                return;
+
+            MoveToTarget(SpawnPoint, AssistantWalkSpeed);
         }
 
         private void FinishWaitingAtPathEnd()
@@ -839,23 +857,18 @@ namespace DOL.GS.Scripts
             _reversePathJoinTimer = null;
         }
 
-        private int GetReturnLeadTimeMilliseconds()
+        private int GetPostSetupReturnLeadTimeMilliseconds()
         {
-            AssistantRouteConfig routeConfig = GetRouteConfig();
             PathPoint reverseFormationPathPoint = GetReverseFormationPathPoint();
-            if (routeConfig?.StandLocation == null || reverseFormationPathPoint == null)
-            {
-                return GetObservedOutboundLeadTimeMilliseconds();
-            }
+            if (reverseFormationPathPoint == null || SpawnPoint == null)
+                return ReturnTimingSafetyBufferMilliseconds;
 
-            Point3D reverseFormationStagingPoint = GetReverseFormationStagingPoint(reverseFormationPathPoint);
             double stagingDistance = GetReverseFormationStagingDistance(reverseFormationPathPoint);
-            long totalMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandLocation, reverseFormationStagingPoint ?? reverseFormationPathPoint, AssistantWalkSpeed);
-            totalMilliseconds += stagingDistance <= 0
+            long totalMilliseconds = stagingDistance <= 0
                 ? 0
                 : (long)Math.Ceiling(stagingDistance * 1000d / AssistantWalkSpeed);
-            PathPoint returnToSpawnPathPoint = GetReturnToSpawnPathPoint();
 
+            PathPoint returnToSpawnPathPoint = GetReturnToSpawnPathPoint();
             if (returnToSpawnPathPoint != null)
             {
                 totalMilliseconds += GetPathTravelTimeMilliseconds(reverseFormationPathPoint, returnToSpawnPathPoint);
@@ -866,12 +879,15 @@ namespace DOL.GS.Scripts
                 totalMilliseconds += GetBestReturnPathTravelTimeMilliseconds(reverseFormationPathPoint, SpawnPoint);
             }
 
+            // Assistants incur extra reverse-formation latency from think/timer polling and
+            // indoor pathfinding on the off-path legs; budget it explicitly so they are in
+            // position before the ceremony rather than trailing the teleporter.
+            totalMilliseconds += AssistantReverseCoordinationBufferMilliseconds;
             totalMilliseconds += ReturnTimingSafetyBufferMilliseconds;
-            int estimatedReturnLeadTimeMilliseconds = totalMilliseconds >= int.MaxValue
+
+            return totalMilliseconds >= int.MaxValue
                 ? int.MaxValue
                 : (int)Math.Max(ReturnTimingSafetyBufferMilliseconds, totalMilliseconds);
-
-            return Math.Max(estimatedReturnLeadTimeMilliseconds, GetObservedOutboundLeadTimeMilliseconds());
         }
 
         private void CaptureObservedOutboundWalkTime()
@@ -905,26 +921,6 @@ namespace DOL.GS.Scripts
             return _observedOutboundWalkMilliseconds + ReturnTimingSafetyBufferMilliseconds;
         }
 
-        private void CaptureObservedReturnWalkTime()
-        {
-            if (_returnStartTick <= 0)
-                return;
-
-            long observedMilliseconds = GameLoop.GameLoopTime - _returnStartTick;
-            _returnStartTick = 0;
-
-            if (observedMilliseconds <= 0)
-                return;
-
-            if (observedMilliseconds >= int.MaxValue)
-            {
-                _observedReturnWalkMilliseconds = int.MaxValue;
-                return;
-            }
-
-            _observedReturnWalkMilliseconds = Math.Max(_observedReturnWalkMilliseconds, (int)observedMilliseconds);
-        }
-
         private void MoveToTarget(Point3D target, short speed)
         {
             if (target == null)
@@ -956,6 +952,20 @@ namespace DOL.GS.Scripts
             return _resolvedForwardPathStartPoint;
         }
 
+        private PathPoint GetReverseFormationPathPoint()
+        {
+            if (_reverseFormationPathPointResolved)
+                return _resolvedReverseFormationPathPoint;
+
+            RealmAssistantPathConfig realmPathConfig = GetRealmPathConfig();
+            if (realmPathConfig == null || string.IsNullOrEmpty(realmPathConfig.ReversePathID) || string.IsNullOrEmpty(realmPathConfig.ReverseFormationTriggerName))
+                return null;
+
+            _reverseFormationPathPointResolved = true;
+            _resolvedReverseFormationPathPoint = FindPathPointByTrigger(realmPathConfig.ReversePathID, realmPathConfig.ReverseFormationTriggerName);
+            return _resolvedReverseFormationPathPoint;
+        }
+
         private PathPoint GetReturnToSpawnPathPoint()
         {
             if (_returnToSpawnPathPointResolved)
@@ -968,15 +978,6 @@ namespace DOL.GS.Scripts
             _returnToSpawnPathPointResolved = true;
             _resolvedReturnToSpawnPathPoint = FindPathPointByTrigger(realmPathConfig.ReversePathID, realmPathConfig.ReturnToSpawnTriggerName);
             return _resolvedReturnToSpawnPathPoint;
-        }
-
-        private PathPoint GetReverseFormationPathPoint()
-        {
-            RealmAssistantPathConfig realmPathConfig = GetRealmPathConfig();
-            if (realmPathConfig == null || string.IsNullOrEmpty(realmPathConfig.ReversePathID) || string.IsNullOrEmpty(realmPathConfig.ReverseFormationTriggerName))
-                return null;
-
-            return FindPathPointByTrigger(realmPathConfig.ReversePathID, realmPathConfig.ReverseFormationTriggerName);
         }
 
         private Point3D GetReverseFormationStagingPoint(PathPoint reverseFormationPathPoint)
@@ -1011,23 +1012,18 @@ namespace DOL.GS.Scripts
             if (forwardPathStartPoint == null || SpawnPoint == null || _outboundWalkStartTick <= 0)
                 return false;
 
+            OFTeleporter teleporter = GetTeleporter();
+            if (teleporter == null || teleporter.SpawnPoint == null)
+                return false;
+
             long leaderStartTick = 0;
             long predictedLeaderStartTick = 0;
-
-            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            leaderStartTick = teleporter.GetForwardFormationLeadTick();
+            if (leaderStartTick <= 0)
             {
-                if (npc is not OFTeleporter teleporter || teleporter.Realm != Realm || teleporter.CurrentRegionID != CurrentRegionID || teleporter.SpawnPoint == null)
-                    continue;
-
-                leaderStartTick = teleporter.GetForwardFormationLeadTick();
-                if (leaderStartTick <= 0)
-                {
-                    double leaderDistance = GetDistance(teleporter.SpawnPoint, forwardPathStartPoint);
-                    if (leaderDistance > 0)
-                        predictedLeaderStartTick = _outboundWalkStartTick + (long)Math.Ceiling(leaderDistance * 1000d / AssistantWalkSpeed);
-                }
-
-                break;
+                double leaderDistance = GetDistance(teleporter.SpawnPoint, forwardPathStartPoint);
+                if (leaderDistance > 0)
+                    predictedLeaderStartTick = _outboundWalkStartTick + (long)Math.Ceiling(leaderDistance * 1000d / AssistantWalkSpeed);
             }
 
             joinTick = leaderStartTick > 0 ? leaderStartTick : predictedLeaderStartTick;
@@ -1060,17 +1056,8 @@ namespace DOL.GS.Scripts
             if (rejoinPathPoint == null)
                 return false;
 
-            long leaderStartTick = 0;
-
-            foreach (GameNPC npc in GetNPCsInRadius(5000))
-            {
-                if (npc is not OFTeleporter teleporter || teleporter.Realm != Realm || teleporter.CurrentRegionID != CurrentRegionID)
-                    continue;
-
-                leaderStartTick = teleporter.GetReverseFormationLeadTick();
-                break;
-            }
-
+            OFTeleporter teleporter = GetTeleporter();
+            long leaderStartTick = teleporter?.GetReverseFormationLeadTick() ?? 0;
             if (leaderStartTick <= 0)
                 return false;
 
@@ -1088,9 +1075,13 @@ namespace DOL.GS.Scripts
             if (mySpawnDistance <= 0)
                 return 0;
 
-            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            List<OFAssistant> assistants = GetTeleporter()?.GetAssistantsForFormation();
+            if (assistants == null)
+                return 0;
+
+            foreach (OFAssistant assistant in assistants)
             {
-                if (npc is not OFAssistant assistant || assistant.Realm != Realm || assistant.CurrentRegionID != CurrentRegionID || assistant.SpawnPoint == null)
+                if (assistant == null || assistant.SpawnPoint == null)
                     continue;
 
                 double assistantSpawnDistance = GetDistance(assistant.SpawnPoint, forwardPathStartPoint);
@@ -1104,17 +1095,22 @@ namespace DOL.GS.Scripts
 
         private int GetReverseFormationOrder(PathPoint rejoinPathPoint)
         {
-            if (rejoinPathPoint == null || GetRouteConfig()?.StandLocation == null)
+            AssistantRouteConfig routeConfig = GetRouteConfig();
+            if (rejoinPathPoint == null || routeConfig?.StandLocation == null)
                 return 0;
 
             int assistantOrder = 0;
-            double myStandDistance = GetDistance(GetRouteConfig().StandLocation, rejoinPathPoint);
+            double myStandDistance = GetDistance(routeConfig.StandLocation, rejoinPathPoint);
             if (myStandDistance <= 0)
                 return 0;
 
-            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            List<OFAssistant> assistants = GetTeleporter()?.GetAssistantsForFormation();
+            if (assistants == null)
+                return 0;
+
+            foreach (OFAssistant assistant in assistants)
             {
-                if (npc is not OFAssistant assistant || assistant.Realm != Realm || assistant.CurrentRegionID != CurrentRegionID)
+                if (assistant == null)
                     continue;
 
                 AssistantRouteConfig assistantRouteConfig = assistant.GetRouteConfig();
@@ -1146,6 +1142,22 @@ namespace DOL.GS.Scripts
             }
 
             return null;
+        }
+
+        private static bool ShouldReturnViaPrevious(PathPoint rejoinPathPoint, Point3D spawnPoint)
+        {
+            PathPoint previousEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: true);
+            PathPoint nextEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: false);
+
+            if (previousEndPoint == null)
+                return false;
+
+            if (nextEndPoint == null)
+                return true;
+
+            long previousDistanceSquared = GetDistanceSquared(previousEndPoint, spawnPoint);
+            long nextDistanceSquared = GetDistanceSquared(nextEndPoint, spawnPoint);
+            return previousDistanceSquared <= nextDistanceSquared;
         }
 
         private static long GetBestReturnPathTravelTimeMilliseconds(PathPoint rejoinPathPoint, Point3D spawnPoint)
@@ -1180,22 +1192,6 @@ namespace DOL.GS.Scripts
             return Math.Min(previousMilliseconds, nextMilliseconds);
         }
 
-        private static bool ShouldReturnViaPrevious(PathPoint rejoinPathPoint, Point3D spawnPoint)
-        {
-            PathPoint previousEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: true);
-            PathPoint nextEndPoint = GetTerminalPathPoint(rejoinPathPoint, usePrevious: false);
-
-            if (previousEndPoint == null)
-                return false;
-
-            if (nextEndPoint == null)
-                return true;
-
-            long previousDistanceSquared = GetDistanceSquared(previousEndPoint, spawnPoint);
-            long nextDistanceSquared = GetDistanceSquared(nextEndPoint, spawnPoint);
-            return previousDistanceSquared <= nextDistanceSquared;
-        }
-
         private static PathPoint GetTerminalPathPoint(PathPoint startPathPoint, bool usePrevious)
         {
             PathPoint currentPathPoint = startPathPoint;
@@ -1209,31 +1205,6 @@ namespace DOL.GS.Scripts
             }
 
             return null;
-        }
-
-        private static PathPoint GetPathPointAtDistance(PathPoint startPathPoint, bool usePrevious, double distance)
-        {
-            if (startPathPoint == null || distance <= 0)
-                return startPathPoint;
-
-            double remainingDistance = distance;
-            PathPoint currentPathPoint = startPathPoint;
-
-            while (currentPathPoint != null)
-            {
-                PathPoint nextPathPoint = usePrevious ? currentPathPoint.Prev : currentPathPoint.Next;
-                if (nextPathPoint == null)
-                    return currentPathPoint;
-
-                double segmentDistance = GetDistance(currentPathPoint, nextPathPoint);
-                if (segmentDistance >= remainingDistance)
-                    return nextPathPoint;
-
-                remainingDistance -= segmentDistance;
-                currentPathPoint = nextPathPoint;
-            }
-
-            return startPathPoint;
         }
 
         private static Point3D GetPointAtPathDistance(PathPoint startPathPoint, bool usePrevious, double distance)
@@ -1420,23 +1391,47 @@ namespace DOL.GS.Scripts
             if (realmPathConfig == null || realmPathConfig.Assistants.Length == 0)
                 return null;
 
-            int assistantIndex = 0;
-            foreach (GameNPC npc in GetNPCsInRadius(5000))
-            {
-                if (npc is OFAssistant assistant
-                    && assistant.Realm == Realm
-                    && assistant.CurrentRegionID == CurrentRegionID)
-                {
-                    if (CompareAssistantOrder(assistant, this) < 0)
-                        assistantIndex++;
-                }
-            }
+            OFTeleporter teleporter = GetTeleporter();
+            int assistantIndex = teleporter?.GetAssistantSpawnIndex(this) ?? -1;
 
             if (assistantIndex < 0 || assistantIndex >= realmPathConfig.Assistants.Length)
                 return null;
 
             _resolvedRouteConfig = realmPathConfig.Assistants[assistantIndex];
             return _resolvedRouteConfig;
+        }
+
+        internal static int GetConfiguredAssistantCount(eRealm realm)
+        {
+            return RealmPathConfigs.TryGetValue(realm, out RealmAssistantPathConfig realmPathConfig)
+                ? realmPathConfig.Assistants.Length
+                : 0;
+        }
+
+        private OFTeleporter GetTeleporter()
+        {
+            if (_resolvedTeleporter != null
+                && _resolvedTeleporter.ObjectState == eObjectState.Active
+                && _resolvedTeleporter.Realm == Realm
+                && _resolvedTeleporter.CurrentRegionID == CurrentRegionID)
+            {
+                return _resolvedTeleporter;
+            }
+
+            _resolvedTeleporter = null;
+            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            {
+                if (npc is OFTeleporter teleporter
+                    && teleporter.Realm == Realm
+                    && teleporter.CurrentRegionID == CurrentRegionID
+                    && teleporter.ObjectState == eObjectState.Active)
+                {
+                    _resolvedTeleporter = teleporter;
+                    break;
+                }
+            }
+
+            return _resolvedTeleporter;
         }
 
         private RealmAssistantPathConfig GetRealmPathConfig()
@@ -1576,26 +1571,44 @@ namespace DOL.GS.Scripts
         private static readonly int[] AlbionKeepIds = { 55, 56, 51 };
         private static readonly int[] MidgardKeepIds = { 81, 80, 79 };
         private static readonly int[] HiberniaKeepIds = { 105, 106, 103 };
+        private static readonly GameLocation AlbionOdinLocation = new("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
+        private static readonly GameLocation AlbionEmainLocation = new("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
+        private static readonly GameLocation AlbionSnowdoniaLocation = new("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
+        private static readonly GameLocation AlbionHomeRealmFallbackLocation = new("Home Realm Alb", (int)ERegion.AlbionMainland, 604013, 353126, 5080, 2746);
+        private static readonly GameLocation AlbionHomeLocation = new("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
+        private static readonly GameLocation AlbionCityLocation = new("City Alb", 10, 36226, 29820, 7971);
+        private static readonly GameLocation AlbionKeepLocation = new("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
+        private static readonly GameLocation AlbionBattlegroundLocation = new("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+        private static readonly GameLocation AlbionDarknessFallsLocation = new("DF Alb", 249, 31670, 27908, 22893);
+        private static readonly GameLocation AlbionHousingEntranceLocation = new("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
+        private static readonly GameLocation MidgardHadrianLocation = new("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
+        private static readonly GameLocation MidgardEmainLocation = new("Emain Mid", (int)ERegion.HiberniaMainland, 474107, 295199, 3871);
+        private static readonly GameLocation MidgardVindsaulLocation = new("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
+        private static readonly GameLocation MidgardHomeRealmFallbackLocation = new("Home Realm Mid", (int)ERegion.MidgardMainland, 654627, 623113, 7759, 1386);
+        private static readonly GameLocation MidgardHomeLocation = new("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
+        private static readonly GameLocation MidgardCityLocation = new("City Mid", 101, 31746, 27429, 8792);
+        private static readonly GameLocation MidgardKeepLocation = new("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
+        private static readonly GameLocation MidgardBattlegroundLocation = new("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+        private static readonly GameLocation MidgardDarknessFallsLocation = new("DF Mid", 249, 18584, 18887, 22892);
+        private static readonly GameLocation MidgardHousingEntranceLocation = new("Housing Entrance Mid", 102, 526776, 561737, 3634, 3971);
+        private static readonly GameLocation HiberniaOdinLocation = new("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
+        private static readonly GameLocation HiberniaHadrianLocation = new("Hadrian Hib", (int)ERegion.AlbionMainland, 605743, 293676, 4839);
+        private static readonly GameLocation HiberniaCainLocation = new("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
+        private static readonly GameLocation HiberniaHomeRealmFallbackLocation = new("Home Realm Hib", (int)ERegion.HiberniaMainland, 426159, 341332, 2406, 2509);
+        private static readonly GameLocation HiberniaHomeLocation = new("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
+        private static readonly GameLocation HiberniaCityLocation = new("City Hib", 201, 34140, 32058, 8047);
+        private static readonly GameLocation HiberniaKeepLocation = new("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
+        private static readonly GameLocation HiberniaBattlegroundLocation = new("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+        private static readonly GameLocation HiberniaDarknessFallsLocation = new("DF Hib", 249, 46385, 40298, 21357);
+        private static readonly GameLocation HiberniaHousingEntranceLocation = new("Housing Entrance Hib", 202, 555117, 526463, 3012, 1045);
 
         private List<OFAssistant> _assistants;
         private List<OFAssistant> Assistants
         {
             get
             {
-                if (_assistants == null)
-                {
-                    _assistants = new List<OFAssistant>();
-                    foreach (GameNPC assistant in GetNPCsInRadius(5000))
-                    {
-                        if (assistant is OFAssistant ofAssistant
-                            && ofAssistant.Realm == Realm
-                            && ofAssistant.CurrentRegionID == CurrentRegionID)
-                        {
-                            _assistants.Add(ofAssistant);
-                        }
-                    }
-                    _assistants.Sort(CompareAssistantSpawnOrder);
-                }
+                if (_assistants == null || !IsAssistantCacheValid())
+                    RebuildAssistantCache();
 
                 return _assistants;
             }
@@ -1610,22 +1623,21 @@ namespace DOL.GS.Scripts
         private ECSGameTimer _secondaryEffectTimer;
         private ECSGameTimer followupTimer;
         private ECSGameTimer _secondaryTeleportTimer;
-        private ECSGameTimer _assistantStartWalkTimer;
         private long _nextPrimaryEffectTick;
         private long _nextSecondaryEffectTick;
         private TeleporterPathState _pathState = TeleporterPathState.Idle;
         private LeaderRouteConfig _resolvedLeaderRoute;
         private PathPoint _resolvedForwardPathStartPoint;
         private bool _forwardPathStartPointResolved;
+        private PathPoint _resolvedReverseFormationPathPoint;
+        private bool _reverseFormationPathPointResolved;
         private PathPoint _pendingRejoinPathPoint;
         private bool _pendingBreakOffAtPathPoint;
         private bool _pendingReturnToSpawnAtPathPoint;
         private ECSGameTimer _returnToCeremonyTimer;
         private long _outboundWalkStartTick;
         private long _returnWalkStartTick;
-        private long _returnStartTick;
         private int _observedOutboundWalkMilliseconds;
-        private int _observedReturnWalkMilliseconds;
 
         public void CastEffect()
         {
@@ -1682,13 +1694,13 @@ namespace DOL.GS.Scripts
                 return;
 
             StopReturnToCeremonyTimer();
+            InvalidateAssistantCache();
             _pendingBreakOffAtPathPoint = false;
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingRejoinPathPoint = null;
             _nextPrimaryEffectTick = nextCeremonyStartTick;
-            _outboundWalkStartTick = 0;
+            _outboundWalkStartTick = GameLoop.GameLoopTime;
             _returnWalkStartTick = 0;
-            _returnStartTick = 0;
             StartForwardPathAsLeader();
         }
 
@@ -1701,14 +1713,11 @@ namespace DOL.GS.Scripts
                 return;
 
             StopReturnToCeremonyTimer();
-            _assistantStartWalkTimer?.Stop();
-            _assistantStartWalkTimer = null;
             _pendingBreakOffAtPathPoint = false;
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingRejoinPathPoint = null;
             _outboundWalkStartTick = 0;
             _returnWalkStartTick = 0;
-            _returnStartTick = 0;
             ClearPathing();
             StopMoving();
             MoveTo(CurrentRegionID, SpawnPoint.X, SpawnPoint.Y, SpawnPoint.Z, SpawnHeading);
@@ -1842,7 +1851,6 @@ namespace DOL.GS.Scripts
 
         public void StartCeremonyReturnPath()
         {
-            _returnStartTick = GameLoop.GameLoopTime;
             _pendingRejoinPathPoint = GetReverseFormationPathPoint();
 
             if (_pendingRejoinPathPoint != null && !IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius))
@@ -1858,7 +1866,8 @@ namespace DOL.GS.Scripts
 
         public long GetForwardFormationLeadTick()
         {
-            return _pathState == TeleporterPathState.WalkingAway && _outboundWalkStartTick > 0
+            return _pathState == TeleporterPathState.WalkingAway
+                && _outboundWalkStartTick > 0
                 ? _outboundWalkStartTick
                 : 0;
         }
@@ -1916,7 +1925,6 @@ namespace DOL.GS.Scripts
                 StopMoving();
                 PathID = forwardPathID;
                 CurrentPathPoint = null;
-                _outboundWalkStartTick = GameLoop.GameLoopTime;
                 _pathState = TeleporterPathState.WalkingAway;
                 MoveOnPath(TeleporterWalkSpeed);
                 return;
@@ -1946,7 +1954,6 @@ namespace DOL.GS.Scripts
             StopMoving();
             PathID = forwardPathID;
             CurrentPathPoint = forwardPathStartPoint;
-            _outboundWalkStartTick = GameLoop.GameLoopTime;
             _pathState = TeleporterPathState.WalkingAway;
             MoveOnPath(TeleporterWalkSpeed);
         }
@@ -1999,7 +2006,6 @@ namespace DOL.GS.Scripts
         {
             ClearPathing();
             StopMoving();
-            CaptureObservedReturnWalkTime();
             _returnWalkStartTick = 0;
             TurnTo(SpawnHeading);
             _pathState = TeleporterPathState.Idle;
@@ -2039,8 +2045,8 @@ namespace DOL.GS.Scripts
                 if (assistant == null || assistant.ObjectState != eObjectState.Active)
                     continue;
 
-                int assistantLeadTimeMilliseconds = assistant.GetReverseFormationSetupLeadTimeMilliseconds();
-                int assistantDelayMilliseconds = Math.Max(0, coordinatedSetupLeadTimeMilliseconds - assistantLeadTimeMilliseconds);
+                int assistantSetupLeadTimeMilliseconds = assistant.GetReverseFormationSetupLeadTimeMilliseconds();
+                int assistantDelayMilliseconds = Math.Max(0, coordinatedSetupLeadTimeMilliseconds - assistantSetupLeadTimeMilliseconds);
                 assistant.BeginCoordinatedReturn(assistantDelayMilliseconds);
             }
 
@@ -2062,6 +2068,18 @@ namespace DOL.GS.Scripts
 
         public int GetCoordinatedReturnLeadTimeMilliseconds()
         {
+            int coordinatedSetupLeadTimeMilliseconds = GetReverseFormationSetupLeadTimeMilliseconds();
+
+            foreach (OFAssistant assistant in Assistants)
+            {
+                if (assistant == null || assistant.ObjectState != eObjectState.Active)
+                    continue;
+
+                int assistantSetupLeadTimeMilliseconds = assistant.GetReverseFormationSetupLeadTimeMilliseconds();
+                if (assistantSetupLeadTimeMilliseconds > coordinatedSetupLeadTimeMilliseconds)
+                    coordinatedSetupLeadTimeMilliseconds = assistantSetupLeadTimeMilliseconds;
+            }
+
             int leadTimeMilliseconds = GetObservedOutboundLeadTimeMilliseconds();
 
             foreach (OFAssistant assistant in Assistants)
@@ -2069,7 +2087,7 @@ namespace DOL.GS.Scripts
                 if (assistant == null || assistant.ObjectState != eObjectState.Active)
                     continue;
 
-                int assistantLeadTimeMilliseconds = assistant.GetCoordinatedReturnLeadTimeMilliseconds();
+                int assistantLeadTimeMilliseconds = assistant.GetCoordinatedReturnLeadTimeMilliseconds(coordinatedSetupLeadTimeMilliseconds);
                 if (assistantLeadTimeMilliseconds > leadTimeMilliseconds)
                     leadTimeMilliseconds = assistantLeadTimeMilliseconds;
             }
@@ -2128,26 +2146,6 @@ namespace DOL.GS.Scripts
             return _observedOutboundWalkMilliseconds + ReturnTimingSafetyBufferMilliseconds;
         }
 
-        private void CaptureObservedReturnWalkTime()
-        {
-            if (_returnStartTick <= 0)
-                return;
-
-            long observedMilliseconds = GameLoop.GameLoopTime - _returnStartTick;
-            _returnStartTick = 0;
-
-            if (observedMilliseconds <= 0)
-                return;
-
-            if (observedMilliseconds >= int.MaxValue)
-            {
-                _observedReturnWalkMilliseconds = int.MaxValue;
-                return;
-            }
-
-            _observedReturnWalkMilliseconds = Math.Max(_observedReturnWalkMilliseconds, (int)observedMilliseconds);
-        }
-
         private bool IsAtConfiguredPosition(Point3D point, int radius)
         {
             return point != null && IsWithinRadius(point, radius);
@@ -2177,6 +2175,9 @@ namespace DOL.GS.Scripts
 
         private PathPoint GetReverseFormationPathPoint()
         {
+            if (_reverseFormationPathPointResolved)
+                return _resolvedReverseFormationPathPoint;
+
             LeaderRouteConfig routeConfig = GetLeaderRoute();
             if (routeConfig == null || string.IsNullOrEmpty(routeConfig.ReversePathID))
                 return null;
@@ -2189,9 +2190,12 @@ namespace DOL.GS.Scripts
                 _ => null
             };
 
-            return string.IsNullOrEmpty(formationTriggerName)
-                ? null
-                : FindPathPointByTrigger(routeConfig.ReversePathID, formationTriggerName);
+            if (string.IsNullOrEmpty(formationTriggerName))
+                return null;
+
+            _reverseFormationPathPointResolved = true;
+            _resolvedReverseFormationPathPoint = FindPathPointByTrigger(routeConfig.ReversePathID, formationTriggerName);
+            return _resolvedReverseFormationPathPoint;
         }
 
         private bool AreAssistantsReadyForReverseFormation()
@@ -2263,6 +2267,7 @@ namespace DOL.GS.Scripts
             if (HasPendingCeremony(currentTime))
                 return;
 
+            InvalidateAssistantCache();
             if (!CanStartCeremonyCycle())
                 return;
 
@@ -2271,6 +2276,7 @@ namespace DOL.GS.Scripts
 
         public void ForceStartCeremonyCycle()
         {
+            InvalidateAssistantCache();
             ScheduleCeremonyCycle(GameLoop.GameLoopTime + InitialCeremonyDelayMilliseconds);
         }
 
@@ -2346,12 +2352,7 @@ namespace DOL.GS.Scripts
                 new ECSGameTimer(this, SendDelayedPortSpellEffectAnimationCallback, 5000);
 
                 castTimer = null;
-                _primaryTeleportTimer = new ECSGameTimer(this, (timer) =>
-                {
-                    _primaryTeleportTimer = null;
-                    NecklaceTeleport(false);
-                    return 0;
-                }, CastToTeleportDelayMilliseconds);
+                _primaryTeleportTimer = new ECSGameTimer(this, PrimaryTeleportTimerCallback, CastToTeleportDelayMilliseconds);
             }
             else if (selfRegenerationTimer == followupTimer)
             {
@@ -2359,14 +2360,23 @@ namespace DOL.GS.Scripts
                 new ECSGameTimer(this, SendDelayedSecondPortSpellEffectAnimationCallback, 5000);
 
                 followupTimer = null;
-                _secondaryTeleportTimer = new ECSGameTimer(this, (timer) =>
-                {
-                    _secondaryTeleportTimer = null;
-                    NecklaceTeleport(true);
-                    return 0;
-                }, CastToTeleportDelayMilliseconds);
+                _secondaryTeleportTimer = new ECSGameTimer(this, SecondaryTeleportTimerCallback, CastToTeleportDelayMilliseconds);
             }
 
+            return 0;
+        }
+
+        private int PrimaryTeleportTimerCallback(ECSGameTimer timer)
+        {
+            _primaryTeleportTimer = null;
+            NecklaceTeleport(false);
+            return 0;
+        }
+
+        private int SecondaryTeleportTimerCallback(ECSGameTimer timer)
+        {
+            _secondaryTeleportTimer = null;
+            NecklaceTeleport(true);
             return 0;
         }
 
@@ -2431,8 +2441,6 @@ namespace DOL.GS.Scripts
             _secondaryTeleportTimer?.Stop();
             _secondaryTeleportTimer = null;
 
-            _assistantStartWalkTimer?.Stop();
-            _assistantStartWalkTimer = null;
         }
 
         private void NecklaceTeleport(bool secondaryCeremony)
@@ -2451,32 +2459,32 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
+                                    PortLocation = AlbionOdinLocation;
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
+                                    PortLocation = AlbionEmainLocation;
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
+                                    PortLocation = AlbionSnowdoniaLocation;
                                     break;
                                 case HomeRealmID:
                                     if (player.CurrentRegionID == (int)ERegion.AlbionMainland && (FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive))
                                         PortLocation = FrontierPortalService.AlbPrimaryActive ? FrontierPortalService.AlbPrimaryLocation : FrontierPortalService.AlbSecondaryLocation;
                                     else
-                                        PortLocation = new GameLocation("Home Realm Alb", (int)ERegion.AlbionMainland, 604013, 353126, 5080, 2746);
+                                        PortLocation = AlbionHomeRealmFallbackLocation;
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
+                                    PortLocation = AlbionHomeLocation;
                                     break;
                                 case CityID:
-                                    PortLocation = new GameLocation("City Alb", 10, 36226, 29820, 7971);
+                                    PortLocation = AlbionCityLocation;
                                     break;
                                 case KeepID:
                                     if (!IsAllowedToKeepJump(player))
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
+                                    PortLocation = AlbionKeepLocation;
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
@@ -2484,7 +2492,7 @@ namespace DOL.GS.Scripts
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+                                        PortLocation = AlbionBattlegroundLocation;
                                     }
                                     else if (battleground != null)
                                     {
@@ -2492,7 +2500,7 @@ namespace DOL.GS.Scripts
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
                                             player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
+                                            PortLocation = AlbionBattlegroundLocation;
                                         }
                                         else
                                         {
@@ -2507,10 +2515,10 @@ namespace DOL.GS.Scripts
                                     break;
                                 case DarknessFallsID:
                                 case DarknessSealsPortID:
-                                    PortLocation = new GameLocation("DF Alb", 249, 31670, 27908, 22893);
+                                    PortLocation = AlbionDarknessFallsLocation;
                                     break;
                                 case AlbionHousingEntID:
-                                    PortLocation = new GameLocation("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
+                                    PortLocation = AlbionHousingEntranceLocation;
                                     break;
                                 case PersonalHouseID:
                                     House house = HouseMgr.GetHouseByPlayer(player);
@@ -2582,32 +2590,32 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
+                                    PortLocation = MidgardHadrianLocation;
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Mid", (int)ERegion.HiberniaMainland, 474107, 295199, 3871);
+                                    PortLocation = MidgardEmainLocation;
                                     break;
                                 case VindsaulID:
-                                    PortLocation = new GameLocation("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
+                                    PortLocation = MidgardVindsaulLocation;
                                     break;
                                 case HomeRealmID:
                                     if (player.CurrentRegionID == (int)ERegion.MidgardMainland && (FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive))
                                         PortLocation = FrontierPortalService.MidPrimaryActive ? FrontierPortalService.MidPrimaryLocation : FrontierPortalService.MidSecondaryLocation;
                                     else
-                                        PortLocation = new GameLocation("Home Realm Mid", (int)ERegion.MidgardMainland, 654627, 623113, 7759, 1386);
+                                        PortLocation = MidgardHomeRealmFallbackLocation;
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
+                                    PortLocation = MidgardHomeLocation;
                                     break;
                                 case CityID:
-                                    PortLocation = new GameLocation("City Mid", 101, 31746, 27429, 8792);
+                                    PortLocation = MidgardCityLocation;
                                     break;
                                 case KeepID:
                                     if (!IsAllowedToKeepJump(player))
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
+                                    PortLocation = MidgardKeepLocation;
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
@@ -2615,14 +2623,14 @@ namespace DOL.GS.Scripts
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+                                        PortLocation = MidgardBattlegroundLocation;
                                     }
                                     else if (battleground != null)
                                     {
                                         // Check level and realm rank restrictions from battleground table
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel && player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+                                            PortLocation = MidgardBattlegroundLocation;
                                         }
                                         else
                                         {
@@ -2637,10 +2645,10 @@ namespace DOL.GS.Scripts
                                     break;
                                 case DarknessFallsID:
                                 case DarknessSealsPortID:
-                                    PortLocation = new GameLocation("DF Mid", 249, 18584, 18887, 22892);
+                                    PortLocation = MidgardDarknessFallsLocation;
                                     break;
                                 case MidgardHousingEntID:
-                                    PortLocation = new GameLocation("Housing Entrance Mid", 102, 526776, 561737, 3634, 3971);
+                                    PortLocation = MidgardHousingEntranceLocation;
                                     break;
                                 case PersonalHouseID:
                                     House house = HouseMgr.GetHouseByPlayer(player);
@@ -2712,32 +2720,32 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
+                                    PortLocation = HiberniaOdinLocation;
                                     break;
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Hib", (int)ERegion.AlbionMainland, 605743, 293676, 4839);
+                                    PortLocation = HiberniaHadrianLocation;
                                     break;
                                 case CainID:
-                                    PortLocation = new GameLocation("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
+                                    PortLocation = HiberniaCainLocation;
                                     break;
                                 case HomeRealmID:
                                     if (player.CurrentRegionID == (int)ERegion.HiberniaMainland && (FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive))
                                         PortLocation = FrontierPortalService.HibPrimaryActive ? FrontierPortalService.HibPrimaryLocation : FrontierPortalService.HibSecondaryLocation;
                                     else
-                                        PortLocation = new GameLocation("Home Realm Hib", (int)ERegion.HiberniaMainland, 426159, 341332, 2406, 2509);
+                                        PortLocation = HiberniaHomeRealmFallbackLocation;
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
+                                    PortLocation = HiberniaHomeLocation;
                                     break;
                                 case CityID:
-                                    PortLocation = new GameLocation("City Hib", 201, 34140, 32058, 8047);
+                                    PortLocation = HiberniaCityLocation;
                                     break;
                                 case KeepID:
                                     if (!IsAllowedToKeepJump(player))
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
+                                    PortLocation = HiberniaKeepLocation;
                                     break;
                                 case BattlegroundsID:
                                     // Get battleground info from database to check restrictions
@@ -2745,7 +2753,7 @@ namespace DOL.GS.Scripts
                                     if (player.Client.Account.PrivLevel > 1)
                                     {
                                         // Staff members bypass all restrictions
-                                        PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+                                        PortLocation = HiberniaBattlegroundLocation;
                                     }
                                     else if (battleground != null)
                                     {
@@ -2753,7 +2761,7 @@ namespace DOL.GS.Scripts
                                         if (player.Level >= battleground.MinLevel && player.Level <= battleground.MaxLevel &&
                                             player.RealmLevel <= battleground.MaxRealmLevel)
                                         {
-                                            PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
+                                            PortLocation = HiberniaBattlegroundLocation;
                                         }
                                         else
                                         {
@@ -2768,10 +2776,10 @@ namespace DOL.GS.Scripts
                                     break;
                                 case DarknessFallsID:
                                 case DarknessSealsPortID:
-                                    PortLocation = new GameLocation("DF Hib", 249, 46385, 40298, 21357);
+                                    PortLocation = HiberniaDarknessFallsLocation;
                                     break;
                                 case HiberniaHousingEntID:
-                                    PortLocation = new GameLocation("Housing Entrance Hib", 202, 555117, 526463, 3012, 1045);
+                                    PortLocation = HiberniaHousingEntranceLocation;
                                     break;
                                 case PersonalHouseID:
                                     House house = HouseMgr.GetHouseByPlayer(player);
@@ -2877,18 +2885,11 @@ namespace DOL.GS.Scripts
             long nextCeremonyEffectTick = GameLoop.GameLoopTime + (long)ReportInterval * 1000;
 
             ScheduleCeremonyCycle(nextCeremonyEffectTick);
-            _assistantStartWalkTimer?.Stop();
-            _assistantStartWalkTimer = new ECSGameTimer(this, timer =>
+            StartIdleWalkPath(nextCeremonyEffectTick);
+            foreach (OFAssistant assistant in Assistants)
             {
-                _assistantStartWalkTimer = null;
-                StartIdleWalkPath(nextCeremonyEffectTick);
-                foreach (OFAssistant assistant in Assistants)
-                {
-                    assistant.StartIdleWalkPath(nextCeremonyEffectTick);
-                }
-
-                return 0;
-            }, 1000);
+                assistant.StartIdleWalkPath(nextCeremonyEffectTick);
+            }
         }
 
         private static int CompareAssistantSpawnOrder(OFAssistant left, OFAssistant right)
@@ -2997,10 +2998,77 @@ namespace DOL.GS.Scripts
             StopMoving();
             _nextPrimaryEffectTick = 0;
             _nextSecondaryEffectTick = 0;
-
-            _assistants = null;
+            _resolvedReverseFormationPathPoint = null;
+            _reverseFormationPathPointResolved = false;
+            InvalidateAssistantCache();
 
             return base.RemoveFromWorld();
+        }
+
+        internal List<OFAssistant> GetAssistantsForFormation()
+        {
+            return Assistants;
+        }
+
+        internal int GetAssistantSpawnIndex(OFAssistant assistant)
+        {
+            List<OFAssistant> assistants = Assistants;
+            if (assistant == null || assistants == null)
+                return -1;
+
+            for (int i = 0; i < assistants.Count; i++)
+            {
+                if (ReferenceEquals(assistants[i], assistant))
+                    return i;
+            }
+
+            return -1;
+        }
+
+        private void InvalidateAssistantCache()
+        {
+            _assistants = null;
+        }
+
+        private bool IsAssistantCacheValid()
+        {
+            if (_assistants == null)
+                return false;
+
+            for (int i = 0; i < _assistants.Count; i++)
+            {
+                OFAssistant assistant = _assistants[i];
+                if (assistant == null
+                    || assistant.ObjectState != eObjectState.Active
+                    || assistant.Realm != Realm
+                    || assistant.CurrentRegionID != CurrentRegionID)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void RebuildAssistantCache()
+        {
+            int expectedCount = OFAssistant.GetConfiguredAssistantCount(Realm);
+            int capacity = expectedCount > 0 ? expectedCount : 8;
+            List<OFAssistant> assistants = new List<OFAssistant>(capacity);
+
+            foreach (GameNPC npc in GetNPCsInRadius(5000))
+            {
+                if (npc is OFAssistant assistant
+                    && assistant.ObjectState == eObjectState.Active
+                    && assistant.Realm == Realm
+                    && assistant.CurrentRegionID == CurrentRegionID)
+                {
+                    assistants.Add(assistant);
+                }
+            }
+
+            assistants.Sort(CompareAssistantSpawnOrder);
+            _assistants = assistants;
         }
 
         private void SetEquipmentTemplateForHibernia()
@@ -3183,12 +3251,6 @@ namespace DOL.GS.Scripts
 
             if (teleporter.IsCasting)
                 return;
-
-            foreach (var effect in teleporter.EffectList)
-            {
-                if (effect.Name == "TELEPORTER_EFFECT")
-                    return;
-            }
 
             teleporter.StartTeleporting();
         }
