@@ -30,6 +30,7 @@ namespace DOL.GS.Commands
 		"GMCommands.Crafting.Description",
 		"GMCommands.Crafting.Usage.Add",
 		"GMCommands.Crafting.Usage.Change",
+		"/crafting reset",
 		"/crafting salvageadd <SalvageYieldID (0 for next free)> <MaterialId_nb> <Count> [Realm] [PackageID]",
 		"/crafting salvageupdate <SalvageYieldID> <MaterialId_nb> <Count> <Realm> [PackageID]",
 		"/crafting salvageinfo <SalvageYieldID>",
@@ -309,6 +310,15 @@ namespace DOL.GS.Commands
 							break;
 						}
 					#endregion Change
+					#region Reset
+					case "reset":
+						{
+							target.ResetCraftingSkills(true);
+							target.SaveIntoDatabase();
+							DisplayMessage(client, $"{target.Name}'s crafting skills have been reset to 0.");
+							break;
+						}
+					#endregion Reset
 					#region Default
 					default:
 						{

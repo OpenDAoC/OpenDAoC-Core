@@ -14038,6 +14038,33 @@ namespace DOL.GS
             return true;
         }
 
+        public virtual void ResetCraftingSkills(bool sendUpdates = false)
+        {
+            lock (_craftingLock)
+            {
+                for (int skillId = 1; skillId <= (int)eCraftingSkill._Last; skillId++)
+                {
+                    eCraftingSkill skill = (eCraftingSkill)skillId;
+                    if (CraftingMgr.getSkillbyEnum(skill) != null)
+                        m_craftingSkills[skill] = 0;
+                }
+            }
+
+            SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
+
+            if (DBCharacter != null)
+            {
+                DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+                SaveCraftingSkills();
+            }
+
+            if (sendUpdates)
+            {
+                Out.SendUpdatePlayer();
+                Out.SendUpdateCraftingSkills();
+            }
+        }
+
         /// <summary>
         /// Get the specified player crafting skill value
         /// </summary>
