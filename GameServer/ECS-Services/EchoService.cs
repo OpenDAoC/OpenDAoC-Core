@@ -291,29 +291,7 @@ namespace DOL.GS
             {
                 if (mob == null) continue;
 
-                mob.EchoCamp = null;
-
-                if (camp.OriginalMobState.TryGetValue(mob, out var orig))
-                {
-                    mob.Size = orig.Size;               // Size setter broadcasts SendModelAndSizeChange to clients
-                    mob.RoamingRange = orig.RoamingRange;
-                    mob.GuildName = orig.GuildName;     // GuildName setter calls ClientService.CreateObjectForPlayers
-                }
-                else
-                {
-                    mob.GuildName = string.Empty;
-                }
-
-                if (camp.Effect == EchoCampEffect.Ghost)
-                    mob.Flags &= ~GameNPC.eFlags.GHOST; // Flags setter calls ClientService.CreateObjectForPlayers
-
-                // Restore standard ROAMING FSM state so mob resumes normal behaviour
-                if (mob.Brain is StandardMobBrain smb)
-                {
-                    smb.FSM.Add(new StandardMobState_ROAMING(smb));
-                    smb.FSM.SetCurrentState(eFSMStateType.IDLE);
-                    mob.StopMoving();
-                }
+                RestoreCampMobState(camp, mob);
             }
 
             // Remove the Lost Soul NPC
@@ -986,6 +964,7 @@ namespace DOL.GS
                 camp.ClearedBroadcastSent = true;
                 BroadcastCampCleared(zoneId, camp);
                 RemoveEchoCampMarkerForClearedCamp(zoneId, camp);
+                SuppressCampMemberRespawnsAfterClear(camp);
 
                 RewardExplorationItemsForCamp(camp);
                 camp.NPC?.NotifyItsOver(camp.LastKiller);
@@ -1010,6 +989,48 @@ namespace DOL.GS
             }
 
             RemoveEchoCampMapMarker(zoneId, camp);
+        }
+
+        private static void SuppressCampMemberRespawnsAfterClear(EchoCamp camp)
+        {
+            if (camp?.Members == null)
+                return;
+
+            foreach (GameNPC mob in camp.Members)
+            {
+                if (mob == null)
+                    continue;
+
+                mob.StopRespawnTimer();
+                RestoreCampMobState(camp, mob);
+            }
+        }
+
+        private static void RestoreCampMobState(EchoCamp camp, GameNPC mob)
+        {
+            mob.EchoCamp = null;
+
+            if (camp.OriginalMobState.TryGetValue(mob, out var orig))
+            {
+                mob.Size = orig.Size;               // Size setter broadcasts SendModelAndSizeChange to clients
+                mob.RoamingRange = orig.RoamingRange;
+                mob.GuildName = orig.GuildName;     // GuildName setter calls ClientService.CreateObjectForPlayers
+            }
+            else
+            {
+                mob.GuildName = string.Empty;
+            }
+
+            if (camp.Effect == EchoCampEffect.Ghost)
+                mob.Flags &= ~GameNPC.eFlags.GHOST; // Flags setter calls ClientService.CreateObjectForPlayers
+
+            // Restore standard ROAMING FSM state so mob resumes normal behaviour.
+            if (mob.Brain is StandardMobBrain smb)
+            {
+                smb.FSM.Add(new StandardMobState_ROAMING(smb));
+                smb.FSM.SetCurrentState(eFSMStateType.IDLE);
+                mob.StopMoving();
+            }
         }
 
         private static ushort GetCampZoneId(GameNPC mob, EchoCamp camp)
@@ -1680,6 +1701,14 @@ namespace DOL.GS
                 lock (_progressLock)
                 {
                     return _completedAndAwaitingRemoval || (Members.Count > 0 && GetAliveCount() == 0);
+                }
+            }
+
+            public bool CanRespawnMemberAsEcho()
+            {
+                lock (_progressLock)
+                {
+                    return !_completedAndAwaitingRemoval && !_clearedBroadcastSent;
                 }
             }
 

@@ -4401,7 +4401,7 @@ namespace DOL.GS
 			// Restore echo camp reference and re-apply all visual effects if the camp is still active.
 			// LoadTemplate (called above) resets Size, Flags, and GuildName from the NPC template,
 			// so we must re-apply the camp's modifications after AddToWorld.
-			if (savedEchoCamp?.NPC?.ObjectState == GameObject.eObjectState.Active && !savedEchoCamp.IsCleared())
+			if (savedEchoCamp?.NPC?.ObjectState == GameObject.eObjectState.Active && savedEchoCamp.CanRespawnMemberAsEcho())
 			{
 				EchoCamp = savedEchoCamp;
 				EchoService.Instance.ReapplyEffectsOnRespawn(this, savedEchoCamp);
