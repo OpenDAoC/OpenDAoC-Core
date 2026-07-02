@@ -2,7 +2,67 @@ import { getApiUrl } from "../config";
 import { getBTToken } from "../auth/token";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 
-export const httpGet = async (url: string) => {
+const MAX_ERROR_BODY_LENGTH = 180;
+
+const readResponseText = async (response: Response): Promise<string> => {
+  try {
+    return await response.text();
+  } catch (error) {
+    console.warn("[HTTP] failed to read response body", error);
+    return "";
+  }
+};
+
+const formatResponseError = (response: Response, bodyText: string): string => {
+  const trimmedBody = bodyText.trim();
+  const responseLabel =
+    response.status > 0
+      ? `${response.status} ${response.statusText || "HTTP error"}`.trim()
+      : response.statusText || "Network error";
+
+  if (!trimmedBody) {
+    return `Server request failed (${responseLabel}). Please try again.`;
+  }
+
+  const message =
+    trimmedBody.length > MAX_ERROR_BODY_LENGTH
+      ? `${trimmedBody.slice(0, MAX_ERROR_BODY_LENGTH)}...`
+      : trimmedBody;
+
+  return `Server request failed (${responseLabel}): ${message}`;
+};
+
+const parseJsonResponse = async (response: Response) => {
+  const bodyText = await readResponseText(response);
+
+  if (!response.ok) {
+    throw new Error(formatResponseError(response, bodyText));
+  }
+
+  if (!bodyText.trim()) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(bodyText);
+  } catch (error) {
+    console.warn("[HTTP] invalid JSON response", {
+      url: response.url,
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+      bodyPreview: bodyText.slice(0, MAX_ERROR_BODY_LENGTH),
+      error,
+    });
+    throw new Error(
+      "The server returned an invalid response. Please try again in a moment.",
+    );
+  }
+};
+
+export const httpGet = async (
+  url: string,
+  options?: { signal?: AbortSignal },
+) => {
   const fullUrl = getApiUrl(url);
 
   const token = await getBTToken();
@@ -10,19 +70,19 @@ export const httpGet = async (url: string) => {
     const response = await tauriFetch(fullUrl, {
       method: "GET",
       headers: { BT: token ?? "" },
+      signal: options?.signal,
     });
-    return await response.json();
+    return await parseJsonResponse(response as Response);
   } else {
-    let response = await fetch(fullUrl, {
+    const response = await fetch(fullUrl, {
       method: "GET",
       headers: {
         "Content-type": "application/json; charset=UTF-8",
         BT: token ?? "",
       },
+      signal: options?.signal,
     });
-    const data = await response.json();
-    console.log("dataaaaa", data);
-    return data;
+    return await parseJsonResponse(response);
   }
 };
 export const httpPost = async (
@@ -44,8 +104,7 @@ export const httpPost = async (
       },
       signal: options?.signal,
     });
-    const data = await response.json();
-    return data;
+    return await parseJsonResponse(response as Response);
   } else {
     const response = await fetch(fullUrl, {
       method: "POST",
@@ -56,8 +115,7 @@ export const httpPost = async (
       },
       signal: options?.signal,
     });
-    const data = await response.json();
-    return data;
+    return await parseJsonResponse(response);
   }
 };
 export const isInExecutable = () => {
