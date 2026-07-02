@@ -2316,7 +2316,6 @@ namespace DOL.GS.Scripts
             if (HasPendingCeremony(currentTime))
                 return;
 
-            InvalidateAssistantCache();
             if (!CanStartCeremonyCycle())
                 return;
 
