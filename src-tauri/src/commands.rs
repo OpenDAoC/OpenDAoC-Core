@@ -1254,6 +1254,13 @@ pub async fn open_webview_window(
             height = 520.0;
             window_name_label = "Loyalty".to_string();
         }
+        "Tips" => {
+            url = "/btui/tips".to_string();
+            type_str = "Tips";
+            width = 780.0;
+            height = 300.0;
+            window_name_label = "Tips".to_string();
+        }
         "Template" => {
             url = "/btui/template".to_string();
             type_str = "Template";
@@ -1461,6 +1468,23 @@ pub async fn open_webview_window(
 
             pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
             pos.y = monitor_y + ((monitor_height - final_height) / 2.0).max(0.0);
+        }
+    }
+
+    if type_str == "Tips" && !loaded_saved_position {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+            let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+            // Centered horizontally, roughly three-quarters of the way toward
+            // the top of the screen (window centered around the 1/4 height mark).
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y + (monitor_height * 0.25 - final_height / 2.0).max(0.0);
         }
     }
 

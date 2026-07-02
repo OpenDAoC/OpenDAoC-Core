@@ -40,7 +40,8 @@
     "keybindings",
     "keepreforge",
     "lootchest",
-    "lootroll"
+    "lootroll",
+    "tips"
   ],
   "permissions": [
     "http:default",
