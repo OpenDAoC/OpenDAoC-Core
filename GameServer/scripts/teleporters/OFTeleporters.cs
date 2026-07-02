@@ -925,9 +925,10 @@ namespace DOL.GS.Scripts
             if (target == null)
                 return;
 
-            // Have this here cause pathfinding leads to weird movement
-            // In fact this is scripted i think its save to use WalkTo
-            WalkTo(target, speed);
+            if (CurrentZone?.IsPathfindingEnabled == true)
+                PathTo(target, speed);
+            else
+                WalkTo(target, speed);
         }
 
         private bool IsAtConfiguredPosition(Point3D point, int radius)
