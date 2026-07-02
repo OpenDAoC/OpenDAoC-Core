@@ -12,6 +12,7 @@ using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerRules;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -367,6 +368,7 @@ namespace DOL.GS
                     return true; // Return true to prevent "command not found" message
                 }
 
+                CommandUsageStatsService.IncrementCommand(myCommand.m_cmd);
                 ExecuteCommand(client, myCommand, pars);
             }
             catch (Exception e)
