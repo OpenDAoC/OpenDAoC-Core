@@ -13,7 +13,7 @@ namespace DOL.GS.API.Realtime
 {
     public sealed class LauncherHub : Hub<ILauncherHubClient>
     {
-        private const string MiniMenuToggleHiddenMessage = "To re-open Blackthorn's Mini Menu at any time, use the /btm command";
+        private const string MiniMenuToggleHiddenMessage = "To re-open Blackthorn's Mini Menu at any time, use the /bto command";
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public override async Task OnConnectedAsync()

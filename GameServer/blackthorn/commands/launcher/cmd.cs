@@ -24,9 +24,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&cmd",
+        new[] { "&btcmd" },
         ePrivLevel.Player,
-        "Open the Command Center.",
-        "/cmd"
+        "Open the BTUI command center.",
+        "/cmd",
+        "/btcmd"
         )]
     public class CommandCenterWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

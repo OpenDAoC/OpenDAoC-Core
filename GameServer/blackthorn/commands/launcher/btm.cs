@@ -23,10 +23,11 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&btm",
+        "&bto",
+        new[] { "&btm" },
         ePrivLevel.Player,
-        "Open or close the Blackthorn mini menu.",
-        "btm"
+        "Toggle the Blackthorn mini menu.",
+        "bto"
         )]
     public class BTMiniMenuCommandHandler : AbstractCommandHandler, ICommandHandler
     {

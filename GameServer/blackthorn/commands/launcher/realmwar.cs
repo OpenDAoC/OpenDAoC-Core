@@ -37,9 +37,12 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&rw",
-        ePrivLevel.Player,
-        "Opens the Realm War Map.",
-        "Opens the Realm War Map."
+        new[] { "&btrw", "&btrealmwar" },
+        ePrivLevel.Admin,
+        "Open the Realm War map.",
+        "rw",
+        "btrw",
+        "btrealmwar"
         )]
     public class RWWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

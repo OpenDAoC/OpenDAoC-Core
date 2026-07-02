@@ -38,7 +38,7 @@ namespace DOL.GS.Commands
     [Cmd(
         "&btmap",
         ePrivLevel.Player,
-        "btmap.",
+        "Open the BTUI map window and refresh map markers.",
         "btmap"
         )]
     public class BTMapWindowCommandHandler : AbstractCommandHandler, ICommandHandler

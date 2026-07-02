@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&customise",
+        new[] { "&btcustomise" },
         ePrivLevel.Player,
-        "customise.",
-        "customise"
+        "Open character customisation in a capital city.",
+        "customise",
+        "btcustomise"
         )]
     public class customiseWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

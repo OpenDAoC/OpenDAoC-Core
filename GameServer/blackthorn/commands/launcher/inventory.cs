@@ -27,9 +27,17 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&bagpack",
+        new[] { "&inventory", "&invent", "&bags", "&btbagpack", "&btinventory", "&btinvent", "&btbags" },
         ePrivLevel.Player,
-        "bagpack.",
-        "bagpack"
+        "Open the BTUI inventory and bag window.",
+        "bagpack",
+        "inventory",
+        "invent",
+        "bags",
+        "btbagpack",
+        "btinventory",
+        "btinvent",
+        "btbags"
         )]
     public class InventoryWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
