@@ -490,6 +490,7 @@ namespace DOL.GS
                 exploreZones = ExploreZones,
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
+                isVeteran = Client.Account.TipsVeteran,
                 startingStats = new
                 {
                     strength = GetStartingStat(eStat.STR, DBCharacter?.Strength ?? GetBaseStat(eStat.STR)),
@@ -2059,6 +2060,10 @@ namespace DOL.GS
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
+
+                    // once per login, not every zone load
+                    if (!HideTips)
+                        TipsCommandHandler.SendTipWindow(this, -1);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 

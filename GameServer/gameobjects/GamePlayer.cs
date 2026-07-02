@@ -536,6 +536,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether tips are shown to this player
+        /// (delegate to property in DBCharacter)
+        /// </summary>
+        public bool HideTips
+        {
+            get { return DBCharacter == null || DBCharacter.HideTips; }
+            set { if (DBCharacter != null) DBCharacter.HideTips = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>

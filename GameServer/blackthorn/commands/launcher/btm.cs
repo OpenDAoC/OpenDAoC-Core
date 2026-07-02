@@ -41,7 +41,7 @@ namespace DOL.GS.Commands
             }
             WebSocketMessageDto_OpenWindow dto = new()
             {
-                WindowName = "MiniMenu",
+                WindowName = "MiniMenuToggle",
                 Scale = 100,
             };
 

@@ -39,6 +39,7 @@ namespace DOL.Database
 		private string m_friendStatusText;
 		private DateTime m_friendStatusUpdatedAt;
 		private bool m_friendPrivacyMode;
+		private bool m_tipsVeteran;
 
         // Lock for thread-safe access to achievement and badge arrays.
         private readonly Lock m_achievementsLock = new();
@@ -381,6 +382,16 @@ namespace DOL.Database
 		{
 			get { return m_friendPrivacyMode; }
 			set { Dirty = true; m_friendPrivacyMode = value; }
+		}
+
+		/// <summary>
+		/// Whether tips are tailored for veteran DAoC players (true) or new players (false)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool TipsVeteran
+		{
+			get { return m_tipsVeteran; }
+			set { Dirty = true; m_tipsVeteran = value; }
 		}
 
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
