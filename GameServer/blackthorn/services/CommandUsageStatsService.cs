@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Services
@@ -47,14 +46,24 @@ namespace DOL.GS.Services
             if (TryGetRedisTopCommands(count, out List<CommandUsageCount> redisCounts))
                 return redisCounts;
 
-            return _localCounts
-                .Where(pair => pair.Value > 0)
-                .OrderByDescending(pair => pair.Value)
-                .ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-                .Take(count)
-                .Select(pair => new CommandUsageCount(GetDisplayCommandName(pair.Key), pair.Value))
-                .Where(command => !string.IsNullOrEmpty(command.CommandName))
-                .ToList();
+            List<CommandUsageCount> localCounts = new List<CommandUsageCount>();
+            foreach (KeyValuePair<string, long> pair in _localCounts)
+            {
+                if (pair.Value <= 0)
+                    continue;
+
+                string commandName = GetDisplayCommandName(pair.Key);
+                if (string.IsNullOrEmpty(commandName))
+                    continue;
+
+                localCounts.Add(new CommandUsageCount(commandName, pair.Value));
+            }
+
+            localCounts.Sort(CompareCommandUsageCounts);
+            if (localCounts.Count > count)
+                localCounts.RemoveRange(count, localCounts.Count - count);
+
+            return localCounts;
         }
 
         private static bool TryIncrementRedis(string counterKey)
@@ -85,14 +94,29 @@ namespace DOL.GS.Services
                 return false;
             }
 
-            commands = redisCounts
-                .Where(pair => pair.Value > 0)
-                .Select(pair => new CommandUsageCount(GetDisplayCommandName(pair.Key), pair.Value))
-                .Where(command => !string.IsNullOrEmpty(command.CommandName))
-                .ToList();
+            foreach (KeyValuePair<string, long> pair in redisCounts)
+            {
+                if (pair.Value <= 0)
+                    continue;
+
+                string commandName = GetDisplayCommandName(pair.Key);
+                if (string.IsNullOrEmpty(commandName))
+                    continue;
+
+                commands.Add(new CommandUsageCount(commandName, pair.Value));
+            }
 
             _redisRetryAfterUtc = DateTime.MinValue;
             return true;
+        }
+
+        private static int CompareCommandUsageCounts(CommandUsageCount left, CommandUsageCount right)
+        {
+            int countComparison = right.Count.CompareTo(left.Count);
+            if (countComparison != 0)
+                return countComparison;
+
+            return StringComparer.OrdinalIgnoreCase.Compare(left.CommandName, right.CommandName);
         }
 
         private static bool ShouldTryRedis()
