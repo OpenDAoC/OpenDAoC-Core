@@ -357,6 +357,58 @@ namespace DOL.GS.Keeps
             return needs;
         }
 
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            return GetCraftNeedsForPlayerCraftSkill(player, craftSkill, maxCraftLevel, 0, suppliedSlots, equipmentNeeds, count);
+        }
+
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            List<GuardCraftNeed> needs = new();
+            if (player == null || count <= 0)
+                return needs;
+
+            GuardCraftSkillCandidate candidate = new()
+            {
+                Skill = craftSkill,
+                SkillValue = player.GetCraftingSkillValue(craftSkill),
+                IsPrimaryCraft = craftSkill == player.CraftingPrimarySkill
+            };
+
+            HashSet<eInventorySlot> excludedSlots = suppliedSlots != null
+                ? new HashSet<eInventorySlot>(suppliedSlots)
+                : new HashSet<eInventorySlot>();
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!TryBuildCraftNeed(candidate, maxCraftLevel, minCraftLevel, excludedSlots, equipmentNeeds, out GuardCraftNeed need))
+                    break;
+
+                string displayName = GetCraftNeedDisplayName(need);
+                bool hasExistingNeed = false;
+                foreach (GuardCraftNeed existingNeed in needs)
+                {
+                    if (string.Equals(GetCraftNeedDisplayName(existingNeed), displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasExistingNeed = true;
+                        break;
+                    }
+                }
+
+                if (hasExistingNeed)
+                {
+                    excludedSlots.Add(need.Slot);
+                    i--;
+                    continue;
+                }
+
+                needs.Add(need);
+                excludedSlots.Add(need.Slot);
+            }
+
+            return needs;
+        }
+
         public static string GetLowKeepCraftSkillMessage(GamePlayer player, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds)
         {
             return GetLowKeepCraftSkillMessage(player, equipmentNeeds, out string message) ? message : null;
@@ -564,7 +616,7 @@ namespace DOL.GS.Keeps
             return builder.ToString();
         }
 
-        private static string GetCraftSkillDisplayName(eCraftingSkill skill)
+        public static string GetCraftSkillDisplayName(eCraftingSkill skill)
         {
             return skill switch
             {
