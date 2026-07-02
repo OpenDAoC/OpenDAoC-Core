@@ -21,16 +21,15 @@ const SIZE = {
   Height: 300,
 };
 
-// Max character level. At the level cap, players still see newbie tips — just
-// no longer prioritized ahead of veteran tips.
-const MAX_LEVEL = 50;
-
 interface Tip {
   Title: string;
   Description: string;
-  ClassID: number;
+  // Classes this tip applies to. Empty or containing 0 means "all classes".
+  ClassID: number[];
   PlayerMinLevel: number;
+  PlayerMaxLevel: number;
   PlayerMinRealmRank: number;
+  PlayerMaxRealmRank: number;
   TipID: number;
   IsNewbieTip: boolean;
   // Optional — when set the "Go To Feature" button opens the related window.
@@ -58,11 +57,44 @@ const shuffle = <T,>(items: T[]): T[] => {
 // wired up here without touching the rest of the component.
 const openTipFeature = (tip: Tip) => {
   switch (tip.TipID) {
-    case 0: // The LFG Tool
+    case 1: // Salvaging — salvage from your bag/inventory
+      openWindow({ WindowName: "Inventory" });
+      break;
+    case 2: // Crafting
+      openWindow({ WindowName: "Craft" });
+      break;
+    case 3: // Enhancing
+      openWindow({ WindowName: "Enhance" });
+      break;
+    case 4: // Looking for Group
       openWindow({ WindowName: "LFG" });
       break;
-    case 1008: // Salvaging
+    case 6: // Bags
       openWindow({ WindowName: "Inventory" });
+      break;
+    case 7: // Item Database
+      openWindow({ WindowName: "Items" });
+      break;
+    case 8: // Map
+    case 22: // Echo Camps — found on the map
+    case 31: // Exploration Points — found on the map
+    case 32: // Named Mobs — tracked on the map
+      openWindow({ WindowName: "Map" });
+      break;
+    case 9: // Reforging
+      openWindow({ WindowName: "Reforge" });
+      break;
+    case 11: // Realm Loyalty
+      openWindow({ WindowName: "Loyalty" });
+      break;
+    case 12: // Template Builder
+      openWindow({ WindowName: "Template" });
+      break;
+    case 13: // Bug Reports
+      openWindow({ WindowName: "Bug" });
+      break;
+    case 29: // BT UI Basics — BT Menu (/btm)
+      openWindow({ WindowName: "MiniMenu" });
       break;
     default:
       console.warn(`[Tips] No feature UI wired for TipID ${tip.TipID}`);
@@ -113,16 +145,14 @@ function TipsWindow() {
       window.removeEventListener("btui-window-extra-data", applyExtraData);
   }, []);
 
-  // Randomized bucketing, keyed on veteran status and level:
+  // Randomized bucketing, keyed on veteran status.
   //  - Veterans never see newbie tips — they only get veteran tips.
-  //  - Max-level players not yet flagged veteran get every tip, fully mixed, so
-  //    newbie tips aren't forced to the front.
-  //  - Everyone else gets newbie tips in the first bucket, veteran tips in the
-  //    second.
+  //  - Everyone else gets all tips shuffled.
   // Re-computed — and therefore re-randomized — whenever the player info the
   // server sends changes. When the server requests a specific TipID it is
   // pulled to the front so the window opens on it (even if it wouldn't
   // otherwise qualify).
+  // Only eligable tips are included, based on the player's level, realm rank, class, etc
   const tips = useMemo(() => {
     const level = playerInfo?.level ?? 0;
     const classId = playerInfo?.classId ?? 0;
@@ -130,25 +160,27 @@ function TipsWindow() {
     const isVeteran = playerInfo?.isVeteran ?? false;
 
     const classRelevant = (tip: Tip) =>
-      tip.ClassID === 0 || tip.ClassID === classId;
+      tip.ClassID.length === 0 ||
+      tip.ClassID.includes(0) ||
+      tip.ClassID.includes(classId);
 
     const meetsRequirements = (tip: Tip) =>
-      level >= tip.PlayerMinLevel && realmRank >= tip.PlayerMinRealmRank;
+      level >= tip.PlayerMinLevel &&
+      realmRank >= tip.PlayerMinRealmRank &&
+      (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
+      (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
 
     const eligible = TIPS.filter(
       (tip) => classRelevant(tip) && meetsRequirements(tip),
     );
 
     const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
-    const newbieTips = eligible.filter((tip) => tip.IsNewbieTip);
 
     let combined: Tip[];
     if (isVeteran) {
       combined = shuffle(veteranTips);
-    } else if (level >= MAX_LEVEL) {
-      combined = shuffle(eligible);
     } else {
-      combined = [...shuffle(newbieTips), ...shuffle(veteranTips)];
+      combined = shuffle(eligible);
     }
 
     if (requestedTipId !== undefined) {
@@ -240,7 +272,7 @@ function TipsWindow() {
                 font size changes. */}
             <div className="absolute inset-0 flex flex-col items-center px-[120px] pt-[16px] pb-[74px]">
               <div className="ysabeauBold text-center text-[34px] leading-[38px] tracking-wide text-[#d9d9d9]">
-                {currentTip.Title}
+                Tip: {currentTip.Title}
               </div>
               <img
                 src="/client/TipDivider.webp"
