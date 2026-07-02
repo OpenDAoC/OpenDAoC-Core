@@ -371,7 +371,7 @@ namespace DOL.GS
                     ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
                     : binding.Value.Spell1.Name;
 
-                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, 1, binding.Key);
+                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, binding.Key, binding.Key);
                 if (spell.InternalID == internalId)
                     return spell;
             }

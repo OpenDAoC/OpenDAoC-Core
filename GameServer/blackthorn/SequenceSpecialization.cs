@@ -30,7 +30,6 @@ namespace DOL.GS
                 return dict;
 
             List<Skill> skills = new();
-            int level = 1;
 
             foreach (var binding in player.castingComponent.CastSequences
                          .Where(entry => entry.Value?.Spell1 != null)
@@ -40,7 +39,7 @@ namespace DOL.GS
                 string name = binding.Value.Spell2 != null
                     ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
                     : binding.Value.Spell1.Name;
-                skills.Add(new SequenceSpell(name, SequenceSpellIdBase + binding.Key, icon, level++, binding.Key));
+                skills.Add(new SequenceSpell(name, SequenceSpellIdBase + binding.Key, icon, binding.Key, binding.Key));
             }
 
             if (skills.Count > 0)
