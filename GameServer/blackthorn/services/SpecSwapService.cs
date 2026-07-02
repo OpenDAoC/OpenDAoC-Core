@@ -45,17 +45,22 @@ namespace DOL.GS
             RealmLoyaltyState loyalty = player.Client == null ? RealmLoyaltyState.Empty() : RealmLoyaltyService.GetState(player.Client);
             bool isLoyalToCurrentRealm = loyalty.IsActive && loyalty.Realm == (int)player.Realm;
             int unlockedSlots = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
+            int freeSwapSlots = SpecSwapPolicy.GetFreeSpecSwapSlots(investedStoneCount);
 
             return new SpecSwapState
             {
                 ActiveSpecSwapId = NormalizeSpecSwapId(player.DBCharacter.SpecSwapId),
                 UnlockedSlots = unlockedSlots,
                 MaximumSlots = SpecSwapPolicy.MaximumSpecSlots,
+                FreeSwapSlots = freeSwapSlots,
                 InvestedStoneCount = investedStoneCount,
                 MaximumPermanentStoneUnlocks = SpecSwapPolicy.MaximumPermanentStoneUnlocks,
                 IsRealmLoyalToCurrentRealm = isLoyalToCurrentRealm,
                 ThirdSlotUnlocked = unlockedSlots >= SpecSwapPolicy.MaximumSpecSlots,
                 ThirdSlotRequiresRealmLoyalty = true,
+                PaidSpecSwapCost = SpecSwapPolicy.PaidSpecSwapCost,
+                SecondSlotFeeWaived = SpecSwapPolicy.IsSpecSwapFeeWaived(2, investedStoneCount),
+                ThirdSlotFeeWaived = SpecSwapPolicy.IsSpecSwapFeeWaived(3, investedStoneCount),
                 RequiredStoneCountForSecondSlot = SpecSwapPolicy.StonesRequiredForSecondSpecSlot,
                 RequiredStoneCountForThirdSlot = SpecSwapPolicy.StonesRequiredForThirdSpecSlot
             };
@@ -98,12 +103,64 @@ namespace DOL.GS
                 return false;
             }
 
+            long swapCost = GetSwapCost(state, targetSpecId);
+            if (swapCost > 0 && player.GetCurrentMoney() < swapCost)
+            {
+                message = BuildPaidSwapBlockedMessage(targetSpecId, swapCost);
+                return false;
+            }
+
             return true;
         }
 
         public static string BuildSwapPrompt(BTPlayer player, int targetSpecId)
         {
-            return $"WARNING: This will bring you back to Character Screen. Are you sure you want to change to spec swap #{targetSpecId}?";
+            long swapCost = GetSwapCost(player, targetSpecId);
+            string costText = swapCost > 0
+                ? $"This swap costs {Money.GetString(swapCost)}."
+                : "This swap is free.";
+
+            return $"WARNING: {costText} This will bring you back to Character Screen. Are you sure you want to change to spec swap #{targetSpecId}?";
+        }
+
+        public static long GetSwapCost(BTPlayer player, int targetSpecId)
+        {
+            return player?.DBCharacter == null ? 0 : GetSwapCost(GetState(player), targetSpecId);
+        }
+
+        public static long GetSwapCost(SpecSwapState state, int targetSpecId)
+        {
+            if (targetSpecId <= 1 || state == null)
+                return 0;
+
+            return SpecSwapPolicy.IsSpecSwapFeeWaived(targetSpecId, state.InvestedStoneCount)
+                ? 0
+                : SpecSwapPolicy.PaidSpecSwapCost;
+        }
+
+        public static bool TryCollectSwapCost(BTPlayer player, int targetSpecId, out long collectedCost, out string message)
+        {
+            collectedCost = 0;
+            message = null;
+
+            if (player?.DBCharacter == null)
+            {
+                message = "You do not have a character loaded.";
+                return false;
+            }
+
+            long swapCost = GetSwapCost(player, targetSpecId);
+            if (swapCost <= 0)
+                return true;
+
+            if (!player.RemoveMoney(swapCost, $"You pay {{0}} to use spec swap #{targetSpecId}.", eChatType.CT_System, eChatLoc.CL_SystemWindow))
+            {
+                message = BuildPaidSwapBlockedMessage(targetSpecId, swapCost);
+                return false;
+            }
+
+            collectedCost = swapCost;
+            return true;
         }
 
         public static int InvestStone(BTPlayer player, DbInventoryItem item, GameNPC trainer)
@@ -114,11 +171,7 @@ namespace DOL.GS
             DBSpecSwapSettings settings = GetOrCreateSettings(player);
             if (settings.InvestedStoneCount >= SpecSwapPolicy.MaximumPermanentStoneUnlocks)
             {
-                SpecSwapState state = GetState(player);
-                string message = state.ThirdSlotUnlocked
-                    ? "You have already unlocked every spec swap slot."
-                    : "You have already invested enough respec stones. Spec swap #3 becomes available while you are realm loyal.";
-                player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You have already made every paid spec swap slot free.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return settings.InvestedStoneCount;
             }
 
@@ -185,11 +238,20 @@ namespace DOL.GS
                 activeSpecSwapId = state.ActiveSpecSwapId,
                 unlockedSlots = state.UnlockedSlots,
                 maximumSlots = state.MaximumSlots,
+                freeSwapSlots = state.FreeSwapSlots,
+                feeWaivedSlots = state.FreeSwapSlots,
+                paidSlotsMadeFree = state.InvestedStoneCount,
                 investedStoneCount = state.InvestedStoneCount,
                 maximumPermanentStoneUnlocks = state.MaximumPermanentStoneUnlocks,
                 isRealmLoyalToCurrentRealm = state.IsRealmLoyalToCurrentRealm,
                 thirdSlotUnlocked = state.ThirdSlotUnlocked,
                 thirdSlotRequiresRealmLoyalty = state.ThirdSlotRequiresRealmLoyalty,
+                paidSpecSwapCost = state.PaidSpecSwapCost,
+                paidSpecSwapCostText = Money.GetShortString(state.PaidSpecSwapCost),
+                secondSlotFeeWaived = state.SecondSlotFeeWaived,
+                thirdSlotFeeWaived = state.ThirdSlotFeeWaived,
+                requiredStoneCountForSecondSlotFreeSwap = state.RequiredStoneCountForSecondSlot,
+                requiredStoneCountForThirdSlotFreeSwap = state.RequiredStoneCountForThirdSlot,
                 requiredStoneCountForSecondSlot = state.RequiredStoneCountForSecondSlot,
                 requiredStoneCountForThirdSlot = state.RequiredStoneCountForThirdSlot
             };
@@ -197,28 +259,25 @@ namespace DOL.GS
 
         private static string BuildLockedSlotMessage(SpecSwapState state, int targetSpecId)
         {
-            int requiredStoneCount = SpecSwapPolicy.GetRequiredStoneCountForSlot(targetSpecId);
-            if (state.InvestedStoneCount < requiredStoneCount)
-            {
-                string stoneText = requiredStoneCount == 1 ? "1 respec stone" : $"{requiredStoneCount} respec stones";
-                return $"Spec swap #{targetSpecId} unlocks after you give a trainer {stoneText} for spec swapping.";
-            }
-
             if (targetSpecId == SpecSwapPolicy.MaximumSpecSlots && !state.IsRealmLoyalToCurrentRealm)
                 return "Spec swap #3 requires active realm loyalty to your current realm.";
 
             return $"Spec swap #{targetSpecId} is locked.";
         }
 
+        private static string BuildPaidSwapBlockedMessage(int targetSpecId, long swapCost)
+        {
+            int requiredStones = SpecSwapPolicy.GetRequiredStoneCountForFreeSwap(targetSpecId);
+            string stoneText = requiredStones == 1 ? "1 respec stone" : $"{requiredStones} respec stones";
+            return $"Spec swap #{targetSpecId} costs {Money.GetString(swapCost)} until you give a trainer {stoneText} for spec swapping.";
+        }
+
         private static string BuildStoneInvestedMessage(DbInventoryItem item, SpecSwapState state)
         {
             if (state.InvestedStoneCount == SpecSwapPolicy.StonesRequiredForSecondSpecSlot)
-                return $"Your {item.Name} has permanently unlocked spec swap #2.";
+                return $"Your {item.Name} has made spec swap #2 free forever.";
 
-            if (state.ThirdSlotUnlocked)
-                return $"Your {item.Name} has permanently unlocked spec swap #3.";
-
-            return $"Your {item.Name} has permanently unlocked spec swap #3 for when you are realm loyal.";
+            return $"Your {item.Name} has made spec swap #3 free forever while you are realm loyal.";
         }
 
         private static DBSpecSwapSettings GetOrCreateSettings(BTPlayer player)
@@ -297,11 +356,15 @@ namespace DOL.GS
         public int ActiveSpecSwapId { get; set; }
         public int UnlockedSlots { get; set; }
         public int MaximumSlots { get; set; }
+        public int FreeSwapSlots { get; set; }
         public int InvestedStoneCount { get; set; }
         public int MaximumPermanentStoneUnlocks { get; set; }
         public bool IsRealmLoyalToCurrentRealm { get; set; }
         public bool ThirdSlotUnlocked { get; set; }
         public bool ThirdSlotRequiresRealmLoyalty { get; set; }
+        public long PaidSpecSwapCost { get; set; }
+        public bool SecondSlotFeeWaived { get; set; }
+        public bool ThirdSlotFeeWaived { get; set; }
         public int RequiredStoneCountForSecondSlot { get; set; }
         public int RequiredStoneCountForThirdSlot { get; set; }
 
@@ -312,8 +375,10 @@ namespace DOL.GS
                 ActiveSpecSwapId = 1,
                 UnlockedSlots = SpecSwapPolicy.BaseUnlockedSpecSlots,
                 MaximumSlots = SpecSwapPolicy.MaximumSpecSlots,
+                FreeSwapSlots = 1,
                 MaximumPermanentStoneUnlocks = SpecSwapPolicy.MaximumPermanentStoneUnlocks,
                 ThirdSlotRequiresRealmLoyalty = true,
+                PaidSpecSwapCost = SpecSwapPolicy.PaidSpecSwapCost,
                 RequiredStoneCountForSecondSlot = SpecSwapPolicy.StonesRequiredForSecondSpecSlot,
                 RequiredStoneCountForThirdSlot = SpecSwapPolicy.StonesRequiredForThirdSpecSlot
             };

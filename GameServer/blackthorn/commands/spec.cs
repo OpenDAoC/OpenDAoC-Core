@@ -79,20 +79,22 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots unlocked. Respec stones invested: {state.InvestedStoneCount}/{state.MaximumPermanentStoneUnlocks}.");
+            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots available. Paid slots made free: {state.InvestedStoneCount}/{state.MaximumPermanentStoneUnlocks}.");
 
             foreach (DBSpec spec in player.Specs.Where(s => s.SpecId <= state.UnlockedSlots).OrderBy(s => s.SpecId))
             {
-                string status = spec.Active ? "active" : "available";
+                long swapCost = SpecSwapService.GetSwapCost(state, spec.SpecId);
+                string status = spec.Active
+                    ? "active"
+                    : swapCost > 0
+                        ? $"available, {Money.GetShortString(swapCost)}"
+                        : "available, free";
                 DisplayMessage(player, $"Spec #{spec.SpecId} ({status}):\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
             }
 
             if (!state.ThirdSlotUnlocked)
             {
-                string thirdSlotMessage = state.InvestedStoneCount >= SpecSwapPolicy.StonesRequiredForThirdSpecSlot
-                    ? "Spec #3 requires active realm loyalty to your current realm."
-                    : $"Spec #3 unlocks after {SpecSwapPolicy.StonesRequiredForThirdSpecSlot} invested respec stones and active realm loyalty.";
-                DisplayMessage(player, thirdSlotMessage);
+                DisplayMessage(player, "Spec #3 becomes available while you are realm loyal to your current realm.");
             }
         }
 
@@ -154,6 +156,7 @@ namespace DOL.GS.Commands
             private int _previousSpecSwapId;
             private readonly int _newSpecSwapId;
             private bool _swapCommitted;
+            private long _chargedSwapCost;
 
             public Wrapper(BTPlayer player, int newSpecId)
             {
@@ -172,6 +175,18 @@ namespace DOL.GS.Commands
             {
                 if (response == 0x00)
                 {
+                    return;
+                }
+
+                if (!SpecSwapService.TryValidateSwap(_player, _newSpecId, out string validationMessage))
+                {
+                    SendSystemMessage(validationMessage);
+                    return;
+                }
+
+                if (!SpecSwapService.TryCollectSwapCost(_player, _newSpecId, out _chargedSwapCost, out string paymentMessage))
+                {
+                    SendSystemMessage(paymentMessage);
                     return;
                 }
 
@@ -198,6 +213,7 @@ namespace DOL.GS.Commands
                 {
                     _player.GamePlayerQuit -= OnPlayerQuit;
                     _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
+                    RefundSwapCost();
                     RollbackSpecSwap();
                 }
             }
@@ -240,6 +256,7 @@ namespace DOL.GS.Commands
                 // Even if a DBSpec row for this target id does not exist, the spec swap
                 // id and account active id were intentionally updated before quit.
                 _swapCommitted = true;
+                _chargedSwapCost = 0;
                 _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
             }
 
@@ -259,13 +276,29 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                RefundSwapCost();
                 RollbackSpecSwap();
+            }
+
+            private void RefundSwapCost()
+            {
+                if (_chargedSwapCost <= 0)
+                    return;
+
+                _player.AddMoney(EMoneySource.Unknown, _chargedSwapCost, "Your failed spec swap refunds {0}.");
+                _chargedSwapCost = 0;
             }
 
             private void RollbackSpecSwap()
             {
                 _player.Client.Account.ActiveSpecId = _previousActiveSpecId;
                 _player.DBCharacter.SpecSwapId = (byte)_previousSpecSwapId;
+            }
+
+            private void SendSystemMessage(string message)
+            {
+                if (!string.IsNullOrWhiteSpace(message))
+                    _player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
         }

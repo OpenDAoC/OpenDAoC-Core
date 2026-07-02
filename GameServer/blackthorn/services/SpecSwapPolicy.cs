@@ -1,22 +1,19 @@
+using System;
+
 namespace DOL.GS
 {
     public static class SpecSwapPolicy
     {
-        public const int BaseUnlockedSpecSlots = 1;
+        public const int BaseUnlockedSpecSlots = 2;
         public const int StonesRequiredForSecondSpecSlot = 1;
         public const int StonesRequiredForThirdSpecSlot = 2;
         public const int MaximumPermanentStoneUnlocks = 2;
         public const int MaximumSpecSlots = 3;
+        public const long PaidSpecSwapCost = 250000;
 
         public static int GetUnlockedSpecSlots(int investedStoneCount, bool isLoyalToCurrentRealm)
         {
-            if (investedStoneCount >= StonesRequiredForThirdSpecSlot && isLoyalToCurrentRealm)
-                return MaximumSpecSlots;
-
-            if (investedStoneCount >= StonesRequiredForSecondSpecSlot)
-                return 2;
-
-            return BaseUnlockedSpecSlots;
+            return isLoyalToCurrentRealm ? MaximumSpecSlots : BaseUnlockedSpecSlots;
         }
 
         public static bool IsSpecSlotUnlocked(int specId, int investedStoneCount, bool isLoyalToCurrentRealm)
@@ -24,15 +21,32 @@ namespace DOL.GS
             return specId >= 1 && specId <= GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
         }
 
-        public static int GetRequiredStoneCountForSlot(int specId)
+        public static int GetRequiredStoneCountForFreeSwap(int specId)
         {
             if (specId <= BaseUnlockedSpecSlots)
-                return 0;
+                return specId <= 1 ? 0 : StonesRequiredForSecondSpecSlot;
 
             if (specId >= MaximumSpecSlots)
                 return StonesRequiredForThirdSpecSlot;
 
             return StonesRequiredForSecondSpecSlot;
+        }
+
+        public static int GetRequiredStoneCountForSlot(int specId)
+        {
+            return GetRequiredStoneCountForFreeSwap(specId);
+        }
+
+        public static int GetFreeSpecSwapSlots(int investedStoneCount)
+        {
+            return Math.Min(MaximumSpecSlots, Math.Max(1, 1 + investedStoneCount));
+        }
+
+        public static bool IsSpecSwapFeeWaived(int specId, int investedStoneCount)
+        {
+            return specId >= 1
+                && specId <= MaximumSpecSlots
+                && investedStoneCount >= GetRequiredStoneCountForFreeSwap(specId);
         }
     }
 }
