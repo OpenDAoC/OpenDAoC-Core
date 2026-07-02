@@ -40,7 +40,7 @@ namespace DOL.GS.Commands
         "&craft",
         new[] { "&btcraft" },
         ePrivLevel.Player,
-        "craft.",
+        "Open the BTUI crafting window.",
         "craft",
         "btcraft"
         )]

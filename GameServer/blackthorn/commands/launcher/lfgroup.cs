@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
         "&lfgroup",
         new[] { "&btlfgroup" },
         ePrivLevel.Admin,
-        "Open the LFG window in the Blackthorn launcher.",
+        "Open the BTUI Looking for Group window.",
         "/lfgroup",
         "/btlfgroup"
         )]

@@ -39,7 +39,7 @@ namespace DOL.GS.Commands
         "&sequence",
         new[] { "&btsequence" },
         ePrivLevel.Admin,
-        "sequence.",
+        "Open the sequence editor and manage recorded command sequences.",
         "sequence",
         "btsequence"
         )]

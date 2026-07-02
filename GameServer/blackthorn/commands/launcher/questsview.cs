@@ -7,7 +7,7 @@ namespace DOL.GS.Commands
         "&questsview",
         new[] { "&btquestsview" },
         ePrivLevel.Player,
-        "Shows the compact quest objectives overlay.",
+        "Open the compact BTUI quest objectives overlay.",
         "/questsview",
         "/btquestsview")]
     public class QuestLogWindowCommandHandler : AbstractCommandHandler, ICommandHandler

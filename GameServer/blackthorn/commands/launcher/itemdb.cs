@@ -39,7 +39,7 @@ namespace DOL.GS.Commands
         "&items",
         new[] { "&btitems" },
         ePrivLevel.Player,
-        "items.",
+        "Open the item database browser.",
         "items",
         "btitems"
         )]

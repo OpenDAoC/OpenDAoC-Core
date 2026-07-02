@@ -26,7 +26,7 @@ namespace DOL.GS.Commands
         "&bto",
         new[] { "&btm" },
         ePrivLevel.Player,
-        "Open or close the Blackthorn mini menu.",
+        "Toggle the Blackthorn mini menu.",
         "bto"
         )]
     public class BTMiniMenuCommandHandler : AbstractCommandHandler, ICommandHandler

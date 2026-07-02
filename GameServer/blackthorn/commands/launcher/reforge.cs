@@ -9,7 +9,7 @@ namespace DOL.GS.Commands
         "&reforge",
         new[] { "&btreforge" },
         ePrivLevel.Player,
-        "Open the keep reforge window.",
+        "Open the BTUI keep reforge window.",
         "/reforge",
         "/btreforge"
     )]

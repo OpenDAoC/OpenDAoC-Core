@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
         "&grp",
         new[] { "&btgrp" },
         ePrivLevel.Player,
-        "Open the Group window in the Blackthorn launcher.",
+        "Open the BTUI group window.",
         "/grp",
         "/btgrp"
     )]

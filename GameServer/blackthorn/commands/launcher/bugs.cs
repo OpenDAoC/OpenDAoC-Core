@@ -39,7 +39,7 @@ namespace DOL.GS.Commands
         "&bugs",
         new[] { "&btbugs" },
         ePrivLevel.Player,
-        "bugs.",
+        "Open the bug report window.",
         "bugs",
         "btbugs"
         )]

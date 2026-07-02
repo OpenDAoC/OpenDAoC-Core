@@ -26,7 +26,7 @@ namespace DOL.GS.Commands
         "&cmd",
         new[] { "&btcmd" },
         ePrivLevel.Player,
-        "Open the Command Center.",
+        "Open the BTUI command center.",
         "/cmd",
         "/btcmd"
         )]

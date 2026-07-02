@@ -29,7 +29,7 @@ namespace DOL.GS.Commands
         "&bagpack",
         new[] { "&inventory", "&invent", "&bags", "&btbagpack", "&btinventory", "&btinvent", "&btbags" },
         ePrivLevel.Player,
-        "bagpack.",
+        "Open the BTUI inventory and bag window.",
         "bagpack",
         "inventory",
         "invent",

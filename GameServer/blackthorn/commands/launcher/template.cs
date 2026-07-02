@@ -39,7 +39,7 @@ namespace DOL.GS.Commands
         "&template",
         new[] { "&bttemplate" },
         ePrivLevel.Player,
-        "template.",
+        "Open the BTUI template window.",
         "template",
         "bttemplate"
         )]

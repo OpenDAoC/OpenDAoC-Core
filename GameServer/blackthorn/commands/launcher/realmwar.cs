@@ -39,7 +39,7 @@ namespace DOL.GS.Commands
         "&rw",
         new[] { "&btrw", "&btrealmwar" },
         ePrivLevel.Admin,
-        "Opens the Realm War Map.",
+        "Open the Realm War map.",
         "rw",
         "btrw",
         "btrealmwar"

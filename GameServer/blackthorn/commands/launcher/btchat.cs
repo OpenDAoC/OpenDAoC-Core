@@ -7,7 +7,7 @@ namespace DOL.GS.Commands
     [Cmd(
         "&btchat",
         ePrivLevel.Player,
-        "Open the Blackthorn chat window.",
+        "Open the BTUI chat window.",
         "/btchat [scale]",
         "/btchat gmtest"
     )]
