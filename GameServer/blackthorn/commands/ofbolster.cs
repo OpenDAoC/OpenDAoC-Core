@@ -51,6 +51,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                client.Out.SendMessage("Race to 50 characters cannot use Old Frontiers bolster.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // Cannot use in Thidranki
             if (client.Player.CurrentRegionID == 238)
             {

@@ -710,6 +710,9 @@ namespace DOL.GS
             if (Settings == null || !Settings.OFBolsterEnabled)
                 return;
 
+            if (CharacterModeRules.IsRaceTo50(this))
+                return;
+
             if (Level < 10)
                 return;
 
@@ -731,6 +734,9 @@ namespace DOL.GS
 
         public void StartOFBolsterEffect()
         {
+            if (CharacterModeRules.IsRaceTo50(this))
+                return;
+
             // Cancel existing bolster effects first
             ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
             if (existingBolster != null)
