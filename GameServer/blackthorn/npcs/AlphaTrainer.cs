@@ -611,6 +611,9 @@ namespace Blackthorn.GS
             GamePlayer player = source as GamePlayer;
             if (player != null)
             {
+                if (RespecStoneService.TryHandleTrainerStone(this, player, item))
+                    return true;
+
                 switch (item.Id_nb)
                 {
                     case "respec_single":

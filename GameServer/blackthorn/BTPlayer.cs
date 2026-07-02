@@ -455,9 +455,21 @@ namespace DOL.GS
                 return fallbackValue;
             }
 
+            SpecSwapService.EnsureUnlockedSpecRows(this);
+            var specialisations = GetSpecList()
+                .Where(spec => spec.Trainable)
+                .Select(spec => new
+                {
+                    name = spec.Name,
+                    level = spec.Level,
+                    effectiveLevel = GetModifiedSpecLevel(spec.KeyName)
+                })
+                .ToList();
+
             return new
             {
                 isValid = true,
+                name = Name,
                 privLevel = Client?.Account?.PrivLevel ?? 0,
                 isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
                 guildId = Guild?.GuildID,
@@ -512,7 +524,10 @@ namespace DOL.GS
                     piety = DBCharacter?.Piety ?? GetBaseStat(eStat.PIE),
                     empathy = DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP),
                     charisma = DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR)
-                }
+                },
+                activeSpecSwapId = SpecSwapService.NormalizeSpecSwapId(DBCharacter.SpecSwapId),
+                specialisations,
+                specSwap = SpecSwapService.ToPlayerInfo(this)
             };
         }
 
@@ -1337,7 +1352,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="serializedSpec">The serializedSpec to set to default</param>
         /// <returns></returns>
-        private string ResetSerializedSpec(string serializedSpec)
+        internal string ResetSerializedSpec(string serializedSpec)
         {
             // Regex pattern to match the skill levels
             // Pattern machted sample: Light|<number>;Mana|<number>;Void|<number>
