@@ -537,7 +537,7 @@ namespace DOL.GS
                     Tier = 1,
                     TierName = "Loyalist I",
                     Name = "Third Spec Swap",
-                    Description = "Allows two invested respec stones to unlock the third specialization page.",
+                    Description = "Enables the third specialization page while loyal. It costs 25 gold until your second invested respec stone.",
                     Command = "/spec swap 3",
                     IsUnlocked = tier >= 1
                 }

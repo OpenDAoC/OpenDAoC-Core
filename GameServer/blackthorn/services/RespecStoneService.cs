@@ -39,7 +39,7 @@ namespace DOL.GS
             }
 
             player.Out.SendCustomDialog(
-                "You are about to permanently consume this respec stone to unlock an additional spec swap slot. Are you sure?",
+                "You are about to permanently consume this respec stone to make your next paid spec swap slot free forever. Are you sure?",
                 new CustomDialogResponse((dialogPlayer, specSwapResponse) =>
                     OnSpecSwapChoice(trainer, dialogPlayer, item, specSwapResponse)));
         }
