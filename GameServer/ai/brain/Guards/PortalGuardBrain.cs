@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using DOL.GS;
 
 namespace DOL.AI.Brain
@@ -13,13 +12,6 @@ namespace DOL.AI.Brain
             GameNPC.eFlags.DONTSHOWNAME,
             GameNPC.eFlags.INVISIBLETOPLAYERS
         };
-
-        private static readonly HashSet<int> HibPrimaryZones = new() { 171, 214 };
-        private static readonly HashSet<int> HibSecondaryZones = new() { 172, 212 };
-        private static readonly HashSet<int> MidPrimaryZones = new() { 115, 167 };
-        private static readonly HashSet<int> MidSecondaryZones = new() { 113, 168 };
-        private static readonly HashSet<int> AlbPrimaryZones = new() { 15, 178 };
-        private static readonly HashSet<int> AlbSecondaryZones = new() { 14, 177 };
 
         public override void Think()
         {
@@ -35,21 +27,7 @@ namespace DOL.AI.Brain
             bool activityCache = IsActivePortalGuard;
             int zoneId = Body.CurrentZone.ID;
 
-            switch (Body.Realm)
-            {
-                case eRealm.Hibernia:
-                    IsActivePortalGuard = (HibPrimaryZones.Contains(zoneId) && FrontierPortalService.HibPrimaryActive) ||
-                                          (HibSecondaryZones.Contains(zoneId) && FrontierPortalService.HibSecondaryActive && !FrontierPortalService.HibPrimaryActive);
-                    break;
-                case eRealm.Midgard:
-                    IsActivePortalGuard = (MidPrimaryZones.Contains(zoneId) && FrontierPortalService.MidPrimaryActive) ||
-                                          (MidSecondaryZones.Contains(zoneId) && FrontierPortalService.MidSecondaryActive && !FrontierPortalService.MidPrimaryActive);
-                    break;
-                case eRealm.Albion:
-                    IsActivePortalGuard = (AlbPrimaryZones.Contains(zoneId) && FrontierPortalService.AlbPrimaryActive) ||
-                                          (AlbSecondaryZones.Contains(zoneId) && FrontierPortalService.AlbSecondaryActive && !FrontierPortalService.AlbPrimaryActive);
-                    break;
-            }
+            IsActivePortalGuard = FrontierPortalService.IsPortalGuardActiveZone(zoneId, Body.Realm);
 
             if (IsActivePortalGuard != activityCache)
             {
