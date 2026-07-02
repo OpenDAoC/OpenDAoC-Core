@@ -595,6 +595,15 @@ namespace BlackthornLauncher
         } = 100; // default to 100% scale
     }
     
+    public class WebSocketMessageDto_OpenTip : WebSocketMessageDto_OpenWindow
+    {
+        public int TipID
+        {
+            get;
+            set;
+        }
+    }
+
     public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto
     {
         public string Link
