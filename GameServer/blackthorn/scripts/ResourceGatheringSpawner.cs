@@ -313,22 +313,7 @@ namespace DOL.GS.Scripts
         {
             return zone != null
                 && (FrontierPortalService.IsPrimaryZone(zone)
-                    || FrontierPortalService.IsSecondaryZone(zone)
-                    || IsKnownActivePortalZone(zone));
-        }
-
-        private static bool IsKnownActivePortalZone(Zone zone)
-        {
-            return zone.ID switch
-            {
-                15 or 178 => FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive,
-                14 or 177 => FrontierPortalService.AlbSecondaryActive,
-                115 or 167 => FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive,
-                113 or 168 => FrontierPortalService.MidSecondaryActive,
-                214 or 171 => FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive,
-                212 or 172 => FrontierPortalService.HibSecondaryActive,
-                _ => false,
-            };
+                    || FrontierPortalService.IsSecondaryZone(zone));
         }
 
         public static ResourceGatheringNode CreateNodeNearMob(GameNPC mob, ResourceGatheringKind kind, int tier, int radius = DefaultSpawnRadius, int respawnMinSeconds = 300, int respawnMaxSeconds = 1800)
