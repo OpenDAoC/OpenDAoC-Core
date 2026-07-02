@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../http/http";
+import { errorReportingService } from "../../services/errorReportingService";
 
 type WindowRoute = {
   path: string;
@@ -125,10 +126,15 @@ export const openWindow = async (
   if (!isTauri) {
     const route = getWebRoute(dto.WindowName);
     if (!route) {
+      const message = `Internal launcher error: no BTUI route registered for server window '${dto.WindowName}'`;
       console.warn("[WindowHandler] no web route for window", {
         dto,
         extraData,
       });
+      void errorReportingService.reportError(
+        message,
+        JSON.stringify({ dto, extraData, options }),
+      );
       return;
     }
 
@@ -171,7 +177,12 @@ export const openWindow = async (
       rustExtraData,
     });
   } catch (e) {
+    const message = `Internal launcher error opening ${dto.WindowName}: ${e}`;
     console.error(`[WindowHandler] got error opening ${dto.WindowName}: ${e}`);
+    void errorReportingService.reportError(
+      message,
+      e instanceof Error ? (e.stack ?? e.message) : String(e),
+    );
   }
 };
 

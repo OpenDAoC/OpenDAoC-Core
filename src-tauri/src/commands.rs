@@ -1012,7 +1012,7 @@ pub async fn open_webview_window(
     app: AppHandle,
     dto: OpenWindowDto,
     extra_data: Option<OpenWindowExtra>,
-) {
+) -> Result<(), String> {
     log::info!(
         "[WindowHandler] open_webview_window request: window_name={}, extra_data={:?}",
         dto.window_name,
@@ -1020,7 +1020,7 @@ pub async fn open_webview_window(
     );
 
     let mut window_name_label = dto.window_name.clone();
-    let mut url = "/btui/auctionhouse".to_string();
+    let mut url = String::new();
     let mut width: f64 = 470.0;
     let mut height: f64 = 785.0;
     let mut type_str = "Intro";
@@ -1269,9 +1269,16 @@ pub async fn open_webview_window(
             window_name_label = "template".to_string();
         }
         "None" => {
-            return;
+            return Ok(());
         }
-        _ => {}
+        _ => {
+            let message = format!(
+                "Internal launcher error: no BTUI route registered for server window '{}'",
+                dto.window_name
+            );
+            log::error!("[WindowHandler] {}", message);
+            return Err(message);
+        }
     }
 
     init_script.push_str(&build_window_storage_script(
@@ -1312,7 +1319,7 @@ pub async fn open_webview_window(
 
             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
             focus_game_window(pid);
-            return;
+            return Ok(());
         }
 
         let mut scale = 1.0;
@@ -1413,7 +1420,7 @@ pub async fn open_webview_window(
         let pid = get_daoc_pid(app.state::<DAOCProcessId>());
         focus_game_window(pid);
 
-        return;
+        return Ok(());
     }
 
     // Window creation logic
@@ -1605,6 +1612,8 @@ pub async fn open_webview_window(
             );
         }
     }
+
+    Ok(())
 }
 
 #[tauri::command]
