@@ -111,13 +111,13 @@ function LoyaltyWindow() {
       isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 2),
     },
     {
-      tier: 3,
-      tierName: "Loyalist III",
+      tier: 1,
+      tierName: "Loyalist I",
       name: "Third Spec Swap",
       description:
-        "Unlock a third saved specialization and realm ability page.",
+        "Allows two invested respec stones to unlock the third specialization page.",
       command: "/spec swap 3",
-      isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 3),
+      isUnlocked: Boolean(loyalty?.isActive && (loyalty?.tier ?? 0) >= 1),
     },
   ];
   const visiblePerkNames = new Set(defaultPerks.map((perk) => perk.name));

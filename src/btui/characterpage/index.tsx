@@ -57,6 +57,7 @@ function CharacterPage() {
               <CharacterSpecialisationsPanel
                 activeSpecSwapId={playerInfo.activeSpecSwapId}
                 specialisations={playerInfo.specialisations}
+                specSwap={playerInfo.specSwap}
               />
             </div>
           </div>

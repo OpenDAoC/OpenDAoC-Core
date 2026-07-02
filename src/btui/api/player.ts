@@ -27,6 +27,19 @@ export interface PlayerSpecialisation {
   effectiveLevel: number;
 }
 
+export interface PlayerSpecSwapInfo {
+  activeSpecSwapId: number;
+  unlockedSlots: number;
+  maximumSlots: number;
+  thirdSlotUnlocked: boolean;
+  thirdSlotRequiresRealmLoyalty: boolean;
+  investedStoneCount: number;
+  maximumPermanentStoneUnlocks: number;
+  isRealmLoyalToCurrentRealm: boolean;
+  requiredStoneCountForSecondSlot: number;
+  requiredStoneCountForThirdSlot: number;
+}
+
 export class PlayerInfo {
   name?: string;
   guildId?: string;
@@ -77,6 +90,7 @@ export class PlayerInfo {
   startingStats?: PlayerBaseStats;
   specialisations?: PlayerSpecialisation[];
   activeSpecSwapId?: number;
+  specSwap?: PlayerSpecSwapInfo;
 }
 
 export interface PublicPlayerInfo {

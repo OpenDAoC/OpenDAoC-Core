@@ -1,14 +1,16 @@
 import { useMemo } from "react";
-import { PlayerSpecialisation } from "../api/player";
+import { PlayerSpecialisation, PlayerSpecSwapInfo } from "../api/player";
 
 interface CharacterSpecialisationsPanelProps {
   activeSpecSwapId?: number;
   specialisations?: PlayerSpecialisation[];
+  specSwap?: PlayerSpecSwapInfo;
 }
 
 function CharacterSpecialisationsPanel({
   activeSpecSwapId,
   specialisations,
+  specSwap,
 }: CharacterSpecialisationsPanelProps) {
   const sortedSpecialisations = useMemo(() => {
     if (!specialisations) {
@@ -27,10 +29,26 @@ function CharacterSpecialisationsPanel({
       return left.name.localeCompare(right.name);
     });
   }, [specialisations]);
+  const maximumSlots = specSwap?.maximumSlots ?? 3;
+  const unlockedSlots = specSwap?.unlockedSlots ?? 1;
+  const investedStoneCount = specSwap?.investedStoneCount ?? 0;
+  const maximumStoneUnlocks = specSwap?.maximumPermanentStoneUnlocks ?? 2;
+  const isRealmLoyal = specSwap?.isRealmLoyalToCurrentRealm ?? false;
+  const nextLockedSlot = unlockedSlots < maximumSlots ? unlockedSlots + 1 : null;
+  const nextRequiredStones =
+    nextLockedSlot === 2
+      ? (specSwap?.requiredStoneCountForSecondSlot ?? 1)
+      : (specSwap?.requiredStoneCountForThirdSlot ?? 2);
+  const lockText =
+    nextLockedSlot === null
+      ? "All spec swap slots are unlocked"
+      : investedStoneCount < nextRequiredStones
+        ? `Next slot: ${nextRequiredStones} stone${nextRequiredStones === 1 ? "" : "s"}`
+        : "Next slot: realm loyalty";
 
   return (
     <section className="flex h-full flex-col rounded-md border border-[#5b4a27] bg-[rgba(12,10,6,0.88)] px-4 py-3 text-[#e7dcc1] shadow-[inset_0_1px_0_rgba(255,223,140,0.08)]">
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <div className="text-[17px] font-serif text-[#e5c56d]">
             Specialisation
@@ -45,6 +63,48 @@ function CharacterSpecialisationsPanel({
             {sortedSpecialisations.length}
           </div>
         </div>
+      </div>
+
+      <div className="mb-2 grid grid-cols-3 gap-1 text-[10px] leading-[11px]">
+        {Array.from({ length: maximumSlots }, (_, index) => {
+          const slot = index + 1;
+          const isActive = slot === (activeSpecSwapId ?? 1);
+          const isUnlocked = slot <= unlockedSlots;
+
+          return (
+            <div
+              key={slot}
+              className={`h-[35px] border px-2 py-[5px] ${
+                isActive
+                  ? "border-[#b99b4e] bg-[#2a2111] text-[#f3e4b5]"
+                  : isUnlocked
+                    ? "border-[#564628] bg-black/35 text-[#cdbb8f]"
+                    : "border-[#383225] bg-black/25 text-[#716753]"
+              }`}
+            >
+              <div className="uppercase tracking-[0.12em]">Slot {slot}</div>
+              <div className="mt-[2px] truncate">
+                {isActive ? "Active" : isUnlocked ? "Ready" : "Locked"}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mb-2 grid h-[42px] grid-cols-3 gap-1 text-[10px] leading-[11px] text-[#a99b78]">
+        <SpecSwapStat
+          label="Slots"
+          value={`${unlockedSlots}/${maximumSlots}`}
+        />
+        <SpecSwapStat
+          label="Stones"
+          value={`${investedStoneCount}/${maximumStoneUnlocks}`}
+        />
+        <SpecSwapStat label="Realm" value={isRealmLoyal ? "Loyal" : "Needed"} />
+      </div>
+
+      <div className="mb-2 h-[20px] overflow-hidden border border-[#3d3525] bg-black/30 px-2 py-[3px] text-[10px] leading-[12px] text-[#8f8366]">
+        {lockText}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_56px_70px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase tracking-[0.18em] text-[#8f7a49]">
@@ -87,6 +147,17 @@ function CharacterSpecialisationsPanel({
         })}
       </div>
     </section>
+  );
+}
+
+function SpecSwapStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border border-[#3f331e] bg-black/35 px-2 py-[5px]">
+      <div className="uppercase tracking-[0.12em] text-[#766c55]">{label}</div>
+      <div className="mt-[3px] truncate text-[13px] leading-[14px] text-[#eadfbf]">
+        {value}
+      </div>
+    </div>
   );
 }
 
