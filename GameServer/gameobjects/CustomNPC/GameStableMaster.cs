@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -227,6 +228,8 @@ namespace DOL.GS
 			mount.AddToWorld();
 			new MountHorseAction(player, mount).Start(400);
 			new GroupLeaderFlightAction(player, mount).Start(1200);
+			if (!player.HideTips)
+			    TipsCommandHandler.SendTipWindow(player, -1);
 		}
 
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
@@ -391,6 +394,8 @@ namespace DOL.GS
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);
 						new HorseRideAction(mount).Start(4000);
+						if (!player.HideTips)
+						    TipsCommandHandler.SendTipWindow(player, -1);
 						return true;
 					}
 				}
