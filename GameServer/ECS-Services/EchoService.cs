@@ -1341,8 +1341,7 @@ namespace DOL.GS
                     }
                     else if (distance >= VERY_FAR_DISTANCE)
                     {
-                        // Very far - faint and distant
-                        msg = $"A faint echo of a Lost Soul [{campLevel}] drifts very far from the {direction}...";
+                        continue;
                     }
                     else
                     {
