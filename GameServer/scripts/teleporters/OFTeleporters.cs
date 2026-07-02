@@ -21,6 +21,7 @@ namespace DOL.GS.Scripts
         private const ushort DoorOpenRange = 220;
         private const int DoorOpenFrontArcDegrees = 140;
         private const int PositionArrivalRadius = 25;
+        private const int SpawnArrivalRadius = 3;
         private const int ReturnArrivalAdvanceMilliseconds = 3000;
         private const int ReturnTimingSafetyBufferMilliseconds = 1000;
         private const int AssistantReverseCoordinationBufferMilliseconds = 3000;
@@ -435,7 +436,7 @@ namespace DOL.GS.Scripts
                     }
                     break;
                 case AssistantPathState.ReturningToSpawn:
-                    if (!IsMoving && IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+                    if (!IsMoving && IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius))
                         FinishAtSpawn();
                     break;
             }
@@ -539,7 +540,7 @@ namespace DOL.GS.Scripts
 
                     break;
                 case AssistantPathState.ReturningToSpawn:
-                    if (IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+                    if (IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius))
                     {
                         FinishAtSpawn();
                         return true;
@@ -583,7 +584,8 @@ namespace DOL.GS.Scripts
                 return 0;
 
             Point3D reverseFormationStagingPoint = GetReverseFormationStagingPoint(reverseFormationPathPoint) ?? reverseFormationPathPoint;
-            long setupMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandLocation, reverseFormationStagingPoint, AssistantWalkSpeed);
+            Point3D currentPoint = new Point3D(X, Y, Z);
+            long setupMilliseconds = GetTravelTimeMilliseconds(currentPoint, reverseFormationStagingPoint, AssistantWalkSpeed);
             return setupMilliseconds >= int.MaxValue ? int.MaxValue : (int)Math.Max(0, setupMilliseconds);
         }
 
@@ -593,22 +595,20 @@ namespace DOL.GS.Scripts
             return Math.Max(0, coordinatedSetupLeadTimeMilliseconds - assistantSetupLeadTimeMilliseconds);
         }
 
-        public void BeginCoordinatedReturn(int delayMilliseconds)
+        public void BeginCoordinatedReturn()
         {
             StopReturnToCeremonyTimer();
-
-            if (delayMilliseconds <= 0)
-            {
-                StartCeremonyReturnPath();
-                return;
-            }
-
-            _returnToCeremonyTimer = new ECSGameTimer(this, DelayedReturnToCeremonyTimerCallback, delayMilliseconds);
+            StartCeremonyReturnPath();
         }
 
         public bool IsReadyAtSpawnForCeremony()
         {
-            return _pathState == AssistantPathState.Idle && IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius);
+            return _pathState == AssistantPathState.Idle && IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius);
+        }
+
+        public bool IsWaitingAtCeremonyPosition()
+        {
+            return _pathState == AssistantPathState.WaitingForCeremony;
         }
 
         private void StartPath(string pathID, AssistantPathState newState)
@@ -703,15 +703,14 @@ namespace DOL.GS.Scripts
         {
             StopMoving();
             StopReversePathJoinTimer();
+            _pathState = AssistantPathState.WaitingToJoinReversePath;
+        }
 
-            if (!TryGetReverseFormationJoinTick(_pendingRejoinPathPoint, out long joinTick))
-            {
-                _pathState = AssistantPathState.WaitingToJoinReversePath;
-                _reversePathJoinTimer = new ECSGameTimer(this, ReversePathJoinTimerCallback, 200);
-                return;
-            }
+        public void StartReversePathAtTick(long startTick)
+        {
+            StopReversePathJoinTimer();
 
-            long delayMilliseconds = joinTick - GameLoop.GameLoopTime;
+            long delayMilliseconds = startTick - GameLoop.GameLoopTime;
             if (delayMilliseconds <= 0)
             {
                 StartReversePathFromPendingRejoinPoint();
@@ -726,7 +725,7 @@ namespace DOL.GS.Scripts
         private int ReversePathJoinTimerCallback(ECSGameTimer timer)
         {
             _reversePathJoinTimer = null;
-            HoldUntilReverseFormationSlot();
+            StartReversePathFromPendingRejoinPoint();
             return 0;
         }
 
@@ -1047,21 +1046,6 @@ namespace DOL.GS.Scripts
             long travelMilliseconds = GetTravelTimeMilliseconds(SpawnPoint, forwardPathStartPoint, AssistantWalkSpeed);
             long slotOffsetMilliseconds = (long)Math.Ceiling((assistantOrder + 1) * AssistantFormationSpacingUnits * 1000d / AssistantWalkSpeed);
             startTick = leaderStartTick + slotOffsetMilliseconds - travelMilliseconds;
-            return true;
-        }
-
-        private bool TryGetReverseFormationJoinTick(PathPoint rejoinPathPoint, out long joinTick)
-        {
-            joinTick = GameLoop.GameLoopTime;
-            if (rejoinPathPoint == null)
-                return false;
-
-            OFTeleporter teleporter = GetTeleporter();
-            long leaderStartTick = teleporter?.GetReverseFormationLeadTick() ?? 0;
-            if (leaderStartTick <= 0)
-                return false;
-
-            joinTick = leaderStartTick;
             return true;
         }
 
@@ -1494,6 +1478,7 @@ namespace DOL.GS.Scripts
         private const ushort DoorOpenRange = 220;
         private const int DoorOpenFrontArcDegrees = 140;
         private const int PositionArrivalRadius = 25;
+        private const int SpawnArrivalRadius = 3;
         private const int ReturnArrivalAdvanceMilliseconds = 3000;
         private const int ReturnTimingSafetyBufferMilliseconds = 1000;
 
@@ -1636,6 +1621,8 @@ namespace DOL.GS.Scripts
         private bool _pendingReturnToSpawnAtPathPoint;
         private ECSGameTimer _returnToCeremonyTimer;
         private long _outboundWalkStartTick;
+        private long _formationWalkStartTick;
+        private long _plannedReverseFormationStartTick;
         private long _returnWalkStartTick;
         private int _observedOutboundWalkMilliseconds;
 
@@ -1700,6 +1687,8 @@ namespace DOL.GS.Scripts
             _pendingRejoinPathPoint = null;
             _nextPrimaryEffectTick = nextCeremonyStartTick;
             _outboundWalkStartTick = GameLoop.GameLoopTime;
+            _formationWalkStartTick = _outboundWalkStartTick;
+            _plannedReverseFormationStartTick = 0;
             _returnWalkStartTick = 0;
             StartForwardPathAsLeader();
         }
@@ -1717,6 +1706,8 @@ namespace DOL.GS.Scripts
             _pendingReturnToSpawnAtPathPoint = false;
             _pendingRejoinPathPoint = null;
             _outboundWalkStartTick = 0;
+            _formationWalkStartTick = 0;
+            _plannedReverseFormationStartTick = 0;
             _returnWalkStartTick = 0;
             ClearPathing();
             StopMoving();
@@ -1753,7 +1744,6 @@ namespace DOL.GS.Scripts
                     {
                         StopMoving();
                         CaptureObservedOutboundWalkTime();
-                        ScheduleReturnToCeremony();
                         _pathState = TeleporterPathState.WaitingForCeremony;
                     }
                     break;
@@ -1763,6 +1753,10 @@ namespace DOL.GS.Scripts
                         FinishWaitingAtStandPoint();
                     }
                     break;
+                case TeleporterPathState.WaitingForCeremony:
+                    if (_returnToCeremonyTimer == null && IsFormationWaitingForCeremony())
+                        ScheduleReturnToCeremony();
+                    break;
                 case TeleporterPathState.WalkingToReversePathStart:
                     if (!IsMoving && (_pendingRejoinPathPoint == null || IsWithinRadius(_pendingRejoinPathPoint, PositionArrivalRadius)))
                     {
@@ -1770,7 +1764,21 @@ namespace DOL.GS.Scripts
                     }
                     break;
                 case TeleporterPathState.WaitingForReverseFormation:
-                    if (AreAssistantsReadyForReverseFormation())
+                    if (_plannedReverseFormationStartTick <= 0 && AreAssistantsReadyForReverseFormation())
+                    {
+                        _plannedReverseFormationStartTick = GameLoop.GameLoopTime;
+
+                        foreach (OFAssistant assistant in Assistants)
+                        {
+                            if (assistant == null || assistant.ObjectState != eObjectState.Active)
+                                continue;
+
+                            assistant.StartReversePathAtTick(_plannedReverseFormationStartTick);
+                        }
+
+                        HoldUntilReverseFormationStart();
+                    }
+                    else if (_plannedReverseFormationStartTick > 0 && GameLoop.GameLoopTime >= _plannedReverseFormationStartTick)
                     {
                         StartReversePathFromPendingRejoinPoint();
                     }
@@ -1784,9 +1792,10 @@ namespace DOL.GS.Scripts
                 case TeleporterPathState.ReturningToSpawn:
                     if (!IsMovingOnPath && !IsMoving)
                     {
-                        FinishAtSpawn();
+                        if (IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius))
+                            FinishAtSpawn();
                     }
-                    else if (!IsMoving && IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+                    else if (!IsMoving && IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius))
                         FinishAtSpawn();
                     break;
             }
@@ -1861,7 +1870,13 @@ namespace DOL.GS.Scripts
                 return;
             }
 
-            _pathState = TeleporterPathState.WaitingForReverseFormation;
+            HoldUntilReverseFormationStart();
+        }
+
+        public void BeginCoordinatedReturn()
+        {
+            StopReturnToCeremonyTimer();
+            StartCeremonyReturnPath();
         }
 
         public long GetForwardFormationLeadTick()
@@ -1869,13 +1884,6 @@ namespace DOL.GS.Scripts
             return _pathState == TeleporterPathState.WalkingAway
                 && _outboundWalkStartTick > 0
                 ? _outboundWalkStartTick
-                : 0;
-        }
-
-        public long GetReverseFormationLeadTick()
-        {
-            return _pathState == TeleporterPathState.WalkingBack && _returnWalkStartTick > 0
-                ? _returnWalkStartTick
                 : 0;
         }
 
@@ -1965,7 +1973,6 @@ namespace DOL.GS.Scripts
             if (routeConfig?.StandLocation != null)
                 TurnTo(routeConfig.StandLocation.Heading);
             CaptureObservedOutboundWalkTime();
-            ScheduleReturnToCeremony();
             _pathState = TeleporterPathState.WaitingForCeremony;
         }
 
@@ -2006,6 +2013,7 @@ namespace DOL.GS.Scripts
         {
             ClearPathing();
             StopMoving();
+            _plannedReverseFormationStartTick = 0;
             _returnWalkStartTick = 0;
             TurnTo(SpawnHeading);
             _pathState = TeleporterPathState.Idle;
@@ -2016,7 +2024,7 @@ namespace DOL.GS.Scripts
             if (_nextPrimaryEffectTick <= 0)
                 return;
 
-            int leadTimeMilliseconds = GetCoordinatedReturnLeadTimeMilliseconds();
+            int leadTimeMilliseconds = GetMeasuredFormationWalkLeadTimeMilliseconds();
             long deadlineTick = _nextPrimaryEffectTick - ReturnArrivalAdvanceMilliseconds;
             long delayUntilReturn = deadlineTick - leadTimeMilliseconds - GameLoop.GameLoopTime;
             int safeDelayUntilReturn = delayUntilReturn <= 0 ? 0 : delayUntilReturn >= int.MaxValue ? int.MaxValue : (int)delayUntilReturn;
@@ -2028,33 +2036,17 @@ namespace DOL.GS.Scripts
         private int ReturnToCeremonyTimerCallback(ECSGameTimer timer)
         {
             _returnToCeremonyTimer = null;
-            int coordinatedSetupLeadTimeMilliseconds = GetReverseFormationSetupLeadTimeMilliseconds();
+            _plannedReverseFormationStartTick = 0;
 
             foreach (OFAssistant assistant in Assistants)
             {
                 if (assistant == null || assistant.ObjectState != eObjectState.Active)
                     continue;
 
-                int assistantSetupLeadTimeMilliseconds = assistant.GetReverseFormationSetupLeadTimeMilliseconds();
-                if (assistantSetupLeadTimeMilliseconds > coordinatedSetupLeadTimeMilliseconds)
-                    coordinatedSetupLeadTimeMilliseconds = assistantSetupLeadTimeMilliseconds;
+                assistant.BeginCoordinatedReturn();
             }
 
-            foreach (OFAssistant assistant in Assistants)
-            {
-                if (assistant == null || assistant.ObjectState != eObjectState.Active)
-                    continue;
-
-                int assistantSetupLeadTimeMilliseconds = assistant.GetReverseFormationSetupLeadTimeMilliseconds();
-                int assistantDelayMilliseconds = Math.Max(0, coordinatedSetupLeadTimeMilliseconds - assistantSetupLeadTimeMilliseconds);
-                assistant.BeginCoordinatedReturn(assistantDelayMilliseconds);
-            }
-
-            int teleporterDelayMilliseconds = Math.Max(0, coordinatedSetupLeadTimeMilliseconds - GetReverseFormationSetupLeadTimeMilliseconds());
-            if (teleporterDelayMilliseconds <= 0)
-                StartCeremonyReturnPath();
-            else
-                _returnToCeremonyTimer = new ECSGameTimer(this, DelayedReturnToCeremonyStartCallback, teleporterDelayMilliseconds);
+            BeginCoordinatedReturn();
 
             return 0;
         }
@@ -2064,6 +2056,25 @@ namespace DOL.GS.Scripts
             _returnToCeremonyTimer = null;
             StartCeremonyReturnPath();
             return 0;
+        }
+
+        private int DelayedReverseFormationStartCallback(ECSGameTimer timer)
+        {
+            _returnToCeremonyTimer = null;
+            StartReversePathFromPendingRejoinPoint();
+            return 0;
+        }
+
+        private int GetMeasuredFormationWalkLeadTimeMilliseconds()
+        {
+            if (_formationWalkStartTick <= 0)
+                return GetCoordinatedReturnLeadTimeMilliseconds();
+
+            long measuredMilliseconds = GameLoop.GameLoopTime - _formationWalkStartTick;
+            if (measuredMilliseconds <= 0)
+                return GetCoordinatedReturnLeadTimeMilliseconds();
+
+            return measuredMilliseconds >= int.MaxValue ? int.MaxValue : (int)measuredMilliseconds;
         }
 
         public int GetCoordinatedReturnLeadTimeMilliseconds()
@@ -2094,7 +2105,6 @@ namespace DOL.GS.Scripts
 
             return leadTimeMilliseconds;
         }
-
         private int GetReverseFormationSetupLeadTimeMilliseconds()
         {
             LeaderRouteConfig routeConfig = GetLeaderRoute();
@@ -2102,10 +2112,10 @@ namespace DOL.GS.Scripts
             if (routeConfig?.StandLocation == null || reverseFormationPathPoint == null)
                 return 0;
 
-            long setupMilliseconds = GetTravelTimeMilliseconds(routeConfig.StandLocation, reverseFormationPathPoint, TeleporterWalkSpeed);
+            Point3D currentPoint = new Point3D(X, Y, Z);
+            long setupMilliseconds = GetTravelTimeMilliseconds(currentPoint, reverseFormationPathPoint, TeleporterWalkSpeed);
             return setupMilliseconds >= int.MaxValue ? int.MaxValue : (int)Math.Max(0, setupMilliseconds);
         }
-
         private void StopReturnToCeremonyTimer()
         {
             if (_returnToCeremonyTimer == null)
@@ -2215,6 +2225,45 @@ namespace DOL.GS.Scripts
             return true;
         }
 
+        private void HoldUntilReverseFormationStart()
+        {
+            StopReturnToCeremonyTimer();
+
+            if (_plannedReverseFormationStartTick > 0)
+            {
+                long delayMilliseconds = _plannedReverseFormationStartTick - GameLoop.GameLoopTime;
+                if (delayMilliseconds <= 0)
+                {
+                    StartReversePathFromPendingRejoinPoint();
+                    return;
+                }
+
+                int safeDelayMilliseconds = delayMilliseconds >= int.MaxValue ? int.MaxValue : (int)delayMilliseconds;
+                _pathState = TeleporterPathState.WaitingForReverseFormation;
+                _returnToCeremonyTimer = new ECSGameTimer(this, DelayedReverseFormationStartCallback, safeDelayMilliseconds);
+                return;
+            }
+
+            _pathState = TeleporterPathState.WaitingForReverseFormation;
+        }
+
+        private bool IsFormationWaitingForCeremony()
+        {
+            if (_pathState != TeleporterPathState.WaitingForCeremony)
+                return false;
+
+            foreach (OFAssistant assistant in Assistants)
+            {
+                if (assistant == null || assistant.ObjectState != eObjectState.Active)
+                    continue;
+
+                if (!assistant.IsWaitingAtCeremonyPosition())
+                    return false;
+            }
+
+            return true;
+        }
+
         private static PathPoint FindPathPointByTrigger(string pathID, string triggerName)
         {
             if (string.IsNullOrEmpty(pathID) || string.IsNullOrEmpty(triggerName))
@@ -2301,7 +2350,7 @@ namespace DOL.GS.Scripts
 
         private bool CanStartCeremonyCycle()
         {
-            if (SpawnPoint == null || _pathState != TeleporterPathState.Idle || !IsAtConfiguredPosition(SpawnPoint, PositionArrivalRadius))
+            if (SpawnPoint == null || _pathState != TeleporterPathState.Idle || !IsAtConfiguredPosition(SpawnPoint, SpawnArrivalRadius))
                 return false;
 
             foreach (OFAssistant assistant in Assistants)
