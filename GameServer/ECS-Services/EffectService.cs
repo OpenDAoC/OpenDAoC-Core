@@ -126,13 +126,6 @@ namespace DOL.GS
                 // So only cancel them if their source is no longer active.
                 if (spellHandler.PulseEffect?.IsActive != true)
                 {
-                    // Pulsing charm effects get a grace period when the pulse is temporarily inactive (e.g. song twisting).
-                    if (spellEffect.EffectType is eEffect.Charm && spell.IsPulsing &&
-                        !GameServiceUtils.ShouldTick(spellEffect.ExpireTick + spell.Frequency))
-                    {
-                        return;
-                    }
-
                     spellEffect.End();
                     return;
                 }
