@@ -94,8 +94,13 @@ namespace DOL.GS
             string itemId = SpecSwapService.NormalizeItemId(item.Id_nb);
             return itemId switch
             {
-                SpecSwapService.LuminescentExerpiseStoneId => NormalRespecKind.Realm,
-                SpecSwapService.LuminescentExeregumStoneId => NormalRespecKind.Full,
+                SpecSwapService.RespecRealmStoneId => NormalRespecKind.Realm,
+                SpecSwapService.LuminescentExeregumStoneId => NormalRespecKind.Realm,
+                SpecSwapService.LuminescentExeregumDragonStoneId => NormalRespecKind.Realm,
+                SpecSwapService.RespecFullStoneId => NormalRespecKind.Full,
+                SpecSwapService.RespecFullBpStoneId => NormalRespecKind.Full,
+                SpecSwapService.LuminescentExerpiseStoneId => NormalRespecKind.Full,
+                SpecSwapService.LuminescentExerpiseDragonStoneId => NormalRespecKind.Full,
                 _ => NormalRespecKind.Full
             };
         }

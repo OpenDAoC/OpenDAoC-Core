@@ -502,10 +502,10 @@ namespace DOL.GS.Spells
                    // ..//.TurnTo(Target);
             }
 
-			if (Target is GamePlayer targetPlayer
-			    && Target != Caster
+			if (Target != Caster
 			    && (HasPositiveEffect || Spell.IsHelpful)
 			    && TryGetPlayerCaster(out GamePlayer sourcePlayer)
+			    && TryGetPlayerTarget(Target, out GamePlayer targetPlayer)
 			    && !CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet))
 			{
 				return false;
@@ -1066,6 +1066,22 @@ namespace DOL.GS.Spells
 				return true;
 
 			if (Caster is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+			{
+				player = controlledBrain.GetPlayerOwner();
+				return player != null;
+			}
+
+			return false;
+		}
+
+		private static bool TryGetPlayerTarget(GameLiving target, out GamePlayer player)
+		{
+			player = target as GamePlayer;
+
+			if (player != null)
+				return true;
+
+			if (target is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
 			{
 				player = controlledBrain.GetPlayerOwner();
 				return player != null;

@@ -188,7 +188,7 @@ namespace DOL.GS
                     continue;
                 }
 
-                foreach (DbItemTemplate item in LootMgr.GetLoot(mob, player))
+                foreach (DbItemTemplate item in LootMgr.GetLoot(mob, player, includeKillTriggeredRewards: false))
                 {
                     if (!IsChoiceLoot(item) ||
                         string.IsNullOrWhiteSpace(item.Id_nb) ||
