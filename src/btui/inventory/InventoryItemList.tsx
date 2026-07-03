@@ -10,10 +10,11 @@ interface InventoryItemListProps {
   selectedIds: string[];
   iconVersion?: IconVersion;
   playerLevel?: number;
-  sortBy?: "objectType" | "price" | "level";
+  sortBy?: "orderReceived" | "objectType" | "price" | "level" | "name";
   disabledIds?: string[];
   dimmedIds?: string[];
   onToggleItem: (item: InventoryItem) => void;
+  onBackgroundClick?: () => void;
   onRowContextMenu?: (event: MouseEvent, item: InventoryItem) => void;
   getItemStatus?: (item: InventoryItem) => string | undefined;
   getTooltipExtra?: (item: InventoryItem) => ReactNode;
@@ -23,6 +24,8 @@ interface InventoryItemListProps {
   hoverClassName?: string;
   dimmedClassName?: string;
   statusClassName?: string;
+  rowSpacingClassName?: string;
+  columns?: 1 | 2;
 }
 
 export default function InventoryItemList({
@@ -34,6 +37,7 @@ export default function InventoryItemList({
   disabledIds = [],
   dimmedIds = [],
   onToggleItem,
+  onBackgroundClick,
   onRowContextMenu,
   getItemStatus,
   getTooltipExtra,
@@ -43,98 +47,123 @@ export default function InventoryItemList({
   hoverClassName = "hover:border-neutral-400",
   dimmedClassName = "opacity-45 grayscale",
   statusClassName = "text-amber-300",
+  rowSpacingClassName = "py-1",
+  columns = 1,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
 
-  return (
-    <div className="grid grid-cols-1">
-      {items.map((item) => {
-        const selected = selectedIds.includes(item.objectId);
-        const disabled = disabledSet.has(item.objectId);
-        const dimmed = dimmedSet.has(item.objectId);
-        const status = getItemStatus?.(item);
+  const renderItem = (item: InventoryItem) => {
+    const selected = selectedIds.includes(item.objectId);
+    const disabled = disabledSet.has(item.objectId);
+    const dimmed = dimmedSet.has(item.objectId);
+    const status = getItemStatus?.(item);
 
-        return (
-          <button
-            key={item.objectId}
-            onClick={() => onToggleItem(item)}
-            onContextMenu={(event) => onRowContextMenu?.(event, item)}
-            disabled={disabled}
-            className={`text-left rounded px-2 py-1 transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
-              disabled
-                ? "border-amber-400/70 bg-amber-950/20 opacity-80"
-                : "border-transparent"
-            } ${selected ? selectedClassName : hoverClassName} ${
-              dimmed ? dimmedClassName : ""
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 min-w-0">
-                <Tooltip
-                  overlayClassName="pop-in"
-                  destroyTooltipOnHide={true}
-                  placement="right"
-                  trigger={["hover"]}
-                  overlay={
-                    <>
-                      <ItemTooltip
-                        item={item}
-                        showIcon={true}
-                        playerLevel={playerLevel}
-                      />
-                      {getTooltipExtra?.(item)}
-                    </>
-                  }
-                >
-                  <div
-                    className={`w-[24px] h-[24px] rounded ${
-                      disabled ? "animate-pulse" : ""
-                    }`}
-                    style={{
-                      background: getItemImageUrl2(
-                        item.model,
-                        0.75,
-                        iconVersion,
-                      ),
-                    }}
-                  ></div>
-                </Tooltip>
-                <div className="min-w-0">
-                  <div className="text-sm ysabeauBold truncate">
-                    {item.count > 1 ? `${item.name} x${item.count}` : item.name}
-                  </div>
-                  {renderSubtitle && (
-                    <div className="truncate text-[10px] leading-[11px] text-neutral-400">
-                      {renderSubtitle(item)}
-                    </div>
-                  )}
+    return (
+      <button
+        key={item.objectId}
+        onClick={() => onToggleItem(item)}
+        onContextMenu={(event) => onRowContextMenu?.(event, item)}
+        disabled={disabled}
+        className={`block w-full break-inside-avoid text-left rounded px-2 ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
+          disabled
+            ? "border-amber-400/70 bg-amber-950/20 opacity-80"
+            : "border-transparent"
+        } ${selected ? selectedClassName : hoverClassName} ${
+          dimmed ? dimmedClassName : ""
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
+            <Tooltip
+              overlayClassName="pop-in"
+              destroyTooltipOnHide={true}
+              placement="right"
+              trigger={["hover"]}
+              overlay={
+                <>
+                  <ItemTooltip
+                    item={item}
+                    showIcon={true}
+                    playerLevel={playerLevel}
+                  />
+                  {getTooltipExtra?.(item)}
+                </>
+              }
+            >
+              <div
+                className={`w-[24px] h-[24px] rounded ${
+                  disabled ? "animate-pulse" : ""
+                }`}
+                style={{
+                  background: getItemImageUrl2(item.model, 0.75, iconVersion),
+                }}
+              ></div>
+            </Tooltip>
+            <div className="min-w-0">
+              <div className="text-sm ysabeauBold truncate">
+                {item.count > 1 ? `${item.name} x${item.count}` : item.name}
+              </div>
+              {renderSubtitle && (
+                <div className="truncate text-[10px] leading-[11px] text-neutral-400">
+                  {renderSubtitle(item)}
                 </div>
-              </div>
-              <div className="shrink-0 flex items-center gap-2">
-                {renderRightMeta?.(item)}
-                {item.isVaultItem && (
-                  <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
-                    [V]
-                  </div>
-                )}
-                {status && (
-                  <div
-                    className={`text-[10px] uppercase tracking-[0.15em] ${statusClassName}`}
-                  >
-                    {status}
-                  </div>
-                )}
-                {sortBy === "price" && (
-                  <div className="text-xs text-right text-neutral-200">
-                    <DAoCGold price={item.price || 0} />
-                  </div>
-                )}
-              </div>
+              )}
             </div>
-          </button>
-        );
-      })}
+          </div>
+          <div className="shrink-0 flex items-center gap-2">
+            {renderRightMeta?.(item)}
+            {item.isVaultItem && (
+              <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
+                [V]
+              </div>
+            )}
+            {status && (
+              <div
+                className={`text-[10px] uppercase tracking-[0.15em] ${statusClassName}`}
+              >
+                {status}
+              </div>
+            )}
+            {sortBy === "price" && (
+              <div className="text-xs text-right text-neutral-200">
+                <DAoCGold price={item.price || 0} />
+              </div>
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  };
+
+  const handleBackgroundClick = (event: MouseEvent) => {
+    if (event.target === event.currentTarget) {
+      onBackgroundClick?.();
+    }
+  };
+
+  if (columns > 1) {
+    return (
+      <div
+        className="h-full"
+        style={{
+          columnCount: columns,
+          columnGap: "0.5rem",
+          columnFill: "auto",
+        }}
+        onClick={handleBackgroundClick}
+      >
+        {items.map(renderItem)}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="grid grid-cols-1 min-h-full"
+      onClick={handleBackgroundClick}
+    >
+      {items.map(renderItem)}
     </div>
   );
 }

@@ -64,6 +64,9 @@ export class PlayerInfo {
   error?: string;
   isValid?: boolean;
   isVeteran?: boolean;
+  playerMoney!: number;
+  inventoryWeight?: number;
+  inventoryWeightMax?: number;
   privLevel?: number;
   isGm?: boolean;
   craftSkillValue: number = 0;

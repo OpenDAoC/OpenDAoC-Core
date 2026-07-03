@@ -11,12 +11,17 @@ import { WindowType, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
+  equipItem,
   moveVaultItemsToBackpack,
   salvageItems,
   sellItems,
+  startTrade,
+  useItem,
 } from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
 import InventoryItemList from "./InventoryItemList";
+import { useInventoryLayout } from "../hooks/useInventoryLayout";
+import { INVENTORY_LAYOUTS, INVENTORY_LAYOUT_ORDER } from "./layouts";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
 import "../components/tooltip.css";
@@ -32,7 +37,7 @@ interface SellErrorState {
   message: string;
 }
 
-type SortKey = "objectType" | "price" | "level";
+type SortKey = "orderReceived" | "objectType" | "price" | "level" | "name";
 type SortDirection = "asc" | "desc";
 
 interface ContextMenuState {
@@ -41,28 +46,66 @@ interface ContextMenuState {
   item: InventoryItem;
 }
 
+type CurrencyKey = "platinum" | "gold" | "silver" | "copper";
+
+const CURRENCY_VALUES: Record<CurrencyKey, number> = {
+  platinum: 10_000_000,
+  gold: 10_000,
+  silver: 100,
+  copper: 1,
+};
+
+const CURRENCIES: { key: CurrencyKey; label: string; img: string }[] = [
+  { key: "platinum", label: "Platinum", img: "/client/platinum.webp" },
+  { key: "gold", label: "Gold", img: "/client/gold.webp" },
+  { key: "silver", label: "Silver", img: "/client/silver.webp" },
+  { key: "copper", label: "Copper", img: "/client/copper.webp" },
+];
+
+type TradeMoney = Record<CurrencyKey, number>;
+
+const EMPTY_TRADE_MONEY: TradeMoney = {
+  platinum: 0,
+  gold: 0,
+  silver: 0,
+  copper: 0,
+};
+
+function breakdownMoney(price: number): TradeMoney {
+  const platinum = Math.floor(price / CURRENCY_VALUES.platinum);
+  price %= CURRENCY_VALUES.platinum;
+  const gold = Math.floor(price / CURRENCY_VALUES.gold);
+  price %= CURRENCY_VALUES.gold;
+  const silver = Math.floor(price / CURRENCY_VALUES.silver);
+  price %= CURRENCY_VALUES.silver;
+  return { platinum, gold, silver, copper: price };
+}
+
 function InventoryWindow() {
-  const SIZE = {
-    Width: 461,
-    Height: 790,
-  };
+  const { layoutMode, setLayoutMode } = useInventoryLayout();
+  const layout = INVENTORY_LAYOUTS[layoutMode];
 
   const { playerInfo } = usePlayerInfo();
   const { iconVersion, showPicker, setIconVersion } = useIconVersion();
   const [viewingVault, setViewingVault] = useState(false);
   const { inventoryItems, refetchInventory } = usePlayerInventory(viewingVault);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<SortKey>("objectType");
+  const [sortBy, setSortBy] = useState<SortKey>("orderReceived");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
   const [isMovingVaultItems, setIsMovingVaultItems] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
+  const [isEquipping, setIsEquipping] = useState(false);
+  const [isUsingItem, setIsUsingItem] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [sortSubmenuOpen, setSortSubmenuOpen] = useState(false);
+  const [layoutSubmenuOpen, setLayoutSubmenuOpen] = useState(false);
   const [sellReward, setSellReward] = useState<SellRewardState | null>(null);
   const [sellError, setSellError] = useState<SellErrorState | null>(null);
+  const [showMoneyPopup, setShowMoneyPopup] = useState(false);
+  const [tradeMoney, setTradeMoney] = useState<TradeMoney>(EMPTY_TRADE_MONEY);
 
   // Reload inventory when character changes
   useCharacterChange(() => {
@@ -137,6 +180,11 @@ function InventoryWindow() {
 
   const sortedItems = useMemo(() => {
     const next = [...inventoryItems];
+
+    if (sortBy === "orderReceived") {
+      return next;
+    }
+
     next.sort((a, b) => {
       const direction = sortDirection === "asc" ? 1 : -1;
 
@@ -148,16 +196,42 @@ function InventoryWindow() {
         return ((a.price || 0) - (b.price || 0)) * direction;
       }
 
+      if (sortBy === "name") {
+        return (a.name || "").localeCompare(b.name || "") * direction;
+      }
+
       return ((a.level || 0) - (b.level || 0)) * direction;
     });
 
     return next;
   }, [inventoryItems, sortBy, sortDirection]);
 
+  const moneyMax = useMemo(
+    () => breakdownMoney(playerInfo?.playerMoney || 0),
+    [playerInfo?.playerMoney],
+  );
+
+  const tradeMoneyTotal = useMemo(
+    () =>
+      CURRENCIES.reduce(
+        (sum, currency) =>
+          sum + tradeMoney[currency.key] * CURRENCY_VALUES[currency.key],
+        0,
+      ),
+    [tradeMoney],
+  );
+
+  const setTradeCurrency = (key: CurrencyKey, value: number) => {
+    const clamped = Math.max(0, Math.min(value || 0, moneyMax[key]));
+    setTradeMoney((previous) => ({ ...previous, [key]: clamped }));
+  };
+
   const closeMenus = () => {
     setContextMenu(null);
     setActionsMenuOpen(false);
     setSortSubmenuOpen(false);
+    setLayoutSubmenuOpen(false);
+    setShowMoneyPopup(false);
   };
 
   useEffect(() => {
@@ -351,14 +425,50 @@ function InventoryWindow() {
     }
   };
 
+  const onEquipItem = async (item: InventoryItem) => {
+    if (isEquipping) {
+      return;
+    }
+
+    setIsEquipping(true);
+    try {
+      await equipItem(item.objectId);
+      setSelectedIds([]);
+      await refetchInventory();
+    } finally {
+      setIsEquipping(false);
+    }
+  };
+
+  const onUseItem = async (item: InventoryItem) => {
+    if (isUsingItem) {
+      return;
+    }
+
+    setIsUsingItem(true);
+    try {
+      await useItem(item.objectId);
+      setSelectedIds([]);
+      await refetchInventory();
+    } finally {
+      setIsUsingItem(false);
+    }
+  };
+
   const onRowContextMenu = (event: React.MouseEvent, item: InventoryItem) => {
     event.preventDefault();
     event.stopPropagation();
+    if (event.shiftKey) {
+      closeMenus();
+      void onEquipItem(item);
+      return;
+    }
     if (!selectedIds.includes(item.objectId)) {
       setSelectedIds((previous) => [...new Set([...previous, item.objectId])]);
     }
     setActionsMenuOpen(false);
     setSortSubmenuOpen(false);
+    setLayoutSubmenuOpen(false);
     setContextMenu({
       x: event.clientX,
       y: event.clientY,
@@ -479,102 +589,194 @@ function InventoryWindow() {
     <>
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
-        width={SIZE.Width}
-        height={SIZE.Height}
+        width={layout.windowWidth}
+        height={layout.windowHeight}
+        parentSizes={layout.windowWidth * 10000 + layout.windowHeight}
         type={WindowType.Inventory}
-        containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+        containerClassName=""
       >
         <div className="ysabeau w-full">
-          <div className="text-sm relative pl-[11px] pr-[34px] bg_61p w-[461px] h-[756px] select-none text-white flex flex-col">
-            <div className="pt-2 pb-1 flex justify-between items-center">
+          <div
+            className="text-sm relative inv-frame select-none text-white flex flex-col"
+            style={{ width: layout.windowWidth, height: layout.windowHeight }}
+          >
+            <div className="relative pt-2 pb-1 flex justify-between items-center">
               <div className="text-lg ysabeauBold">
                 {viewingVault ? "Vault" : "Inventory"}
               </div>
-              <div
-                className="relative"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <DAoCButton
-                  className="w-[90px] h-[26px]"
-                  onClick={() => {
-                    setActionsMenuOpen((open) => !open);
-                    setSortSubmenuOpen(false);
-                  }}
+              <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-sm text-neutral-300">
+                Items: {inventoryItems.length} / 40
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-sm text-neutral-300">
+                  Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
+                  {playerInfo?.inventoryWeightMax ?? 0}
+                </div>
+                <div
+                  className="relative"
+                  onClick={(event) => event.stopPropagation()}
                 >
-                  Actions
-                </DAoCButton>
+                  <DAoCButton
+                    className="w-[90px] h-[26px]"
+                    onClick={() => {
+                      setActionsMenuOpen((open) => !open);
+                      setSortSubmenuOpen(false);
+                      setLayoutSubmenuOpen(false);
+                    }}
+                  >
+                    Actions
+                  </DAoCButton>
 
-                {actionsMenuOpen && (
-                  <div className="absolute right-0 top-[30px] z-[9999] min-w-[320px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
-                    <div className="relative">
+                  {actionsMenuOpen && (
+                    <div className="absolute right-0 top-[30px] z-[9999] min-w-[320px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
+                      <div className="relative">
+                        <button
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                          onClick={() => {
+                            setSortSubmenuOpen((open) => !open);
+                            setLayoutSubmenuOpen(false);
+                          }}
+                        >
+                          <span>Sort By</span>
+                          <span>{sortSubmenuOpen ? "-" : ">"}</span>
+                        </button>
+
+                        {sortSubmenuOpen && (
+                          <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("orderReceived");
+                                setSortDirection("asc");
+                                closeMenus();
+                              }}
+                            >
+                              Order Received
+                            </button>
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("objectType");
+                                setSortDirection("asc");
+                                closeMenus();
+                              }}
+                            >
+                              Object Type
+                            </button>
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("name");
+                                setSortDirection("asc");
+                                closeMenus();
+                              }}
+                            >
+                              A - Z
+                            </button>
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("name");
+                                setSortDirection("desc");
+                                closeMenus();
+                              }}
+                            >
+                              Z - A
+                            </button>
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("price");
+                                setSortDirection("asc");
+                                closeMenus();
+                              }}
+                            >
+                              Price ASC
+                            </button>
+                            <button
+                              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                              onClick={() => {
+                                setSortBy("price");
+                                setSortDirection("desc");
+                                closeMenus();
+                              }}
+                            >
+                              Price DESC
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="relative">
+                        <button
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                          onClick={() => {
+                            setLayoutSubmenuOpen((open) => !open);
+                            setSortSubmenuOpen(false);
+                          }}
+                        >
+                          <span>Layout</span>
+                          <span>{layoutSubmenuOpen ? "-" : ">"}</span>
+                        </button>
+
+                        {layoutSubmenuOpen && (
+                          <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
+                            {INVENTORY_LAYOUT_ORDER.map((mode) => (
+                              <button
+                                key={mode}
+                                className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                                  layoutMode === mode
+                                    ? "text-yellow-400"
+                                    : "text-neutral-100"
+                                }`}
+                                onClick={() => {
+                                  setLayoutMode(mode);
+                                  closeMenus();
+                                }}
+                              >
+                                <span>{INVENTORY_LAYOUTS[mode].label}</span>
+                                {layoutMode === mode && <span>✓</span>}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       <button
-                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
-                        onClick={() => setSortSubmenuOpen((open) => !open)}
+                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                        onClick={() => {
+                          onSelectAll();
+                          closeMenus();
+                        }}
                       >
-                        <span>Sort By</span>
-                        <span>{sortSubmenuOpen ? "-" : ">"}</span>
+                        Select all
                       </button>
 
-                      {sortSubmenuOpen && (
-                        <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
-                          <button
-                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                            onClick={() => {
-                              setSortBy("price");
-                              setSortDirection("asc");
-                              closeMenus();
-                            }}
-                          >
-                            Price ASC
-                          </button>
-                          <button
-                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                            onClick={() => {
-                              setSortBy("price");
-                              setSortDirection("desc");
-                              closeMenus();
-                            }}
-                          >
-                            Price DESC
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                      <button
+                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                        onClick={() => {
+                          onClearSelection();
+                          closeMenus();
+                        }}
+                      >
+                        Clear
+                      </button>
 
-                    <button
-                      className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                      onClick={() => {
-                        onSelectAll();
-                        closeMenus();
-                      }}
-                    >
-                      Select all
-                    </button>
+                      <div className="border-t border-neutral-700 my-1" />
 
-                    <button
-                      className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                      onClick={() => {
-                        onClearSelection();
-                        closeMenus();
-                      }}
-                    >
-                      Clear
-                    </button>
+                      {renderSelectionActions(true)}
 
-                    <div className="border-t border-neutral-700 my-1" />
+                      <div className="border-t border-neutral-700 my-1" />
 
-                    {renderSelectionActions(true)}
-
-                    <div className="border-t border-neutral-700 my-1" />
-
-                    {/*<button
+                      {/*<button
                       className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
                       onClick={onToggleView}
                     >
                       {viewingVault ? "View Inventory" : "View Vault"}
                     </button>*/}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -601,7 +803,10 @@ function InventoryWindow() {
               </div>
             )}
 
-            <div className="min-h-0 h-[660px] overflow-y-auto border border-neutral-700/60 rounded p-1">
+            <div
+              className="min-h-0 overflow-y-auto border border-neutral-700/60 rounded p-1"
+              style={{ height: layout.listHeight }}
+            >
               <InventoryItemList
                 items={sortedItems}
                 selectedIds={selectedIds}
@@ -609,12 +814,108 @@ function InventoryWindow() {
                 iconVersion={iconVersion}
                 playerLevel={playerInfo?.level || 1}
                 sortBy={sortBy}
+                columns={layout.columns}
+                rowSpacingClassName="py-0"
                 onToggleItem={onToggleItem}
+                onBackgroundClick={onClearSelection}
                 onRowContextMenu={onRowContextMenu}
                 getItemStatus={(item) =>
                   salvagingIds.includes(item.objectId) ? "Salvaging" : undefined
                 }
               />
+            </div>
+
+            <div className="mt-1 flex items-center justify-between border-t border-neutral-700/60 pt-1">
+              {/* TEMP: test start-trade */}
+              <button
+                className="rounded p-1 hover:bg-neutral-800"
+                title="Start Trade"
+                onClick={() => {
+                  void startTrade(0, selectedIds);
+                }}
+              >
+                <img
+                  src="/client/ui/bag_trade_arrows.webp"
+                  alt="Trade"
+                  className="h-[24px] w-auto"
+                />
+              </button>
+              <div
+                className="relative"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  className="cursor-pointer rounded px-1 hover:bg-neutral-800"
+                  onClick={() => setShowMoneyPopup((open) => !open)}
+                >
+                  <DAoCGold price={playerInfo?.playerMoney || 0} />
+                </button>
+
+                {showMoneyPopup && (
+                  <div className="absolute right-0 bottom-[30px] z-[9999] flex items-stretch gap-2 rounded-md border border-neutral-700 bg-neutral-950/95 p-2 shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+                    <div className="flex flex-col gap-1">
+                      {CURRENCIES.map((currency) => (
+                        <div
+                          key={currency.key}
+                          className="flex items-center gap-2"
+                        >
+                          <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
+                            <img
+                              src={currency.img}
+                              className="w-[16px] h-[11px]"
+                            />
+                            <span>{currency.label}</span>
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            max={moneyMax[currency.key]}
+                            value={tradeMoney[currency.key]}
+                            onFocus={(event) => event.target.select()}
+                            onChange={(event) =>
+                              setTradeCurrency(
+                                currency.key,
+                                parseInt(event.target.value, 10),
+                              )
+                            }
+                            className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
+                          />
+                          <span className="w-[48px] text-right text-xs text-neutral-500">
+                            /{moneyMax[currency.key]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-col gap-1 border-l border-neutral-700 pl-2">
+                      <div className="text-[10px] text-neutral-400">Total</div>
+                      <div className="mb-1">
+                        <DAoCGold price={tradeMoneyTotal} small />
+                      </div>
+                      <button
+                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
+                        title="Start Trade"
+                        onClick={() => {
+                          void startTrade(tradeMoneyTotal, selectedIds);
+                          closeMenus();
+                        }}
+                      >
+                        <img
+                          src="/client/ui/bag_trade_arrows.webp"
+                          alt="Trade"
+                          className="h-[24px] w-auto"
+                        />
+                      </button>
+                      <DAoCButton
+                        className="w-[90px] h-[24px]"
+                        onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
+                      >
+                        Reset
+                      </DAoCButton>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -632,6 +933,18 @@ function InventoryWindow() {
             onContextMenu={(event) => event.preventDefault()}
           >
             {renderSelectionActions(true)}
+
+            <div className="my-1 border-t border-neutral-700"></div>
+            <button
+              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+              disabled={isUsingItem}
+              onClick={async () => {
+                await onUseItem(contextMenu.item);
+                closeMenus();
+              }}
+            >
+              {isUsingItem ? "Using item..." : "Use item"}
+            </button>
           </div>,
           document.body,
         )}

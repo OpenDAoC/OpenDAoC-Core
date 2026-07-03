@@ -431,6 +431,30 @@ input[type="number"] {
   background: url(/client/bg_61p.webp);
   background-size: cover;
 }
+.bg_inv {
+  background: url(/client/bg_inv.webp);
+  background-size: cover;
+}
+/* 9-slice frame that stretches cleanly to any inventory layout size.
+   Slice/width numbers are tuned to the frame art's corner size. The frame
+   lives in the border area; content sits in the content box, so border-width
+   replaces the old pl-[11px] pr-[34px] padding. */
+.inv-frame {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 32px 32px 32px 32px;
+  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
+  border-image-slice: 32 32 32 32 fill;
+  border-image-repeat: stretch;
+}
+/* .inv-frame {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 22px 16px 18px 16px;
+  border-image-source: url(/client/bg_152pn.webp);
+  border-image-slice: 56 40 44 40 fill;
+  border-image-repeat: stretch;
+} */
 .bg_bug {
   background: url(/client/bug.webp);
   background-size: 100% 100%;

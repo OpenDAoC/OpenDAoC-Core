@@ -53,6 +53,25 @@ export const sellItems = async (objectIds: string[]) => {
   });
 };
 
+export const equipItem = async (objectId: string) => {
+  return await httpPost(`equip-item`, {
+    objectId,
+  });
+};
+
+export const useItem = async (objectId: string) => {
+  return await httpPost(`use-item`, {
+    objectId,
+  });
+};
+
+export const startTrade = async (money: number, objectIds: string[]) => {
+  return await httpPost(`start-trade`, {
+    money,
+    objectIds,
+  });
+};
+
 export const moveVaultItemsToBackpack = async (objectIds: string[]) => {
   return await httpPost(`inventory/vault/move-to-backpack`, {
     objectIds,
