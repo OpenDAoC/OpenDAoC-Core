@@ -31,6 +31,9 @@ namespace DOL.GS.GameEvents
 		/// </summary>
 		private static readonly Dictionary<eCharacterClass, List<DbItemTemplate>> m_cachedClassEquipment = new Dictionary<eCharacterClass, List<DbItemTemplate>>();
 
+		// Disabled 2026-07-03: starter equipment should be placed in backpacks until the starter data is cleaned up.
+		private static readonly bool AutoEquipStarterEquipment = false;
+
 		/// <summary>
 		/// Register Character Creation Events
 		/// </summary>
@@ -137,7 +140,7 @@ namespace DOL.GS.GameEvents
 						eInventorySlot currentSlot = (eInventorySlot) inventoryItem.Item_Type;
 
 						// if equipable item, find equippable slot
-						if (GameLivingInventory.EquipmentSlots.Contains(currentSlot))
+						if (AutoEquipStarterEquipment && GameLivingInventory.EquipmentSlots.Contains(currentSlot))
 						{
 							eInventorySlot chosenSlot;
 
