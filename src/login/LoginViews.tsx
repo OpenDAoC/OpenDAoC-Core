@@ -847,20 +847,28 @@ function DisplayNameEditor({
   const [value, setValue] = React.useState(initialValue);
   const [status, setStatus] = React.useState<string>("");
   const [isSaving, setIsSaving] = React.useState(false);
+  const normalizedValue = value.trim();
+  const isUnchanged = normalizedValue === initialValue.trim();
+  const isSaveDisabled =
+    isSaving || normalizedValue.length === 0 || (!required && isUnchanged);
 
   React.useEffect(() => {
     setValue(initialValue);
   }, [initialValue]);
 
   return (
-    <div className="li-displayname-box">
-      <div className="li-displayname-title">{title}</div>
-      <div className="li-displayname-desc">{description}</div>
-      <div className="li-displayname-row">
+    <div className="settings-card onboarding-card">
+      <div className="settings-card-line" />
+      <div className="onboarding-card-header">
+        <div className="onboarding-card-subtitle">{title}</div>
+        <div className="onboarding-card-copy">{description}</div>
+      </div>
+      <div className="settings-card-body onboarding-card-body">
+        <div className="settings-section-label">Display Name</div>
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="li-displayname-input"
+          className="login-field onboarding-field"
           placeholder="Set your Display Name"
           onKeyDown={async (e) => {
             if (e.key === "Enter" && !isSaving) {
@@ -876,11 +884,19 @@ function DisplayNameEditor({
             }
           }}
         />
+        <div className="onboarding-card-note">
+          Shown in the launcher and friends list.
+        </div>
+        {status && (
+          <div
+            className={`settings-feedback ${status === "Saved." ? "settings-feedback-ok" : "settings-feedback-err"}`}
+          >
+            {status}
+          </div>
+        )}
         <button
-          className="li-action-btn li-displayname-btn"
-          disabled={
-            isSaving || (!required && value.trim() === initialValue.trim())
-          }
+          className="settings-save-btn onboarding-action-btn"
+          disabled={isSaveDisabled}
           onClick={async () => {
             setIsSaving(true);
             setStatus("");
@@ -896,13 +912,6 @@ function DisplayNameEditor({
           {isSaving ? "Saving..." : buttonLabel}
         </button>
       </div>
-      {status && (
-        <div
-          className={`li-displayname-status${status === "Saved." ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
-        >
-          {status}
-        </div>
-      )}
     </div>
   );
 }
@@ -941,99 +950,103 @@ function EmailVerificationEditor({
   }, [cooldown]);
 
   return (
-    <div className="li-displayname-box li-email-verification-box">
-      <div className="li-displayname-kicker">Recovery Email Required</div>
-      <div className="li-displayname-title">Verify Your Email</div>
-      <div className="li-displayname-desc">
-        Add a verified recovery email before entering the realm.
+    <div className="settings-card onboarding-card onboarding-card-email">
+      <div className="settings-card-line" />
+      <div className="onboarding-card-header">
+        <div className="onboarding-card-subtitle">Verify Your Email</div>
+        <div className="onboarding-card-copy">Add a recovery email.</div>
       </div>
-      {maskedEmail && (
-        <div className="li-displayname-hint">
-          Current pending or saved email: {maskedEmail}
-        </div>
-      )}
-      <div className="li-displayname-row">
-        <input
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setCode("");
-            setShowCodeEntry(false);
-            setStatus("");
-          }}
-          className="li-displayname-input"
-          placeholder="name@example.com"
-        />
-        <button
-          className="li-action-btn li-displayname-btn"
-          disabled={!canSendCode}
-          onClick={async () => {
-            setIsSending(true);
-            setStatus("");
-            setIsStatusOk(false);
-            setShowCodeEntry(false);
-            const result = await onStartVerification(email);
-            if (result.success && result.cooldownSeconds) {
-              setCooldown(result.cooldownSeconds);
-            }
-            setIsStatusOk(result.success);
-            setShowCodeEntry(result.success);
-            setStatus(
-              result.success
-                ? "Code sent. Check spam or promotions if needed."
-                : result.error || "Failed to send verification email.",
-            );
-            setIsSending(false);
-          }}
-        >
-          {isSending
-            ? "Sending..."
-            : cooldown > 0
-              ? `Resend in ${cooldown}s`
-              : "Send Code"}
-        </button>
-      </div>
-      {showCodeEntry && (
-        <div className="li-displayname-row">
+      <div className="settings-card-body onboarding-card-body">
+        <div className="settings-section-label">Recovery Email</div>
+        <div className="onboarding-stack">
           <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="li-displayname-input"
-            placeholder="Verification Code"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setCode("");
+              setShowCodeEntry(false);
+              setStatus("");
+            }}
+            className="login-field onboarding-field"
+            placeholder="name@example.com"
           />
           <button
-            className="li-action-btn li-displayname-btn"
-            disabled={isConfirming || code.trim().length === 0}
+            className="settings-save-btn onboarding-action-btn"
+            disabled={!canSendCode}
             onClick={async () => {
-              setIsConfirming(true);
+              setIsSending(true);
               setStatus("");
               setIsStatusOk(false);
-              const result = await onConfirmVerification(code);
+              setShowCodeEntry(false);
+              const result = await onStartVerification(email);
+              if (result.success && result.cooldownSeconds) {
+                setCooldown(result.cooldownSeconds);
+              }
               setIsStatusOk(result.success);
+              setShowCodeEntry(result.success);
               setStatus(
                 result.success
-                  ? "Email verified."
-                  : result.error || "Failed to verify email.",
+                  ? "Code sent. Check spam or promotions if needed."
+                  : result.error || "Failed to send verification email.",
               );
-              setIsConfirming(false);
+              setIsSending(false);
             }}
           >
-            {isConfirming ? "Checking..." : "Verify"}
+            {isSending
+              ? "Sending..."
+              : cooldown > 0
+                ? `Resend in ${cooldown}s`
+                : "Send Code"}
           </button>
         </div>
-      )}
-      {status && (
-        <div
-          className={`li-displayname-status${isStatusOk ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
-        >
-          {status}
-        </div>
-      )}
-      {!showCodeEntry && (
-        <div className="li-displayname-help">
-          Once verified, this becomes your password recovery address.
-        </div>
-      )}
+        {maskedEmail && (
+          <div className="onboarding-card-note">
+            Current email: <span>{maskedEmail}</span>
+          </div>
+        )}
+        {showCodeEntry && (
+          <>
+            <div className="settings-section-label">Verification Code</div>
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="login-field onboarding-field"
+              placeholder="Verification Code"
+            />
+            <button
+              className="settings-save-btn onboarding-action-btn"
+              disabled={isConfirming || code.trim().length === 0}
+              onClick={async () => {
+                setIsConfirming(true);
+                setStatus("");
+                setIsStatusOk(false);
+                const result = await onConfirmVerification(code);
+                setIsStatusOk(result.success);
+                setStatus(
+                  result.success
+                    ? "Email verified."
+                    : result.error || "Failed to verify email.",
+                );
+                setIsConfirming(false);
+              }}
+            >
+              {isConfirming ? "Checking..." : "Verify"}
+            </button>
+          </>
+        )}
+        {status && (
+          <div
+            className={`settings-feedback ${isStatusOk ? "settings-feedback-ok" : "settings-feedback-err"}`}
+          >
+            {status}
+          </div>
+        )}
+        {!showCodeEntry && (
+          <div className="onboarding-card-note">
+            Once verified, this becomes your password recovery address.
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -1085,8 +1098,6 @@ export function LoggedInView({
     React.useState<string>("");
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
-  const [emailVerificationNotice, setEmailVerificationNotice] =
-    React.useState("");
   const activeUpdateState = clientUpdateState;
 
   React.useEffect(() => {
@@ -1178,17 +1189,6 @@ export function LoggedInView({
         : installStatus
           ? "Installing..."
           : "Install Game";
-
-  const confirmEmailVerification = async (code: string) => {
-    const result = await onConfirmEmailVerification(code);
-    if (result.success) {
-      setEmailVerificationNotice(
-        "Email verified. You can now enter the realm.",
-      );
-    }
-
-    return result;
-  };
 
   return (
     <div className="li-layout">
@@ -1377,10 +1377,10 @@ export function LoggedInView({
                 draggable={false}
               />
               {previewHome.requiresDisplayName ? (
-                <div className="li-displayname-wrap">
+                <div className="li-onboarding-overlay">
                   <DisplayNameEditor
-                    title=""
-                    description=""
+                    title="Set Your Display Name"
+                    description="Choose the name that appears across your Blackthorn account."
                     initialValue={previewHome.displayName || ""}
                     required
                     buttonLabel="Save & Continue"
@@ -1389,14 +1389,11 @@ export function LoggedInView({
                 </div>
               ) : isEmailRecoveryUiEnabled &&
                 previewHome.requiresEmailVerification ? (
-                <div
-                  className="li-displayname-wrap li-email-verification-wrap"
-                  style={{ marginTop: "0.55rem" }}
-                >
+                <div className="li-onboarding-overlay">
                   <EmailVerificationEditor
                     maskedEmail={previewHome.maskedEmail}
                     onStartVerification={onStartEmailVerification}
-                    onConfirmVerification={confirmEmailVerification}
+                    onConfirmVerification={onConfirmEmailVerification}
                   />
                 </div>
               ) : isTauri && !hasGamePath ? (
@@ -1428,18 +1425,6 @@ export function LoggedInView({
                       Linux manual launch mode is enabled. After clicking Enter
                       the Realm, start DAoC yourself with your Wine, umu, or
                       Proton setup and leave this launcher open.
-                    </div>
-                  )}
-                  {emailVerificationNotice && (
-                    <div
-                      className="li-inline-feedback li-displayname-status-ok"
-                      style={{
-                        maxWidth: "440px",
-                        margin: "0 auto 0.85rem",
-                        textAlign: "center",
-                      }}
-                    >
-                      {emailVerificationNotice}
                     </div>
                   )}
                   <div

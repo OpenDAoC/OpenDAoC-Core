@@ -1481,11 +1481,22 @@
 
 .li-center {
   flex: 1;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2rem 3rem;
+}
+
+.li-onboarding-overlay {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  width: 360px;
+  max-width: 92vw;
+  z-index: 2;
 }
 
 .li-beta-badge {
@@ -1753,199 +1764,56 @@
   text-align: center;
 }
 
-.li-displayname-wrap {
-  width: 420px;
-  max-width: 90vw;
-}
-
-.li-displayname-box {
+.onboarding-card-header {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 1.2rem 1.1rem 1rem;
-  border-radius: 18px;
-  background: linear-gradient(
-    180deg,
-    rgba(9, 7, 7, 0.84),
-    rgba(16, 12, 10, 0.9)
-  );
-  border: 1px solid rgba(224, 190, 122, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 20px 48px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(8px);
+  align-items: center;
+  gap: 0.18rem;
+  margin-bottom: 0.75rem;
+  text-align: center;
 }
 
-.li-displayname-title {
-  font-family: "Imperator", Georgia, serif;
-  font-size: 1.04rem;
-  letter-spacing: 0.18em;
+.onboarding-card-subtitle {
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(242, 220, 176, 0.98);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
-  text-align: center;
-  margin-bottom: 0.55rem;
+  color: rgba(232, 224, 210, 0.94);
 }
 
-.li-displayname-kicker {
-  margin-bottom: 0.45rem;
-  text-align: center;
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: rgba(241, 199, 109, 0.84);
+.onboarding-card-copy {
+  max-width: 24rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: rgba(177, 167, 150, 0.72);
 }
 
-.li-displayname-desc {
-  font-size: 12px;
-  line-height: 1.45;
-  color: rgba(240, 231, 214, 0.8);
-  text-align: center;
-  letter-spacing: 0.02em;
-  margin-bottom: 1rem;
+.onboarding-field {
+  margin-bottom: 0;
 }
 
-.li-displayname-hint,
-.li-displayname-help {
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: rgba(221, 214, 201, 0.82);
-  text-align: center;
-}
-
-.li-displayname-hint {
-  margin-bottom: 0.95rem;
-}
-
-.li-displayname-help {
-  margin-top: 0.9rem;
-  color: rgba(191, 181, 163, 0.76);
-}
-
-.li-displayname-row {
+.onboarding-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  align-items: stretch;
-  margin-bottom: 0.7rem;
+  gap: 0.35rem;
 }
 
-.li-displayname-input {
+.onboarding-action-btn {
+  margin-top: 0.25rem;
+}
+
+.onboarding-card-note {
   width: 100%;
-  box-sizing: border-box;
-  background: rgba(18, 15, 13, 0.88);
-  border: 1px solid rgba(236, 210, 160, 0.16);
-  color: rgba(251, 246, 236, 0.97);
-  font-family: "Ysabeau";
-  font-size: 0.88rem;
-  letter-spacing: 0.02em;
-  text-align: left;
-  padding: 0.82rem 1rem;
-  border-radius: 10px;
-  outline: none;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease,
-    background 120ms ease;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.li-displayname-input::placeholder {
-  color: rgba(224, 210, 184, 0.5);
-  font-style: normal;
-  letter-spacing: 0.03em;
-}
-
-.li-displayname-input:focus {
-  border-color: rgba(241, 199, 109, 0.74);
-  box-shadow: 0 0 0 3px rgba(241, 199, 109, 0.12);
-  background: rgba(22, 18, 15, 0.94);
-}
-
-.li-displayname-btn {
-  width: 100% !important;
-  max-width: 100% !important;
-  font-size: 0.84rem !important;
-  padding: 0.82rem 1rem !important;
-  opacity: 1;
-  transition:
-    filter 160ms ease,
-    box-shadow 160ms ease,
-    opacity 120ms ease;
-}
-
-.li-displayname-btn:disabled {
-  opacity: 0.38;
-  cursor: default;
-  filter: none;
-}
-
-.li-displayname-status {
-  margin-top: 0.3rem;
-  font-size: 12px;
-  text-align: center;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-}
-
-.li-displayname-status-ok {
-  color: rgba(166, 224, 129, 0.96);
-}
-
-.li-displayname-status-err {
-  color: rgba(255, 148, 132, 0.96);
-}
-
-.li-email-verification-wrap {
-  width: 410px;
-}
-
-.li-email-verification-box {
-  padding: 1rem 1.1rem 0.85rem;
-  border-radius: 12px;
-}
-
-.li-email-verification-box .li-displayname-kicker {
-  margin-bottom: 0.36rem;
-  font-size: 9px;
-}
-
-.li-email-verification-box .li-displayname-title {
-  margin-bottom: 0.45rem;
-  font-size: 0.98rem;
-}
-
-.li-email-verification-box .li-displayname-desc {
-  margin-bottom: 0.7rem;
-  font-size: 11px;
-}
-
-.li-email-verification-box .li-displayname-hint {
-  margin-bottom: 0.65rem;
-  font-size: 0.78rem;
-}
-
-.li-email-verification-box .li-displayname-row {
-  gap: 0.45rem;
-  margin-bottom: 0.56rem;
-}
-
-.li-email-verification-box .li-displayname-input,
-.li-email-verification-box .li-displayname-btn {
-  padding-top: 0.68rem !important;
-  padding-bottom: 0.68rem !important;
-}
-
-.li-email-verification-box .li-displayname-status {
   margin-top: 0.18rem;
-  font-size: 11px;
+  color: rgba(177, 167, 150, 0.68);
+  font-size: 0.76rem;
+  line-height: 1.3;
+  text-align: left;
 }
 
-.li-email-verification-box .li-displayname-help {
-  margin-top: 0.62rem;
-  font-size: 0.78rem;
+.onboarding-card-note span {
+  color: rgba(220, 210, 195, 0.8);
 }
 
 /* ── Friends Rail ── */
@@ -2705,6 +2573,56 @@
   align-items: center;
   scrollbar-width: thin;
   scrollbar-color: rgba(195, 157, 72, 0.25) transparent;
+}
+
+.settings-card.onboarding-card {
+  width: 360px;
+  height: auto;
+  min-height: 0;
+  max-width: min(360px, calc(100vw - 2rem));
+  max-height: none;
+  padding: 1rem 1.3rem 1.15rem;
+}
+
+.settings-card.onboarding-card.onboarding-card-email {
+  padding-bottom: 1.2rem;
+}
+
+.settings-card.onboarding-card .settings-card-body {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.settings-card.onboarding-card .settings-card-line {
+  margin-bottom: 0.85rem;
+}
+
+.settings-card.onboarding-card .settings-section-label {
+  margin-top: 0.6rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.7rem;
+}
+
+.settings-card.onboarding-card .settings-section-label:first-of-type {
+  margin-top: 0;
+}
+
+.settings-card.onboarding-card .login-field {
+  padding: 0.58rem 0.85rem;
+  font-size: 0.96rem;
+}
+
+.settings-card.onboarding-card .settings-save-btn {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+.settings-card.onboarding-card .settings-feedback {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
 }
 
 .settings-card-body {
