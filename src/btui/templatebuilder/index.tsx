@@ -3907,12 +3907,45 @@ function TemplateBuilder() {
     setView("browse_by_class");
   };
 
+  const ASSIGNED_ORDER_CANCEL_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
+
+  const getAssignedOrderCancelState = (order: any) => {
+    const assignedAt = order.assignedAt ?? order.assigned_at ?? null;
+    const assignedAtMs = assignedAt ? parseUtcDate(assignedAt).getTime() : NaN;
+
+    if (Number.isNaN(assignedAtMs)) {
+      return {
+        canCancel: false,
+        statusLabel: "Assigned date unavailable",
+      };
+    }
+
+    const elapsedMs = Math.max(0, Date.now() - assignedAtMs);
+    const remainingMs = Math.max(0, ASSIGNED_ORDER_CANCEL_DELAY_MS - elapsedMs);
+    const totalHours = Math.max(0, Math.floor(remainingMs / (1000 * 60 * 60)));
+    const remainingDays = Math.floor(totalHours / 24);
+    const remainingHours = totalHours % 24;
+
+    return {
+      canCancel: remainingMs === 0,
+      statusLabel:
+        remainingMs === 0
+          ? "You can cancel this order now."
+          : remainingDays > 0
+            ? `Cancelable in ${remainingDays}d ${remainingHours}h`
+            : `Cancelable in ${Math.max(1, remainingHours)}h`,
+    };
+  };
+
   // ── My Orders state (placed craft orders) ────────────────────────────────────────
   const [myPlacedOrders, setMyPlacedOrders] = useState<any[]>([]);
   const [myPlacedOrdersLoading, setMyPlacedOrdersLoading] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
     null,
   );
+  const [hoveredLockedCancelOrderId, setHoveredLockedCancelOrderId] = useState<
+    string | null
+  >(null);
   const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(
     null,
   );
@@ -4484,11 +4517,21 @@ function TemplateBuilder() {
           )}
           <div className="flex flex-col gap-3 max-w-xl mx-auto">
             {myPlacedOrders.map((order: any) => {
+              const orderId = String(order.id);
               const pendingPrice =
                 order.pendingPrice ?? order.pending_price ?? null;
               const crafterName =
                 order.pendingPriceCrafterName ??
                 order.pending_price_crafter_name ??
+                null;
+              const assignedCrafterName =
+                order.assignedToName ??
+                order.assigned_to_name ??
+                order.assignedTo ??
+                order.assigned_to ??
+                order.crafterName ??
+                order.crafter_name ??
+                crafterName ??
                 null;
               const tplName = order.templateName ?? order.template_name ?? null;
               const stats = order.itemStats ?? order.item_stats ?? null;
@@ -4496,6 +4539,9 @@ function TemplateBuilder() {
               const armor = stats?.armor ?? null;
               const gems: any[] = stats?.gems ?? [];
               const hasPending = pendingPrice != null && pendingPrice > 0;
+              const assignedCancelState = getAssignedOrderCancelState(order);
+              const canShowAssignedCancel =
+                order.status === "assigned" && !hasPending;
 
               const tooltipOverlay = (
                 <div
@@ -4614,7 +4660,7 @@ function TemplateBuilder() {
                         )}
                         {order.status === "assigned" && !hasPending && (
                           <div className="text-xs text-amber-400 mt-1">
-                            Assigned to crafter
+                            Assigned to {assignedCrafterName ?? "crafter"}
                           </div>
                         )}
                       </div>
@@ -4624,11 +4670,46 @@ function TemplateBuilder() {
                         <DAoCButton
                           type="ingame"
                           size="sm"
-                          disabled={cancellingOrderId === order.id}
-                          onClick={() => handleCancelPlacedOrder(order.id)}
+                          disabled={cancellingOrderId === orderId}
+                          onClick={() => handleCancelPlacedOrder(orderId)}
                         >
                           {cancellingOrderId === order.id ? "…" : "Cancel"}
                         </DAoCButton>
+                      </div>
+                    )}
+                    {canShowAssignedCancel && (
+                      <div className="absolute right-4 top-2">
+                        {assignedCancelState.canCancel ? (
+                          <DAoCButton
+                            type="ingame"
+                            size="sm"
+                            disabled={cancellingOrderId === orderId}
+                            onClick={() => handleCancelPlacedOrder(orderId)}
+                          >
+                            {cancellingOrderId === orderId ? "..." : "Cancel"}
+                          </DAoCButton>
+                        ) : (
+                          <div
+                            onMouseEnter={() =>
+                              setHoveredLockedCancelOrderId(orderId)
+                            }
+                            onMouseLeave={() =>
+                              setHoveredLockedCancelOrderId((current) =>
+                                current === orderId ? null : current,
+                              )
+                            }
+                          >
+                            <div className="daocbutton-normal-sm flex cursor-default items-center justify-center text-neutral-500 opacity-50">
+                              Cancel
+                            </div>
+                          </div>
+                        )}
+                        {!assignedCancelState.canCancel &&
+                          hoveredLockedCancelOrderId === orderId && (
+                            <div className="absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap text-center text-[10px] leading-tight text-neutral-400">
+                              {assignedCancelState.statusLabel}
+                            </div>
+                          )}
                       </div>
                     )}
                   </div>
