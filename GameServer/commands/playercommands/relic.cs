@@ -132,6 +132,17 @@ namespace DOL.GS.Commands
             relicInfo.Add("- A keep holding an enemy relic completes Keep Reforge work twice as fast.");
             relicInfo.Add("");
             relicInfo.Add("");
+            relicInfo.Add("Relic Chains:");
+            relicInfo.Add("Albion Strength: Caer Benowyc -> Caer Erasleigh -> Caer Sursbrooke -> Caer Renaris");
+            relicInfo.Add("Albion Power: Caer Benowyc -> Caer Berkstead -> Caer Boldiam -> Caer Hurbury");
+            relicInfo.Add("");
+            relicInfo.Add("Midgard Strength: Bledmeer Faste -> Blendrake Faste -> Hlidskialf Faste -> Fensalir Faste");
+            relicInfo.Add("Midgard Power: Bledmeer Faste -> Nottmor Faste -> Glenlock Faste -> Arvakr Faste");
+            relicInfo.Add("");
+            relicInfo.Add("Hibernia Strength: Dun Crauchon -> Dun Bolg -> Dun da Behnn -> Dun Ailinne");
+            relicInfo.Add("Hibernia Power: Dun Crauchon -> Dun Crimthain -> Dun nGed -> Dun Scathaig");
+            relicInfo.Add("");
+            relicInfo.Add("");
             relicInfo.Add($"{GlobalConstants.RealmToName(client.Player.Realm)} active bonuses:");
             relicInfo.Add($"- Economy: +{RelicMgr.GetRealmEconomyBonusPercent(client.Player.Realm)}%");
             relicInfo.Add($"- Craft speed: +{RelicMgr.GetRealmCraftSpeedBonusPercent(client.Player.Realm)}%");
