@@ -120,7 +120,7 @@ namespace DOL.GS
             }
             finally
             {
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
             }
         }
 

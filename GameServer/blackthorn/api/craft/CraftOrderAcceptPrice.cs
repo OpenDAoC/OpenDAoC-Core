@@ -139,7 +139,7 @@ namespace DOL.GS
                     }
                     finally
                     {
-                        orderLock2.Release();
+                        CraftOrderHelper.ReleaseOrderLock(orderId2, orderLock2);
                     }
                 }, (player, responseCompletionSource, orderId, orderLock));
 
@@ -149,7 +149,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error("CraftOrderAcceptPrice outer error", ex);
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
             }
         }
