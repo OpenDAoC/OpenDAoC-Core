@@ -153,9 +153,9 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (client.Player.TargetObject is not Scripts.OFTeleporter teleporter)
+						if (client.Player.TargetObject is not Scripts.OFCeremonyTeleporter teleporter)
 						{
-							DisplayMessage(client, "You must target an OFTeleporter.");
+							DisplayMessage(client, "You must target an OFCeremonyTeleporter.");
 							return;
 						}
 
