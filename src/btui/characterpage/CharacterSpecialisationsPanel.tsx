@@ -114,9 +114,7 @@ function CharacterSpecialisationsPanel({
               }`}
             >
               <div className="uppercase tracking-[0.12em]">Slot {slot}</div>
-              <div className="mt-[2px] truncate">
-                {slotStatus}
-              </div>
+              <div className="mt-[2px] truncate">{slotStatus}</div>
             </div>
           );
         })}
