@@ -339,7 +339,7 @@
   },
   {
     "Title": "Named Mobs",
-    "Description": "Named monsters are tougher, unique spawns that drop better loot and give more experience than normal mobs. Track how many you've found in /btmap",
+    "Description": "Named monsters are tougher, unique spawns that drop better loot and give more experience (on first kill) than normal mobs. Track how many you've found in /btmap",
     "ClassID": [0],
     "PlayerMinLevel": 5,
     "PlayerMaxLevel": 0,
@@ -482,7 +482,7 @@
   },
   {
     "Title": "Protect",
-    "Description": "Protect reduces the aggro a nearby ally generates against your target, giving part of it to the tank instead. Tanks use it to keep mobs and players focused on them instead of the group's squishier members.",
+    "Description": "Protect reduces the aggro a nearby ally generates against your target, giving part of it to you instead. Use it to keep mobs and players focused away from the group's squishier members.",
     "ClassID": [2, 11, 1, 19, 21, 22, 43, 45, 44, 56, 31, 32, 24],
     "PlayerMinLevel": 5,
     "PlayerMaxLevel": 49,
@@ -651,7 +651,7 @@
   },
   {
     "Title": "Teleporters",
-    "Description": "Use teleporters in your realm's towns, saving yourself long overland runs. It's free to go to your capital city but costs money to go elsewhere. You must visit a place before you can teleport there. Don't forget your personal recall stone!",
+    "Description": "Use teleporters in your realm's towns, saving yourself long overland runs. It's very cheap to go to your capital city but costs more to go elsewhere. You must visit a place before you can teleport there. Don't forget your personal recall stone!",
     "ClassID": [0],
     "PlayerMinLevel": 5,
     "PlayerMaxLevel": 0,

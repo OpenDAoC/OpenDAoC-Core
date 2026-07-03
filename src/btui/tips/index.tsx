@@ -1,6 +1,6 @@
 import "./../shared.css";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import { invoke } from "@tauri-apps/api/core";
@@ -101,6 +101,53 @@ const openTipFeature = (tip: Tip) => {
   }
 };
 
+// Builds the ordered, randomized tip list for the given player.
+//  - Only eligible tips are included, based on the player's level, realm rank,
+//    and class.
+//  - Veterans never see newbie tips — they only get veteran tips.
+//  - Everyone else gets all eligible tips shuffled.
+//  - When the server requests a specific TipID it is pulled to the front so the
+//    window opens on it (even if it wouldn't otherwise qualify).
+function buildTips(
+  playerInfo: PlayerInfo | undefined,
+  requestedTipId: number | undefined,
+): Tip[] {
+  const level = playerInfo?.level ?? 0;
+  const classId = playerInfo?.classId ?? 0;
+  const realmRank = getRealmRank(playerInfo);
+  const isVeteran = playerInfo?.isVeteran ?? false;
+
+  const classRelevant = (tip: Tip) =>
+    tip.ClassID.length === 0 ||
+    tip.ClassID.includes(0) ||
+    tip.ClassID.includes(classId);
+
+  const meetsRequirements = (tip: Tip) =>
+    level >= tip.PlayerMinLevel &&
+    realmRank >= tip.PlayerMinRealmRank &&
+    (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
+    (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
+
+  const eligible = TIPS.filter(
+    (tip) => classRelevant(tip) && meetsRequirements(tip),
+  );
+
+  const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
+  const combined = isVeteran ? shuffle(veteranTips) : shuffle(eligible);
+
+  if (requestedTipId !== undefined) {
+    const requested = TIPS.find((tip) => tip.TipID === requestedTipId);
+    if (requested) {
+      return [
+        requested,
+        ...combined.filter((tip) => tip.TipID !== requestedTipId),
+      ];
+    }
+  }
+
+  return combined;
+}
+
 // Normalizes a requested TipID from an extra-data payload. The server uses -1
 // to mean "no specific tip", which we treat as undefined.
 function parseRequestedTipId(source: any): number | undefined {
@@ -145,75 +192,41 @@ function TipsWindow() {
       window.removeEventListener("btui-window-extra-data", applyExtraData);
   }, []);
 
-  // Randomized bucketing, keyed on veteran status.
-  //  - Veterans never see newbie tips — they only get veteran tips.
-  //  - Everyone else gets all tips shuffled.
-  // Re-computed — and therefore re-randomized — whenever the player info the
-  // server sends changes. When the server requests a specific TipID it is
-  // pulled to the front so the window opens on it (even if it wouldn't
-  // otherwise qualify).
-  // Only eligable tips are included, based on the player's level, realm rank, class, etc
-  const tips = useMemo(() => {
-    const level = playerInfo?.level ?? 0;
-    const classId = playerInfo?.classId ?? 0;
-    const realmRank = getRealmRank(playerInfo);
-    const isVeteran = playerInfo?.isVeteran ?? false;
-
-    const classRelevant = (tip: Tip) =>
-      tip.ClassID.length === 0 ||
-      tip.ClassID.includes(0) ||
-      tip.ClassID.includes(classId);
-
-    const meetsRequirements = (tip: Tip) =>
-      level >= tip.PlayerMinLevel &&
-      realmRank >= tip.PlayerMinRealmRank &&
-      (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
-      (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
-
-    const eligible = TIPS.filter(
-      (tip) => classRelevant(tip) && meetsRequirements(tip),
-    );
-
-    const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
-
-    let combined: Tip[];
-    if (isVeteran) {
-      combined = shuffle(veteranTips);
-    } else {
-      combined = shuffle(eligible);
-    }
-
-    if (requestedTipId !== undefined) {
-      const requested = TIPS.find((tip) => tip.TipID === requestedTipId);
-      if (requested) {
-        return [
-          requested,
-          ...combined.filter((tip) => tip.TipID !== requestedTipId),
-        ];
-      }
-    }
-
-    return combined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    playerInfo?.level,
-    playerInfo?.classId,
-    playerInfo?.realmLevel,
-    playerInfo?.isVeteran,
-    requestedTipId,
-  ]);
-
+  const [tips, setTips] = useState<Tip[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const builtRef = useRef(false);
+  // Set when new player info arrives while the window is already showing a
+  // list. We defer the reshuffle so we don't yank the list out from under
+  // someone mid-read; it's applied the next time the window opens.
+  const pendingReshuffleRef = useRef(false);
 
-  // A server-requested tip sits at index 0, so opening on it just means
-  // resetting to the front. Otherwise keep the current index in range.
+  const reshuffleTips = () => {
+    setTips(buildTips(playerInfo, requestedTipId));
+    setCurrentIndex(0);
+    pendingReshuffleRef.current = false;
+  };
+
   useEffect(() => {
-    if (requestedTipId !== undefined) {
-      setCurrentIndex(0);
+    if (!playerInfo) return; // wait until we have player info to filter on
+    if (!builtRef.current) {
+      // First build once player info is available.
+      reshuffleTips();
+      builtRef.current = true;
       return;
     }
-    setCurrentIndex((prev) => Math.max(0, Math.min(prev, tips.length - 1)));
-  }, [tips, requestedTipId]);
+    // Already built and the window is open — don't reshuffle now. Flag it so
+    // the list is rebuilt the next time the window is opened.
+    pendingReshuffleRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerInfo, requestedTipId]);
+
+  // Reshuffle on (re)open if newer player info arrived while it was open.
+  useListen("force_show", (event: any) => {
+    if (event?.payload?.url !== window.location.pathname) return;
+    if (pendingReshuffleRef.current && playerInfo) {
+      reshuffleTips();
+    }
+  });
 
   const currentTip = tips[currentIndex];
 
