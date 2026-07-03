@@ -9,7 +9,12 @@ namespace DOL.GS
     public static class SpecSwapService
     {
         public const string LuminescentExeregumStoneId = "luminescent_exeregum_stone";
+        public const string LuminescentExeregumDragonStoneId = "luminescent_exeregum_stone_dragon";
         public const string LuminescentExerpiseStoneId = "luminescent_exerpise_stone";
+        public const string LuminescentExerpiseDragonStoneId = "luminescent_exerpise_stone_dragon";
+        public const string RespecFullStoneId = "respec_full";
+        public const string RespecFullBpStoneId = "respec_full_bp";
+        public const string RespecRealmStoneId = "respec_realm";
 
         private static readonly object DataObjectRegistrationLock = new();
         private static bool DataObjectsRegistered;
@@ -17,7 +22,12 @@ namespace DOL.GS
         private static readonly HashSet<string> SpecSwapStoneIds = new(StringComparer.OrdinalIgnoreCase)
         {
             LuminescentExeregumStoneId,
-            LuminescentExerpiseStoneId
+            LuminescentExeregumDragonStoneId,
+            LuminescentExerpiseStoneId,
+            LuminescentExerpiseDragonStoneId,
+            RespecFullStoneId,
+            RespecFullBpStoneId,
+            RespecRealmStoneId
         };
 
         public static int NormalizeSpecSwapId(byte specSwapId)
