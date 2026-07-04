@@ -23,6 +23,7 @@ export enum MapMarkerType {
   QuestStepGoal = "QuestStepGoal",
   Town = "Town",
   Keep = "Keep",
+  RelicTemple = "RelicTemple",
   PortCamp = "PortCamp",
   LootRecommendation = "LootRecommendation",
   Boss = "Boss",
@@ -601,6 +602,49 @@ export default function UIMapMarker({
             />
           </div>
         );
+      case MapMarkerType.RelicTemple: {
+        const realm = Number(marker.metadata?.realm);
+        const templeImage =
+          realm === 1
+            ? "/client/maps/objects/keep_alb.webp"
+            : realm === 2
+              ? "/client/maps/objects/keep_mid.webp"
+              : realm === 3
+                ? "/client/maps/objects/keep_hib.webp"
+                : "/client/maps/objects/keep_none.webp";
+        const realmGlow =
+          realm === 1
+            ? "rgba(248,113,113,0.9)"
+            : realm === 2
+              ? "rgba(125,211,252,0.9)"
+              : realm === 3
+                ? "rgba(74,222,128,0.9)"
+                : "rgba(250,204,21,0.8)";
+
+        return (
+          <button
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-20 cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${markerWidth * 1.2}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter: `drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 7px ${realmGlow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
+            }}
+            title={marker.name}
+          >
+            <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[64%] w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-yellow-200/80 bg-black/45 shadow-[0_0_8px_rgba(250,204,21,0.75)]" />
+            <img
+              src={templeImage}
+              alt="Relic temple"
+              className="relative h-auto w-full object-contain"
+              draggable={false}
+            />
+          </button>
+        );
+      }
       case MapMarkerType.Keep: {
         const keepScale = 0.7;
         const keepImageWidth = markerWidth * 2 * keepScale;

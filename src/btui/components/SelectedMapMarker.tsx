@@ -298,6 +298,71 @@ export default function SelectedMapMarker({
           </div>
         </div>
       );
+    case MapMarkerType.RelicTemple: {
+      const realm = realmInfo(mapMarker.metadata?.realm);
+      return (
+        <div className="border border-yellow-900/70 bg-neutral-950 p-3 text-sm text-neutral-200">
+          <div className="mb-3 flex items-center gap-3 border-b border-yellow-900/50 pb-2">
+            <img
+              src={getKeepImage(mapMarker.metadata?.realm)}
+              alt=""
+              className="h-[56px] w-[64px] object-contain"
+              draggable={false}
+              style={{
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.45)) drop-shadow(0 0 8px rgba(250,204,21,0.45)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
+              }}
+            />
+            <div className="min-w-0">
+              <div className={`ysabeauBold truncate text-base ${realm.text}`}>
+                {mapMarker.name}
+              </div>
+              <div className="text-xs uppercase text-yellow-200/80">
+                Relic temple
+              </div>
+            </div>
+          </div>
+
+          <div className="divide-y divide-neutral-800 border border-neutral-800 bg-black/55">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-neutral-500">Realm</span>
+              <span className={`ysabeauBold ${realm.text}`}>{realm.name}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="text-neutral-500">Region</span>
+              <span className="truncate text-right text-neutral-100">
+                {regionName ?? mapMarker.metadata?.regionId ?? "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="text-neutral-500">Zone</span>
+              <span className="truncate text-right text-neutral-100">
+                {zoneName ?? mapMarker.zoneId ?? "Unknown"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">X</div>
+              <div className="text-neutral-100">{Math.round(mapMarker.x)}</div>
+            </div>
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">Y</div>
+              <div className="text-neutral-100">{Math.round(mapMarker.y)}</div>
+            </div>
+            <div className="border border-neutral-800 bg-black/45 p-2">
+              <div className="text-neutral-500">Z</div>
+              <div className="text-neutral-100">
+                {Number.isFinite(Number(mapMarker.z))
+                  ? Math.round(Number(mapMarker.z))
+                  : 0}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     case MapMarkerType.ClassTrainer:
       return (
         <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md p-3">
