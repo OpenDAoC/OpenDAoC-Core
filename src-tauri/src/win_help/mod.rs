@@ -3,6 +3,7 @@ pub mod blackthorn;
 pub mod chat_input;
 pub mod game;
 pub mod game_dll;
+pub mod game_icon_patch;
 pub mod game_state;
 pub mod hwid;
 pub mod nameplate_patch;

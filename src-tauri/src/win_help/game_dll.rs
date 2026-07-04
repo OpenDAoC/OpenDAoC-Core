@@ -273,6 +273,16 @@ pub fn start_daoc(
         Err(e) => log::error!("❌ Failed to apply patch: {:?}", e),
     }
 
+    if let Err(e) = crate::win_help::game_icon_patch::apply_game_icon_resource_patch(pi.dwProcessId)
+    {        unsafe {
+            use windows::Win32::System::Threading::TerminateProcess;
+            let _ = TerminateProcess(pi.hProcess, 1);
+            let _ = CloseHandle(pi.hProcess);
+            let _ = CloseHandle(pi.hThread);
+        }
+        return Err(format!("game icon patch failed: {e}").into());
+    }
+
     if let Err(e) = apply_classic_icons_default_patch(pi.dwProcessId) {
         log::error!("[ClassicIconsDefaultPatch] Failed to apply patch: {}", e);
         unsafe {
@@ -322,6 +332,7 @@ pub fn start_daoc(
     // 4. Resume the main thread to start the game
     log::debug!("Resuming process...");
     unsafe { ResumeThread(pi.hThread) };
+    crate::win_help::game_icon_patch::spawn_live_window_icon_patch(pi.dwProcessId);
 
     log::debug!("Applying char patches after game has been resumed.");
     let cloned_pid = pi.dwProcessId.clone();
