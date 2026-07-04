@@ -93,6 +93,15 @@ const getKeepImage = (realm?: number | string) => {
   }
 };
 
+const getRelicTempleImage = (realm?: number | string) =>
+  Number(realm) === 1
+    ? "/client/maps/objects/albion_relic_temple.webp"
+    : Number(realm) === 2
+      ? "/client/maps/objects/midgard_relic_temple.webp"
+      : Number(realm) === 3
+        ? "/client/maps/objects/hibernia_relic_temple.webp"
+        : getKeepImage(realm);
+
 const getCampImage = (type: MapMarkerType) =>
   type === MapMarkerType.SupplyCamp
     ? "/client/maps/objects/supply_camp.webp"
@@ -304,7 +313,7 @@ export default function SelectedMapMarker({
         <div className="border border-yellow-900/70 bg-neutral-950 p-3 text-sm text-neutral-200">
           <div className="mb-3 flex items-center gap-3 border-b border-yellow-900/50 pb-2">
             <img
-              src={getKeepImage(mapMarker.metadata?.realm)}
+              src={getRelicTempleImage(mapMarker.metadata?.realm)}
               alt=""
               className="h-[56px] w-[64px] object-contain"
               draggable={false}
