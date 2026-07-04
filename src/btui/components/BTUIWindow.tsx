@@ -1070,26 +1070,9 @@ export default function BTUIWindow({
         }}
         title="Drag to resize. Double-click to reset to the default fit."
       >
-        {/* Resize grip visual */}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          className="text-gray-500 group-hover-text-btgold transition-colors"
-          style={{
-            position: "absolute",
-            right: 4,
-            bottom: 4,
-          }}
-        >
-          <path
-            d="M12 14L14 12M8 14L14 8M4 14L14 4"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
+        {/* Grip visual intentionally omitted — the transparent hit area above
+            keeps drag-to-resize / double-click-reset working while staying
+            invisible (windows now show their own bottom-right icon). */}
       </div>
 
       {/* Scale indicator - shows when resizing or when scale is not 100% */}
