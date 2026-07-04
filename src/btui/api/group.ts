@@ -10,6 +10,8 @@ export interface GroupWindowCharacter {
   isFlaggedLfg: boolean;
   isOnline: boolean;
   isGrouped: boolean;
+  canFlagLfg?: boolean;
+  lfgUnavailableReason?: string;
   lfgBufferPercent: number;
   lfgBufferPausedUntil?: string;
   lfgNote?: string;
