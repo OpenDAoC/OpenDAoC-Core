@@ -68,7 +68,7 @@ namespace DOL.GS
 
                 if (AccountRecoveryService.RequiresVerifiedEmail(account))
                 {
-                    await WriteLoginForm(c, sso, sig, "Set and verify your Blackthorn account email before logging into the forum.");
+                    await WriteLoginForm(c, sso, sig, "Set and verify your Blackthorn game account email before logging into the forum.", true);
                     return;
                 }
 
@@ -293,13 +293,11 @@ namespace DOL.GS
             return values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
         }
 
-        private static async Task WriteLoginForm(HttpContext c, string sso, string sig, string error)
+        private static async Task WriteLoginForm(HttpContext c, string sso, string sig, string error, bool showAccountLink = false)
         {
             c.Response.StatusCode = StatusCodes.Status200OK;
             c.Response.ContentType = "text/html; charset=utf-8";
-            string escapedError = string.IsNullOrWhiteSpace(error)
-                ? string.Empty
-                : $"<p class=\"error\">{System.Net.WebUtility.HtmlEncode(error)}</p>";
+            string escapedError = BuildLoginFormError(error, showAccountLink);
 
             await c.Response.WriteAsync($@"<!doctype html>
 <html lang=""en"">
@@ -310,29 +308,48 @@ namespace DOL.GS
   <style>
     body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111827; color: #f9fafb; font-family: system-ui, -apple-system, BlinkMacSystemFont, ""Segoe UI"", sans-serif; }}
     main {{ width: min(420px, calc(100vw - 32px)); }}
-    h1 {{ font-size: 1.6rem; margin: 0 0 1rem; }}
+    h1 {{ font-size: 1.6rem; margin: 0 0 .5rem; }}
+    .intro {{ margin: 0 0 1rem; color: #d1d5db; line-height: 1.45; }}
     label {{ display: block; margin: .8rem 0 .3rem; color: #d1d5db; }}
     input {{ width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid #374151; border-radius: 6px; background: #030712; color: #f9fafb; font: inherit; }}
     button {{ margin-top: 1rem; width: 100%; padding: .8rem; border: 0; border-radius: 6px; background: #b45309; color: white; font: inherit; font-weight: 700; cursor: pointer; }}
-    .error {{ padding: .7rem; border: 1px solid #dc2626; border-radius: 6px; background: #450a0a; color: #fecaca; }}
+    .error {{ padding: .7rem; border: 1px solid #dc2626; border-radius: 6px; background: #450a0a; color: #fecaca; line-height: 1.45; }}
+    .error a {{ color: #fed7aa; font-weight: 700; }}
   </style>
 </head>
 <body>
   <main>
     <h1>Blackthorn Forum Login</h1>
+    <p class=""intro"">Use your Blackthorn game account name and password. These are the same credentials you use to log in to the game, not separate forum credentials.</p>
     {escapedError}
     <form method=""post"">
       <input type=""hidden"" name=""sso"" value=""{System.Net.WebUtility.HtmlEncode(sso)}"">
       <input type=""hidden"" name=""sig"" value=""{System.Net.WebUtility.HtmlEncode(sig)}"">
-      <label for=""username"">Account name</label>
+      <label for=""username"">Game account name</label>
       <input id=""username"" name=""username"" autocomplete=""username"" required autofocus>
-      <label for=""password"">Password</label>
+      <label for=""password"">Game account password</label>
       <input id=""password"" name=""password"" type=""password"" autocomplete=""current-password"" required>
       <button type=""submit"">Log in to forum</button>
     </form>
   </main>
 </body>
 </html>");
+        }
+
+        private static string BuildLoginFormError(string error, bool showAccountLink)
+        {
+            if (string.IsNullOrWhiteSpace(error))
+            {
+                return string.Empty;
+            }
+
+            string escapedError = System.Net.WebUtility.HtmlEncode(error);
+            if (!showAccountLink)
+            {
+                return $"<p class=\"error\">{escapedError}</p>";
+            }
+
+            return $@"<p class=""error"">{escapedError} <a href=""https://blackthorn-daoc.com/account"">Open your Blackthorn account page</a> to add or verify your email, then try again.</p>";
         }
 
         private static async Task WritePlainError(HttpContext c, int statusCode, string message)
