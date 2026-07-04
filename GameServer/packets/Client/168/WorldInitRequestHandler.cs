@@ -70,8 +70,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (loadPlayer)
             {
-                player.SwitchQuiver((eActiveQuiverSlot) (player.DBCharacter.ActiveWeaponSlot & 0xF0), false);
-                player.SwitchWeapon((eActiveWeaponSlot) (player.DBCharacter.ActiveWeaponSlot & 0x0F));
+                player.SwitchQuiver((eActiveQuiverSlot)(player.DBCharacter.ActiveWeaponSlot & 0xF0), false);
+                player.SwitchWeapon((eActiveWeaponSlot)(player.DBCharacter.ActiveWeaponSlot & 0x0F));
             }
 
             // 0x88 - Position
@@ -117,6 +117,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
+            RealmLoyaltyService.RecordWorldEntry(player);
+
             AccountFriendService.NotifyFriendsOfPresenceChange(player.Client.Account.Name);
 
             // this is bind stuff
@@ -153,12 +155,12 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.Out.SendObjectGuildID(player, player.Guild);
             player.Out.SendDebugMode(player.TempProperties.GetProperty<bool>(GamePlayer.DEBUG_MODE_PROPERTY));
             player.Out.SendUpdateMaxSpeed(); // Speed in debug mode ?
-                                                //WARNING: This would change problems if a scripter changed the values for plvl
-                                                //GSMessages.SendDebugMode(client,client.Account.PrivLevel>1);
+                                             //WARNING: This would change problems if a scripter changed the values for plvl
+                                             //GSMessages.SendDebugMode(client,client.Account.PrivLevel>1);
             player.UpdateEncumbrance(); // Update encumbrance on init.
 
             // Automatically stealth GM/Admin players.
-            player.Stealth((ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM);
+            player.Stealth((ePrivLevel)player.Client.Account.PrivLevel >= ePrivLevel.GM);
 
             player.Out.SendSetControlledHorse(player);
 
@@ -174,7 +176,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static async Task<bool> TryLoadSelectedCharacter(GameClient client, GSPacketIn packet)
             {
-                byte charIndex = (byte) packet.ReadByte();
+                byte charIndex = (byte)packet.ReadByte();
                 bool charFound = false;
                 string selectedChar = string.Empty;
                 int charSlot;

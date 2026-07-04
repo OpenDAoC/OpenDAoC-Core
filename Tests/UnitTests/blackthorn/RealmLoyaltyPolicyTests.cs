@@ -207,11 +207,33 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void GetConflictAction_RevokesExpiredWarning()
+    public void GetConflictAction_DoesNotRevokeExpiredPassiveWarning()
     {
         DateTime now = DateTime.UtcNow;
 
         RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetConflictAction(2, 2, true, now.AddMinutes(-1), now);
+
+        Assert.Equal(RealmLoyaltyConflictAction.UpdateWarning, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetForeignRealmPlayAction_StartsWarningWhenCountdownHasNotStarted()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetForeignRealmPlayAction(true, false, DateTime.MaxValue, now);
+
+        Assert.Equal(RealmLoyaltyConflictAction.CreateWarning, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetForeignRealmPlayAction_RevokesExpiredPlayCountdown()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetForeignRealmPlayAction(true, true, now.AddMinutes(-1), now);
 
         Assert.Equal(RealmLoyaltyConflictAction.Revoke, actual);
     }

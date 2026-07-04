@@ -101,10 +101,18 @@ namespace DOL.GS
             if (deviceAccountCount < 2 || activeRealmCount < 2)
                 return RealmLoyaltyConflictAction.None;
 
-            if (hasOpenWarning && warningExpiresAt <= now)
+            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+        }
+
+        public static RealmLoyaltyConflictAction GetForeignRealmPlayAction(bool hasConflict, bool playCountdownStarted, DateTime warningExpiresAt, DateTime now)
+        {
+            if (!hasConflict)
+                return RealmLoyaltyConflictAction.None;
+
+            if (playCountdownStarted && warningExpiresAt <= now)
                 return RealmLoyaltyConflictAction.Revoke;
 
-            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+            return playCountdownStarted ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
         }
     }
 
