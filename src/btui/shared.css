@@ -462,7 +462,7 @@ input[type="number"] {
    Slice/width numbers are tuned to the frame art's corner size. The frame
    lives in the border area; content sits in the content box, so border-width
    replaces the old pl-[11px] pr-[34px] padding. */
-.inv-frame {
+.nine-slice-frame {
   box-sizing: border-box;
   border-style: solid;
   border-width: 32px 32px 32px 32px;

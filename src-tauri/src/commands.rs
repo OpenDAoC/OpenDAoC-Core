@@ -2676,6 +2676,10 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
     if let Some(window_to_hide) = app.get_webview_window(&label) {
         log::info!("[Commands] Found window {} - hiding", label);
         let _ = window_to_hide.hide();
+        // Let the window's UI react while it is hidden. The Tips window uses this
+        // to reshuffle now, so the new list is already in place before the window
+        // is shown again — avoiding a visible mid-open change.
+        let _ = app.emit_to(&label, "btui-window-hidden", ());
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
     }

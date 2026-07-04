@@ -675,7 +675,7 @@ function InventoryWindow() {
       >
         <div className="ysabeau w-full">
           <div
-            className="text-sm relative inv-frame select-none text-white flex flex-col"
+            className="text-sm relative nine-slice-frame select-none text-white flex flex-col"
             style={{ width: layout.windowWidth, height: layout.windowHeight }}
           >
             <div className="relative pt-2 pb-1 flex justify-between items-center">
