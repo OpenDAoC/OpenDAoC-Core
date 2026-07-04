@@ -717,7 +717,7 @@ function Map() {
     }
   }, [customRightSide]);
 
-  // On the realm overview / frontiers map, only show Towns and Keeps to keep
+  // On the realm overview / frontiers map, only show strategic static markers to keep
   // rendering fast. The user's personal settings are preserved in `markerVisibility`
   // and restore automatically when they select a zone.
   const effectiveMarkerVisibility = useMemo<MarkerVisibilitySettings>(() => {
@@ -725,7 +725,9 @@ function Map() {
     const overviewOnly: MarkerVisibilitySettings = {};
     for (const type of configurableMarkerTypes) {
       overviewOnly[type] =
-        type === MapMarkerType.Town || type === MapMarkerType.Keep;
+        type === MapMarkerType.Town ||
+        type === MapMarkerType.Keep ||
+        type === MapMarkerType.RelicTemple;
     }
     return overviewOnly;
   }, [showRealmOverview, showingFrontiers, markerVisibility]);

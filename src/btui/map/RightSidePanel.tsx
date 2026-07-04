@@ -64,6 +64,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     MapMarkerType.PortCamp,
     MapMarkerType.EchoCamp,
     MapMarkerType.Keep,
+    MapMarkerType.RelicTemple,
     MapMarkerType.SharedLocation,
     MapMarkerType.LootRecommendation,
     MapMarkerType.Boss,
@@ -75,6 +76,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.QuestStepGoal]: "Quest Goals",
     [MapMarkerType.Town]: "Towns",
     [MapMarkerType.Keep]: "Keeps",
+    [MapMarkerType.RelicTemple]: "Relic Temples",
     [MapMarkerType.PortCamp]: "Port Camps",
     [MapMarkerType.EchoCamp]: "Echo Camps",
     [MapMarkerType.ClassTrainer]: "Class Trainers",
@@ -181,6 +183,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.Keep]: {
       text: "text-red-200",
     },
+    [MapMarkerType.RelicTemple]: {
+      text: "text-yellow-100",
+    },
     [MapMarkerType.Gravestone]: {
       text: "text-indigo-200",
     },
@@ -198,7 +203,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
       return `/client/maps/objects/${marker.imagePath}`;
     }
 
-    if (type === MapMarkerType.Keep) {
+    if (type === MapMarkerType.Keep || type === MapMarkerType.RelicTemple) {
       switch (marker.metadata?.realm) {
         case 1:
           return "/client/maps/objects/keep_alb.webp";

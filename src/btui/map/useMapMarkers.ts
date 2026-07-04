@@ -254,19 +254,31 @@ export const useMapMarkers = ({
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
     for (const marker of staticMapMarkers) {
-      if (marker.zoneID !== currentMap?.ZoneID && !showRealmOverview) continue;
+      if (
+        marker.zoneID !== currentMap?.ZoneID &&
+        !showRealmOverview &&
+        !showingFrontiers
+      )
+        continue;
+      const type = Object.values(MapMarkerType).includes(
+        marker.type as MapMarkerType,
+      )
+        ? (marker.type as MapMarkerType)
+        : MapMarkerType.Town;
       markers.push({
         id: marker.name,
         name: marker.name,
-        type: MapMarkerType.Town,
+        type,
         x: marker.mapZoneX,
         y: marker.mapZoneY,
+        z: marker.z,
         zoneId: marker.zoneID,
         imagePath: marker.image,
+        metadata: marker.metadata,
       });
     }
     return markers;
-  }, [staticMapMarkers, currentMap, showRealmOverview]);
+  }, [staticMapMarkers, currentMap, showRealmOverview, showingFrontiers]);
 
   const markerBrowserMarkers = useMemo(() => {
     let markers: MapMarker[] = [];

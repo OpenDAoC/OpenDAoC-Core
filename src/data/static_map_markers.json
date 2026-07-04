@@ -674,5 +674,125 @@
     "regionID": 240,
     "image": "Haggerfel.webp",
     "rotation": 0
+  },
+  {
+    "name": "Castle Excalibur",
+    "type": "RelicTemple",
+    "x": 601486,
+    "y": 430447,
+    "z": 4673,
+    "mapX": 0.552947998046875,
+    "mapY": 0.1930999755859375,
+    "mapZoneX": 36238,
+    "mapZoneY": 12655,
+    "zoneID": 11,
+    "regionID": 239,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 1,
+      "regionId": 239,
+      "worldObjectId": "6aa03b22-0662-4645-8595-156a38005404"
+    }
+  },
+  {
+    "name": "Castle Myrddin",
+    "type": "RelicTemple",
+    "x": 507235,
+    "y": 309156,
+    "z": 6969,
+    "mapX": 0.1147918701171875,
+    "mapY": 0.09234619140625,
+    "mapZoneX": 7523,
+    "mapZoneY": 6052,
+    "zoneID": 12,
+    "regionID": 239,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 1,
+      "regionId": 239,
+      "worldObjectId": "c4296e26-3250-4cd2-b332-4a74ac2981a6"
+    }
+  },
+  {
+    "name": "Grallarhorn Faste",
+    "type": "RelicTemple",
+    "x": 676672,
+    "y": 710539,
+    "z": 6633,
+    "mapX": 0.3251953125,
+    "mapY": 0.5919647216796875,
+    "mapZoneX": 21312,
+    "mapZoneY": 38795,
+    "zoneID": 112,
+    "regionID": 240,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 2,
+      "regionId": 240,
+      "worldObjectId": "b1c81562-5dba-4796-9eb8-7b499d4b2ba2"
+    }
+  },
+  {
+    "name": "Mjollner Faste",
+    "type": "RelicTemple",
+    "x": 771891,
+    "y": 626802,
+    "z": 6041,
+    "mapX": 0.7781219482421875,
+    "mapY": 0.314239501953125,
+    "mapZoneX": 50995,
+    "mapZoneY": 20594,
+    "zoneID": 111,
+    "regionID": 240,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 2,
+      "regionId": 240,
+      "worldObjectId": "e229d10b-5ccf-41df-a55c-9739d34d1224"
+    }
+  },
+  {
+    "name": "Dun Dagda",
+    "type": "RelicTemple",
+    "x": 400799,
+    "y": 465464,
+    "z": 1889,
+    "mapX": 0.2407073974609375,
+    "mapY": 0.7274169921875,
+    "mapZoneX": 15775,
+    "mapZoneY": 47672,
+    "zoneID": 210,
+    "regionID": 241,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 3,
+      "regionId": 241,
+      "worldObjectId": "ca5eec26-ab1e-4815-a450-ef54c9e7b6ea"
+    }
+  },
+  {
+    "name": "Dun Lamfhota",
+    "type": "RelicTemple",
+    "x": 348440,
+    "y": 373112,
+    "z": 3729,
+    "mapX": 0.4417724609375,
+    "mapY": 0.3182373046875,
+    "mapZoneX": 28952,
+    "mapZoneY": 20856,
+    "zoneID": 211,
+    "regionID": 241,
+    "image": "",
+    "rotation": 0,
+    "metadata": {
+      "realm": 3,
+      "regionId": 241,
+      "worldObjectId": "c105b0ad-f23b-4680-ad85-2adebf65f4b4"
+    }
   }
 ]
