@@ -25,11 +25,11 @@ namespace Blackthorn.GS
         private const int   MIN_PAUSE_MS       = 15_000;
         private const int   MAX_PAUSE_MS       = 25_000;
         private const int   MAX_PAUSE_TOTAL_MS = 30_000;
-        private const int   INTERACT_RANGE     = 350;
-        private const int   WHISPER_RANGE      = 1500;  // range for private tips (gear check, trainer hints)
-        private const int   DOOR_OPEN_RANGE    = 200;
-        private const int   PLAYER_GREET_COOLDOWN_MS = 60_000;
-        private const int   WARES_REFRESH_MS   = 5 * 60 * 1000;
+        private const int   INTERACT_RANGE          = 350;
+        private const int   FOLLOW_RANGE            = 750;  // INTERACT_RANGE + 400, players actively following
+        private const int   DOOR_OPEN_RANGE         = 200;
+        private const int   WARES_REFRESH_MS        = 5 * 60 * 1000;
+        private const long  INTERACT_REMEMBER_MS    = 30 * 60 * 1000L; // remember interacted players for 30 min
 
         // state
         private ECSGameTimer       _thinkTimer;
@@ -52,11 +52,11 @@ namespace Blackthorn.GS
         private bool               _initialScanDone = false;     // scan happens on first tick, not AddToWorld
         private readonly Random    _rng          = new();
 
+        // tracks players who have interacted with the guide (name → expiry tick)
+        private readonly Dictionary<string, long> _interactedPlayers = new();
+
         // static RNG for waypoint factory methods called at load time
         private static readonly Random _staticRng = new();
-
-        // tracks next allowed greet tick per player name
-        private readonly Dictionary<string, long> _greetedPlayers = new();
 
         private static readonly DOL.Logging.Logger log =
             DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -107,9 +107,45 @@ namespace Blackthorn.GS
                 return false;
 
             TurnTo(player, 5000);
-            string msg = GetCurrentWaypointInteractText(player);
-            if (!string.IsNullOrEmpty(msg))
-                SayTo(player, eChatLoc.CL_ChatWindow, msg);
+
+            // remember this player so we can send private arrival messages
+            _interactedPlayers[player.Name] = GameLoop.GameLoopTime + INTERACT_REMEMBER_MS;
+
+            var sb = new StringBuilder();
+
+            // location info
+            string locationInfo = GetCurrentWaypointInteractText(player);
+            if (!string.IsNullOrEmpty(locationInfo))
+                sb.AppendLine(locationInfo);
+
+            // unspent spec points → motivation for advanced players only
+            // base class players already receive their hint from GetCurrentWaypointInteractText
+            bool playerIsAdvanced = player.CharacterClass.HasAdvancedFromBaseClass();
+            int freeSpecPoints = player.SkillSpecialtyPoints;
+            if (playerIsAdvanced && freeSpecPoints > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine(PickRandom(
+                    "Keep training and growing stronger. Your realm needs you at the frontiers.",
+                    "Every skill you master brings you one step closer to being a true defender of Hibernia.",
+                    "The frontier is waiting for warriors like you. Train well and make Hibernia proud.",
+                    "Mag Mell is just the beginning. Train hard and one day the frontier will know your name.",
+                    "Skill points do not spend themselves. Find a trainer and put them to use before you head out."
+                ));
+            }
+
+            // gear tip
+            string? gearTip = BuildGearTip(player);
+            if (!string.IsNullOrEmpty(gearTip))
+            {
+                sb.AppendLine();
+                sb.AppendLine(gearTip);
+            }
+
+            string popup = sb.ToString().Trim();
+            if (!string.IsNullOrEmpty(popup))
+                SayTo(player, eChatLoc.CL_PopupWindow, popup);
+
             return true;
         }
 
@@ -197,8 +233,6 @@ namespace Blackthorn.GS
                 // Clamp index defensively
                 if (_currentIndex < 0 || _currentIndex >= _waypoints.Count)
                     _currentIndex = 0;
-
-                GreetNearbyPlayers();
 
                 if (_isPaused)
                 {
@@ -305,20 +339,7 @@ namespace Blackthorn.GS
 
             TurnToNearestKnownNPC(wp);
 
-            // broadcast arrival shout to players in normal hearing range
-            if (!string.IsNullOrEmpty(wp.ArrivalShout))
-            {
-                foreach (GamePlayer p in GetPlayersInRadius(INTERACT_RANGE))
-                {
-                    string shout = BuildArrivalShoutForPlayer(wp, p);
-                    if (!string.IsNullOrEmpty(shout))
-                        SayTo(p, eChatLoc.CL_ChatWindow, shout);
-                }
-            }
-
-            // private gear tips to players in wider range (only they see this)
-            foreach (GamePlayer p in GetPlayersInRadius(WHISPER_RANGE))
-                CheckAndTipGear(p);
+            NotifyInteractedPlayers(wp);
 
             int pause = _rng.Next(MIN_PAUSE_MS, MAX_PAUSE_MS + 1);
             if (wp.IsImportant) pause += _rng.Next(3_000, 8_000);
@@ -338,6 +359,7 @@ namespace Blackthorn.GS
 
             if (_routeOrder.Length == 0 || _routeStep >= _routeOrder.Length)
             {
+                SendTourCompletedToFollowers();
                 PickNewSchema();
                 return;
             }
@@ -345,13 +367,37 @@ namespace Blackthorn.GS
             int next = _routeOrder[_routeStep];
             if (next < 0 || next >= _waypoints.Count)
             {
-                // route index out of range, rebuild
+                SendTourCompletedToFollowers();
                 PickNewSchema();
                 return;
             }
 
             _currentIndex = next;
             WalkToCurrentWaypoint();
+        }
+
+        private void SendTourCompletedToFollowers()
+        {
+            if (_interactedPlayers.Count == 0) return;
+
+            var followers = GetPlayersInRadius(FOLLOW_RANGE)
+                .Where(p => _interactedPlayers.ContainsKey(p.Name))
+                .ToList();
+
+            if (followers.Count == 0) return;
+
+            string msg = PickRandom(
+                "That is the last stop on my route through Mag Mell. I hope it was useful. If you need another look around, just talk to me again.",
+                "We have made it through the whole town. That is everything worth knowing in Mag Mell for now. Feel free to speak with me again whenever you need a hand.",
+                "That wraps up the tour. Mag Mell is small but it has what you need. If anything was unclear or you want to see something again, I am always walking around.",
+                "End of the line for this round. You know where to find the important spots now. Come talk to me again if you need a refresh or head to the next town for more."
+            );
+
+            foreach (GamePlayer player in followers)
+            {
+                player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+                _interactedPlayers.Remove(player.Name);
+            }
         }
 
         // ─── route schemas ──────────────────────────────────────────────────────
@@ -448,80 +494,125 @@ namespace Blackthorn.GS
 
         // ─── ambient behaviour ──────────────────────────────────────────────────
 
-        private void GreetNearbyPlayers()
-        {
-            long now = GameLoop.GameLoopTime;
-
-            // audible greet in normal range
-            foreach (GamePlayer player in GetPlayersInRadius(INTERACT_RANGE))
-            {
-                if (_greetedPlayers.TryGetValue(player.Name, out long nextGreet) && now < nextGreet)
-                    continue;
-
-                _greetedPlayers[player.Name] = now + PLAYER_GREET_COOLDOWN_MS;
-                SayTo(player, eChatLoc.CL_ChatWindow, GetPassByGreeting(player));
-            }
-
-            // private trainer hint to players in wider range
-            foreach (GamePlayer player in GetPlayersInRadius(WHISPER_RANGE))
-            {
-                // only whisper if they are not already in normal greet range
-                if (GetDistanceTo(player) <= INTERACT_RANGE) continue;
-                if (_greetedPlayers.TryGetValue(player.Name, out long nextGreet) && now < nextGreet)
-                    continue;
-
-                _greetedPlayers[player.Name] = now + PLAYER_GREET_COOLDOWN_MS;
-
-                // find a trainer for this player's class
-                TownWaypoint trainerWp = _waypoints.FirstOrDefault(w =>
-                    w.TrainerNpc != null && w.TrainerNpc.CanTrain(player));
-                if (trainerWp != null)
-                    Whisper(player, $"Psst {player.Name}, {trainerWp.NpcName} nearby can train your class!");
-                else
-                    Whisper(player, $"Hey {player.Name}, I am the town guide! Come closer if you want a tour.");
-            }
-
-            // prune old entries occasionally
-            if (_rng.Next(0, 100) == 0)
-            {
-                var stale = _greetedPlayers.Where(kv => now >= kv.Value).Select(kv => kv.Key).ToList();
-                foreach (var key in stale)
-                    _greetedPlayers.Remove(key);
-            }
-        }
-
         private void PlayIdleEmote()
         {
-            // sometimes say a lore line, otherwise just look around
-            if (_rng.Next(0, 3) == 0)
-                ShareIdleLore();
-            else
-                Heading = (ushort)((Heading + _rng.Next(-64, 65) + 4096) % 4096);
+            Heading = (ushort)((Heading + _rng.Next(-64, 65) + 4096) % 4096);
         }
 
-        private void ShareIdleLore()
+        /// <summary>
+        /// Sends a private arrival message to players who interacted with the guide
+        /// and are still close enough to be considered following (within FOLLOW_RANGE).
+        /// Players who have fallen too far behind are removed from the list.
+        /// </summary>
+        private void NotifyInteractedPlayers(TownWaypoint wp)
         {
-            var nearby = GetPlayersInRadius(INTERACT_RANGE);
-            if (nearby.Count == 0) return;
+            if (_interactedPlayers.Count == 0) return;
 
-            string[] loreLines =
+            long now = GameLoop.GameLoopTime;
+
+            // prune expired entries
+            var expired = _interactedPlayers
+                .Where(kv => now >= kv.Value)
+                .Select(kv => kv.Key)
+                .ToList();
+            foreach (string key in expired)
+                _interactedPlayers.Remove(key);
+
+            if (_interactedPlayers.Count == 0) return;
+
+            // collect players in follow range who have interacted
+            var followingPlayers = GetPlayersInRadius(FOLLOW_RANGE)
+                .Where(p => _interactedPlayers.ContainsKey(p.Name))
+                .ToList();
+
+            // remove interacted players who are no longer in follow range
+            var notFollowing = _interactedPlayers.Keys
+                .Where(name => !followingPlayers.Any(p => p.Name == name))
+                .ToList();
+            foreach (string name in notFollowing)
+                _interactedPlayers.Remove(name);
+
+            if (followingPlayers.Count == 0) return;
+
+            string arrivalMsg = BuildArrivalMessageForWaypoint(wp);
+            string? loreLine = _rng.Next(0, 8) == 0 ? PickLoreLine() : null;
+
+            foreach (GamePlayer player in followingPlayers)
             {
-                "Did you know Mag Mell means Plain of Joy in the old tongue?",
-                "King Lamfhota keeps outriders on every road, so Mag Mell is one of the safest towns in Hibernia.",
-                "Hibernia is the oldest realm, and our ancestors came from the Otherworld before the age of men.",
-                "On quiet nights you can sometimes see the Otherworld's light through the mist on the hills.",
-                "Mag Mell was built on an ancient Sidhe crossroads, and the land itself remembers that it was once sacred.",
-                "Lamfhota once said: a town that cares for its healers and trainers has everything it needs.",
-                "The druids bless the wells and stables here twice a year, and after they leave everything smells like oak and rain.",
-                "If you ever meet King Lamfhota, bow your head first, because he remembers those who show respect.",
-                "Celts, Firbolgs and Sylvans all pass through Mag Mell, and Lamfhota made sure everyone feels welcome.",
-                "The road to the frontier starts right here, so make sure you are ready before you go!",
-            };
+                if (!string.IsNullOrEmpty(arrivalMsg))
+                    player.Out.SendMessage(arrivalMsg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 
-            string line = loreLines[_rng.Next(loreLines.Length)];
-            foreach (GamePlayer p in nearby)
-                SayTo(p, eChatLoc.CL_ChatWindow, line);
+                if (!string.IsNullOrEmpty(loreLine))
+                    player.Out.SendMessage(loreLine, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+            }
         }
+
+        private string BuildArrivalMessageForWaypoint(TownWaypoint wp)
+        {
+            if (wp.TrainerNpc != null)
+                return PickRandom(
+                    $"We have reached {wp.NpcName}. Talk to them and they will help you grow stronger. Do not wait too long.",
+                    $"Here we are at {wp.NpcName}. A good trainer is worth more than any piece of gear. Take your time.",
+                    $"This is {wp.NpcName}. If you have skill points to spend, now is the moment to do it."
+                );
+
+            if (wp.IsMerchantWaypoint)
+                return PickRandom(
+                    $"We are at {wp.NpcName} now. Take a look at what they carry, you might find something worth picking up.",
+                    $"Here is {wp.NpcName}. Merchants in Mag Mell stock decent gear for the price. Worth a browse.",
+                    $"{wp.NpcName} is right here. If your equipment is getting old, this is a good place to fix that."
+                );
+
+            string npcName = wp.NpcName;
+            if (string.IsNullOrEmpty(npcName)) return string.Empty;
+
+            if (wp.Label.StartsWith("Healer"))
+                return PickRandom(
+                    $"We have reached {npcName}. If you took any damage on the way here, now is the time to get it sorted.",
+                    $"This is {npcName}. Healers in Mag Mell do not ask questions, they just patch you up and send you on your way."
+                );
+
+            if (wp.Label.StartsWith("Stable"))
+                return PickRandom(
+                    $"Here are the stables. {npcName} can put you on a horse to almost any town in Hibernia. Beats walking.",
+                    $"We are at the stables now. Talk to {npcName} if you need to get somewhere fast. They know every road."
+                );
+
+            if (wp.Label.StartsWith("Smith"))
+                return PickRandom(
+                    $"This is {npcName} the smith. Bring broken gear here and they will have it sorted before you know it.",
+                    $"We have arrived at the smithy. {npcName} keeps the forge running all day. Good person to know."
+                );
+
+            if (wp.Label.StartsWith("Enchanter"))
+                return PickRandom(
+                    $"Here is {npcName}. Enchanters do not just make things glow, they pull real power from the Otherworld.",
+                    $"We are near {npcName} now. If you want to get more out of your equipment, have a word with them."
+                );
+
+            if (wp.Label.StartsWith("Recharger"))
+                return PickRandom(
+                    $"This is {npcName}. If your weapons have charges, keep them topped up. Running dry at the wrong moment is not fun.",
+                    $"We have reached {npcName}. Charged weapons can turn a fight quickly. Worth keeping them ready."
+                );
+
+            return $"We have arrived at {npcName}.";
+        }
+
+        private string PickLoreLine() => PickRandom(
+            "Mag Mell means Plain of Joy in the old tongue. I have always thought that suits this place well.",
+            "King Lamfhota has outriders on every road out of town. That is why you rarely hear of trouble here.",
+            "Hibernia is the oldest realm. People forget that sometimes, but the land itself remembers.",
+            "On still nights you can sometimes see a faint glow over the eastern hills. The druids say it is the Otherworld bleeding through.",
+            "Mag Mell was founded at an old Sidhe crossroads. There are still spots in town where the air feels different.",
+            "Lamfhota once told his council that a town caring for its healers and trainers has everything it truly needs. He was right.",
+            "Twice a year the druids come through and bless the wells. For a week after, everything in town smells like oak bark and rain.",
+            "If you ever find yourself before King Lamfhota, bow before you speak. He notices when people do not.",
+            "Celts, Firbolgs, Sylvans, they all pass through here. Lamfhota insisted on that from the start. Everyone is welcome in Mag Mell.",
+            "The road north leads to the frontier eventually. Make sure you are ready before you follow it too far.",
+            "Tir na Nog is something worth seeing if you have not been. The greatest city in Hibernia and the masters there are unlike anyone you will find here.",
+            "The Otherworld is not just a story the druids tell. Every person in Hibernia carries a piece of it whether they know it or not."
+        );
 
         /// <summary>Picks a random string from the given options.</summary>
         private static string PickRandom(params string[] options) => options[_staticRng.Next(options.Length)];
@@ -547,40 +638,25 @@ namespace Blackthorn.GS
             }
         }
 
-        // for trainer waypoints, only announce if the trainer can train the player's class
-        private static string BuildArrivalShoutForPlayer(TownWaypoint wp, GamePlayer player)
-        {
-            if (wp.TrainerNpc != null)
-            {
-                if (!wp.TrainerNpc.CanTrain(player))
-                    return string.Empty;
-                return $"{wp.NpcName} is your trainer! They can teach you new skills and help you advance your abilities.";
-            }
-            return wp.ArrivalShout;
-        }
+        // ─── dialogue ───────────────────────────────────────────────────────────
 
-        // sends a message only visible to this player (no broadcast)
-        private static void Whisper(GamePlayer player, string text)
+        /// <summary>
+        /// Returns a gear-upgrade tip for the player if any equipped weapon or armour
+        /// is blue con or worse. Returns null when gear is fine.
+        /// </summary>
+        private string? BuildGearTip(GamePlayer player)
         {
-            player.Out.SendMessage(text, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-        }
-
-        // checks the player's equipped gear; if anything is grey, looks for a merchant
-        // waypoint that sells the matching type and sends a private tip
-        private void CheckAndTipGear(GamePlayer player)
-        {
-            // slots we care about: weapons and armour
             eInventorySlot[] slots =
             {
                 eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon,
                 eInventorySlot.TwoHandWeapon,   eInventorySlot.DistanceWeapon,
                 eInventorySlot.HeadArmor,       eInventorySlot.TorsoArmor,
                 eInventorySlot.LegsArmor,       eInventorySlot.ArmsArmor,
-                eInventorySlot.HandsArmor,       eInventorySlot.FeetArmor,
+                eInventorySlot.HandsArmor,      eInventorySlot.FeetArmor,
             };
 
-            bool hasGreyWeapon = false;
-            bool hasGreyArmour = false;
+            bool weakWeapon = false;
+            bool weakArmour = false;
 
             foreach (eInventorySlot slot in slots)
             {
@@ -588,90 +664,93 @@ namespace Blackthorn.GS
                 if (item == null) continue;
 
                 ConColor con = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-                if (con != ConColor.GREY) continue;
+                if (con > ConColor.BLUE) continue;   // yellow or better – fine
 
                 bool isWeapon = (eObjectType)item.Object_Type >= eObjectType._FirstWeapon
                              && (eObjectType)item.Object_Type <= eObjectType._LastWeapon;
                 bool isArmour = (eObjectType)item.Object_Type >= eObjectType._FirstArmor
                              && (eObjectType)item.Object_Type <= eObjectType._LastArmor;
 
-                if (isWeapon) hasGreyWeapon = true;
-                if (isArmour) hasGreyArmour = true;
+                if (isWeapon) weakWeapon = true;
+                if (isArmour) weakArmour = true;
             }
 
-            if (!hasGreyWeapon && !hasGreyArmour) return;
+            if (!weakWeapon && !weakArmour) return null;
 
-            // find relevant merchant waypoints
-            TownWaypoint weaponMerchant = hasGreyWeapon
+            TownWaypoint? weaponMerchant = weakWeapon
                 ? _waypoints.FirstOrDefault(w => w.IsMerchantWaypoint
                     && (w.Label.StartsWith("Weapon", StringComparison.OrdinalIgnoreCase)
                      || w.Label.StartsWith("Arms", StringComparison.OrdinalIgnoreCase)))
                 : null;
 
-            TownWaypoint armourMerchant = hasGreyArmour
+            TownWaypoint? armourMerchant = weakArmour
                 ? _waypoints.FirstOrDefault(w => w.IsMerchantWaypoint
                     && (w.Label.StartsWith("Armor", StringComparison.OrdinalIgnoreCase)
                      || w.Label.StartsWith("Arms", StringComparison.OrdinalIgnoreCase)))
                 : null;
 
-            if (hasGreyWeapon)
+            var parts = new List<string>();
+
+            if (weakWeapon)
             {
-                string merchant = weaponMerchant != null ? $" {weaponMerchant.NpcName} has better ones!" : string.Empty;
-                Whisper(player, $"Psst {player.Name}, your weapon is getting a bit old.{merchant}");
+                string hint = weaponMerchant != null
+                    ? $"Your weapon is not doing you any favours. {weaponMerchant.NpcName} carries better ones, worth a look."
+                    : "Your weapon is getting old. Keep an eye out for a weapon merchant while you are in town.";
+                parts.Add(hint);
             }
 
-            if (hasGreyArmour)
+            if (weakArmour)
             {
-                string merchant = armourMerchant != null ? $" {armourMerchant.NpcName} sells better armour!" : string.Empty;
-                Whisper(player, $"Psst {player.Name}, some of your armour is outdated.{merchant}");
+                string hint = armourMerchant != null
+                    ? $"Some of your armour is past its best. {armourMerchant.NpcName} has upgrades that would suit you better."
+                    : "Some of your armour is outdated. A good merchant in town should be able to sort you out.";
+                parts.Add(hint);
             }
-        }
 
-        // ─── dialogue ───────────────────────────────────────────────────────────
-
-        private string GetPassByGreeting(GamePlayer player)
-        {
-            string[] lines =
-            {
-                $"Hey {player.Name}, welcome to Mag Mell! Need a quick tour?",
-                $"Psst, {player.Name}, you look new here. I will show you the important spots!",
-                $"Mag Mell is King Lamfhota's town, very safe and very lovely!",
-                $"The road to the frontier starts here in Mag Mell, so make sure you are ready!",
-                $"Hello {player.Name}! The healers here are the best in all of Hibernia.",
-                $"Mag Mell means Plain of Joy in the old tongue. Fitting, is it not?",
-                $"Need supplies? I know just who to talk to around here, {player.Name}!",
-                $"Careful past town, {player.Name}, but here in Mag Mell, Lamfhota keeps us all safe.",
-            };
-            return lines[_rng.Next(lines.Length)];
+            return string.Join("\n", parts);
         }
 
         private string GetCurrentWaypointInteractText(GamePlayer player)
         {
             if (_waypoints.Count == 0)
-                return "Hi there! I'm just exploring Mag Mell!";
+                return "I am exploring Mag Mell still. Come find me again in a moment and I will show you around.";
+
+            bool isBaseClass = !player.CharacterClass.HasAdvancedFromBaseClass();
+
+            // base class players get the Tir na Nog hint regardless of where the guide is standing
+            if (isBaseClass)
+            {
+                if (player.Level >= 5)
+                    return PickRandom(
+                        $"You have reached the level to choose your path, {player.Name}. The advanced trainers are waiting for you in Tir na Nog. Do not put it off.",
+                        $"Your base class has taken you this far, {player.Name}, but the real journey starts when you advance. Head to Tir na Nog and speak with a master trainer when you are ready.",
+                        $"Tir na Nog is where you need to go next, {player.Name}. The advanced masters there will set you on your true path. You are ready."
+                    );
+                else
+                    return PickRandom(
+                        $"Keep at it, {player.Name}. Once you reach level 5 you can choose your advanced class. That is when things get interesting.",
+                        $"You are on your way, {player.Name}. A few more levels and the advanced trainers will have something to offer you. Train and stay alive until then.",
+                        $"Mag Mell is a fine place to grow stronger, {player.Name}. Reach level 5 and your real class awaits you."
+                    );
+            }
 
             TownWaypoint wp = _waypoints[_currentIndex];
 
+            // skip trainer text for advanced players who happen to be at a trainer wp
             if (wp.TrainerNpc != null)
             {
                 if (wp.TrainerNpc.CanTrain(player))
-                {
-                    SayTo(player, eChatLoc.CL_ChatWindow, $"{wp.NpcName} can train your class!");
-                    if (!string.IsNullOrEmpty(wp.WorldbuildingLore))
-                        SayTo(player, eChatLoc.CL_ChatWindow, wp.WorldbuildingLore);
-                    return string.Empty;
-                }
-                return $"{wp.NpcName} is a trainer, but not for your class.";
+                    return PickRandom(
+                        $"I am near {wp.NpcName} right now. They can help you put those skill points to work.",
+                        $"We are at {wp.NpcName}. Worth talking to them if you have anything left to train."
+                    );
+                // trainer here but not for this player's class, fall through to generic text
             }
 
             if (!string.IsNullOrEmpty(wp.InteractText))
-            {
-                SayTo(player, eChatLoc.CL_ChatWindow, wp.InteractText);
-                if (!string.IsNullOrEmpty(wp.WorldbuildingLore))
-                    SayTo(player, eChatLoc.CL_ChatWindow, wp.WorldbuildingLore);
-                return string.Empty;
-            }
-            return $"We're near {wp.Label} right now!";
+                return wp.InteractText;
+
+            return $"I am near {wp.Label} right now.";
         }
 
         // ─── NPC type priority for route ordering ───────────────────────────────
