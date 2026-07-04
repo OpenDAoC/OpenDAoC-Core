@@ -133,6 +133,12 @@ namespace DOL.GS
                             
                     return area.Description;
                 }
+
+                string explorationAreaDescription = ExplorationAreaControllerNPC.GetAreaDescriptionAtSpot(reg, x, y, z);
+                if (!string.IsNullOrEmpty(explorationAreaDescription))
+                {
+                    return explorationAreaDescription;
+                }
                 
                 var zone = reg.GetZone(x, y);
                 
