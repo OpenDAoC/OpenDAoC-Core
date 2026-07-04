@@ -113,17 +113,17 @@ export default function ItemTooltip({
 
   return (
     <div
-      className="pointer-events-none flex items-start gap-2 text-[11px] text-neutral-100"
+      className="pointer-events-none flex items-start gap-2 text-[13px] text-neutral-100"
       style={{
         background: "rgba(10,10,10,0.97)",
         border: "1px solid rgba(76,72,68,0.72)",
         boxShadow: "0 8px 18px rgba(0,0,0,0.75)",
-        minWidth: 160,
+        minWidth: 192,
       }}
     >
       {showIcon && (
         <div
-          className="mt-[1px] ml-[1px] shrink-0 w-[48px] h-[48px]"
+          className="mt-[1px] ml-[1px] shrink-0 w-[64px] h-[64px]"
           style={{ background: iconUrl || undefined }}
         >
           {!iconUrl && (
@@ -134,7 +134,7 @@ export default function ItemTooltip({
       <div className="flex-1 min-w-0">
         {/* Item name header */}
         <div
-          className={`flex items-center px-2 py-[5px] border-b border-[#4a4540]/50 text-[12px] font-semibold leading-tight ${item?.name ? itemInfo.nameColor : "text-white"}`}
+          className={`flex items-center px-2 py-[5px] border-b border-[#4a4540]/50 text-[14px] font-bold leading-tight ${item?.name ? itemInfo.nameColor : "text-white"}`}
         >
           {item?.name || fallbackName}
         </div>

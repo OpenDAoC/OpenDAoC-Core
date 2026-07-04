@@ -1,10 +1,7 @@
 import "./../shared.css";
 
 import { useEffect, useRef, useState } from "react";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { open as openShell } from "@tauri-apps/plugin-shell";
-import { invoke } from "@tauri-apps/api/core";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
@@ -43,6 +40,21 @@ const TIPS = tipData as Tip[];
 // DAoC realm rank is derived from the realm level (10 realm levels per rank).
 const getRealmRank = (info?: PlayerInfo) =>
   Math.floor((info?.realmLevel ?? 0) / 10) + 1;
+
+// The only inputs that affect which tips are shown and in what order. PlayerInfo
+// is pushed frequently with these fields unchanged, so we compare this signature
+// to avoid reshuffling when nothing tip-relevant actually changed.
+const getTipSignature = (
+  info: PlayerInfo | undefined,
+  requestedTipId: number | undefined,
+) =>
+  [
+    info?.level ?? 0,
+    info?.classId ?? 0,
+    getRealmRank(info),
+    info?.isVeteran ?? false,
+    requestedTipId ?? "",
+  ].join("|");
 
 const shuffle = <T,>(items: T[]): T[] => {
   const copy = [...items];
@@ -194,38 +206,60 @@ function TipsWindow() {
 
   const [tips, setTips] = useState<Tip[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const builtRef = useRef(false);
-  // Set when new player info arrives while the window is already showing a
-  // list. We defer the reshuffle so we don't yank the list out from under
-  // someone mid-read; it's applied the next time the window opens.
-  const pendingReshuffleRef = useRef(false);
+  // Signature of the player data the current list was built from. The list is a
+  // pure function of this signature, so we only rebuild when it actually changes
+  // — this is what keeps the frequent PlayerInfo pushes (which carry the same
+  // tip-relevant data) from reshuffling the list.
+  const builtSignatureRef = useRef<string | null>(null);
 
-  const reshuffleTips = () => {
+  // Rebuilds the list only when the tip-relevant data changed since the current
+  // list was built. Idempotent: calling it repeatedly (duplicate force_show
+  // events, a push landing mid-open) reshuffles at most once per real change,
+  // because the signature is updated as soon as the first rebuild happens.
+  const rebuildTipsIfChanged = () => {
+    if (!playerInfo) return; // wait until we have player info to filter on
+    const signature = getTipSignature(playerInfo, requestedTipId);
+    if (signature === builtSignatureRef.current) return;
+    builtSignatureRef.current = signature;
     setTips(buildTips(playerInfo, requestedTipId));
     setCurrentIndex(0);
-    pendingReshuffleRef.current = false;
   };
 
+  // Keep the latest rebuild closure available to the event listeners below
+  // without having to re-subscribe on every PlayerInfo push.
+  const rebuildRef = useRef(rebuildTipsIfChanged);
+  rebuildRef.current = rebuildTipsIfChanged;
+
+  // Whether the window is currently hidden. While hidden we can reshuffle
+  // invisibly; while visible we defer so we never yank the list out from under
+  // someone mid-read.
+  const isHiddenRef = useRef(false);
+
+  // Build the initial list as soon as player info is available, and apply later
+  // changes immediately IF the window is currently hidden (invisible, so no
+  // flash). This also covers data that changes while the window sits closed.
   useEffect(() => {
-    if (!playerInfo) return; // wait until we have player info to filter on
-    if (!builtRef.current) {
-      // First build once player info is available.
-      reshuffleTips();
-      builtRef.current = true;
-      return;
+    if (builtSignatureRef.current === null || isHiddenRef.current) {
+      rebuildTipsIfChanged();
     }
-    // Already built and the window is open — don't reshuffle now. Flag it so
-    // the list is rebuilt the next time the window is opened.
-    pendingReshuffleRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerInfo, requestedTipId]);
 
-  // Reshuffle on (re)open if newer player info arrived while it was open.
+  // Reshuffle when the window is hidden rather than when it reopens. Rust shows
+  // the OS window slightly before it emits force_show, so rebuilding on open
+  // flashes the old tip first; rebuilding on hide is invisible and the new list
+  // is already in place by the time the window is shown again. hide_btui_window
+  // emits this to the window once it has been hidden.
+  useListen("btui-window-hidden", () => {
+    isHiddenRef.current = true;
+    rebuildRef.current();
+  });
+
+  // Mark the window visible again on open so later changes are deferred (not
+  // reshuffled under the reader) until the next time it is hidden.
   useListen("force_show", (event: any) => {
     if (event?.payload?.url !== window.location.pathname) return;
-    if (pendingReshuffleRef.current && playerInfo) {
-      reshuffleTips();
-    }
+    isHiddenRef.current = false;
   });
 
   const currentTip = tips[currentIndex];
@@ -250,19 +284,13 @@ function TipsWindow() {
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
-      showDefaultCloseButton={false}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       type={WindowType.Tips}
-      style={{
-        background: "url(/client/bg_tip.webp) 0 0 / 100% 100% no-repeat",
-      }}
+      containerClassName=""
     >
-      <div className="relative h-full w-full select-none text-white ysabeau">
-        {/* Move (drag) handle — overlays the frame's top-left icon */}
-        <MoveButton />
-        {/* Close button — overlays the frame's top-right icon */}
-        <CloseButton />
-
+      <div
+        className="relative nine-slice-frame select-none text-white ysabeau"
+        style={{ width: SIZE.Width, height: SIZE.Height }}
+      >
         {currentTip ? (
           <>
             {/* Previous tip */}
@@ -283,7 +311,7 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[120px] pt-[16px] pb-[74px]">
+            <div className="absolute inset-0 flex flex-col items-center px-[100px] pt-[2px] pb-[64px]">
               <div className="ysabeauBold text-center text-[34px] leading-[38px] tracking-wide text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
@@ -299,7 +327,7 @@ function TipsWindow() {
             </div>
 
             {/* Bottom buttons — centered, each hidden when its data is missing */}
-            <div className="absolute bottom-[30px] left-0 right-0 flex items-center justify-center gap-[18px]">
+            <div className="absolute bottom-[2px] left-0 right-0 flex items-center justify-center gap-[18px]">
               {currentTip.CanOpenUI && (
                 <BottomButton
                   label="Go To Feature"
@@ -318,46 +346,6 @@ function TipsWindow() {
         )}
       </div>
     </BTUIWindow>
-  );
-}
-
-function MoveButton() {
-  const onMouseDown = async (
-    e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
-  ) => {
-    if (!isTauri) return;
-    if (e.buttons === 1 && e.detail === 1) {
-      e.preventDefault();
-      await getCurrentWebviewWindow().startDragging();
-      saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
-    }
-  };
-  return (
-    <button
-      tabIndex={-1}
-      onMouseDown={onMouseDown}
-      onKeyDown={(e) => e.preventDefault()}
-      title="Drag to move"
-      className="absolute left-[8px] top-[6px] z-20 h-[34px] w-[38px] cursor-move"
-    />
-  );
-}
-
-function CloseButton() {
-  const onClick = async () => {
-    if (!isTauri) return;
-    try {
-      const currentWindow = getCurrentWebviewWindow();
-      invoke("hide_btui_window", { label: currentWindow.label });
-    } catch {}
-  };
-  return (
-    <button
-      tabIndex={-1}
-      onClick={onClick}
-      title="Close"
-      className="absolute right-[8px] top-[6px] z-20 h-[34px] w-[38px] cursor-pointer"
-    />
   );
 }
 
@@ -384,7 +372,7 @@ function ArrowButton({
       title={label}
       aria-label={label}
       className={`absolute top-1/2 z-10 h-[64px] w-[64px] -translate-y-1/2 ${
-        side === "left" ? "left-[26px]" : "right-[26px]"
+        side === "left" ? "left-[6px]" : "right-[6px]"
       } ${
         enabled
           ? "opacity-90 hover:opacity-100"

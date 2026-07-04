@@ -340,6 +340,29 @@ input[type="number"] {
   @apply opacity-30;
 }
 
+/* Square icon button (gear/settings look). Title is set per-element via the
+   title attribute so any element can reuse this style. */
+.settings-icon-button {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #404040;
+  background-color: rgba(0, 0, 0, 0.8);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.8);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.settings-icon-button:hover {
+  background-color: #171717;
+}
+
 .daoc-gray {
   color: #a5a5a5;
 }
@@ -430,6 +453,48 @@ input[type="number"] {
 .bg_61p {
   background: url(/client/bg_61p.webp);
   background-size: cover;
+}
+.bg_inv {
+  background: url(/client/bg_inv.webp);
+  background-size: cover;
+}
+/* 9-slice frame that stretches cleanly to any inventory layout size.
+   Slice/width numbers are tuned to the frame art's corner size. The frame
+   lives in the border area; content sits in the content box, so border-width
+   replaces the old pl-[11px] pr-[34px] padding. */
+.nine-slice-frame {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 32px 32px 32px 32px;
+  /* Keep a transparent border so the box model / content inset / positioning
+     of children is identical to a real 32px border. The frame art is drawn by
+     the ::before layer below. */
+  border-color: transparent;
+  position: relative;
+}
+/* Draw the nine-slice art on an isolated compositor layer. Promoting it with a
+   3D transform makes the window's fractional scale() transform scale this as a
+   single texture instead of re-rasterizing each of the 9 slices independently.
+   That per-slice re-rasterization is what leaves the hairline seams between the
+   slices at non-integer scales. */
+.nine-slice-frame::before {
+  content: "";
+  position: absolute;
+  /* Expand out to the element's border box. An absolutely-positioned child is
+     laid out against the padding box, which sits inside the 32px border, so
+     inset:0 would shrink the frame art inward by 32px on every side. Negative
+     insets equal to the border width pull it back out to the full box. */
+  inset: -32px;
+  box-sizing: border-box;
+  border: 32px solid transparent;
+  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
+  border-image-slice: 32 32 32 32 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: -1;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
 }
 .bg_bug {
   background: url(/client/bug.webp);

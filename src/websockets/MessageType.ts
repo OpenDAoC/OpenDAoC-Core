@@ -22,5 +22,6 @@ export enum MessageType {
   QueueStateUpdate = 22,
   LootRollUpdate = 23,
   RefetchExplorationPolygons = 24,
+  PlayerMoneyWeight = 25,
   Ping = 99,
 }
