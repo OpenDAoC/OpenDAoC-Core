@@ -12,7 +12,6 @@ export interface MiniMenuItemDefinition {
   label: string;
   windowName?: string;
   command?: string;
-  tooltip?: string;
 }
 
 export interface MiniMenuSettings {
@@ -24,20 +23,10 @@ export interface MiniMenuSettings {
 export const MINI_MENU_ITEMS: MiniMenuItemDefinition[] = [
   { id: "craft", label: "Craft", windowName: "Craft" },
   { id: "map", label: "Map", windowName: "Map" },
-  {
-    id: "inventory",
-    label: "Inventory",
-    windowName: "Inventory",
-    tooltip: "Backpack",
-  },
-  { id: "group", label: "Grp", windowName: "Group", tooltip: "/grp" },
-  {
-    id: "items",
-    label: "Items",
-    windowName: "Items",
-    tooltip: "Item Database",
-  },
-  { id: "dig", label: "Dig", command: "/dig", tooltip: "/dig" },
+  { id: "inventory", label: "Inventory", windowName: "Inventory" },
+  { id: "group", label: "Grp", windowName: "Group" },
+  { id: "items", label: "Items", windowName: "Items" },
+  { id: "dig", label: "Dig", command: "/dig" },
   {
     id: "template",
     label: "Template",

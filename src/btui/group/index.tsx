@@ -699,18 +699,24 @@ function CharacterFlagRow({
   onNoteCommit: () => void;
 }) {
   const paused = isBufferPaused(character.lfgBufferPausedUntil);
+  const unavailableReason =
+    character.lfgUnavailableReason ||
+    (character.isGrouped ? "Already in a group." : "");
+  const rowDisabled =
+    disabled || character.canFlagLfg === false || !!unavailableReason;
 
   return (
     <div
       role="button"
-      aria-disabled={disabled}
+      aria-disabled={rowDisabled}
       aria-pressed={selected}
-      tabIndex={disabled ? -1 : 0}
+      title={unavailableReason || undefined}
+      tabIndex={rowDisabled ? -1 : 0}
       onClick={() => {
-        if (!disabled) onToggle();
+        if (!rowDisabled) onToggle();
       }}
       onKeyDown={(event) => {
-        if (disabled || (event.key !== "Enter" && event.key !== " ")) return;
+        if (rowDisabled || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
         onToggle();
       }}
@@ -718,7 +724,7 @@ function CharacterFlagRow({
         selected
           ? "border-[#b59643] bg-[linear-gradient(90deg,rgba(80,103,44,0.58),#242016_36%,#171513)] shadow-[inset_0_0_0_1px_#211806,inset_0_0_20px_rgba(92,151,61,0.24),0_0_0_1px_rgba(197,158,67,0.34)]"
           : "border-[#36322d] bg-[linear-gradient(180deg,#211f1c,#171615)] hover:border-[#5b554b]"
-      } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
+      } ${rowDisabled ? "cursor-not-allowed opacity-45" : ""}`}
     >
       {selected && (
         <>
@@ -739,8 +745,10 @@ function CharacterFlagRow({
         </div>
       </div>
       <div className="flex min-w-0 items-center justify-end gap-[6px] text-[12px] text-[#c8c0b0]">
-        {character.isGrouped ? (
-          <span className="truncate text-[#9d9385]">Grouped</span>
+        {unavailableReason ? (
+          <span className="truncate text-[#9d9385]">
+            {character.isGrouped ? "Grouped" : unavailableReason}
+          </span>
         ) : selected ? (
           <div className="min-w-0 text-right">
             <div className="inline-flex h-[20px] items-center gap-[4px] border border-[#6a8d42] bg-[#172513] px-[6px] text-[11px] leading-[18px] text-[#8fd36f] shadow-[inset_0_0_0_1px_#071006]">
@@ -762,7 +770,7 @@ function CharacterFlagRow({
       </div>
       <input
         value={note}
-        disabled={disabled || !selected}
+        disabled={rowDisabled || !selected}
         maxLength={120}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
@@ -974,6 +982,18 @@ export default function GroupWindow() {
 
   const toggleCharacter = (characterId: string) => {
     if (!canEditFlags || replaceFlagsMutation.isPending) return;
+
+    const character = myCharacters.find(
+      (candidate) => candidate.characterId === characterId,
+    );
+    if (
+      !character ||
+      character.canFlagLfg === false ||
+      character.lfgUnavailableReason ||
+      character.isGrouped
+    ) {
+      return;
+    }
 
     const nextCharacterIds = selectedCharacterIds.includes(characterId)
       ? selectedCharacterIds.filter((id) => id !== characterId)

@@ -1,10 +1,8 @@
 import "./../shared.css";
-import "./../components/tooltip.css";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { WindowType } from "../../util";
-import Tooltip from "rc-tooltip";
 import { FaCog, FaTimes } from "react-icons/fa";
 import {
   BTEmptyState,
@@ -117,28 +115,19 @@ function MiniMenu() {
         >
           <BTHeaderTitle className="text-[15px]">Mini Menu</BTHeaderTitle>
           <div className="flex h-full items-center">
-            <Tooltip
-              overlayClassName="pop-in pointer-events-none"
-              destroyTooltipOnHide={true}
-              placement="bottom"
-              trigger={["hover"]}
-              overlay={<div className="launcher-wow-tooltip">Settings</div>}
+            <BTIconButton
+              type="button"
+              selected={showSettings}
+              onClick={() => setShowSettings((current) => !current)}
+              aria-label="Settings"
+              aria-expanded={showSettings}
             >
-              <BTIconButton
-                type="button"
-                selected={showSettings}
-                onClick={() => setShowSettings((current) => !current)}
-                aria-label="Settings"
-                aria-expanded={showSettings}
-              >
-                <FaCog className="h-[14px] w-[14px]" aria-hidden="true" />
-              </BTIconButton>
-            </Tooltip>
+              <FaCog className="h-[14px] w-[14px]" aria-hidden="true" />
+            </BTIconButton>
             <BTIconButton
               type="button"
               onClick={closeMiniMenu}
               aria-label="Close menu"
-              title="Close"
             >
               <FaTimes className="h-[14px] w-[14px]" aria-hidden="true" />
             </BTIconButton>
@@ -160,32 +149,20 @@ function MiniMenu() {
                     hasOddVisibleItemCount && index === visibleItems.length - 1;
 
                   return (
-                    <Tooltip
+                    <button
                       key={item.id}
-                      overlayClassName="pop-in pointer-events-none"
-                      destroyTooltipOnHide={true}
-                      placement="top"
-                      trigger={["hover"]}
-                      overlay={
-                        <div className="launcher-wow-tooltip">
-                          {item.tooltip ?? item.label}
-                        </div>
-                      }
+                      type="button"
+                      className={`group relative grid h-[44px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
+                        isCenteredLastItem
+                          ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
+                          : ""
+                      }`}
+                      onClick={() => openMenuItem(item)}
                     >
-                      <button
-                        type="button"
-                        className={`group relative grid h-[44px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
-                          isCenteredLastItem
-                            ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
-                            : ""
-                        }`}
-                        onClick={() => openMenuItem(item)}
-                      >
-                        <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
-                          {item.label}
-                        </span>
-                      </button>
-                    </Tooltip>
+                      <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
+                        {item.label}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
