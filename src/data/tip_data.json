@@ -391,7 +391,7 @@
   },
   {
     "Title": "First Time Kills",
-    "Description": "The first time you kill a given monster type you earn a bonus experience multiplier. Seeking out and killing a variety of new mobs early is an efficient way to level, throw some named mobs into the mix for even higher XP rewards on first kill!",
+    "Description": "The first time you kill a new monster you earn a bonus experience multiplier. Seeking out and killing a variety of new mobs early is an efficient way to level, throw some named mobs into the mix for even higher XP rewards on first kill!",
     "ClassID": [0],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 49,

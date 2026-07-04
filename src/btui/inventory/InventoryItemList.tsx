@@ -1,4 +1,10 @@
-import type { MouseEvent, ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import ItemTooltip from "../components/ItemTooltip";
@@ -52,6 +58,44 @@ export default function InventoryItemList({
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
+
+  // For multi-column layouts we fill each column sequentially up to the number
+  // of rows that fit the container height (same capacity a single column would
+  // show), then flow into the next column. This avoids the CSS multi-column
+  // quirk where an overflow column spawns a horizontal scrollbar that steals
+  // vertical space and drops the first column's capacity by an item.
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const [rowsPerColumn, setRowsPerColumn] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (columns <= 1) {
+      setRowsPerColumn(null);
+      return;
+    }
+
+    const container = columnsRef.current;
+    if (!container) {
+      return;
+    }
+
+    const measure = () => {
+      const firstItem = container.querySelector("button");
+      const itemHeight = firstItem?.getBoundingClientRect().height ?? 0;
+      const containerHeight = container.clientHeight;
+      if (itemHeight > 0 && containerHeight > 0) {
+        // Small tolerance so a row that fits within a sub-pixel of the bottom
+        // still counts (matches what the single-column view shows).
+        setRowsPerColumn(
+          Math.max(1, Math.floor(containerHeight / itemHeight + 0.3)),
+        );
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [columns, items.length]);
 
   const renderItem = (item: InventoryItem) => {
     const selected = selectedIds.includes(item.objectId);
@@ -143,24 +187,34 @@ export default function InventoryItemList({
   };
 
   if (columns > 1) {
+    const perColumn =
+      rowsPerColumn ?? Math.max(1, Math.ceil(items.length / columns));
+    const columnGroups: InventoryItem[][] = [];
+    for (let i = 0; i < items.length; i += perColumn) {
+      columnGroups.push(items.slice(i, i + perColumn));
+    }
+    if (columnGroups.length === 0) {
+      columnGroups.push([]);
+    }
+
     return (
       <div
-        className="h-full"
-        style={{
-          columnCount: columns,
-          columnGap: "0.5rem",
-          columnFill: "auto",
-        }}
+        ref={columnsRef}
+        className="flex h-full gap-2"
         onClick={handleBackgroundClick}
       >
-        {items.map(renderItem)}
+        {columnGroups.map((group, index) => (
+          <div key={index} className="flex min-w-0 flex-1 flex-col">
+            {group.map(renderItem)}
+          </div>
+        ))}
       </div>
     );
   }
 
   return (
     <div
-      className="grid grid-cols-1 min-h-full"
+      className="grid grid-cols-1 content-start min-h-full"
       onClick={handleBackgroundClick}
     >
       {items.map(renderItem)}

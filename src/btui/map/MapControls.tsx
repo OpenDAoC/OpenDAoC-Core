@@ -360,10 +360,7 @@ const MapControls: React.FC<MapControlsProps> = ({
         </div>
       </div>
       <Menu as="div" className="absolute bottom-2 left-2 z-[9999]">
-        <MenuButton
-          className="flex h-[28px] w-[28px] items-center justify-center border border-neutral-700 bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900"
-          title="Map settings"
-        >
+        <MenuButton className="settings-icon-button" title="Map settings">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"

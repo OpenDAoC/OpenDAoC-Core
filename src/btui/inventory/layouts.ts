@@ -11,7 +11,6 @@ export interface InventoryLayoutConfig {
   // resize handle lines up with the frame corner (no extra gap).
   windowWidth: number;
   windowHeight: number;
-  listHeight: number; // scroll container height (drives scroll vs. fit)
   columns: 1 | 2;
 }
 
@@ -22,29 +21,25 @@ export const INVENTORY_LAYOUTS: Record<
   compact: {
     label: "Compact",
     windowWidth: 340,
-    windowHeight: 380,
-    listHeight: 214,
+    windowHeight: 350,
     columns: 1,
   },
   twoColumn: {
     label: "Two Column",
-    windowWidth: 637,
-    windowHeight: 756,
-    listHeight: 660,
+    windowWidth: 620,
+    windowHeight: 664,
     columns: 2,
   },
   singleColumn: {
     label: "Single Column",
     windowWidth: 340,
-    windowHeight: 640,
-    listHeight: 520,
+    windowHeight: 664,
     columns: 1,
   },
   tall: {
     label: "Tall",
     windowWidth: 340,
     windowHeight: 1160,
-    listHeight: 1040,
     columns: 1,
   },
 };

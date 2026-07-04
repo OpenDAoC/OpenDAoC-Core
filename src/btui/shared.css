@@ -340,6 +340,29 @@ input[type="number"] {
   @apply opacity-30;
 }
 
+/* Square icon button (gear/settings look). Title is set per-element via the
+   title attribute so any element can reuse this style. */
+.settings-icon-button {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #404040;
+  background-color: rgba(0, 0, 0, 0.8);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.8);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.settings-icon-button:hover {
+  background-color: #171717;
+}
+
 .daoc-gray {
   color: #a5a5a5;
 }
