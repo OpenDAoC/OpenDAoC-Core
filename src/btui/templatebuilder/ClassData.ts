@@ -170,105 +170,96 @@ export const SKILL_EXTRA_LABELS = new Map<number, string>([
 export const CLASS_SKILLS: Record<number, number[]> = {
   // Albion
   1: [
-    eProperty.Skill_Slashing,
     eProperty.Skill_Crushing,
+    eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Two_Handed,
     eProperty.Skill_Shields,
     eProperty.Skill_Chants,
-    eProperty.Skill_Parry,
   ], // Paladin
   2: [
-    eProperty.Skill_Slashing,
     eProperty.Skill_Crushing,
+    eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Two_Handed,
     eProperty.Skill_Polearms,
-    eProperty.Skill_Cross_Bows,
     eProperty.Skill_Shields,
-    eProperty.Skill_Parry,
   ], // Armsman
   3: [
+    eProperty.Skill_Stealth,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Long_bows,
     eProperty.Skill_Shields,
-    eProperty.Skill_Stealth,
-    eProperty.Skill_Parry,
+    eProperty.Skill_Long_bows,
   ], // Scout
   4: [
-    eProperty.Skill_Instruments,
+    eProperty.Skill_Stealth,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Stealth,
+    eProperty.Skill_Instruments,
   ], // Minstrel
-  5: [eProperty.Skill_Earth, eProperty.Skill_Wind, eProperty.Skill_Cold], // Theurgist
+  5: [eProperty.Skill_Earth, eProperty.Skill_Cold, eProperty.Skill_Wind], // Theurgist
   6: [
     eProperty.Skill_Rejuvenation,
     eProperty.Skill_Enhancement,
     eProperty.Skill_Smiting,
   ], // Cleric
-  7: [eProperty.Skill_Fire, eProperty.Skill_Earth, eProperty.Skill_Cold], // Wizard
-  8: [eProperty.Skill_Body, eProperty.Skill_Matter, eProperty.Skill_Mind], // Sorcerer
+  7: [eProperty.Skill_Earth, eProperty.Skill_Fire, eProperty.Skill_Cold], // Wizard
+  8: [eProperty.Skill_Matter, eProperty.Skill_Mind, eProperty.Skill_Body], // Sorcerer
   9: [
-    eProperty.Skill_Critical_Strike,
-    eProperty.Skill_Dual_Wield,
+    eProperty.Skill_Stealth,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Stealth,
-    eProperty.Skill_Envenom,
+    eProperty.Skill_Critical_Strike,
   ], // Infiltrator
   10: [
-    eProperty.Skill_Enhancement,
     eProperty.Skill_Rejuvenation,
-    eProperty.Skill_Staff,
+    eProperty.Skill_Enhancement,
     eProperty.Skill_Parry,
+    eProperty.Skill_Staff,
   ], // Friar
   11: [
-    eProperty.Skill_Slashing,
     eProperty.Skill_Crushing,
+    eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
-    eProperty.Skill_Dual_Wield,
     eProperty.Skill_Shields,
-    eProperty.Skill_Parry,
   ], // Mercenary
   12: [
-    eProperty.Skill_Death_Servant,
     eProperty.Skill_DeathSight,
     eProperty.Skill_Pain_working,
+    eProperty.Skill_Death_Servant,
   ], // Necromancer
-  13: [eProperty.Skill_Body, eProperty.Skill_Matter, eProperty.Skill_Spirit], // Cabalist
+  13: [eProperty.Skill_Matter, eProperty.Skill_Body, eProperty.Skill_Spirit], // Cabalist
   19: [
-    eProperty.Skill_Slashing,
     eProperty.Skill_Crushing,
+    eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
     eProperty.Skill_Flexible_Weapon,
-    eProperty.Skill_SoulRending,
     eProperty.Skill_Shields,
-    eProperty.Skill_Parry,
+    eProperty.Skill_SoulRending,
   ], // Reaver
   // Midgard
   21: [
-    eProperty.Skill_Sword,
-    eProperty.Skill_Hammer,
     eProperty.Skill_Axe,
-    eProperty.Skill_Stormcalling,
+    eProperty.Skill_Hammer,
+    eProperty.Skill_Sword,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
+    eProperty.Skill_Stormcalling,
   ], // Thane
   22: [
-    eProperty.Skill_Sword,
-    eProperty.Skill_Hammer,
     eProperty.Skill_Axe,
+    eProperty.Skill_Hammer,
+    eProperty.Skill_Sword,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
+    eProperty.Skill_Thrown_Weapons,
   ], // Warrior
   23: [
+    eProperty.Skill_Stealth,
     eProperty.Skill_Sword,
     eProperty.Skill_Axe,
-    eProperty.Skill_Left_Axe,
     eProperty.Skill_Critical_Strike,
-    eProperty.Skill_Stealth,
+    eProperty.Skill_Envenom,
+    eProperty.Skill_Left_Axe,
   ], // Shadowblade
   24: [
     eProperty.Skill_Hammer,
@@ -278,26 +269,26 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Parry,
   ], // Skald
   25: [
+    eProperty.Skill_Stealth,
     eProperty.Skill_Sword,
     eProperty.Skill_Spear,
     eProperty.Skill_Composite,
     eProperty.Skill_BeastCraft,
-    eProperty.Skill_Stealth,
   ], // Hunter
   26: [
     eProperty.Skill_Mending,
-    eProperty.Skill_Augmentation,
     eProperty.Skill_Pacification,
+    eProperty.Skill_Augmentation,
   ], // Healer
   27: [
     eProperty.Skill_Darkness,
     eProperty.Skill_Suppression,
-    eProperty.Skill_Runecarving,
+    eProperty.Skill_Summoning,
   ], // Spiritmaster
   28: [
     eProperty.Skill_Mending,
-    eProperty.Skill_Augmentation,
     eProperty.Skill_Subterranean,
+    eProperty.Skill_Augmentation,
   ], // Shaman
   29: [
     eProperty.Skill_Darkness,
@@ -307,40 +298,34 @@ export const CLASS_SKILLS: Record<number, number[]> = {
   30: [
     eProperty.Skill_Darkness,
     eProperty.Skill_Suppression,
-    eProperty.Skill_Runecarving,
     eProperty.Skill_BoneArmy,
-    eProperty.Skill_Subterranean,
   ], // Bonedancer
   31: [
-    eProperty.Skill_Sword,
     eProperty.Skill_Axe,
     eProperty.Skill_Hammer,
-    eProperty.Skill_Left_Axe,
-    eProperty.Skill_Shields,
+    eProperty.Skill_Sword,
     eProperty.Skill_Parry,
   ], // Berserker
   32: [
-    eProperty.Skill_HandToHand,
-    eProperty.Skill_Sword,
     eProperty.Skill_Axe,
     eProperty.Skill_Hammer,
-    eProperty.Skill_Savagery,
+    eProperty.Skill_Sword,
+    eProperty.Skill_HandToHand,
     eProperty.Skill_Parry,
+    eProperty.Skill_Savagery,
   ], // Savage
   // Hibernia
-  40: [eProperty.Skill_Void, eProperty.Skill_Mana, eProperty.Skill_Light], // Eldritch
+  40: [eProperty.Skill_Light, eProperty.Skill_Void, eProperty.Skill_Mana], // Eldritch
   41: [
-    eProperty.Skill_Void,
+    eProperty.Skill_Light,
     eProperty.Skill_Mana,
     eProperty.Skill_Enchantments,
-    eProperty.Skill_Light,
   ], // Enchanter
-  42: [eProperty.Skill_Mentalism, eProperty.Skill_Mana, eProperty.Skill_Light], // Mentalist
+  42: [eProperty.Skill_Light, eProperty.Skill_Mentalism, eProperty.Skill_Mana], // Mentalist
   43: [
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
     eProperty.Skill_Piercing,
-    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
   ], // Blademaster
@@ -348,28 +333,25 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
     eProperty.Skill_Piercing,
-    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Celtic_Spear,
     eProperty.Skill_Large_Weapon,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
   ], // Hero
   45: [
-    eProperty.Skill_Valor,
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
+    eProperty.Skill_Piercing,
     eProperty.Skill_Large_Weapon,
-    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
+    eProperty.Skill_Valor,
   ], // Champion
   46: [
     eProperty.Skill_Regrowth,
     eProperty.Skill_Nurture,
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
-    eProperty.Skill_Celtic_Dual,
-    eProperty.Skill_Shields,
     eProperty.Skill_Parry,
   ], // Warden
   47: [
@@ -378,9 +360,9 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Nature,
   ], // Druid
   48: [
-    eProperty.Skill_Music,
-    eProperty.Skill_Nurture,
     eProperty.Skill_Regrowth,
+    eProperty.Skill_Nurture,
+    eProperty.Skill_Music,
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
   ], // Bard
@@ -390,7 +372,6 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Piercing,
     eProperty.Skill_Critical_Strike,
     eProperty.Skill_Envenom,
-    eProperty.Skill_Celtic_Dual,
   ], // Nightshade
   50: [
     eProperty.Skill_Stealth,
@@ -398,12 +379,11 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Piercing,
     eProperty.Skill_RecurvedBow,
     eProperty.Skill_Pathfinding,
-    eProperty.Skill_Celtic_Dual,
   ], // Ranger
   55: [
+    eProperty.Skill_Arboreal,
     eProperty.Skill_Creeping,
     eProperty.Skill_Verdant,
-    eProperty.Skill_Arboreal,
   ], // Animist
   56: [eProperty.Skill_Arboreal, eProperty.Skill_Parry, eProperty.Skill_Scythe], // Valewalker
 };
