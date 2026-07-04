@@ -192,32 +192,14 @@ function getMonsterComposition(
   };
 }
 
-function getRealmHoverColor(realm: number | undefined): {
+function getPolygonHoverColor(): {
   fill: string;
   stroke: string;
 } {
-  switch (realm) {
-    case 1:
-      return {
-        fill: "rgba(220, 72, 72, 0.18)",
-        stroke: "rgba(255, 106, 106, 0.96)",
-      };
-    case 2:
-      return {
-        fill: "rgba(78, 132, 240, 0.18)",
-        stroke: "rgba(120, 168, 255, 0.96)",
-      };
-    case 3:
-      return {
-        fill: "rgba(72, 176, 102, 0.18)",
-        stroke: "rgba(118, 224, 143, 0.96)",
-      };
-    default:
-      return {
-        fill: "rgba(245, 194, 91, 0.16)",
-        stroke: "rgba(255, 222, 128, 0.95)",
-      };
-  }
+  return {
+    fill: "rgba(214, 188, 126, 0.07)",
+    stroke: "rgba(232, 214, 166, 0.46)",
+  };
 }
 
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
@@ -280,7 +262,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
     ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
-  const hoverColor = getRealmHoverColor(playerInfo?.realm);
+  const hoverColor = getPolygonHoverColor();
   const highlightedPolygonIdSet = useMemo(
     () => new Set(highlightedPolygonIds),
     [highlightedPolygonIds],
@@ -688,7 +670,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             )}
             fill={hoverColor.fill}
             stroke={hoverColor.stroke}
-            strokeWidth="2.6"
+            strokeWidth="1.6"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
