@@ -104,6 +104,7 @@ namespace DOL.GS
 
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
             DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters);
+            RemoveUnavailableFlags(accountName, myCharacters, currentCharacter);
 
             List<DbLfgFlag> myFlags = GetFlagsForAccount(accountName);
             UpdateBufferAccrual(myFlags);
@@ -131,6 +132,7 @@ namespace DOL.GS
             {
                 GamePlayer onlinePlayer = ClientService.Instance.GetPlayerByDBID(character.ObjectId);
                 myFlagsByCharacterId.TryGetValue(character.ObjectId, out DbLfgFlag characterFlag);
+                string unavailableReason = GetLfgUnavailableReason(character, currentCharacter, onlinePlayer);
                 myCharacterDtos.Add(new GroupWindowCharacterDto
                 {
                     characterId = character.ObjectId,
@@ -142,6 +144,8 @@ namespace DOL.GS
                     isFlaggedLfg = myFlaggedCharacterIds.Contains(character.ObjectId),
                     isOnline = onlinePlayer != null,
                     isGrouped = onlinePlayer?.Group != null,
+                    canFlagLfg = unavailableReason == null,
+                    lfgUnavailableReason = unavailableReason,
                     lfgBufferPercent = characterFlag != null
                         ? GetBufferPercent(characterFlag)
                         : 0,
@@ -170,6 +174,7 @@ namespace DOL.GS
                         isFlaggedLfg = myFlaggedCharacterIds.Contains(currentCharacter.ObjectId),
                         isOnline = currentPlayer != null,
                         isGrouped = currentPlayer?.Group != null,
+                        canFlagLfg = true,
                         lfgBufferPercent = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out DbLfgFlag flag)
                             ? GetBufferPercent(flag)
                             : 0,
@@ -217,9 +222,23 @@ namespace DOL.GS
             HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
             foreach (string requestedId in requestedIds)
             {
-                if (charactersById.ContainsKey(requestedId))
+                if (charactersById.TryGetValue(requestedId, out DbCoreCharacter character))
                 {
-                    continue;
+                    string unavailableReason = GetLfgUnavailableReason(
+                        character,
+                        currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters),
+                        ClientService.Instance.GetPlayerByDBID(character.ObjectId));
+
+                    if (unavailableReason == null)
+                    {
+                        continue;
+                    }
+
+                    return new GroupWindowDto
+                    {
+                        success = false,
+                        error = unavailableReason
+                    };
                 }
 
                 return new GroupWindowDto
@@ -278,6 +297,57 @@ namespace DOL.GS
             }
 
             return BuildWindow(accountName, currentPlayer);
+        }
+
+        private static void RemoveUnavailableFlags(string accountName, List<DbCoreCharacter> myCharacters, DbCoreCharacter currentCharacter)
+        {
+            List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
+            if (flags.Count == 0)
+                return;
+
+            Dictionary<string, DbCoreCharacter> charactersById = BuildCharactersById(myCharacters);
+            List<DbLfgFlag> flagsToRemove = new();
+
+            foreach (DbLfgFlag flag in flags)
+            {
+                if (flag == null ||
+                    !charactersById.TryGetValue(flag.CharacterId, out DbCoreCharacter character) ||
+                    GetLfgUnavailableReason(character, currentCharacter, ClientService.Instance.GetPlayerByDBID(character.ObjectId)) != null)
+                {
+                    flagsToRemove.Add(flag);
+                }
+            }
+
+            if (flagsToRemove.Count > 0)
+                GameServer.Database.DeleteObject(flagsToRemove);
+        }
+
+        private static string GetLfgUnavailableReason(DbCoreCharacter character, DbCoreCharacter currentCharacter, GamePlayer onlinePlayer)
+        {
+            if (character == null)
+                return "That character was not found on this account.";
+
+            if (currentCharacter != null && character.Realm != currentCharacter.Realm)
+                return $"Only {GetRealmName(currentCharacter.Realm)} characters can be flagged while your active character is {GetRealmName(currentCharacter.Realm)}.";
+
+            if (character.IsPermanentDeathLocked())
+                return $"{character.Name} cannot be flagged for LFG: {character.GetPermanentDeathLockLocation()}.";
+
+            if (onlinePlayer?.Group != null)
+                return $"{character.Name} is already in a group.";
+
+            return null;
+        }
+
+        private static string GetRealmName(int realm)
+        {
+            return ((eRealm)realm) switch
+            {
+                eRealm.Albion => "Albion",
+                eRealm.Midgard => "Midgard",
+                eRealm.Hibernia => "Hibernia",
+                _ => "this realm"
+            };
         }
 
         public void RemoveFlagsForGroupedPlayer(GamePlayer player)
@@ -1019,6 +1089,8 @@ namespace DOL.GS
         public bool isFlaggedLfg { get; set; }
         public bool isOnline { get; set; }
         public bool isGrouped { get; set; }
+        public bool canFlagLfg { get; set; }
+        public string lfgUnavailableReason { get; set; }
         public double lfgBufferPercent { get; set; }
         public DateTime? lfgBufferPausedUntil { get; set; }
         public string lfgNote { get; set; }
