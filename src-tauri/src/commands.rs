@@ -591,7 +591,7 @@ use crate::win_help::{
     game_state,
     hwid::get_hwid_id,
     nameplate_patch,
-    window_listener::{set_foreground, set_foreground_hook},
+    window_listener::{is_process_foreground, set_foreground, set_foreground_hook},
 };
 #[cfg(windows)]
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
@@ -621,6 +621,21 @@ fn install_foreground_hook() {
 #[cfg(windows)]
 fn focus_game_window(pid: u32) {
     set_foreground(pid);
+}
+
+#[cfg(windows)]
+fn should_suppress_minimenu_toggle_request(app: &AppHandle, force_show: bool) -> bool {
+    if force_show {
+        return false;
+    }
+
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    pid == 0 || !is_process_foreground(pid)
+}
+
+#[cfg(not(windows))]
+fn should_suppress_minimenu_toggle_request(_app: &AppHandle, _force_show: bool) -> bool {
+    false
 }
 
 #[cfg(target_os = "linux")]
@@ -1288,13 +1303,21 @@ pub async fn open_webview_window(
 
     log::info!("[WindowHandler] open_webview_window called with label: {}, url: {}, type: {}, extra_data: {:?}", window_name_label, url, type_str, extra_data);
     let label_lower = window_name_label.to_lowercase();
+    let force_show = extra_data
+        .as_ref()
+        .and_then(|extra| extra.force_show)
+        .unwrap_or(false);
+
+    if type_str == "MiniMenuToggle" && should_suppress_minimenu_toggle_request(&app, force_show) {
+        log::info!("[WindowHandler] suppressing MiniMenuToggle show while DAoC is not foreground");
+        if let Some(win) = app.get_webview_window(&label_lower) {
+            let _ = win.hide();
+        }
+        return Ok(());
+    }
 
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
-        let force_show = extra_data
-            .as_ref()
-            .and_then(|extra| extra.force_show)
-            .unwrap_or(false);
         let is_visible = win.is_visible().unwrap_or(false);
         log::info!(
             "[WindowHandler] found existing window label={} requested={} visible={} force_show={} extra_data={:?}",
