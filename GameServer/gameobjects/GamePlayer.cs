@@ -1,21 +1,10 @@
-using System;
-using System.Buffers;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -35,6 +24,18 @@ using DOL.Language;
 using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
+using System;
+using System.Buffers;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using JsonException = System.Text.Json.JsonException;
 
 namespace DOL.GS
@@ -7195,6 +7196,9 @@ namespace DOL.GS
 
             if (messageFormat != null)
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
+
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
         }
 
         private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
@@ -9972,6 +9976,8 @@ namespace DOL.GS
             _previousInventoryWeight = inventoryWeight;
             _previousMaxCarryingCapacity = maxCarryingCapacity;
             Out.SendEncumbrance();
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
         }
 
         public void BroadcastEquipmentUpdate()

@@ -349,6 +349,16 @@ namespace DOL.GS
         }
 
         //Info sent to the launcher
+        public object GetBTPlayerMoneyWeightInfo()
+        {
+            return new
+            {
+                money = GetCurrentMoney(),
+                inventoryWeight = Inventory.InventoryWeight,
+                maxCarryingCapacity = MaxCarryingCapacity
+            };
+        }
+
         public object GetBTPlayerInfo()
         {
             var entityInfluences = EntityInfluences;
@@ -503,6 +513,9 @@ namespace DOL.GS
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
+                playerMoney = GetCurrentMoney(),
+                inventoryWeight = Inventory.InventoryWeight,
+                inventoryWeightMax = MaxCarryingCapacity,
                 startingStats = new
                 {
                     strength = GetStartingStat(eStat.STR, DBCharacter?.Strength ?? GetBaseStat(eStat.STR)),

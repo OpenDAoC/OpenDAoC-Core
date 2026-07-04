@@ -445,7 +445,8 @@ namespace BlackthornLauncher
         SpecSwap = 17,
         AccountHomeUpdate = 18,
         NameplateDistancePatch = 22,
-        LootRollUpdate = 23
+        LootRollUpdate = 23,
+        PlayerMoneyWeight = 25
     }
     public class WebSocketBaseMessage
     {
