@@ -5,7 +5,7 @@ import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
-import { isTauri } from "../http/http";
+import { httpGet, httpPost, isTauri } from "../http/http";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import {
@@ -2086,6 +2086,12 @@ export function SettingsPanel({
   const [privacyStatus, setPrivacyStatus] = React.useState<string>("");
   const [privacyIsError, setPrivacyIsError] = React.useState(false);
   const [privacySaving, setPrivacySaving] = React.useState(false);
+  const [questRumorsEnabled, setQuestRumorsEnabledState] =
+    React.useState(true);
+  const [questRumorsLoaded, setQuestRumorsLoaded] = React.useState(false);
+  const [questRumorsSaving, setQuestRumorsSaving] = React.useState(false);
+  const [questRumorsStatus, setQuestRumorsStatus] = React.useState("");
+  const [questRumorsIsError, setQuestRumorsIsError] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
     () => (localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old"),
@@ -2129,6 +2135,45 @@ export function SettingsPanel({
         );
       });
   }, []);
+
+  React.useEffect(() => {
+    if (!isGameSettings) {
+      return;
+    }
+
+    let cancelled = false;
+    setQuestRumorsLoaded(false);
+    setQuestRumorsStatus("");
+    setQuestRumorsIsError(false);
+
+    httpGet("account/quest-rumors")
+      .then((response) => {
+        if (cancelled) return;
+
+        if (response?.success) {
+          setQuestRumorsEnabledState(Boolean(response.enabled));
+          setQuestRumorsLoaded(true);
+          return;
+        }
+
+        setQuestRumorsLoaded(true);
+        setQuestRumorsIsError(true);
+        setQuestRumorsStatus(
+          response?.error || "Failed to load quest rumor setting.",
+        );
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.warn("Failed to load quest rumor setting.", error);
+        setQuestRumorsLoaded(true);
+        setQuestRumorsIsError(true);
+        setQuestRumorsStatus("Failed to load quest rumor setting.");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isGameSettings]);
 
   const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
     const nextConfig = {
@@ -2197,6 +2242,39 @@ export function SettingsPanel({
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
+  };
+  const setQuestRumorsEnabled = async (enabled: boolean) => {
+    const previous = questRumorsEnabled;
+    setQuestRumorsSaving(true);
+    setQuestRumorsStatus("");
+    setQuestRumorsIsError(false);
+    setQuestRumorsEnabledState(enabled);
+
+    try {
+      const response = await httpPost("account/quest-rumors", { enabled });
+      if (!response?.success) {
+        setQuestRumorsEnabledState(previous);
+        setQuestRumorsIsError(true);
+        setQuestRumorsStatus(
+          response?.error || "Failed to update quest rumor setting.",
+        );
+        return;
+      }
+
+      setQuestRumorsEnabledState(Boolean(response.enabled));
+      setQuestRumorsStatus(
+        response.enabled
+          ? "Quest rumor messages enabled."
+          : "Quest rumor messages disabled.",
+      );
+    } catch (error) {
+      console.error("Failed to update quest rumor setting.", error);
+      setQuestRumorsEnabledState(previous);
+      setQuestRumorsIsError(true);
+      setQuestRumorsStatus("Failed to update quest rumor setting.");
+    } finally {
+      setQuestRumorsSaving(false);
+    }
   };
   const buildNameplateDistancePatch = (monsterRange: number) => ({
     ...nameplateDistancePatch,
@@ -2408,6 +2486,41 @@ export function SettingsPanel({
                   style={{ marginTop: "0.4rem" }}
                 >
                   {charPageStatus}
+                </div>
+              )}
+            </>
+          )}
+
+          {isGameSettings && (
+            <>
+              <div className="settings-section-label">Quest Rumors</div>
+              <button
+                className="settings-toggle-row"
+                disabled={questRumorsSaving || !questRumorsLoaded}
+                onClick={() => {
+                  void setQuestRumorsEnabled(!questRumorsEnabled);
+                }}
+              >
+                <span className="settings-toggle-copy">
+                  <span className="settings-toggle-title">
+                    Nearby quest rumors
+                  </span>
+                  <span className="settings-toggle-desc">
+                    NPC gossip about nearby quest objectives.
+                  </span>
+                </span>
+                <span
+                  className={`settings-toggle ${questRumorsEnabled ? "settings-toggle-on" : ""}`}
+                >
+                  <span className="settings-toggle-knob" />
+                </span>
+              </button>
+              {questRumorsStatus && (
+                <div
+                  className={`settings-feedback ${questRumorsIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                  style={{ marginTop: "0.4rem" }}
+                >
+                  {questRumorsStatus}
                 </div>
               )}
             </>
