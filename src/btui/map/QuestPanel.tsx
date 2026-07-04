@@ -170,34 +170,21 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           >
             All Quests
           </span>
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none"
-            destroyTooltipOnHide={true}
-            placement="left"
-            trigger={["hover"]}
-            getTooltipContainer={() => document.body}
-            overlay={
-              <div className="px-2 py-1 bg-black text-white whitespace-nowrap">
-                Toggle all quests
-              </div>
-            }
+          <button
+            type="button"
+            onClick={() => setShowAllQuests(!showAllQuests)}
+            className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
           >
-            <button
-              type="button"
-              onClick={() => setShowAllQuests(!showAllQuests)}
-              className="flex h-[20px] w-[20px] shrink-0 items-center justify-center opacity-60 transition-opacity hover:opacity-100"
-            >
-              <img
-                src={
-                  showAllQuests
-                    ? "/client/checked.webp"
-                    : "/client/unchecked.webp"
-                }
-                alt="Toggle all quests"
-                className="h-[16px] w-[16px]"
-              />
-            </button>
-          </Tooltip>
+            <img
+              src={
+                showAllQuests
+                  ? "/client/checked.webp"
+                  : "/client/unchecked.webp"
+              }
+              alt="Toggle all quests"
+              className="h-[16px] w-[16px]"
+            />
+          </button>
         </div>
       </div>
 
