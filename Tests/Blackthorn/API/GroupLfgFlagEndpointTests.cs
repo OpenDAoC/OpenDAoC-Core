@@ -84,6 +84,108 @@ namespace DOL.GS.Blackthorn.API
         }
 
         [Test]
+        public async Task ReplaceGroupLfgFlags_RejectsCharactersFromOtherRealms()
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+
+            const string accountName = "mixedrealmflagger";
+
+            host.Database.AddObject(new DbAccount
+            {
+                Name = accountName,
+                Password = "test",
+                PrivLevel = 1
+            });
+            host.Database.AddObject(new DbCoreCharacter
+            {
+                ObjectId = "character-mixedrealm-mid",
+                AccountName = accountName,
+                Name = "Midactive",
+                Level = 30,
+                Realm = (int)eRealm.Midgard,
+                Class = 42,
+                LastPlayed = DateTime.UtcNow
+            });
+            host.Database.AddObject(new DbCoreCharacter
+            {
+                ObjectId = "character-mixedrealm-alb",
+                AccountName = accountName,
+                Name = "Albinvalid",
+                Level = 30,
+                Realm = (int)eRealm.Albion,
+                Class = 1,
+                LastPlayed = DateTime.UtcNow.AddDays(-1)
+            });
+
+            string token = host.SignInAccount(accountName);
+            using HttpRequestMessage request = host.CreateJsonRequest(
+                HttpMethod.Post,
+                "/group/lfg-flags",
+                token,
+                """
+                {
+                  "characterIds": ["character-mixedrealm-alb"]
+                }
+                """);
+
+            HttpResponseMessage response = await host.Client.SendAsync(request);
+            string responseBody = await response.Content.ReadAsStringAsync();
+            JObject json = JObject.Parse(responseBody);
+
+            ClassicAssert.AreEqual(HttpStatusCode.OK, response.StatusCode, responseBody);
+            ClassicAssert.AreEqual(false, (bool)json["success"], responseBody);
+            StringAssert.Contains("Only Midgard characters", (string)json["error"]);
+            ClassicAssert.AreEqual(0, host.Database.GetObjectCount<DbLfgFlag>());
+        }
+
+        [Test]
+        public async Task ReplaceGroupLfgFlags_RejectsPermanentDeathLockedCharacters()
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+
+            const string accountName = "deadflagger";
+
+            host.Database.AddObject(new DbAccount
+            {
+                Name = accountName,
+                Password = "test",
+                PrivLevel = 1
+            });
+            host.Database.AddObject(new DbCoreCharacter
+            {
+                ObjectId = "character-deadflagger-001",
+                AccountName = accountName,
+                Name = "Deadcore",
+                Level = 30,
+                Realm = (int)eRealm.Midgard,
+                Class = 42,
+                HCFlag = true,
+                DeathCount = 1,
+                LastPlayed = DateTime.UtcNow
+            });
+
+            string token = host.SignInAccount(accountName);
+            using HttpRequestMessage request = host.CreateJsonRequest(
+                HttpMethod.Post,
+                "/group/lfg-flags",
+                token,
+                """
+                {
+                  "characterIds": ["character-deadflagger-001"]
+                }
+                """);
+
+            HttpResponseMessage response = await host.Client.SendAsync(request);
+            string responseBody = await response.Content.ReadAsStringAsync();
+            JObject json = JObject.Parse(responseBody);
+
+            ClassicAssert.AreEqual(HttpStatusCode.OK, response.StatusCode, responseBody);
+            ClassicAssert.AreEqual(false, (bool)json["success"], responseBody);
+            StringAssert.Contains("Died in Hardcore", (string)json["error"]);
+            ClassicAssert.AreEqual(0, host.Database.GetObjectCount<DbLfgFlag>());
+        }
+
+        [Test]
         public async Task OnPlayerLeave_ClearsFlagsWhenAccountHasNoInGameCharacters()
         {
             await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();

@@ -1334,7 +1334,8 @@ namespace Blackthorn.GS
             return player != null
                 && player.Level != 50
                 && player.ObjectState == GameObject.eObjectState.Active
-                && player.CurrentZone != null;
+                && player.CurrentZone != null
+                && QuestRumorSettingsService.AreQuestRumorsEnabled(player);
         }
 
         private static bool IsObjectiveAlertGlobalCooldownActive(GamePlayer player)
