@@ -3,19 +3,23 @@ use once_cell::sync::Lazy;
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
+use windows::core::HSTRING;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, EnumWindows, GetWindowThreadProcessId, IsWindowVisible,
-    SendMessageW, SetClassLongPtrW, GCLP_HICON, GCLP_HICONSM, HICON, ICON_BIG, ICON_SMALL,
-    IMAGE_FLAGS, LR_DEFAULTCOLOR, WM_SETICON,
+    SendMessageW, SetClassLongPtrW, SetWindowTextW, GCLP_HICON, GCLP_HICONSM, HICON, ICON_BIG,
+    ICON_SMALL, IMAGE_FLAGS, LR_DEFAULTCOLOR, WM_SETICON,
 };
 
 const IMAGE_BASE: usize = 0x0040_0000;
 const ICON_ID1_LANG_EN_US_VA: usize = 0x0207_B0F0;
 const GROUP_LANG_EN_US_VA: usize = 0x0207_B998;
+const WINDOW_TITLE_VA: usize = 0x0541_540;
 const ICON_ID1_LANG_EN_US_SIZE: usize = 2216;
 const GROUP_LANG_EN_US_SIZE: usize = 20;
+const WINDOW_TITLE_SIZE: usize = 73;
+const BRANDED_GAME_WINDOW_TITLE: &str = "Blackthorn DAoC";
 
 // This fits the mapped startup RT_ICON slot, so we can replace the original icon
 // before the suspended process is resumed and avoid any original-icon flash.
@@ -107,6 +111,15 @@ fn build_startup_patches() -> Result<Vec<PatchBytes>, String> {
             address: IMAGE_BASE + GROUP_LANG_EN_US_VA,
             bytes: build_group_icon_32_8bpp(startup_icon.len() as u32).to_vec(),
             label: "en-US startup group icon",
+        },
+        PatchBytes {
+            address: IMAGE_BASE + WINDOW_TITLE_VA,
+            bytes: zero_pad(
+                BRANDED_GAME_WINDOW_TITLE.as_bytes(),
+                WINDOW_TITLE_SIZE,
+                "startup window title",
+            )?,
+            label: "startup window title",
         },
     ])
 }
@@ -243,7 +256,7 @@ fn retain_icon_handles(handles: [HICON; 2]) -> Result<(), String> {
     Ok(())
 }
 
-fn apply_live_window_icons(process_id: u32) -> Result<(), String> {
+fn apply_live_window_branding(process_id: u32) -> Result<(), String> {
     let hwnd = find_visible_window(process_id, Duration::from_secs(10))
         .ok_or_else(|| format!("no visible game window found for PID {}", process_id))?;
 
@@ -269,14 +282,18 @@ fn apply_live_window_icons(process_id: u32) -> Result<(), String> {
         );
         SetClassLongPtrW(hwnd, GCLP_HICON, big_icon.0 as isize);
         SetClassLongPtrW(hwnd, GCLP_HICONSM, small_icon.0 as isize);
+        SetWindowTextW(hwnd, &HSTRING::from(BRANDED_GAME_WINDOW_TITLE)).map_err(|error| {
+            format!("SetWindowTextW failed for '{}': {}", BRANDED_GAME_WINDOW_TITLE, error)
+        })?;
     }
 
     retain_icon_handles([big_icon, small_icon])?;
 
     log::info!(
-        "[GameIconPatch] Applied live window icons for pid={} hwnd={:?} big={}x{} small={}x{}",
+        "[GameIconPatch] Applied live window branding for pid={} hwnd={:?} title='{}' big={}x{} small={}x{}",
         process_id,
         hwnd,
+        BRANDED_GAME_WINDOW_TITLE,
         big_entry.width,
         big_entry.height,
         small_entry.width,
@@ -306,9 +323,9 @@ pub fn apply_game_icon_resource_patch(process_id: u32) -> Result<(), String> {
 
 pub fn spawn_live_window_icon_patch(process_id: u32) {
     thread::spawn(move || {
-        if let Err(error) = apply_live_window_icons(process_id) {
+        if let Err(error) = apply_live_window_branding(process_id) {
             log::warn!(
-                "[GameIconPatch] Live window icon upgrade skipped for pid={}: {}",
+                "[GameIconPatch] Live window branding upgrade skipped for pid={}: {}",
                 process_id,
                 error
             );

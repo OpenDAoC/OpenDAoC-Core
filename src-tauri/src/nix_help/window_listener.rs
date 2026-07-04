@@ -8,6 +8,10 @@ use crate::constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME};
 use crate::nix_help::game_dll::app_handle;
 use crate::tray::hide_show;
 
+fn is_game_window_title(title: &str) -> bool {
+    title.contains("Dark Age of Camelot") || title.contains("Blackthorn DAoC")
+}
+
 /// Starts an event loop that listens for active window changes and prints the title.
 pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
     log::info!("[LinuxWindow] Installing foreground hook");
@@ -50,7 +54,7 @@ pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
                         log::debug!("[LinuxWindow] Focus changed to window title='{}'", title);
 
                         // --- Implement your logic here ---
-                        if title.contains("Dark Age of Camelot") {
+                        if is_game_window_title(&title) {
                             log::info!(
                                 "[LinuxWindow] Game window has focus; showing active BTUI windows"
                             );

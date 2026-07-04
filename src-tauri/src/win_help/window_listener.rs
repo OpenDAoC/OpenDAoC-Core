@@ -71,6 +71,10 @@ fn should_keep_btui_visible_on_blur() -> bool {
     get_keep_btui_visible_on_blur(app_handle().state::<ConfigState>())
 }
 
+fn is_game_window_title(window_title: &str) -> bool {
+    window_title.contains("Dark Age of Camelot") || window_title.contains("Blackthorn DAoC")
+}
+
 struct EnumData {
     process_id: u32,
     window_handle: Option<HWND>,
@@ -185,7 +189,7 @@ unsafe extern "system" fn event_callback(
         String::from("[No Title]")
     };
 
-    if window_title.contains("Dark Age of Camelot") {
+    if is_game_window_title(&window_title) {
         log::info!("Got game focus");
         // If a BTUI text-input was active when the game regained focus
         // (e.g. Alt+Tab, direct click on game), clean up immediately so
