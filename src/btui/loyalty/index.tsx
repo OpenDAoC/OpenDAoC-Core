@@ -221,8 +221,11 @@ function LoyaltyWindow() {
                     surface="solid"
                     className="overflow-hidden border-red-400/40 bg-red-950/35 px-[9px] py-[5px] text-[11px] leading-[12px] text-red-100"
                   >
-                    Device loyalty conflict. Warning expires{" "}
-                    {fmt(loyalty.warningExpiresAt)}.
+                    Device loyalty conflict. Play warning{" "}
+                    {loyalty.warningExpiresAt
+                      ? `expires ${fmt(loyalty.warningExpiresAt)}`
+                      : "starts only after entering another realm"}
+                    .
                   </BTContentWell>
                 )}
                 {!loyalty.conflictStatus && (
