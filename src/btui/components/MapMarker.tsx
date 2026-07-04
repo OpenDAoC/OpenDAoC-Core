@@ -606,11 +606,11 @@ export default function UIMapMarker({
         const realm = Number(marker.metadata?.realm);
         const templeImage =
           realm === 1
-            ? "/client/maps/objects/keep_alb.webp"
+            ? "/client/maps/objects/albion_relic_temple.webp"
             : realm === 2
-              ? "/client/maps/objects/keep_mid.webp"
+              ? "/client/maps/objects/midgard_relic_temple.webp"
               : realm === 3
-                ? "/client/maps/objects/keep_hib.webp"
+                ? "/client/maps/objects/hibernia_relic_temple.webp"
                 : "/client/maps/objects/keep_none.webp";
         const realmGlow =
           realm === 1
