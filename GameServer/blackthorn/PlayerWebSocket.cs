@@ -190,6 +190,30 @@ namespace DOL.GS
                 }
             });
         }
+        public void SendPlayerMoneyWeight()
+        {
+            var data = player.GetBTPlayerMoneyWeightInfo();
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.PlayerMoneyWeight,
+                        Data = data
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
+        }
+
         public void SendAllMapObjects()
         {
             List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
