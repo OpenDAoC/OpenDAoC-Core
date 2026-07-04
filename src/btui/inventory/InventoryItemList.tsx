@@ -109,7 +109,7 @@ export default function InventoryItemList({
         onClick={() => onToggleItem(item)}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
-        className={`block w-full break-inside-avoid text-left rounded px-2 ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
+        className={`block w-full break-inside-avoid snap-start text-left rounded px-2 ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
           disabled
             ? "border-amber-400/70 bg-amber-950/20 opacity-80"
             : "border-transparent"

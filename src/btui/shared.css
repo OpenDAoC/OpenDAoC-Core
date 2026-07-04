@@ -466,18 +466,36 @@ input[type="number"] {
   box-sizing: border-box;
   border-style: solid;
   border-width: 32px 32px 32px 32px;
+  /* Keep a transparent border so the box model / content inset / positioning
+     of children is identical to a real 32px border. The frame art is drawn by
+     the ::before layer below. */
+  border-color: transparent;
+  position: relative;
+}
+/* Draw the nine-slice art on an isolated compositor layer. Promoting it with a
+   3D transform makes the window's fractional scale() transform scale this as a
+   single texture instead of re-rasterizing each of the 9 slices independently.
+   That per-slice re-rasterization is what leaves the hairline seams between the
+   slices at non-integer scales. */
+.nine-slice-frame::before {
+  content: "";
+  position: absolute;
+  /* Expand out to the element's border box. An absolutely-positioned child is
+     laid out against the padding box, which sits inside the 32px border, so
+     inset:0 would shrink the frame art inward by 32px on every side. Negative
+     insets equal to the border width pull it back out to the full box. */
+  inset: -32px;
+  box-sizing: border-box;
+  border: 32px solid transparent;
   border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
   border-image-slice: 32 32 32 32 fill;
   border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: -1;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
 }
-/* .inv-frame {
-  box-sizing: border-box;
-  border-style: solid;
-  border-width: 22px 16px 18px 16px;
-  border-image-source: url(/client/bg_152pn.webp);
-  border-image-slice: 56 40 44 40 fill;
-  border-image-repeat: stretch;
-} */
 .bg_bug {
   background: url(/client/bug.webp);
   background-size: 100% 100%;

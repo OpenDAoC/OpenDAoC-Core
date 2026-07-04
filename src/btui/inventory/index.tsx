@@ -934,7 +934,7 @@ function InventoryWindow() {
               </div>
             )}
 
-            <div className="-mt-[2px] min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 rounded p-1">
+            <div className="-mt-[2px] min-h-0 flex-1 overflow-y-auto snap-y snap-mandatory scroll-p-1 border border-neutral-700/60 rounded p-1">
               <InventoryItemList
                 items={sortedItems}
                 selectedIds={selectedIds}
