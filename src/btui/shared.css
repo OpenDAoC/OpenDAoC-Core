@@ -517,7 +517,7 @@ input[type="number"] {
   display: flex;
   align-items: center;
   min-height: 70px;
-  gap: 3px;
+  gap: 0;
   padding: 7px 10px;
   isolation: isolate;
 }
@@ -564,7 +564,7 @@ input[type="number"] {
   --btui-tab-font-size: 14px;
   --btui-tab-icon-size: 15px;
   min-height: 50px;
-  gap: 2px;
+  gap: 0;
   padding: 5px 8px;
 }
 
@@ -590,6 +590,10 @@ input[type="number"] {
 
 .btui-tabs-tabs {
   flex: 0 1 auto;
+}
+
+.btui-tabs-tabs .btui-tab + .btui-tab {
+  margin-left: -8px;
 }
 
 .btui-tabs-spacer {
@@ -663,6 +667,7 @@ input[type="number"] {
   box-sizing: border-box;
   display: inline-flex;
   flex: 0 0 auto;
+  z-index: 1;
   height: var(--btui-tab-height);
   min-width: var(--btui-tab-min-width);
   align-items: center;
@@ -699,6 +704,7 @@ input[type="number"] {
 }
 
 .btui-tab:not(:disabled):not(.btui-tab-active):hover {
+  z-index: 2;
   border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.png")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #f2efe8;
@@ -711,10 +717,11 @@ input[type="number"] {
 }
 
 .btui-tab-active {
+  z-index: 3;
   border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.png")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #fff7ef;
-  filter: drop-shadow(0 0 5px rgba(153, 24, 21, 0.32));
+  filter: drop-shadow(0 0 5px rgba(213, 158, 48, 0.34));
 }
 
 .btui-tabs-compact .btui-tab-active,

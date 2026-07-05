@@ -109,10 +109,10 @@ function UITest() {
             <BTTabs
               size="compact"
               barLength="long"
-              className="btui-tabs-bare min-h-[40px] p-0"
               tabs={primaryTabs}
               value={activeDefaultTab}
               onValueChange={setActiveDefaultTab}
+              onClose={() => setActiveDefaultTab("quests")}
             />
           </div>
 

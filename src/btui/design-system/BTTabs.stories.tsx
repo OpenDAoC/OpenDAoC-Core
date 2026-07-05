@@ -77,10 +77,10 @@ function BTTabsGallery() {
           <BTTabs
             size="compact"
             barLength="long"
-            className="btui-tabs-bare min-h-[40px] p-0"
             tabs={iconTabs}
             value={bareTab}
             onValueChange={setBareTab}
+            onClose={() => setBareTab("quests")}
           />
         </div>
 
