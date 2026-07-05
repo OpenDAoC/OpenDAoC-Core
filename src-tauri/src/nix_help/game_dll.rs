@@ -16,6 +16,9 @@ use sysinfo::{Process, System};
 use tauri::{AppHandle, State};
 
 const DAOC_PROCESS_NAME: &str = "game1127.dll";
+const TRAINER_MOVE_CLOSE_BRANCH_OFFSET: usize = 0x3850F;
+const TRAINER_MOVE_CLOSE_BRANCH_EXPECTED: u8 = 0x74;
+const TRAINER_MOVE_CLOSE_BRANCH_PATCHED: u8 = 0xEB;
 
 pub struct DaocArgs {
     /// Full path to the game1127.dll file.
@@ -343,6 +346,74 @@ fn parse_patch_offset(kind: &str, patch: &str) -> Result<usize, String> {
         .map_err(|err| format!("Failed to parse {} patch offset '{}': {}", kind, patch, err))
 }
 
+fn bytes_to_hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|byte| format!("{:02X}", byte))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn apply_trainer_window_move_patch(pid: Pid, base_address: usize) -> Result<(), String> {
+    let target_address = base_address + TRAINER_MOVE_CLOSE_BRANCH_OFFSET;
+    let expected = [TRAINER_MOVE_CLOSE_BRANCH_EXPECTED];
+    let mut current = [0u8; 1];
+    let bytes_read = patcher::read_memory(pid, target_address, &mut current).map_err(|err| {
+        format!(
+            "Failed to read trainer move-close branch at 0x{:X}: {:?}",
+            target_address, err
+        )
+    })?;
+
+    if bytes_read != current.len() {
+        return Err(format!(
+            "Could not read trainer move-close branch at 0x{:X}. Wanted {}, got {}",
+            target_address,
+            current.len(),
+            bytes_read
+        ));
+    }
+
+    let mut patch = [TRAINER_MOVE_CLOSE_BRANCH_PATCHED];
+    if current == patch {
+        log::debug!(
+            "[LinuxGame] [TrainerMovePatch] already applied at 0x{:X}",
+            target_address
+        );
+        return Ok(());
+    }
+
+    if current != expected {
+        return Err(format!(
+            "trainer move-close branch at 0x{:X} did not match expected. expected=[{}] current=[{}]",
+            target_address,
+            bytes_to_hex(&expected),
+            bytes_to_hex(&current)
+        ));
+    }
+
+    let bytes_written = patcher::write_memory(pid, target_address, &mut patch).map_err(|err| {
+        format!(
+            "Failed to write trainer move-close branch patch at 0x{:X}: {:?}",
+            target_address, err
+        )
+    })?;
+    if bytes_written != patch.len() {
+        return Err(format!(
+            "Could not write trainer move-close branch patch at 0x{:X}. Wanted {}, got {}",
+            target_address,
+            patch.len(),
+            bytes_written
+        ));
+    }
+
+    log::info!(
+        "[LinuxGame] [TrainerMovePatch] Applied trainer window movement patch at 0x{:X}",
+        target_address
+    );
+    Ok(())
+}
+
 pub fn start_daoc(
     args: DaocArgs,
     daoc_state: State<DAOCProcessId>,
@@ -511,7 +582,7 @@ fn apply_char_select_patches(
     button_patches: Vec<String>,
 ) -> Result<(), String> {
     log::info!(
-        "[LinuxGame] Applying character selection patches select_count={} button_count={}",
+        "[LinuxGame] Applying post-launch client patches select_count={} button_count={}",
         select_patches.len(),
         button_patches.len()
     );
@@ -542,6 +613,13 @@ fn apply_char_select_patches(
         module_name,
         base_address
     );
+
+    if let Err(err) = apply_trainer_window_move_patch(pid, base_address) {
+        log::error!(
+            "[LinuxGame] [TrainerMovePatch] Failed to apply patch: {}",
+            err
+        );
+    }
 
     let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
     let push_5a = vec![0x6A, 0x5A];

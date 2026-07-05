@@ -65,6 +65,9 @@ const CLASSIC_ICONS_RUNTIME_SOURCE: usize = 0x4FB6F2;
 const CLASSIC_ICONS_RUNTIME_CAVE: usize = 0x5DFB05;
 const CLASSIC_ICONS_OPTIONS_SOURCE: usize = 0x55F4FB;
 const CLASSIC_ICONS_OPTIONS_CAVE: usize = 0x5DFB20;
+const TRAINER_MOVE_CLOSE_BRANCH_OFFSET: usize = 0x3850F;
+const TRAINER_MOVE_CLOSE_BRANCH_EXPECTED: u8 = 0x74;
+const TRAINER_MOVE_CLOSE_BRANCH_PATCHED: u8 = 0xEB;
 
 fn bytes_to_hex(bytes: &[u8]) -> String {
     bytes
@@ -102,6 +105,43 @@ fn write_checked_memory_patch(
 
     patcher::write_memory(process_id, address, patch)
         .map_err(|e| format!("Failed to write {} at 0x{:X}: {}", label, address, e))
+}
+
+fn apply_trainer_window_move_patch(process_id: u32, base_address: usize) -> Result<(), String> {
+    let target_address = base_address + TRAINER_MOVE_CLOSE_BRANCH_OFFSET;
+    let expected = [TRAINER_MOVE_CLOSE_BRANCH_EXPECTED];
+    let patch = [TRAINER_MOVE_CLOSE_BRANCH_PATCHED];
+    let current = patcher::read_memory(process_id, target_address, expected.len())?;
+
+    if current.as_slice() == patch.as_slice() {
+        log::debug!(
+            "[TrainerMovePatch] already applied at 0x{:X}",
+            target_address
+        );
+        return Ok(());
+    }
+
+    if current.as_slice() != expected.as_slice() {
+        return Err(format!(
+            "trainer move-close branch at 0x{:X} did not match expected. expected=[{}] current=[{}]",
+            target_address,
+            bytes_to_hex(&expected),
+            bytes_to_hex(&current)
+        ));
+    }
+
+    patcher::write_memory(process_id, target_address, &patch).map_err(|e| {
+        format!(
+            "Failed to write trainer move-close branch patch at 0x{:X}: {}",
+            target_address, e
+        )
+    })?;
+
+    log::info!(
+        "[TrainerMovePatch] Applied trainer window movement patch at 0x{:X}",
+        target_address
+    );
+    Ok(())
 }
 
 fn apply_classic_icons_default_patch(process_id: u32) -> Result<(), String> {
@@ -361,7 +401,7 @@ fn apply_char_select_patches(
     select_patches: Vec<String>,
     button_patches: Vec<String>,
 ) -> Result<(), String> {
-    log::debug!("--- Applying Character Selection Patches ---");
+    log::debug!("--- Applying Post-Launch Client Patches ---");
 
     let module_name = "game1127.dll";
     let start_time = Instant::now();
@@ -383,6 +423,10 @@ fn apply_char_select_patches(
             module_name,
             timeout.as_secs()
         ));
+    }
+
+    if let Err(e) = apply_trainer_window_move_patch(process_id, base_address) {
+        log::error!("[TrainerMovePatch] Failed to apply patch: {}", e);
     }
 
     let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
@@ -431,6 +475,6 @@ fn apply_char_select_patches(
             Err(e) => log::error!("  ❌ Failed to apply patch: {}", e),
         }
     }
-    log::debug!("--- Character Selection Patching Complete ---");
+    log::debug!("--- Post-Launch Client Patching Complete ---");
     Ok(())
 }
