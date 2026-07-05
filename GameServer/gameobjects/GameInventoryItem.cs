@@ -224,9 +224,9 @@ namespace DOL.GS
             return Math.Clamp((int)item.SalvageWornPercent, 0, SalvageWearCapPercent);
         }
 
-        public static int GetSalvageYieldPercent(DbInventoryItem item)
+        public static int GetSalvageUseBonusPercent(DbInventoryItem item)
         {
-            return 50 + GetSalvageWornPercent(item);
+            return GetSalvageWornPercent(item);
         }
 
         public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
@@ -234,7 +234,11 @@ namespace DOL.GS
             if (delve == null || item == null)
                 return;
 
-            delve.Add($"- {GetSalvageYieldPercent(item)}% Salvage Yield");
+            int bonusPercent = GetSalvageUseBonusPercent(item);
+            if (bonusPercent <= 0)
+                return;
+
+            delve.Add($"- Salvage Use Bonus: +{bonusPercent}%");
         }
 
         public static bool ApplyMobKillSalvageWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)

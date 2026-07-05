@@ -330,6 +330,7 @@ namespace DOL.GS.Scripts
             EnsureGuildFinderCache();
             DumpCraftingData.StartScript(Items);
             UpdateItemPrices.StartScript(Items);
+            TrashlootLootGen.SyncTrashlootPrices(Items);
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);
