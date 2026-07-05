@@ -65,6 +65,18 @@ export const useItem = async (objectId: string) => {
   });
 };
 
+export const repairItem = async (objectId: string) => {
+  return await httpPost(`repair-item`, {
+    objectId,
+  });
+};
+
+export const selfCraftItem = async (objectId: string) => {
+  return await httpPost(`self-craft`, {
+    objectId,
+  });
+};
+
 export const delveItemFromInventory = async (objectId: string) => {
   return await httpPost(`delve-item-from-inventory`, {
     objectId,
@@ -80,6 +92,18 @@ export const dropItem = async (objectIds: string[]) => {
 export const destroyItem = async (objectIds: string[]) => {
   return await httpPost(`destroy-item`, {
     objectIds,
+  });
+};
+
+export const moveItemFromInventory = async (
+  objectId: string,
+  slot: number,
+  count?: number,
+) => {
+  return await httpPost(`move-item-from-inventory`, {
+    objectId,
+    slot,
+    ...(count != null ? { count } : {}),
   });
 };
 

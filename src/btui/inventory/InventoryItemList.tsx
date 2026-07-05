@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import ItemTooltip from "../components/ItemTooltip";
@@ -39,7 +40,16 @@ interface InventoryItemListProps {
   rowSpacingClassName?: string;
   rowPaddingClassName?: string;
   columns?: 1 | 2;
+  dragEnabled?: boolean;
+  onMoveItem?: (
+    item: InventoryItem,
+    targetSlot: number,
+    count?: number,
+  ) => void;
+  onDragActiveChange?: (active: boolean) => void;
 }
+
+const DRAG_THRESHOLD = 5;
 
 export default function InventoryItemList({
   items,
@@ -63,9 +73,228 @@ export default function InventoryItemList({
   rowSpacingClassName = "py-1",
   rowPaddingClassName = "px-2",
   columns = 1,
+  dragEnabled = false,
+  onMoveItem,
+  onDragActiveChange,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
+
+  // Drag-to-move (bag mode only). Left-press an item, move past a small
+  // threshold to begin dragging a ghost, then release over another slot to
+  // move the item there. Movement below the threshold is treated as a normal
+  // click so selecting items still works.
+  const pendingDragRef = useRef<{
+    item: InventoryItem;
+    startX: number;
+    startY: number;
+  } | null>(null);
+  const draggedRef = useRef(false);
+  // Set when a press should not be treated as a plain click (e.g. it opened the
+  // stack-split popup), so the trailing click doesn't toggle selection.
+  const suppressClickRef = useRef(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const [dragState, setDragState] = useState<{
+    item: InventoryItem;
+    x: number;
+    y: number;
+    overIndex: number | null;
+    // Present only when splitting a stack: the sub-count being moved.
+    count?: number;
+  } | null>(null);
+
+  // Stack-split popup (bag mode, shift-left-click on a stack of count > 1).
+  const [splitPopup, setSplitPopup] = useState<{
+    item: InventoryItem;
+    count: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const getSlotIndexAtPoint = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y);
+    const slotEl = el?.closest("[data-item-index]");
+    if (!slotEl) {
+      return null;
+    }
+    const index = Number(slotEl.getAttribute("data-item-index"));
+    return Number.isNaN(index) ? null : index;
+  };
+
+  const handleItemMouseDown = (
+    event: MouseEvent<HTMLButtonElement>,
+    item: InventoryItem,
+  ) => {
+    if (!dragEnabled || event.button !== 0 || item.isEmptySlot) {
+      return;
+    }
+
+    // Shift-left-click a stack (count > 1) opens the split popup. Any other
+    // shift-click is left to the window-drag gesture on #mainBTUI, and never
+    // starts an item drag.
+    if (event.shiftKey) {
+      if (item.count > 1 && !dragState) {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClickRef.current = true;
+        setSplitPopup({
+          item,
+          count: 1,
+          x: event.clientX,
+          y: event.clientY,
+        });
+      }
+      return;
+    }
+
+    // A carry (post-split) drag is in progress — the window listener handles
+    // the drop; don't start a second drag here.
+    if (dragState) {
+      return;
+    }
+
+    pendingDragRef.current = {
+      item,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
+    draggedRef.current = false;
+
+    const onMove = (moveEvent: globalThis.MouseEvent) => {
+      const pending = pendingDragRef.current;
+      if (!pending) {
+        return;
+      }
+      const dx = moveEvent.clientX - pending.startX;
+      const dy = moveEvent.clientY - pending.startY;
+      if (!draggedRef.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+        return;
+      }
+      if (!draggedRef.current) {
+        onDragActiveChange?.(true);
+      }
+      draggedRef.current = true;
+      setDragState({
+        item: pending.item,
+        x: moveEvent.clientX,
+        y: moveEvent.clientY,
+        overIndex: getSlotIndexAtPoint(moveEvent.clientX, moveEvent.clientY),
+      });
+    };
+
+    const onUp = (upEvent: globalThis.MouseEvent) => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      const pending = pendingDragRef.current;
+      pendingDragRef.current = null;
+      setDragState(null);
+      if (draggedRef.current) {
+        onDragActiveChange?.(false);
+      }
+      if (!draggedRef.current || !pending) {
+        return;
+      }
+      const overIndex = getSlotIndexAtPoint(upEvent.clientX, upEvent.clientY);
+      const target = overIndex != null ? itemsRef.current[overIndex] : null;
+      if (
+        target &&
+        target.objectId !== pending.item.objectId &&
+        target.slot != null
+      ) {
+        onMoveItem?.(pending.item, target.slot);
+      }
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  // Begin a "carry" drag after the user accepts a stack split. Unlike the
+  // press-hold drag above, the mouse button is already released, so the ghost
+  // follows the cursor and the next press drops it. The drop press is caught in
+  // the capture phase and stopped so it can't reach item handlers (which would
+  // start a new drag or toggle selection) and its trailing click is swallowed.
+  const startCarry = (
+    item: InventoryItem,
+    count: number,
+    startX: number,
+    startY: number,
+  ) => {
+    onDragActiveChange?.(true);
+    setDragState({
+      item,
+      x: startX,
+      y: startY,
+      overIndex: getSlotIndexAtPoint(startX, startY),
+      count,
+    });
+
+    const onMove = (moveEvent: globalThis.MouseEvent) => {
+      setDragState((previous) =>
+        previous
+          ? {
+              ...previous,
+              x: moveEvent.clientX,
+              y: moveEvent.clientY,
+              overIndex: getSlotIndexAtPoint(
+                moveEvent.clientX,
+                moveEvent.clientY,
+              ),
+            }
+          : previous,
+      );
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousedown", onDown, true);
+      setDragState(null);
+      onDragActiveChange?.(false);
+    };
+
+    const onDown = (downEvent: globalThis.MouseEvent) => {
+      downEvent.preventDefault();
+      downEvent.stopPropagation();
+      // Swallow the click that follows this press so it can't toggle selection.
+      const swallowClick = (clickEvent: globalThis.MouseEvent) => {
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        window.removeEventListener("click", swallowClick, true);
+      };
+      window.addEventListener("click", swallowClick, true);
+      window.setTimeout(
+        () => window.removeEventListener("click", swallowClick, true),
+        400,
+      );
+
+      cleanup();
+
+      const overIndex = getSlotIndexAtPoint(
+        downEvent.clientX,
+        downEvent.clientY,
+      );
+      const target = overIndex != null ? itemsRef.current[overIndex] : null;
+      if (target && target.objectId !== item.objectId && target.slot != null) {
+        onMoveItem?.(item, target.slot, count);
+      }
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mousedown", onDown, true);
+  };
+
+  const clampSplitCount = (value: number, max: number) =>
+    Math.max(1, Math.min(max, Number.isNaN(value) ? 1 : value));
+
+  const acceptSplit = (startX: number, startY: number) => {
+    if (!splitPopup) {
+      return;
+    }
+    const { item, count } = splitPopup;
+    setSplitPopup(null);
+    startCarry(item, count, startX, startY);
+  };
 
   // For multi-column layouts we fill each column sequentially up to the number
   // of rows that fit the container height (same capacity a single column would
@@ -109,13 +338,19 @@ export default function InventoryItemList({
 
   const renderItem = (item: InventoryItem) => {
     const itemIndex = indexByObjectId.get(item.objectId) ?? -1;
+    const isDropTarget =
+      dragState != null &&
+      dragState.overIndex === itemIndex &&
+      dragState.item.objectId !== item.objectId;
 
     if (item.isEmptySlot) {
       return (
         <div
           key={item.objectId}
           data-item-index={itemIndex}
-          className={`block w-full break-inside-avoid snap-start rounded ${rowPaddingClassName} ${rowSpacingClassName} border border-transparent`}
+          className={`block w-full break-inside-avoid snap-start rounded ${rowPaddingClassName} ${rowSpacingClassName} border ${
+            isDropTarget ? "border-yellow-400/70" : "border-transparent"
+          }`}
         >
           <div className="flex items-center gap-1">
             <div className="w-[24px] h-[24px] rounded border border-dashed border-neutral-700/50 bg-neutral-800/20"></div>
@@ -129,19 +364,37 @@ export default function InventoryItemList({
     const dimmed = dimmedSet.has(item.objectId);
     const status = getItemStatus?.(item);
 
+    const isDragSource =
+      dragState != null && dragState.item.objectId === item.objectId;
+
     return (
       <button
         key={item.objectId}
         data-item-index={itemIndex}
-        onClick={() => onToggleItem(item)}
+        onMouseDown={(event) => handleItemMouseDown(event, item)}
+        onClick={() => {
+          if (draggedRef.current) {
+            draggedRef.current = false;
+            return;
+          }
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            return;
+          }
+          onToggleItem(item);
+        }}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
         className={`block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
           disabled
             ? "border-amber-400/70 bg-amber-950/20 opacity-80"
-            : "border-transparent"
+            : isDropTarget
+              ? "border-yellow-400/70"
+              : "border-transparent"
         } ${selected ? selectedClassName : hoverClassName} ${
           dimmed ? dimmedClassName : ""
+        } ${isDragSource ? "opacity-40" : ""} ${
+          dragEnabled ? "cursor-grab" : ""
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -213,6 +466,123 @@ export default function InventoryItemList({
     }
   };
 
+  // Rendered into document.body so it escapes the BTUI window's `transform:
+  // scale()` on #mainBTUI — a transformed ancestor becomes the containing block
+  // for position:fixed, which would otherwise scale/offset the ghost away from
+  // the real cursor.
+  const dragGhost =
+    dragState &&
+    createPortal(
+      <div
+        className="pointer-events-none fixed z-[10000]"
+        style={{ left: dragState.x - 10, top: dragState.y - 12 }}
+      >
+        <div
+          className="relative w-[24px] h-[24px] rounded shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
+          style={{
+            background: getItemImageUrl2(
+              dragState.item.model,
+              0.75,
+              iconVersion,
+            ),
+          }}
+        >
+          {dragState.count != null && (
+            <div className="absolute -bottom-1 -right-1 rounded bg-neutral-950/90 px-1 text-[10px] font-bold leading-[14px] text-yellow-300 shadow">
+              {dragState.count}
+            </div>
+          )}
+        </div>
+      </div>,
+      document.body,
+    );
+
+  const splitPopupNode =
+    splitPopup &&
+    createPortal(
+      (() => {
+        const max = splitPopup.item.count;
+        const POPUP_W = 160;
+        const POPUP_H = 190;
+        const left = Math.min(
+          Math.max(8, splitPopup.x),
+          window.innerWidth - POPUP_W - 8,
+        );
+        const top = Math.min(
+          Math.max(8, splitPopup.y),
+          window.innerHeight - POPUP_H - 8,
+        );
+        const setCount = (value: number) =>
+          setSplitPopup((previous) =>
+            previous
+              ? {
+                  ...previous,
+                  count: clampSplitCount(value, previous.item.count),
+                }
+              : previous,
+          );
+        return (
+          <>
+            <div
+              className="fixed inset-0 z-[9999]"
+              onMouseDown={() => setSplitPopup(null)}
+            />
+            <div
+              className="fixed z-[10000] w-[160px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 text-neutral-100 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+              style={{ left, top }}
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="mb-2 truncate text-center text-sm ysabeauBold">
+                {splitPopup.item.name}
+              </div>
+              <div className="mb-3 flex items-center justify-center gap-2">
+                <button
+                  className="flex h-[24px] w-[24px] items-center justify-center rounded border border-neutral-700 text-neutral-200 hover:bg-neutral-800 disabled:opacity-40"
+                  disabled={splitPopup.count <= 1}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setCount(splitPopup.count - 1)}
+                >
+                  ◀
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={max}
+                  value={splitPopup.count}
+                  onFocus={(event) => event.target.select()}
+                  onChange={(event) =>
+                    setCount(parseInt(event.target.value, 10))
+                  }
+                  className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-center text-sm text-neutral-100 outline-none"
+                />
+                <button
+                  className="flex h-[24px] w-[24px] items-center justify-center rounded border border-neutral-700 text-neutral-200 hover:bg-neutral-800 disabled:opacity-40"
+                  disabled={splitPopup.count >= max}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setCount(splitPopup.count + 1)}
+                >
+                  ▶
+                </button>
+              </div>
+              <button
+                className="mb-1 w-full rounded px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800"
+                onClick={(event) => acceptSplit(event.clientX, event.clientY)}
+              >
+                Accept
+              </button>
+              <button
+                className="w-full rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                onClick={() => setSplitPopup(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        );
+      })(),
+      document.body,
+    );
+
   if (columns > 1) {
     const perColumn =
       rowsPerColumn ?? Math.max(1, Math.ceil(items.length / columns));
@@ -225,26 +595,34 @@ export default function InventoryItemList({
     }
 
     return (
-      <div
-        ref={columnsRef}
-        className="flex h-full gap-2"
-        onClick={handleBackgroundClick}
-      >
-        {columnGroups.map((group, index) => (
-          <div key={index} className="flex min-w-0 flex-1 flex-col">
-            {group.map(renderItem)}
-          </div>
-        ))}
-      </div>
+      <>
+        <div
+          ref={columnsRef}
+          className="flex h-full gap-2"
+          onClick={handleBackgroundClick}
+        >
+          {columnGroups.map((group, index) => (
+            <div key={index} className="flex min-w-0 flex-1 flex-col">
+              {group.map(renderItem)}
+            </div>
+          ))}
+        </div>
+        {dragGhost}
+        {splitPopupNode}
+      </>
     );
   }
 
   return (
-    <div
-      className="grid grid-cols-1 content-start min-h-full"
-      onClick={handleBackgroundClick}
-    >
-      {items.map(renderItem)}
-    </div>
+    <>
+      <div
+        className="grid grid-cols-1 content-start min-h-full"
+        onClick={handleBackgroundClick}
+      >
+        {items.map(renderItem)}
+      </div>
+      {dragGhost}
+      {splitPopupNode}
+    </>
   );
 }

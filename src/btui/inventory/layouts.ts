@@ -26,7 +26,7 @@ export const INVENTORY_LAYOUTS: Record<
   compact: {
     label: "Compact",
     windowWidth: 356,
-    windowHeight: 350,
+    windowHeight: 353,
     columns: 1,
     scrolls: true,
     listWidth: 270,

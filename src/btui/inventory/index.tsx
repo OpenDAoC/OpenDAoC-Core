@@ -17,8 +17,11 @@ import {
   destroyItem,
   dropItem,
   equipItem,
+  moveItemFromInventory,
   moveVaultItemsToBackpack,
+  repairItem,
   salvageItems,
+  selfCraftItem,
   sellItems,
   startTrade,
   useItem,
@@ -128,6 +131,8 @@ function InventoryWindow() {
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
   const [isUsingItem, setIsUsingItem] = useState(false);
+  const [isRepairingItem, setIsRepairingItem] = useState(false);
+  const [isSelfCraftingItem, setIsSelfCraftingItem] = useState(false);
   const [isDelvingItem, setIsDelvingItem] = useState(false);
   const [isDroppingItem, setIsDroppingItem] = useState(false);
   const [isDestroyingItem, setIsDestroyingItem] = useState(false);
@@ -332,6 +337,19 @@ function InventoryWindow() {
     };
   }, []);
 
+  // While an item is being dragged, hovering a bag icon for a short delay
+  // scrolls that bag into view so items can be dropped into bags that aren't
+  // currently visible in compact layouts.
+  const [isDraggingItem, setIsDraggingItem] = useState(false);
+  const bagHoverTimerRef = useRef<number | null>(null);
+
+  const clearBagHoverTimer = () => {
+    if (bagHoverTimerRef.current != null) {
+      window.clearTimeout(bagHoverTimerRef.current);
+      bagHoverTimerRef.current = null;
+    }
+  };
+
   const scrollToBag = useCallback((bagIndex: number) => {
     const container = scrollRef.current;
     if (!container) {
@@ -411,6 +429,22 @@ function InventoryWindow() {
   const handleBagDoubleClick = (bagIndex: number) => {
     toggleBagSelection(bagIndex);
   };
+
+  const handleBagDragEnter = (bagIndex: number) => {
+    if (!isDraggingItem) {
+      return;
+    }
+    clearBagHoverTimer();
+    bagHoverTimerRef.current = window.setTimeout(() => {
+      scrollToBag(bagIndex);
+    }, 250);
+  };
+
+  const handleBagDragLeave = () => {
+    clearBagHoverTimer();
+  };
+
+  useEffect(() => clearBagHoverTimer, []);
 
   // Recompute which bags are in view after layout, sort or inventory changes.
   useEffect(() => {
@@ -697,6 +731,36 @@ function InventoryWindow() {
     }
   };
 
+  const onRepairItem = async (item: InventoryItem) => {
+    if (isRepairingItem) {
+      return;
+    }
+
+    setIsRepairingItem(true);
+    try {
+      await repairItem(item.objectId);
+      setSelectedIds([]);
+      await refetchInventory();
+    } finally {
+      setIsRepairingItem(false);
+    }
+  };
+
+  const onSelfCraftItem = async (item: InventoryItem) => {
+    if (isSelfCraftingItem) {
+      return;
+    }
+
+    setIsSelfCraftingItem(true);
+    try {
+      await selfCraftItem(item.objectId);
+      setSelectedIds([]);
+      await refetchInventory();
+    } finally {
+      setIsSelfCraftingItem(false);
+    }
+  };
+
   const onDelveItem = async (item: InventoryItem) => {
     if (isDelvingItem) {
       return;
@@ -739,6 +803,19 @@ function InventoryWindow() {
     } finally {
       setIsDestroyingItem(false);
     }
+  };
+
+  const onMoveItem = async (
+    item: InventoryItem,
+    targetSlot: number,
+    count?: number,
+  ) => {
+    if (item.slot === targetSlot) {
+      return;
+    }
+
+    await moveItemFromInventory(item.objectId, targetSlot, count);
+    // await refetchInventory();
   };
 
   const onRowContextMenu = (event: React.MouseEvent, item: InventoryItem) => {
@@ -886,7 +963,7 @@ function InventoryWindow() {
             className="text-sm relative nine-slice-frame select-none text-white flex flex-col"
             style={{ width: layout.windowWidth, height: layout.windowHeight }}
           >
-            <div className="relative z-10 pt-2 pb-1 flex justify-between items-center">
+            <div className="relative z-40 pt-2 pb-1 flex justify-between items-center">
               <div className="text-lg ysabeauBold">
                 {viewingVault ? "Vault" : ""}
               </div>
@@ -1169,6 +1246,14 @@ function InventoryWindow() {
                   playerLevel={playerInfo?.level || 1}
                   sortBy={sortBy}
                   columns={layout.columns}
+                  dragEnabled={bagMode}
+                  onMoveItem={onMoveItem}
+                  onDragActiveChange={(active) => {
+                    setIsDraggingItem(active);
+                    if (!active) {
+                      clearBagHoverTimer();
+                    }
+                  }}
                   rowSpacingClassName="py-0"
                   rowPaddingClassName="pl-0.5 pr-2"
                   onToggleItem={onToggleItem}
@@ -1183,7 +1268,7 @@ function InventoryWindow() {
               </div>
             </div>
 
-            <div className="relative mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+            <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
               <div className="absolute inset-y-0 left-0 flex items-center gap-1 text-sm text-neutral-300">
                 {selectedIds.length > 0 && (
                   <span className="whitespace-nowrap">
@@ -1227,72 +1312,75 @@ function InventoryWindow() {
                 >
                   <DAoCGold price={playerInfo?.playerMoney || 0} />
                 </button>
-
-                {showMoneyPopup && (
-                  <div className="absolute right-0 bottom-[30px] z-[9999] flex items-stretch gap-2 rounded-md border border-neutral-700 bg-neutral-950/95 p-2 shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
-                    <div className="flex flex-col gap-1">
-                      {CURRENCIES.map((currency) => (
-                        <div
-                          key={currency.key}
-                          className="flex items-center gap-2"
-                        >
-                          <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
-                            <img
-                              src={currency.img}
-                              className="w-[16px] h-[11px]"
-                            />
-                            <span>{currency.label}</span>
-                          </div>
-                          <input
-                            type="number"
-                            min={0}
-                            max={moneyMax[currency.key]}
-                            value={tradeMoney[currency.key]}
-                            onFocus={(event) => event.target.select()}
-                            onChange={(event) =>
-                              setTradeCurrency(
-                                currency.key,
-                                parseInt(event.target.value, 10),
-                              )
-                            }
-                            className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
-                          />
-                          <span className="w-[48px] text-right text-xs text-neutral-500">
-                            /{moneyMax[currency.key]}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-col gap-1 border-l border-neutral-700 pl-2">
-                      <div className="text-[10px] text-neutral-400">Total</div>
-                      <div className="mb-1">
-                        <DAoCGold price={tradeMoneyTotal} small />
-                      </div>
-                      <DAoCButton
-                        className="mt-[15px] w-[90px] h-[24px]"
-                        onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
-                      >
-                        Reset
-                      </DAoCButton>
-                      <button
-                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                        title="Start trade with selected items and money"
-                        onClick={() => {
-                          void startTrade(tradeMoneyTotal, selectedIds);
-                          closeMenus();
-                        }}
-                      >
-                        <img
-                          src="/client/ui/bag_trade_arrows.webp"
-                          alt="Trade"
-                          className="h-[24px] w-auto"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
+
+              {showMoneyPopup && (
+                <div
+                  className="absolute bottom-[30px] left-1/2 z-50 flex -translate-x-1/2 items-stretch gap-2 rounded-md border border-neutral-700 bg-neutral-950/95 p-2 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="flex flex-col gap-1">
+                    {CURRENCIES.map((currency) => (
+                      <div
+                        key={currency.key}
+                        className="flex items-center gap-2"
+                      >
+                        <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
+                          <img
+                            src={currency.img}
+                            className="w-[16px] h-[11px]"
+                          />
+                          <span>{currency.label}</span>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          max={moneyMax[currency.key]}
+                          value={tradeMoney[currency.key]}
+                          onFocus={(event) => event.target.select()}
+                          onChange={(event) =>
+                            setTradeCurrency(
+                              currency.key,
+                              parseInt(event.target.value, 10),
+                            )
+                          }
+                          className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
+                        />
+                        <span className="w-[48px] text-right text-xs text-neutral-500">
+                          /{moneyMax[currency.key]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col gap-1 border-l border-neutral-700 pl-2">
+                    <div className="text-[10px] text-neutral-400">Total</div>
+                    <div className="mb-1">
+                      <DAoCGold price={tradeMoneyTotal} small />
+                    </div>
+                    <DAoCButton
+                      className="mt-[15px] w-[90px] h-[24px]"
+                      onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
+                    >
+                      Reset
+                    </DAoCButton>
+                    <button
+                      className="flex justify-center rounded p-1 hover:bg-neutral-800"
+                      title="Start trade with selected items and money"
+                      onClick={() => {
+                        void startTrade(tradeMoneyTotal, selectedIds);
+                        closeMenus();
+                      }}
+                    >
+                      <img
+                        src="/client/ui/bag_trade_arrows.webp"
+                        alt="Trade"
+                        className="h-[24px] w-auto"
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
               <button
                 className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
                 title="Start trade with selected items, or give to a NPC"
@@ -1331,6 +1419,8 @@ function InventoryWindow() {
                     className="relative h-[26px] cursor-pointer select-none transition-transform hover:scale-110"
                     onClick={() => handleBagClick(bag)}
                     onDoubleClick={() => handleBagDoubleClick(bag)}
+                    onMouseEnter={() => handleBagDragEnter(bag)}
+                    onMouseLeave={handleBagDragLeave}
                   >
                     <img
                       src={
@@ -1364,66 +1454,92 @@ function InventoryWindow() {
       </BTUIWindow>
       {contextMenu &&
         contextMenuPosition &&
-        createPortal(
-          <div
-            className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100"
-            style={{
-              left: contextMenuPosition.left,
-              top: contextMenuPosition.top,
-            }}
-            onClick={(event) => event.stopPropagation()}
-            onContextMenu={(event) => event.preventDefault()}
-          >
-            {renderSelectionActions(true)}
+        (() => {
+          const canUse = !!contextMenu.item.chargeType;
+          const canCraftOrRepair =
+            contextMenu.item.object_type >= 2 &&
+            contextMenu.item.object_type <= 45;
+          return createPortal(
+            <div
+              className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100"
+              style={{
+                left: contextMenuPosition.left,
+                top: contextMenuPosition.top,
+              }}
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              {renderSelectionActions(true)}
 
-            <div className="my-1 border-t border-neutral-700"></div>
-            <button
-              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-              disabled={isUsingItem}
-              onClick={async () => {
-                await onUseItem(contextMenu.item);
-                closeMenus();
-              }}
-            >
-              {isUsingItem ? "Using item..." : "Use item"}
-            </button>
-            <button
-              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-              disabled={isDelvingItem}
-              onClick={async () => {
-                await onDelveItem(contextMenu.item);
-                closeMenus();
-              }}
-            >
-              {isDelvingItem ? "Delving item..." : "Delve Item"}
-            </button>
-            <button
-              className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-              disabled={isDroppingItem}
-              onClick={async () => {
-                await onDropItem();
-                closeMenus();
-              }}
-            >
-              {isDroppingItem
-                ? "Dropping items..."
-                : `Drop selected (${selectedIds.length})`}
-            </button>
-            <button
-              className="w-full text-left px-3 py-1 text-sm text-red-400 hover:bg-neutral-800 rounded disabled:opacity-40"
-              disabled={isDestroyingItem}
-              onClick={async () => {
-                await onDestroyItem();
-                closeMenus();
-              }}
-            >
-              {isDestroyingItem
-                ? "Destroying items..."
-                : `Destroy selected (${selectedIds.length})`}
-            </button>
-          </div>,
-          document.body,
-        )}
+              <div className="my-1 border-t border-neutral-700"></div>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isUsingItem || !canUse}
+                onClick={async () => {
+                  await onUseItem(contextMenu.item);
+                  closeMenus();
+                }}
+              >
+                {isUsingItem ? "Using item..." : "Use item"}
+              </button>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isRepairingItem || !canCraftOrRepair}
+                onClick={async () => {
+                  await onRepairItem(contextMenu.item);
+                  closeMenus();
+                }}
+              >
+                {isRepairingItem ? "Repairing item..." : "Repair"}
+              </button>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isSelfCraftingItem || !canCraftOrRepair}
+                onClick={async () => {
+                  await onSelfCraftItem(contextMenu.item);
+                  closeMenus();
+                }}
+              >
+                {isSelfCraftingItem ? "Crafting item..." : "Self-Craft"}
+              </button>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isDelvingItem}
+                onClick={async () => {
+                  await onDelveItem(contextMenu.item);
+                  closeMenus();
+                }}
+              >
+                {isDelvingItem ? "Delving item..." : "Delve Item"}
+              </button>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isDroppingItem}
+                onClick={async () => {
+                  await onDropItem();
+                  closeMenus();
+                }}
+              >
+                {isDroppingItem
+                  ? "Dropping items..."
+                  : `Drop selected (${selectedIds.length})`}
+              </button>
+              <button
+                className="w-full text-left px-3 py-1 text-sm text-red-400 hover:bg-neutral-800 rounded disabled:opacity-40"
+                disabled={isDestroyingItem}
+                onClick={async () => {
+                  await onDestroyItem();
+                  closeMenus();
+                }}
+              >
+                {isDestroyingItem
+                  ? "Destroying items..."
+                  : `Destroy selected (${selectedIds.length})`}
+              </button>
+            </div>,
+            document.body,
+          );
+        })()}
       <ToastContainer position="top-right" autoClose={3000} />
     </>
   );
