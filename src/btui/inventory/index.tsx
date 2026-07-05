@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
@@ -42,13 +42,39 @@ interface SellErrorState {
   message: string;
 }
 
-type SortKey = "orderReceived" | "objectType" | "price" | "level" | "name";
+type SortKey =
+  | "orderReceived"
+  | "objectType"
+  | "price"
+  | "level"
+  | "name"
+  | "bagSlot";
+
+// Backpack slots run from 40 (first slot) to 79 (last slot), grouped into
+// 5 bags of 8 items each.
+const FIRST_BACKPACK_SLOT = 40;
+const LAST_BACKPACK_SLOT = 79;
+const BAG_SIZE = 8;
+const BAG_COUNT = 5;
+
+const BAG_ICON_TITLE = `Single click to go to this bag.\nDouble click to select items in this bag.`;
+const BAG_ICON_TITLE_NO_SCROLL = `Double click to select items in this bag.`;
+const HAND_ICON_TITLE = `Single click to view this group of items.\nDouble click to select this group of items.`;
+const HAND_ICON_TITLE_NO_SCROLL = `Double click to select this group of items.`;
+
 type SortDirection = "asc" | "desc";
 
 interface ContextMenuState {
   x: number;
   y: number;
   item: InventoryItem;
+}
+
+interface BagClip {
+  // Fraction (0..1) of the bag's selected image to clip off the top / bottom.
+  // { top: 0, bottom: 0 } is fully selected; top + bottom >= 1 is unselected.
+  top: number;
+  bottom: number;
 }
 
 type CurrencyKey = "platinum" | "gold" | "silver" | "copper";
@@ -219,6 +245,34 @@ function InventoryWindow() {
       return next;
     }
 
+    if (sortBy === "bagSlot") {
+      const bySlot = new Map<number, InventoryItem>();
+      for (const item of inventoryItems) {
+        if (
+          item.slot != null &&
+          item.slot >= FIRST_BACKPACK_SLOT &&
+          item.slot <= LAST_BACKPACK_SLOT
+        ) {
+          bySlot.set(item.slot, item);
+        }
+      }
+
+      const slots: InventoryItem[] = [];
+      for (let slot = FIRST_BACKPACK_SLOT; slot <= LAST_BACKPACK_SLOT; slot++) {
+        const item = bySlot.get(slot);
+        slots.push(
+          item ??
+            ({
+              objectId: `empty-slot-${slot}`,
+              slot,
+              isEmptySlot: true,
+            } as InventoryItem),
+        );
+      }
+
+      return slots;
+    }
+
     next.sort((a, b) => {
       const direction = sortDirection === "asc" ? 1 : -1;
 
@@ -239,6 +293,160 @@ function InventoryWindow() {
 
     return next;
   }, [inventoryItems, sortBy, sortDirection]);
+
+  const bagMode = sortBy === "bagSlot";
+  const isScrollable = layout.scrolls;
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  // Per-bag clip fractions (0..1) for how much of the selected-bag image to
+  // hide from the top/bottom, so a bag that is only partially scrolled into
+  // view shows a partially "selected" icon that matches the visible items.
+  const [bagClips, setBagClips] = useState<BagClip[]>([]);
+
+  const getBagMetrics = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container) {
+      return null;
+    }
+    const first = container.querySelector<HTMLElement>('[data-item-index="0"]');
+    if (!first) {
+      return null;
+    }
+    const second = container.querySelector<HTMLElement>(
+      '[data-item-index="1"]',
+    );
+    const containerTop = container.getBoundingClientRect().top;
+    // Actual offset of the first item from the scroll content top, accounting
+    // for the container's padding so bag math isn't skewed by it.
+    const firstOffset =
+      first.getBoundingClientRect().top - containerTop + container.scrollTop;
+    const rowHeight = second
+      ? second.getBoundingClientRect().top - first.getBoundingClientRect().top
+      : first.getBoundingClientRect().height;
+    return {
+      rowHeight,
+      firstOffset,
+      bagHeight: rowHeight * BAG_SIZE,
+      scrollTop: container.scrollTop,
+      clientHeight: container.clientHeight,
+    };
+  }, []);
+
+  const scrollToBag = useCallback((bagIndex: number) => {
+    const container = scrollRef.current;
+    if (!container) {
+      return;
+    }
+    const target = container.querySelector<HTMLElement>(
+      `[data-item-index="${bagIndex * BAG_SIZE}"]`,
+    );
+    if (!target) {
+      return;
+    }
+    const delta =
+      target.getBoundingClientRect().top -
+      container.getBoundingClientRect().top;
+    container.scrollTo({
+      top: container.scrollTop + delta,
+      behavior: "smooth",
+    });
+  }, []);
+
+  const updateVisibleBags = useCallback(() => {
+    if (!bagMode || !isScrollable) {
+      setBagClips((previous) => (previous.length ? [] : previous));
+      return;
+    }
+    const metrics = getBagMetrics();
+    if (!metrics || metrics.rowHeight <= 0 || metrics.bagHeight <= 0) {
+      return;
+    }
+    const viewTop = metrics.scrollTop;
+    const viewBottom = metrics.scrollTop + metrics.clientHeight;
+    // For each bag, measure how much of its pixel range is inside the viewport
+    // and turn the clipped-off portions into top/bottom fractions. A bag fully
+    // in view is fully selected; one scrolled halfway out shows a half icon.
+    const clips: BagClip[] = [];
+    for (let bag = 0; bag < BAG_COUNT; bag++) {
+      const bagTop = metrics.firstOffset + bag * metrics.bagHeight;
+      const bagBottom = bagTop + metrics.bagHeight;
+      const visibleTop = Math.max(bagTop, viewTop);
+      const visibleBottom = Math.min(bagBottom, viewBottom);
+      const visibleFraction =
+        Math.max(0, visibleBottom - visibleTop) / metrics.bagHeight;
+      // Ignore a sub-pixel sliver so an edge bag doesn't flash a thin fill.
+      if (visibleFraction <= 0.06) {
+        clips.push({ top: 1, bottom: 0 });
+        continue;
+      }
+      clips.push({
+        top: (visibleTop - bagTop) / metrics.bagHeight,
+        bottom: (bagBottom - visibleBottom) / metrics.bagHeight,
+      });
+    }
+    setBagClips(clips);
+  }, [bagMode, isScrollable, getBagMetrics]);
+
+  const toggleBagSelection = (bagIndex: number) => {
+    const start = bagIndex * BAG_SIZE;
+    const ids = sortedItems
+      .slice(start, start + BAG_SIZE)
+      .filter((item) => !item.isEmptySlot)
+      .map((item) => item.objectId);
+    if (ids.length === 0) {
+      return;
+    }
+    const allSelected = ids.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((previous) => previous.filter((id) => !ids.includes(id)));
+    } else {
+      setSelectedIds((previous) => [...new Set([...previous, ...ids])]);
+    }
+  };
+
+  const handleBagClick = (bagIndex: number) => {
+    scrollToBag(bagIndex);
+  };
+
+  const handleBagDoubleClick = (bagIndex: number) => {
+    toggleBagSelection(bagIndex);
+  };
+
+  // Recompute which bags are in view after layout, sort or inventory changes.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => updateVisibleBags());
+    return () => cancelAnimationFrame(frame);
+  }, [updateVisibleBags, layoutMode, sortBy, inventoryItems]);
+
+  // In bag mode, wheeling the scrollable layouts snaps one full bag at a time.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || !bagMode || !isScrollable) {
+      return;
+    }
+    let lastAt = 0;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const now = Date.now();
+      if (now - lastAt < 150) {
+        return;
+      }
+      lastAt = now;
+      const metrics = getBagMetrics();
+      if (!metrics || metrics.bagHeight <= 0) {
+        return;
+      }
+      const direction = event.deltaY > 0 ? 1 : -1;
+      const currentBag = Math.round(metrics.scrollTop / metrics.bagHeight);
+      const target = Math.max(
+        0,
+        Math.min(BAG_COUNT - 1, currentBag + direction),
+      );
+      scrollToBag(target);
+    };
+    container.addEventListener("wheel", onWheel, { passive: false });
+    return () => container.removeEventListener("wheel", onWheel);
+  }, [bagMode, isScrollable, getBagMetrics, scrollToBag]);
 
   const moneyMax = useMemo(
     () => breakdownMoney(playerInfo?.playerMoney || 0),
@@ -678,7 +886,7 @@ function InventoryWindow() {
             className="text-sm relative nine-slice-frame select-none text-white flex flex-col"
             style={{ width: layout.windowWidth, height: layout.windowHeight }}
           >
-            <div className="relative pt-2 pb-1 flex justify-between items-center">
+            <div className="relative z-10 pt-2 pb-1 flex justify-between items-center">
               <div className="text-lg ysabeauBold">
                 {viewingVault ? "Vault" : ""}
               </div>
@@ -785,6 +993,11 @@ function InventoryWindow() {
                                   direction: "asc",
                                 },
                                 {
+                                  label: "Bag Slot",
+                                  key: "bagSlot",
+                                  direction: "asc",
+                                },
+                                {
                                   label: "A - Z",
                                   key: "name",
                                   direction: "asc",
@@ -814,6 +1027,7 @@ function InventoryWindow() {
                                 sortBy === option.key &&
                                 (option.key === "orderReceived" ||
                                   option.key === "objectType" ||
+                                  option.key === "bagSlot" ||
                                   sortDirection === option.direction);
                               return (
                                 <button
@@ -934,28 +1148,76 @@ function InventoryWindow() {
               </div>
             )}
 
-            <div className="-mt-[2px] min-h-0 flex-1 overflow-y-auto snap-y snap-mandatory scroll-p-1 border border-neutral-700/60 rounded p-1">
-              <InventoryItemList
-                items={sortedItems}
-                selectedIds={selectedIds}
-                disabledIds={salvagingIds}
-                iconVersion={iconVersion}
-                playerLevel={playerInfo?.level || 1}
-                sortBy={sortBy}
-                columns={layout.columns}
-                rowSpacingClassName="py-0"
-                onToggleItem={onToggleItem}
-                onBackgroundClick={onClearSelection}
-                onRowContextMenu={onRowContextMenu}
-                getItemStatus={(item) =>
-                  salvagingIds.includes(item.objectId) ? "Salvaging" : undefined
-                }
-              />
+            <div
+              className="relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] border border-neutral-700/60 rounded"
+              style={
+                layout.listWidth != null
+                  ? { width: layout.listWidth }
+                  : undefined
+              }
+            >
+              <div
+                ref={scrollRef}
+                onScroll={updateVisibleBags}
+                className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
+              >
+                <InventoryItemList
+                  items={sortedItems}
+                  selectedIds={selectedIds}
+                  disabledIds={salvagingIds}
+                  iconVersion={iconVersion}
+                  playerLevel={playerInfo?.level || 1}
+                  sortBy={sortBy}
+                  columns={layout.columns}
+                  rowSpacingClassName="py-0"
+                  rowPaddingClassName="pl-0.5 pr-2"
+                  onToggleItem={onToggleItem}
+                  onBackgroundClick={onClearSelection}
+                  onRowContextMenu={onRowContextMenu}
+                  getItemStatus={(item) =>
+                    salvagingIds.includes(item.objectId)
+                      ? "Salvaging"
+                      : undefined
+                  }
+                />
+              </div>
             </div>
 
-            <div className="mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+            <div className="relative mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+              <div className="absolute inset-y-0 left-0 flex items-center gap-1 text-sm text-neutral-300">
+                {selectedIds.length > 0 && (
+                  <span className="whitespace-nowrap">
+                    S:{" "}
+                    <span className="inline-block min-w-[1.2em] text-left">
+                      {selectedIds.length}
+                    </span>
+                  </span>
+                )}
+                {selectedIds.length > 0 && (
+                  <button
+                    className="settings-icon-button"
+                    title="Unselect all items"
+                    onClick={onClearSelection}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-5 text-[#9c9590]"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18 18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
               <div
-                className="relative"
+                className="relative translate-x-[20px] shrink-0"
                 onClick={(event) => event.stopPropagation()}
               >
                 <button
@@ -1032,7 +1294,7 @@ function InventoryWindow() {
                 )}
               </div>
               <button
-                className="rounded p-1 hover:bg-neutral-800"
+                className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
                 title="Start trade with selected items, or give to a NPC"
                 onClick={() => {
                   void startTrade(0, selectedIds);
@@ -1044,6 +1306,58 @@ function InventoryWindow() {
                   className="h-[24px] w-auto"
                 />
               </button>
+            </div>
+
+            <div
+              className="absolute left-[-6px] bottom-10 z-30 flex flex-col gap-[18px]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {Array.from({ length: BAG_COUNT }).map((_, bag) => {
+                const clip =
+                  bagMode && isScrollable ? bagClips[bag] : undefined;
+                const showSelected = clip ? clip.top + clip.bottom < 1 : false;
+                return (
+                  <div
+                    key={bag}
+                    title={
+                      bagMode
+                        ? isScrollable
+                          ? BAG_ICON_TITLE
+                          : BAG_ICON_TITLE_NO_SCROLL
+                        : isScrollable
+                          ? HAND_ICON_TITLE
+                          : HAND_ICON_TITLE_NO_SCROLL
+                    }
+                    className="relative h-[26px] cursor-pointer select-none transition-transform hover:scale-110"
+                    onClick={() => handleBagClick(bag)}
+                    onDoubleClick={() => handleBagDoubleClick(bag)}
+                  >
+                    <img
+                      src={
+                        bagMode
+                          ? "/client/ui/bag.webp"
+                          : "/client/ui/hand_select.webp"
+                      }
+                      alt={`Bag ${bag + 1}`}
+                      draggable={false}
+                      className="h-[26px] w-auto drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                    />
+                    {bagMode && showSelected && clip && (
+                      <img
+                        src="/client/ui/bag_selected.webp"
+                        alt=""
+                        draggable={false}
+                        className="absolute left-0 top-0 h-[26px] w-auto"
+                        style={{
+                          clipPath: `inset(${clip.top * 100}% 0 ${
+                            clip.bottom * 100
+                          }% 0)`,
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

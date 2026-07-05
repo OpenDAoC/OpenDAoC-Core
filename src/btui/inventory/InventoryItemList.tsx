@@ -16,7 +16,13 @@ interface InventoryItemListProps {
   selectedIds: string[];
   iconVersion?: IconVersion;
   playerLevel?: number;
-  sortBy?: "orderReceived" | "objectType" | "price" | "level" | "name";
+  sortBy?:
+    | "orderReceived"
+    | "objectType"
+    | "price"
+    | "level"
+    | "name"
+    | "bagSlot";
   disabledIds?: string[];
   dimmedIds?: string[];
   onToggleItem: (item: InventoryItem) => void;
@@ -31,6 +37,7 @@ interface InventoryItemListProps {
   dimmedClassName?: string;
   statusClassName?: string;
   rowSpacingClassName?: string;
+  rowPaddingClassName?: string;
   columns?: 1 | 2;
 }
 
@@ -54,6 +61,7 @@ export default function InventoryItemList({
   dimmedClassName = "opacity-45 grayscale",
   statusClassName = "text-amber-300",
   rowSpacingClassName = "py-1",
+  rowPaddingClassName = "px-2",
   columns = 1,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
@@ -97,7 +105,25 @@ export default function InventoryItemList({
     return () => observer.disconnect();
   }, [columns, items.length]);
 
+  const indexByObjectId = new Map(items.map((item, i) => [item.objectId, i]));
+
   const renderItem = (item: InventoryItem) => {
+    const itemIndex = indexByObjectId.get(item.objectId) ?? -1;
+
+    if (item.isEmptySlot) {
+      return (
+        <div
+          key={item.objectId}
+          data-item-index={itemIndex}
+          className={`block w-full break-inside-avoid snap-start rounded ${rowPaddingClassName} ${rowSpacingClassName} border border-transparent`}
+        >
+          <div className="flex items-center gap-1">
+            <div className="w-[24px] h-[24px] rounded border border-dashed border-neutral-700/50 bg-neutral-800/20"></div>
+          </div>
+        </div>
+      );
+    }
+
     const selected = selectedIds.includes(item.objectId);
     const disabled = disabledSet.has(item.objectId);
     const dimmed = dimmedSet.has(item.objectId);
@@ -106,10 +132,11 @@ export default function InventoryItemList({
     return (
       <button
         key={item.objectId}
+        data-item-index={itemIndex}
         onClick={() => onToggleItem(item)}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
-        className={`block w-full break-inside-avoid snap-start text-left rounded px-2 ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
+        className={`block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
           disabled
             ? "border-amber-400/70 bg-amber-950/20 opacity-80"
             : "border-transparent"
