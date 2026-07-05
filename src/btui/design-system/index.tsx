@@ -397,17 +397,36 @@ export function BTEmptyState({
 }
 
 export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  active?: boolean;
+  fullWidth?: boolean;
+  icon?: ReactNode | string;
+  iconPosition?: "start" | "end";
+  size?: "default" | "compact" | "large";
   surface?: "default" | "flat" | "ghost";
   variant?: "primary" | "secondary" | "toolbar" | "action" | "danger";
 }
 
 export function BTButton({
+  active = false,
   children,
   className,
+  fullWidth = false,
+  icon,
+  iconPosition = "start",
+  size = "default",
   surface = "default",
   variant = "action",
   ...props
 }: BTButtonProps) {
+  const renderedIcon =
+    typeof icon === "string" ? (
+      <img className="btui-button-icon" src={icon} alt="" />
+    ) : icon ? (
+      <span className="btui-button-icon inline-flex items-center justify-center">
+        {icon}
+      </span>
+    ) : null;
+
   if (surface !== "default") {
     return (
       <button
@@ -431,20 +450,27 @@ export function BTButton({
     );
   }
 
-  const variantClass =
-    variant === "primary"
-      ? "lfg-reference-primary"
-      : variant === "secondary"
-        ? "lfg-reference-secondary"
-        : variant === "toolbar"
-          ? "lfg-toolbar-button"
-          : variant === "danger"
-            ? "lfg-action-button lfg-action-button-danger"
-            : "lfg-action-button";
-
   return (
-    <button {...props} className={cx(variantClass, className)}>
-      {children}
+    <button
+      {...props}
+      className={cx(
+        "btui-button",
+        active && "btui-button-active",
+        fullWidth && "btui-button-full",
+        size === "compact" && "btui-button-compact",
+        size === "large" && "btui-button-large",
+        variant === "primary" && "btui-button-primary",
+        variant === "secondary" && "btui-button-secondary",
+        variant === "toolbar" && "btui-button-toolbar",
+        variant === "danger" && "btui-button-danger",
+        className,
+      )}
+    >
+      <span className="btui-button-content">
+        {iconPosition === "start" && renderedIcon}
+        <span className="btui-button-label">{children}</span>
+        {iconPosition === "end" && renderedIcon}
+      </span>
     </button>
   );
 }
