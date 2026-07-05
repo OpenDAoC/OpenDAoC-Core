@@ -2311,8 +2311,8 @@ namespace DOL.GS
 		//[BT]
         public void RefreshBTBodyTypes()
         {
-            m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
-            m_BTBodyTypesRuleCacheVersion = GroupTaskQuestManager.CreatureTypeRuleCacheVersion;
+            m_BTBodyTypes = MobCreatureTypeRuleManager.GetCreatureTypeNames(this);
+            m_BTBodyTypesRuleCacheVersion = MobCreatureTypeRuleManager.CreatureTypeRuleCacheVersion;
         }
 
         //[BT]
@@ -2320,7 +2320,7 @@ namespace DOL.GS
 		{
 			get
 			{
-                if (m_BTBodyTypesRuleCacheVersion != GroupTaskQuestManager.CreatureTypeRuleCacheVersion)
+                if (m_BTBodyTypesRuleCacheVersion != MobCreatureTypeRuleManager.CreatureTypeRuleCacheVersion)
                 {
                     RefreshBTBodyTypes();
                 }

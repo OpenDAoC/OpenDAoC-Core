@@ -557,7 +557,7 @@ namespace Blackthorn.GS
                 return null;
             }
             GameNPC targetMob = levelSpacedDungeonTargets[Util.Random(0, levelSpacedDungeonTargets.Count - 1)];
-            var creatureTypes = GroupTaskQuestManager.GetCreatureTypeNames(targetMob)
+            var creatureTypes = MobCreatureTypeRuleManager.GetCreatureTypeNames(targetMob)
                 .Where(a => !string.IsNullOrWhiteSpace(a))
                 .Select(a => a.Trim().ToLower())
                 .Distinct()
@@ -1208,7 +1208,7 @@ namespace Blackthorn.GS
             }
 
             string targetType = creatureType.Trim().ToLower();
-            return GroupTaskQuestManager.GetCreatureTypeNames(mob)
+            return MobCreatureTypeRuleManager.GetCreatureTypeNames(mob)
                 .Any(name => string.Equals(name?.Trim(), targetType, StringComparison.OrdinalIgnoreCase));
         }
 

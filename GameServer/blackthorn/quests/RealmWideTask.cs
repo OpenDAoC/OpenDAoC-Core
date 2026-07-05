@@ -201,7 +201,7 @@ namespace Blackthorn.GS
             get
             {
                 if (QuestPlayer == null) return 1;
-                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * DOL.GS.ServerProperties.Properties.GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
+                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_YELLOWS_WORTH;
             }
         }
         public override string Name { get => $"Fight for {GlobalConstants.RealmToName(Realm)}"; set => base.Name = value; }

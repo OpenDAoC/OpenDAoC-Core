@@ -130,7 +130,7 @@ namespace DOL.GS
             List<BTUIQuest> btFinishedQuests = new List<BTUIQuest>();
             foreach (AbstractQuest quest in player.GetFinishedQuests())
             {
-                if (quest is not DQRewardQ rewardQuest || quest is GroupTaskQuest)
+                if (quest is not DQRewardQ rewardQuest)
                 {
                     continue;
                 }
@@ -239,7 +239,6 @@ namespace DOL.GS
                 int stage = 0;
                 try
                 {
-                    if (quest is GroupTaskQuest) continue;
                     if (quest is RealmWideTask) continue;
                     if (IsDynamicTimedQuestExpired(quest.Type, quest.EndTime))
                     {
@@ -320,7 +319,6 @@ namespace DOL.GS
                 int stage = 0;
                 try
                 { 
-                    if (quest is GroupTaskQuest) continue;
                     if (quest is RealmWideTask) continue;
                     if (playerLevel < quest.Level || playerLevel > quest.MaxLevel)
                         continue;

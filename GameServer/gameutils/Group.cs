@@ -25,7 +25,6 @@ namespace DOL.GS
         private readonly Dictionary<string, DateTime> _realmLoyaltyMemberJoinedAt;
         private readonly Lock _groupMembersLock = new();
         private AbstractMission _mission;
-        private GroupTaskQuest _groupTaskQuest;
         private DownlevelMobKillTracker _downlevelMobKillTracker;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -277,9 +276,6 @@ namespace DOL.GS
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
-            // Handle group task quest creation/updating
-            GroupTaskQuestManager.HandleMemberJoin(this, living);
-
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
@@ -294,8 +290,6 @@ namespace DOL.GS
             List<GamePlayer> recentGroupMembers;
             AbstractMission groupMission;
 
-            // Handle group task quest removal/updating
-            GroupTaskQuestManager.HandleMemberLeave(this, living);
             lock (_groupMembersLock)
             {
                 if (!_groupMembers.Remove(living))
@@ -844,37 +838,5 @@ namespace DOL.GS
             return text.ToString();
         }
 
-        #region Group Task Quest Methods
-
-        /// <summary>
-        /// Gets the current group task quest
-        /// </summary>
-        public GroupTaskQuest GroupTaskQuest
-        {
-            get
-            {
-                return _groupTaskQuest;
-            }
-            set
-            {
-                _groupTaskQuest = value;
-            }
-        }
-        public long LastGotGroupTaskQuestTime
-        {
-            get;
-            set;
-        }
-
-        /*
-        /// <summary>
-        /// Reroll the group task quest objectives
-        /// </summary>
-        public bool RerollGroupTaskQuest()
-        {
-            return GroupTaskQuestManager.RerollGroupQuest(this);
-        }*/
-
-        #endregion
     }
 }

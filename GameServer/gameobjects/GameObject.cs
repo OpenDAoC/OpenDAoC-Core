@@ -843,7 +843,6 @@ namespace DOL.GS
 
 			log.Info($"Loading static Blackthorn Quests");
             TaskmasterQuest.InitializeTaskmasterQuest();
-            GroupTaskQuest.InitializeGroupTaskQuest();
 			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
 			log.Info($"Loading crafting quests	");
             EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
