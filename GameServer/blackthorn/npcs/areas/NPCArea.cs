@@ -33,6 +33,11 @@ namespace Blackthorn.GS
                 return !string.IsNullOrEmpty(PackageID) ? PackageID : Name ;
             }
         }
+
+        protected virtual bool ShouldDisplayAreaMessage(BTPlayer player)
+        {
+            return true;
+        }
         public override void OnAfterAddToWorld()
         {
             base.OnAfterAddToWorld();
@@ -44,7 +49,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnEnterArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Entered", DisplayMessage),
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -59,7 +64,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnLeaveArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Left", DisplayMessage),
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
             

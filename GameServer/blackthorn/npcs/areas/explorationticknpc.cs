@@ -34,6 +34,29 @@ public class ExplorationAreaControllerNPC : NPCArea
         public ExplorationAreaControllerNPC Area { get; init; }
     }
 
+    protected override bool ShouldDisplayAreaMessage(BTPlayer player)
+    {
+        if (player?.CurrentAreas == null || string.IsNullOrEmpty(DisplayMessage))
+        {
+            return true;
+        }
+
+        for (int i = 0; i < player.CurrentAreas.Count; i++)
+        {
+            if (player.CurrentAreas[i] is not AbstractArea area || ReferenceEquals(area, this))
+            {
+                continue;
+            }
+
+            if (string.Equals(area.Description, DisplayMessage, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static Dictionary<ushort, ExploreZoneProgress> BuildAreaProgressByZone(HashSet<string> exploredKeys)
     {
         Dictionary<ushort, ExploreZoneProgress> progressByZone = new();
