@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.SalvageCalc;
+using DOL.GS.ServerProperties;
 
 namespace Blackthorn.UnitTests;
 
@@ -95,6 +96,24 @@ public sealed class SalvageCalculatorTests
         int adjusted = SalvageCalculator.ApplyWornSalvageBonus(previousBase, wornPercent);
 
         Assert.Equal(expected, adjusted);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyGlobalSalvageYieldMultiplier_DoesNotReduceCraftedItems()
+    {
+        double originalMultiplier = Properties.SALVAGE_YIELD_MULTIPLIER;
+        Properties.SALVAGE_YIELD_MULTIPLIER = 0.5;
+
+        try
+        {
+            Assert.Equal(10, SalvageCalculator.ApplyGlobalSalvageYieldMultiplier(10, isCrafted: true));
+            Assert.Equal(5, SalvageCalculator.ApplyGlobalSalvageYieldMultiplier(10, isCrafted: false));
+        }
+        finally
+        {
+            Properties.SALVAGE_YIELD_MULTIPLIER = originalMultiplier;
+        }
     }
 
     [Fact]

@@ -229,6 +229,16 @@ namespace DOL.GS.SalvageCalc
             return Math.Max(1, (int)Math.Round(previousBaseCount * multiplier, MidpointRounding.AwayFromZero));
         }
 
+        public static int ApplyGlobalSalvageYieldMultiplier(int count, bool isCrafted)
+        {
+            if (isCrafted)
+            {
+                return count;
+            }
+
+            return (int)(count * Properties.SALVAGE_YIELD_MULTIPLIER);
+        }
+
         public static int FindHighestAffordableTier(int startingTier, long cap, params int[] tierUnitPrices)
         {
             if (cap <= 0 || tierUnitPrices == null || tierUnitPrices.Length == 0)
@@ -2565,7 +2575,7 @@ namespace DOL.GS.SalvageCalc
                 }
             }
 
-            Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
+            Yield.Count = ApplyGlobalSalvageYieldMultiplier(Yield.Count, Item.IsCrafted);
 
             if (Yield.Count <= 0 && (GlobalConstants.IsArmor(Item.Object_Type) || GlobalConstants.IsWeapon(Item.Object_Type)))
             {
