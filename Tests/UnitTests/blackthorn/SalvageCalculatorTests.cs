@@ -7,13 +7,18 @@ namespace Blackthorn.UnitTests;
 
 public sealed class SalvageCalculatorTests
 {
+    public SalvageCalculatorTests()
+    {
+        SalvageCalculator.Init();
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void FindHighestAffordableTier_PrefersOriginalTierWhenOneItemFits()
     {
         int affordableTier = SalvageCalculator.FindHighestAffordableTier(
             startingTier: 9,
-            cap: 35700,
+            cap: SalvageCalculator.MetalBarCost[9],
             tierUnitPrices: SalvageCalculator.MetalBarCost);
 
         Assert.Equal(9, affordableTier);
@@ -35,7 +40,7 @@ public sealed class SalvageCalculatorTests
     [Trait("Category", "Unit")]
     public void ClampYieldCountToValueCap_ReducesCountAtChosenTier()
     {
-        int clamped = SalvageCalculator.ClampYieldCountToValueCap(5, SalvageCalculator.MetalBarCost[9], 35700);
+        int clamped = SalvageCalculator.ClampYieldCountToValueCap(5, SalvageCalculator.MetalBarCost[9], SalvageCalculator.MetalBarCost[9] * 3L);
 
         Assert.Equal(3, clamped);
     }
@@ -183,6 +188,56 @@ public sealed class SalvageCalculatorTests
         Assert.False(GameInventoryItem.ApplyMobKillSalvageWear(item));
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData("dbe_730763", "woolen_cloth_squares")]
+    [InlineData("dbe_70333", "tempered_leather_squares")]
+    [InlineData("dbe_972077", "duskwood_wooden_boards")]
+    [InlineData("dbe_562730", "arcanium_metal_bars")]
+    public void TryGetDefaultMaterialIdForLoot_UsesTrashlootFamilyAndTier(string trashlootId, string expectedMaterialId)
+    {
+        bool found = TrashLootSalvageCalculator.TryGetDefaultMaterialIdForLoot(trashlootId, out string materialId);
+
+        Assert.True(found);
+        Assert.Equal(expectedMaterialId, materialId);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(2, 3)]
+    [InlineData(3, 5)]
+    [InlineData(8, 12)]
+    public void CalculateTrashlootPriceFromMaterial_ReturnsOneAndAHalfMaterialPrice(long materialPrice, long expectedPrice)
+    {
+        DbItemTemplate material = new()
+        {
+            Id_nb = "test_material",
+            Name = "test material",
+            Price = materialPrice
+        };
+
+        long price = TrashlootLootGen.CalculateTrashlootPriceFromMaterial(material);
+
+        Assert.Equal(expectedPrice, price);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, 0)]
+    [InlineData(10, 3)]
+    [InlineData(20, 7)]
+    [InlineData(25, 8)]
+    [InlineData(35, 12)]
+    [InlineData(50, 17)]
+    [InlineData(75, 25)]
+    [InlineData(100, 33)]
+    public void ScaleTrashlootDropChance_ReturnsAboutOneThird(int originalChance, int expectedChance)
+    {
+        int scaledChance = TrashlootLootGen.ScaleTrashlootDropChance(originalChance);
+
+        Assert.Equal(expectedChance, scaledChance);
+    }
+
     private static DbInventoryItem CreateConditionedItem(int condition, int maxCondition)
     {
         DbItemTemplate template = new()
@@ -190,6 +245,7 @@ public sealed class SalvageCalculatorTests
             Id_nb = "test_salvage_item",
             Name = "test salvage item",
             Level = 1,
+            Object_Type = (int)eObjectType.Cloth,
             PackSize = 1,
             MaxCondition = maxCondition,
             MaxDurability = maxCondition,
