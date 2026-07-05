@@ -491,6 +491,168 @@ export function BTChip({
   );
 }
 
+export type BTUITabSize = "default" | "compact";
+export type BTUITabBarLength = "short" | "medium" | "long";
+
+export interface BTUITabItem {
+  value: string;
+  label: ReactNode;
+  icon?: ReactNode | string;
+  disabled?: boolean;
+  title?: string;
+  className?: string;
+}
+
+const renderBTTabsButton = (
+  tab: BTUITabItem,
+  value: string,
+  onValueChange: (value: string) => void,
+) => {
+  const selected = tab.value === value;
+  const icon =
+    typeof tab.icon === "string" ? (
+      <img className="btui-tab-icon" src={tab.icon} alt="" />
+    ) : tab.icon ? (
+      <span className="btui-tab-icon inline-flex items-center justify-center">
+        {tab.icon}
+      </span>
+    ) : null;
+
+  return (
+    <button
+      key={tab.value}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      disabled={tab.disabled}
+      title={tab.title}
+      className={cx("btui-tab", selected && "btui-tab-active", tab.className)}
+      onClick={() => {
+        if (!tab.disabled && tab.value !== value) {
+          onValueChange(tab.value);
+        }
+      }}
+    >
+      {icon}
+      <span className="btui-tab-label">{tab.label}</span>
+    </button>
+  );
+};
+
+export interface BTUITabsProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
+  tabs: BTUITabItem[];
+  value: string;
+  onValueChange: (value: string) => void;
+  size?: BTUITabSize;
+  barLength?: BTUITabBarLength;
+  fill?: boolean;
+  leadingAction?: ReactNode;
+  trailingAction?: ReactNode;
+  tabsClassName?: string;
+  closeDisabled?: boolean;
+  closeLabel?: string;
+  onClose?: () => void;
+}
+
+export function BTTabs({
+  barLength = "medium",
+  className,
+  closeDisabled = false,
+  closeLabel = "Close",
+  fill = false,
+  leadingAction,
+  onClose,
+  onValueChange,
+  size = "default",
+  tabs,
+  tabsClassName,
+  trailingAction,
+  value,
+  ...props
+}: BTUITabsProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "btui-tabs",
+        size === "compact" && "btui-tabs-compact",
+        `btui-tabs-${barLength}`,
+        fill && "btui-tabs-fill",
+        className,
+      )}
+    >
+      {leadingAction && <div className="btui-tabs-action">{leadingAction}</div>}
+      <div
+        className={cx("btui-tabs-content btui-tabs-tabs", tabsClassName)}
+        role="tablist"
+      >
+        {tabs.map((tab) => renderBTTabsButton(tab, value, onValueChange))}
+      </div>
+      {(trailingAction || onClose) && <div className="btui-tabs-spacer" />}
+      {trailingAction && (
+        <div className="btui-tabs-action">{trailingAction}</div>
+      )}
+      {onClose && (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          className="btui-tabs-close"
+          disabled={closeDisabled}
+          onClick={onClose}
+        />
+      )}
+    </div>
+  );
+}
+
+export type BTTabsProps = BTUITabsProps;
+
+export function BTUITabs(props: BTUITabsProps) {
+  return <BTTabs {...props} />;
+}
+
+export interface BTVerticalTabsProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
+  tabs: BTUITabItem[];
+  value: string;
+  onValueChange: (value: string) => void;
+  size?: BTUITabSize;
+  fill?: boolean;
+  tabsClassName?: string;
+}
+
+export function BTVerticalTabs({
+  className,
+  fill = false,
+  onValueChange,
+  size = "default",
+  tabs,
+  tabsClassName,
+  value,
+  ...props
+}: BTVerticalTabsProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "btui-vertical-tabs",
+        size === "compact" && "btui-tabs-compact btui-vertical-tabs-compact",
+        fill && "btui-vertical-tabs-fill",
+        className,
+      )}
+    >
+      <div
+        className={cx("btui-vertical-tabs-list", tabsClassName)}
+        role="tablist"
+        aria-orientation="vertical"
+      >
+        {tabs.map((tab) => renderBTTabsButton(tab, value, onValueChange))}
+      </div>
+    </div>
+  );
+}
+
 export interface BTTabStripProps extends HTMLAttributes<HTMLDivElement> {
   align?: "start" | "end" | "between";
 }

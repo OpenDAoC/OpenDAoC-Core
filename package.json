@@ -18,7 +18,9 @@
     "tauri": "tauri",
     "deploy:launcher": "node ./scripts/deploy-launcher-from-tag.mjs",
     "publish:launcher": "node ./scripts/publish-launcher-to-prod.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@fortawesome/react-fontawesome": "^3.0.2",
@@ -33,8 +35,8 @@
     "@tauri-apps/plugin-global-shortcut": "^2.3.0",
     "@tauri-apps/plugin-http": "^2.5.2",
     "@tauri-apps/plugin-log": "^2.7.0",
-    "@tauri-apps/plugin-os": "^2.3.2",
     "@tauri-apps/plugin-notification": "^2.3.0",
+    "@tauri-apps/plugin-os": "^2.3.2",
     "@tauri-apps/plugin-shell": "^2.3.1",
     "@tauri-apps/plugin-upload": "^2.3.2",
     "@tauri-apps/plugin-websocket": "^2.4.0",
@@ -58,6 +60,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@storybook/react-vite": "^10.4.6",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/cli": "^2.11.1",
     "@types/d3-delaunay": "^6.0.4",
@@ -75,6 +78,7 @@
     "prettier": "^3.6.2",
     "react": "^19.1.1",
     "sass": "^1.91.0",
+    "storybook": "^10.4.6",
     "tailwindcss": "^4.1.12",
     "typescript": "^5.9.2",
     "vite": "^7.1.3"

@@ -56,6 +56,7 @@ const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
+const UITest = lazy(() => import("./btui/uitest"));
 const TemplateBuilderContainer = lazy(
   () => import("./btui/templatebuilder/container"),
 );
@@ -165,6 +166,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/myrefreshtest",
     element: <MyRefreshTest />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/uitest",
+    element: <UITest />,
     errorElement: <RouterErrorBoundary />,
   },
   {

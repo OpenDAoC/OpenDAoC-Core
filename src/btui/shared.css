@@ -505,6 +505,276 @@ input[type="number"] {
   background-size: cover;
   background-position: top center;
 }
+.btui-tabs {
+  --btui-tab-height: 56px;
+  --btui-tab-min-width: 104px;
+  --btui-tab-font-size: 17px;
+  --btui-tab-icon-size: 18px;
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 70px;
+  gap: 3px;
+  padding: 7px 10px;
+  isolation: isolate;
+}
+
+.btui-tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 16px solid transparent;
+  border-width: 16px 40px 14px;
+  border-image-source: var(--btui-tab-bar-image);
+  border-image-slice: 32 80 28 80 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btui-tabs-short {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.png");
+}
+
+.btui-tabs-medium {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+}
+
+.btui-tabs-long {
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.png");
+}
+
+.btui-tabs-bare::before {
+  display: none;
+}
+
+.btui-tabs.btui-tabs-bare {
+  min-height: auto;
+  gap: 0;
+  padding: 0;
+}
+
+.btui-tabs-compact {
+  --btui-tab-height: 40px;
+  --btui-tab-min-width: 86px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+  min-height: 50px;
+  gap: 2px;
+  padding: 5px 8px;
+}
+
+.btui-tab-compact.btui-tab {
+  --btui-tab-height: 40px;
+  --btui-tab-min-width: 86px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+}
+
+.btui-tabs-fill .btui-tab {
+  flex: 1 1 0;
+}
+
+.btui-tabs-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+}
+
+.btui-tabs-tabs {
+  flex: 0 1 auto;
+}
+
+.btui-tabs-spacer {
+  position: relative;
+  z-index: 1;
+  min-width: 8px;
+  flex: 1 1 auto;
+}
+
+.btui-tabs-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.btui-vertical-tabs {
+  --btui-tab-height: 48px;
+  --btui-tab-min-width: 188px;
+  --btui-tab-font-size: 16px;
+  --btui-tab-icon-size: 17px;
+  display: inline-flex;
+  width: var(--btui-tab-min-width);
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  isolation: isolate;
+}
+
+.btui-vertical-tabs-compact {
+  --btui-tab-height: 38px;
+  --btui-tab-min-width: 160px;
+  --btui-tab-font-size: 14px;
+  --btui-tab-icon-size: 15px;
+  gap: 2px;
+}
+
+.btui-vertical-tabs-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.btui-vertical-tabs .btui-tab {
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  padding-left: 18px;
+  padding-right: 16px;
+}
+
+.btui-vertical-tabs .btui-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btui-vertical-tabs-fill,
+.btui-vertical-tabs-fill .btui-vertical-tabs-list {
+  height: 100%;
+}
+
+.btui-vertical-tabs-fill .btui-tab {
+  flex: 1 1 0;
+}
+
+.btui-tab {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: var(--btui-tab-height);
+  min-width: var(--btui-tab-min-width);
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px 24px 10px;
+  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.png")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  background: transparent;
+  padding: 0 20px;
+  color: #b9b0a6;
+  font-family: "Ysabeau Office", Georgia, serif;
+  font-size: var(--btui-tab-font-size);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  outline: none;
+  transition:
+    color 120ms ease,
+    filter 120ms ease;
+}
+
+.btui-tabs-compact .btui-tab,
+.btui-tab-compact.btui-tab {
+  border-width: 11px 20px 8px;
+  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.png")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+  padding: 0 16px;
+}
+
+.btui-tab:not(:disabled):not(.btui-tab-active):hover {
+  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.png")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #f2efe8;
+}
+
+.btui-tabs-compact .btui-tab:not(:disabled):not(.btui-tab-active):hover,
+.btui-tab-compact.btui-tab:not(:disabled):not(.btui-tab-active):hover {
+  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.png")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab-active {
+  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.png")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #fff7ef;
+  filter: drop-shadow(0 0 5px rgba(153, 24, 21, 0.32));
+}
+
+.btui-tabs-compact .btui-tab-active,
+.btui-tab-compact.btui-tab-active {
+  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.png")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab:disabled {
+  cursor: default;
+  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.png")
+    28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
+  color: #706b66;
+}
+
+.btui-tabs-compact .btui-tab:disabled,
+.btui-tab-compact.btui-tab:disabled {
+  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.png")
+    22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
+}
+
+.btui-tab:focus-visible {
+  filter: drop-shadow(0 0 6px rgba(230, 218, 190, 0.22));
+}
+
+.btui-tab-icon {
+  width: var(--btui-tab-icon-size);
+  height: var(--btui-tab-icon-size);
+  flex: 0 0 auto;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.btui-tab-label {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.btui-tabs-close {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--btui-tab-height);
+  height: var(--btui-tab-height);
+  flex: 0 0 var(--btui-tab-height);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px;
+  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.png");
+  border-image-slice: 28 28 28 28 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+}
+
+.btui-tabs-close:disabled {
+  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.png");
+}
+
 .bg_61pN {
   background: url(/client/bg_61pn.webp);
   background-size: cover;
