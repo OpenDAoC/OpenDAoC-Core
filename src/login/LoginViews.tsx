@@ -1145,7 +1145,7 @@ export function LoggedInView({
   const submitFriendRequest = async () => {
     const target = friendRequestTarget.trim();
     if (!target) {
-      setFriendRequestStatus("Enter a character or account name.");
+      setFriendRequestStatus("Enter a character or display name.");
       return;
     }
 
@@ -1622,7 +1622,7 @@ export function LoggedInView({
                         onClick={async () => {
                           setRecommendedRequestBusy(recommendationKey);
                           const result = await onSendFriendRequest(
-                            friend.accountName,
+                            friend.displayName,
                           );
                           setFriendRequestStatus(
                             result.message || result.error || "",
@@ -1766,7 +1766,7 @@ export function LoggedInView({
             </div>
             <div className="li-add-friend-line" />
             <p className="li-add-friend-desc">
-              Enter a character or account name
+              Enter a character or display name
             </p>
             <input
               autoFocus
@@ -1778,7 +1778,7 @@ export function LoggedInView({
                 }
               }}
               className="login-field w-full"
-              placeholder="Character or account name"
+              placeholder="Character or display name"
             />
             {friendRequestStatus && (
               <div
@@ -1825,7 +1825,7 @@ export function LoggedInView({
         onClose={() => setSelectedFriend(null)}
         onRemoveFriend={async () => {
           if (!selectedFriend) return { success: false };
-          const result = await onRemoveFriend(selectedFriend.accountName);
+          const result = await onRemoveFriend(selectedFriend.displayName);
           if (result.success) {
             setSelectedFriend(null);
           }
@@ -2086,8 +2086,7 @@ export function SettingsPanel({
   const [privacyStatus, setPrivacyStatus] = React.useState<string>("");
   const [privacyIsError, setPrivacyIsError] = React.useState(false);
   const [privacySaving, setPrivacySaving] = React.useState(false);
-  const [questRumorsEnabled, setQuestRumorsEnabledState] =
-    React.useState(true);
+  const [questRumorsEnabled, setQuestRumorsEnabledState] = React.useState(true);
   const [questRumorsLoaded, setQuestRumorsLoaded] = React.useState(false);
   const [questRumorsSaving, setQuestRumorsSaving] = React.useState(false);
   const [questRumorsStatus, setQuestRumorsStatus] = React.useState("");

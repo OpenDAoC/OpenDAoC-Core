@@ -1305,10 +1305,10 @@ export function useLoginActions({
     }
   };
 
-  const removeFriend = async (accountName: string) => {
+  const removeFriend = async (displayName: string) => {
     try {
       const response = await httpPost(`account/friends/remove`, {
-        targetIdentifier: accountName,
+        targetIdentifier: displayName,
       });
 
       if (response?.success) {
