@@ -101,39 +101,13 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+                if (!TryValidateCredentials(username, password, out string validationError))
                 {
-                    log.Info($"API Login Attempt - invalid fields {username}");
+                    log.Info($"API Login Attempt - validation failed for {username}: {validationError}");
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Enter a username & password",
-                    });
-                    return;
-
-                }
-                if (password.Length > 20)
-                {
-                    log.Info($"API Login Attempt - password too long");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is too long for the game to handle!",
-                    });
-                    return;
-                }
-                List<char> invalidCharacters = new List<char>()
-                {
-                    '@', '~', '%'
-                };
-                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-                if (invalidPasswordChar != default(char))
-                {
-                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
+                        error = validationError
                     });
                     return;
                 }
@@ -332,6 +306,12 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
+            if (!IsValidAccountName(username))
+            {
+                error = "Account names can only contain letters and numbers.";
+                return false;
+            }
+
             if (password.Length > 20)
             {
                 error = "Your password is too long for the game to handle!";
@@ -351,6 +331,11 @@ namespace DOL.GS.API.Routes
             }
 
             return true;
+        }
+
+        internal static bool IsValidAccountName(string username)
+        {
+            return !string.IsNullOrWhiteSpace(username) && username.All(char.IsLetterOrDigit);
         }
 
         internal static async Task<(bool Success, string Error)> CheckAccountCreationLimitsAsync(string username, string ipAddress)
