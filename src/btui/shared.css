@@ -505,6 +505,7 @@ input[type="number"] {
   background-size: cover;
   background-position: top center;
 }
+
 .btui-tabs {
   --btui-tab-height: 56px;
   --btui-tab-min-width: 104px;
@@ -773,6 +774,205 @@ input[type="number"] {
 
 .btui-tabs-close:disabled {
   border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.png");
+}
+
+.craft-order-refresh-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(79, 73, 66, 0.92);
+  background:
+    linear-gradient(180deg, rgba(19, 18, 16, 0.98), rgba(6, 6, 6, 0.98)),
+    #050505;
+  color: #cfc5b6;
+  font-size: 12px;
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 1),
+    0 0 4px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 164, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+.craft-order-refresh-icon:hover {
+  border-color: rgba(139, 118, 80, 0.95);
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(32, 28, 22, 0.98), rgba(10, 10, 9, 0.98)),
+    #0b0b0b;
+}
+
+.craft-order-refresh-icon:active {
+  transform: translateY(1px);
+}
+
+.craft-bottom-tabs {
+  height: 38px;
+}
+
+.craft-bottom-tabs .btui-tabs-content {
+  height: 38px;
+  gap: 4px;
+}
+
+.craft-bottom-tabs .btui-tab {
+  height: 38px;
+  min-width: 142px;
+  padding: 0 20px;
+  color: #c9b99f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.craft-bottom-tabs .btui-tab-active {
+  color: #fff0dc;
+}
+
+.craft-recipe-sheet {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(153, 117, 54, 0.08),
+      transparent 38%
+    ),
+    rgba(0, 0, 0, 0.08);
+}
+
+.craft-recipe-hero {
+  position: relative;
+  border: 1px solid rgba(77, 70, 61, 0.82);
+  background:
+    linear-gradient(180deg, rgba(20, 19, 17, 0.94), rgba(8, 8, 7, 0.96)),
+    rgba(0, 0, 0, 0.9);
+  padding: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 229, 164, 0.05),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-recipe-main-slot {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(120, 101, 71, 0.42),
+    0 0 14px rgba(211, 163, 72, 0.08);
+}
+
+.craft-ingredients-table {
+  border: 1px solid rgba(61, 57, 52, 0.88);
+  background: rgba(0, 0, 0, 0.55);
+  overflow-x: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.75);
+}
+
+.craft-ingredient-row {
+  display: grid;
+  min-height: 43px;
+  grid-template-columns: 34px minmax(0, 1fr) 92px 124px;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid rgba(42, 39, 36, 0.92);
+  background: rgba(7, 7, 7, 0.68);
+  padding: 4px 8px;
+}
+
+.craft-total-price,
+.craft-ingredient-owned,
+.craft-ingredient-price {
+  min-width: 0;
+}
+
+.craft-total-price > div,
+.craft-ingredient-price > div {
+  min-width: 0;
+  justify-content: flex-end;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+.craft-ingredient-owned {
+  overflow: hidden;
+}
+
+.craft-ingredient-row:nth-child(even) {
+  background: rgba(14, 13, 12, 0.72);
+}
+
+.craft-ingredient-row:last-child {
+  border-bottom: 0;
+}
+
+.craft-command-bar {
+  border-top: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(21, 20, 18, 0.96), rgba(7, 7, 7, 0.98)),
+    rgba(0, 0, 0, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    0 -8px 16px rgba(0, 0, 0, 0.18);
+}
+
+.craft-quantity-stepper {
+  border: 1px solid rgba(73, 68, 61, 0.86);
+  background: rgba(0, 0, 0, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72);
+}
+
+.craft-quantity-stepper .craft-stepper-button,
+.craft-quantity-stepper .craft-stepper-input {
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.craft-quantity-stepper .craft-stepper-button {
+  border-color: rgba(73, 68, 61, 0.72);
+  background: rgba(8, 8, 8, 0.78);
+}
+
+.craft-quantity-stepper .craft-stepper-input {
+  border-left: 0;
+  border-right: 0;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.craft-materials-menu {
+  border: 1px solid rgba(74, 68, 60, 0.96);
+  background: #050505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 231, 171, 0.05),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 12px 22px rgba(0, 0, 0, 0.75);
+}
+
+.craft-materials-menu .bt-menu-item-button {
+  border-bottom: 1px solid rgba(48, 44, 39, 0.92);
+  background:
+    linear-gradient(180deg, rgba(17, 16, 15, 0.98), rgba(6, 6, 6, 0.98)),
+    #050505;
+}
+
+.craft-materials-menu .bt-menu-item-button:hover,
+.craft-materials-menu .bt-menu-item-button:focus,
+.craft-materials-menu .bt-menu-item-button[data-focus] {
+  background:
+    linear-gradient(180deg, rgba(35, 31, 25, 0.98), rgba(12, 11, 10, 0.98)),
+    #0b0b0b;
+}
+
+.craft-materials-menu .bt-menu-item-button:last-child {
+  border-bottom: 0;
 }
 
 .bg_61pN {

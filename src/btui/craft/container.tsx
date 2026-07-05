@@ -15,10 +15,10 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
-import { BTClientTabButton, BTTabStrip, BTWindowShell } from "../design-system";
+import { BTTabs, BTWindowShell } from "../design-system";
 import type { CraftWindowExtraData } from ".";
 
-type CraftTab = "Craft" | "Enhance";
+type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
 
 const Craft = lazy(() => import("."));
 const Enhance = lazy(() => import("../enhance"));
@@ -26,19 +26,26 @@ const Enhance = lazy(() => import("../enhance"));
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
   if (!rawTab) {
-    return "Craft";
+    return "CraftRecipes";
   }
 
   try {
     const parsed = JSON.parse(rawTab);
-    if (parsed?.tab === "Craft" || parsed?.tab === "Enhance") {
+    if (
+      parsed?.tab === "CraftRecipes" ||
+      parsed?.tab === "CraftOrders" ||
+      parsed?.tab === "Enhance"
+    ) {
       return parsed.tab;
+    }
+    if (parsed?.tab === "Craft") {
+      return "CraftRecipes";
     }
   } catch (error) {
     console.warn("[Craft Cont] Failed to parse Tab localStorage", error);
   }
 
-  return "Craft";
+  return "CraftRecipes";
 };
 
 const readWindowExtraData = (): CraftWindowExtraData | null => {
@@ -58,15 +65,14 @@ const readWindowExtraData = (): CraftWindowExtraData | null => {
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
-  const [showOrdersPanel, setShowOrdersPanel] = useState(false);
   const [windowExtraData, setWindowExtraData] =
     useState<CraftWindowExtraData | null>(readWindowExtraData);
-  const [loadedTabs, setLoadedTabs] = useState<Record<CraftTab, boolean>>(
-    () => ({
-      Craft: true,
-      Enhance: readSelectedTab() === "Enhance",
-    }),
-  );
+  const [loadedTabs, setLoadedTabs] = useState<
+    Record<"Craft" | "Enhance", boolean>
+  >(() => ({
+    Craft: true,
+    Enhance: readSelectedTab() === "Enhance",
+  }));
   const SIZE = {
     Width: 850,
     Height: 580,
@@ -131,12 +137,13 @@ function CraftContainer() {
   }, []);
 
   useEffect(() => {
+    const mountedTab = selectedTab === "Enhance" ? "Enhance" : "Craft";
     setLoadedTabs((current) =>
-      current[selectedTab]
+      current[mountedTab]
         ? current
         : {
             ...current,
-            [selectedTab]: true,
+            [mountedTab]: true,
           },
     );
   }, [selectedTab]);
@@ -186,6 +193,10 @@ function CraftContainer() {
   const { showPicker, setIconVersion } = useIconVersion();
 
   const BUTTON_BAR_H = 40;
+  const showOrdersPanel = selectedTab === "CraftOrders";
+  const setShowOrdersPanel = (show: boolean) => {
+    setSelectedTab(show ? "CraftOrders" : "CraftRecipes");
+  };
 
   const renderLoadingState = () => (
     <div className="flex h-full items-center justify-center text-xl text-[#f4e5b1]">
@@ -212,7 +223,7 @@ function CraftContainer() {
           <Suspense fallback={renderLoadingState()}>
             {loadedTabs.Craft ? (
               <div
-                className={`w-full h-full ${selectedTab === "Craft" ? "" : "hidden"}`}
+                className={`w-full h-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
               >
                 <Craft
                   playerInfo={playerInfo}
@@ -249,22 +260,18 @@ function CraftContainer() {
           className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
           style={{ height: `${BUTTON_BAR_H}px` }}
         >
-          <BTTabStrip>
-            <BTClientTabButton
-              selected={selectedTab === "Craft"}
-              onClick={() => setSelectedTab("Craft")}
-              className="w-[128px]"
-            >
-              Craft
-            </BTClientTabButton>
-            <BTClientTabButton
-              selected={selectedTab === "Enhance"}
-              onClick={() => setSelectedTab("Enhance")}
-              className="w-[128px]"
-            >
-              Enhance
-            </BTClientTabButton>
-          </BTTabStrip>
+          <BTTabs
+            size="compact"
+            barLength="medium"
+            className="btui-tabs-bare craft-bottom-tabs"
+            value={selectedTab}
+            onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
+            tabs={[
+              { value: "CraftRecipes", label: "Craft Recipes" },
+              { value: "CraftOrders", label: "Craft Orders" },
+              { value: "Enhance", label: "Enhance" },
+            ]}
+          />
         </div>
       </div>
     </BTWindowShell>

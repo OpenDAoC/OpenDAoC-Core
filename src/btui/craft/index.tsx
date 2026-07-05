@@ -25,6 +25,7 @@ for (const r of spellcraftData as any[]) {
 }
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
+import { FaSyncAlt } from "react-icons/fa";
 import { httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
@@ -65,9 +66,8 @@ import {
   BTPanel,
   BTProgressBar,
   BTSectionLabel,
-  BTTabButton,
-  BTTabStrip,
   BTTextField,
+  BTTabs,
 } from "../design-system";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
@@ -1189,7 +1189,7 @@ function Craft({
                   }
                   label={`${getCraftSkill(playerInfo, chosenCraftSkill)}/1100`}
                   surface="embedded"
-                  className="h-6 w-[110px]"
+                  className="h-[18px] w-[86px] text-center text-[11px] leading-[18px]"
                 />
               </div>
             </BTHeaderBar>
@@ -1323,7 +1323,7 @@ function Craft({
                   }
                   label={`${getCraftSkill(playerInfo, chosenCraftSkill)}/1100`}
                   surface="embedded"
-                  className="h-[24px] w-[98px]"
+                  className="h-[18px] w-[86px] text-center text-[11px] leading-[18px]"
                 />
               </div>
             </BTHeaderBar>
@@ -1393,113 +1393,66 @@ function Craft({
           {/* RIGHT PANEL: Item details + ingredients + buttons */}
           <BTPanel
             variant="framed"
-            className="relative flex h-full flex-1 flex-col overflow-hidden"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <BTTabStrip className="shrink-0 border-b border-neutral-800 bg-black px-[6px] py-[4px]">
-              <BTTabButton
-                compact
-                surface="flat"
-                selected={!showOrdersPanel}
-                onClick={() => setShowOrdersPanel(false)}
-              >
-                Craft Recipe
-              </BTTabButton>
-              <BTTabButton
-                compact
-                surface="flat"
-                selected={showOrdersPanel}
-                onClick={() => setShowOrdersPanel(true)}
-              >
-                Craft Orders
-              </BTTabButton>
-              <div className="flex-1" />
-              {!showOrdersPanel && selectedItem && (
-                <div className="min-w-0 truncate text-right text-xs text-neutral-500">
-                  {selectedItem.skill}
-                </div>
-              )}
-            </BTTabStrip>
             {/* ── Orders panel ─────────────────────────────────────────── */}
             {showOrdersPanel && (
-              <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+              <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
                 {/* ── Tab bar + refresh (always visible) ── */}
-                <BTTabStrip className="shrink-0 border-b border-neutral-800 bg-black px-[6px] py-[4px]">
-                  {ordersTab === "browse" && selectedOrdersPlayer ? (
-                    <BTButton
-                      variant="toolbar"
-                      surface="flat"
-                      onClick={() => setSelectedOrdersPlayer(null)}
-                      className="h-[24px] min-w-0 px-[10px] text-[10px]"
-                    >
-                      Back
-                    </BTButton>
-                  ) : (
-                    <>
-                      <BTTabButton
-                        compact
+                <BTTabs
+                  size="compact"
+                  barLength="short"
+                  className="btui-tabs-bare craft-order-tabs shrink-0"
+                  value={ordersTab}
+                  onValueChange={(tab) => {
+                    setOrdersTab(
+                      tab as "browse" | "mine" | "town" | "keepReforge",
+                    );
+                    setSelectedOrdersPlayer(null);
+                  }}
+                  tabs={
+                    ordersTab === "browse" && selectedOrdersPlayer
+                      ? []
+                      : [
+                          { value: "browse", label: "Browse" },
+                          {
+                            value: "mine",
+                            label: (
+                              <>
+                                Accepted
+                                {myAssigned.length > 0
+                                  ? ` (${myAssigned.length})`
+                                  : ""}
+                              </>
+                            ),
+                          },
+                          { value: "town", label: "Town Orders" },
+                          {
+                            value: "keepReforge",
+                            label: (
+                              <>
+                                Keep Reforging
+                                {keepReforgeOrders.length > 0
+                                  ? ` (${keepReforgeOrders.length})`
+                                  : ""}
+                              </>
+                            ),
+                          },
+                        ]
+                  }
+                  leadingAction={
+                    ordersTab === "browse" && selectedOrdersPlayer ? (
+                      <BTButton
+                        variant="toolbar"
                         surface="flat"
-                        selected={ordersTab === "browse"}
-                        onClick={() => {
-                          setOrdersTab("browse");
-                          setSelectedOrdersPlayer(null);
-                        }}
+                        onClick={() => setSelectedOrdersPlayer(null)}
+                        className="h-[24px] min-w-0 px-[10px] text-[10px]"
                       >
-                        Browse
-                      </BTTabButton>
-                      <BTTabButton
-                        compact
-                        surface="flat"
-                        selected={ordersTab === "mine"}
-                        onClick={() => {
-                          setOrdersTab("mine");
-                          setSelectedOrdersPlayer(null);
-                        }}
-                      >
-                        Accepted
-                        {myAssigned.length > 0 ? ` (${myAssigned.length})` : ""}
-                      </BTTabButton>
-                      <BTTabButton
-                        compact
-                        surface="flat"
-                        selected={ordersTab === "town"}
-                        onClick={() => {
-                          setOrdersTab("town");
-                          setSelectedOrdersPlayer(null);
-                        }}
-                      >
-                        Town Orders
-                      </BTTabButton>
-                      <BTTabButton
-                        compact
-                        surface="flat"
-                        selected={ordersTab === "keepReforge"}
-                        onClick={() => {
-                          setOrdersTab("keepReforge");
-                          setSelectedOrdersPlayer(null);
-                        }}
-                      >
-                        Keep Reforging
-                        {keepReforgeOrders.length > 0
-                          ? ` (${keepReforgeOrders.length})`
-                          : ""}
-                      </BTTabButton>
-                    </>
-                  )}
-                  <div className="flex-1" />
-                  <BTButton
-                    variant="toolbar"
-                    surface="flat"
-                    onClick={() => {
-                      fetchOrdersList();
-                      fetchMyOrders();
-                      fetchKeepReforgeOrders();
-                      fetchTownOrders();
-                    }}
-                    className="h-[24px] min-w-0 px-[9px] text-[10px]"
-                  >
-                    Refresh
-                  </BTButton>
-                </BTTabStrip>
+                        Back
+                      </BTButton>
+                    ) : undefined
+                  }
+                />
 
                 {/* ── Browse: player list ── */}
                 {ordersTab === "browse" && !selectedOrdersPlayer && (
@@ -2069,6 +2022,20 @@ function Craft({
                     })}
                   </div>
                 )}
+                <button
+                  type="button"
+                  aria-label="Refresh craft orders"
+                  title="Refresh"
+                  className="craft-order-refresh-icon"
+                  onClick={() => {
+                    fetchOrdersList();
+                    fetchMyOrders();
+                    fetchKeepReforgeOrders();
+                    fetchTownOrders();
+                  }}
+                >
+                  <FaSyncAlt aria-hidden="true" />
+                </button>
               </div>
             )}
             {/* ── Normal right-panel content ────────────────────────────── */}
@@ -2204,15 +2171,14 @@ function Craft({
                         ))}
                       </div>
                     </div>
-                  ) : (
-                    selectedItem && (
-                      <div className="flex flex-col h-full">
-                        {/* TOP HALF: crafted item display */}
-                        <div className="flex-1 flex flex-col items-center justify-end min-h-0 pb-16">
+                  ) : selectedItem ? (
+                    <div className="craft-recipe-sheet flex h-full min-h-0 flex-col px-[10px] pb-[8px] pt-[10px]">
+                      <div className="craft-recipe-hero shrink-0">
+                        <div className="flex items-center gap-[10px]">
                           {appConfig?.flags?.includes(
                             AppConfigFlag.DebugCraft,
                           ) && (
-                            <div className="text-xs text-neutral-500 select-text mb-1">
+                            <div className="absolute right-[8px] top-[6px] text-[10px] text-neutral-500 select-text">
                               {selectedItem.id_nb}
                             </div>
                           )}
@@ -2232,106 +2198,161 @@ function Craft({
                             <BTItemSlot
                               background={getItemImageUrl2(
                                 selectedItem?.item?.model,
-                                2,
+                                1.85,
                                 iconVersion,
                               )}
-                              size={64}
+                              size={58}
                               surface="flat"
+                              className="craft-recipe-main-slot shrink-0"
                             />
                           </Tooltip>
-                          <div className="w-full px-6 mt-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-start justify-between gap-[8px]">
+                              <div className="min-w-0">
+                                <div className="ysabeauBold truncate text-[18px] leading-[20px] text-neutral-100">
+                                  {selectedItem.name}
+                                </div>
+                                <div className="mt-[4px] flex flex-wrap items-center gap-[5px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                                  <span>skill {selectedItem.skill}</span>
+                                  <span className="text-[#615a50]">/</span>
+                                  <span>
+                                    {selectedItem.ingredients.length} material
+                                    {selectedItem.ingredients.length !== 1
+                                      ? "s"
+                                      : ""}
+                                  </span>
+                                </div>
+                              </div>
+                              <BTChip
+                                surface="flat"
+                                tone="highlight"
+                                className="shrink-0 px-[7px] py-[2px] text-[10px] leading-[12px]"
+                              >
+                                {countToCraft}x
+                              </BTChip>
+                            </div>
                             <BTProgressBar
                               percent={percentage}
                               surface="flat"
-                              className="h-9"
+                              className="mt-[8px] h-[19px]"
                               label={
-                                <span className="ysabeauBold text-slate-100">
-                                  {countToCraft > 1 ? `${countToCraft}x ` : ""}
-                                  {selectedItem.name}
+                                <span className="ysabeauBold text-[11px] text-slate-100">
+                                  {craftingItem
+                                    ? "Crafting..."
+                                    : "Ready to craft"}
                                 </span>
                               }
                             />
-                            {pendingTownCraft && (
-                              <div className="mt-2 border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center text-[11px] leading-4 text-[#e4c665]">
-                                Craft this for {pendingTownCraft.npc.npcName},
-                                then bring it back:{" "}
-                                <span className="text-neutral-100">
-                                  {pendingTownCraft.need.itemName}
-                                </span>
-                              </div>
-                            )}
                           </div>
                         </div>
-                        {/* BOTTOM HALF: ingredients */}
-                        <div className="flex-1 flex flex-col min-h-0 border-t border-neutral-800/50 pt-2">
-                          <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                            <div className="text-left text-sm text-btgold">
-                              Ingredients:
-                            </div>
-                            <DAoCGold price={totalIngredientsPrice || 0} />
+                        {pendingTownCraft && (
+                          <div className="mt-[8px] border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center text-[11px] leading-4 text-[#e4c665]">
+                            Craft this for {pendingTownCraft.npc.npcName}, then
+                            bring it back:{" "}
+                            <span className="text-neutral-100">
+                              {pendingTownCraft.need.itemName}
+                            </span>
                           </div>
-                          <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
-                            {selectedRecipe?.ingredients.map((ingredient) => (
+                        )}
+                      </div>
+                      <div className="mt-[8px] flex min-h-0 flex-1 flex-col">
+                        <div className="mb-[5px] flex shrink-0 items-center justify-between">
+                          <div className="ysabeauBold text-[13px] uppercase tracking-[0.08em] text-btgold">
+                            Ingredients
+                          </div>
+                          <div className="craft-total-price flex items-center gap-[6px] text-[11px] text-neutral-500">
+                            <span>Total</span>
+                            <DAoCGold
+                              price={totalIngredientsPrice || 0}
+                              small
+                            />
+                          </div>
+                        </div>
+                        <div className="craft-ingredients-table min-h-0 flex-1 overflow-y-auto">
+                          {selectedRecipe?.ingredients.map((ingredient) => {
+                            const missing = Math.max(
+                              0,
+                              ingredient.needed - ingredient.currentCount,
+                            );
+                            const hasEnough =
+                              ingredient.currentCount >= ingredient.needed;
+
+                            return (
                               <div
                                 key={ingredient.id_nb}
                                 className={`${getIngredientClassName(
                                   ingredient,
-                                )} flex h-[48px] items-center justify-start overflow-hidden border border-neutral-900/95 bg-black/55`}
+                                )} craft-ingredient-row`}
                               >
                                 <div
                                   style={{
                                     background: getItemImageUrl2(
                                       ingredient?.info?.model || 1,
-                                      1.5,
+                                      1.2,
                                       iconVersion,
                                     ),
                                   }}
-                                  className="relative h-[48px] w-[48px] cursor-pointer border-r border-neutral-900/95 bg-black/70"
-                                ></div>
-
-                                <div className="flex h-[48px] min-w-0 flex-1 flex-col items-start justify-center overflow-hidden border-l border-neutral-900/95 bg-black/75 pl-1 pr-1 text-left leading-none">
-                                  <div className="ysabeauBold text-xs truncate w-full text-btgold">
-                                    {ingredient.info?.name}
+                                  className="h-[34px] w-[34px] border border-neutral-800/90 bg-black/75"
+                                />
+                                <div className="min-w-0">
+                                  <div className="ysabeauBold truncate text-[12px] leading-[14px] text-neutral-100">
+                                    {ingredient.info?.name ?? ingredient.id_nb}
                                   </div>
-                                  <div className="w-full flex justify-between items-center">
-                                    <div
-                                      className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
-                                    >
-                                      {ingredient.currentCount}/
-                                      {ingredient.needed}
-                                    </div>
-                                    <DAoCGold
-                                      price={
-                                        (ingredient.info?.price || 0) *
-                                        (ingredient.needed -
-                                          ingredient.currentCount)
-                                      }
-                                    />
+                                  <div className="mt-[3px] text-[10px] leading-[11px] text-neutral-500">
+                                    {hasEnough
+                                      ? "In pack"
+                                      : `${missing} missing`}
                                   </div>
                                 </div>
+                                <div className="craft-ingredient-owned text-right">
+                                  <div
+                                    className={`text-[12px] leading-[14px] ${
+                                      hasEnough
+                                        ? "text-[#b8d39b]"
+                                        : "text-[#e08a7b]"
+                                    }`}
+                                  >
+                                    {ingredient.currentCount}/
+                                    {ingredient.needed}
+                                  </div>
+                                  <div className="mt-[3px] text-[10px] leading-[11px] text-neutral-500">
+                                    owned / need
+                                  </div>
+                                </div>
+                                <div className="craft-ingredient-price flex justify-end">
+                                  <DAoCGold
+                                    price={
+                                      (ingredient.info?.price || 0) * missing
+                                    }
+                                    small
+                                  />
+                                </div>
                               </div>
-                            ))}
-                          </div>
-                          {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
-                      <div>Debug</div>
-                      <br/>
-                      craftQueueLength: {craftQueue.length}
-                      <br/>
-                      needCraftQueueIngredients: {calculateQueueIngredients.some(
-                        (ing) => ing.needed > ing.currentCount,
-                      ) ? 'needed' : 'not needed'}
-                      <br/>
-                      buyButtonDisabled: {selectedRecipe?.buyButtonDisabled ? "true" : "false"}
-                      <br/>
-                      ingreds {JSON.stringify(selectedRecipe?.ingredients)}
-                    </div>*/}
+                            );
+                          })}
                         </div>
-                        {/* end bottom half */}
+                        {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
+                    <div>Debug</div>
+                    <br/>
+                    craftQueueLength: {craftQueue.length}
+                    <br/>
+                    needCraftQueueIngredients: {calculateQueueIngredients.some(
+                      (ing) => ing.needed > ing.currentCount,
+                    ) ? 'needed' : 'not needed'}
+                    <br/>
+                    buyButtonDisabled: {selectedRecipe?.buyButtonDisabled ? "true" : "false"}
+                    <br/>
+                    ingreds {JSON.stringify(selectedRecipe?.ingredients)}
+                  </div>*/}
                       </div>
-                    )
+                    </div>
+                  ) : (
+                    <BTEmptyState className="h-full">
+                      Select a recipe to inspect its materials.
+                    </BTEmptyState>
                   )}
                 </div>
-                <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
+                <div className="craft-command-bar relative flex h-[46px] w-full shrink-0 items-center justify-between px-[12px] py-[6px]">
                   {buyError && (
                     <div
                       onClick={() => {
@@ -2347,11 +2368,14 @@ function Craft({
                       <div className="text-red-500">{buyError}</div>
                     </div>
                   )}
-                  <div className="flex items-center gap-[4px]">
+                  <div className="craft-quantity-stepper flex items-center">
+                    <span className="ysabeauBold px-[7px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                      Qty
+                    </span>
                     <BTButton
                       variant="toolbar"
                       surface="flat"
-                      className="h-[28px] min-w-0 px-[8px]"
+                      className="craft-stepper-button h-[26px] min-w-0 px-[8px]"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.max(1, a - (e.shiftKey ? 10 : 1)),
@@ -2369,12 +2393,12 @@ function Craft({
                       min={1}
                       max={999}
                       surface="flat"
-                      className="h-[28px] w-[46px] px-0 py-0 text-center text-xs"
+                      className="craft-stepper-input h-[26px] w-[42px] px-0 py-0 text-center text-xs"
                     />
                     <BTButton
                       variant="toolbar"
                       surface="flat"
-                      className="h-[28px] min-w-0 px-[8px]"
+                      className="craft-stepper-button h-[26px] min-w-0 px-[8px]"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.min(999, a + (e.shiftKey ? 10 : 1)),
@@ -2383,72 +2407,94 @@ function Craft({
                     >
                       &gt;
                     </BTButton>
+                  </div>
+                  <div className="flex items-center gap-[8px]">
+                    <Menu as="div" className="relative inline-block text-left">
+                      <MenuButton
+                        as={BTMenuButton}
+                        surface="flat"
+                        compact
+                        disabled={!selectedRecipe}
+                        className="h-[28px] min-w-[92px] px-[12px] text-[10px]"
+                      >
+                        Materials
+                      </MenuButton>
+                      <MenuItems
+                        as={BTMenuItems}
+                        surface="flat"
+                        anchor="top end"
+                        className="craft-materials-menu z-[1000] w-[158px]"
+                      >
+                        <MenuItem>
+                          {({ focus }) => (
+                            <BTMenuItemButton
+                              data-focus={focus ? "" : undefined}
+                              disabled={isBuyButtonDisabled}
+                              onClick={() =>
+                                onBuyIngredients(
+                                  craftQueue,
+                                  calculateQueueIngredients,
+                                  buyIngredients,
+                                  refetchInventory,
+                                  setBuyError,
+                                  selectedRecipe,
+                                )
+                              }
+                            >
+                              Buy missing
+                            </BTMenuItemButton>
+                          )}
+                        </MenuItem>
+                        <MenuItem>
+                          {({ focus }) => (
+                            <BTMenuItemButton
+                              data-focus={focus ? "" : undefined}
+                              disabled={!selectedRecipe}
+                              onClick={() =>
+                                onBuyIngredients(
+                                  craftQueue,
+                                  calculateQueueIngredients,
+                                  buyIngredients,
+                                  refetchInventory,
+                                  setBuyError,
+                                  selectedRecipe,
+                                  true,
+                                )
+                              }
+                            >
+                              Buy full set
+                            </BTMenuItemButton>
+                          )}
+                        </MenuItem>
+                        <MenuItem>
+                          {({ focus }) => (
+                            <BTMenuItemButton
+                              data-focus={focus ? "" : undefined}
+                              onClick={onClickMax}
+                              disabled={!selectedRecipe}
+                            >
+                              Set max quantity
+                            </BTMenuItemButton>
+                          )}
+                        </MenuItem>
+                      </MenuItems>
+                    </Menu>
                     <BTButton
-                      variant="toolbar"
+                      variant="primary"
                       surface="flat"
-                      onClick={onClickMax}
-                      className="h-[28px] min-w-0 px-[9px] text-[10px]"
-                      title="Set to maximum craftable amount"
+                      disabled={!isBuyButtonDisabled}
+                      onClick={() => onClickCraft()}
+                      className="h-[32px] w-[112px] text-[11px]"
                     >
-                      Max
+                      {isProcessingQueue
+                        ? "Cancel Queue"
+                        : craftQueue.length > 0
+                          ? "Craft Queue"
+                          : craftingItem
+                            ? "Cancel"
+                            : "Craft"}
                     </BTButton>
                   </div>
-                  <div className="ml-4 flex flex-col gap-1">
-                    <BTButton
-                      variant="toolbar"
-                      surface="flat"
-                      disabled={isBuyButtonDisabled}
-                      onClick={() =>
-                        onBuyIngredients(
-                          craftQueue,
-                          calculateQueueIngredients,
-                          buyIngredients,
-                          refetchInventory,
-                          setBuyError,
-                          selectedRecipe,
-                        )
-                      }
-                      className="h-[24px] min-w-0 px-[12px] text-[10px]"
-                      title="Buy only what you are missing from your inventory"
-                    >
-                      Buy Missing
-                    </BTButton>
-                    <BTButton
-                      variant="toolbar"
-                      surface="flat"
-                      disabled={craftQueue.length === 0 && !selectedRecipe}
-                      onClick={() =>
-                        onBuyIngredients(
-                          craftQueue,
-                          calculateQueueIngredients,
-                          buyIngredients,
-                          refetchInventory,
-                          setBuyError,
-                          selectedRecipe,
-                          true,
-                        )
-                      }
-                      className="h-[24px] min-w-0 px-[12px] text-[10px]"
-                      title="Buy the full required amount regardless of inventory"
-                    >
-                      Buy
-                    </BTButton>
-                  </div>
-                  <BTButton
-                    variant="primary"
-                    surface="flat"
-                    disabled={!isBuyButtonDisabled}
-                    onClick={() => onClickCraft()}
-                    className="ml-4 h-[34px] w-32 text-[11px]"
-                  >
-                    {isProcessingQueue
-                      ? "Cancel Queue"
-                      : craftQueue.length > 0
-                        ? "Craft Queue"
-                        : craftingItem
-                          ? "Cancel"
-                          : "Craft"}
-                  </BTButton>
                 </div>
               </>
             )}

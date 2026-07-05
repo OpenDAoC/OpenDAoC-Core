@@ -693,37 +693,20 @@ export function BTTabButton({
   surface = "default",
   ...props
 }: BTTabButtonProps) {
-  if (surface === "flat") {
-    return (
-      <button
-        {...props}
-        className={cx(
-          "inline-flex items-center justify-center gap-[6px] rounded-none border text-[10px] font-semibold uppercase leading-none transition-colors disabled:cursor-default disabled:opacity-50",
-          compact
-            ? "h-[24px] min-w-0 px-[9px]"
-            : "h-[30px] min-w-[86px] px-[12px]",
-          selected
-            ? "border-neutral-500/80 bg-neutral-900 text-btgold shadow-[inset_0_-1px_0_rgba(226,191,129,0.65)]"
-            : "border-neutral-700/90 bg-black/80 text-neutral-300 hover:border-neutral-500 hover:bg-neutral-900 hover:text-white",
-          className,
-        )}
-      >
-        {children}
-      </button>
-    );
-  }
-
   return (
     <button
       {...props}
       className={cx(
-        "bt-tab-button",
-        selected && "bt-tab-button-active",
-        compact && "bt-tab-button-compact",
+        "btui-tab",
+        surface === "flat" && "uppercase",
+        selected && "btui-tab-active",
+        compact && "btui-tab-compact",
         className,
       )}
     >
-      {children}
+      <span className="relative z-[1] inline-flex items-center justify-center gap-[6px]">
+        {children}
+      </span>
     </button>
   );
 }
