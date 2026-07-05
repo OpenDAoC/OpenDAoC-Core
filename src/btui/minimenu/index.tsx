@@ -2,6 +2,7 @@ import "./../shared.css";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
+import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
 import { FaCog, FaTimes } from "react-icons/fa";
 import {
@@ -10,7 +11,6 @@ import {
   BTHeaderTitle,
   BTIconButton,
   BTPanel,
-  BTWindowShell,
 } from "../design-system";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
@@ -100,20 +100,22 @@ function MiniMenu() {
   };
 
   return (
-    <BTWindowShell
+    <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName="w-[320px] h-[320px]"
-      contentClassName="p-[14px]"
+      containerClassName=""
       showDefaultCloseButton={false}
       type={WindowType.MiniMenu}
     >
-      <div className="relative flex h-full min-h-0 w-full select-none flex-col gap-[10px] text-white">
+      <div
+        className="nine-slice-frame relative flex select-none flex-col gap-[8px] text-white ysabeau"
+        style={{ width: SIZE.Width, height: SIZE.Height }}
+      >
         <BTHeaderBar
-          surface="solid"
-          className="h-[30px] border border-neutral-700/90 px-0 pl-2"
+          surface="transparent"
+          className="h-[27px] border-b border-[#4a4540]/70 px-0 pl-1"
         >
-          <BTHeaderTitle className="text-[15px]">Mini Menu</BTHeaderTitle>
+          <BTHeaderTitle className="text-[14px]">Mini Menu</BTHeaderTitle>
           <div className="flex h-full items-center">
             <BTIconButton
               type="button"
@@ -121,6 +123,7 @@ function MiniMenu() {
               onClick={() => setShowSettings((current) => !current)}
               aria-label="Settings"
               aria-expanded={showSettings}
+              className="h-[27px] w-[28px] bg-transparent"
             >
               <FaCog className="h-[14px] w-[14px]" aria-hidden="true" />
             </BTIconButton>
@@ -128,6 +131,7 @@ function MiniMenu() {
               type="button"
               onClick={closeMiniMenu}
               aria-label="Close menu"
+              className="h-[27px] w-[28px] bg-transparent"
             >
               <FaTimes className="h-[14px] w-[14px]" aria-hidden="true" />
             </BTIconButton>
@@ -135,7 +139,7 @@ function MiniMenu() {
         </BTHeaderBar>
 
         <BTPanel
-          variant="framed"
+          variant="embedded"
           className="flex min-h-0 flex-1 overflow-hidden p-2"
           aria-label="Blackthorn menu"
         >
@@ -175,9 +179,8 @@ function MiniMenu() {
         </BTPanel>
 
         {showSettings && (
-          <BTPanel
-            variant="framed"
-            className={`absolute inset-x-0 top-[40px] z-20 max-h-[calc(100%_-_42px)] overflow-y-auto border-neutral-600 bg-neutral-900 p-3 shadow-[0_12px_24px_rgba(0,0,0,0.72),0_0_0_1px_rgba(0,0,0,0.78)] ${scrollAreaClassName}`}
+          <div
+            className={`absolute inset-x-0 top-[35px] z-20 max-h-[calc(100%_-_35px)] overflow-y-auto border border-[#4a4540]/80 bg-[#050505] p-3 shadow-[0_12px_24px_rgba(0,0,0,0.72)] ${scrollAreaClassName}`}
             role="dialog"
             aria-label="Mini menu settings"
           >
@@ -204,7 +207,7 @@ function MiniMenu() {
               <div className="mb-2 text-left text-[11px] uppercase leading-none text-neutral-400">
                 Show
               </div>
-              <div className="grid grid-cols-3 gap-x-[10px] gap-y-2">
+              <div className="grid grid-cols-1 gap-y-2">
                 {MINI_MENU_ITEMS.map((item) => (
                   <DAoCCheckbox
                     key={item.id}
@@ -218,10 +221,10 @@ function MiniMenu() {
                 ))}
               </div>
             </div>
-          </BTPanel>
+          </div>
         )}
       </div>
-    </BTWindowShell>
+    </BTUIWindow>
   );
 }
 
