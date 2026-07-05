@@ -1201,14 +1201,13 @@ namespace DOL.GS
 				|| UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
 				}
 
-				public static bool RequiresEnhancementMaterials(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
+		public static bool RequiresEnhancementMaterials(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
+		{
 			if (enhancerPlayer == null || targetPlayer == null)
 				return true;
 
-			return string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+			return !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+		}
 
 				public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
 				{
