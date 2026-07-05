@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
@@ -57,6 +55,12 @@ namespace DOL.GS.Commands
             }
 
             string action = args[1].ToLowerInvariant();
+            if (action == "window")
+            {
+                AccountFriendService.SendFriendSocialWindow(player);
+                return;
+            }
+
             if (action == "list")
             {
                 AccountFriendService.SendFriendOverview(player);
@@ -73,12 +77,8 @@ namespace DOL.GS.Commands
 
                 string requesterName = string.Join(" ", args, 2, args.Length - 2);
                 string responseMessage;
-                bool success = AccountFriendService.TryRespondToFriendRequestByCharacter(player, requesterName, action == "accept", out responseMessage);
+                AccountFriendService.TryRespondToFriendRequestByCharacter(player, requesterName, action == "accept", out responseMessage);
                 DisplayMessage(client, responseMessage);
-                if (success)
-                {
-                    AccountFriendService.SendFriendOverview(player);
-                }
                 return;
             }
 
@@ -92,23 +92,14 @@ namespace DOL.GS.Commands
 
                 string targetName = string.Join(" ", args, 2, args.Length - 2);
                 string responseMessage;
-                bool success = AccountFriendService.TryRemoveFriend(player, targetName, out responseMessage);
+                AccountFriendService.TryRemoveFriend(player, targetName, out responseMessage);
                 DisplayMessage(client, responseMessage);
-                if (success)
-                {
-                    AccountFriendService.SendFriendOverview(player);
-                }
                 return;
             }
 
             string characterName = string.Join(" ", args, 1, args.Length - 1);
             FriendOperationResult result = AccountFriendService.SendFriendRequest(player, characterName);
             DisplayMessage(client, result.Message);
-            player.Out.SendMessage($"{result.Message}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
-            if (result.Success)
-            {
-                AccountFriendService.SendFriendOverview(player);
-            }
         }
     }
 }
