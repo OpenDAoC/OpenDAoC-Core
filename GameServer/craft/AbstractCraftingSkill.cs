@@ -1099,7 +1099,7 @@ namespace DOL.GS
 				*/
 				long xp = 0; //removed xp reward for enhancing
                 int totalMaterials = materialItems.Sum(item => item.Count);
-                int materialsNeeded = salvage.Count;
+                int materialsNeeded = GetEnhancementMaterialCost(salvage.Count);
 
                 preview = new EnhancementPreview()
                 {
@@ -1207,6 +1207,14 @@ namespace DOL.GS
 				return true;
 
 			return !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+		}
+
+		public static int GetEnhancementMaterialCost(int salvageMaterialCount)
+		{
+			if (salvageMaterialCount <= 0)
+				return 0;
+
+			return Math.Max(1, (salvageMaterialCount + 1) / 2);
 		}
 
 				public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
@@ -1455,10 +1463,10 @@ namespace DOL.GS
 			bool usesDarknessFallsSeals = allowDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, weapon, eSkill);
 			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
 
-			// Calculate materials needed (2x salvage value)
+			// Calculate material cost from the item's salvage value.
             var salvageCalc = new DOL.GS.SalvageCalc.SalvageCalculator();
             var salvageReturn = salvageCalc.GetSalvage(enhancerPlayer, weapon, true);
-			int materialsNeeded = requiresMaterials ? salvageReturn.Count : 0;
+			int materialsNeeded = requiresMaterials ? GetEnhancementMaterialCost(salvageReturn.Count) : 0;
 
 			if (requiresMaterials)
 			{
