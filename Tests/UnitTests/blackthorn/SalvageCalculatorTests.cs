@@ -109,20 +109,20 @@ public sealed class SalvageCalculatorTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(0, 50)]
-    [InlineData(50, 100)]
-    [InlineData(100, 150)]
-    public void GetSalvageYieldPercent_MapsSalvageWearToDisplayYield(int salvageWornPercent, int expectedYieldPercent)
+    [InlineData(0, 0)]
+    [InlineData(50, 50)]
+    [InlineData(100, 100)]
+    public void GetSalvageUseBonusPercent_MapsSalvageWearToDisplayBonus(int salvageWornPercent, int expectedBonusPercent)
     {
         DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
         item.SalvageWornPercent = (byte)salvageWornPercent;
 
-        Assert.Equal(expectedYieldPercent, GameInventoryItem.GetSalvageYieldPercent(item));
+        Assert.Equal(expectedBonusPercent, GameInventoryItem.GetSalvageUseBonusPercent(item));
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void WriteSalvageYieldInfo_AddsSalvageYieldPercentToDelve()
+    public void WriteSalvageYieldInfo_AddsSalvageUseBonusToDelve()
     {
         DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
         item.SalvageWornPercent = 50;
@@ -130,7 +130,20 @@ public sealed class SalvageCalculatorTests
 
         GameInventoryItem.WriteSalvageYieldInfo(delve, item);
 
-        Assert.Contains("- 100% Salvage Yield", delve);
+        Assert.Contains("- Salvage Use Bonus: +50%", delve);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void WriteSalvageYieldInfo_HidesFreshItemBaseline()
+    {
+        DbInventoryItem item = CreateConditionedItem(condition: 50000, maxCondition: 50000);
+        item.SalvageWornPercent = 0;
+        List<string> delve = new();
+
+        GameInventoryItem.WriteSalvageYieldInfo(delve, item);
+
+        Assert.Empty(delve);
     }
 
     [Fact]
