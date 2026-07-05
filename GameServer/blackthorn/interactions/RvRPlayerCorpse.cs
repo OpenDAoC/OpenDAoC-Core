@@ -34,6 +34,7 @@ namespace Blackthorn.GS
         public const int LOOT_TIME_SECONDS = 2; // Time to loot in seconds
         public const int CORPSE_DESPAWN_TIME = 300000; // 5 minutes until corpse disappears
         public const int SKULL_WEIGHT = 250; // Heavy skulls - players can only carry a few, so weight is 25.0
+        private static readonly bool RVR_PLAYER_CORPSES_ENABLED = false;
 
         /// <summary>
         /// Override visibility - only players level 49 and below can see this corpse
@@ -955,6 +956,9 @@ namespace Blackthorn.GS
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             // Register for player death events
             GameEventMgr.AddHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
         }
@@ -965,6 +969,9 @@ namespace Blackthorn.GS
         [ScriptUnloadedEvent]
         public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             // Unregister the player death event
             GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
         }
@@ -974,6 +981,9 @@ namespace Blackthorn.GS
         /// </summary>
         private static void OnPlayerDying(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             if (!(sender is GamePlayer deadPlayer))
                 return;
 
@@ -1034,6 +1044,9 @@ namespace Blackthorn.GS
         /// </summary>
         private static int SpawnPlayerCorpse(ECSGameTimer timer, GamePlayer deadPlayer)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return 0;
+
             try
             {
                 // Check if the player is still dead and in the same region
