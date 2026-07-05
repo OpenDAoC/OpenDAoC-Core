@@ -36,7 +36,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Radius = m_radius;
             m_dbspell.Type = eSpellType.DamageOverTime.ToString();
             m_dbspell.Value = 0;
-            m_dbspell.Duration = 32;
+            m_dbspell.Duration = 40;
             m_dbspell.Pulse = 0;
             m_dbspell.Frequency = 80; //every 8 seconds
             m_dbspell.PulsePower = 0;
