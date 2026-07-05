@@ -1896,7 +1896,7 @@ namespace DOL.GS
 					// Non-damaging spells that always break mez.
 					removeMez = true;
 				}
-				else if (this is GameNPC npc && npc.Brain is IControlledBrain && ad.SpellHandler is PropertyChangingSpell && !ad.SpellHandler.HasPositiveEffect && ad.Damage == 0 && ad.SpellHandler.Spell.IsInstantCast)
+				else if (this is GameNPC npc && ad.SpellHandler is PropertyChangingSpell && !ad.SpellHandler.HasPositiveEffect && ad.Damage == 0 && ad.SpellHandler.Spell.IsInstantCast)
 				{
 					// Controlled pets should not lose mezz when a non-damaging stat debuff lands on them.
 				}
