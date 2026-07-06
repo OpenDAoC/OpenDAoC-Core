@@ -72,6 +72,13 @@ namespace DOL.GS
                     return;
                 }
 
+                string displayName = account.DisplayName?.Trim();
+                if (string.IsNullOrWhiteSpace(displayName))
+                {
+                    await WriteLoginForm(c, sso, sig, "Set your Blackthorn display name before logging into the forum.", true);
+                    return;
+                }
+
                 string nonce = requestPayload.TryGetValue("nonce", out string payloadNonce) ? payloadNonce : string.Empty;
                 if (string.IsNullOrWhiteSpace(nonce))
                 {
@@ -95,8 +102,8 @@ namespace DOL.GS
                     ["nonce"] = nonce,
                     ["external_id"] = account.Name.Trim().ToLowerInvariant(),
                     ["email"] = account.Mail.Trim(),
-                    ["username"] = BuildDiscourseUsername(account),
-                    ["name"] = BuildDisplayName(account),
+                    ["username"] = BuildDiscourseUsername(displayName),
+                    ["name"] = displayName,
                     ["require_activation"] = "false"
                 });
 
@@ -276,16 +283,11 @@ namespace DOL.GS
             return $"{baseUrl}{path}";
         }
 
-        private static string BuildDiscourseUsername(DbAccount account)
+        private static string BuildDiscourseUsername(string displayName)
         {
-            string username = new string(account.Name.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_').ToArray());
+            string username = new string(displayName.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_').ToArray());
             username = username.Trim('_', '-');
-            return string.IsNullOrWhiteSpace(username) ? account.Name.Trim() : username;
-        }
-
-        private static string BuildDisplayName(DbAccount account)
-        {
-            return string.IsNullOrWhiteSpace(account.DisplayName) ? account.Name.Trim() : account.DisplayName.Trim();
+            return string.IsNullOrWhiteSpace(username) ? displayName.Trim() : username;
         }
 
         private static string FirstNonEmpty(params string[] values)
@@ -349,7 +351,7 @@ namespace DOL.GS
                 return $"<p class=\"error\">{escapedError}</p>";
             }
 
-            return $@"<p class=""error"">{escapedError} <a href=""https://blackthorn-daoc.com/account"">Open your Blackthorn account page</a> to add or verify your email, then try again.</p>";
+            return $@"<p class=""error"">{escapedError} <a href=""https://blackthorn-daoc.com/account"">Open your Blackthorn account page</a> to update your settings, then try again.</p>";
         }
 
         private static async Task WritePlainError(HttpContext c, int statusCode, string message)
