@@ -513,6 +513,7 @@ namespace DOL.GS
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
+                isTipsEnabled = !HideTips,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
