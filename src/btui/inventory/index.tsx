@@ -1269,7 +1269,7 @@ function InventoryWindow() {
             </div>
 
             <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
-              <div className="absolute inset-y-0 left-0 flex items-center gap-1 text-sm text-neutral-300">
+              <div className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-sm text-neutral-300">
                 {selectedIds.length > 0 && (
                   <span className="whitespace-nowrap">
                     S:{" "}
@@ -1397,7 +1397,153 @@ function InventoryWindow() {
             </div>
 
             <div
-              className="absolute left-[-6px] bottom-10 z-30 flex flex-col gap-[18px]"
+              className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] ${
+                selectedIds.length > 0 ? "" : "invisible"
+              }`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="absolute left-[-8px] flex items-center gap-[10px]">
+                <button
+                  title="Sell selected item(s)"
+                  disabled={
+                    viewingVault ||
+                    selectedIds.length === 0 ||
+                    isSellingItems ||
+                    !!sellError
+                  }
+                  onClick={() => {
+                    void onSellSelectedItems();
+                  }}
+                  className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                >
+                  <img
+                    src="/client/ui/coins.webp"
+                    alt="Sell"
+                    className="h-[25px] w-auto"
+                  />
+                </button>
+                <button
+                  title="Salvage selected item(s)"
+                  disabled={salvageableSelectedIds.length === 0 || isSalvaging}
+                  onClick={() => {
+                    void onBulkSalvage();
+                  }}
+                  className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                >
+                  <img
+                    src="/client/ui/salvage.webp"
+                    alt="Salvage"
+                    className="h-[25px] w-auto"
+                  />
+                </button>
+              </div>
+              {(() => {
+                const primaryItem = selectedItems[0];
+                const canCraftOrRepair =
+                  !!primaryItem &&
+                  primaryItem.object_type >= 2 &&
+                  primaryItem.object_type <= 45;
+                const footerButtons: {
+                  key: string;
+                  label: string;
+                  icon?: string;
+                  title: string;
+                  className: string;
+                  disabled: boolean;
+                  onClick: () => void;
+                }[] = [
+                  {
+                    key: "use",
+                    label: "U",
+                    icon: "/client/ui/potion.webp",
+                    title: "Use item",
+                    className: "text-neutral-100",
+                    disabled:
+                      !primaryItem || isUsingItem || !primaryItem.chargeType,
+                    onClick: () => {
+                      if (primaryItem) void onUseItem(primaryItem);
+                    },
+                  },
+                  {
+                    key: "delve",
+                    label: "I",
+                    icon: "/client/ui/eye.webp",
+                    title: "Delve item",
+                    className: "text-neutral-100",
+                    disabled: !primaryItem || isDelvingItem,
+                    onClick: () => {
+                      if (primaryItem) void onDelveItem(primaryItem);
+                    },
+                  },
+                  {
+                    key: "repair",
+                    label: "R",
+                    icon: "/client/ui/hammer.webp",
+                    title: "Repair item",
+                    className: "text-neutral-100",
+                    disabled: isRepairingItem || !canCraftOrRepair,
+                    onClick: () => {
+                      if (primaryItem) void onRepairItem(primaryItem);
+                    },
+                  },
+                  {
+                    key: "craft",
+                    label: "C",
+                    icon: "/client/ui/gem.webp",
+                    title: "Self Craft",
+                    className: "text-neutral-100",
+                    disabled: isSelfCraftingItem || !canCraftOrRepair,
+                    onClick: () => {
+                      if (primaryItem) void onSelfCraftItem(primaryItem);
+                    },
+                  },
+                  {
+                    key: "drop",
+                    label: "D",
+                    icon: "/client/ui/drop.webp",
+                    title: "Drop select item(s)",
+                    className: "text-neutral-100",
+                    disabled: selectedIds.length === 0 || isDroppingItem,
+                    onClick: () => {
+                      void onDropItem();
+                    },
+                  },
+                  {
+                    key: "destroy",
+                    label: "D",
+                    icon: "/client/ui/destroy.webp",
+                    title: "Destroy selected item(s)",
+                    className: "text-red-400",
+                    disabled: selectedIds.length === 0 || isDestroyingItem,
+                    onClick: () => {
+                      void onDestroyItem();
+                    },
+                  },
+                ];
+                return footerButtons.map((button) => (
+                  <button
+                    key={button.key}
+                    title={button.title}
+                    disabled={button.disabled}
+                    onClick={button.onClick}
+                    className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                  >
+                    {button.icon ? (
+                      <img
+                        src={button.icon}
+                        alt={button.title}
+                        className="h-[25px] w-auto"
+                      />
+                    ) : (
+                      button.label
+                    )}
+                  </button>
+                ));
+              })()}
+            </div>
+
+            <div
+              className="absolute left-[-6px] bottom-20 z-30 flex flex-col gap-[18px]"
               onClick={(event) => event.stopPropagation()}
             >
               {Array.from({ length: BAG_COUNT }).map((_, bag) => {
@@ -1455,10 +1601,6 @@ function InventoryWindow() {
       {contextMenu &&
         contextMenuPosition &&
         (() => {
-          const canUse = !!contextMenu.item.chargeType;
-          const canCraftOrRepair =
-            contextMenu.item.object_type >= 2 &&
-            contextMenu.item.object_type <= 45;
           return createPortal(
             <div
               className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100"
@@ -1470,72 +1612,6 @@ function InventoryWindow() {
               onContextMenu={(event) => event.preventDefault()}
             >
               {renderSelectionActions(true)}
-
-              <div className="my-1 border-t border-neutral-700"></div>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isUsingItem || !canUse}
-                onClick={async () => {
-                  await onUseItem(contextMenu.item);
-                  closeMenus();
-                }}
-              >
-                {isUsingItem ? "Using item..." : "Use item"}
-              </button>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isRepairingItem || !canCraftOrRepair}
-                onClick={async () => {
-                  await onRepairItem(contextMenu.item);
-                  closeMenus();
-                }}
-              >
-                {isRepairingItem ? "Repairing item..." : "Repair"}
-              </button>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isSelfCraftingItem || !canCraftOrRepair}
-                onClick={async () => {
-                  await onSelfCraftItem(contextMenu.item);
-                  closeMenus();
-                }}
-              >
-                {isSelfCraftingItem ? "Crafting item..." : "Self-Craft"}
-              </button>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isDelvingItem}
-                onClick={async () => {
-                  await onDelveItem(contextMenu.item);
-                  closeMenus();
-                }}
-              >
-                {isDelvingItem ? "Delving item..." : "Delve Item"}
-              </button>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isDroppingItem}
-                onClick={async () => {
-                  await onDropItem();
-                  closeMenus();
-                }}
-              >
-                {isDroppingItem
-                  ? "Dropping items..."
-                  : `Drop selected (${selectedIds.length})`}
-              </button>
-              <button
-                className="w-full text-left px-3 py-1 text-sm text-red-400 hover:bg-neutral-800 rounded disabled:opacity-40"
-                disabled={isDestroyingItem}
-                onClick={async () => {
-                  await onDestroyItem();
-                  closeMenus();
-                }}
-              >
-                {isDestroyingItem
-                  ? "Destroying items..."
-                  : `Destroy selected (${selectedIds.length})`}
-              </button>
             </div>,
             document.body,
           );

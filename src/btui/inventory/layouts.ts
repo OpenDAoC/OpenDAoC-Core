@@ -26,7 +26,7 @@ export const INVENTORY_LAYOUTS: Record<
   compact: {
     label: "Compact",
     windowWidth: 356,
-    windowHeight: 353,
+    windowHeight: 393,
     columns: 1,
     scrolls: true,
     listWidth: 270,
@@ -34,7 +34,7 @@ export const INVENTORY_LAYOUTS: Record<
   twoColumn: {
     label: "Two Column",
     windowWidth: 577,
-    windowHeight: 664,
+    windowHeight: 712,
     columns: 2,
     scrolls: false,
     listWidth: 490,
@@ -42,14 +42,14 @@ export const INVENTORY_LAYOUTS: Record<
   singleColumn: {
     label: "Single Column",
     windowWidth: 340,
-    windowHeight: 664,
+    windowHeight: 704,
     columns: 1,
     scrolls: true,
   },
   tall: {
     label: "Tall",
     windowWidth: 334,
-    windowHeight: 1190,
+    windowHeight: 1228,
     columns: 1,
     scrolls: false,
   },
