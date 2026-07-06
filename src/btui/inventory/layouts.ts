@@ -12,6 +12,11 @@ export interface InventoryLayoutConfig {
   windowWidth: number;
   windowHeight: number;
   columns: 1 | 2;
+  // Whether the item list overflows and shows a scrollbar in this layout.
+  scrolls: boolean;
+  // Fixed pixel width for the item list. When set, the list stays this wide
+  // instead of stretching to fill the window; when omitted it fills the frame.
+  listWidth?: number;
 }
 
 export const INVENTORY_LAYOUTS: Record<
@@ -20,27 +25,33 @@ export const INVENTORY_LAYOUTS: Record<
 > = {
   compact: {
     label: "Compact",
-    windowWidth: 340,
-    windowHeight: 350,
+    windowWidth: 356,
+    windowHeight: 393,
     columns: 1,
+    scrolls: true,
+    listWidth: 270,
   },
   twoColumn: {
     label: "Two Column",
-    windowWidth: 620,
-    windowHeight: 664,
+    windowWidth: 577,
+    windowHeight: 712,
     columns: 2,
+    scrolls: false,
+    listWidth: 490,
   },
   singleColumn: {
     label: "Single Column",
     windowWidth: 340,
-    windowHeight: 664,
+    windowHeight: 704,
     columns: 1,
+    scrolls: true,
   },
   tall: {
     label: "Tall",
-    windowWidth: 340,
-    windowHeight: 1160,
+    windowWidth: 334,
+    windowHeight: 1228,
     columns: 1,
+    scrolls: false,
   },
 };
 

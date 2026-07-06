@@ -87,6 +87,7 @@ export class InventoryItem {
   };
   isVaultItem?: boolean;
   slot?: number;
+  isEmptySlot?: boolean;
 
   enhancedBy?: string;
   enchancementType?: number;
