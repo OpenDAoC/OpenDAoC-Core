@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRealmName, WindowType } from "../../util";
 import { getRealmLoyalty } from "../api/player";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import BTUIWindow from "../components/BTUIWindow";
 import {
   BTButton,
   BTChip,
@@ -15,7 +16,6 @@ import {
   BTHeaderTitle,
   BTPanel,
   BTProgressBar,
-  BTWindowShell,
 } from "../design-system";
 
 const SIZE = {
@@ -142,202 +142,217 @@ function LoyaltyWindow() {
   });
 
   return (
-    <BTWindowShell
+    <BTUIWindow
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.Loyalty}
+      containerClassName=""
     >
-      <div className="h-full w-full overflow-hidden pb-[28px] pl-[22px] pr-[42px] pt-[38px]">
-        <div className="grid h-full grid-cols-[245px_minmax(0,1fr)] gap-[12px]">
-          <BTPanel variant="framed" className="flex h-full flex-col p-0">
-            <BTHeaderBar
-              surface="solid"
-              className="h-[76px] justify-start gap-[12px] px-3"
-            >
-              <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center border border-neutral-600 bg-black/50 p-[5px] shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
-                <img
-                  src={realmAsset(loyalty?.realm || loyalty?.characterRealm)}
-                  alt=""
-                  draggable={false}
-                  className="h-full w-full object-contain opacity-90"
-                />
-              </div>
-              <div className="min-w-0 text-left">
-                <BTHeaderTitle className="text-[23px] leading-[24px]">
-                  Realm Loyalty
-                </BTHeaderTitle>
-                <div className="mt-[3px] truncate text-[12px] text-neutral-500">
-                  Oath status and realm locks
-                </div>
-              </div>
-            </BTHeaderBar>
-
-            <BTContentWell
-              surface="solid"
-              className="m-3 mb-0 flex-1 px-3 py-[10px] text-[14px] leading-tight"
-            >
-              <Info label="Status" value={loyalty?.status || "Loading"} />
-              <Info label="Loyal Realm" value={realmName} />
-              <Info label="Current Realm" value={currentRealm} />
-              <Info
-                label="Launcher Device"
-                value={loyalty?.hasDevice ? "Verified" : "Missing"}
-              />
-              <Info
-                label="Character Level"
-                value={loyalty ? loyalty.characterLevel.toString() : "-"}
-              />
-              <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
-              <Info label="Points" value={loyaltyPoints.toString()} />
-            </BTContentWell>
-
-            <div className="mt-3 flex h-[50px] items-center justify-center border-t border-neutral-800 bg-black px-3">
-              <BTButton
-                variant="secondary"
-                surface="flat"
-                onClick={() => refetch()}
-                className="h-[30px] w-[120px]"
-              >
-                Refresh
-              </BTButton>
-            </div>
-          </BTPanel>
-
-          <BTPanel
-            variant="framed"
-            className="h-full min-w-0 overflow-hidden p-3"
-          >
-            {isLoading && (
-              <BTEmptyState className="h-full text-[16px] text-neutral-300">
-                Reading oath records...
-              </BTEmptyState>
-            )}
-
-            {!isLoading && loyalty && (
-              <div className="grid h-full grid-rows-[34px_100px_minmax(0,1fr)] gap-[8px]">
-                {loyalty.conflictStatus && (
-                  <BTContentWell
-                    surface="solid"
-                    className="overflow-hidden border-red-400/40 bg-red-950/35 px-[9px] py-[5px] text-[11px] leading-[12px] text-red-100"
-                  >
-                    Device loyalty conflict. Play warning{" "}
-                    {loyalty.warningExpiresAt
-                      ? `expires ${fmt(loyalty.warningExpiresAt)}`
-                      : "starts only after entering another realm"}
-                    .
-                  </BTContentWell>
-                )}
-                {!loyalty.conflictStatus && (
-                  <BTContentWell
-                    surface="solid"
-                    className="overflow-hidden px-[9px] py-[5px] text-[11px] leading-[12px] text-neutral-300"
-                  >
-                    This oath applies to the launcher device and current
-                    account.
-                  </BTContentWell>
-                )}
-
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-[10px]">
-                  <Panel title="Declaration">
-                    <Info label="Declared" value={fmt(loyalty.declaredAt)} />
-                    <Info
-                      label="Same Realm"
-                      value={fmt(loyalty.canRedeclareSameRealmAt)}
+      <div className="ysabeau w-full">
+        <div
+          className="relative nine-slice-frame select-none text-white"
+          style={{ width: SIZE.Width, height: SIZE.Height }}
+        >
+          <div className="h-full w-full overflow-hidden pb-0 pl-0 pr-[10px] pt-[6px]">
+            <div className="grid h-full grid-cols-[245px_minmax(0,1fr)] gap-[12px]">
+              <BTPanel variant="framed" className="flex h-full flex-col p-0">
+                <BTHeaderBar
+                  surface="solid"
+                  className="h-[76px] justify-start gap-[12px] px-3"
+                >
+                  <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center border border-neutral-600 bg-black/50 p-[5px] shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
+                    <img
+                      src={realmAsset(
+                        loyalty?.realm || loyalty?.characterRealm,
+                      )}
+                      alt=""
+                      draggable={false}
+                      className="h-full w-full object-contain opacity-90"
                     />
-                    <Info
-                      label="Other Realm"
-                      value={fmt(loyalty.canDeclareOtherRealmAt)}
-                    />
-                  </Panel>
-
-                  <Panel title="Loyalist Ladder">
-                    <Info
-                      label="Current"
-                      value={loyalty.tierName || "Unsworn"}
-                    />
-                    <Info
-                      label="Next"
-                      value={loyalty.nextTierName || "Complete"}
-                    />
-                    <Info
-                      label="Needed"
-                      value={
-                        loyalty.nextTierName
-                          ? `${loyalty.pointsToNextTier ?? loyalty.socialContactsToNextTier ?? 0} pts`
-                          : "-"
-                      }
-                    />
-                    <ProgressBar percent={progressPercent} />
-                  </Panel>
-                </div>
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <BTHeaderTitle className="text-[23px] leading-[24px]">
+                      Realm Loyalty
+                    </BTHeaderTitle>
+                    <div className="mt-[3px] truncate text-[12px] text-neutral-500">
+                      Oath status and realm locks
+                    </div>
+                  </div>
+                </BTHeaderBar>
 
                 <BTContentWell
                   surface="solid"
-                  className="min-h-0 overflow-hidden p-[8px] text-[13px] leading-[15px]"
+                  className="m-3 mb-0 flex-1 px-3 py-[10px] text-[14px] leading-tight"
                 >
-                  {loyalty.isActive ? (
-                    <div>
-                      <span className={accentText}>
-                        {loyalty.tierName || "Loyalist I"}
-                      </span>{" "}
-                      sworn to <span className={accentText}>{realmName}</span>.
-                      Realm lock active.
-                    </div>
-                  ) : loyalty.canDeclare ? (
-                    <div>
-                      Declare loyalty to{" "}
-                      <span className={accentText}>{currentRealm}</span> with{" "}
-                      <span className={accentText}>/loyalty declare</span>.
-                    </div>
-                  ) : (
-                    <div className="line-clamp-2">
-                      {loyalty.declareBlockedReason}
-                    </div>
-                  )}
-
-                  <div
-                    className={`mt-[5px] text-[11px] leading-[12px] ${mutedText}`}
-                  >
-                    Daily points: play, group 3+ for 15 minutes, meet one new
-                    player. <span className={accentText}>II: 50</span>,{" "}
-                    <span className={accentText}>V: 500</span>.
-                  </div>
-
-                  <div className="mt-[4px] grid grid-cols-3 gap-[4px] text-[10px] leading-[11px]">
-                    <DailyPoint
-                      label="Play"
-                      earned={loyalty.todayPlayedPoint}
-                    />
-                    <DailyPoint
-                      label="Group"
-                      earned={loyalty.todayGroupedPoint}
-                    />
-                    <DailyPoint
-                      label="New"
-                      earned={loyalty.todayNewContactPoint}
-                    />
-                  </div>
-
-                  <div className="mt-[5px] border-t border-neutral-800 pt-[5px]">
-                    <div
-                      className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${accentText}`}
-                    >
-                      Tier Benefits
-                    </div>
-                    <div className="space-y-[2px] text-[10px]">
-                      {tierBenefits.map((tier) => (
-                        <TierBenefitRow key={tier.tier} tier={tier} />
-                      ))}
-                    </div>
-                  </div>
+                  <Info label="Status" value={loyalty?.status || "Loading"} />
+                  <Info label="Loyal Realm" value={realmName} />
+                  <Info label="Current Realm" value={currentRealm} />
+                  <Info
+                    label="Launcher Device"
+                    value={loyalty?.hasDevice ? "Verified" : "Missing"}
+                  />
+                  <Info
+                    label="Character Level"
+                    value={loyalty ? loyalty.characterLevel.toString() : "-"}
+                  />
+                  <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
+                  <Info label="Points" value={loyaltyPoints.toString()} />
                 </BTContentWell>
-              </div>
-            )}
-          </BTPanel>
+
+                <div className="mt-3 flex h-[50px] items-center justify-center border-t border-neutral-800 bg-black px-3">
+                  <BTButton
+                    variant="secondary"
+                    surface="flat"
+                    onClick={() => refetch()}
+                    className="h-[30px] w-[120px]"
+                  >
+                    Refresh
+                  </BTButton>
+                </div>
+              </BTPanel>
+
+              <BTPanel
+                variant="framed"
+                className="h-full min-w-0 overflow-hidden p-3"
+              >
+                {isLoading && (
+                  <BTEmptyState className="h-full text-[16px] text-neutral-300">
+                    Reading oath records...
+                  </BTEmptyState>
+                )}
+
+                {!isLoading && loyalty && (
+                  <div className="grid h-full grid-rows-[34px_100px_minmax(0,1fr)] gap-[8px]">
+                    {loyalty.conflictStatus && (
+                      <BTContentWell
+                        surface="solid"
+                        className="overflow-hidden border-red-400/40 bg-red-950/35 px-[9px] py-[5px] text-[11px] leading-[12px] text-red-100"
+                      >
+                        Device loyalty conflict. Play warning{" "}
+                        {loyalty.warningExpiresAt
+                          ? `expires ${fmt(loyalty.warningExpiresAt)}`
+                          : "starts only after entering another realm"}
+                        .
+                      </BTContentWell>
+                    )}
+                    {!loyalty.conflictStatus && (
+                      <BTContentWell
+                        surface="solid"
+                        className="overflow-hidden px-[9px] py-[5px] text-[11px] leading-[12px] text-neutral-300"
+                      >
+                        This oath applies to the launcher device and current
+                        account.
+                      </BTContentWell>
+                    )}
+
+                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-[10px]">
+                      <Panel title="Declaration">
+                        <Info
+                          label="Declared"
+                          value={fmt(loyalty.declaredAt)}
+                        />
+                        <Info
+                          label="Same Realm"
+                          value={fmt(loyalty.canRedeclareSameRealmAt)}
+                        />
+                        <Info
+                          label="Other Realm"
+                          value={fmt(loyalty.canDeclareOtherRealmAt)}
+                        />
+                      </Panel>
+
+                      <Panel title="Loyalist Ladder">
+                        <Info
+                          label="Current"
+                          value={loyalty.tierName || "Unsworn"}
+                        />
+                        <Info
+                          label="Next"
+                          value={loyalty.nextTierName || "Complete"}
+                        />
+                        <Info
+                          label="Needed"
+                          value={
+                            loyalty.nextTierName
+                              ? `${loyalty.pointsToNextTier ?? loyalty.socialContactsToNextTier ?? 0} pts`
+                              : "-"
+                          }
+                        />
+                        <ProgressBar percent={progressPercent} />
+                      </Panel>
+                    </div>
+
+                    <BTContentWell
+                      surface="solid"
+                      className="min-h-0 overflow-hidden p-[8px] text-[13px] leading-[15px]"
+                    >
+                      {loyalty.isActive ? (
+                        <div>
+                          <span className={accentText}>
+                            {loyalty.tierName || "Loyalist I"}
+                          </span>{" "}
+                          sworn to{" "}
+                          <span className={accentText}>{realmName}</span>. Realm
+                          lock active.
+                        </div>
+                      ) : loyalty.canDeclare ? (
+                        <div>
+                          Declare loyalty to{" "}
+                          <span className={accentText}>{currentRealm}</span>{" "}
+                          with{" "}
+                          <span className={accentText}>/loyalty declare</span>.
+                        </div>
+                      ) : (
+                        <div className="line-clamp-2">
+                          {loyalty.declareBlockedReason}
+                        </div>
+                      )}
+
+                      <div
+                        className={`mt-[5px] text-[11px] leading-[12px] ${mutedText}`}
+                      >
+                        Daily points: play, group 3+ for 15 minutes, meet one
+                        new player. <span className={accentText}>II: 50</span>,{" "}
+                        <span className={accentText}>V: 500</span>.
+                      </div>
+
+                      <div className="mt-[4px] grid grid-cols-3 gap-[4px] text-[10px] leading-[11px]">
+                        <DailyPoint
+                          label="Play"
+                          earned={loyalty.todayPlayedPoint}
+                        />
+                        <DailyPoint
+                          label="Group"
+                          earned={loyalty.todayGroupedPoint}
+                        />
+                        <DailyPoint
+                          label="New"
+                          earned={loyalty.todayNewContactPoint}
+                        />
+                      </div>
+
+                      <div className="mt-[5px] border-t border-neutral-800 pt-[5px]">
+                        <div
+                          className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${accentText}`}
+                        >
+                          Tier Benefits
+                        </div>
+                        <div className="space-y-[2px] text-[10px]">
+                          {tierBenefits.map((tier) => (
+                            <TierBenefitRow key={tier.tier} tier={tier} />
+                          ))}
+                        </div>
+                      </div>
+                    </BTContentWell>
+                  </div>
+                )}
+              </BTPanel>
+            </div>
+          </div>
         </div>
       </div>
-    </BTWindowShell>
+    </BTUIWindow>
   );
 }
 
