@@ -11,6 +11,7 @@ import { PlayerInfo } from "../api/player";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
+import { toggleTips } from "../api/tips";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
@@ -262,6 +263,23 @@ function TipsWindow() {
     isHiddenRef.current = false;
   });
 
+  const [tipsEnabled, setTipsEnabled] = useState(
+    () => playerInfo?.isTipsEnabled ?? true,
+  );
+
+  // Keep the toggle in sync with the server's value as player info arrives or
+  // updates via the SignalR push.
+  useEffect(() => {
+    if (playerInfo?.isTipsEnabled !== undefined) {
+      setTipsEnabled(playerInfo.isTipsEnabled);
+    }
+  }, [playerInfo?.isTipsEnabled]);
+
+  const onToggleTips = (checked: boolean) => {
+    setTipsEnabled(checked);
+    toggleTips(checked);
+  };
+
   const currentTip = tips[currentIndex];
 
   const canGoPrev = currentIndex > 0;
@@ -344,6 +362,20 @@ function TipsWindow() {
             No tips available right now.
           </div>
         )}
+
+        {/* Auto-show toggle, pinned to the bottom-left corner */}
+        <label
+          title="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well."
+          className="absolute bottom-[-13px] left-[-8px] flex cursor-pointer items-center gap-[6px] text-[15px] text-[#c9c4bb] hover:text-white"
+        >
+          <input
+            type="checkbox"
+            tabIndex={-1}
+            checked={tipsEnabled}
+            onChange={(e) => onToggleTips(e.target.checked)}
+          />
+          Show tips automatically
+        </label>
       </div>
     </BTUIWindow>
   );
@@ -394,7 +426,7 @@ function BottomButton({
     <button
       tabIndex={-1}
       onClick={onClick}
-      className="relative flex h-[46px] w-[220px] items-center justify-center ysabeau text-[17px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
+      className="relative flex h-[46px] w-[176px] items-center justify-center ysabeau text-[17px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
       style={{
         background:
           "url(/client/TipBottomButton.webp) 0 0 / 100% 100% no-repeat",
