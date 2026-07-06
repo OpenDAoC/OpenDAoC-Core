@@ -217,10 +217,6 @@ const getAllEnhancementOptions = (
       !!option?.preview && !!option?.skill,
   );
 
-  if (hasAnyEnhancement(item)) {
-    return options.filter((option) => option.darknessFallsSealEnhancement);
-  }
-
   return options;
 };
 
