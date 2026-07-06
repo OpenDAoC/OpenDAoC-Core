@@ -160,6 +160,19 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(true, 1, eRealm.Midgard, eRealm.Midgard)]
+    [InlineData(false, 0, eRealm.Midgard, eRealm.Midgard)]
+    [InlineData(false, 1, eRealm.Midgard, eRealm.Albion)]
+    [InlineData(false, 2, eRealm.Albion, eRealm.Midgard)]
+    public void ResolveSelectedRealm_UsesActiveLoyaltyRealmForPlayers(bool isStaff, int activeLoyaltyRealm, eRealm selectedRealm, eRealm expected)
+    {
+        eRealm actual = RealmLoyaltyPolicy.ResolveSelectedRealm(isStaff, activeLoyaltyRealm, selectedRealm);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(false, 0, 0, "Unsworn", 1, "Loyalist I", 0)]
     [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 50)]
     [InlineData(true, 49, 1, "Loyalist I", 2, "Loyalist II", 1)]
