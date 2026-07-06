@@ -295,7 +295,7 @@ namespace DOL.GS.PacketHandler
 							{
 								if (theKeep.OwnsAllTowers && !theKeep.InCombat)
 								{
-									flag |= (byte)eRealmWarmapKeepFlags.Teleportable;
+									flag |= (byte)eRealmWarmapKeepFlags.    ;
 								}
 							}
 						}
