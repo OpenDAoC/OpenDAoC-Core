@@ -1,36 +1,31 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.ServerProperties;
 
 namespace Blackthorn.UnitTests;
 
 public sealed class FletchingEnhancementTests
 {
+    public FletchingEnhancementTests()
+    {
+        Properties.ENHANCE_ITEM_LEVEL_MAX = 49;
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void CanEnhanceItem_AllowsWeaponcraftAfterItemIsSpellcraftEnhanced()
     {
-        SpellCrafting spellCrafting = new();
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = new();
-        DbInventoryItem item = CreateTestHammer(new DbItemData());
-        GameInventoryItem liveItem = new(item);
-        DbItemUnique unique = BTUtils.GetOrCreateItemUnique(liveItem);
+        TestCraftingPlayer player = CreateTestPlayer();
+        DbInventoryItem item = CreateTestHammer(new DbItemData
+        {
+            HasSpellcraftEnhancement = true,
+            ItemLevelPreEnhancement = 10
+        });
 
-        DbItemData spellcraftEnhancedData = CreateEnhancedItemData(
-            spellCrafting,
-            unique,
-            player,
-            player,
-            item.ItemData,
-            liveItem);
-
-        Assert.True(spellcraftEnhancedData.HasSpellcraftEnhancement);
-        Assert.Equal(0, spellcraftEnhancedData.BaseEnhancementType);
-
-        item.ItemData = spellcraftEnhancedData;
-
-        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting);
+        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting, true);
 
         Assert.Null(error);
     }
@@ -40,7 +35,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_AllowsWeaponcraftAfterCompletedSpellcraftEnhancement()
     {
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = new();
+        TestCraftingPlayer player = CreateTestPlayer();
         ItemMetadata metadata = new();
         metadata.AdditionalData.CompletedEnhancementTypes.Add((int)eCraftingSkill.SpellCrafting);
         DbItemData itemData = new()
@@ -51,7 +46,7 @@ public sealed class FletchingEnhancementTests
         itemData.SetMetadata(metadata);
         DbInventoryItem item = CreateTestHammer(itemData);
 
-        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting);
+        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting, true);
 
         Assert.Null(error);
     }
@@ -61,16 +56,49 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_BlocksSecondWeaponcraftEnhancement()
     {
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = new();
+        TestCraftingPlayer player = CreateTestPlayer();
         DbInventoryItem item = CreateTestHammer(new DbItemData
         {
             BaseEnhancementType = (int)eCraftingSkill.WeaponCrafting
         });
 
-        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting);
+        EnhancementError? error = weaponCrafting.CanEnhanceItem(player, item, eCraftingSkill.WeaponCrafting, true);
 
         Assert.NotNull(error);
         Assert.Equal(eEnhancementError.AlreadyEnhanced.GetStringValue(), error.Error);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CanEnhanceItem_AllowsFletchingAfterCompletedAlchemyEnhancement()
+    {
+        Fletching fletching = new();
+        TestCraftingPlayer player = CreateTestPlayer();
+        DbInventoryItem item = CreateTestBow(new DbItemData
+        {
+            HasAlchemyEnhancement = true,
+            QualityAssessmentCompleted = true,
+            ItemLevelPreEnhancement = 47
+        });
+        item.ProcSpellID = 100174;
+
+        EnhancementError? error = fletching.CanEnhanceItem(player, item, eCraftingSkill.Fletching, true);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EnhanceOptions_BuildsBaseMaterialPreviewAfterAlchemyEnhancement()
+    {
+        DbInventoryItem item = CreateTestBow(new DbItemData
+        {
+            HasAlchemyEnhancement = true,
+            QualityAssessmentCompleted = true,
+            ItemLevelPreEnhancement = 47
+        });
+
+        Assert.True(ShouldBuildBaseMaterialPreview(item));
     }
 
     [Fact]
@@ -116,21 +144,34 @@ public sealed class FletchingEnhancementTests
         };
     }
 
-    private static DbItemData CreateEnhancedItemData(
-        AbstractCraftingSkill craftingSkill,
-        DbItemUnique originalItem,
-        GamePlayer enhancer,
-        GamePlayer targetPlayer,
-        DbItemData itemDataToCopy,
-        GameInventoryItem inventoryItem)
+    private static DbInventoryItem CreateTestBow(DbItemData itemData)
     {
-        MethodInfo method = typeof(AbstractCraftingSkill).GetMethod(
-            "CreateEnhancedItemData",
-            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return new DbInventoryItem
+        {
+            Id_nb = "test_fletching_bow",
+            Name = "test fletching bow",
+            Description = string.Empty,
+            MaxCount = 1,
+            Object_Type = (int)eObjectType.Longbow,
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Level = 47,
+            Quality = 99,
+            ItemData = itemData
+        };
+    }
 
-        return (DbItemData)method.Invoke(
-            craftingSkill,
-            new object[] { originalItem, enhancer, targetPlayer, itemDataToCopy, inventoryItem })!;
+    private static bool ShouldBuildBaseMaterialPreview(DbInventoryItem item)
+    {
+        MethodInfo method = typeof(EnhanceItem).GetMethod(
+            "ShouldBuildBaseMaterialPreview",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        return (bool)method.Invoke(null, new object[] { item })!;
+    }
+
+    private static TestCraftingPlayer CreateTestPlayer()
+    {
+        return (TestCraftingPlayer)RuntimeHelpers.GetUninitializedObject(typeof(TestCraftingPlayer));
     }
 
     private sealed class TestCraftingPlayer : GamePlayer
