@@ -124,7 +124,7 @@ function InventoryWindow() {
   const [viewingVault, setViewingVault] = useState(false);
   const { inventoryItems, refetchInventory } = usePlayerInventory(viewingVault);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<SortKey>("orderReceived");
+  const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
   const [isMovingVaultItems, setIsMovingVaultItems] = useState(false);
@@ -766,10 +766,9 @@ function InventoryWindow() {
       return;
     }
 
-    const objectId = selectedIds[0] ?? item.objectId;
     setIsDelvingItem(true);
     try {
-      await delveItemFromInventory(objectId);
+      await delveItemFromInventory(item.objectId);
     } finally {
       setIsDelvingItem(false);
     }
@@ -1060,6 +1059,11 @@ function InventoryWindow() {
                             {(
                               [
                                 {
+                                  label: "Bag Slot",
+                                  key: "bagSlot",
+                                  direction: "asc",
+                                },
+                                {
                                   label: "Order Received",
                                   key: "orderReceived",
                                   direction: "asc",
@@ -1067,11 +1071,6 @@ function InventoryWindow() {
                                 {
                                   label: "Object Type",
                                   key: "objectType",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "Bag Slot",
-                                  key: "bagSlot",
                                   direction: "asc",
                                 },
                                 {
@@ -1438,7 +1437,10 @@ function InventoryWindow() {
                 </button>
               </div>
               {(() => {
-                const primaryItem = selectedItems[0];
+                const lastSelectedId = selectedIds[selectedIds.length - 1];
+                const primaryItem = inventoryItems.find(
+                  (item) => item.objectId === lastSelectedId,
+                );
                 const canCraftOrRepair =
                   !!primaryItem &&
                   primaryItem.object_type >= 2 &&
