@@ -419,6 +419,15 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.AccountSlot = accountSlot + ch.Realm * 100 + (client.CharacterPage == 2 ? 10 : 0);
             ch.Gender = pdata.Gender;
 
+            if (!RealmLoyaltyService.IsCharacterAllowed(client, ch, out string loyaltyBlockReason))
+            {
+                client.Out.SendMessage(loyaltyBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (log.IsInfoEnabled)
+                    log.Info($"{client.Account.Name} tried to create {pdata.CharName} in realm {ch.Realm} while realm loyalty is locked.");
+
+                return true;
+            }
+
             // Set Race
             ch.Race = pdata.Race;
 
