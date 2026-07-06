@@ -1262,7 +1262,7 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.AlreadyHasProc);
 			}
 
-			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData)
+			if (HasEnhancementConflictForSkill(item.ItemData, eSkill)
 				&& !(DarknessFallsSealEnhancementService.CanApplySealRewards(item)
 					&& DarknessFallsSealEnhancementService.IsAvailable(player, item, eSkill)))
             {
@@ -1359,6 +1359,17 @@ namespace DOL.GS
 
 			ItemMetadata metadata = itemData.GetMetadata();
 			return MetadataContainsEnhancementSkill(metadata, skill);
+		}
+
+		private static bool HasEnhancementConflictForSkill(DbItemData itemData, eCraftingSkill skill)
+		{
+			if (itemData == null)
+				return false;
+
+			if (HasEnhancementOfSkill(itemData, skill))
+				return true;
+
+			return UsesItemCraftEnhancementSlot(skill) && itemData.BaseEnhancementType > 0;
 		}
 
 		private static bool MetadataContainsEnhancementSkill(ItemMetadata metadata, eCraftingSkill skill)
