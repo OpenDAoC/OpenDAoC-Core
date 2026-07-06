@@ -18,7 +18,6 @@ import {
   dropItem,
   equipItem,
   moveItemFromInventory,
-  moveVaultItemsToBackpack,
   repairItem,
   salvageItems,
   selfCraftItem,
@@ -121,13 +120,11 @@ function InventoryWindow() {
 
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
   const { iconVersion, showPicker, setIconVersion } = useIconVersion();
-  const [viewingVault, setViewingVault] = useState(false);
-  const { inventoryItems, refetchInventory } = usePlayerInventory(viewingVault);
+  const { inventoryItems, refetchInventory } = usePlayerInventory();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
-  const [isMovingVaultItems, setIsMovingVaultItems] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
   const [isUsingItem, setIsUsingItem] = useState(false);
@@ -229,7 +226,7 @@ function InventoryWindow() {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     const menuWidth = 280;
-    const menuHeight = viewingVault ? 320 : 280;
+    const menuHeight = 280;
 
     return {
       left: Math.max(
@@ -241,7 +238,7 @@ function InventoryWindow() {
         Math.min(contextMenu.y + 2, viewportHeight - menuHeight - 8),
       ),
     };
-  }, [contextMenu, viewingVault]);
+  }, [contextMenu]);
 
   const sortedItems = useMemo(() => {
     const next = [...inventoryItems];
@@ -624,12 +621,6 @@ function InventoryWindow() {
     setSelectedIds([]);
   };
 
-  const onToggleView = () => {
-    setViewingVault((prev) => !prev);
-    setSelectedIds([]);
-    closeMenus();
-  };
-
   const onBulkSalvage = async () => {
     if (salvageableSelectedIds.length === 0 || isSalvaging) {
       return;
@@ -646,26 +637,8 @@ function InventoryWindow() {
     }
   };
 
-  const onMoveSelectedVaultItemsToBackpack = async () => {
-    if (!viewingVault || selectedIds.length === 0 || isMovingVaultItems) {
-      return;
-    }
-
-    setIsMovingVaultItems(true);
-    try {
-      const response = await moveVaultItemsToBackpack(selectedIds);
-      if (!response?.success && response?.error) {
-        console.warn("[Inventory] move vault items failed", response.error);
-      }
-      setSelectedIds([]);
-      await refetchInventory();
-    } finally {
-      setIsMovingVaultItems(false);
-    }
-  };
-
   const onSellSelectedItems = async () => {
-    if (viewingVault || selectedIds.length === 0 || isSellingItems) {
+    if (selectedIds.length === 0 || isSellingItems) {
       return false;
     }
 
@@ -892,21 +865,6 @@ function InventoryWindow() {
         Salvage selected ({salvageableSelectedIds.length})
       </button>
 
-      {viewingVault && (
-        <button
-          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-          disabled={selectedIds.length === 0 || isMovingVaultItems}
-          onClick={async () => {
-            await onMoveSelectedVaultItemsToBackpack();
-            closeMenus();
-          }}
-        >
-          {isMovingVaultItems
-            ? "Moving items..."
-            : `Move Items to Backpack (${selectedIds.length})`}
-        </button>
-      )}
-
       <div className="my-1 border-t border-neutral-700"></div>
       <button
         className={`w-full text-left px-3 py-1 text-sm rounded disabled:opacity-40 flex justify-between items-center ${
@@ -914,12 +872,7 @@ function InventoryWindow() {
             ? "bg-red-950/70 text-red-200"
             : "text-neutral-100 hover:bg-neutral-800"
         }`}
-        disabled={
-          viewingVault ||
-          selectedIds.length === 0 ||
-          isSellingItems ||
-          !!sellError
-        }
+        disabled={selectedIds.length === 0 || isSellingItems || !!sellError}
         onClick={async () => {
           const soldSuccessfully = await onSellSelectedItems();
           if (soldSuccessfully) {
@@ -934,11 +887,9 @@ function InventoryWindow() {
         ) : (
           <>
             <div>
-              {viewingVault
-                ? "Sell selected (backpack only)"
-                : isSellingItems
-                  ? "Selling items..."
-                  : `Sell selected (${selectedIds.length})`}
+              {isSellingItems
+                ? "Selling items..."
+                : `Sell selected (${selectedIds.length})`}
             </div>
             <DAoCGold price={totalSellGold} />
           </>
@@ -962,10 +913,7 @@ function InventoryWindow() {
             className="text-sm relative nine-slice-frame select-none text-white flex flex-col"
             style={{ width: layout.windowWidth, height: layout.windowHeight }}
           >
-            <div className="relative z-40 pt-2 pb-1 flex justify-between items-center">
-              <div className="text-lg ysabeauBold">
-                {viewingVault ? "Vault" : ""}
-              </div>
+            <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
               <div
                 className={`pointer-events-none absolute left-0 -translate-y-[10px] text-sm ${
                   inventoryItems.length === 40
@@ -1186,15 +1134,6 @@ function InventoryWindow() {
                       <div className="border-t border-neutral-700 my-1" />
 
                       {renderSelectionActions(true)}
-
-                      <div className="border-t border-neutral-700 my-1" />
-
-                      {/*<button
-                      className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
-                      onClick={onToggleView}
-                    >
-                      {viewingVault ? "View Inventory" : "View Vault"}
-                    </button>*/}
                     </div>
                   )}
                 </div>
@@ -1405,10 +1344,7 @@ function InventoryWindow() {
                 <button
                   title="Sell selected item(s)"
                   disabled={
-                    viewingVault ||
-                    selectedIds.length === 0 ||
-                    isSellingItems ||
-                    !!sellError
+                    selectedIds.length === 0 || isSellingItems || !!sellError
                   }
                   onClick={() => {
                     void onSellSelectedItems();
