@@ -2730,6 +2730,268 @@ select.keep-reforge-field {
   transform: translateY(1px);
 }
 
+.craft-order-tabs {
+  height: 40px;
+  padding: 0 4px;
+}
+
+.craft-order-tabs .btui-tabs-tabs {
+  flex: 1 1 auto;
+}
+
+.craft-order-tabs .btui-tab {
+  height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  color: #c9b99f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.craft-order-tabs .btui-tab-active {
+  color: #fff0dc;
+}
+
+.craft-order-tabs .btui-tabs-action {
+  padding-left: 6px;
+}
+
+.craft-order-board-surface {
+  margin: 3px 4px 0;
+  border: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(9, 9, 8, 0.98), rgba(3, 3, 3, 0.99)),
+    rgba(0, 0, 0, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-order-board-toolbar {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  border: 1px solid rgba(72, 66, 58, 0.82);
+  background:
+    linear-gradient(180deg, rgba(21, 20, 18, 0.96), rgba(7, 7, 7, 0.98)),
+    rgba(0, 0, 0, 0.92);
+  padding: 7px 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.04),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72);
+}
+
+.craft-order-board-toolbar .lfg-field {
+  width: 220px !important;
+  flex: 0 0 220px;
+}
+
+.craft-order-skill-select {
+  flex: 0 0 auto;
+  text-align: left;
+}
+
+.craft-order-skill-button {
+  position: relative;
+  height: 28px;
+  width: 154px;
+  min-width: 154px !important;
+  justify-content: space-between !important;
+  gap: 0 !important;
+  border-color: rgba(76, 71, 64, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(20, 19, 17, 0.98), rgba(4, 4, 4, 0.98)),
+    rgba(0, 0, 0, 0.88) !important;
+  padding: 0 0 0 10px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.86),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7);
+  color: #d8d0c4 !important;
+  font-family: "Ysabeau Office", Georgia, serif;
+  font-size: 12px !important;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.95);
+}
+
+.craft-order-skill-button:hover:not(:disabled) {
+  border-color: rgba(98, 92, 82, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(28, 26, 23, 0.98), rgba(8, 8, 7, 0.98)),
+    rgba(0, 0, 0, 0.88) !important;
+}
+
+.craft-order-skill-label {
+  min-width: 0;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.craft-order-skill-arrow {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid rgba(63, 59, 53, 0.95);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.craft-order-skill-arrow::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #bcb4a8;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.95));
+}
+
+.craft-order-skill-menu {
+  width: 154px;
+  border-color: rgba(76, 71, 64, 0.98) !important;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 9, 0.99), rgba(0, 0, 0, 0.99)), #000 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 12px 22px rgba(0, 0, 0, 0.55) !important;
+}
+
+.craft-order-skill-option.bt-menu-item-button {
+  justify-content: flex-start;
+  height: 24px;
+  padding: 0 9px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.craft-town-board {
+  gap: 8px;
+}
+
+.craft-town-scroll {
+  padding: 0 3px 8px 0;
+}
+
+.craft-town-npc-card {
+  border-color: rgba(48, 45, 40, 0.95) !important;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 9, 0.94), rgba(3, 3, 3, 0.96)),
+    rgba(0, 0, 0, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 168, 0.035),
+    0 5px 12px rgba(0, 0, 0, 0.26);
+}
+
+.craft-town-npc-card.is-focused {
+  border-color: rgba(70, 66, 59, 0.98) !important;
+  box-shadow:
+    inset 3px 0 0 rgba(96, 90, 80, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 5px 12px rgba(0, 0, 0, 0.3);
+}
+
+.craft-town-npc-header {
+  min-height: 44px;
+  border-bottom-color: rgba(33, 31, 28, 0.96) !important;
+  background:
+    linear-gradient(90deg, rgba(22, 20, 17, 0.96), rgba(11, 11, 10, 0.92)),
+    rgba(0, 0, 0, 0.72) !important;
+  padding: 7px 10px !important;
+}
+
+.craft-town-npc-mark {
+  display: flex;
+  height: 26px;
+  width: 26px;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(70, 66, 59, 0.96);
+  background: rgba(0, 0, 0, 0.68);
+  color: #d8d0c0;
+  font-size: 11px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
+}
+
+.craft-town-needs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px 8px;
+}
+
+.craft-town-need-row {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: 36px minmax(0, 1fr) 104px 72px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(30, 29, 27, 0.95);
+  background:
+    linear-gradient(180deg, rgba(8, 8, 7, 0.9), rgba(0, 0, 0, 0.78)),
+    rgba(0, 0, 0, 0.62);
+  padding: 5px 8px;
+}
+
+.craft-town-need-row:hover {
+  border-color: rgba(76, 72, 66, 0.96);
+  background:
+    linear-gradient(180deg, rgba(15, 14, 12, 0.94), rgba(2, 2, 2, 0.82)),
+    rgba(0, 0, 0, 0.72);
+}
+
+.craft-town-item-slot {
+  border-color: rgba(79, 73, 66, 0.92) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
+    0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.craft-town-reward {
+  width: 104px;
+}
+
+.craft-town-craft-button.btui-button {
+  --btui-button-height: 30px;
+  --btui-button-min-width: 82px;
+  --btui-button-font-size: 13px;
+  flex: 0 0 82px;
+}
+
+.craft-order-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+}
+
+.craft-order-card-grid > * {
+  margin: 0 !important;
+}
+
+.craft-order-player-row {
+  min-height: 46px;
+  border-color: rgba(61, 57, 52, 0.88) !important;
+  background:
+    linear-gradient(180deg, rgba(14, 13, 12, 0.86), rgba(7, 7, 7, 0.82)),
+    rgba(0, 0, 0, 0.55) !important;
+}
+
+.craft-order-player-row:hover {
+  border-color: rgba(139, 118, 80, 0.95) !important;
+}
+
 .craft-bottom-tabs {
   height: 38px;
 }

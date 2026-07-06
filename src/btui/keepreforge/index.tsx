@@ -141,10 +141,10 @@ const MOCK_STATE: KeepReforgeState = {
       finalUtility: 60,
       requiredCraftSkill: 2,
       requiredCraftSkillName: "Tailoring",
-      requiredMaterialId: "arcanium_thread",
-      requiredMaterialName: "arcanium thread",
+      requiredMaterialId: "",
+      requiredMaterialName: "",
       materialsRequired: 12,
-      materialsDeposited: 0,
+      materialsDeposited: 12,
       albionResourcesRequired: 5,
       midgardResourcesRequired: 5,
       hiberniaResourcesRequired: 5,
@@ -188,10 +188,10 @@ const MOCK_STATE: KeepReforgeState = {
       finalUtility: 0,
       requiredCraftSkill: 2,
       requiredCraftSkillName: "Tailoring",
-      requiredMaterialId: "arcanium_thread",
-      requiredMaterialName: "arcanium thread",
+      requiredMaterialId: "",
+      requiredMaterialName: "",
       materialsRequired: 12,
-      materialsDeposited: 0,
+      materialsDeposited: 12,
       albionResourcesRequired: 5,
       midgardResourcesRequired: 5,
       hiberniaResourcesRequired: 5,
@@ -229,8 +229,8 @@ const MOCK_STATE: KeepReforgeState = {
       finalUtility: 58.34,
       requiredCraftSkill: 1,
       requiredCraftSkillName: "Weaponcrafting",
-      requiredMaterialId: "arcanium_metal_bars",
-      requiredMaterialName: "arcanium metal bars",
+      requiredMaterialId: "",
+      requiredMaterialName: "",
       materialsRequired: 12,
       materialsDeposited: 12,
       albionResourcesRequired: 5,
@@ -989,7 +989,7 @@ export default function KeepReforgeWindow() {
             {(state?.items || []).length === 0 && (
               <BTEmptyState className="keep-reforge-empty flex h-full flex-col justify-center gap-[14px] pb-[54px] text-[18px]">
                 <span className="keep-reforge-empty-mark" aria-hidden="true" />
-                <span>No eligible backpack items.</span>
+                <span>No eligible weapons, armor, or instruments.</span>
               </BTEmptyState>
             )}
           </BTContentWell>
@@ -1230,7 +1230,7 @@ export default function KeepReforgeWindow() {
                       ? selectedOrder.canClaim
                         ? "Choose final stats now, then claim the finished item."
                         : "Adjust the draft stats before a crafter starts the cook time."
-                      : `${selectedOrder.requiredCraftSkillName}, keep reforge ${selectedOrder.requiredMaterialName}.`
+                      : `${selectedOrder.requiredCraftSkillName} order at ${selectedOrder.keepName}.`
                     : selectedItem
                       ? "Check the preview, then place the item in the forge with this draft."
                       : "Select an item or order."}
@@ -1393,7 +1393,7 @@ export default function KeepReforgeWindow() {
             {selectedOrder && (
               <div className="mt-[6px] truncate text-[17px] text-[#9e9487]">
                 {selectedOrder.crafterSignature ||
-                  `local ${selectedOrder.requiredMaterialName}`}
+                  `${selectedOrder.requiredCraftSkillName} keep reforge`}
               </div>
             )}
           </BTContentWell>

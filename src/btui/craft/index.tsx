@@ -186,6 +186,289 @@ interface PendingTownCraft {
   need: TownOrderNeed;
 }
 
+const MOCK_CRAFT_ORDER_STATS = {
+  armor: {
+    itemName: "Tempered duskwood recurve bow",
+    minQuality: 99,
+  },
+  gems: [
+    { itemName: "Earthen essence jewel", itemIdNb: "mock_gem_earth" },
+    { itemName: "Airy shielding jewel", itemIdNb: "mock_gem_air" },
+    { itemName: "Fiery precision jewel", itemIdNb: "mock_gem_fire" },
+    { itemName: "Watery vigor jewel", itemIdNb: "mock_gem_water" },
+  ],
+};
+
+const MOCK_BROWSE_PLAYERS = [
+  {
+    playerName: "Aelric",
+    orders: [
+      {
+        id: "mock-browse-1",
+        itemName: "Tempered duskwood recurve bow",
+        itemIdNb: "mock_duskwood_bow",
+        itemStats: MOCK_CRAFT_ORDER_STATS,
+      },
+      {
+        id: "mock-browse-2",
+        itemName: "Runecarved shod staff",
+        itemIdNb: "mock_shod_staff",
+        itemStats: {
+          armor: { itemName: "Runecarved shod staff", minQuality: 98 },
+          gems: [
+            { itemName: "Mystic focus jewel", itemIdNb: "mock_gem_focus" },
+            { itemName: "Earthen warding jewel", itemIdNb: "mock_gem_ward" },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    playerName: "Brenna",
+    orders: [
+      {
+        id: "mock-browse-3",
+        itemName: "Balanced weighted throwing axes",
+        itemIdNb: "mock_throwing_axes",
+        itemStats: {
+          armor: {
+            itemName: "Balanced weighted throwing axes",
+            minQuality: 97,
+          },
+          gems: [{ itemName: "Quickness jewel", itemIdNb: "mock_gem_quick" }],
+        },
+      },
+    ],
+  },
+  {
+    playerName: "Cairbre",
+    orders: [
+      {
+        id: "mock-browse-4",
+        itemName: "Hardened blunt arrows",
+        itemIdNb: "mock_blunt_arrows",
+        itemStats: {
+          armor: { itemName: "Hardened blunt arrows", minQuality: 96 },
+          gems: [],
+        },
+      },
+    ],
+  },
+];
+
+const MOCK_ASSIGNED_ORDERS = [
+  {
+    id: "mock-assigned-1",
+    ordererName: "Muirenn",
+    itemName: "Gleaming composite bow",
+    itemIdNb: "mock_composite_bow",
+    totalEscrowed: 1850000,
+    itemStats: {
+      armor: { itemName: "Gleaming composite bow", minQuality: 99 },
+      gems: [
+        { itemName: "Dexterity jewel", itemIdNb: "mock_gem_dex" },
+        { itemName: "Archery focus jewel", itemIdNb: "mock_gem_archery" },
+      ],
+    },
+  },
+  {
+    id: "mock-assigned-2",
+    ordererName: "Toran",
+    itemName: "Balanced shod staff",
+    itemIdNb: "mock_balanced_staff",
+    totalEscrowed: 740000,
+    itemStats: {
+      armor: { itemName: "Balanced shod staff", minQuality: 98 },
+      gems: [{ itemName: "Power reserve jewel", itemIdNb: "mock_gem_power" }],
+    },
+  },
+];
+
+const MOCK_TOWN_ORDERS_RESPONSE: TownOrdersResponse = {
+  success: true,
+  inTown: true,
+  townName: "Cotswold",
+  searchRadius: 2500,
+  npcs: [],
+};
+
+const MOCK_TOWN_ORDERS: TownOrderNpc[] = [
+  {
+    npcId: "mock-town-1",
+    npcName: "Quartermaster Elowen",
+    guildName: "Cotswold Watch",
+    level: 35,
+    regionId: 1,
+    x: 560221,
+    y: 512320,
+    z: 2430,
+    distance: 380,
+    isFocused: true,
+    isHighCraftReferral: false,
+    needs: [
+      {
+        orderId: "mock-town-need-1",
+        recipeId: "mock_longbow_recipe",
+        displayName: "Reinforced patrol longbow",
+        itemName: "Reinforced patrol longbow",
+        model: 854,
+        objectType: 9,
+        itemLevel: 31,
+        slot: 0,
+        slotName: "Two Hand",
+        craftSkill: eCraftingSkill.Fletching,
+        craftSkillName: "Fletching",
+        craftSkillValue: 640,
+        recipeCraftLevel: 620,
+        minimumItemLevel: 30,
+        rewardMoney: 118500,
+        rewardText: "11g 85s",
+        craftPointReward: 6,
+      },
+      {
+        orderId: "mock-town-need-2",
+        recipeId: "mock_arrows_recipe",
+        displayName: "Bundle of siege-point arrows",
+        itemName: "Bundle of siege-point arrows",
+        model: 845,
+        objectType: 40,
+        itemLevel: 28,
+        slot: 0,
+        slotName: "Ammo",
+        craftSkill: eCraftingSkill.Fletching,
+        craftSkillName: "Fletching",
+        craftSkillValue: 560,
+        recipeCraftLevel: 540,
+        minimumItemLevel: 27,
+        rewardMoney: 76000,
+        rewardText: "7g 60s",
+        craftPointReward: 4,
+      },
+    ],
+  },
+  {
+    npcId: "mock-town-2",
+    npcName: "Bowyer Cedric",
+    guildName: "Market Craft Hall",
+    level: 42,
+    regionId: 1,
+    x: 560622,
+    y: 511940,
+    z: 2430,
+    distance: 620,
+    isFocused: false,
+    isHighCraftReferral: false,
+    needs: [
+      {
+        orderId: "mock-town-need-3",
+        recipeId: "mock_staff_recipe",
+        displayName: "Polished shod staff",
+        itemName: "Polished shod staff",
+        model: 19,
+        objectType: 8,
+        itemLevel: 35,
+        slot: 0,
+        slotName: "Two Hand",
+        craftSkill: eCraftingSkill.Fletching,
+        craftSkillName: "Fletching",
+        craftSkillValue: 720,
+        recipeCraftLevel: 700,
+        minimumItemLevel: 34,
+        rewardMoney: 142000,
+        rewardText: "14g 20s",
+        craftPointReward: 8,
+      },
+    ],
+  },
+];
+
+const MOCK_KEEP_REFORGE_ORDERS: KeepReforgeOrder[] = [
+  {
+    orderId: "mock-keep-1",
+    keepId: 12,
+    keepName: "Caer Berkstead",
+    ownerName: "Seren",
+    itemName: "Veteran scout longbow",
+    itemLevel: 45,
+    itemModel: 854,
+    originalUtility: 61,
+    finalUtility: 78,
+    requiredCraftSkill: eCraftingSkill.Fletching,
+    requiredCraftSkillName: "Fletching",
+    requiredMaterialId: "",
+    requiredMaterialName: "",
+    materialsRequired: 18,
+    materialsDeposited: 18,
+    albionResourcesRequired: 120,
+    midgardResourcesRequired: 0,
+    hiberniaResourcesRequired: 0,
+    albionResourcesStored: 120,
+    midgardResourcesStored: 0,
+    hiberniaResourcesStored: 0,
+    feedBlocksRequired: 3,
+    feedBlocksCompleted: 1,
+    feedBlockSeconds: 1800,
+    nextFeedSeconds: 900,
+    status: 2,
+    statusName: "awaiting crafter",
+    priorityContractSeconds: 0,
+    canBuyPriorityContract: false,
+    secondsRemaining: 7200,
+    isMine: false,
+    canDeposit: false,
+    canStart: true,
+    canClaim: false,
+    canCancel: false,
+    canEditStats: false,
+    stats: [
+      { property: 1, value: 22 },
+      { property: 19, value: 7 },
+    ],
+  },
+  {
+    orderId: "mock-keep-2",
+    keepId: 14,
+    keepName: "Caer Benowyc",
+    ownerName: "Dafydd",
+    itemName: "Watch captain's shod staff",
+    itemLevel: 41,
+    itemModel: 19,
+    originalUtility: 54,
+    finalUtility: 69,
+    requiredCraftSkill: eCraftingSkill.Fletching,
+    requiredCraftSkillName: "Fletching",
+    requiredMaterialId: "",
+    requiredMaterialName: "",
+    materialsRequired: 12,
+    materialsDeposited: 12,
+    albionResourcesRequired: 80,
+    midgardResourcesRequired: 0,
+    hiberniaResourcesRequired: 0,
+    albionResourcesStored: 80,
+    midgardResourcesStored: 0,
+    hiberniaResourcesStored: 0,
+    feedBlocksRequired: 2,
+    feedBlocksCompleted: 2,
+    feedBlockSeconds: 1200,
+    nextFeedSeconds: 0,
+    status: 2,
+    statusName: "awaiting crafter",
+    priorityContractSeconds: 0,
+    canBuyPriorityContract: false,
+    secondsRemaining: 3600,
+    isMine: false,
+    canDeposit: false,
+    canStart: true,
+    canClaim: false,
+    canCancel: false,
+    canEditStats: false,
+    stats: [
+      { property: 2, value: 19 },
+      { property: 20, value: 5 },
+    ],
+  },
+];
+
 function Craft({
   chosenCraftSkill,
   setChosenCraftSkill,
@@ -830,11 +1113,31 @@ function Craft({
     "browse" | "mine" | "town" | "keepReforge"
   >("browse");
   const [ordersSearch, setOrdersSearch] = useState("");
+  const useMockCraftOrders =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("mock") === "true";
+  const activeOrdersPlayers = useMockCraftOrders
+    ? MOCK_BROWSE_PLAYERS
+    : ordersPlayers;
+  const activeMyAssigned = useMockCraftOrders
+    ? MOCK_ASSIGNED_ORDERS
+    : myAssigned;
+  const activeMyPlaced = useMockCraftOrders ? [] : myPlaced;
+  const activeKeepReforgeOrders = useMockCraftOrders
+    ? MOCK_KEEP_REFORGE_ORDERS
+    : keepReforgeOrders;
+  const activeKeepReforgeCrafterRewards = useMockCraftOrders
+    ? { bounty: 350, skill: 7 }
+    : keepReforgeCrafterRewards;
+  const activeTownOrders = useMockCraftOrders ? MOCK_TOWN_ORDERS : townOrders;
+  const activeTownOrdersResponse = useMockCraftOrders
+    ? { ...MOCK_TOWN_ORDERS_RESPONSE, npcs: MOCK_TOWN_ORDERS }
+    : townOrdersResponse;
 
   // Browse list with own orders stripped out (by ID, handles multi-char accounts)
   const browsePlayers = useMemo(() => {
-    const myOrderIds = new Set(myPlaced.map((o: any) => String(o.id)));
-    return ordersPlayers
+    const myOrderIds = new Set(activeMyPlaced.map((o: any) => String(o.id)));
+    return activeOrdersPlayers
       .map((p: any) => ({
         ...p,
         orders: (p.orders as any[]).filter(
@@ -842,7 +1145,7 @@ function Craft({
         ),
       }))
       .filter((p: any) => (p.orders as any[]).length > 0);
-  }, [ordersPlayers, myPlaced]);
+  }, [activeOrdersPlayers, activeMyPlaced]);
 
   const fetchOrdersList = async () => {
     if (!playerInfo) return;
@@ -1024,7 +1327,7 @@ function Craft({
 
   // Initial load + polling when panel is open
   useEffect(() => {
-    if (!showOrdersPanel) return;
+    if (!showOrdersPanel || useMockCraftOrders) return;
     fetchOrdersList();
     fetchMyOrders();
     fetchKeepReforgeOrders();
@@ -1036,12 +1339,12 @@ function Craft({
       fetchTownOrders();
     }, 12000);
     return () => clearInterval(id);
-  }, [showOrdersPanel, chosenCraftSkill]);
+  }, [showOrdersPanel, chosenCraftSkill, useMockCraftOrders]);
 
   useEffect(() => {
-    if (!showOrdersPanel || ordersTab !== "town") return;
+    if (!showOrdersPanel || ordersTab !== "town" || useMockCraftOrders) return;
     fetchTownOrders();
-  }, [ordersTab, focusedTownNpcId]);
+  }, [ordersTab, focusedTownNpcId, useMockCraftOrders]);
 
   useEffect(() => {
     if (!windowExtraData) return;
@@ -1084,27 +1387,23 @@ function Craft({
     return raw;
   };
 
-  const getKeepReforgeMaterialsLabel = (order: KeepReforgeOrder) => {
-    const count = Math.max(0, order.materialsRequired);
-    const name = order.requiredMaterialName || "materials";
-    return `${count} ${name}`;
-  };
-
   const getKeepReforgeRewardLabel = (order: KeepReforgeOrder) => {
     const rewards: string[] = [];
-    if (keepReforgeCrafterRewards.skill > 0) {
+    if (activeKeepReforgeCrafterRewards.skill > 0) {
       rewards.push(
-        `+${keepReforgeCrafterRewards.skill} ${order.requiredCraftSkillName}`,
+        `+${activeKeepReforgeCrafterRewards.skill} ${order.requiredCraftSkillName}`,
       );
     }
-    if (keepReforgeCrafterRewards.bounty > 0 && !order.isMine) {
-      rewards.push(`${keepReforgeCrafterRewards.bounty} BP`);
+    if (activeKeepReforgeCrafterRewards.bounty > 0 && !order.isMine) {
+      rewards.push(`${activeKeepReforgeCrafterRewards.bounty} BP`);
     }
     return rewards.join(" + ");
   };
 
   if (!playerInfo) return <div></div>;
-  if (parentCraftCategories?.length === 0) return <div></div>;
+  if (!showOrdersPanel && parentCraftCategories?.length === 0) {
+    return <div></div>;
+  }
 
   const totalIngredientsPrice = selectedRecipe?.ingredients
     .filter((a) => a.needed > a.currentCount)
@@ -1117,6 +1416,66 @@ function Craft({
     craftQueue.length > 0
       ? calculateQueueIngredients.every((ing) => ing.currentCount >= ing.needed)
       : selectedRecipe?.buyButtonDisabled;
+
+  const visibleBrowsePlayers = browsePlayers.filter(
+    (p: any) =>
+      !ordersSearch ||
+      (p.playerName as string)
+        .toLowerCase()
+        .includes(ordersSearch.toLowerCase()),
+  );
+  const openOrderCount = browsePlayers.reduce(
+    (sum: number, player: any) => sum + ((player.orders as any[])?.length ?? 0),
+    0,
+  );
+  const townNeedCount = activeTownOrders.reduce(
+    (sum: number, npc) => sum + npc.needs.length,
+    0,
+  );
+  const orderBoardTitle =
+    ordersTab === "browse"
+      ? "Browse Orders"
+      : ordersTab === "mine"
+        ? "Accepted Orders"
+        : ordersTab === "town"
+          ? activeTownOrdersResponse?.inTown
+            ? activeTownOrdersResponse?.townName || "Town Orders"
+            : "Town Orders"
+          : "Keep Reforging";
+  const orderBoardSubtitle =
+    ordersTab === "browse"
+      ? selectedOrdersPlayer
+        ? `${(selectedOrdersPlayer.orders as any[])?.length ?? 0} open order${
+            ((selectedOrdersPlayer.orders as any[])?.length ?? 0) === 1
+              ? ""
+              : "s"
+          } for this crafter`
+        : `${openOrderCount} open order${openOrderCount === 1 ? "" : "s"} across ${
+            browsePlayers.length
+          } player${browsePlayers.length === 1 ? "" : "s"}`
+      : ordersTab === "mine"
+        ? `${activeMyAssigned.length} accepted order${
+            activeMyAssigned.length === 1 ? "" : "s"
+          }`
+        : ordersTab === "town"
+          ? `Nearby requests for ${getCraftSkillName(chosenCraftSkill)}`
+          : `${activeKeepReforgeOrders.length} keep reforge order${
+              activeKeepReforgeOrders.length === 1 ? "" : "s"
+            }`;
+  const refreshOrders = () => {
+    if (useMockCraftOrders) return;
+    fetchOrdersList();
+    fetchMyOrders();
+    fetchKeepReforgeOrders();
+    fetchTownOrders();
+  };
+
+  const handleOrdersCraftSkillChange = (skill: eCraftingSkill) => {
+    setChosenCraftSkill(skill);
+    setSearchItemsToShow([]);
+    setSelectedOrdersPlayer(null);
+    setOrdersSearch("");
+  };
 
   return (
     <div
@@ -1249,151 +1608,160 @@ function Craft({
         </div>
       )}
       {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
-        <div className="flex h-full w-full flex-row gap-[8px] px-[4px] pt-0">
+        <div
+          className={`flex h-full w-full flex-row px-[4px] pt-0 ${
+            showOrdersPanel ? "" : "gap-[8px]"
+          }`}
+        >
           {/* LEFT PANEL: Skill header + search + recipe list */}
-          <BTPanel
-            variant="embedded"
-            className="flex h-full w-[380px] shrink-0 flex-col"
-          >
-            <BTHeaderBar
-              data-tauri-drag-region
-              surface="transparent"
-              className="px-[8px]"
+          {!showOrdersPanel && (
+            <BTPanel
+              variant="embedded"
+              className="flex h-full w-[380px] shrink-0 flex-col"
             >
-              <Tooltip
-                overlayClassName="pop-in pointer-events-none"
-                destroyTooltipOnHide={true}
-                placement="top"
-                trigger={["hover"]}
-                overlay={
-                  <div className="px-2 py-1 bg-black text-white">
-                    Click to refresh your items
-                  </div>
-                }
+              <BTHeaderBar
+                data-tauri-drag-region
+                surface="transparent"
+                className="px-[8px]"
               >
-                <BTHeaderButton
-                  type="button"
-                  className="text-base"
-                  onClick={() => {
-                    console.log("[Craft] onClickCraft refetchInventory");
-                    refetchManualCraftCategories();
-                    refetchInventory();
-                  }}
-                >
-                  Craft
-                </BTHeaderButton>
-              </Tooltip>
-
-              <div className="flex items-center gap-[8px]">
-                <Menu
-                  as="div"
-                  className="relative"
-                  style={{ width: "fit-content" }}
-                >
-                  <MenuButton as={BTMenuButton} surface="ghost" compact>
-                    <span className="max-w-[135px] overflow-hidden text-ellipsis whitespace-nowrap leading-none">
-                      {getCraftSkillName(chosenCraftSkill)}
-                    </span>
-                    <span className="text-[11px] text-neutral-400">v</span>
-                  </MenuButton>
-                  <MenuItems
-                    as={BTMenuItems}
-                    surface="flat"
-                    className="absolute left-1/2 mt-2 w-40 -translate-x-1/2 origin-top p-1"
-                  >
-                    {craftSkills.map((skill: CraftSkill, key) => (
-                      <MenuItem key={`${key}-${skill.name}-${skill.value}`}>
-                        {({}) => (
-                          <BTMenuItemButton
-                            onClick={() => {
-                              setChosenCraftSkill(skill.value);
-                              setSearchItemsToShow([]);
-                            }}
-                          >
-                            {skill.name}
-                          </BTMenuItemButton>
-                        )}
-                      </MenuItem>
-                    ))}
-                  </MenuItems>
-                </Menu>
-                <BTProgressBar
-                  percent={
-                    (getCraftSkill(playerInfo, chosenCraftSkill) / 1100) * 100
-                  }
-                  label={`${getCraftSkill(playerInfo, chosenCraftSkill)}/1100`}
-                  surface="embedded"
-                  className="h-[18px] w-[86px] text-center text-[11px] leading-[18px]"
-                />
-              </div>
-            </BTHeaderBar>
-            <BTTextField
-              surface="embedded"
-              className="mb-[6px] mt-[4px] h-[28px] shrink-0 px-[8px] py-0 text-[12px]"
-              placeholder="Search for an item"
-              onChange={(e) => onSearchChange(e)}
-            />
-            <BTContentWell
-              surface="embedded"
-              className="flex-1 overflow-y-auto"
-            >
-              {searchItemsToShow.length > 0 &&
-                searchItemsToShow.map((item: any) => (
-                  <CraftItemButton
-                    key={"searchitem" + item.id_nb}
-                    item={item}
-                    playerInfo={playerInfo}
-                    chosenCraftSkill={chosenCraftSkill}
-                    selectedItem={selectedItem}
-                    onSelect={setSelectedItem}
-                    onAddToQueue={addToQueue}
-                  />
-                ))}
-              {searchItemsToShow.length === 0 &&
-                parentCraftCategories.map((parent: ParentCraftCategory, key) =>
-                  parent.children.map((category: CraftCategory) => (
-                    <div key={`${key}-${category.name}`}>
-                      <BTListRowButton
-                        type="button"
-                        compact
-                        surface="embedded"
-                        className="h-[26px] text-sm"
-                        onClick={() => onClickCategory(category)}
-                      >
-                        <BTChip
-                          surface="flat"
-                          tone="soft"
-                          className="flex h-[16px] w-[16px] items-center justify-center px-0 py-0 text-[11px] leading-none"
-                        >
-                          {openedCategories.includes(category.name) ? "+" : "-"}
-                        </BTChip>
-                        <span className="ysabeauBold min-w-0 flex-1 truncate px-1 text-left text-neutral-100">
-                          {category.name}
-                        </span>
-                      </BTListRowButton>
-                      {openedCategories.includes(category.name) &&
-                        category.items.map((item: CraftRecipe) => (
-                          <CraftItemButton
-                            key={item.id_nb}
-                            item={item}
-                            playerInfo={playerInfo}
-                            chosenCraftSkill={chosenCraftSkill}
-                            selectedItem={selectedItem}
-                            onSelect={setSelectedItem}
-                            onAddToQueue={addToQueue}
-                            categoryName={category.name}
-                          />
-                        ))}
+                <Tooltip
+                  overlayClassName="pop-in pointer-events-none"
+                  destroyTooltipOnHide={true}
+                  placement="top"
+                  trigger={["hover"]}
+                  overlay={
+                    <div className="px-2 py-1 bg-black text-white">
+                      Click to refresh your items
                     </div>
-                  )),
-                )}
-            </BTContentWell>
-          </BTPanel>
+                  }
+                >
+                  <BTHeaderButton
+                    type="button"
+                    className="text-base"
+                    onClick={() => {
+                      console.log("[Craft] onClickCraft refetchInventory");
+                      refetchManualCraftCategories();
+                      refetchInventory();
+                    }}
+                  >
+                    Craft
+                  </BTHeaderButton>
+                </Tooltip>
 
-          {/* RIGHT PANEL: Item details + ingredients + buttons */}
+                <div className="flex items-center gap-[8px]">
+                  <Menu
+                    as="div"
+                    className="relative"
+                    style={{ width: "fit-content" }}
+                  >
+                    <MenuButton as={BTMenuButton} surface="ghost" compact>
+                      <span className="max-w-[135px] overflow-hidden text-ellipsis whitespace-nowrap leading-none">
+                        {getCraftSkillName(chosenCraftSkill)}
+                      </span>
+                      <span className="text-[11px] text-neutral-400">v</span>
+                    </MenuButton>
+                    <MenuItems
+                      as={BTMenuItems}
+                      surface="flat"
+                      className="absolute left-1/2 mt-2 w-40 -translate-x-1/2 origin-top p-1"
+                    >
+                      {craftSkills.map((skill: CraftSkill, key) => (
+                        <MenuItem key={`${key}-${skill.name}-${skill.value}`}>
+                          {({}) => (
+                            <BTMenuItemButton
+                              onClick={() => {
+                                setChosenCraftSkill(skill.value);
+                                setSearchItemsToShow([]);
+                              }}
+                            >
+                              {skill.name}
+                            </BTMenuItemButton>
+                          )}
+                        </MenuItem>
+                      ))}
+                    </MenuItems>
+                  </Menu>
+                  <BTProgressBar
+                    percent={
+                      (getCraftSkill(playerInfo, chosenCraftSkill) / 1100) * 100
+                    }
+                    label={`${getCraftSkill(playerInfo, chosenCraftSkill)}/1100`}
+                    surface="embedded"
+                    className="h-[18px] w-[86px] text-center text-[11px] leading-[18px]"
+                  />
+                </div>
+              </BTHeaderBar>
+              <BTTextField
+                surface="embedded"
+                className="mb-[6px] mt-[4px] h-[28px] shrink-0 px-[8px] py-0 text-[12px]"
+                placeholder="Search for an item"
+                onChange={(e) => onSearchChange(e)}
+              />
+              <BTContentWell
+                surface="embedded"
+                className="flex-1 overflow-y-auto"
+              >
+                {searchItemsToShow.length > 0 &&
+                  searchItemsToShow.map((item: any) => (
+                    <CraftItemButton
+                      key={"searchitem" + item.id_nb}
+                      item={item}
+                      playerInfo={playerInfo}
+                      chosenCraftSkill={chosenCraftSkill}
+                      selectedItem={selectedItem}
+                      onSelect={setSelectedItem}
+                      onAddToQueue={addToQueue}
+                    />
+                  ))}
+                {searchItemsToShow.length === 0 &&
+                  parentCraftCategories.map(
+                    (parent: ParentCraftCategory, key) =>
+                      parent.children.map((category: CraftCategory) => (
+                        <div key={`${key}-${category.name}`}>
+                          <BTListRowButton
+                            type="button"
+                            compact
+                            surface="embedded"
+                            className="h-[26px] text-sm"
+                            onClick={() => onClickCategory(category)}
+                          >
+                            <BTChip
+                              surface="flat"
+                              tone="soft"
+                              className="flex h-[16px] w-[16px] items-center justify-center px-0 py-0 text-[11px] leading-none"
+                            >
+                              {openedCategories.includes(category.name)
+                                ? "+"
+                                : "-"}
+                            </BTChip>
+                            <span className="ysabeauBold min-w-0 flex-1 truncate px-1 text-left text-neutral-100">
+                              {category.name}
+                            </span>
+                          </BTListRowButton>
+                          {openedCategories.includes(category.name) &&
+                            category.items.map((item: CraftRecipe) => (
+                              <CraftItemButton
+                                key={item.id_nb}
+                                item={item}
+                                playerInfo={playerInfo}
+                                chosenCraftSkill={chosenCraftSkill}
+                                selectedItem={selectedItem}
+                                onSelect={setSelectedItem}
+                                onAddToQueue={addToQueue}
+                                categoryName={category.name}
+                              />
+                            ))}
+                        </div>
+                      )),
+                  )}
+              </BTContentWell>
+            </BTPanel>
+          )}
+
+          {/* RIGHT PANEL: Item details, ingredients, or orders */}
           <BTPanel
-            variant="framed"
-            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+            variant={showOrdersPanel ? "embedded" : "framed"}
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden text-left"
           >
             {/* ── Orders panel ─────────────────────────────────────────── */}
             {showOrdersPanel && (
@@ -1401,7 +1769,8 @@ function Craft({
                 {/* ── Tab bar + refresh (always visible) ── */}
                 <BTTabs
                   size="compact"
-                  barLength="short"
+                  barLength="long"
+                  fill
                   className="btui-tabs-bare craft-order-tabs shrink-0"
                   value={ordersTab}
                   onValueChange={(tab) => {
@@ -1410,36 +1779,12 @@ function Craft({
                     );
                     setSelectedOrdersPlayer(null);
                   }}
-                  tabs={
-                    ordersTab === "browse" && selectedOrdersPlayer
-                      ? []
-                      : [
-                          { value: "browse", label: "Browse" },
-                          {
-                            value: "mine",
-                            label: (
-                              <>
-                                Accepted
-                                {myAssigned.length > 0
-                                  ? ` (${myAssigned.length})`
-                                  : ""}
-                              </>
-                            ),
-                          },
-                          { value: "town", label: "Town Orders" },
-                          {
-                            value: "keepReforge",
-                            label: (
-                              <>
-                                Keep Reforging
-                                {keepReforgeOrders.length > 0
-                                  ? ` (${keepReforgeOrders.length})`
-                                  : ""}
-                              </>
-                            ),
-                          },
-                        ]
-                  }
+                  tabs={[
+                    { value: "browse", label: "Browse" },
+                    { value: "mine", label: "Accepted" },
+                    { value: "town", label: "Town Orders" },
+                    { value: "keepReforge", label: "Keep Reforging" },
+                  ]}
                   leadingAction={
                     ordersTab === "browse" && selectedOrdersPlayer ? (
                       <BTButton
@@ -1452,40 +1797,121 @@ function Craft({
                       </BTButton>
                     ) : undefined
                   }
+                  trailingAction={
+                    <BTButton
+                      variant="toolbar"
+                      surface="flat"
+                      onClick={refreshOrders}
+                      className="h-[26px] min-w-0 px-[9px] text-[10px]"
+                      title="Refresh"
+                    >
+                      <FaSyncAlt aria-hidden="true" />
+                    </BTButton>
+                  }
                 />
-
-                {/* ── Browse: player list ── */}
-                {ordersTab === "browse" && !selectedOrdersPlayer && (
-                  <div className="flex-1 flex flex-col overflow-hidden min-h-0 w-full">
-                    {/* Search bar */}
-                    <div className="pl-1 pr-1 pb-1 shrink-0">
+                <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">
+                  <div className="craft-order-board-toolbar shrink-0">
+                    <div className="min-w-0 flex-1 text-left">
+                      <div className="ysabeauBold truncate text-[15px] leading-[17px] text-neutral-100">
+                        {selectedOrdersPlayer?.playerName ?? orderBoardTitle}
+                      </div>
+                      <div className="mt-[2px] truncate text-[10px] leading-[12px] text-neutral-500">
+                        {orderBoardSubtitle}
+                      </div>
+                    </div>
+                    <Menu
+                      as="div"
+                      className="craft-order-skill-select relative"
+                    >
+                      <MenuButton
+                        as={BTMenuButton}
+                        surface="flat"
+                        compact
+                        className="craft-order-skill-button justify-between"
+                      >
+                        <span className="craft-order-skill-label">
+                          {getCraftSkillName(chosenCraftSkill)}
+                        </span>
+                        <span
+                          className="craft-order-skill-arrow"
+                          aria-hidden="true"
+                        />
+                      </MenuButton>
+                      <MenuItems
+                        as={BTMenuItems}
+                        surface="flat"
+                        className="craft-order-skill-menu absolute right-0 z-[1000] mt-2 origin-top-right p-1"
+                      >
+                        {craftSkills.map((skill: CraftSkill, key) => (
+                          <MenuItem key={`orders-${key}-${skill.name}`}>
+                            {({}) => (
+                              <BTMenuItemButton
+                                className="craft-order-skill-option"
+                                onClick={() =>
+                                  handleOrdersCraftSkillChange(skill.value)
+                                }
+                              >
+                                {skill.name}
+                              </BTMenuItemButton>
+                            )}
+                          </MenuItem>
+                        ))}
+                      </MenuItems>
+                    </Menu>
+                    {ordersTab === "browse" && !selectedOrdersPlayer && (
                       <BTTextField
                         type="text"
-                        placeholder="Search player…"
+                        placeholder="Search player..."
                         value={ordersSearch}
                         surface="flat"
                         onChange={(e) => setOrdersSearch(e.target.value)}
-                        className="h-[26px] px-[8px] py-0 text-xs"
+                        className="h-[26px] w-[220px] shrink-0 px-[8px] py-0 text-xs"
                       />
+                    )}
+                    <div className="flex shrink-0 items-center gap-[5px]">
+                      <BTChip
+                        surface="flat"
+                        tone="highlight"
+                        className="h-[22px] px-[7px] text-[10px]"
+                      >
+                        Open {openOrderCount}
+                      </BTChip>
+                      {ordersTab !== "town" && (
+                        <BTChip
+                          surface="flat"
+                          tone="soft"
+                          className="h-[22px] px-[7px] text-[10px]"
+                        >
+                          Accepted {activeMyAssigned.length}
+                        </BTChip>
+                      )}
+                      <BTChip
+                        surface="flat"
+                        tone="soft"
+                        className="h-[22px] px-[7px] text-[10px]"
+                      >
+                        Town {townNeedCount}
+                      </BTChip>
                     </div>
-                    <div className="flex-1 overflow-y-auto min-h-0 px-1">
-                      {ordersListLoading && ordersPlayers.length === 0 && (
-                        <BTEmptyState className="h-16">Loading…</BTEmptyState>
-                      )}
-                      {!ordersListLoading && browsePlayers.length === 0 && (
-                        <BTEmptyState className="h-16">
-                          No open orders for your realm.
-                        </BTEmptyState>
-                      )}
-                      {browsePlayers
-                        .filter(
-                          (p: any) =>
-                            !ordersSearch ||
-                            (p.playerName as string)
-                              .toLowerCase()
-                              .includes(ordersSearch.toLowerCase()),
-                        )
-                        .map((p: any) => {
+                  </div>
+
+                  {/* ── Browse: player list ── */}
+                  {ordersTab === "browse" && !selectedOrdersPlayer && (
+                    <div className="flex-1 flex flex-col overflow-hidden min-h-0 w-full">
+                      <div className="flex-1 overflow-y-auto min-h-0 px-1 pb-2">
+                        {ordersListLoading &&
+                          activeOrdersPlayers.length === 0 && (
+                            <BTEmptyState className="h-16">
+                              Loading…
+                            </BTEmptyState>
+                          )}
+                        {!ordersListLoading &&
+                          visibleBrowsePlayers.length === 0 && (
+                            <BTEmptyState className="h-16">
+                              No open orders for your realm.
+                            </BTEmptyState>
+                          )}
+                        {visibleBrowsePlayers.map((p: any) => {
                           const armorCount = (p.orders as any[]).filter(
                             (o: any) => resolveItemStats(o)?.armor,
                           ).length;
@@ -1499,7 +1925,7 @@ function Craft({
                             <BTListRowButton
                               key={p.playerName}
                               surface="flat"
-                              className="mb-[4px] px-[10px] py-[8px]"
+                              className="craft-order-player-row mb-[5px] px-[10px] py-[8px]"
                               onClick={() => setSelectedOrdersPlayer(p)}
                             >
                               <div className="flex-1 min-w-0">
@@ -1521,18 +1947,401 @@ function Craft({
                                   )}
                                 </div>
                               </div>
+                              <div className="flex shrink-0 items-center gap-[6px] text-[10px] text-neutral-400">
+                                <BTChip
+                                  surface="flat"
+                                  tone="highlight"
+                                  className="h-[20px] px-[6px]"
+                                >
+                                  {orderCount} open
+                                </BTChip>
+                                <span className="ysabeauBold text-btgold">
+                                  View
+                                </span>
+                              </div>
                             </BTListRowButton>
                           );
                         })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* ── Browse: player detail (orders page) ── */}
-                {ordersTab === "browse" && selectedOrdersPlayer && (
-                  <div className="flex-1 overflow-y-auto min-h-0 pt-1">
-                    {(selectedOrdersPlayer.orders as any[]).map(
-                      (order: any) => {
+                  {/* ── Browse: player detail (orders page) ── */}
+                  {ordersTab === "browse" && selectedOrdersPlayer && (
+                    <div className="craft-order-card-grid flex-1 overflow-y-auto min-h-0 px-1 pb-2 pt-1">
+                      {(selectedOrdersPlayer.orders as any[]).map(
+                        (order: any) => {
+                          const stats = resolveItemStats(order);
+                          const gems: any[] = stats?.gems ?? [];
+                          const armor = stats?.armor;
+                          const displayName =
+                            armor?.itemName ??
+                            order.itemName ??
+                            order.item_name ??
+                            order.itemIdNb ??
+                            order.item_id_nb ??
+                            "";
+                          const minQ = armor?.minQuality ?? null;
+                          return (
+                            <BTDataCard key={order.id} className="mx-2 mb-2">
+                              {/* Order header */}
+                              <BTDataCardHeader>
+                                <div className="flex-1 min-w-0 pr-2">
+                                  <div className="text-sm font-semibold text-neutral-100">
+                                    {displayName}
+                                    {minQ ? (
+                                      <span className="ml-1 text-xs text-neutral-400 font-normal">
+                                        min {minQ}%
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              </BTDataCardHeader>
+                              {/* Gems */}
+                              {gems.length > 0 && (
+                                <div className="px-3 pt-1.5 pb-1 space-y-1">
+                                  {gems.map((g: any, i: number) => {
+                                    const gemName =
+                                      g.itemName ??
+                                      g.item_name ??
+                                      g.name ??
+                                      `Gem ${i + 1}`;
+                                    const gemIdNb =
+                                      g.itemIdNb ?? g.item_id_nb ?? "";
+                                    const model =
+                                      SC_MODEL_MAP[gemIdNb.toLowerCase()];
+                                    return (
+                                      <div
+                                        key={i}
+                                        className="flex items-center gap-1.5"
+                                      >
+                                        {model ? (
+                                          <div
+                                            style={{
+                                              background: getItemImageUrl2(
+                                                model,
+                                                0.75,
+                                                iconVersion,
+                                              ),
+                                              flexShrink: 0,
+                                            }}
+                                            className="w-6 h-6"
+                                          />
+                                        ) : (
+                                          <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth={1.5}
+                                            stroke="currentColor"
+                                            className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-50"
+                                          >
+                                            <path
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                              d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                                            />
+                                          </svg>
+                                        )}
+                                        <div className="text-xs text-neutral-300">
+                                          {gemName}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                              {/* Send Price Request */}
+                              <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
+                                {requestedOrderIds.has(order.id) ? (
+                                  <div className="flex items-center gap-1.5 text-emerald-400">
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      fill="none"
+                                      viewBox="0 0 24 24"
+                                      strokeWidth={2.5}
+                                      stroke="currentColor"
+                                      className="w-4 h-4 flex-shrink-0"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M5 13l4 4L19 7"
+                                      />
+                                    </svg>
+                                    <span className="text-xs font-medium">
+                                      Requested
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <img
+                                      src="/client/gold.webp"
+                                      className="w-[14px] h-[10px] flex-shrink-0"
+                                    />
+                                    <BTTextField
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      placeholder="Gold amount…"
+                                      value={priceRequestInputs[order.id] ?? ""}
+                                      surface="flat"
+                                      onChange={(e) =>
+                                        setPriceRequestInputs((prev) => ({
+                                          ...prev,
+                                          [order.id]: e.target.value,
+                                        }))
+                                      }
+                                      className="h-[26px] w-24 px-[8px] py-0 text-xs"
+                                    />
+                                    <BTButton
+                                      variant="toolbar"
+                                      surface="flat"
+                                      disabled={
+                                        sendingRequestId === order.id ||
+                                        !priceRequestInputs[order.id] ||
+                                        parseFloat(
+                                          priceRequestInputs[order.id] ?? "0",
+                                        ) <= 0
+                                      }
+                                      onClick={() =>
+                                        handleSendPriceRequest(order.id)
+                                      }
+                                      className="h-[26px] min-w-0 px-[10px] text-[10px]"
+                                    >
+                                      {sendingRequestId === order.id
+                                        ? "Sending…"
+                                        : "Request"}
+                                    </BTButton>
+                                  </>
+                                )}
+                              </div>
+                            </BTDataCard>
+                          );
+                        },
+                      )}
+                    </div>
+                  )}
+
+                  {/* Town Orders tab */}
+                  {ordersTab === "town" && (
+                    <div className="craft-town-board flex min-h-0 flex-1 flex-col overflow-hidden px-2 pb-2 pt-2">
+                      {townOrdersLoading && activeTownOrders.length === 0 && (
+                        <BTEmptyState className="h-full">
+                          Loading...
+                        </BTEmptyState>
+                      )}
+                      {!townOrdersLoading &&
+                        activeTownOrders.length === 0 &&
+                        activeTownOrdersResponse?.highCraftReferralMessage && (
+                          <div className="flex min-h-0 flex-1 items-center justify-center px-12 text-center">
+                            <div className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 text-sm leading-6 text-[#f0cf62]">
+                              {
+                                activeTownOrdersResponse.highCraftReferralMessage
+                              }
+                            </div>
+                          </div>
+                        )}
+                      {!townOrdersLoading &&
+                        activeTownOrders.length === 0 &&
+                        !activeTownOrdersResponse?.highCraftReferralMessage && (
+                          <BTEmptyState className="h-full px-8 text-center">
+                            {activeTownOrdersResponse?.inTown
+                              ? "No one nearby needs this craft. Try a different town."
+                              : "Town orders are posted by NPCs inside towns. Try a nearby town."}
+                          </BTEmptyState>
+                        )}
+                      {activeTownOrders.length > 0 && (
+                        <div className="craft-town-scroll min-h-0 flex-1 overflow-y-auto pr-1">
+                          {activeTownOrders.map((npc, npcIndex) => (
+                            <BTDataCard
+                              key={npc.npcId}
+                              className={`craft-town-npc-card mb-2 ${npc.isFocused ? "is-focused" : ""}`}
+                            >
+                              <BTDataCardHeader className="craft-town-npc-header items-center gap-3">
+                                <div className="craft-town-npc-mark">
+                                  {npcIndex + 1}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-[15px] font-semibold leading-[17px] text-neutral-100">
+                                    {npc.npcName}
+                                  </div>
+                                  <div className="mt-[2px] truncate text-[10px] leading-[12px] text-neutral-500">
+                                    {npc.guildName ? `${npc.guildName} · ` : ""}
+                                    level {npc.level} · {npc.distance} units
+                                    away
+                                  </div>
+                                </div>
+                                <BTChip
+                                  surface="flat"
+                                  tone={npc.isFocused ? "highlight" : "soft"}
+                                  className="h-[24px] shrink-0 px-2 text-[10px]"
+                                >
+                                  {npc.needs.length} need
+                                  {npc.needs.length === 1 ? "" : "s"}
+                                </BTChip>
+                              </BTDataCardHeader>
+                              <div className="craft-town-needs">
+                                {npc.needs.map((need) => (
+                                  <div
+                                    key={need.orderId}
+                                    className="craft-town-need-row"
+                                  >
+                                    <BTItemSlot
+                                      background={getItemImageUrl2(
+                                        need.model,
+                                        1,
+                                        iconVersion,
+                                      )}
+                                      size={32}
+                                      surface="flat"
+                                      className="craft-town-item-slot shrink-0 overflow-hidden"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-[14px] leading-[17px] text-neutral-100">
+                                        {need.itemName}
+                                      </div>
+                                      <div className="truncate text-[10px] leading-[12px] text-neutral-500">
+                                        {need.recipeCraftLevel}+ · item level{" "}
+                                        {need.minimumItemLevel}+
+                                      </div>
+                                    </div>
+                                    <div className="craft-town-reward shrink-0 text-right leading-[12px]">
+                                      <div className="text-[10px] text-[#d7c06a]">
+                                        Reward {need.rewardText}
+                                      </div>
+                                      <div className="text-[10px] leading-[12px] text-neutral-500">
+                                        +{need.craftPointReward} Craft pts
+                                      </div>
+                                    </div>
+                                    <BTButton
+                                      variant="primary"
+                                      size="compact"
+                                      className="craft-town-craft-button"
+                                      onClick={() =>
+                                        handleCraftTownOrder(npc, need)
+                                      }
+                                    >
+                                      Craft
+                                    </BTButton>
+                                  </div>
+                                ))}
+                              </div>
+                            </BTDataCard>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Keep Reforging tab */}
+                  {ordersTab === "keepReforge" && (
+                    <div className="craft-order-card-grid flex-1 overflow-y-auto min-h-0 px-1 pb-2 pt-1">
+                      {keepReforgeLoading &&
+                        activeKeepReforgeOrders.length === 0 && (
+                          <BTEmptyState className="h-16">
+                            Loading...
+                          </BTEmptyState>
+                        )}
+                      {!keepReforgeLoading &&
+                        activeKeepReforgeOrders.length === 0 && (
+                          <BTEmptyState className="h-16 px-4">
+                            No keep reforge orders need this craft.
+                          </BTEmptyState>
+                        )}
+                      {activeKeepReforgeOrders.map((order) => {
+                        const requiredSkillValue = Math.max(
+                          1,
+                          order.itemLevel * 20,
+                        );
+                        const rewardLabel = getKeepReforgeRewardLabel(order);
+                        return (
+                          <BTDataCard key={order.orderId} className="mx-1 mb-2">
+                            <BTDataCardHeader className="gap-2 pb-2">
+                              <div
+                                style={{
+                                  background: getItemImageUrl2(
+                                    order.itemModel,
+                                    0.75,
+                                    iconVersion,
+                                  ),
+                                }}
+                                className="w-6 h-6 shrink-0"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-semibold text-neutral-100 truncate">
+                                  {order.itemName}
+                                </div>
+                                <div className="text-[10px] text-neutral-500 mt-0.5">
+                                  for {order.ownerName}
+                                </div>
+                              </div>
+                              {order.canStart && (
+                                <BTButton
+                                  variant="toolbar"
+                                  surface="flat"
+                                  disabled={
+                                    startingKeepReforgeId === order.orderId
+                                  }
+                                  onClick={() =>
+                                    handleStartKeepReforge(order.orderId)
+                                  }
+                                >
+                                  {startingKeepReforgeId === order.orderId
+                                    ? "Starting..."
+                                    : "Start"}
+                                </BTButton>
+                              )}
+                            </BTDataCardHeader>
+                            <div className="px-3 py-2 space-y-1 text-xs">
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="text-neutral-500">Keep</span>
+                                <span className="text-neutral-200 text-right">
+                                  {order.keepName}
+                                </span>
+                              </div>
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="text-neutral-500">Craft</span>
+                                <span className="text-neutral-400 text-right">
+                                  {order.requiredCraftSkillName}{" "}
+                                  {requiredSkillValue}
+                                </span>
+                              </div>
+                              {rewardLabel && (
+                                <div className="flex items-start justify-between gap-3">
+                                  <span className="text-neutral-500">
+                                    Reward
+                                  </span>
+                                  <span className="text-[#d7c06a] text-right">
+                                    {rewardLabel}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="text-neutral-500">Status</span>
+                                <span className="text-neutral-400 text-right">
+                                  {order.statusName || "Awaiting crafter"}
+                                </span>
+                              </div>
+                            </div>
+                          </BTDataCard>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Accepted Orders tab */}
+                  {ordersTab === "mine" && (
+                    <div className="craft-order-card-grid flex-1 overflow-y-auto min-h-0 px-1 pb-2">
+                      {myOrdersLoading && activeMyAssigned.length === 0 && (
+                        <BTEmptyState className="h-16">Loading…</BTEmptyState>
+                      )}
+                      {!myOrdersLoading && activeMyAssigned.length === 0 && (
+                        <BTEmptyState className="h-16">
+                          No accepted orders.
+                        </BTEmptyState>
+                      )}
+                      {activeMyAssigned.map((order: any) => {
                         const stats = resolveItemStats(order);
                         const gems: any[] = stats?.gems ?? [];
                         const armor = stats?.armor;
@@ -1545,9 +2354,8 @@ function Craft({
                           "";
                         const minQ = armor?.minQuality ?? null;
                         return (
-                          <BTDataCard key={order.id} className="mx-2 mb-2">
-                            {/* Order header */}
-                            <BTDataCardHeader>
+                          <BTDataCard key={order.id} className="mx-1 mt-2">
+                            <BTDataCardHeader className="pb-1">
                               <div className="flex-1 min-w-0 pr-2">
                                 <div className="text-sm font-semibold text-neutral-100">
                                   {displayName}
@@ -1557,9 +2365,26 @@ function Craft({
                                     </span>
                                   ) : null}
                                 </div>
+                                <div className="text-[10px] text-neutral-500 mt-0.5">
+                                  for {order.ordererName ?? order.orderer_name}
+                                </div>
                               </div>
+                              {(order.totalEscrowed ??
+                                order.total_escrowed ??
+                                0) > 0 && (
+                                <div className="flex flex-col items-end gap-0.5 shrink-0">
+                                  <div className="text-[10px] text-neutral-500">
+                                    You earn
+                                  </div>
+                                  <DAoCGold
+                                    price={
+                                      order.totalEscrowed ??
+                                      order.total_escrowed
+                                    }
+                                  />
+                                </div>
+                              )}
                             </BTDataCardHeader>
-                            {/* Gems */}
                             {gems.length > 0 && (
                               <div className="px-3 pt-1.5 pb-1 space-y-1">
                                 {gems.map((g: any, i: number) => {
@@ -1613,429 +2438,31 @@ function Craft({
                                 })}
                               </div>
                             )}
-                            {/* Send Price Request */}
-                            <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
-                              {requestedOrderIds.has(order.id) ? (
-                                <div className="flex items-center gap-1.5 text-emerald-400">
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth={2.5}
-                                    stroke="currentColor"
-                                    className="w-4 h-4 flex-shrink-0"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M5 13l4 4L19 7"
-                                    />
-                                  </svg>
-                                  <span className="text-xs font-medium">
-                                    Requested
-                                  </span>
-                                </div>
-                              ) : (
-                                <>
-                                  <img
-                                    src="/client/gold.webp"
-                                    className="w-[14px] h-[10px] flex-shrink-0"
-                                  />
-                                  <BTTextField
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="Gold amount…"
-                                    value={priceRequestInputs[order.id] ?? ""}
-                                    surface="flat"
-                                    onChange={(e) =>
-                                      setPriceRequestInputs((prev) => ({
-                                        ...prev,
-                                        [order.id]: e.target.value,
-                                      }))
-                                    }
-                                    className="h-[26px] w-24 px-[8px] py-0 text-xs"
-                                  />
-                                  <BTButton
-                                    variant="toolbar"
-                                    surface="flat"
-                                    disabled={
-                                      sendingRequestId === order.id ||
-                                      !priceRequestInputs[order.id] ||
-                                      parseFloat(
-                                        priceRequestInputs[order.id] ?? "0",
-                                      ) <= 0
-                                    }
-                                    onClick={() =>
-                                      handleSendPriceRequest(order.id)
-                                    }
-                                    className="h-[26px] min-w-0 px-[10px] text-[10px]"
-                                  >
-                                    {sendingRequestId === order.id
-                                      ? "Sending…"
-                                      : "Request"}
-                                  </BTButton>
-                                </>
-                              )}
-                            </div>
-                          </BTDataCard>
-                        );
-                      },
-                    )}
-                  </div>
-                )}
-
-                {/* Town Orders tab */}
-                {ordersTab === "town" && (
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pt-1">
-                    <div className="mb-2 shrink-0 border border-neutral-900/95 bg-black/55 px-3 py-2">
-                      <div className="truncate text-sm font-semibold text-[#e8c96a]">
-                        {townOrdersResponse?.inTown
-                          ? townOrdersResponse?.townName || "This town"
-                          : "Town Orders"}
-                      </div>
-                      <div className="mt-0.5 truncate text-[10px] text-neutral-500">
-                        Nearby requests for{" "}
-                        {getCraftSkillName(chosenCraftSkill)}
-                      </div>
-                    </div>
-                    {townOrdersLoading && townOrders.length === 0 && (
-                      <BTEmptyState className="h-full">Loading...</BTEmptyState>
-                    )}
-                    {!townOrdersLoading &&
-                      townOrders.length === 0 &&
-                      townOrdersResponse?.highCraftReferralMessage && (
-                        <div className="flex min-h-0 flex-1 items-center justify-center px-12 text-center">
-                          <div className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 text-sm leading-6 text-[#f0cf62]">
-                            {townOrdersResponse.highCraftReferralMessage}
-                          </div>
-                        </div>
-                      )}
-                    {!townOrdersLoading &&
-                      townOrders.length === 0 &&
-                      !townOrdersResponse?.highCraftReferralMessage && (
-                        <BTEmptyState className="h-full px-8 text-center">
-                          {townOrdersResponse?.inTown
-                            ? "No one nearby needs this craft. Try a different town."
-                            : "Town orders are posted by NPCs inside towns. Try a nearby town."}
-                        </BTEmptyState>
-                      )}
-                    {townOrders.length > 0 && (
-                      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-                        {townOrders.map((npc) => (
-                          <BTDataCard
-                            key={npc.npcId}
-                            className={`mx-1 mb-1 ${npc.isFocused ? "border-[#c9a34d]" : ""}`}
-                          >
-                            <BTDataCardHeader className="items-center gap-2 !px-2 !pb-1 !pt-1">
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-[13px] font-semibold leading-[15px] text-neutral-100">
-                                  {npc.npcName}
-                                </div>
-                                <div className="truncate text-[9px] leading-[11px] text-neutral-500">
-                                  {npc.guildName ? `${npc.guildName} · ` : ""}
-                                  level {npc.level} · {npc.distance} units away
-                                </div>
-                              </div>
-                              <BTChip
-                                surface="flat"
-                                tone="soft"
-                                className="h-[22px] shrink-0 px-1.5 text-[9px]"
-                              >
-                                {npc.needs.length} need
-                                {npc.needs.length === 1 ? "" : "s"}
-                              </BTChip>
-                            </BTDataCardHeader>
-                            <div className="space-y-1 border-t border-neutral-900/90 px-2 py-1.5">
-                              {npc.needs.map((need) => (
-                                <div
-                                  key={need.orderId}
-                                  className="flex min-h-[28px] items-center gap-2"
-                                >
-                                  <BTItemSlot
-                                    background={getItemImageUrl2(
-                                      need.model,
-                                      0.6875,
-                                      iconVersion,
-                                    )}
-                                    size={22}
-                                    surface="flat"
-                                    className="shrink-0 overflow-hidden"
-                                  />
-                                  <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[13px] leading-[15px] text-neutral-100">
-                                      {need.itemName}
-                                    </div>
-                                    <div className="truncate text-[9px] leading-[11px] text-neutral-500">
-                                      {need.recipeCraftLevel}+ · item level{" "}
-                                      {need.minimumItemLevel}+
-                                    </div>
-                                  </div>
-                                  <div className="w-[76px] shrink-0 text-right leading-[11px]">
-                                    <div className="text-[9px] text-[#d7c06a]">
-                                      Reward {need.rewardText}
-                                    </div>
-                                    <div className="text-[9px] leading-[11px] text-neutral-500">
-                                      +{need.craftPointReward} Craft pts
-                                    </div>
-                                  </div>
-                                  <BTButton
-                                    variant="toolbar"
-                                    surface="flat"
-                                    className="h-[24px] w-[52px] min-w-0 px-0 text-[10px]"
-                                    onClick={() =>
-                                      handleCraftTownOrder(npc, need)
-                                    }
-                                  >
-                                    Craft
-                                  </BTButton>
-                                </div>
-                              ))}
-                            </div>
-                          </BTDataCard>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Keep Reforging tab */}
-                {ordersTab === "keepReforge" && (
-                  <div className="flex-1 overflow-y-auto min-h-0 px-1 pt-1">
-                    {keepReforgeLoading && keepReforgeOrders.length === 0 && (
-                      <BTEmptyState className="h-16">Loading...</BTEmptyState>
-                    )}
-                    {!keepReforgeLoading && keepReforgeOrders.length === 0 && (
-                      <BTEmptyState className="h-16 px-4">
-                        No keep reforge orders need this craft.
-                      </BTEmptyState>
-                    )}
-                    {keepReforgeOrders.map((order) => {
-                      const requiredSkillValue = Math.max(
-                        1,
-                        order.itemLevel * 20,
-                      );
-                      const rewardLabel = getKeepReforgeRewardLabel(order);
-                      return (
-                        <BTDataCard key={order.orderId} className="mx-1 mb-2">
-                          <BTDataCardHeader className="gap-2 pb-2">
-                            <div
-                              style={{
-                                background: getItemImageUrl2(
-                                  order.itemModel,
-                                  0.75,
-                                  iconVersion,
-                                ),
-                              }}
-                              className="w-6 h-6 shrink-0"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-semibold text-neutral-100 truncate">
-                                {order.itemName}
-                              </div>
-                              <div className="text-[10px] text-neutral-500 mt-0.5">
-                                for {order.ownerName}
-                              </div>
-                            </div>
-                            {order.canStart && (
+                            <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
                               <BTButton
                                 variant="toolbar"
                                 surface="flat"
-                                disabled={
-                                  startingKeepReforgeId === order.orderId
-                                }
-                                onClick={() =>
-                                  handleStartKeepReforge(order.orderId)
-                                }
+                                onClick={() => handleCraftOrder(order)}
                               >
-                                {startingKeepReforgeId === order.orderId
-                                  ? "Starting..."
-                                  : "Start"}
+                                Craft
                               </BTButton>
-                            )}
-                          </BTDataCardHeader>
-                          <div className="px-3 py-2 space-y-1 text-xs">
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="text-neutral-500">
-                                Materials
-                              </span>
-                              <span className="text-neutral-200 text-right">
-                                {getKeepReforgeMaterialsLabel(order)}
-                              </span>
+                              <BTButton
+                                variant="toolbar"
+                                surface="flat"
+                                disabled={fulfillingId === order.id}
+                                onClick={() => handleFulfill(order.id)}
+                              >
+                                {fulfillingId === order.id
+                                  ? "Fulfilling…"
+                                  : "Fulfill"}
+                              </BTButton>
                             </div>
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="text-neutral-500">Keep</span>
-                              <span className="text-neutral-200 text-right">
-                                {order.keepName}
-                              </span>
-                            </div>
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="text-neutral-500">Craft</span>
-                              <span className="text-neutral-400 text-right">
-                                {order.requiredCraftSkillName}{" "}
-                                {requiredSkillValue}
-                              </span>
-                            </div>
-                            {rewardLabel && (
-                              <div className="flex items-start justify-between gap-3">
-                                <span className="text-neutral-500">Reward</span>
-                                <span className="text-[#d7c06a] text-right">
-                                  {rewardLabel}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </BTDataCard>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Accepted Orders tab */}
-                {ordersTab === "mine" && (
-                  <div className="flex-1 overflow-y-auto min-h-0">
-                    {myOrdersLoading && myAssigned.length === 0 && (
-                      <BTEmptyState className="h-16">Loading…</BTEmptyState>
-                    )}
-                    {!myOrdersLoading && myAssigned.length === 0 && (
-                      <BTEmptyState className="h-16">
-                        No accepted orders.
-                      </BTEmptyState>
-                    )}
-                    {myAssigned.map((order: any) => {
-                      const stats = resolveItemStats(order);
-                      const gems: any[] = stats?.gems ?? [];
-                      const armor = stats?.armor;
-                      const displayName =
-                        armor?.itemName ??
-                        order.itemName ??
-                        order.item_name ??
-                        order.itemIdNb ??
-                        order.item_id_nb ??
-                        "";
-                      const minQ = armor?.minQuality ?? null;
-                      return (
-                        <BTDataCard key={order.id} className="mx-1 mt-2">
-                          <BTDataCardHeader className="pb-1">
-                            <div className="flex-1 min-w-0 pr-2">
-                              <div className="text-sm font-semibold text-neutral-100">
-                                {displayName}
-                                {minQ ? (
-                                  <span className="ml-1 text-xs text-neutral-400 font-normal">
-                                    min {minQ}%
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="text-[10px] text-neutral-500 mt-0.5">
-                                for {order.ordererName ?? order.orderer_name}
-                              </div>
-                            </div>
-                            {(order.totalEscrowed ??
-                              order.total_escrowed ??
-                              0) > 0 && (
-                              <div className="flex flex-col items-end gap-0.5 shrink-0">
-                                <div className="text-[10px] text-neutral-500">
-                                  You earn
-                                </div>
-                                <DAoCGold
-                                  price={
-                                    order.totalEscrowed ?? order.total_escrowed
-                                  }
-                                />
-                              </div>
-                            )}
-                          </BTDataCardHeader>
-                          {gems.length > 0 && (
-                            <div className="px-3 pt-1.5 pb-1 space-y-1">
-                              {gems.map((g: any, i: number) => {
-                                const gemName =
-                                  g.itemName ??
-                                  g.item_name ??
-                                  g.name ??
-                                  `Gem ${i + 1}`;
-                                const gemIdNb =
-                                  g.itemIdNb ?? g.item_id_nb ?? "";
-                                const model =
-                                  SC_MODEL_MAP[gemIdNb.toLowerCase()];
-                                return (
-                                  <div
-                                    key={i}
-                                    className="flex items-center gap-1.5"
-                                  >
-                                    {model ? (
-                                      <div
-                                        style={{
-                                          background: getItemImageUrl2(
-                                            model,
-                                            0.75,
-                                            iconVersion,
-                                          ),
-                                          flexShrink: 0,
-                                        }}
-                                        className="w-6 h-6"
-                                      />
-                                    ) : (
-                                      <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth={1.5}
-                                        stroke="currentColor"
-                                        className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-50"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                                        />
-                                      </svg>
-                                    )}
-                                    <div className="text-xs text-neutral-300">
-                                      {gemName}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                          <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
-                            <BTButton
-                              variant="toolbar"
-                              surface="flat"
-                              onClick={() => handleCraftOrder(order)}
-                            >
-                              Craft
-                            </BTButton>
-                            <BTButton
-                              variant="toolbar"
-                              surface="flat"
-                              disabled={fulfillingId === order.id}
-                              onClick={() => handleFulfill(order.id)}
-                            >
-                              {fulfillingId === order.id
-                                ? "Fulfilling…"
-                                : "Fulfill"}
-                            </BTButton>
-                          </div>
-                        </BTDataCard>
-                      );
-                    })}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  aria-label="Refresh craft orders"
-                  title="Refresh"
-                  className="craft-order-refresh-icon"
-                  onClick={() => {
-                    fetchOrdersList();
-                    fetchMyOrders();
-                    fetchKeepReforgeOrders();
-                    fetchTownOrders();
-                  }}
-                >
-                  <FaSyncAlt aria-hidden="true" />
-                </button>
+                          </BTDataCard>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
             {/* ── Normal right-panel content ────────────────────────────── */}
