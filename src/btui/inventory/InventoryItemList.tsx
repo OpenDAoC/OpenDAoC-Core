@@ -40,6 +40,11 @@ interface InventoryItemListProps {
   rowSpacingClassName?: string;
   rowPaddingClassName?: string;
   columns?: 1 | 2;
+  // "balanced" (default) fills each column to capacity then flows into the next,
+  // sized to fit without scrolling. "scroll" keeps a fixed column count filled
+  // top-to-bottom and lets the list scroll vertically, for long lists like
+  // vaults.
+  columnFlow?: "balanced" | "scroll";
   dragEnabled?: boolean;
   onMoveItem?: (
     item: InventoryItem,
@@ -47,6 +52,10 @@ interface InventoryItemListProps {
     count?: number,
   ) => void;
   onDragActiveChange?: (active: boolean) => void;
+  // Slot currently hovered as a drop target during a drag. Driven by the parent
+  // so both the inventory and vault lists can highlight the same target.
+  dropTargetSlot?: number | null;
+  onDragOverSlotChange?: (slot: number | null) => void;
 }
 
 const DRAG_THRESHOLD = 5;
@@ -73,9 +82,12 @@ export default function InventoryItemList({
   rowSpacingClassName = "py-1",
   rowPaddingClassName = "px-2",
   columns = 1,
+  columnFlow = "balanced",
   dragEnabled = false,
   onMoveItem,
   onDragActiveChange,
+  dropTargetSlot = null,
+  onDragOverSlotChange,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
@@ -93,13 +105,10 @@ export default function InventoryItemList({
   // Set when a press should not be treated as a plain click (e.g. it opened the
   // stack-split popup), so the trailing click doesn't toggle selection.
   const suppressClickRef = useRef(false);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
   const [dragState, setDragState] = useState<{
     item: InventoryItem;
     x: number;
     y: number;
-    overIndex: number | null;
     // Present only when splitting a stack: the sub-count being moved.
     count?: number;
   } | null>(null);
@@ -112,14 +121,17 @@ export default function InventoryItemList({
     y: number;
   } | null>(null);
 
-  const getSlotIndexAtPoint = (x: number, y: number): number | null => {
+  // Resolve the inventory slot under a point by reading it straight off the DOM,
+  // so a drop can land on either list — slot numbers are unique across both the
+  // backpack (40-79) and vault (110-149) ranges.
+  const getSlotAtPoint = (x: number, y: number): number | null => {
     const el = document.elementFromPoint(x, y);
-    const slotEl = el?.closest("[data-item-index]");
+    const slotEl = el?.closest("[data-slot]");
     if (!slotEl) {
       return null;
     }
-    const index = Number(slotEl.getAttribute("data-item-index"));
-    return Number.isNaN(index) ? null : index;
+    const slot = Number(slotEl.getAttribute("data-slot"));
+    return Number.isNaN(slot) ? null : slot;
   };
 
   const handleItemMouseDown = (
@@ -179,8 +191,10 @@ export default function InventoryItemList({
         item: pending.item,
         x: moveEvent.clientX,
         y: moveEvent.clientY,
-        overIndex: getSlotIndexAtPoint(moveEvent.clientX, moveEvent.clientY),
       });
+      onDragOverSlotChange?.(
+        getSlotAtPoint(moveEvent.clientX, moveEvent.clientY),
+      );
     };
 
     const onUp = (upEvent: globalThis.MouseEvent) => {
@@ -191,18 +205,14 @@ export default function InventoryItemList({
       setDragState(null);
       if (draggedRef.current) {
         onDragActiveChange?.(false);
+        onDragOverSlotChange?.(null);
       }
       if (!draggedRef.current || !pending) {
         return;
       }
-      const overIndex = getSlotIndexAtPoint(upEvent.clientX, upEvent.clientY);
-      const target = overIndex != null ? itemsRef.current[overIndex] : null;
-      if (
-        target &&
-        target.objectId !== pending.item.objectId &&
-        target.slot != null
-      ) {
-        onMoveItem?.(pending.item, target.slot);
+      const targetSlot = getSlotAtPoint(upEvent.clientX, upEvent.clientY);
+      if (targetSlot != null && targetSlot !== pending.item.slot) {
+        onMoveItem?.(pending.item, targetSlot);
       }
     };
 
@@ -226,9 +236,9 @@ export default function InventoryItemList({
       item,
       x: startX,
       y: startY,
-      overIndex: getSlotIndexAtPoint(startX, startY),
       count,
     });
+    onDragOverSlotChange?.(getSlotAtPoint(startX, startY));
 
     const onMove = (moveEvent: globalThis.MouseEvent) => {
       setDragState((previous) =>
@@ -237,12 +247,11 @@ export default function InventoryItemList({
               ...previous,
               x: moveEvent.clientX,
               y: moveEvent.clientY,
-              overIndex: getSlotIndexAtPoint(
-                moveEvent.clientX,
-                moveEvent.clientY,
-              ),
             }
           : previous,
+      );
+      onDragOverSlotChange?.(
+        getSlotAtPoint(moveEvent.clientX, moveEvent.clientY),
       );
     };
 
@@ -251,6 +260,7 @@ export default function InventoryItemList({
       window.removeEventListener("mousedown", onDown, true);
       setDragState(null);
       onDragActiveChange?.(false);
+      onDragOverSlotChange?.(null);
     };
 
     const onDown = (downEvent: globalThis.MouseEvent) => {
@@ -270,13 +280,9 @@ export default function InventoryItemList({
 
       cleanup();
 
-      const overIndex = getSlotIndexAtPoint(
-        downEvent.clientX,
-        downEvent.clientY,
-      );
-      const target = overIndex != null ? itemsRef.current[overIndex] : null;
-      if (target && target.objectId !== item.objectId && target.slot != null) {
-        onMoveItem?.(item, target.slot, count);
+      const targetSlot = getSlotAtPoint(downEvent.clientX, downEvent.clientY);
+      if (targetSlot != null && targetSlot !== item.slot) {
+        onMoveItem?.(item, targetSlot, count);
       }
     };
 
@@ -339,15 +345,16 @@ export default function InventoryItemList({
   const renderItem = (item: InventoryItem) => {
     const itemIndex = indexByObjectId.get(item.objectId) ?? -1;
     const isDropTarget =
-      dragState != null &&
-      dragState.overIndex === itemIndex &&
-      dragState.item.objectId !== item.objectId;
+      dropTargetSlot != null &&
+      item.slot === dropTargetSlot &&
+      dragState?.item.objectId !== item.objectId;
 
     if (item.isEmptySlot) {
       return (
         <div
           key={item.objectId}
           data-item-index={itemIndex}
+          data-slot={item.slot}
           className={`block w-full break-inside-avoid snap-start rounded ${rowPaddingClassName} ${rowSpacingClassName} border ${
             isDropTarget ? "border-yellow-400/70" : "border-transparent"
           }`}
@@ -371,6 +378,7 @@ export default function InventoryItemList({
       <button
         key={item.objectId}
         data-item-index={itemIndex}
+        data-slot={item.slot}
         onMouseDown={(event) => handleItemMouseDown(event, item)}
         onClick={() => {
           if (draggedRef.current) {
@@ -582,6 +590,34 @@ export default function InventoryItemList({
       })(),
       document.body,
     );
+
+  // Fixed column count filled top-to-bottom (column 1 first, then column 2),
+  // sized to grow past the container so the list scrolls vertically instead of
+  // spilling overflow into extra columns. Used for long lists like vaults.
+  if (columns > 1 && columnFlow === "scroll") {
+    const perColumn = Math.max(1, Math.ceil(items.length / columns));
+    const columnGroups: InventoryItem[][] = [];
+    for (let i = 0; i < items.length; i += perColumn) {
+      columnGroups.push(items.slice(i, i + perColumn));
+    }
+    if (columnGroups.length === 0) {
+      columnGroups.push([]);
+    }
+
+    return (
+      <>
+        <div className="flex min-h-full gap-2" onClick={handleBackgroundClick}>
+          {columnGroups.map((group, index) => (
+            <div key={index} className="flex min-w-0 flex-1 flex-col">
+              {group.map(renderItem)}
+            </div>
+          ))}
+        </div>
+        {dragGhost}
+        {splitPopupNode}
+      </>
+    );
+  }
 
   if (columns > 1) {
     const perColumn =

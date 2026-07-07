@@ -428,6 +428,43 @@ export class SignalRService {
       },
     );
 
+    // Note that we use different casings because we're not consistent. See  PartialInventoryUpdated where we have Updates / Slot / Item but then AppInventoryItem's properties are lowercased.
+    // This is a safe-guard to ensure we handle both cases, but we should standardize on one casing in the future.
+    connection.on(
+      "AccountVaultUpdated",
+      (message: {
+        vaultType?: string;
+        VaultType?: string;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        // Dispatched by SignalR method name, so it is keyed by that name rather
+        // than a numeric MessageType (which only exists for the legacy
+        // raw-websocket envelope path).
+        handleServerMessage({
+          Type: "AccountVaultUpdated",
+          Data: {
+            vaultType: message.vaultType ?? message.VaultType,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
     const getMapObjectMarkers = (message: {
       markers?: unknown[];
       Markers?: unknown[];

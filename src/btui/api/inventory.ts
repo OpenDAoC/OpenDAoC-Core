@@ -13,6 +13,14 @@ export const getInventoryItems = async (includeVault: boolean = false) => {
   return data;
 };
 
+// Fetch a single vault's contents by its server-side type identifier
+// (e.g. "personal", "account1"). Vaults are loaded on demand rather than
+// bundled into the main inventory call, which keeps large account vaults off
+// the wire until the player actually opens them.
+export const getVaultItems = async (vaultType: string) => {
+  return await httpGet(`inventory/vault?type=${encodeURIComponent(vaultType)}`);
+};
+
 export type EquippedGearResponse = {
   items?: InventoryItem[];
   equippedItems?: InventoryItem[];
@@ -95,16 +103,14 @@ export const destroyItem = async (objectIds: string[]) => {
   });
 };
 
-export const moveItemFromInventory = async (
-  objectId: string,
-  slot: number,
-  count?: number,
-) => {
-  return await httpPost(`move-item-from-inventory`, {
-    objectId,
-    slot,
-    ...(count != null ? { count } : {}),
-  });
+export interface InventoryMove {
+  objectId: string;
+  slot: number;
+  count?: number;
+}
+
+export const moveItemFromInventory = async (moves: InventoryMove[]) => {
+  return await httpPost(`move-item-from-inventory`, moves);
 };
 
 export const startTrade = async (money: number, objectIds: string[]) => {
