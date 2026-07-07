@@ -444,6 +444,8 @@ namespace DOL.GS.ServerRules
 			public double Damage { get; set; } = damage;
 			public GamePlayer HighestLevelPlayer { get; set; } = highestLevelPlayer;
 			public int DownlevelXpPenaltyPercent { get; set; }
+			public int? HighestLevelPlayerConLevelSnapshot { get; set; }
+			public int? HighestLevelPlayerLevelToUseSnapshot { get; set; }
 		}
 	}
 }

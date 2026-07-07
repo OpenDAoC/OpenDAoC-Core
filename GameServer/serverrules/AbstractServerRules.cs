@@ -1757,6 +1757,11 @@ namespace DOL.GS.ServerRules
                     return killedNpc.ExperienceValue;
 
                 GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
+                int highestLevelPlayerConLevelAgainstKilledNpc = entityCountTotalDamagePair.HighestLevelPlayerConLevelSnapshot ?? highestLevelPlayer.GetCharacterConLevel(killedNpc);
+                int highestLevelPlayerLevelToUse = entityCountTotalDamagePair.HighestLevelPlayerLevelToUseSnapshot ?? highestLevelPlayer.LevelToUse;
+
+                entityCountTotalDamagePair.HighestLevelPlayerConLevelSnapshot ??= highestLevelPlayerConLevelAgainstKilledNpc;
+                entityCountTotalDamagePair.HighestLevelPlayerLevelToUseSnapshot ??= highestLevelPlayerLevelToUse;
 
                 /*
                 * http://www.camelotherald.com/more/110.shtml
@@ -1782,6 +1787,8 @@ namespace DOL.GS.ServerRules
                     highestLevelPlayer,
                     playerToAward,
                     killedNpc,
+                    highestLevelPlayerConLevelAgainstKilledNpc,
+                    highestLevelPlayerLevelToUse,
                     out ConColor conColorForHighestLevelPlayerInGroup);
 
 
@@ -2016,9 +2023,9 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, int highestLevelPlayerConLevelAgainstKilledNpc, int highestLevelPlayerLevelToUse, out ConColor conColorForHighestLevelPlayerInGroup)
         {
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayerConLevelAgainstKilledNpc);
             long mobExperienceValue = killedNpc.ExperienceValue;
 
             if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
@@ -2026,12 +2033,12 @@ namespace DOL.GS.ServerRules
 
             if (highestLevelPlayer.BolsterType is EBolsterType.DownLevel)
             {
-                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayer.LevelToUse;
+                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayerLevelToUse;
                 int scaledLevel = Math.Max(0, playerToAward.Level + levelOffsetFromTemporaryLevel);
                 return killedNpc.GetExperienceValueForLevel(scaledLevel);
             }
 
-            var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+            var highestConLvl = highestLevelPlayerConLevelAgainstKilledNpc;
             if (highestConLvl >= (int)ConColor.ORANGE)
             {
                 highestConLvl = (int)ConColor.ORANGE;
