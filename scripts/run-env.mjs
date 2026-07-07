@@ -1,4 +1,6 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 
 const [, , environment = "prod", target = "tauri"] = process.argv;
 
@@ -17,6 +19,85 @@ const targets = {
   web: ["npx", ["vite"]],
 };
 
+function getLatestMsvcToolPath(relativeToolPath) {
+  const vswherePath =
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe";
+
+  if (!existsSync(vswherePath)) {
+    return null;
+  }
+
+  try {
+    const rawInstallations = execFileSync(
+      vswherePath,
+      ["-latest", "-products", "*", "-format", "json"],
+      { encoding: "utf8" },
+    );
+    const [installation] = JSON.parse(rawInstallations);
+
+    if (!installation?.installationPath) {
+      return null;
+    }
+
+    const msvcRoot = path.join(
+      installation.installationPath,
+      "VC",
+      "Tools",
+      "MSVC",
+    );
+
+    if (!existsSync(msvcRoot)) {
+      return null;
+    }
+
+    const [latestToolset] = readdirSync(msvcRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort((left, right) => right.localeCompare(left, undefined, { numeric: true }));
+
+    if (!latestToolset) {
+      return null;
+    }
+
+    const toolPath = path.join(msvcRoot, latestToolset, ...relativeToolPath);
+    return existsSync(toolPath) ? toolPath : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyWindowsTauriToolchainWorkaround(env, target) {
+  if (process.platform !== "win32" || target !== "tauri") {
+    return;
+  }
+
+  if (env.CMAKE_GENERATOR || env.AWS_LC_SYS_CMAKE_GENERATOR) {
+    return;
+  }
+
+  const nmakePath = getLatestMsvcToolPath([
+    "bin",
+    "Hostx64",
+    "x64",
+    "nmake.exe",
+  ]);
+
+  if (!nmakePath) {
+    return;
+  }
+
+  env.CMAKE_GENERATOR = "NMake Makefiles";
+  env.CMAKE_MAKE_PROGRAM ??= nmakePath;
+
+  const clPath = getLatestMsvcToolPath(["bin", "Hostx64", "x64", "cl.exe"]);
+  if (clPath) {
+    env.CMAKE_C_COMPILER ??= clPath;
+    env.CMAKE_CXX_COMPILER ??= clPath;
+  }
+
+  console.log(`[bt-launcher] Using Windows CMake generator: ${env.CMAKE_GENERATOR}`);
+}
+
 if (!Object.hasOwn(environments, environment)) {
   console.error(`Unknown environment '${environment}'. Use 'prod' or 'local'.`);
   process.exit(1);
@@ -32,6 +113,8 @@ const env = {
   ...process.env,
   ...environments[environment],
 };
+
+applyWindowsTauriToolchainWorkaround(env, target);
 
 console.log(`[bt-launcher] Starting ${target} in ${environment} mode.`);
 if (environment === "local") {
