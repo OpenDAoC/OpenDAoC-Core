@@ -7666,7 +7666,8 @@ namespace DOL.GS
                                                             DecrementPotionCharge(useItem);
                                                         }
 
-                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        if (spell.SpellType is not eSpellType.Tinderbox)
+                                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                     }
                                                 }
                                                 else

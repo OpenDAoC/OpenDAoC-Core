@@ -744,6 +744,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "world_item_decay_time", "How long (milliseconds) will an item dropped on the ground stay in the world.", (uint) 180000)]
 		public static uint WORLD_ITEM_DECAY_TIME;
 
+		[ServerProperty("world", "campfire_duration_minutes", "How many minutes a Tinderbox campfire remains in the world before vanishing.", 10)]
+		public static int CAMPFIRE_DURATION_MINUTES;
+
 		[ServerProperty("world", "world_pickup_distance", "How far before you can no longer pick up an object (loot for example).", 256)]
 		public static int WORLD_PICKUP_DISTANCE;
 
