@@ -181,8 +181,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       y: loc.y,
       clientX: event.clientX,
       clientY: event.clientY,
-      menuX: localX,
-      menuY: localY,
+      menuX: event.clientX - rect.left,
+      menuY: event.clientY - rect.top,
     });
   };
 

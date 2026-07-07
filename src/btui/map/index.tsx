@@ -7,7 +7,7 @@ import regionData from "../../data/region_data.json";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useQuery } from "@tanstack/react-query";
-import BTUIWindow from "../components/BTUIWindow";
+import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
@@ -87,6 +87,16 @@ interface MapPingContextMenu {
 
 const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
 const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
+const BASE_MAP_SIZE = 588;
+const MAP_SIZE_PRESETS = [
+  { label: "Tiny 200", value: "-388" },
+  { label: "Small 300", value: "-288" },
+  { label: "Compact 500", value: "-88" },
+  { label: "Default 588", value: "0" },
+  { label: "Large 700", value: "112" },
+  { label: "Huge 820", value: "232" },
+] as const;
+const SHOW_MAP_SIZE_SELECTOR = false;
 const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
 const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
 
@@ -948,20 +958,29 @@ function Map() {
     handleQuestBack();
   };
 
-  const showMapPingContextMenu = (ping: {
-    zoneId: number;
-    x: number;
-    y: number;
-    z?: number;
-    clientX?: number;
-    clientY?: number;
-    menuX?: number;
-    menuY?: number;
-  }) => {
+  const showMapPingContextMenu = (
+    ping: {
+      zoneId: number;
+      x: number;
+      y: number;
+      z?: number;
+      clientX?: number;
+      clientY?: number;
+      menuX?: number;
+      menuY?: number;
+    },
+    mapSize = BASE_MAP_SIZE,
+  ) => {
     const menuWidth = 176;
     const menuHeight = 42;
-    const left = Math.max(8, Math.min(ping.menuX ?? 120, 588 - menuWidth - 8));
-    const top = Math.max(8, Math.min(ping.menuY ?? 120, 588 - menuHeight - 8));
+    const left = Math.max(
+      8,
+      Math.min(ping.menuX ?? 120, mapSize - menuWidth - 8),
+    );
+    const top = Math.max(
+      8,
+      Math.min(ping.menuY ?? 120, mapSize - menuHeight - 8),
+    );
 
     setMapPingContextMenu({
       left,
@@ -1010,55 +1029,81 @@ function Map() {
     isMapMounted ? 5000 : null,
   );
 
-  return (
-    <BTUIWindow
-      parentSizes={parentSizes}
-      width={windowSize.Width}
-      height={windowSize.Height}
-      type={WindowType.Journal}
-      onWebsocketMessage={onWebsocketMessage}
-      containerClassName={`bg_152p`}
-      style={{
-        width: `${windowSize.Width}px`,
-        height: `${windowSize.Height}px`,
-      }}
-    >
-      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <div id="mainBTUI">
-        {/* Right border overlay - bg_152pn.jpg is 1000x657 (full window size),
-            but when quests are hidden the window is only 610px wide so the CSS
-            cover background clips the right border off.  This overlay pins the
-            rightmost 20px of the image to the container's right edge. */}
+  const MapWindowContent = () => {
+    const { setUniformResizeDelta, uniformResizeDelta } = useBTUIWindowLayout();
+    const mapSize = BASE_MAP_SIZE + uniformResizeDelta;
+    const mapScale = mapSize / BASE_MAP_SIZE;
+    const selectedMapSizePreset =
+      MAP_SIZE_PRESETS.find(
+        (preset) => Number(preset.value) === uniformResizeDelta,
+      )?.value ?? "custom";
+    const handleMapPingContextMenu = (ping: {
+      zoneId: number;
+      x: number;
+      y: number;
+      z?: number;
+      clientX?: number;
+      clientY?: number;
+      menuX?: number;
+      menuY?: number;
+    }) => showMapPingContextMenu(ping, mapSize);
+
+    return (
+      <div className="btmap-nine-slice-shell h-full w-full">
         <div
-          style={{
-            position: "absolute",
-            top: 0,
-            right: 0,
-            bottom: 0,
-            width: "20px",
-            backgroundImage: "url(/client/bg_152pn.webp)",
-            backgroundPosition: "right top",
-            backgroundSize: `${FULL_SIZE.Width}px ${FULL_SIZE.Height}px`,
-            backgroundRepeat: "no-repeat",
-            pointerEvents: "none",
-            zIndex: 50,
-          }}
-        />
-        <div
-          className={`pl-[20px] pr-[20px]  select-none pt-[16px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
+          className="flex h-full flex-col items-start justify-start gap-4 overflow-hidden pl-[20px] pr-[20px] pt-[16px] text-base text-white select-none"
           onClick={() => setMapPingContextMenu(null)}
         >
           <button
             data-tauri-drag-region
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
+            className="absolute left-[0px] top-0 h-[20px] w-[20px] cursor-move"
           ></button>
           <button
             onClick={() => getCurrentWebviewWindow().hide()}
-            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
+            className="absolute right-[0px] top-0 h-[30px] w-[30px]"
           ></button>
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="relative border border-[#4a4540]/45">
+          {SHOW_MAP_SIZE_SELECTOR && (
+            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[12px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
+              <span className="whitespace-nowrap">Map Size</span>
+              <select
+                aria-label="Map size"
+                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[12px] text-[#f0e2b6] outline-none"
+                value={selectedMapSizePreset}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  if (nextValue === "custom") {
+                    return;
+                  }
+
+                  void setUniformResizeDelta(Number(nextValue));
+                }}
+              >
+                {MAP_SIZE_PRESETS.map((preset) => (
+                  <option
+                    key={preset.value}
+                    value={preset.value}
+                    className="bg-neutral-900 text-[#f0e2b6]"
+                  >
+                    {preset.label}
+                  </option>
+                ))}
+                <option
+                  value="custom"
+                  disabled
+                  className="bg-neutral-900 text-[#c5b58f]"
+                >
+                  Custom
+                </option>
+              </select>
+            </label>
+          )}
+
+          <div className="flex w-full items-start justify-start gap-2 ysabeau">
+            <div
+              className="relative border border-[#4a4540]/45"
+              style={{ width: `${mapSize}px` }}
+            >
               <Suspense fallback={null}>
                 <MapControls
                   showingFrontiers={showingFrontiers}
@@ -1086,6 +1131,7 @@ function Map() {
               </Suspense>
               <div
                 className="relative"
+                style={{ width: `${mapSize}px` }}
                 onContextMenu={(e) => e.stopPropagation()}
               >
                 {showQuestsPanel &&
@@ -1119,40 +1165,56 @@ function Map() {
                 {!playerInfo ? (
                   "Awaiting Player Info"
                 ) : (
-                  <Suspense fallback={renderLoadingState()}>
-                    <MapRenderer
-                      showRealmOverview={showRealmOverview}
-                      showingFrontiers={showingFrontiers}
-                      playerInfo={playerInfo}
-                      overviewRealm={overviewRealm}
-                      overviewFrontiersOnly={overviewFrontiersOnly}
-                      currentMap={currentMap}
-                      allZones={allZones}
-                      mapMarkersToDraw={searchFilteredMapMarkers}
-                      mapTransform={mapTransform}
-                      isDragging={isDragging}
-                      onSelectMap={onSelectMap}
-                      onSelectMarker={onSelectMarker}
-                      dragDistance={dragDistance}
-                      handleMouseDown={handleMouseDown}
-                      handleMouseMove={handleMouseMove}
-                      handleMouseUp={handleMouseUp}
-                      handleMouseLeave={handleMouseLeave}
-                      handleWheel={handleWheel}
-                      setMapTransform={setMapTransform}
-                      animateMapTo={animateMapTo}
-                      innerTransformRef={innerTransformRef}
-                      showAreaRegions={showAreaRegions}
-                      showAreaLabels={showAreaLabels}
-                      quests={quests}
-                      selectedQuest={selectedQuest}
-                      questMapMarkers={questMapMarkers}
-                      focusedMarkerId={focusedMarkerId}
-                      connectedZones={connectedZones}
-                      highlightedNamedPolygonIds={highlightedNamedPolygonIds}
-                      onPingToGroup={showMapPingContextMenu}
-                    />
-                  </Suspense>
+                  <div
+                    className="relative overflow-hidden"
+                    style={{ width: `${mapSize}px`, height: `${mapSize}px` }}
+                  >
+                    <div
+                      style={{
+                        height: `${BASE_MAP_SIZE}px`,
+                        transform: `scale(${mapScale})`,
+                        transformOrigin: "top left",
+                        width: `${BASE_MAP_SIZE}px`,
+                      }}
+                    >
+                      <Suspense fallback={renderLoadingState()}>
+                        <MapRenderer
+                          showRealmOverview={showRealmOverview}
+                          showingFrontiers={showingFrontiers}
+                          playerInfo={playerInfo}
+                          overviewRealm={overviewRealm}
+                          overviewFrontiersOnly={overviewFrontiersOnly}
+                          currentMap={currentMap}
+                          allZones={allZones}
+                          mapMarkersToDraw={searchFilteredMapMarkers}
+                          mapTransform={mapTransform}
+                          isDragging={isDragging}
+                          onSelectMap={onSelectMap}
+                          onSelectMarker={onSelectMarker}
+                          dragDistance={dragDistance}
+                          handleMouseDown={handleMouseDown}
+                          handleMouseMove={handleMouseMove}
+                          handleMouseUp={handleMouseUp}
+                          handleMouseLeave={handleMouseLeave}
+                          handleWheel={handleWheel}
+                          setMapTransform={setMapTransform}
+                          animateMapTo={animateMapTo}
+                          innerTransformRef={innerTransformRef}
+                          showAreaRegions={showAreaRegions}
+                          showAreaLabels={showAreaLabels}
+                          quests={quests}
+                          selectedQuest={selectedQuest}
+                          questMapMarkers={questMapMarkers}
+                          focusedMarkerId={focusedMarkerId}
+                          connectedZones={connectedZones}
+                          highlightedNamedPolygonIds={
+                            highlightedNamedPolygonIds
+                          }
+                          onPingToGroup={handleMapPingContextMenu}
+                        />
+                      </Suspense>
+                    </div>
+                  </div>
                 )}
                 {mapPingContextMenu && (
                   <div
@@ -1168,7 +1230,7 @@ function Map() {
                     onContextMenu={(event) => event.preventDefault()}
                   >
                     <button
-                      className="flex h-[26px] w-full items-center gap-2 px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white whitespace-nowrap"
+                      className="flex h-[26px] w-full items-center gap-2 whitespace-nowrap px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
                       onClick={() => void sendMapPingToGroup()}
                     >
                       <img
@@ -1325,8 +1387,8 @@ function Map() {
                   </Suspense>
                 )}
                 {hoveredFogArea && showMonsterThreat && (
-                  <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] border-b border-[#4a4540]/45 bg-black px-3 py-2">
-                    <div className="ysabeauBold truncate text-sm leading-tight text-btgold mb-1.5">
+                  <div className="pointer-events-none absolute left-0 right-0 top-0 z-[9999] border-b border-[#4a4540]/45 bg-black px-3 py-2">
+                    <div className="ysabeauBold mb-1.5 truncate text-sm leading-tight text-btgold">
                       {hoveredFogArea.name}
                     </div>
                     {hoveredFogArea.progress && (
@@ -1367,7 +1429,7 @@ function Map() {
                           Monster Threat
                         </div>
                         <div
-                          className="mb-1 border border-[#4a4540]/30 overflow-hidden"
+                          className="mb-1 overflow-hidden border border-[#4a4540]/30"
                           style={{ height: 8, display: "flex" }}
                         >
                           {hoveredFogArea.composition.total > 0 ? (
@@ -1403,6 +1465,30 @@ function Map() {
           </div>
         </div>
       </div>
+    );
+  };
+
+  return (
+    <BTUIWindow
+      parentSizes={parentSizes}
+      width={windowSize.Width}
+      height={windowSize.Height}
+      type={WindowType.Journal}
+      resizeConfig={{
+        mode: "uniform-delta",
+        defaultDelta: 0,
+        minDelta: -388,
+        maxDelta: 500,
+      }}
+      onWebsocketMessage={onWebsocketMessage}
+      containerClassName=""
+      style={{
+        width: `${windowSize.Width}px`,
+        height: `${windowSize.Height}px`,
+      }}
+    >
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
+      <MapWindowContent />
     </BTUIWindow>
   );
 }

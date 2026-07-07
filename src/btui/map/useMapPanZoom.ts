@@ -400,8 +400,10 @@ export const useMapPanZoom = ({
     stopMomentum();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (!rect) return;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    const cssScale =
+      rect.width / (e.currentTarget as HTMLElement).offsetWidth || 1;
+    const mouseX = (e.clientX - rect.left) / cssScale;
+    const mouseY = (e.clientY - rect.top) / cssScale;
     // Use a slightly larger factor so rapid scrolling feels responsive
     // despite the lerp softening individual steps.
     const zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;

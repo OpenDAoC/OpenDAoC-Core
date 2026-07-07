@@ -263,8 +263,9 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
 
     const rect = mapContainerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const localX = event.clientX - rect.left;
-    const localY = event.clientY - rect.top;
+    const cssScale = rect.width / event.currentTarget.offsetWidth || 1;
+    const localX = (event.clientX - rect.left) / cssScale;
+    const localY = (event.clientY - rect.top) / cssScale;
 
     const loc = getCursorLocFromOverviewPixel(localX, localY);
     if (!loc) return;
@@ -275,8 +276,8 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
       y: loc.y,
       clientX: event.clientX,
       clientY: event.clientY,
-      menuX: localX,
-      menuY: localY,
+      menuX: event.clientX - rect.left,
+      menuY: event.clientY - rect.top,
     });
   };
 
@@ -312,10 +313,11 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
       onMouseMove={(event) => {
         handleMouseMove(event);
         const rect = event.currentTarget.getBoundingClientRect();
+        const cssScale = rect.width / event.currentTarget.offsetWidth || 1;
         setCursorLoc(
           getCursorLocFromOverviewPixel(
-            event.clientX - rect.left,
-            event.clientY - rect.top,
+            (event.clientX - rect.left) / cssScale,
+            (event.clientY - rect.top) / cssScale,
           ),
         );
       }}

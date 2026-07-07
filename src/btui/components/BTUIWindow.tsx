@@ -1,5 +1,13 @@
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isInExecutable, isTauri } from "../../http/http";
@@ -20,7 +28,6 @@ import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
-let ws = 1;
 
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
@@ -29,6 +36,7 @@ const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
 const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
+const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
 const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
 const WEB_WINDOW_VERTICAL_MARGIN = 136;
@@ -59,6 +67,9 @@ const getMaxWebWindowScale = (width?: number, height?: number) => {
 
 const getWindowScaleStorageKey = (type: WindowType) =>
   `${WINDOW_SCALE_STORAGE_PREFIX}:${WindowType[type]}`;
+
+const getWindowResizeDeltaStorageKey = (type: WindowType) =>
+  `${WINDOW_RESIZE_DELTA_STORAGE_PREFIX}:${WindowType[type]}`;
 
 const clampWindowOpacity = (opacity: number) =>
   Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
@@ -108,6 +119,46 @@ const readStoredWindowScale = (type: WindowType) => {
   }
 };
 
+const readWindowResizeDeltaFromQuery = () => {
+  try {
+    const rawQueryValue = new URLSearchParams(window.location.search).get(
+      "windowResizeDelta",
+    );
+    if (rawQueryValue == null) {
+      return null;
+    }
+
+    const queryValue = Number(rawQueryValue);
+    if (!Number.isFinite(queryValue)) {
+      return null;
+    }
+
+    return queryValue;
+  } catch (_error) {
+    return null;
+  }
+};
+
+const readStoredWindowResizeDelta = (type: WindowType) => {
+  try {
+    const storedValue = localStorage.getItem(
+      getWindowResizeDeltaStorageKey(type),
+    );
+    if (!storedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(storedValue);
+    if (!Number.isFinite(parsedValue)) {
+      return null;
+    }
+
+    return parsedValue;
+  } catch (_error) {
+    return null;
+  }
+};
+
 const readStoredWindowOpacity = (type: WindowType) => {
   if (!isTauri) {
     return null;
@@ -146,6 +197,79 @@ const resolveInitialWindowScale = (
 const resolveInitialWindowOpacity = (type: WindowType) =>
   readStoredWindowOpacity(type) ?? 1;
 
+interface BTUIWindowUniformDeltaResizeConfig {
+  mode: "uniform-delta";
+  defaultDelta?: number;
+  minDelta: number;
+  maxDelta?: number;
+}
+
+type BTUIWindowResizeConfig =
+  | { mode?: "scale" }
+  | BTUIWindowUniformDeltaResizeConfig;
+
+interface BTUIWindowLayoutContextValue {
+  baseHeight?: number;
+  baseWidth?: number;
+  logicalHeight?: number;
+  logicalWidth?: number;
+  resizeMode: "scale" | "uniform-delta";
+  setUniformResizeDelta: (delta: number) => void | Promise<void>;
+  uniformResizeDelta: number;
+  windowScale: number;
+}
+
+const BTUIWindowLayoutContext = createContext<BTUIWindowLayoutContextValue>({
+  resizeMode: "scale",
+  setUniformResizeDelta: () => {},
+  uniformResizeDelta: 0,
+  windowScale: 1,
+});
+
+export const useBTUIWindowLayout = () => useContext(BTUIWindowLayoutContext);
+
+const getMaxUniformResizeDelta = (width?: number, height?: number) => {
+  if (isTauri || !width || !height) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  return Math.min(
+    window.innerWidth - WEB_WINDOW_HORIZONTAL_MARGIN - width,
+    window.innerHeight - WEB_WINDOW_VERTICAL_MARGIN - height,
+  );
+};
+
+const clampUniformResizeDelta = (
+  delta: number,
+  config: BTUIWindowUniformDeltaResizeConfig,
+  width?: number,
+  height?: number,
+) => {
+  const maxByViewport = getMaxUniformResizeDelta(width, height);
+  const maxDelta =
+    config.maxDelta == null
+      ? maxByViewport
+      : Math.min(config.maxDelta, maxByViewport);
+
+  return Math.max(config.minDelta, Math.min(maxDelta, delta));
+};
+
+const resolveInitialWindowResizeDelta = (
+  type: WindowType,
+  config: BTUIWindowUniformDeltaResizeConfig,
+  width?: number,
+  height?: number,
+) =>
+  clampUniformResizeDelta(
+    readWindowResizeDeltaFromQuery() ??
+      readStoredWindowResizeDelta(type) ??
+      config.defaultDelta ??
+      0,
+    config,
+    width,
+    height,
+  );
+
 const persistWindowScale = (type: WindowType, scale: number) => {
   if (!isTauri) {
     return;
@@ -156,6 +280,12 @@ const persistWindowScale = (type: WindowType, scale: number) => {
       getWindowScaleStorageKey(type),
       String(clampWindowScale(scale)),
     );
+  } catch (_error) {}
+};
+
+const persistWindowResizeDelta = (type: WindowType, delta: number) => {
+  try {
+    localStorage.setItem(getWindowResizeDeltaStorageKey(type), String(delta));
   } catch (_error) {}
 };
 
@@ -183,6 +313,7 @@ interface Props {
   onBeforeClose?: () => void | Promise<void>;
   width?: number;
   height?: number;
+  resizeConfig?: BTUIWindowResizeConfig;
   stickyInputFocus?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
@@ -200,6 +331,7 @@ export default function BTUIWindow({
   authStatus,
   width,
   height,
+  resizeConfig,
   style,
   containerClassName,
   type,
@@ -220,45 +352,141 @@ export default function BTUIWindow({
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
+  const resizeMode = resizeConfig?.mode ?? "scale";
+  const isUniformDeltaResize = resizeMode === "uniform-delta";
+  const uniformResizeDefaultDeltaProp =
+    resizeConfig?.mode === "uniform-delta"
+      ? (resizeConfig.defaultDelta ?? 0)
+      : 0;
+  const uniformResizeMinDelta =
+    resizeConfig?.mode === "uniform-delta" ? resizeConfig.minDelta : 0;
+  const uniformResizeMaxDelta =
+    resizeConfig?.mode === "uniform-delta" ? resizeConfig.maxDelta : undefined;
+  const uniformDeltaResizeConfig =
+    useMemo<BTUIWindowUniformDeltaResizeConfig | null>(() => {
+      if (!isUniformDeltaResize) {
+        return null;
+      }
+
+      return {
+        mode: "uniform-delta",
+        defaultDelta: uniformResizeDefaultDeltaProp,
+        minDelta: uniformResizeMinDelta,
+        maxDelta: uniformResizeMaxDelta,
+      };
+    }, [
+      isUniformDeltaResize,
+      uniformResizeDefaultDeltaProp,
+      uniformResizeMinDelta,
+      uniformResizeMaxDelta,
+    ]);
 
   // Resize state for drag-to-resize functionality
   const [isResizing, setIsResizing] = useState(false);
-  const resizeStartRef = useRef<{ x: number; y: number; scale: number } | null>(
-    null,
-  );
+  const resizeStartRef = useRef<{
+    delta: number;
+    scale: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const lastWindowScale = useRef<number>(1);
   const webMaxWindowScale = getMaxWebWindowScale(width, height);
+  const defaultUniformResizeDelta =
+    uniformDeltaResizeConfig == null
+      ? 0
+      : clampUniformResizeDelta(
+          uniformDeltaResizeConfig.defaultDelta ?? 0,
+          uniformDeltaResizeConfig,
+          width,
+          height,
+        );
   const [windowScale, setWindowScale] = useState<number>(() =>
     resolveInitialWindowScale(type, width, height),
+  );
+  const [windowResizeDelta, setWindowResizeDelta] = useState<number>(() =>
+    uniformDeltaResizeConfig == null
+      ? 0
+      : resolveInitialWindowResizeDelta(
+          type,
+          uniformDeltaResizeConfig,
+          width,
+          height,
+        ),
   );
   const [windowOpacity, setWindowOpacity] = useState<number>(() =>
     resolveInitialWindowOpacity(type),
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const windowScaleRef = useRef(windowScale);
+  const windowResizeDeltaRef = useRef(windowResizeDelta);
   // RAF throttle refs for smooth resize
   const rafRef = useRef<number | null>(null);
-  const pendingScaleRef = useRef<number | null>(null);
+  const pendingResizeValueRef = useRef<number | null>(null);
+  const logicalWidth =
+    isUniformDeltaResize && width != null ? width + windowResizeDelta : width;
+  const logicalHeight =
+    isUniformDeltaResize && height != null
+      ? height + windowResizeDelta
+      : height;
 
   useEffect(() => {
+    if (isUniformDeltaResize) {
+      return;
+    }
+
     const nextScale = resolveInitialWindowScale(type, width, height);
     setWindowScale(nextScale);
     windowScaleRef.current = nextScale;
     lastWindowScale.current = nextScale;
-    ws = nextScale;
     persistWindowScale(type, nextScale);
 
     const nextOpacity = resolveInitialWindowOpacity(type);
     setWindowOpacity(nextOpacity);
     persistWindowOpacity(type, nextOpacity);
-  }, [type, width, height]);
+  }, [height, isUniformDeltaResize, type, width]);
+
+  useEffect(() => {
+    if (!uniformDeltaResizeConfig) {
+      return;
+    }
+
+    setWindowResizeDelta((currentDelta) => {
+      const nextDelta = clampUniformResizeDelta(
+        currentDelta,
+        uniformDeltaResizeConfig,
+        width,
+        height,
+      );
+      windowResizeDeltaRef.current = nextDelta;
+      persistWindowResizeDelta(type, nextDelta);
+      return nextDelta;
+    });
+
+    const nextOpacity = resolveInitialWindowOpacity(type);
+    setWindowOpacity(nextOpacity);
+    persistWindowOpacity(type, nextOpacity);
+  }, [height, type, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
     if (isTauri) {
       return;
     }
 
-    const syncScaleToViewport = () => {
+    const syncSizeToViewport = () => {
+      if (uniformDeltaResizeConfig) {
+        setWindowResizeDelta((currentDelta) => {
+          const nextDelta = clampUniformResizeDelta(
+            currentDelta,
+            uniformDeltaResizeConfig,
+            width,
+            height,
+          );
+          windowResizeDeltaRef.current = nextDelta;
+          return nextDelta;
+        });
+        return;
+      }
+
       const nextMaxScale = getMaxWebWindowScale(width, height);
       setWindowScale((currentScale) => {
         const nextScale = Math.min(currentScale, nextMaxScale);
@@ -268,13 +496,13 @@ export default function BTUIWindow({
       });
     };
 
-    window.addEventListener("resize", syncScaleToViewport);
-    syncScaleToViewport();
+    window.addEventListener("resize", syncSizeToViewport);
+    syncSizeToViewport();
 
     return () => {
-      window.removeEventListener("resize", syncScaleToViewport);
+      window.removeEventListener("resize", syncSizeToViewport);
     };
-  }, [width, height]);
+  }, [height, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
     if (isTauri && authStatus === AuthStatus.InValid) {
@@ -315,7 +543,8 @@ export default function BTUIWindow({
           pos.y = pos.y / scaleFactor;
           const windowSettings = {
             ...pos,
-            windowScale: ws,
+            windowResizeDelta: windowResizeDeltaRef.current,
+            windowScale: windowScaleRef.current,
           };
           try {
             await fs.writeTextFile(
@@ -484,7 +713,7 @@ export default function BTUIWindow({
                         textScale = textScale 
                 */
 
-        const newScale = windowScale; // 0.5;
+        const newScale = isUniformDeltaResize ? 1 : windowScale; // 0.5;
 
         // width = 500 base
 
@@ -513,9 +742,9 @@ export default function BTUIWindow({
 
         // Set window size based on scale (using CSS transform, not zoom)
         // Use Math.floor to avoid sub-pixel issues that can cause scrollbars
-        if (width && height) {
-          const scaledWidth = Math.floor(width * newScale);
-          const scaledHeight = Math.floor(height * newScale);
+        if (logicalWidth && logicalHeight) {
+          const scaledWidth = Math.floor(logicalWidth * newScale);
+          const scaledHeight = Math.floor(logicalHeight * newScale);
           // Await the resize so the window is the correct size before we show
           // it. On first open the OS window is created at the default 1000×657
           // size; we must resize it THEN show it to avoid a visible size flash.
@@ -597,7 +826,20 @@ export default function BTUIWindow({
     } else {
       setInitialised(true);
     }
-  }, [windowScale, isResizing, parentSizes, windowsOverlayFocus]);
+  }, [
+    height,
+    initialised,
+    isResizing,
+    isUniformDeltaResize,
+    logicalHeight,
+    logicalWidth,
+    parentSizes,
+    type,
+    width,
+    windowResizeDelta,
+    windowScale,
+    windowsOverlayFocus,
+  ]);
 
   //This is handled with hiding a window
   useEffect(() => {
@@ -643,40 +885,84 @@ export default function BTUIWindow({
   }, [windowScale]);
 
   useEffect(() => {
+    windowResizeDeltaRef.current = windowResizeDelta;
+  }, [windowResizeDelta]);
+
+  useEffect(() => {
     persistWindowScale(type, windowScale);
   }, [type, windowScale]);
+
+  useEffect(() => {
+    if (!isUniformDeltaResize) {
+      return;
+    }
+
+    persistWindowResizeDelta(type, windowResizeDelta);
+  }, [isUniformDeltaResize, type, windowResizeDelta]);
 
   useEffect(() => {
     persistWindowOpacity(type, windowOpacity);
   }, [type, windowOpacity]);
 
-  const changeScale = async (scale: number) => {
-    //   getCurrentWebView().setZoom(scale);
-    const nextScale = Math.min(
-      clampWindowScale(scale),
-      getMaxWebWindowScale(width, height),
-    );
-    setWindowScale(nextScale);
-    persistWindowScale(type, nextScale);
-    ws = nextScale;
+  const persistWindowGeometry = useCallback(
+    async (
+      nextScale = windowScaleRef.current,
+      nextResizeDelta = windowResizeDeltaRef.current,
+    ) => {
+      if (!isInExecutable()) {
+        return;
+      }
 
-    if (!isInExecutable()) {
-      return;
-    }
+      const pos = await getCurrentWebviewWindow().outerPosition();
+      const windowSettings = {
+        ...pos,
+        windowResizeDelta: nextResizeDelta,
+        windowScale: nextScale,
+      };
+      await fs.writeTextFile(
+        `data/window_${WindowType[type]}`,
+        JSON.stringify(windowSettings),
+        {
+          baseDir: launcherDataBaseDir(),
+        },
+      );
+    },
+    [type],
+  );
 
-    const pos = await getCurrentWebviewWindow().outerPosition();
-    const windowSettings = {
-      ...pos,
-      windowScale: ws,
-    };
-    await fs.writeTextFile(
-      `data/window_${WindowType[type]}`,
-      JSON.stringify(windowSettings),
-      {
-        baseDir: launcherDataBaseDir(),
-      },
-    );
-  };
+  const changeScale = useCallback(
+    async (scale: number) => {
+      const nextScale = Math.min(
+        clampWindowScale(scale),
+        getMaxWebWindowScale(width, height),
+      );
+      setWindowScale(nextScale);
+      windowScaleRef.current = nextScale;
+      persistWindowScale(type, nextScale);
+      await persistWindowGeometry(nextScale);
+    },
+    [height, persistWindowGeometry, type, width],
+  );
+
+  const changeUniformResizeDelta = useCallback(
+    async (delta: number) => {
+      if (!uniformDeltaResizeConfig) {
+        return;
+      }
+
+      const nextDelta = clampUniformResizeDelta(
+        delta,
+        uniformDeltaResizeConfig,
+        width,
+        height,
+      );
+      setWindowResizeDelta(nextDelta);
+      windowResizeDeltaRef.current = nextDelta;
+      persistWindowResizeDelta(type, nextDelta);
+      await persistWindowGeometry(undefined, nextDelta);
+    },
+    [height, persistWindowGeometry, type, uniformDeltaResizeConfig, width],
+  );
 
   const changeOpacity = (opacity: number) => {
     const nextOpacity = clampWindowOpacity(opacity);
@@ -695,30 +981,39 @@ export default function BTUIWindow({
       // Use the larger of the two deltas to maintain aspect ratio
       const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
 
-      // Calculate new scale based on drag distance
-      const scaleDelta = delta / width;
-      const newScale = Math.max(
-        MIN_SCALE,
-        Math.min(
-          getMaxWebWindowScale(width, height),
-          resizeStartRef.current.scale + scaleDelta,
-        ),
-      );
+      const nextValue = isUniformDeltaResize
+        ? clampUniformResizeDelta(
+            resizeStartRef.current.delta + delta,
+            uniformDeltaResizeConfig!,
+            width,
+            height,
+          )
+        : Math.max(
+            MIN_SCALE,
+            Math.min(
+              getMaxWebWindowScale(width, height),
+              resizeStartRef.current.scale + delta / width,
+            ),
+          );
 
       // Throttle state updates (and Tauri setSize IPC calls) to one per
       // animation frame instead of every mousemove (~100-200/sec).
-      pendingScaleRef.current = newScale;
+      pendingResizeValueRef.current = nextValue;
       if (rafRef.current === null) {
         rafRef.current = requestAnimationFrame(() => {
           rafRef.current = null;
-          if (pendingScaleRef.current !== null) {
-            setWindowScale(pendingScaleRef.current);
-            pendingScaleRef.current = null;
+          if (pendingResizeValueRef.current !== null) {
+            if (isUniformDeltaResize) {
+              setWindowResizeDelta(pendingResizeValueRef.current);
+            } else {
+              setWindowScale(pendingResizeValueRef.current);
+            }
+            pendingResizeValueRef.current = null;
           }
         });
       }
     },
-    [width, height],
+    [height, isUniformDeltaResize, uniformDeltaResizeConfig, width],
   );
 
   const handleResizeEnd = useCallback(() => {
@@ -727,19 +1022,34 @@ export default function BTUIWindow({
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (pendingScaleRef.current !== null) {
-      setWindowScale(pendingScaleRef.current);
-      pendingScaleRef.current = null;
+    if (pendingResizeValueRef.current !== null) {
+      if (isUniformDeltaResize) {
+        setWindowResizeDelta(pendingResizeValueRef.current);
+        windowResizeDeltaRef.current = pendingResizeValueRef.current;
+      } else {
+        setWindowScale(pendingResizeValueRef.current);
+        windowScaleRef.current = pendingResizeValueRef.current;
+      }
+      pendingResizeValueRef.current = null;
     }
     setIsResizing(false);
     if (resizeStartRef.current) {
-      // Save the scale when resize ends using the ref for current value
-      changeScale(windowScaleRef.current);
+      if (isUniformDeltaResize) {
+        void changeUniformResizeDelta(windowResizeDeltaRef.current);
+      } else {
+        // Save the scale when resize ends using the ref for current value
+        void changeScale(windowScaleRef.current);
+      }
     }
     resizeStartRef.current = null;
     document.removeEventListener("mousemove", handleResizeMove);
     document.removeEventListener("mouseup", handleResizeEnd);
-  }, [handleResizeMove]);
+  }, [
+    changeScale,
+    handleResizeMove,
+    isUniformDeltaResize,
+    changeUniformResizeDelta,
+  ]);
 
   const handleResizeStart = useCallback(
     (e: React.MouseEvent) => {
@@ -747,6 +1057,7 @@ export default function BTUIWindow({
       e.stopPropagation();
       setIsResizing(true);
       resizeStartRef.current = {
+        delta: windowResizeDeltaRef.current,
         x: e.clientX,
         y: e.clientY,
         scale: windowScaleRef.current,
@@ -882,12 +1193,44 @@ export default function BTUIWindow({
   const debugWindowState = false; //= config?.devMode;
 
   // Calculate scaled dimensions - use Math.floor to avoid sub-pixel scrollbar issues
-  const scaledWidth = width ? Math.floor(width * windowScale) : undefined;
-  const scaledHeight = height ? Math.floor(height * windowScale) : undefined;
+  const scaledWidth =
+    logicalWidth == null
+      ? undefined
+      : isUniformDeltaResize
+        ? Math.floor(logicalWidth)
+        : Math.floor(logicalWidth * windowScale);
+  const scaledHeight =
+    logicalHeight == null
+      ? undefined
+      : isUniformDeltaResize
+        ? Math.floor(logicalHeight)
+        : Math.floor(logicalHeight * windowScale);
   const effectiveOpacity =
     typeof style?.opacity === "number"
       ? Math.max(0, Math.min(1, style.opacity)) * windowOpacity
       : windowOpacity;
+  const layoutContextValue = useMemo<BTUIWindowLayoutContextValue>(
+    () => ({
+      baseHeight: height,
+      baseWidth: width,
+      logicalHeight,
+      logicalWidth,
+      resizeMode,
+      setUniformResizeDelta: changeUniformResizeDelta,
+      uniformResizeDelta: windowResizeDelta,
+      windowScale,
+    }),
+    [
+      changeUniformResizeDelta,
+      height,
+      logicalHeight,
+      logicalWidth,
+      resizeMode,
+      width,
+      windowResizeDelta,
+      windowScale,
+    ],
+  );
 
   return (
     <div
@@ -913,10 +1256,10 @@ export default function BTUIWindow({
         tabIndex={-1}
         style={{
           ...style,
-          width: width ? `${width}px` : "100%",
-          height: height ? `${height}px` : "100%",
-          transform: `scale(${windowScale})`,
-          transformOrigin: "top left",
+          width: logicalWidth ? `${logicalWidth}px` : "100%",
+          height: logicalHeight ? `${logicalHeight}px` : "100%",
+          transform: isUniformDeltaResize ? undefined : `scale(${windowScale})`,
+          transformOrigin: isUniformDeltaResize ? undefined : "top left",
           opacity: effectiveOpacity,
           overflow: "hidden",
         }}
@@ -964,7 +1307,9 @@ export default function BTUIWindow({
             className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
         )}
-        <div className="h-full">{renderContent()}</div>
+        <BTUIWindowLayoutContext.Provider value={layoutContextValue}>
+          <div className="h-full">{renderContent()}</div>
+        </BTUIWindowLayoutContext.Provider>
       </main>
 
       {/* Custom context menu */}
@@ -1000,7 +1345,9 @@ export default function BTUIWindow({
               <div className="flex h-[27px] items-center justify-between border-b border-[#4a4540]/45 px-3 text-[12px] text-neutral-400">
                 <span>Window</span>
                 <span className="text-btgold">
-                  {Math.round(windowScale * 100)}%
+                  {isUniformDeltaResize && logicalWidth && logicalHeight
+                    ? `${Math.round(logicalWidth)}×${Math.round(logicalHeight)}`
+                    : `${Math.round(windowScale * 100)}%`}
                 </span>
               </div>
               <div className="border-b border-neutral-800/80 px-3 py-2">
@@ -1036,9 +1383,17 @@ export default function BTUIWindow({
                 className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
-                  changeScale(1.0);
+                  if (isUniformDeltaResize) {
+                    void changeUniformResizeDelta(defaultUniformResizeDelta);
+                  } else {
+                    void changeScale(1.0);
+                  }
                 }}
-                disabled={windowScale === Math.min(1, webMaxWindowScale)}
+                disabled={
+                  isUniformDeltaResize
+                    ? windowResizeDelta === defaultUniformResizeDelta
+                    : windowScale === Math.min(1, webMaxWindowScale)
+                }
               >
                 Reset Size
               </button>
@@ -1057,30 +1412,61 @@ export default function BTUIWindow({
 
       {showResizeHandle && (
         <>
-      {/* Resize handle in bottom-right corner */}
-      <div
-        onMouseDown={handleResizeStart}
-        onDoubleClick={() => changeScale(Math.min(1, webMaxWindowScale))}
-        className="group"
-        style={{
-          position: "absolute",
-          right: 0,
-          bottom: 0,
-          width: "24px",
-          height: "24px",
-          cursor: "nwse-resize",
-          zIndex: 9999,
-          background: "transparent",
-        }}
-        title="Drag to resize. Double-click to reset to the default fit."
-      >
-        {/* Grip visual intentionally omitted — the transparent hit area above
+          {/* Resize handle in bottom-right corner */}
+          <div
+            onMouseDown={handleResizeStart}
+            onDoubleClick={() => {
+              if (isUniformDeltaResize) {
+                void changeUniformResizeDelta(defaultUniformResizeDelta);
+              } else {
+                void changeScale(Math.min(1, webMaxWindowScale));
+              }
+            }}
+            aria-label="Resize window"
+            className="group flex items-end justify-end"
+            role="button"
+            style={{
+              position: "absolute",
+              right: 0,
+              bottom: 0,
+              width: "36px",
+              height: "36px",
+              cursor: "nwse-resize",
+              zIndex: 9999,
+              background:
+                "linear-gradient(135deg, transparent 0%, transparent 46%, rgba(0, 0, 0, 0.18) 100%)",
+            }}
+            title="Drag to resize. Double-click to reset to the default fit."
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[4px] right-[4px] h-[16px] w-[16px] rounded-tl-[4px] border-l border-t border-[#8a7f70]/60 opacity-80 transition-opacity group-hover:opacity-100"
+              style={{
+                boxShadow: "inset 1px 1px 0 rgba(255, 244, 214, 0.18)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[6px] right-[6px] h-[2px] w-[14px] rounded-full bg-[#d7c28d]/70 opacity-75 transition-opacity group-hover:opacity-100"
+              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[10px] right-[6px] h-[2px] w-[10px] rounded-full bg-[#d7c28d]/55 opacity-70 transition-opacity group-hover:opacity-100"
+              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[14px] right-[6px] h-[2px] w-[6px] rounded-full bg-[#d7c28d]/45 opacity-65 transition-opacity group-hover:opacity-100"
+              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
+            />
+            {/* Grip visual intentionally omitted — the transparent hit area above
             keeps drag-to-resize / double-click-reset working while staying
             invisible (windows now show their own bottom-right icon). */}
-      </div>
-
+          </div>
         </>
       )}
+
       {/* Scale indicator - shows when resizing or when scale is not 100% */}
       {false && (isResizing || windowScale !== 1) && (
         <div

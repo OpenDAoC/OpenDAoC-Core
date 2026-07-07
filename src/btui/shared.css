@@ -497,6 +497,29 @@ input[type="number"] {
   will-change: transform;
 }
 
+/* BTMap keeps a dense fixed layout that already fills the whole window, so it
+   uses the same frame art as an overlay instead of consuming 32px of content
+   space on every edge like .nine-slice-frame does. */
+.btmap-nine-slice-shell {
+  isolation: isolate;
+  position: relative;
+}
+
+.btmap-nine-slice-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 32px solid transparent;
+  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
+  border-image-slice: 32 32 32 32 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
 .keep-reforge-shell {
   background:
     radial-gradient(
