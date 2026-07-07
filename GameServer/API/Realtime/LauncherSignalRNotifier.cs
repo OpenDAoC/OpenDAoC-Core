@@ -137,6 +137,15 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "AccountVaultUpdated", client => client.AccountVaultUpdated(new AccountVaultUpdateMessage
+            {
+                VaultType = vaultType,
+                Updates = updates,
+            }));
+        }
+
         public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
             Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));

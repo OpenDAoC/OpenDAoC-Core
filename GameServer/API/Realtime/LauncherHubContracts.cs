@@ -21,6 +21,7 @@ namespace DOL.GS.API.Realtime
         Task AccountHomeUpdated();
         Task InventoryUpdated();
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
+        Task AccountVaultUpdated(AccountVaultUpdateMessage message);
         Task OpenWindowRequested(OpenWindowUpdateMessage message);
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
         Task QueueStateUpdated(QueueStateUpdateMessage message);
@@ -110,6 +111,15 @@ namespace DOL.GS.API.Realtime
 
     public sealed class PartialInventoryUpdateMessage
     {
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class AccountVaultUpdateMessage
+    {
+        // "account1" or "account2" — identifies which vault type these slots belong to.
+        public string VaultType { get; set; }
+
+        // Slots are the account vault's DB slot positions (2500-2699), matching the /inventory/vault fetch.
         public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
     }
 
