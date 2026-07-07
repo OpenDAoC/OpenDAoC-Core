@@ -48,14 +48,23 @@ interface InventoryItemListProps {
   dragEnabled?: boolean;
   onMoveItem?: (
     item: InventoryItem,
-    targetSlot: number,
+    targetSlot: number | null,
     count?: number,
+    dropContainer?: string | null,
   ) => void;
   onDragActiveChange?: (active: boolean) => void;
   // Slot currently hovered as a drop target during a drag. Driven by the parent
   // so both the inventory and vault lists can highlight the same target.
   dropTargetSlot?: number | null;
   onDragOverSlotChange?: (slot: number | null) => void;
+  // Identifier of the container this list represents ("inventory" / "vault"),
+  // used to resolve which side a cross-container drop lands on.
+  dropContainerId?: string;
+  // When set, drops resolve to a whole container rather than a specific slot:
+  // dropping over the other container moves the item into its next free slot.
+  // Used for non-bag sorts where no per-slot targets are rendered.
+  containerDropMode?: boolean;
+  onDragOverContainerChange?: (container: string | null) => void;
 }
 
 const DRAG_THRESHOLD = 5;
@@ -88,6 +97,9 @@ export default function InventoryItemList({
   onDragActiveChange,
   dropTargetSlot = null,
   onDragOverSlotChange,
+  dropContainerId,
+  containerDropMode = false,
+  onDragOverContainerChange,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
@@ -132,6 +144,47 @@ export default function InventoryItemList({
     }
     const slot = Number(slotEl.getAttribute("data-slot"));
     return Number.isNaN(slot) ? null : slot;
+  };
+
+  // Resolve which drop container (if any) sits under a point, ignoring the
+  // list's own container so only a genuine cross-container drop is reported.
+  const getDropContainerAtPoint = (x: number, y: number): string | null => {
+    const el = document.elementFromPoint(x, y);
+    const containerEl = el?.closest("[data-drop-container]");
+    const container = containerEl?.getAttribute("data-drop-container") ?? null;
+    return container && container !== dropContainerId ? container : null;
+  };
+
+  // During a drag, highlight either the slot under the cursor (bag mode) or the
+  // destination container (container-drop mode).
+  const updateDropHighlight = (x: number, y: number) => {
+    if (containerDropMode) {
+      onDragOverContainerChange?.(getDropContainerAtPoint(x, y));
+      onDragOverSlotChange?.(null);
+    } else {
+      onDragOverSlotChange?.(getSlotAtPoint(x, y));
+    }
+  };
+
+  // Commit a drop at a point: an exact slot in bag mode, or the next free slot
+  // of the destination container in container-drop mode.
+  const commitDropAtPoint = (
+    item: InventoryItem,
+    x: number,
+    y: number,
+    count?: number,
+  ) => {
+    if (containerDropMode) {
+      const container = getDropContainerAtPoint(x, y);
+      if (container) {
+        onMoveItem?.(item, null, count, container);
+      }
+      return;
+    }
+    const targetSlot = getSlotAtPoint(x, y);
+    if (targetSlot != null && targetSlot !== item.slot) {
+      onMoveItem?.(item, targetSlot, count);
+    }
   };
 
   const handleItemMouseDown = (
@@ -192,9 +245,7 @@ export default function InventoryItemList({
         x: moveEvent.clientX,
         y: moveEvent.clientY,
       });
-      onDragOverSlotChange?.(
-        getSlotAtPoint(moveEvent.clientX, moveEvent.clientY),
-      );
+      updateDropHighlight(moveEvent.clientX, moveEvent.clientY);
     };
 
     const onUp = (upEvent: globalThis.MouseEvent) => {
@@ -206,14 +257,12 @@ export default function InventoryItemList({
       if (draggedRef.current) {
         onDragActiveChange?.(false);
         onDragOverSlotChange?.(null);
+        onDragOverContainerChange?.(null);
       }
       if (!draggedRef.current || !pending) {
         return;
       }
-      const targetSlot = getSlotAtPoint(upEvent.clientX, upEvent.clientY);
-      if (targetSlot != null && targetSlot !== pending.item.slot) {
-        onMoveItem?.(pending.item, targetSlot);
-      }
+      commitDropAtPoint(pending.item, upEvent.clientX, upEvent.clientY);
     };
 
     window.addEventListener("mousemove", onMove);
@@ -238,7 +287,7 @@ export default function InventoryItemList({
       y: startY,
       count,
     });
-    onDragOverSlotChange?.(getSlotAtPoint(startX, startY));
+    updateDropHighlight(startX, startY);
 
     const onMove = (moveEvent: globalThis.MouseEvent) => {
       setDragState((previous) =>
@@ -250,9 +299,7 @@ export default function InventoryItemList({
             }
           : previous,
       );
-      onDragOverSlotChange?.(
-        getSlotAtPoint(moveEvent.clientX, moveEvent.clientY),
-      );
+      updateDropHighlight(moveEvent.clientX, moveEvent.clientY);
     };
 
     const cleanup = () => {
@@ -261,6 +308,7 @@ export default function InventoryItemList({
       setDragState(null);
       onDragActiveChange?.(false);
       onDragOverSlotChange?.(null);
+      onDragOverContainerChange?.(null);
     };
 
     const onDown = (downEvent: globalThis.MouseEvent) => {
@@ -280,10 +328,7 @@ export default function InventoryItemList({
 
       cleanup();
 
-      const targetSlot = getSlotAtPoint(downEvent.clientX, downEvent.clientY);
-      if (targetSlot != null && targetSlot !== item.slot) {
-        onMoveItem?.(item, targetSlot, count);
-      }
+      commitDropAtPoint(item, downEvent.clientX, downEvent.clientY, count);
     };
 
     window.addEventListener("mousemove", onMove);

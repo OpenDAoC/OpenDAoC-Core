@@ -121,6 +121,32 @@ function breakdownMoney(price: number): TradeMoney {
   return { platinum, gold, silver, copper: price };
 }
 
+// Shared comparator for the non-slot sorts, applied to both the inventory and
+// the vault list so they always follow the same sort choice. "bagSlot" and
+// "orderReceived" are handled separately (slot grid / original order).
+function compareInventoryItems(
+  a: InventoryItem,
+  b: InventoryItem,
+  sortBy: SortKey,
+  sortDirection: SortDirection,
+): number {
+  const direction = sortDirection === "asc" ? 1 : -1;
+
+  if (sortBy === "objectType") {
+    return ((a.object_type || 0) - (b.object_type || 0)) * direction;
+  }
+
+  if (sortBy === "price") {
+    return ((a.price || 0) - (b.price || 0)) * direction;
+  }
+
+  if (sortBy === "name") {
+    return (a.name || "").localeCompare(b.name || "") * direction;
+  }
+
+  return ((a.level || 0) - (b.level || 0)) * direction;
+}
+
 function InventoryWindow() {
   const { layoutMode, setLayoutMode } = useInventoryLayout();
   const layout = INVENTORY_LAYOUTS[layoutMode];
@@ -132,6 +158,11 @@ function InventoryWindow() {
   // Slot currently hovered while dragging an item, shared by both lists so the
   // target cell highlights whether it lives in the inventory or the vault.
   const [dropTargetSlot, setDropTargetSlot] = useState<number | null>(null);
+  // Container currently hovered while dragging in a non-bag sort, where drops
+  // resolve to a whole side (inventory / vault) instead of a specific slot.
+  const [dropTargetContainer, setDropTargetContainer] = useState<string | null>(
+    null,
+  );
   const [vaultMode, setVaultMode] = useState(false);
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
@@ -302,29 +333,17 @@ function InventoryWindow() {
       return slots;
     }
 
-    next.sort((a, b) => {
-      const direction = sortDirection === "asc" ? 1 : -1;
-
-      if (sortBy === "objectType") {
-        return ((a.object_type || 0) - (b.object_type || 0)) * direction;
-      }
-
-      if (sortBy === "price") {
-        return ((a.price || 0) - (b.price || 0)) * direction;
-      }
-
-      if (sortBy === "name") {
-        return (a.name || "").localeCompare(b.name || "") * direction;
-      }
-
-      return ((a.level || 0) - (b.level || 0)) * direction;
-    });
+    next.sort((a, b) => compareInventoryItems(a, b, sortBy, sortDirection));
 
     return next;
   }, [inventoryItems, sortBy, sortDirection]);
 
   const bagMode = sortBy === "bagSlot";
   const isScrollable = layout.scrolls;
+  // With the vault open in a non-bag sort there are no per-slot targets, so
+  // drags between the inventory and vault resolve to a whole container and land
+  // in its next free slot. Bag mode keeps its precise slot-level placement.
+  const containerDropMode = vaultMode && !bagMode;
 
   const vaultSelectedIds = vaultSelectedIdsByTab[activeVaultTab];
 
@@ -342,7 +361,12 @@ function InventoryWindow() {
     );
 
     if (!bagMode) {
-      return inRange;
+      if (sortBy === "orderReceived") {
+        return inRange;
+      }
+      return [...inRange].sort((a, b) =>
+        compareInventoryItems(a, b, sortBy, sortDirection),
+      );
     }
 
     const bySlot = new Map<number, InventoryItem>();
@@ -365,7 +389,7 @@ function InventoryWindow() {
       );
     }
     return slots;
-  }, [vaultItems, activeVaultConfig, bagMode]);
+  }, [vaultItems, activeVaultConfig, bagMode, sortBy, sortDirection]);
 
   const vaultSelectedItems = useMemo(
     () => vaultItems.filter((item) => vaultSelectedIds.includes(item.objectId)),
@@ -966,19 +990,53 @@ function InventoryWindow() {
     }
   };
 
+  // Which container ("inventory" / active "vault") a slot number belongs to.
+  const containerOfSlot = (slot?: number | null): string | null => {
+    if (slot == null) {
+      return null;
+    }
+    if (slot >= FIRST_BACKPACK_SLOT && slot <= LAST_BACKPACK_SLOT) {
+      return "inventory";
+    }
+    const range = activeVaultConfig.slotRange;
+    if (range && slot >= range.first && slot <= range.last) {
+      return "vault";
+    }
+    return null;
+  };
+
   const onMoveItem = async (
     item: InventoryItem,
-    targetSlot: number,
+    targetSlot: number | null,
     count?: number,
+    dropContainer?: string | null,
   ) => {
-    if (item.slot === targetSlot) {
+    // Bag-slot mode drops onto an exact slot under the cursor. Slot numbers are
+    // globally unique, so this already works within a container and across the
+    // inventory/vault boundary.
+    if (!dropContainer) {
+      if (targetSlot == null || targetSlot === item.slot) {
+        return;
+      }
+      await moveItemFromInventory([
+        { objectId: item.objectId, slot: targetSlot, count },
+      ]);
       return;
     }
 
-    await moveItemFromInventory([
-      { objectId: item.objectId, slot: targetSlot, count },
-    ]);
-    // await refetchInventory();
+    // Container drop (non-bag sort with the vault open): the destination shows
+    // no per-slot targets, so place the item in the next free slot of that side
+    // and hand the server a concrete slot — it needs no notion of the sort.
+    if (dropContainer === containerOfSlot(item.slot)) {
+      return;
+    }
+    const freeSlots =
+      dropContainer === "vault" ? emptyVaultSlots : emptyBackpackSlots;
+    const slot = freeSlots[0];
+    if (slot == null) {
+      return;
+    }
+    await moveItemFromInventory([{ objectId: item.objectId, slot, count }]);
   };
 
   const onRowContextMenu = (event: React.MouseEvent, item: InventoryItem) => {
@@ -1368,7 +1426,12 @@ function InventoryWindow() {
               )}
 
               <div
-                className="relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] border border-neutral-700/60 rounded"
+                data-drop-container="inventory"
+                className={`relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] rounded border ${
+                  dropTargetContainer === "inventory"
+                    ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                    : "border-neutral-700/60"
+                }`}
                 style={
                   layout.listWidth != null
                     ? { width: layout.listWidth }
@@ -1379,6 +1442,13 @@ function InventoryWindow() {
                   ref={scrollRef}
                   onScroll={updateVisibleBags}
                   className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
+                  // Reserve the scrollbar gutter so the list keeps the same width
+                  // whether or not the bar is showing. Bag Slot fills every slot
+                  // (and scrolls) while shorter sorts don't, which otherwise made
+                  // the list resize as the bar appeared/disappeared.
+                  style={
+                    isScrollable ? { scrollbarGutter: "stable" } : undefined
+                  }
                 >
                   <InventoryItemList
                     items={sortedItems}
@@ -1388,16 +1458,20 @@ function InventoryWindow() {
                     playerLevel={playerInfo?.level || 1}
                     sortBy={sortBy}
                     columns={layout.columns}
-                    dragEnabled={bagMode}
+                    dragEnabled={bagMode || vaultMode}
+                    dropContainerId="inventory"
+                    containerDropMode={containerDropMode}
                     onMoveItem={onMoveItem}
                     onDragActiveChange={(active) => {
                       setIsDraggingItem(active);
                       if (!active) {
                         clearBagHoverTimer();
+                        setDropTargetContainer(null);
                       }
                     }}
                     dropTargetSlot={dropTargetSlot}
                     onDragOverSlotChange={setDropTargetSlot}
+                    onDragOverContainerChange={setDropTargetContainer}
                     rowSpacingClassName="py-0"
                     rowPaddingClassName="pl-0.5 pr-2"
                     onToggleItem={onToggleItem}
@@ -1710,7 +1784,7 @@ function InventoryWindow() {
                             ? HAND_ICON_TITLE
                             : HAND_ICON_TITLE_NO_SCROLL
                       }
-                      className="relative h-[26px] cursor-pointer select-none transition-transform hover:scale-110"
+                      className="relative h-[26px] w-[24px] cursor-pointer select-none transition-transform hover:scale-110"
                       onClick={() => handleBagClick(bag)}
                       onDoubleClick={() => handleBagDoubleClick(bag)}
                       onMouseEnter={() => handleBagDragEnter(bag)}
@@ -1724,14 +1798,14 @@ function InventoryWindow() {
                         }
                         alt={`Bag ${bag + 1}`}
                         draggable={false}
-                        className="h-[26px] w-auto drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                        className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
                       />
                       {bagMode && showSelected && clip && (
                         <img
                           src="/client/ui/bag_selected.webp"
                           alt=""
                           draggable={false}
-                          className="absolute left-0 top-0 h-[26px] w-auto"
+                          className="absolute left-0 top-0 h-full w-full object-contain"
                           style={{
                             clipPath: `inset(${clip.top * 100}% 0 ${
                               clip.bottom * 100
@@ -1790,8 +1864,22 @@ function InventoryWindow() {
                     </button>
                   </div>
 
-                  <div className="relative min-h-0 flex-1 rounded border border-neutral-700/60">
-                    <div className="h-full overflow-y-auto p-1">
+                  <div
+                    // Only a wired-up vault (with a slot range) is a valid drop
+                    // target; without one there are no free slots to land in.
+                    data-drop-container={
+                      activeVaultConfig.slotRange ? "vault" : undefined
+                    }
+                    className={`relative min-h-0 flex-1 rounded border ${
+                      dropTargetContainer === "vault"
+                        ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                        : "border-neutral-700/60"
+                    }`}
+                  >
+                    <div
+                      className="h-full overflow-y-auto p-1"
+                      style={{ scrollbarGutter: "stable" }}
+                    >
                       <InventoryItemList
                         items={sortedVaultItems}
                         selectedIds={vaultSelectedIds}
@@ -1800,16 +1888,20 @@ function InventoryWindow() {
                         sortBy={sortBy}
                         columns={layout.columns}
                         columnFlow="scroll"
-                        dragEnabled={bagMode}
+                        dragEnabled={bagMode || vaultMode}
+                        dropContainerId="vault"
+                        containerDropMode={containerDropMode}
                         onMoveItem={onMoveItem}
                         onDragActiveChange={(active) => {
                           setIsDraggingItem(active);
                           if (!active) {
                             clearBagHoverTimer();
+                            setDropTargetContainer(null);
                           }
                         }}
                         dropTargetSlot={dropTargetSlot}
                         onDragOverSlotChange={setDropTargetSlot}
+                        onDragOverContainerChange={setDropTargetContainer}
                         rowSpacingClassName="py-0"
                         rowPaddingClassName="pl-0.5 pr-2"
                         onToggleItem={onToggleVaultItem}
