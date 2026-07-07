@@ -5,6 +5,8 @@ import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
+import { useVaultInventory } from "../../hooks/useVaultInventory";
+import { VAULT_TABS, EMPTY_VAULT_SELECTION, type VaultTab } from "./vaults";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
@@ -64,6 +66,11 @@ const BAG_ICON_TITLE_NO_SCROLL = `Double click to select items in this bag.`;
 const HAND_ICON_TITLE = `Single click to view this group of items.\nDouble click to select this group of items.`;
 const HAND_ICON_TITLE_NO_SCROLL = `Double click to select this group of items.`;
 
+// Total horizontal border of the nine-slice frame (32px each side). The frame
+// is box-sizing: border-box, so its content area is this much narrower than the
+// window width.
+const FRAME_BORDER_TOTAL = 64;
+
 type SortDirection = "asc" | "desc";
 
 interface ContextMenuState {
@@ -122,6 +129,23 @@ function InventoryWindow() {
   const { iconVersion, showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems, refetchInventory } = usePlayerInventory();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // Slot currently hovered while dragging an item, shared by both lists so the
+  // target cell highlights whether it lives in the inventory or the vault.
+  const [dropTargetSlot, setDropTargetSlot] = useState<number | null>(null);
+  const [vaultMode, setVaultMode] = useState(false);
+  const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
+  // Each vault keeps its own selection, independent of the player inventory.
+  const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
+    Record<VaultTab, string[]>
+  >(() => ({ ...EMPTY_VAULT_SELECTION }));
+
+  const activeVaultConfig = VAULT_TABS.find(
+    (tab) => tab.key === activeVaultTab,
+  )!;
+  // Only fetch the active vault, and only while the vault view is open.
+  const { vaultItems, isVaultLoading, resetVaults } = useVaultInventory(
+    vaultMode ? activeVaultConfig.type : null,
+  );
   const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
@@ -133,6 +157,7 @@ function InventoryWindow() {
   const [isDelvingItem, setIsDelvingItem] = useState(false);
   const [isDroppingItem, setIsDroppingItem] = useState(false);
   const [isDestroyingItem, setIsDestroyingItem] = useState(false);
+  const [isMovingItems, setIsMovingItems] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -146,6 +171,8 @@ function InventoryWindow() {
   // Reload inventory when character changes
   useCharacterChange(() => {
     void refetchInventory();
+    resetVaults();
+    setVaultSelectedIdsByTab({ ...EMPTY_VAULT_SELECTION });
   });
 
   // Lightweight live update for gold and encumbrance only. The server pushes a
@@ -298,6 +325,168 @@ function InventoryWindow() {
 
   const bagMode = sortBy === "bagSlot";
   const isScrollable = layout.scrolls;
+
+  const vaultSelectedIds = vaultSelectedIdsByTab[activeVaultTab];
+
+  const sortedVaultItems = useMemo(() => {
+    const range = activeVaultConfig.slotRange;
+    if (!range) {
+      return [];
+    }
+
+    const inRange = vaultItems.filter(
+      (item) =>
+        item.slot != null &&
+        item.slot >= range.first &&
+        item.slot <= range.last,
+    );
+
+    if (!bagMode) {
+      return inRange;
+    }
+
+    const bySlot = new Map<number, InventoryItem>();
+    for (const item of inRange) {
+      if (item.slot != null) {
+        bySlot.set(item.slot, item);
+      }
+    }
+
+    const slots: InventoryItem[] = [];
+    for (let slot = range.first; slot <= range.last; slot++) {
+      const item = bySlot.get(slot);
+      slots.push(
+        item ??
+          ({
+            objectId: `vault-empty-slot-${slot}`,
+            slot,
+            isEmptySlot: true,
+          } as InventoryItem),
+      );
+    }
+    return slots;
+  }, [vaultItems, activeVaultConfig, bagMode]);
+
+  const vaultSelectedItems = useMemo(
+    () => vaultItems.filter((item) => vaultSelectedIds.includes(item.objectId)),
+    [vaultItems, vaultSelectedIds],
+  );
+
+  // Empty destination slots in each group, used both to place moved items and
+  // to know whether a bulk move fits.
+  const emptyVaultSlots = useMemo(() => {
+    const range = activeVaultConfig.slotRange;
+    if (!range) {
+      return [];
+    }
+    const occupied = new Set(
+      vaultItems
+        .filter(
+          (item) =>
+            item.slot != null &&
+            item.slot >= range.first &&
+            item.slot <= range.last,
+        )
+        .map((item) => item.slot),
+    );
+    const slots: number[] = [];
+    for (let slot = range.first; slot <= range.last; slot++) {
+      if (!occupied.has(slot)) {
+        slots.push(slot);
+      }
+    }
+    return slots;
+  }, [vaultItems, activeVaultConfig]);
+
+  const emptyBackpackSlots = useMemo(() => {
+    const occupied = new Set(
+      inventoryItems
+        .filter(
+          (item) =>
+            item.slot != null &&
+            item.slot >= FIRST_BACKPACK_SLOT &&
+            item.slot <= LAST_BACKPACK_SLOT,
+        )
+        .map((item) => item.slot),
+    );
+    const slots: number[] = [];
+    for (let slot = FIRST_BACKPACK_SLOT; slot <= LAST_BACKPACK_SLOT; slot++) {
+      if (!occupied.has(slot)) {
+        slots.push(slot);
+      }
+    }
+    return slots;
+  }, [inventoryItems]);
+
+  const canMoveToVault =
+    activeVaultConfig.slotRange != null &&
+    selectedItems.length > 0 &&
+    selectedItems.length <= emptyVaultSlots.length;
+
+  const canMoveToInventory =
+    vaultSelectedItems.length > 0 &&
+    vaultSelectedItems.length <= emptyBackpackSlots.length;
+
+  const toggleVaultMode = () => {
+    setVaultMode((on) => !on);
+  };
+
+  const onToggleVaultItem = (item: InventoryItem) => {
+    setVaultSelectedIdsByTab((previous) => {
+      const current = previous[activeVaultTab];
+      const next = current.includes(item.objectId)
+        ? current.filter((id) => id !== item.objectId)
+        : [...current, item.objectId];
+      return { ...previous, [activeVaultTab]: next };
+    });
+  };
+
+  const onClearVaultSelection = () => {
+    setVaultSelectedIdsByTab((previous) => ({
+      ...previous,
+      [activeVaultTab]: [],
+    }));
+  };
+
+  const onMoveSelectedToVault = async () => {
+    if (!canMoveToVault || isMovingItems) {
+      return;
+    }
+    setIsMovingItems(true);
+    try {
+      await moveItemFromInventory(
+        selectedItems.map((item, index) => ({
+          objectId: item.objectId,
+          slot: emptyVaultSlots[index],
+        })),
+      );
+      setSelectedIds([]);
+    } finally {
+      setIsMovingItems(false);
+    }
+  };
+
+  const onMoveSelectedToInventory = async () => {
+    if (!canMoveToInventory || isMovingItems) {
+      return;
+    }
+    setIsMovingItems(true);
+    try {
+      await moveItemFromInventory(
+        vaultSelectedItems.map((item, index) => ({
+          objectId: item.objectId,
+          slot: emptyBackpackSlots[index],
+        })),
+      );
+      onClearVaultSelection();
+    } finally {
+      setIsMovingItems(false);
+    }
+  };
+
+  const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
+  const invColumnWidth = layout.windowWidth - FRAME_BORDER_TOTAL;
+  const vaultColumnWidth = layout.windowWidth;
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   // Per-bag clip fractions (0..1) for how much of the selected-bag image to
@@ -786,7 +975,9 @@ function InventoryWindow() {
       return;
     }
 
-    await moveItemFromInventory(item.objectId, targetSlot, count);
+    await moveItemFromInventory([
+      { objectId: item.objectId, slot: targetSlot, count },
+    ]);
     // await refetchInventory();
   };
 
@@ -902,637 +1093,776 @@ function InventoryWindow() {
     <>
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
-        width={layout.windowWidth}
+        width={frameWidth}
         height={layout.windowHeight}
-        parentSizes={layout.windowWidth * 10000 + layout.windowHeight}
+        parentSizes={frameWidth * 10000 + layout.windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
       >
         <div className="ysabeau w-full">
           <div
-            className="text-sm relative nine-slice-frame select-none text-white flex flex-col"
-            style={{ width: layout.windowWidth, height: layout.windowHeight }}
+            className="text-sm relative nine-slice-frame select-none text-white flex flex-row"
+            style={{ width: frameWidth, height: layout.windowHeight }}
           >
-            <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-              <div
-                className={`pointer-events-none absolute left-0 -translate-y-[10px] text-sm ${
-                  inventoryItems.length === 40
-                    ? "text-orange-400"
-                    : "text-neutral-300"
-                }`}
-              >
-                Items: {inventoryItems.length} / 40
-              </div>
-              <div className="flex items-center gap-3 -translate-y-[10px]">
+            <div
+              className="relative flex min-h-0 flex-col"
+              style={{ width: invColumnWidth }}
+            >
+              <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
                 <div
-                  className={`text-sm ${
-                    (playerInfo?.inventoryWeight ?? 0) >
-                    (playerInfo?.inventoryWeightMax ?? 0)
+                  className={`pointer-events-none absolute left-0 -translate-y-[10px] text-sm ${
+                    inventoryItems.length === 40
                       ? "text-orange-400"
                       : "text-neutral-300"
                   }`}
                 >
-                  Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
-                  {playerInfo?.inventoryWeightMax ?? 0}
+                  Items: {inventoryItems.length} / 40
                 </div>
-                <button
-                  className="settings-icon-button translate-x-[4px]"
-                  title="Toggle Layout"
-                  onClick={() => {
-                    const currentIndex =
-                      INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
-                    const nextMode =
-                      INVENTORY_LAYOUT_ORDER[
-                        (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
-                      ];
-                    setLayoutMode(nextMode);
-                  }}
-                >
-                  <img
-                    src="/client/ui/toggle_layout.webp"
-                    alt="Toggle Layout"
-                    className="h-[16px] w-auto"
-                  />
-                </button>
-                <div
-                  className="relative translate-x-[2px]"
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <div className="flex items-center gap-3 -translate-y-[10px]">
+                  <div
+                    className={`text-sm ${
+                      (playerInfo?.inventoryWeight ?? 0) >
+                      (playerInfo?.inventoryWeightMax ?? 0)
+                        ? "text-orange-400"
+                        : "text-neutral-300"
+                    }`}
+                  >
+                    Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
+                    {playerInfo?.inventoryWeightMax ?? 0}
+                  </div>
                   <button
-                    className="settings-icon-button"
-                    title="Actions and Settings"
+                    className={`settings-icon-button text-sm font-semibold ${
+                      vaultMode ? "text-yellow-400" : "text-neutral-300"
+                    }`}
+                    title="Toggle Vault view"
+                    onClick={toggleVaultMode}
+                  >
+                    V
+                  </button>
+                  <button
+                    className="settings-icon-button translate-x-[4px]"
+                    title="Toggle Layout"
                     onClick={() => {
-                      setActionsMenuOpen((open) => !open);
-                      setSortSubmenuOpen(false);
-                      setLayoutSubmenuOpen(false);
+                      const currentIndex =
+                        INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
+                      const nextMode =
+                        INVENTORY_LAYOUT_ORDER[
+                          (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
+                        ];
+                      setLayoutMode(nextMode);
                     }}
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="size-3.5 text-[#9c9590]"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-                      />
-                    </svg>
+                    <img
+                      src="/client/ui/toggle_layout.webp"
+                      alt="Toggle Layout"
+                      className="h-[16px] w-auto"
+                    />
                   </button>
+                  <div
+                    className="relative translate-x-[2px]"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <button
+                      className="settings-icon-button"
+                      title="Actions and Settings"
+                      onClick={() => {
+                        setActionsMenuOpen((open) => !open);
+                        setSortSubmenuOpen(false);
+                        setLayoutSubmenuOpen(false);
+                      }}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-3.5 text-[#9c9590]"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                        />
+                      </svg>
+                    </button>
 
-                  {actionsMenuOpen && (
-                    <div className="absolute right-0 top-[30px] z-[9999] min-w-[280px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
-                      <div className="relative">
-                        <button
-                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
-                          onClick={() => {
-                            setSortSubmenuOpen((open) => !open);
-                            setLayoutSubmenuOpen(false);
-                          }}
-                        >
-                          <span>Sort By</span>
-                          <span>{sortSubmenuOpen ? "-" : ">"}</span>
-                        </button>
+                    {actionsMenuOpen && (
+                      <div className="absolute right-0 top-[30px] z-[9999] min-w-[280px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
+                        <div className="relative">
+                          <button
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                            onClick={() => {
+                              setSortSubmenuOpen((open) => !open);
+                              setLayoutSubmenuOpen(false);
+                            }}
+                          >
+                            <span>Sort By</span>
+                            <span>{sortSubmenuOpen ? "-" : ">"}</span>
+                          </button>
 
-                        {sortSubmenuOpen && (
-                          <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
-                            {(
-                              [
-                                {
-                                  label: "Bag Slot",
-                                  key: "bagSlot",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "Order Received",
-                                  key: "orderReceived",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "Object Type",
-                                  key: "objectType",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "A - Z",
-                                  key: "name",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "Z - A",
-                                  key: "name",
-                                  direction: "desc",
-                                },
-                                {
-                                  label: "Price ASC",
-                                  key: "price",
-                                  direction: "asc",
-                                },
-                                {
-                                  label: "Price DESC",
-                                  key: "price",
-                                  direction: "desc",
-                                },
-                              ] as {
-                                label: string;
-                                key: SortKey;
-                                direction: SortDirection;
-                              }[]
-                            ).map((option) => {
-                              const isActive =
-                                sortBy === option.key &&
-                                (option.key === "orderReceived" ||
-                                  option.key === "objectType" ||
-                                  option.key === "bagSlot" ||
-                                  sortDirection === option.direction);
-                              return (
+                          {sortSubmenuOpen && (
+                            <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
+                              {(
+                                [
+                                  {
+                                    label: "Bag Slot",
+                                    key: "bagSlot",
+                                    direction: "asc",
+                                  },
+                                  {
+                                    label: "Order Received",
+                                    key: "orderReceived",
+                                    direction: "asc",
+                                  },
+                                  {
+                                    label: "Object Type",
+                                    key: "objectType",
+                                    direction: "asc",
+                                  },
+                                  {
+                                    label: "A - Z",
+                                    key: "name",
+                                    direction: "asc",
+                                  },
+                                  {
+                                    label: "Z - A",
+                                    key: "name",
+                                    direction: "desc",
+                                  },
+                                  {
+                                    label: "Price ASC",
+                                    key: "price",
+                                    direction: "asc",
+                                  },
+                                  {
+                                    label: "Price DESC",
+                                    key: "price",
+                                    direction: "desc",
+                                  },
+                                ] as {
+                                  label: string;
+                                  key: SortKey;
+                                  direction: SortDirection;
+                                }[]
+                              ).map((option) => {
+                                const isActive =
+                                  sortBy === option.key &&
+                                  (option.key === "orderReceived" ||
+                                    option.key === "objectType" ||
+                                    option.key === "bagSlot" ||
+                                    sortDirection === option.direction);
+                                return (
+                                  <button
+                                    key={option.label}
+                                    className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                                      isActive
+                                        ? "text-yellow-400"
+                                        : "text-neutral-100"
+                                    }`}
+                                    onClick={() => {
+                                      setSortBy(option.key);
+                                      setSortDirection(option.direction);
+                                      closeMenus();
+                                    }}
+                                  >
+                                    <span>{option.label}</span>
+                                    {isActive && <span>✓</span>}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="relative">
+                          <button
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                            onClick={() => {
+                              setLayoutSubmenuOpen((open) => !open);
+                              setSortSubmenuOpen(false);
+                            }}
+                          >
+                            <span>Layout</span>
+                            <span>{layoutSubmenuOpen ? "-" : ">"}</span>
+                          </button>
+
+                          {layoutSubmenuOpen && (
+                            <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
+                              {INVENTORY_LAYOUT_ORDER.map((mode) => (
                                 <button
-                                  key={option.label}
+                                  key={mode}
                                   className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
-                                    isActive
+                                    layoutMode === mode
                                       ? "text-yellow-400"
                                       : "text-neutral-100"
                                   }`}
                                   onClick={() => {
-                                    setSortBy(option.key);
-                                    setSortDirection(option.direction);
+                                    setLayoutMode(mode);
                                     closeMenus();
                                   }}
                                 >
-                                  <span>{option.label}</span>
-                                  {isActive && <span>✓</span>}
+                                  <span>{INVENTORY_LAYOUTS[mode].label}</span>
+                                  {layoutMode === mode && <span>✓</span>}
                                 </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
 
-                      <div className="relative">
                         <button
-                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                           onClick={() => {
-                            setLayoutSubmenuOpen((open) => !open);
-                            setSortSubmenuOpen(false);
+                            onSelectAll();
+                            closeMenus();
                           }}
                         >
-                          <span>Layout</span>
-                          <span>{layoutSubmenuOpen ? "-" : ">"}</span>
+                          Select all
                         </button>
 
-                        {layoutSubmenuOpen && (
-                          <div className="ml-2 mt-1 rounded border border-neutral-700 bg-neutral-950/95 p-1 text-neutral-100">
-                            {INVENTORY_LAYOUT_ORDER.map((mode) => (
-                              <button
-                                key={mode}
-                                className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
-                                  layoutMode === mode
-                                    ? "text-yellow-400"
-                                    : "text-neutral-100"
-                                }`}
-                                onClick={() => {
-                                  setLayoutMode(mode);
-                                  closeMenus();
-                                }}
-                              >
-                                <span>{INVENTORY_LAYOUTS[mode].label}</span>
-                                {layoutMode === mode && <span>✓</span>}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        <button
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                          onClick={() => {
+                            onClearSelection();
+                            closeMenus();
+                          }}
+                        >
+                          Clear
+                        </button>
+
+                        <div className="border-t border-neutral-700 my-1" />
+
+                        {renderSelectionActions(true)}
                       </div>
-
-                      <button
-                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                        onClick={() => {
-                          onSelectAll();
-                          closeMenus();
-                        }}
-                      >
-                        Select all
-                      </button>
-
-                      <button
-                        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
-                        onClick={() => {
-                          onClearSelection();
-                          closeMenus();
-                        }}
-                      >
-                        Clear
-                      </button>
-
-                      <div className="border-t border-neutral-700 my-1" />
-
-                      {renderSelectionActions(true)}
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {sellReward && (
-              <div
-                key={sellReward.id}
-                className="pointer-events-none absolute right-[42px] top-[42px] z-40"
-              >
+              {sellReward && (
                 <div
-                  className={`rounded-md border border-yellow-400/70 bg-[linear-gradient(180deg,rgba(74,48,6,0.96),rgba(29,18,2,0.94))] px-3 py-2 text-yellow-100 shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-all duration-[3000ms] ease-out ${
-                    sellReward.active
-                      ? "-translate-y-12 opacity-0 scale-110"
-                      : "translate-y-0 opacity-100 scale-100"
-                  }`}
+                  key={sellReward.id}
+                  className="pointer-events-none absolute right-[42px] top-[42px] z-40"
                 >
-                  <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
-                    Items Sold
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
-                    <span>+</span>
-                    <DAoCGold price={sellReward.amount} />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div
-              className="relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] border border-neutral-700/60 rounded"
-              style={
-                layout.listWidth != null
-                  ? { width: layout.listWidth }
-                  : undefined
-              }
-            >
-              <div
-                ref={scrollRef}
-                onScroll={updateVisibleBags}
-                className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
-              >
-                <InventoryItemList
-                  items={sortedItems}
-                  selectedIds={selectedIds}
-                  disabledIds={salvagingIds}
-                  iconVersion={iconVersion}
-                  playerLevel={playerInfo?.level || 1}
-                  sortBy={sortBy}
-                  columns={layout.columns}
-                  dragEnabled={bagMode}
-                  onMoveItem={onMoveItem}
-                  onDragActiveChange={(active) => {
-                    setIsDraggingItem(active);
-                    if (!active) {
-                      clearBagHoverTimer();
-                    }
-                  }}
-                  rowSpacingClassName="py-0"
-                  rowPaddingClassName="pl-0.5 pr-2"
-                  onToggleItem={onToggleItem}
-                  onBackgroundClick={onClearSelection}
-                  onRowContextMenu={onRowContextMenu}
-                  getItemStatus={(item) =>
-                    salvagingIds.includes(item.objectId)
-                      ? "Salvaging"
-                      : undefined
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
-              <div className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-sm text-neutral-300">
-                {selectedIds.length > 0 && (
-                  <span className="whitespace-nowrap">
-                    S:{" "}
-                    <span className="inline-block min-w-[1.2em] text-left">
-                      {selectedIds.length}
-                    </span>
-                  </span>
-                )}
-                {selectedIds.length > 0 && (
-                  <button
-                    className="settings-icon-button"
-                    title="Unselect all items"
-                    onClick={onClearSelection}
+                  <div
+                    className={`rounded-md border border-yellow-400/70 bg-[linear-gradient(180deg,rgba(74,48,6,0.96),rgba(29,18,2,0.94))] px-3 py-2 text-yellow-100 shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-all duration-[3000ms] ease-out ${
+                      sellReward.active
+                        ? "-translate-y-12 opacity-0 scale-110"
+                        : "translate-y-0 opacity-100 scale-100"
+                    }`}
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="size-5 text-[#9c9590]"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6 18 18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                )}
-              </div>
-              <div
-                className="relative translate-x-[20px] shrink-0"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  className="cursor-pointer rounded px-1 hover:bg-neutral-800"
-                  title="Select money to trade"
-                  onClick={() => setShowMoneyPopup((open) => !open)}
-                >
-                  <DAoCGold price={playerInfo?.playerMoney || 0} />
-                </button>
-              </div>
-
-              {showMoneyPopup && (
-                <div
-                  className="absolute bottom-[30px] left-1/2 z-50 flex -translate-x-1/2 items-stretch gap-2 rounded-md border border-neutral-700 bg-neutral-950/95 p-2 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <div className="flex flex-col gap-1">
-                    {CURRENCIES.map((currency) => (
-                      <div
-                        key={currency.key}
-                        className="flex items-center gap-2"
-                      >
-                        <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
-                          <img
-                            src={currency.img}
-                            className="w-[16px] h-[11px]"
-                          />
-                          <span>{currency.label}</span>
-                        </div>
-                        <input
-                          type="number"
-                          min={0}
-                          max={moneyMax[currency.key]}
-                          value={tradeMoney[currency.key]}
-                          onFocus={(event) => event.target.select()}
-                          onChange={(event) =>
-                            setTradeCurrency(
-                              currency.key,
-                              parseInt(event.target.value, 10),
-                            )
-                          }
-                          className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
-                        />
-                        <span className="w-[48px] text-right text-xs text-neutral-500">
-                          /{moneyMax[currency.key]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-col gap-1 border-l border-neutral-700 pl-2">
-                    <div className="text-[10px] text-neutral-400">Total</div>
-                    <div className="mb-1">
-                      <DAoCGold price={tradeMoneyTotal} small />
+                    <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
+                      Items Sold
                     </div>
-                    <DAoCButton
-                      className="mt-[15px] w-[90px] h-[24px]"
-                      onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
-                    >
-                      Reset
-                    </DAoCButton>
-                    <button
-                      className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                      title="Start trade with selected items and money"
-                      onClick={() => {
-                        void startTrade(tradeMoneyTotal, selectedIds);
-                        closeMenus();
-                      }}
-                    >
-                      <img
-                        src="/client/ui/bag_trade_arrows.webp"
-                        alt="Trade"
-                        className="h-[24px] w-auto"
-                      />
-                    </button>
+                    <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
+                      <span>+</span>
+                      <DAoCGold price={sellReward.amount} />
+                    </div>
                   </div>
                 </div>
               )}
-              <button
-                className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
-                title="Start trade with selected items, or give to a NPC"
-                onClick={() => {
-                  void startTrade(0, selectedIds);
-                }}
-              >
-                <img
-                  src="/client/ui/bag_trade_arrows.webp"
-                  alt="Trade"
-                  className="h-[24px] w-auto"
-                />
-              </button>
-            </div>
 
-            <div
-              className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] ${
-                selectedIds.length > 0 ? "" : "invisible"
-              }`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="absolute left-[-8px] flex items-center gap-[10px]">
-                <button
-                  title="Sell selected item(s)"
-                  disabled={
-                    selectedIds.length === 0 || isSellingItems || !!sellError
-                  }
-                  onClick={() => {
-                    void onSellSelectedItems();
-                  }}
-                  className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+              <div
+                className="relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] border border-neutral-700/60 rounded"
+                style={
+                  layout.listWidth != null
+                    ? { width: layout.listWidth }
+                    : undefined
+                }
+              >
+                <div
+                  ref={scrollRef}
+                  onScroll={updateVisibleBags}
+                  className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
                 >
-                  <img
-                    src="/client/ui/coins.webp"
-                    alt="Sell"
-                    className="h-[25px] w-auto"
+                  <InventoryItemList
+                    items={sortedItems}
+                    selectedIds={selectedIds}
+                    disabledIds={salvagingIds}
+                    iconVersion={iconVersion}
+                    playerLevel={playerInfo?.level || 1}
+                    sortBy={sortBy}
+                    columns={layout.columns}
+                    dragEnabled={bagMode}
+                    onMoveItem={onMoveItem}
+                    onDragActiveChange={(active) => {
+                      setIsDraggingItem(active);
+                      if (!active) {
+                        clearBagHoverTimer();
+                      }
+                    }}
+                    dropTargetSlot={dropTargetSlot}
+                    onDragOverSlotChange={setDropTargetSlot}
+                    rowSpacingClassName="py-0"
+                    rowPaddingClassName="pl-0.5 pr-2"
+                    onToggleItem={onToggleItem}
+                    onBackgroundClick={onClearSelection}
+                    onRowContextMenu={onRowContextMenu}
+                    getItemStatus={(item) =>
+                      salvagingIds.includes(item.objectId)
+                        ? "Salvaging"
+                        : undefined
+                    }
                   />
-                </button>
+                </div>
+              </div>
+
+              <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+                <div className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-sm text-neutral-300">
+                  {selectedIds.length > 0 && (
+                    <span className="whitespace-nowrap">
+                      S:{" "}
+                      <span className="inline-block min-w-[1.2em] text-left">
+                        {selectedIds.length}
+                      </span>
+                    </span>
+                  )}
+                  {selectedIds.length > 0 && (
+                    <button
+                      className="settings-icon-button"
+                      title="Unselect all items"
+                      onClick={onClearSelection}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-5 text-[#9c9590]"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                <div
+                  className="relative translate-x-[20px] shrink-0"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <button
+                    className="cursor-pointer rounded px-1 hover:bg-neutral-800"
+                    title="Select money to trade"
+                    onClick={() => setShowMoneyPopup((open) => !open)}
+                  >
+                    <DAoCGold price={playerInfo?.playerMoney || 0} />
+                  </button>
+                </div>
+
+                {showMoneyPopup && (
+                  <div
+                    className="absolute bottom-[30px] left-1/2 z-50 flex -translate-x-1/2 items-stretch gap-2 rounded-md border border-neutral-700 bg-neutral-950/95 p-2 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <div className="flex flex-col gap-1">
+                      {CURRENCIES.map((currency) => (
+                        <div
+                          key={currency.key}
+                          className="flex items-center gap-2"
+                        >
+                          <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
+                            <img
+                              src={currency.img}
+                              className="w-[16px] h-[11px]"
+                            />
+                            <span>{currency.label}</span>
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            max={moneyMax[currency.key]}
+                            value={tradeMoney[currency.key]}
+                            onFocus={(event) => event.target.select()}
+                            onChange={(event) =>
+                              setTradeCurrency(
+                                currency.key,
+                                parseInt(event.target.value, 10),
+                              )
+                            }
+                            className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
+                          />
+                          <span className="w-[48px] text-right text-xs text-neutral-500">
+                            /{moneyMax[currency.key]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-col gap-1 border-l border-neutral-700 pl-2">
+                      <div className="text-[10px] text-neutral-400">Total</div>
+                      <div className="mb-1">
+                        <DAoCGold price={tradeMoneyTotal} small />
+                      </div>
+                      <DAoCButton
+                        className="mt-[15px] w-[90px] h-[24px]"
+                        onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
+                      >
+                        Reset
+                      </DAoCButton>
+                      <button
+                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
+                        title="Start trade with selected items and money"
+                        onClick={() => {
+                          void startTrade(tradeMoneyTotal, selectedIds);
+                          closeMenus();
+                        }}
+                      >
+                        <img
+                          src="/client/ui/bag_trade_arrows.webp"
+                          alt="Trade"
+                          className="h-[24px] w-auto"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <button
-                  title="Salvage selected item(s)"
-                  disabled={salvageableSelectedIds.length === 0 || isSalvaging}
+                  className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
+                  title="Start trade with selected items, or give to a NPC"
                   onClick={() => {
-                    void onBulkSalvage();
+                    void startTrade(0, selectedIds);
                   }}
-                  className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
                 >
                   <img
-                    src="/client/ui/salvage.webp"
-                    alt="Salvage"
-                    className="h-[25px] w-auto"
+                    src="/client/ui/bag_trade_arrows.webp"
+                    alt="Trade"
+                    className="h-[24px] w-auto"
                   />
                 </button>
               </div>
-              {(() => {
-                const lastSelectedId = selectedIds[selectedIds.length - 1];
-                const primaryItem = inventoryItems.find(
-                  (item) => item.objectId === lastSelectedId,
-                );
-                const canCraftOrRepair =
-                  !!primaryItem &&
-                  primaryItem.object_type >= 2 &&
-                  primaryItem.object_type <= 45;
-                const footerButtons: {
-                  key: string;
-                  label: string;
-                  icon?: string;
-                  title: string;
-                  className: string;
-                  disabled: boolean;
-                  onClick: () => void;
-                }[] = [
-                  {
-                    key: "use",
-                    label: "U",
-                    icon: "/client/ui/potion.webp",
-                    title: "Use item",
-                    className: "text-neutral-100",
-                    disabled:
-                      !primaryItem || isUsingItem || !primaryItem.chargeType,
-                    onClick: () => {
-                      if (primaryItem) void onUseItem(primaryItem);
-                    },
-                  },
-                  {
-                    key: "delve",
-                    label: "I",
-                    icon: "/client/ui/eye.webp",
-                    title: "Delve item",
-                    className: "text-neutral-100",
-                    disabled: !primaryItem || isDelvingItem,
-                    onClick: () => {
-                      if (primaryItem) void onDelveItem(primaryItem);
-                    },
-                  },
-                  {
-                    key: "repair",
-                    label: "R",
-                    icon: "/client/ui/hammer.webp",
-                    title: "Repair item",
-                    className: "text-neutral-100",
-                    disabled: isRepairingItem || !canCraftOrRepair,
-                    onClick: () => {
-                      if (primaryItem) void onRepairItem(primaryItem);
-                    },
-                  },
-                  {
-                    key: "craft",
-                    label: "C",
-                    icon: "/client/ui/gem.webp",
-                    title: "Self Craft",
-                    className: "text-neutral-100",
-                    disabled: isSelfCraftingItem || !canCraftOrRepair,
-                    onClick: () => {
-                      if (primaryItem) void onSelfCraftItem(primaryItem);
-                    },
-                  },
-                  {
-                    key: "drop",
-                    label: "D",
-                    icon: "/client/ui/drop.webp",
-                    title: "Drop select item(s)",
-                    className: "text-neutral-100",
-                    disabled: selectedIds.length === 0 || isDroppingItem,
-                    onClick: () => {
-                      void onDropItem();
-                    },
-                  },
-                  {
-                    key: "destroy",
-                    label: "D",
-                    icon: "/client/ui/destroy.webp",
-                    title: "Destroy selected item(s)",
-                    className: "text-red-400",
-                    disabled: selectedIds.length === 0 || isDestroyingItem,
-                    onClick: () => {
-                      void onDestroyItem();
-                    },
-                  },
-                ];
-                return footerButtons.map((button) => (
-                  <button
-                    key={button.key}
-                    title={button.title}
-                    disabled={button.disabled}
-                    onClick={button.onClick}
-                    className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
-                  >
-                    {button.icon ? (
-                      <img
-                        src={button.icon}
-                        alt={button.title}
-                        className="h-[25px] w-auto"
-                      />
-                    ) : (
-                      button.label
-                    )}
-                  </button>
-                ));
-              })()}
-            </div>
 
-            <div
-              className="absolute left-[-6px] bottom-20 z-30 flex flex-col gap-[18px]"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {Array.from({ length: BAG_COUNT }).map((_, bag) => {
-                const clip =
-                  bagMode && isScrollable ? bagClips[bag] : undefined;
-                const showSelected = clip ? clip.top + clip.bottom < 1 : false;
-                return (
-                  <div
-                    key={bag}
-                    title={
-                      bagMode
-                        ? isScrollable
-                          ? BAG_ICON_TITLE
-                          : BAG_ICON_TITLE_NO_SCROLL
-                        : isScrollable
-                          ? HAND_ICON_TITLE
-                          : HAND_ICON_TITLE_NO_SCROLL
+              <div
+                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] ${
+                  selectedIds.length > 0 ? "" : "invisible"
+                }`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="absolute left-[-8px] flex items-center gap-[10px]">
+                  <button
+                    title="Sell selected item(s)"
+                    disabled={
+                      selectedIds.length === 0 || isSellingItems || !!sellError
                     }
-                    className="relative h-[26px] cursor-pointer select-none transition-transform hover:scale-110"
-                    onClick={() => handleBagClick(bag)}
-                    onDoubleClick={() => handleBagDoubleClick(bag)}
-                    onMouseEnter={() => handleBagDragEnter(bag)}
-                    onMouseLeave={handleBagDragLeave}
+                    onClick={() => {
+                      void onSellSelectedItems();
+                    }}
+                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
                   >
                     <img
-                      src={
-                        bagMode
-                          ? "/client/ui/bag.webp"
-                          : "/client/ui/hand_select.webp"
-                      }
-                      alt={`Bag ${bag + 1}`}
-                      draggable={false}
-                      className="h-[26px] w-auto drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+                      src="/client/ui/coins.webp"
+                      alt="Sell"
+                      className="h-[25px] w-auto"
                     />
-                    {bagMode && showSelected && clip && (
+                  </button>
+                  <button
+                    title="Salvage selected item(s)"
+                    disabled={
+                      salvageableSelectedIds.length === 0 || isSalvaging
+                    }
+                    onClick={() => {
+                      void onBulkSalvage();
+                    }}
+                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                  >
+                    <img
+                      src="/client/ui/salvage.webp"
+                      alt="Salvage"
+                      className="h-[25px] w-auto"
+                    />
+                  </button>
+                </div>
+                {(() => {
+                  const lastSelectedId = selectedIds[selectedIds.length - 1];
+                  const primaryItem = inventoryItems.find(
+                    (item) => item.objectId === lastSelectedId,
+                  );
+                  const canCraftOrRepair =
+                    !!primaryItem &&
+                    primaryItem.object_type >= 2 &&
+                    primaryItem.object_type <= 45;
+                  const footerButtons: {
+                    key: string;
+                    label: string;
+                    icon?: string;
+                    title: string;
+                    className: string;
+                    disabled: boolean;
+                    onClick: () => void;
+                  }[] = [
+                    {
+                      key: "use",
+                      label: "U",
+                      icon: "/client/ui/potion.webp",
+                      title: "Use item",
+                      className: "text-neutral-100",
+                      disabled:
+                        !primaryItem || isUsingItem || !primaryItem.chargeType,
+                      onClick: () => {
+                        if (primaryItem) void onUseItem(primaryItem);
+                      },
+                    },
+                    {
+                      key: "delve",
+                      label: "I",
+                      icon: "/client/ui/eye.webp",
+                      title: "Delve item",
+                      className: "text-neutral-100",
+                      disabled: !primaryItem || isDelvingItem,
+                      onClick: () => {
+                        if (primaryItem) void onDelveItem(primaryItem);
+                      },
+                    },
+                    {
+                      key: "repair",
+                      label: "R",
+                      icon: "/client/ui/hammer.webp",
+                      title: "Repair item",
+                      className: "text-neutral-100",
+                      disabled: isRepairingItem || !canCraftOrRepair,
+                      onClick: () => {
+                        if (primaryItem) void onRepairItem(primaryItem);
+                      },
+                    },
+                    {
+                      key: "craft",
+                      label: "C",
+                      icon: "/client/ui/gem.webp",
+                      title: "Self Craft",
+                      className: "text-neutral-100",
+                      disabled: isSelfCraftingItem || !canCraftOrRepair,
+                      onClick: () => {
+                        if (primaryItem) void onSelfCraftItem(primaryItem);
+                      },
+                    },
+                    {
+                      key: "drop",
+                      label: "D",
+                      icon: "/client/ui/drop.webp",
+                      title: "Drop select item(s)",
+                      className: "text-neutral-100",
+                      disabled: selectedIds.length === 0 || isDroppingItem,
+                      onClick: () => {
+                        void onDropItem();
+                      },
+                    },
+                    {
+                      key: "destroy",
+                      label: "D",
+                      icon: "/client/ui/destroy.webp",
+                      title: "Destroy selected item(s)",
+                      className: "text-red-400",
+                      disabled: selectedIds.length === 0 || isDestroyingItem,
+                      onClick: () => {
+                        void onDestroyItem();
+                      },
+                    },
+                  ];
+                  return footerButtons.map((button) => (
+                    <button
+                      key={button.key}
+                      title={button.title}
+                      disabled={button.disabled}
+                      onClick={button.onClick}
+                      className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                    >
+                      {button.icon ? (
+                        <img
+                          src={button.icon}
+                          alt={button.title}
+                          className="h-[25px] w-auto"
+                        />
+                      ) : (
+                        button.label
+                      )}
+                    </button>
+                  ));
+                })()}
+              </div>
+
+              <div
+                className="absolute left-[-6px] bottom-20 z-30 flex flex-col gap-[18px]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {Array.from({ length: BAG_COUNT }).map((_, bag) => {
+                  const clip =
+                    bagMode && isScrollable ? bagClips[bag] : undefined;
+                  const showSelected = clip
+                    ? clip.top + clip.bottom < 1
+                    : false;
+                  return (
+                    <div
+                      key={bag}
+                      title={
+                        bagMode
+                          ? isScrollable
+                            ? BAG_ICON_TITLE
+                            : BAG_ICON_TITLE_NO_SCROLL
+                          : isScrollable
+                            ? HAND_ICON_TITLE
+                            : HAND_ICON_TITLE_NO_SCROLL
+                      }
+                      className="relative h-[26px] cursor-pointer select-none transition-transform hover:scale-110"
+                      onClick={() => handleBagClick(bag)}
+                      onDoubleClick={() => handleBagDoubleClick(bag)}
+                      onMouseEnter={() => handleBagDragEnter(bag)}
+                      onMouseLeave={handleBagDragLeave}
+                    >
                       <img
-                        src="/client/ui/bag_selected.webp"
-                        alt=""
+                        src={
+                          bagMode
+                            ? "/client/ui/bag.webp"
+                            : "/client/ui/hand_select.webp"
+                        }
+                        alt={`Bag ${bag + 1}`}
                         draggable={false}
-                        className="absolute left-0 top-0 h-[26px] w-auto"
-                        style={{
-                          clipPath: `inset(${clip.top * 100}% 0 ${
-                            clip.bottom * 100
-                          }% 0)`,
-                        }}
+                        className="h-[26px] w-auto drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
                       />
+                      {bagMode && showSelected && clip && (
+                        <img
+                          src="/client/ui/bag_selected.webp"
+                          alt=""
+                          draggable={false}
+                          className="absolute left-0 top-0 h-[26px] w-auto"
+                          style={{
+                            clipPath: `inset(${clip.top * 100}% 0 ${
+                              clip.bottom * 100
+                            }% 0)`,
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {vaultMode && (
+              <div
+                className="relative flex min-h-0 flex-col border-l border-neutral-700/60 pl-2"
+                style={{ width: vaultColumnWidth }}
+              >
+                <div className="relative z-40 pt-2 pb-1 flex items-center gap-1">
+                  {VAULT_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      title={tab.title}
+                      onClick={() => setActiveVaultTab(tab.key)}
+                      className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
+                        activeVaultTab === tab.key
+                          ? "border-yellow-400 text-yellow-400"
+                          : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                      }`}
+                    >
+                      {tab.key}
+                    </button>
+                  ))}
+                  <div className="ml-auto text-sm text-neutral-300">
+                    {activeVaultConfig.label}
+                  </div>
+                </div>
+
+                <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <button
+                      className="settings-icon-button text-sm font-semibold text-neutral-200 disabled:opacity-40"
+                      title="Move selected inventory items into this vault"
+                      disabled={!canMoveToVault || isMovingItems}
+                      onClick={onMoveSelectedToVault}
+                    >
+                      &gt;
+                    </button>
+                    <button
+                      className="settings-icon-button text-sm font-semibold text-neutral-200 disabled:opacity-40"
+                      title="Move selected vault items into your inventory"
+                      disabled={!canMoveToInventory || isMovingItems}
+                      onClick={onMoveSelectedToInventory}
+                    >
+                      &lt;
+                    </button>
+                  </div>
+
+                  <div className="relative min-h-0 flex-1 rounded border border-neutral-700/60">
+                    <div className="h-full overflow-y-auto p-1">
+                      <InventoryItemList
+                        items={sortedVaultItems}
+                        selectedIds={vaultSelectedIds}
+                        iconVersion={iconVersion}
+                        playerLevel={playerInfo?.level || 1}
+                        sortBy={sortBy}
+                        columns={layout.columns}
+                        columnFlow="scroll"
+                        dragEnabled={bagMode}
+                        onMoveItem={onMoveItem}
+                        onDragActiveChange={(active) => {
+                          setIsDraggingItem(active);
+                          if (!active) {
+                            clearBagHoverTimer();
+                          }
+                        }}
+                        dropTargetSlot={dropTargetSlot}
+                        onDragOverSlotChange={setDropTargetSlot}
+                        rowSpacingClassName="py-0"
+                        rowPaddingClassName="pl-0.5 pr-2"
+                        onToggleItem={onToggleVaultItem}
+                        onBackgroundClick={onClearVaultSelection}
+                      />
+                    </div>
+                    {!activeVaultConfig.slotRange && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center text-xs text-neutral-500">
+                        {activeVaultConfig.label} vault is not available yet.
+                      </div>
+                    )}
+                    {isVaultLoading && sortedVaultItems.length === 0 && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-neutral-400">
+                        Loading…
+                      </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
+                </div>
+
+                <div className="relative z-39 mt-auto flex translate-y-[10px] items-center gap-0.5 pt-1 text-sm text-neutral-300">
+                  {vaultSelectedIds.length > 0 && (
+                    <span className="whitespace-nowrap">
+                      S:{" "}
+                      <span className="inline-block min-w-[1.2em] text-left">
+                        {vaultSelectedIds.length}
+                      </span>
+                    </span>
+                  )}
+                  {vaultSelectedIds.length > 0 && (
+                    <button
+                      className="settings-icon-button"
+                      title="Unselect all vault items"
+                      onClick={onClearVaultSelection}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-5 text-[#9c9590]"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </BTUIWindow>
