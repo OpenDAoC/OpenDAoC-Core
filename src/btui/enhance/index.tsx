@@ -447,12 +447,12 @@ const getEnhancementNoRewardReason = (
   option: EnhancePreviewResponse,
   playerName: string,
   playerInfo: PlayerInfo | undefined,
-  activeSkill: eCraftingSkill,
 ) => {
   const skill = option.skill || eCraftingSkill.NoCrafting;
+  const primarySkill = playerInfo?.craftSkillValue || eCraftingSkill.NoCrafting;
 
   if (!grantsCompletionXpForSelection(playerName, skill, playerInfo)) {
-    return `This selected route is ${getCraftSkillName(skill)}, but your primary crafting skill is ${getCraftSkillName(activeSkill)}. Only your primary craft route grants crafting skill points.`;
+    return `This selected route is ${getCraftSkillName(skill)}, but your primary crafting skill is ${getCraftSkillName(primarySkill)}. Only your primary craft route grants crafting skill points.`;
   }
 
   return `This route matches your primary crafting skill, but your ${getCraftSkillName(skill)} skill is already above the skill-up range for this item's level.`;
@@ -1997,7 +1997,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                     selectedOption,
                                     chosenItem.player,
                                     playerInfo,
-                                    activeEnhancementSkill,
                                   )}
                                 </div>
                               }
