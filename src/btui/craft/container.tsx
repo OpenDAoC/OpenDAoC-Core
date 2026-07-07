@@ -212,69 +212,71 @@ function CraftContainer() {
     <BTWindowShell
       width={SIZE.Width}
       height={SIZE.Height}
-      background="craft"
+      background="none"
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
-      contentClassName="relative"
+      contentClassName="relative h-full w-full overflow-hidden p-0"
     >
-      <div className="relative h-full w-full">
-        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-        {/* Content area: full height minus button bar */}
-        <div
-          className="absolute inset-x-0 top-0 pl-[11px] pr-[8px] overflow-hidden"
-          style={{ bottom: `${BUTTON_BAR_H}px` }}
-        >
-          <Suspense fallback={renderLoadingState()}>
-            {loadedTabs.Craft ? (
-              <div
-                className={`w-full h-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
-              >
-                <Craft
-                  playerInfo={playerInfo}
-                  updatePlayerInfo={refetch}
-                  chosenCraftSkill={chosenCraftSkill}
-                  setChosenCraftSkill={setChosenCraftSkill}
-                  inventoryItems={inventoryItems}
-                  refetchInventory={refetchInventory}
-                  showOrdersPanel={showOrdersPanel}
-                  setShowOrdersPanel={setShowOrdersPanel}
-                  windowExtraData={windowExtraData}
-                />
-              </div>
-            ) : null}
-            {loadedTabs.Enhance ? (
-              <div
-                className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
-              >
-                <Enhance
-                  playerInfo={playerInfo}
-                  updatePlayerInfo={refetch}
-                  chosenCraftSkill={chosenCraftSkill}
-                  setChosenCraftSkill={setChosenCraftSkill}
-                  inventoryItems={inventoryItems}
-                  refetchInventory={refetchInventory}
-                />
-              </div>
-            ) : null}
-          </Suspense>
-        </div>
+      <div className="ysabeau nine-slice-frame h-full w-full text-white">
+        <div className="relative h-full w-full overflow-hidden">
+          {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
+          {/* Content area: full height minus button bar */}
+          <div
+            className="absolute inset-x-0 top-0 overflow-hidden pl-[11px] pr-[8px]"
+            style={{ bottom: `${BUTTON_BAR_H}px` }}
+          >
+            <Suspense fallback={renderLoadingState()}>
+              {loadedTabs.Craft ? (
+                <div
+                  className={`w-full h-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
+                >
+                  <Craft
+                    playerInfo={playerInfo}
+                    updatePlayerInfo={refetch}
+                    chosenCraftSkill={chosenCraftSkill}
+                    setChosenCraftSkill={setChosenCraftSkill}
+                    inventoryItems={inventoryItems}
+                    refetchInventory={refetchInventory}
+                    showOrdersPanel={showOrdersPanel}
+                    setShowOrdersPanel={setShowOrdersPanel}
+                    windowExtraData={windowExtraData}
+                  />
+                </div>
+              ) : null}
+              {loadedTabs.Enhance ? (
+                <div
+                  className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
+                >
+                  <Enhance
+                    playerInfo={playerInfo}
+                    updatePlayerInfo={refetch}
+                    chosenCraftSkill={chosenCraftSkill}
+                    setChosenCraftSkill={setChosenCraftSkill}
+                    inventoryItems={inventoryItems}
+                    refetchInventory={refetchInventory}
+                  />
+                </div>
+              ) : null}
+            </Suspense>
+          </div>
 
-        {/* Tab button bar pinned to the bottom */}
-        <div
-          className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
-          style={{ height: `${BUTTON_BAR_H}px` }}
-        >
-          <BTTabsN
-            bare
-            className="craft-bottom-tabs px-4"
-            value={selectedTab}
-            onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
-            tabs={[
-              { value: "CraftRecipes", label: "Craft Recipes" },
-              { value: "CraftOrders", label: "Craft Orders" },
-              { value: "Enhance", label: "Enhance" },
-            ]}
-          />
+          {/* Tab button bar pinned to the bottom */}
+          <div
+            className="absolute inset-x-0 bottom-0 flex items-end justify-start pb-1 pl-2 pr-2.5"
+            style={{ height: `${BUTTON_BAR_H}px` }}
+          >
+            <BTTabsN
+              bare
+              className="craft-bottom-tabs px-4"
+              value={selectedTab}
+              onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
+              tabs={[
+                { value: "CraftRecipes", label: "Craft Recipes" },
+                { value: "CraftOrders", label: "Craft Orders" },
+                { value: "Enhance", label: "Enhance" },
+              ]}
+            />
+          </div>
         </div>
       </div>
     </BTWindowShell>
