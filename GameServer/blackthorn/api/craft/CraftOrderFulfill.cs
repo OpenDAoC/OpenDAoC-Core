@@ -710,6 +710,11 @@ namespace DOL.GS
             {
                 ordererPlayer.Out.SendInventoryItemsUpdate(activeVault.GetClientInventory(ordererPlayer), eInventoryWindowType.HouseVault);
             }
+
+            // Push a BTUI account vault update. This path bypasses the vault's OnAddItem hook (see above),
+            // so notify the web client here instead so the vault panel stays in sync.
+            if (ordererPlayer is BTPlayer btp)
+                btp.WebSocket.SendAccountVaultUpdate(AccountVault.ForPage(ordererPlayer, pageIndex), new[] { item.SlotPosition });
         }
 
         public sealed class CraftOrderFulfillDto

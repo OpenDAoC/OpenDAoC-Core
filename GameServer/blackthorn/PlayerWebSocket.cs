@@ -67,6 +67,77 @@ namespace DOL.GS
             });
         }
 
+        public void SendAccountVaultUpdate(AccountVault vault, ICollection<int> dbSlots)
+        {
+            if (vault == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            string vaultType = "account" + (vault.Index + 1);
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyAccountVaultUpdatedAsync(token, vaultType, BuildAccountVaultSlotUpdates(vault, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Account vault WebSocket update failed", ex);
+                }
+            });
+        }
+
+        private List<PartialInventorySlotUpdateMessage> BuildAccountVaultSlotUpdates(AccountVault vault, ICollection<int> dbSlots)
+        {
+            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(dbSlots.Count);
+            foreach (int dbSlot in dbSlots)
+            {
+                // Vault caches are keyed by client (housing) slot; the message uses DB slots to match the vault fetch.
+                int clientSlot = dbSlot - vault.FirstDbSlot + (int)vault.FirstClientSlot;
+                AppInventoryItem appItem = null;
+
+                if (vault.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
+                {
+                    appItem = new AppInventoryItem(item);
+                    appItem.slot = dbSlot;
+
+                    var salvageReturn = appItem.isTrash
+                        ? trashCalc.GetSalvage(player, item)
+                        : calc.GetSalvage(player, item, false);
+
+                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                    {
+                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
+                        if (materialItem != null)
+                        {
+                            appItem.salvage = new AppInventoryItemSalvageReturn()
+                            {
+                                count = salvageReturn.Count * appItem.count,
+                                id_nb = salvageReturn.ID,
+                                model = materialItem.Model,
+                                name = materialItem.Name,
+                                craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
+                                    ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
+                                    : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item))
+                            };
+                        }
+                    }
+                }
+
+                itemSlots.Add(new PartialInventorySlotUpdateMessage
+                {
+                    Slot = dbSlot,
+                    Item = appItem,
+                });
+            }
+
+            return itemSlots;
+        }
+
         public void SendWSSTest(ICollection<eInventorySlot> slots)
         {
             if (slots == null || slots.Any() == false)
