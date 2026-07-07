@@ -64,6 +64,7 @@ export class PlayerInfo {
   error?: string;
   isValid?: boolean;
   isVeteran?: boolean;
+  isTipsEnabled?: boolean;
   playerMoney?: number;
   inventoryWeight?: number;
   inventoryWeightMax?: number;
