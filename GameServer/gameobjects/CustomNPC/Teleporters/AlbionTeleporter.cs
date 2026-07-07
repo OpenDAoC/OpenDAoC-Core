@@ -25,12 +25,13 @@ namespace DOL.GS
 		// Free teleport locations (always available)
 		private readonly List<string> _freeAlbionLocations = new List<string>
 		{
-			"Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh"
+			"Castle Sauvage", "Snowdonia Fortress", "Camelot"
 		};
 
 		// Unlockable teleport locations (read from UnlockTeleporter system)
 		private readonly List<string> _unlockableAlbionLocations = new List<string>
 		{
+			"Avalon Marsh",
 			"Prydwen Keep", "Cotswold Village", "Humberton", "Adribard's Retreat", "Ludlow Village", "Campacorentin Station",
 			"West Downs", "Caer Ulfwych", "Caer Witrin", "Swanton Keep",
 			"Yarley's Farm", "Cornwall Station", "Llyn Barfog Encampment"
@@ -72,14 +73,8 @@ namespace DOL.GS
 				return IsLocationUnlockedByLevel(player, location);
 			}
 
-			// Check if location is actually unlocked via the UnlockTeleporter system
-			if (unLock.TryGetValue(location, out var teleporters))
-			{
-				if (player is BTPlayer btPlayer)
-				{
-					return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-				}
-			}
+			if (player is BTPlayer btPlayer)
+				return UnlockTeleporter.IsLocationUnlockedForPlayer(btPlayer, location);
 
 			return false;
 		}
@@ -149,7 +144,6 @@ namespace DOL.GS
 			              " I am able to channel energy to transport you to distant lands.\n\n" +
 			              "[Castle Sauvage] in Camelot Hills\n" +
 			              "[Snowdonia Fortress] in Black Mtns. North\n" +
-			              "[Avalon Marsh] wharf\n" +
 			              "[Camelot] our glorious capital\n\n" +
 			              "[Housing]\n\n";
 

@@ -25,12 +25,13 @@ namespace DOL.GS
 		// Free teleport locations (always available)
 		private readonly List<string> _freeMidgardLocations = new List<string>
 		{
-			"Svasud Faste", "Vindsaul Faste", "Jordheim", "Gotar"
+			"Svasud Faste", "Vindsaul Faste", "Jordheim"
 		};
 
 		// Unlockable teleport locations (read from UnlockTeleporter system)
 		private readonly List<string> _unlockableMidgardLocations = new List<string>
 		{
+			"Gotar",
 			"Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
 			"Fort Veldon", "Audliten", "Gna Faste", "Huginfel",
 			"West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
@@ -72,14 +73,8 @@ namespace DOL.GS
 				return IsLocationUnlockedByLevel(player, location);
 			}
 
-			// Check if location is actually unlocked via the UnlockTeleporter system
-			if (unLock.TryGetValue(location, out var teleporters))
-			{
-				if (player is BTPlayer btPlayer)
-				{
-					return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-				}
-			}
+			if (player is BTPlayer btPlayer)
+				return UnlockTeleporter.IsLocationUnlockedForPlayer(btPlayer, location);
 
 			return false;
 		}
@@ -148,7 +143,6 @@ namespace DOL.GS
 			              " I am able to channel energy to transport you to distant lands.\n\n" +
 			              "[Svasud Faste] in Vale of Mularn\n" +
 			              "[Vindsaul Faste] in West Svealand\n" +
-			              "Beaches of [Gotar] near Nailiten\n" +
 			              "Our glorious city of [Jordheim]\n\n" +
 			              "[Housing]\n\n";
 

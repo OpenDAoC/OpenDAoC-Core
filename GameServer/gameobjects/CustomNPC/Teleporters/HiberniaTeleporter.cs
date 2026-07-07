@@ -25,12 +25,13 @@ namespace DOL.GS
 		// Free teleport locations (always available)
 		private readonly List<string> _freeHiberniaLocations = new List<string>
 		{
-			"Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary"
+			"Druim Ligen", "Druim Cain", "Tir na Nog"
 		};
 
 		// Unlockable teleport locations (read from UnlockTeleporter system)
 		private readonly List<string> _unlockableHiberniaLocations = new List<string>
 		{
+			"Shannon Estuary",
 			"Mag Mell", "Ardee", "Howth", "Connla",
 			"Mardagh", "Ardagh", "Tir na mBeo", "Basar",
 			"Brynach", "Cursed Forest Encampment", "Innis Carthaig", "Culraid", "Tir Urphost",
@@ -73,14 +74,8 @@ namespace DOL.GS
 				return IsLocationUnlockedByLevel(player, location);
 			}
 
-			// Check if location is actually unlocked via the UnlockTeleporter system
-			if (unLock.TryGetValue(location, out var teleporters))
-			{
-				if (player is BTPlayer btPlayer)
-				{
-					return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-				}
-			}
+			if (player is BTPlayer btPlayer)
+				return UnlockTeleporter.IsLocationUnlockedForPlayer(btPlayer, location);
 
 			return false;
 		}
@@ -154,7 +149,6 @@ namespace DOL.GS
 			              " I am able to channel energy to transport you to distant lands.\n\n" +
 			              "[Druim Ligen] in Connacht\n" +
 			              "[Druim Cain] in Bri Leith\n" +
-			              "[Shannon Estuary] watchtower\n" +
 			              "[Tir na Nog] our glorious capital\n\n" +
 			              "[Housing]\n\n";
 
