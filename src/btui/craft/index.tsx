@@ -2966,16 +2966,28 @@ function Craft({
                       Qty
                     </Text>
                     <BTButton
-                      variant="toolbar"
-                      surface="flat"
-                      className="craft-stepper-button h-[26px] min-w-0 px-[8px]"
+                      sizing="icon"
+                      className="craft-stepper-button h-[26px] w-[26px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.max(1, a - (e.shiftKey ? 10 : 1)),
                         )
                       }
                     >
-                      &lt;
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-4"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15.75 19.5 8.25 12l7.5-7.5"
+                        />
+                      </svg>
                     </BTButton>
                     <BTTextField
                       //onFocus={() => setWindowHasFocus(true)}
@@ -2989,16 +3001,28 @@ function Craft({
                       className="craft-stepper-input h-[26px] w-[42px] px-0 py-0 text-center text-xs"
                     />
                     <BTButton
-                      variant="toolbar"
-                      surface="flat"
-                      className="craft-stepper-button h-[26px] min-w-0 px-[8px]"
+                      sizing="icon"
+                      className="craft-stepper-button h-[26px] w-[26px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.min(999, a + (e.shiftKey ? 10 : 1)),
                         )
                       }
                     >
-                      &gt;
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-4"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                      </svg>
                     </BTButton>
                   </div>
                   <div className="flex items-center gap-[8px]">

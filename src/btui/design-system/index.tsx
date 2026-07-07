@@ -478,26 +478,31 @@ export function BTEmptyState({
 
 export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
+  colorScheme?: "default" | "yellow";
   fullWidth?: boolean;
   icon?: ReactNode | string;
   iconPosition?: "start" | "end";
   size?: "default" | "compact" | "large";
+  sizing?: "normal" | "icon";
   surface?: "default" | "flat" | "ghost";
   variant?: "primary" | "secondary" | "toolbar" | "action" | "danger";
 }
 
 export function BTButton({
   active = false,
+  colorScheme = "default",
   children,
   className,
   fullWidth = false,
   icon,
   iconPosition = "start",
   size = "default",
+  sizing = "normal",
   surface = "default",
   variant = "action",
   ...props
 }: BTButtonProps) {
+  const iconOnly = sizing === "icon";
   const renderedIcon =
     typeof icon === "string" ? (
       <img className="btui-button-icon" src={icon} alt="" />
@@ -522,10 +527,15 @@ export function BTButton({
           variant === "danger" &&
             surface !== "ghost" &&
             "border-red-900/80 text-red-300 hover:border-red-700 hover:bg-[#1c0808]",
+          colorScheme === "yellow" &&
+            (surface === "ghost"
+              ? "text-[#d4b56d] hover:text-[#fff0bf]"
+              : "border-[#8d6821]/95 bg-[#261706]/90 text-[#f0d58c] hover:border-[#d3a13d] hover:bg-[#3b2408] hover:text-[#fff1c1]"),
+          iconOnly && "min-h-[32px] min-w-[32px] px-0",
           className,
         )}
       >
-        {children}
+        {iconOnly ? renderedIcon ?? children : children}
       </button>
     );
   }
@@ -539,6 +549,8 @@ export function BTButton({
         fullWidth && "btui-button-full",
         size === "compact" && "btui-button-compact",
         size === "large" && "btui-button-large",
+        iconOnly && "btui-button-icon-variant",
+        colorScheme === "yellow" && "btui-button-yellow",
         variant === "primary" && "btui-button-primary",
         variant === "secondary" && "btui-button-secondary",
         variant === "toolbar" && "btui-button-toolbar",
@@ -546,10 +558,26 @@ export function BTButton({
         className,
       )}
     >
-      <span className="btui-button-content">
-        {iconPosition === "start" && renderedIcon}
-        <span className="btui-button-label">{children}</span>
-        {iconPosition === "end" && renderedIcon}
+      <span
+        className={cx(
+          "btui-button-content",
+          iconOnly && "btui-button-content-icon",
+        )}
+      >
+        {iconOnly ? (
+          <>
+            {renderedIcon ?? children}
+            {renderedIcon && children ? (
+              <span className="sr-only">{children}</span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {iconPosition === "start" && renderedIcon}
+            <span className="btui-button-label">{children}</span>
+            {iconPosition === "end" && renderedIcon}
+          </>
+        )}
       </span>
     </button>
   );
