@@ -100,7 +100,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/craft",
-    element: isTauri ? <CraftContainer /> : <Login />,
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <CraftContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

@@ -25,11 +25,15 @@ return (
 ```
 
 Use `BTPanel`, `BTHeaderBar`, `BTHeaderTitle`, `BTHeaderButton`,
-`BTIconButton`, `BTContentWell`, `BTButton`, `BTChip`, `BTTextField`, and
+`BTIconButton`, `BTContentWell`, `BTButton`, `BTChip`, `BTText`, `BTTextField`, and
 `BTTextArea` when a feature needs the same greyscale panel/control language.
 Use `BTPanel variant="framed"` for filled black panes with crisp dividers. Use
 `BTPanel variant="embedded"` for panes that sit inside existing client art
 without adding a large filled background.
+
+`BTText` uses a Tailwind-style `size` prop such as `text-sm`, `text-xl`, or
+`text-2xl` instead of the legacy `variant` prop used by `Text`, and supports
+`bold={true}` to apply the `ysabeauBold` class.
 
 Controls that need the BTMap-style sharp treatment should opt in explicitly
 with `surface="flat"` or `surface="embedded"` instead of relying on a parent

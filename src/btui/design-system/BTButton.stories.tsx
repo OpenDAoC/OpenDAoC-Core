@@ -5,6 +5,22 @@ import { BTButton } from "./index";
 
 const iconBase = "/client/btui/tabs/icons";
 
+function ChevronRightIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={1.9}
+      stroke="currentColor"
+      className="h-full w-full"
+      aria-hidden="true"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 function StoryLabel({ children }: { children: string }) {
   return (
     <div className="px-[2px] font-['Ysabeau_Office',Georgia,serif] text-[13px] font-semibold uppercase tracking-[3px] text-[#cbb994]">
@@ -39,6 +55,29 @@ function BTButtonGallery() {
         </div>
 
         <div className="grid gap-[8px]">
+          <StoryLabel>Yellow Chrome</StoryLabel>
+          <div className="flex flex-wrap items-center gap-[10px]">
+            <BTButton colorScheme="yellow">Idle</BTButton>
+            <BTButton colorScheme="yellow" className="btui-button-hover">
+              Hover
+            </BTButton>
+            <BTButton colorScheme="yellow" active>
+              Active
+            </BTButton>
+            <BTButton colorScheme="yellow" disabled>
+              Disabled
+            </BTButton>
+            <BTButton
+              colorScheme="yellow"
+              sizing="icon"
+              aria-label="Next"
+              title="Next"
+              icon={<ChevronRightIcon />}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-[8px]">
           <StoryLabel>Sizes</StoryLabel>
           <div className="flex flex-wrap items-center gap-[10px]">
             <BTButton size="compact">Compact</BTButton>
@@ -63,6 +102,39 @@ function BTButtonGallery() {
             >
               {pressed ? "Selected" : "Select"}
             </BTButton>
+          </div>
+        </div>
+
+        <div className="grid gap-[8px]">
+          <StoryLabel>Icon Sizing</StoryLabel>
+          <div className="flex flex-wrap items-center gap-[10px]">
+            <BTButton
+              sizing="icon"
+              aria-label="Next"
+              title="Next"
+              icon={<ChevronRightIcon />}
+            />
+            <BTButton
+              sizing="icon"
+              className="btui-button-hover"
+              aria-label="Hover"
+              title="Hover"
+              icon={<ChevronRightIcon />}
+            />
+            <BTButton
+              sizing="icon"
+              active
+              aria-label="Selected"
+              title="Selected"
+              icon={<ChevronRightIcon />}
+            />
+            <BTButton
+              sizing="icon"
+              disabled
+              aria-label="Disabled"
+              title="Disabled"
+              icon={<ChevronRightIcon />}
+            />
           </div>
         </div>
 

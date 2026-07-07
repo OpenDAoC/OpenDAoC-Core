@@ -320,6 +320,26 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   variant?: TextVariant;
 }
 
+export type BTTextSize =
+  | "text-xs"
+  | "text-sm"
+  | "text-base"
+  | "text-lg"
+  | "text-xl"
+  | "text-2xl"
+  | "text-3xl"
+  | "text-4xl"
+  | "text-5xl"
+  | "text-6xl"
+  | "text-7xl"
+  | "text-8xl"
+  | "text-9xl";
+
+export interface BTTextProps extends Omit<TextProps, "variant"> {
+  bold?: boolean;
+  size?: BTTextSize;
+}
+
 const TEXT_VARIANT_CLASS: Record<TextVariant, string> = {
   body: "text-[12px] leading-[14px]",
   bodyBold: "ysabeauBold text-[12px] leading-[14px]",
@@ -367,7 +387,48 @@ export function Text({
   );
 }
 
-export const BTText = Text;
+const BT_TEXT_SIZE_CLASS: Record<BTTextSize, string> = {
+  "text-xs": "text-xs",
+  "text-sm": "text-sm",
+  "text-base": "text-base",
+  "text-lg": "text-lg",
+  "text-xl": "text-xl",
+  "text-2xl": "text-2xl",
+  "text-3xl": "text-3xl",
+  "text-4xl": "text-4xl",
+  "text-5xl": "text-5xl",
+  "text-6xl": "text-6xl",
+  "text-7xl": "text-7xl",
+  "text-8xl": "text-8xl",
+  "text-9xl": "text-9xl",
+};
+
+export function BTText({
+  as: Component = "span",
+  bold = false,
+  children,
+  className,
+  size = "text-base",
+  tone,
+  truncate = false,
+  ...props
+}: BTTextProps) {
+  return (
+    <Component
+      {...props}
+      className={cx(
+        "min-w-0",
+        bold && "ysabeauBold",
+        BT_TEXT_SIZE_CLASS[size],
+        tone && TEXT_TONE_CLASS[tone],
+        truncate && "truncate",
+        className,
+      )}
+    >
+      {children}
+    </Component>
+  );
+}
 
 export interface BTIconButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -478,26 +539,31 @@ export function BTEmptyState({
 
 export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
+  colorScheme?: "default" | "yellow";
   fullWidth?: boolean;
   icon?: ReactNode | string;
   iconPosition?: "start" | "end";
   size?: "default" | "compact" | "large";
+  sizing?: "normal" | "icon";
   surface?: "default" | "flat" | "ghost";
   variant?: "primary" | "secondary" | "toolbar" | "action" | "danger";
 }
 
 export function BTButton({
   active = false,
+  colorScheme = "default",
   children,
   className,
   fullWidth = false,
   icon,
   iconPosition = "start",
   size = "default",
+  sizing = "normal",
   surface = "default",
   variant = "action",
   ...props
 }: BTButtonProps) {
+  const iconOnly = sizing === "icon";
   const renderedIcon =
     typeof icon === "string" ? (
       <img className="btui-button-icon" src={icon} alt="" />
@@ -522,10 +588,15 @@ export function BTButton({
           variant === "danger" &&
             surface !== "ghost" &&
             "border-red-900/80 text-red-300 hover:border-red-700 hover:bg-[#1c0808]",
+          colorScheme === "yellow" &&
+            (surface === "ghost"
+              ? "text-[#d4b56d] hover:text-[#fff0bf]"
+              : "border-[#8d6821]/95 bg-[#261706]/90 text-[#f0d58c] hover:border-[#d3a13d] hover:bg-[#3b2408] hover:text-[#fff1c1]"),
+          iconOnly && "min-h-[32px] min-w-[32px] px-0",
           className,
         )}
       >
-        {children}
+        {iconOnly ? (renderedIcon ?? children) : children}
       </button>
     );
   }
@@ -539,6 +610,8 @@ export function BTButton({
         fullWidth && "btui-button-full",
         size === "compact" && "btui-button-compact",
         size === "large" && "btui-button-large",
+        iconOnly && "btui-button-icon-variant",
+        colorScheme === "yellow" && "btui-button-yellow",
         variant === "primary" && "btui-button-primary",
         variant === "secondary" && "btui-button-secondary",
         variant === "toolbar" && "btui-button-toolbar",
@@ -546,10 +619,26 @@ export function BTButton({
         className,
       )}
     >
-      <span className="btui-button-content">
-        {iconPosition === "start" && renderedIcon}
-        <span className="btui-button-label">{children}</span>
-        {iconPosition === "end" && renderedIcon}
+      <span
+        className={cx(
+          "btui-button-content",
+          iconOnly && "btui-button-content-icon",
+        )}
+      >
+        {iconOnly ? (
+          <>
+            {renderedIcon ?? children}
+            {renderedIcon && children ? (
+              <span className="sr-only">{children}</span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {iconPosition === "start" && renderedIcon}
+            <span className="btui-button-label">{children}</span>
+            {iconPosition === "end" && renderedIcon}
+          </>
+        )}
       </span>
     </button>
   );
@@ -572,7 +661,7 @@ export function BTChip({
       <span
         {...props}
         className={cx(
-          "inline-flex items-center justify-center rounded-none border border-neutral-700/80 bg-black/70 text-neutral-300",
+          "inline-flex items-center justify-center rounded-none  bg-black/70 text-neutral-300",
           tone === "highlight" && "border-[#6d5740]/90 text-btgold",
           className,
         )}
@@ -1096,8 +1185,7 @@ export function BTProgressBar({
       {...props}
       className={cx(
         "bt-progress",
-        surface !== "default" &&
-          "rounded-none border-neutral-700/90 bg-black/80 shadow-none",
+        surface !== "default" && "rounded-nfone  bg-black/80 shadow-none",
         surface === "embedded" && "border-[#4a4540]/70 bg-black/35",
         className,
       )}
@@ -1242,7 +1330,6 @@ export function BTTextField({
     <input
       {...props}
       className={cx(
-        "lfg-field",
         surface === "flat" &&
           "rounded-none border-neutral-700/90 bg-black/80 shadow-none",
         surface === "embedded" &&

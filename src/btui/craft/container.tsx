@@ -15,8 +15,20 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
-import { BTTabsN, BTWindowShell, Text } from "../design-system";
+import {
+  BTMenuButton,
+  BTMenuItemButton,
+  BTMenuItems,
+  BTProgressBar,
+  BTTabsN,
+  BTText,
+  BTWindowShell,
+  Text,
+} from "../design-system";
 import type { CraftWindowExtraData } from ".";
+import { getCraftSkill } from "../utils/craftUtils";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { getCraftSkillName } from "../../util";
 
 type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
 
@@ -74,8 +86,8 @@ function CraftContainer() {
     Enhance: readSelectedTab() === "Enhance",
   }));
   const SIZE = {
-    Width: 850,
-    Height: 580,
+    Width: 943,
+    Height: 620,
   };
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
@@ -191,12 +203,13 @@ function CraftContainer() {
   const onWebsocketMessage = (_message: any) => {};
 
   const { showPicker, setIconVersion } = useIconVersion();
-
-  const BUTTON_BAR_H = 31;
   const showOrdersPanel = selectedTab === "CraftOrders";
   const setShowOrdersPanel = (show: boolean) => {
     setSelectedTab(show ? "CraftOrders" : "CraftRecipes");
   };
+  const selectedCraftSkillValue = playerInfo
+    ? getCraftSkill(playerInfo, chosenCraftSkill)
+    : 0;
 
   const renderLoadingState = () => (
     <Text
@@ -220,15 +233,95 @@ function CraftContainer() {
       <div className="ysabeau nine-slice-frame h-full w-full text-white">
         <div className="relative h-full w-full overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-          {/* Content area: full height minus button bar */}
-          <div
-            className="absolute inset-x-0 top-0 overflow-hidden pl-[11px] pr-[8px]"
-            style={{ bottom: `${BUTTON_BAR_H}px` }}
-          >
+          <div className="absolute inset-x-0 top-0 z-[2] px-[0px]   pr-[2px] text-left">
+            <div className="flex items-center gap-[28px]">
+              {/*<div className="flex min-w-0 items-center gap-[14px] pr-[6px]">
+                <BTText
+                  as="div"
+                    tone="gold"
+                    bold={true}
+                    size="text-2xl"
+                  className="   "
+                >
+                  Craft
+                </BTText>
+              </div>*/}
+            </div>
+            <div className="flex justify-between items-center ">
+              <BTTabsN
+                bare
+                className="craft-top-tabsmt-[20px] block w-fit px-0 ysabeauBold "
+                value={selectedTab}
+                onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
+                tabs={[
+                  { value: "CraftRecipes", label: "Craft Recipes" },
+                  { value: "CraftOrders", label: "Craft Orders" },
+                  { value: "Enhance", label: "Enhance" },
+                ]}
+              />
+              <div className="flex min-w-0 justify-center items-center  ">
+                <Menu as="div" className="relative">
+                  <MenuButton
+                    as={BTMenuButton}
+                    surface="ghost"
+                    className="h-[38px] min-w-[124px] justify-between border border-[#64543d]/80 bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-[#8a734f] hover:bg-black/60"
+                  >
+                    <BTText tone="gold" className="ysabeauBold ">
+                      {getCraftSkillName(chosenCraftSkill)}
+                    </BTText>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-3"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                      />
+                    </svg>
+                  </MenuButton>
+                  <MenuItems
+                    as={BTMenuItems}
+                    surface="flat"
+                    className="absolute left-0 z-[1000] mt-2 w-[180px] p-1"
+                  >
+                    {craftSkills.map((skill, key) => (
+                      <MenuItem key={`header-${key}-${skill.value}`}>
+                        {({}) => (
+                          <BTMenuItemButton
+                            onClick={() => setChosenCraftSkill(skill.value)}
+                          >
+                            {skill.name}
+                          </BTMenuItemButton>
+                        )}
+                      </MenuItem>
+                    ))}
+                  </MenuItems>
+                </Menu>
+                <BTProgressBar
+                  percent={(selectedCraftSkillValue / 1100) * 100}
+                  surface="embedded"
+                  className="h-[28px] w-[150px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  label={
+                    <BTText className=" ">
+                      {selectedCraftSkillValue} / 1100
+                    </BTText>
+                  }
+                />
+              </div>
+            </div>
+            {/*<div className="mt-[12px] h-px w-full bg-[linear-gradient(90deg,transparent,rgba(170,134,81,0.85)_8%,rgba(96,71,38,0.95)_50%,rgba(170,134,81,0.85)_92%,transparent)]" />*/}
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 top-[42px] overflow-hidden">
             <Suspense fallback={renderLoadingState()}>
               {loadedTabs.Craft ? (
                 <div
-                  className={`w-full h-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
+                  className={`h-full w-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
                 >
                   <Craft
                     playerInfo={playerInfo}
@@ -245,7 +338,7 @@ function CraftContainer() {
               ) : null}
               {loadedTabs.Enhance ? (
                 <div
-                  className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
+                  className={`h-full w-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
                 >
                   <Enhance
                     playerInfo={playerInfo}
@@ -258,24 +351,6 @@ function CraftContainer() {
                 </div>
               ) : null}
             </Suspense>
-          </div>
-
-          {/* Tab button bar pinned to the bottom */}
-          <div
-            className="absolute inset-x-0 bottom-0 flex items-end justify-start pb-1 pl-2 pr-2.5"
-            style={{ height: `${BUTTON_BAR_H}px` }}
-          >
-            <BTTabsN
-              bare
-              className="craft-bottom-tabs px-4"
-              value={selectedTab}
-              onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
-              tabs={[
-                { value: "CraftRecipes", label: "Craft Recipes" },
-                { value: "CraftOrders", label: "Craft Orders" },
-                { value: "Enhance", label: "Enhance" },
-              ]}
-            />
           </div>
         </div>
       </div>

@@ -298,7 +298,7 @@ const setupApiMocks = async (page) => {
 };
 
 const captureWindow = async (page, name) => {
-  const window = page.locator(".bg_craft_enhance").first();
+  const window = page.locator(".nine-slice-frame").first();
   await window.screenshot({ path: path.join(outputDir, `${name}.png`) });
 };
 
@@ -334,11 +334,11 @@ const run = async () => {
     });
     await setupApiMocks(page);
 
-    await page.goto(`${baseUrl}/btui/craftshot`, {
+    await page.goto(`${baseUrl}/btui/craft`, {
       waitUntil: "domcontentloaded",
     });
     try {
-      await page.waitForSelector(".bg_craft_enhance", { timeout: 12000 });
+      await page.waitForSelector(".nine-slice-frame", { timeout: 12000 });
     } catch (error) {
       await page.screenshot({
         path: path.join(outputDir, "debug-no-window.png"),
@@ -352,8 +352,12 @@ const run = async () => {
       throw error;
     }
     await page.waitForTimeout(500);
-    const bgCount = await page.locator(".bg_craft_enhance").count();
-    console.log(`[debug] bg_craft_enhance count: ${bgCount}`);
+    if (await page.getByRole("button", { name: "Classic" }).isVisible().catch(() => false)) {
+      await page.getByRole("button", { name: "Classic" }).click();
+      await page.waitForTimeout(250);
+    }
+    const bgCount = await page.locator(".nine-slice-frame").count();
+    console.log(`[debug] nine-slice-frame count: ${bgCount}`);
     const rootAfterWindow = await page
       .locator("#root")
       .evaluate((node) => node.innerHTML)

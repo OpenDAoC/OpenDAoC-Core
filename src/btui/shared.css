@@ -2211,22 +2211,31 @@ select.keep-reforge-field {
   --btui-button-min-width: 116px;
   --btui-button-font-size: 15px;
   --btui-button-icon-size: 14px;
+  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png");
+  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png");
+  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.png");
+  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png");
+  --btui-button-text-color: #cfc6ba;
+  --btui-button-hover-text-color: #f2efe8;
+  --btui-button-active-text-color: #fff7ef;
+  --btui-button-disabled-text-color: #77716b;
+  --btui-button-hover-filter: drop-shadow(0 0 3px rgba(213, 158, 48, 0.18));
+  --btui-button-active-filter: drop-shadow(0 0 4px rgba(213, 158, 48, 0.22));
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
   height: var(--btui-button-height);
-  min-width: var(--btui-button-min-width);
+  min-width: 0px; /*var(--btui-button-min-width);*/
   align-items: center;
   justify-content: center;
   border-style: solid;
   border-color: transparent;
   border-width: 3px;
-  border-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 3px / 0 stretch;
   background: transparent;
   padding: 0 13px;
-  color: #cfc6ba;
-  font-family: "Ysabeau Office", Georgia, serif;
+  color: var(--btui-button-text-color);
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
   font-size: var(--btui-button-font-size);
   font-weight: 700;
   line-height: 1;
@@ -2247,8 +2256,7 @@ select.keep-reforge-field {
   --btui-button-font-size: 13px;
   --btui-button-icon-size: 12px;
   border-width: 3px;
-  border-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 3px / 0 stretch;
   padding: 0 10px;
 }
 
@@ -2258,9 +2266,17 @@ select.keep-reforge-field {
   --btui-button-font-size: 17px;
   --btui-button-icon-size: 16px;
   border-width: 4px;
-  border-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png")
-    24 24 24 24 fill / 4px / 0 stretch;
+  border-image: var(--btui-button-idle-image) 24 24 24 24 fill / 4px / 0 stretch;
   padding: 0 16px;
+}
+
+.btui-button-icon-variant {
+  --btui-button-height: 34px;
+  --btui-button-min-width: 34px;
+  --btui-button-icon-size: 18px;
+  width: var(--btui-button-height);
+  min-width: var(--btui-button-min-width);
+  padding: 0;
 }
 
 .btui-button-full {
@@ -2268,6 +2284,7 @@ select.keep-reforge-field {
 }
 
 .btui-button-content {
+  width: 100%;
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -2275,6 +2292,12 @@ select.keep-reforge-field {
   align-items: center;
   justify-content: center;
   gap: 7px;
+}
+
+.btui-button-content-icon {
+  width: auto;
+  height: 100%;
+  gap: 0;
 }
 
 .btui-button-label {
@@ -2290,56 +2313,74 @@ select.keep-reforge-field {
   object-fit: contain;
 }
 
+.btui-button-icon-variant .btui-button-icon {
+  width: 100%;
+  height: 100%;
+}
+
 .btui-button-primary,
 .btui-button-secondary,
 .btui-button-toolbar {
-  color: #d8d0c4;
+  --btui-button-text-color: #d8d0c4;
 }
 
 .btui-button-danger {
-  color: #d9a099;
+  --btui-button-text-color: #d9a099;
+}
+
+.btui-button-yellow {
+  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.png");
+  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.png");
+  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.png");
+  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.png");
+  --btui-button-text-color: #f1d08a;
+  --btui-button-hover-text-color: #fff0bd;
+  --btui-button-active-text-color: #ffefb4;
+  --btui-button-disabled-text-color: #9d8465;
+  --btui-button-hover-filter: drop-shadow(0 0 4px rgba(236, 181, 58, 0.24));
+  --btui-button-active-filter: drop-shadow(0 0 5px rgba(228, 164, 39, 0.28));
 }
 
 .btui-button-hover:not(:disabled),
 .btui-button:not(:disabled):hover {
   z-index: 2;
-  border-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
-  color: #f2efe8;
-  filter: drop-shadow(0 0 3px rgba(213, 158, 48, 0.18));
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-hover-text-color);
+  filter: var(--btui-button-hover-filter);
 }
 
 .btui-button-compact.btui-button-hover:not(:disabled),
 .btui-button-compact:not(:disabled):hover {
-  border-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 3px / 0
+    stretch;
 }
 
 .btui-button-large.btui-button-hover:not(:disabled),
 .btui-button-large:not(:disabled):hover {
-  border-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png")
-    24 24 24 24 fill / 4px / 0 stretch;
+  border-image: var(--btui-button-hover-image) 24 24 24 24 fill / 4px / 0
+    stretch;
 }
 
 .btui-button-active,
 .btui-button:not(:disabled):active {
   z-index: 3;
-  border-image: url("/client/btui/buttons/active/bt_button_active_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
-  color: #fff7ef;
-  filter: drop-shadow(0 0 4px rgba(213, 158, 48, 0.22));
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-active-text-color);
+  filter: var(--btui-button-active-filter);
 }
 
 .btui-button-compact.btui-button-active,
 .btui-button-compact:not(:disabled):active {
-  border-image: url("/client/btui/buttons/active/bt_button_active_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 3px / 0
+    stretch;
 }
 
 .btui-button-large.btui-button-active,
 .btui-button-large:not(:disabled):active {
-  border-image: url("/client/btui/buttons/active/bt_button_active_source_full.png")
-    24 24 24 24 fill / 4px / 0 stretch;
+  border-image: var(--btui-button-active-image) 24 24 24 24 fill / 4px / 0
+    stretch;
 }
 
 .btui-button:not(:disabled):active .btui-button-content {
@@ -2348,20 +2389,20 @@ select.keep-reforge-field {
 
 .btui-button:disabled {
   cursor: default;
-  border-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
-  color: #77716b;
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 3px / 0
+    stretch;
+  color: var(--btui-button-disabled-text-color);
   filter: none;
 }
 
 .btui-button-compact:disabled {
-  border-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch;
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 3px / 0
+    stretch;
 }
 
 .btui-button-large:disabled {
-  border-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png")
-    24 24 24 24 fill / 4px / 0 stretch;
+  border-image: var(--btui-button-disabled-image) 24 24 24 24 fill / 4px / 0
+    stretch;
 }
 
 .btui-button:focus-visible {
@@ -2614,7 +2655,7 @@ select.keep-reforge-field {
   background: transparent;
   padding: 0 20px;
   color: #b9b0a6;
-  font-family: "Ysabeau Office", Georgia, serif;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
   font-size: var(--btui-tab-font-size);
   font-weight: 600;
   line-height: 1;
@@ -2814,7 +2855,8 @@ select.keep-reforge-field {
   background: transparent;
   padding: 0 13px;
   color: #968f89;
-  font-family: "Ysabeau Office", Georgia, serif;
+  color: #474441;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
   font-size: var(--btui-tabs-n-tab-font-size);
   font-weight: 500;
   line-height: 1;
@@ -3005,7 +3047,7 @@ select.keep-reforge-field {
     inset 0 -1px 0 rgba(0, 0, 0, 0.86),
     inset 0 0 0 1px rgba(0, 0, 0, 0.7);
   color: #d8d0c4 !important;
-  font-family: "Ysabeau Office", Georgia, serif;
+  /*font-family: "Ysabeau Office", Georgia, serif;*/
   font-size: 12px !important;
   font-weight: 700;
   line-height: 1;
@@ -3207,6 +3249,25 @@ select.keep-reforge-field {
   color: #fff0dc;
 }
 
+.craft-top-tabs {
+  --btui-tabs-n-height: 52px;
+  --btui-tabs-n-tab-height: 42px;
+  --btui-tabs-n-tab-font-size: 16px;
+}
+
+.craft-top-tabs .btui-tabs-n-content {
+  gap: 0;
+}
+
+.craft-top-tabs .btui-tabs-n-tab {
+  min-width: 160px;
+  padding: 0 18px;
+}
+
+.craft-top-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
 .craft-recipe-sheet {
   background:
     radial-gradient(
@@ -3247,13 +3308,13 @@ select.keep-reforge-field {
 
 .craft-ingredient-row {
   display: grid;
-  min-height: 43px;
-  grid-template-columns: 34px minmax(0, 1fr) 92px 124px;
+  min-height: 40px;
+  grid-template-columns: 32px minmax(0, 1fr) 118px 72px;
   align-items: center;
-  gap: 7px;
+  gap: 12px;
   border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
-  padding: 4px 8px;
+  padding: 12px 14px;
 }
 
 .craft-total-price,
@@ -3273,6 +3334,7 @@ select.keep-reforge-field {
 
 .craft-ingredient-owned {
   overflow: hidden;
+  justify-self: center;
 }
 
 .craft-ingredient-row:nth-child(even) {
@@ -3294,7 +3356,6 @@ select.keep-reforge-field {
 }
 
 .craft-quantity-stepper {
-  border: 1px solid rgba(73, 68, 61, 0.86);
   background: rgba(0, 0, 0, 0.52);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.025),
@@ -7522,4 +7583,18 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   border-right: 2px solid;
   bottom: 7px;
   right: 7px;
+}
+
+.goldBorder {
+  border: 1px solid rgba(222, 166, 73, 0.2);
+}
+.gold {
+  color: rgb(173, 129, 55);
+}
+
+.middleT {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translateX(-50%) translateY(-50%);
 }
