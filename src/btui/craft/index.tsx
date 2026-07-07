@@ -2964,7 +2964,7 @@ function Craft({
                     </BTText>
                     <BTButton
                       sizing="icon"
-                      className="h-[42px] w-[44px] min-w-0 p-0"
+                      className="craft-stepper-button h-[26px] w-[26px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.max(1, a - (e.shiftKey ? 10 : 1)),
@@ -2977,7 +2977,7 @@ function Craft({
                         viewBox="0 0 24 24"
                         strokeWidth={1.5}
                         stroke="currentColor"
-                        className="size-6"
+                        className="size-4"
                       >
                         <path
                           strokeLinecap="round"
@@ -2999,7 +2999,7 @@ function Craft({
                     />
                     <BTButton
                       sizing="icon"
-                      className="h-[44px] w-[55px] min-w-0 px-4"
+                      className="craft-stepper-button h-[26px] w-[26px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.min(999, a + (e.shiftKey ? 10 : 1)),
@@ -3012,7 +3012,7 @@ function Craft({
                         viewBox="0 0 24 24"
                         strokeWidth={1.5}
                         stroke="currentColor"
-                        className="size-6"
+                        className="size-4"
                       >
                         <path
                           strokeLinecap="round"
