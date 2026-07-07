@@ -79,7 +79,7 @@ export default function WebHamburgerMenuOptions({
   };
 
   const visiblePages = WEB_SHELL_PAGES.filter(
-    (page) => page.path !== "/btui/gmnpc",
+    (page) => page.path !== "/btui/gmnpc" && !page.hidden,
   );
 
   const toolbarPages = isGm

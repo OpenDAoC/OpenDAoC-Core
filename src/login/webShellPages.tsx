@@ -38,6 +38,7 @@ export interface WebShellPageDefinition {
   label: string;
   path: string;
   Component: ComponentType | LazyExoticComponent<ComponentType>;
+  hidden?: boolean;
 }
 
 export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
@@ -95,6 +96,7 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Merchant",
     path: "/btui/merchant",
     Component: MerchantWindow,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "LFG",
@@ -105,6 +107,7 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Guild Finder",
     path: "/btui/guildfinder",
     Component: GuildFinderContainer,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Group",
@@ -115,26 +118,31 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Guild",
     path: "/btui/guild",
     Component: GuildContainer,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Realm War",
     path: "/btui/realmwar",
     Component: RealmWarContainer,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Chat",
     path: "/btui/chat",
     Component: Chat,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Command Center",
     path: "/btui/commandcenter",
     Component: CommandCenter,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Keybindings",
     path: "/btui/keybindings",
     Component: KeyBindingsWindow,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Keep Reforge",
@@ -145,11 +153,13 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Form",
     path: "/btui/form",
     Component: BTFormWindow,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "GM NPC",
     path: "/btui/gmnpc",
     Component: GmNpcWindow,
+    hidden: true, // !(import.meta.env.DEV && true)
   },
   {
     label: "Loyalty",
@@ -165,7 +175,7 @@ export function isWebShellPage(pathname: string): boolean {
 export function renderWebShellPage(pathname: string): ReactNode | null {
   const page = WEB_SHELL_PAGES.find((entry) => entry.path === pathname);
 
-  if (!page) {
+  if (!page || page.hidden) {
     return null;
   }
 
