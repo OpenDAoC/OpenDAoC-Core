@@ -1,6 +1,7 @@
 import type {
   ButtonHTMLAttributes,
   CSSProperties,
+  ElementType,
   ForwardedRef,
   HTMLAttributes,
   InputHTMLAttributes,
@@ -288,6 +289,82 @@ export function BTHeaderTitle({
     </div>
   );
 }
+
+export type TextVariant =
+  | "body"
+  | "bodyBold"
+  | "title"
+  | "titleLarge"
+  | "label"
+  | "caption"
+  | "value";
+
+export type TextTone =
+  | "default"
+  | "gold"
+  | "muted"
+  | "subtle"
+  | "success"
+  | "danger"
+  | "warning"
+  | "purple"
+  | "white";
+
+export interface TextProps extends HTMLAttributes<HTMLElement> {
+  as?: ElementType;
+  tone?: TextTone;
+  truncate?: boolean;
+  variant?: TextVariant;
+}
+
+const TEXT_VARIANT_CLASS: Record<TextVariant, string> = {
+  body: "text-[12px] leading-[14px]",
+  bodyBold: "ysabeauBold text-[12px] leading-[14px]",
+  title: "ysabeauBold text-[15px] leading-[17px]",
+  titleLarge: "ysabeauBold text-[18px] leading-[20px]",
+  label: "text-[10px] uppercase tracking-[0.08em] leading-[12px]",
+  caption: "text-[10px] leading-[12px]",
+  value: "ysabeauBold text-[11px] leading-[13px]",
+};
+
+const TEXT_TONE_CLASS: Record<TextTone, string> = {
+  default: "text-neutral-100",
+  gold: "text-btgold",
+  muted: "text-neutral-400",
+  subtle: "text-neutral-500",
+  success: "text-[#b8d39b]",
+  danger: "text-red-400",
+  warning: "text-[#e4c665]",
+  purple: "text-purple-200",
+  white: "text-white",
+};
+
+export function Text({
+  as: Component = "span",
+  children,
+  className,
+  tone,
+  truncate = false,
+  variant = "body",
+  ...props
+}: TextProps) {
+  return (
+    <Component
+      {...props}
+      className={cx(
+        "min-w-0",
+        TEXT_VARIANT_CLASS[variant],
+        tone && TEXT_TONE_CLASS[tone],
+        truncate && "truncate",
+        className,
+      )}
+    >
+      {children}
+    </Component>
+  );
+}
+
+export const BTText = Text;
 
 export interface BTIconButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -636,6 +713,102 @@ export type BTTabsProps = BTUITabsProps;
 
 export function BTUITabs(props: BTUITabsProps) {
   return <BTTabs {...props} />;
+}
+
+const renderBTTabsNButton = (
+  tab: BTUITabItem,
+  value: string,
+  onValueChange: (value: string) => void,
+) => {
+  const selected = tab.value === value;
+  const icon =
+    typeof tab.icon === "string" ? (
+      <img className="btui-tabs-n-tab-icon" src={tab.icon} alt="" />
+    ) : tab.icon ? (
+      <span className="btui-tabs-n-tab-icon inline-flex items-center justify-center">
+        {tab.icon}
+      </span>
+    ) : null;
+
+  return (
+    <button
+      key={tab.value}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      disabled={tab.disabled}
+      title={tab.title}
+      className={cx(
+        "btui-tabs-n-tab",
+        selected && "btui-tabs-n-tab-active",
+        tab.className,
+      )}
+      onClick={() => {
+        if (!tab.disabled && tab.value !== value) {
+          onValueChange(tab.value);
+        }
+      }}
+    >
+      {icon}
+      <span className="btui-tabs-n-tab-label">{tab.label}</span>
+    </button>
+  );
+};
+
+export interface BTTabsNProps
+  extends Omit<BTUITabsProps, "barLength" | "size"> {
+  bare?: boolean;
+}
+
+export function BTTabsN({
+  bare = false,
+  className,
+  closeDisabled = false,
+  closeLabel = "Close",
+  fill = false,
+  leadingAction,
+  onClose,
+  onValueChange,
+  tabs,
+  tabsClassName,
+  trailingAction,
+  value,
+  ...props
+}: BTTabsNProps) {
+  return (
+    <div
+      {...props}
+      className={cx(
+        "btui-tabs-n",
+        bare && "btui-tabs-n-bare",
+        fill && "btui-tabs-n-fill",
+        className,
+      )}
+    >
+      {leadingAction && (
+        <div className="btui-tabs-n-action">{leadingAction}</div>
+      )}
+      <div
+        className={cx("btui-tabs-n-content btui-tabs-n-tabs", tabsClassName)}
+        role="tablist"
+      >
+        {tabs.map((tab) => renderBTTabsNButton(tab, value, onValueChange))}
+      </div>
+      {(trailingAction || onClose) && <div className="btui-tabs-n-spacer" />}
+      {trailingAction && (
+        <div className="btui-tabs-n-action">{trailingAction}</div>
+      )}
+      {onClose && (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          className="btui-tabs-n-close"
+          disabled={closeDisabled}
+          onClick={onClose}
+        />
+      )}
+    </div>
+  );
 }
 
 export interface BTVerticalTabsProps

@@ -2424,7 +2424,7 @@ select.keep-reforge-field {
   --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
   position: relative;
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   min-height: 70px;
   gap: 0;
@@ -2693,6 +2693,180 @@ select.keep-reforge-field {
   border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.png");
 }
 
+.btui-tabs-n {
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 13px;
+  --btui-tabs-n-tab-icon-size: 14px;
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: var(--btui-tabs-n-height);
+  min-height: var(--btui-tabs-n-height);
+  width: max-content;
+  align-items: center;
+  gap: 0;
+  padding: 8px 7px 9px;
+  isolation: isolate;
+}
+
+.btui-tabs-n::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px 12px 9px;
+  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.png");
+  border-image-slice: 40 48 36 48 fill;
+  border-image-repeat: stretch;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btui-tabs-n-bare {
+  height: var(--btui-tabs-n-tab-height);
+  min-height: var(--btui-tabs-n-tab-height);
+  padding: 0;
+}
+
+.btui-tabs-n-bare::before {
+  display: none;
+}
+
+.btui-tabs-n-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+}
+
+.btui-tabs-n-tabs {
+  flex: 0 0 auto;
+}
+
+.btui-tabs-n-tabs .btui-tabs-n-tab + .btui-tabs-n-tab {
+  margin-left: -1px;
+}
+
+.btui-tabs-n-spacer {
+  position: relative;
+  z-index: 1;
+  min-width: 4px;
+  flex: 0 0 4px;
+}
+
+.btui-tabs-n-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.btui-tabs-n-fill .btui-tabs-n-tab {
+  flex: 1 1 0;
+}
+
+.btui-tabs-n-tab {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: var(--btui-tabs-n-tab-height);
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 7px 8px 7px;
+  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.png")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  background: transparent;
+  padding: 0 13px;
+  color: #968f89;
+  font-family: "Ysabeau Office", Georgia, serif;
+  font-size: var(--btui-tabs-n-tab-font-size);
+  font-weight: 500;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  outline: none;
+  transition:
+    color 120ms ease,
+    filter 120ms ease;
+}
+
+.btui-tabs-n-tab:not(:disabled):not(.btui-tabs-n-tab-active):hover {
+  z-index: 2;
+  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.png")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #c9c2ba;
+}
+
+.btui-tabs-n-tab-active {
+  z-index: 3;
+  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.png")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #eee8e2;
+  filter: drop-shadow(0 0 4px rgba(174, 119, 72, 0.24));
+}
+
+.btui-tabs-n-tab:disabled {
+  cursor: default;
+  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.png")
+    28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
+  color: #5a5551;
+}
+
+.btui-tabs-n-tab:focus-visible {
+  filter: drop-shadow(0 0 5px rgba(230, 218, 190, 0.2));
+}
+
+.btui-tabs-n-tab-icon {
+  width: var(--btui-tabs-n-tab-icon-size);
+  height: var(--btui-tabs-n-tab-icon-size);
+  flex: 0 0 auto;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.btui-tabs-n-tab-label {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.btui-tabs-n-close {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 26px;
+  height: var(--btui-tabs-n-tab-height);
+  flex: 0 0 26px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 7px;
+  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.png");
+  border-image-slice: 28 28 28 28 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+}
+
+.btui-tabs-n-close:disabled {
+  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.png");
+}
+
 .craft-order-refresh-icon {
   position: absolute;
   right: 10px;
@@ -2731,29 +2905,26 @@ select.keep-reforge-field {
 }
 
 .craft-order-tabs {
-  height: 40px;
-  padding: 0 4px;
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 13px;
 }
 
-.craft-order-tabs .btui-tabs-tabs {
+.craft-order-tabs .btui-tabs-n-tabs {
   flex: 1 1 auto;
 }
 
-.craft-order-tabs .btui-tab {
-  height: 38px;
+.craft-order-tabs .btui-tabs-n-tab {
   min-width: 0;
-  padding: 0 12px;
   color: #c9b99f;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 14px;
   font-weight: 700;
 }
 
-.craft-order-tabs .btui-tab-active {
+.craft-order-tabs .btui-tabs-n-tab-active {
   color: #fff0dc;
 }
 
-.craft-order-tabs .btui-tabs-action {
+.craft-order-tabs .btui-tabs-n-action {
   padding-left: 6px;
 }
 
@@ -2993,25 +3164,23 @@ select.keep-reforge-field {
 }
 
 .craft-bottom-tabs {
-  height: 38px;
+  --btui-tabs-n-height: 48px;
+  --btui-tabs-n-tab-height: 31px;
+  --btui-tabs-n-tab-font-size: 14px;
 }
 
-.craft-bottom-tabs .btui-tabs-content {
-  height: 38px;
+.craft-bottom-tabs .btui-tabs-n-content {
   gap: 4px;
 }
 
-.craft-bottom-tabs .btui-tab {
-  height: 38px;
+.craft-bottom-tabs .btui-tabs-n-tab {
   min-width: 142px;
-  padding: 0 20px;
+  padding: 0 10px;
   color: #c9b99f;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 15px;
   font-weight: 700;
 }
 
-.craft-bottom-tabs .btui-tab-active {
+.craft-bottom-tabs .btui-tabs-n-tab-active {
   color: #fff0dc;
 }
 

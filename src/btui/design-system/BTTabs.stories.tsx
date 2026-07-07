@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
-import { BTTabs, BTVerticalTabs, type BTUITabItem } from "./index";
+import { BTTabs, BTTabsN, BTVerticalTabs, type BTUITabItem } from "./index";
 
 const iconBase = "/client/btui/tabs/icons";
 
@@ -22,6 +22,15 @@ const textTabs: BTUITabItem[] = [
   "Quests",
 ].map((label) => ({ value: label.toLowerCase(), label }));
 
+const mockTabs: BTUITabItem[] = [
+  { value: "quests", label: "Quests" },
+  { value: "journal", label: "Josh you are not here" },
+  { value: "crafting", label: "My Craft Orders", disabled: true },
+  { value: "skills", label: "Skills" },
+  { value: "realm", label: "Realm" },
+  { value: "options", label: "Options" },
+];
+
 function StoryLabel({ children }: { children: string }) {
   return (
     <div className="px-[2px] font-['Ysabeau_Office',Georgia,serif] text-[13px] font-semibold uppercase tracking-[3px] text-[#cbb994]">
@@ -32,6 +41,8 @@ function StoryLabel({ children }: { children: string }) {
 
 function BTTabsGallery() {
   const [defaultTab, setDefaultTab] = useState("quests");
+  const [mockTab, setMockTab] = useState("quests");
+  const [bareMockTab, setBareMockTab] = useState("quests");
   const [compactTab, setCompactTab] = useState("quests");
   const [bareTab, setBareTab] = useState("quests");
   const [manyTab, setManyTab] = useState("general");
@@ -47,6 +58,27 @@ function BTTabsGallery() {
           <div className="mt-[7px] text-[14px] text-[#aaa39b]">
             BTUI tab chrome rendered through scalable 9-slice assets.
           </div>
+        </div>
+
+        <div className="grid gap-[8px]">
+          <StoryLabel>Mock Variant</StoryLabel>
+          <BTTabsN
+            tabs={mockTabs}
+            value={mockTab}
+            onValueChange={setMockTab}
+            onClose={() => setMockTab("quests")}
+          />
+        </div>
+
+        <div className="grid gap-[8px]">
+          <StoryLabel>Mock Variant Bare</StoryLabel>
+          <BTTabsN
+            bare
+            tabs={mockTabs}
+            value={bareMockTab}
+            onValueChange={setBareMockTab}
+            onClose={() => setBareMockTab("quests")}
+          />
         </div>
 
         <div className="grid gap-[8px]">

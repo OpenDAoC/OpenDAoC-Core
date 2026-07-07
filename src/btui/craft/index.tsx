@@ -67,7 +67,8 @@ import {
   BTProgressBar,
   BTSectionLabel,
   BTTextField,
-  BTTabs,
+  BTTabsN,
+  Text,
 } from "../design-system";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
@@ -132,7 +133,15 @@ const CraftItemButton = React.memo(
               surface="flat"
             />
           </Tooltip>
-          <div className="min-w-0 truncate">{displayName}</div>
+          <Text
+            as="div"
+            variant="body"
+            tone="default"
+            truncate
+            className="flex-1"
+          >
+            {displayName}
+          </Text>
           <BTChip
             surface="flat"
             tone="soft"
@@ -1597,9 +1606,9 @@ function Craft({
                     className="h-[42px]"
                   >
                     <img src={option.icon} className="h-8 w-8" />
-                    <div className="ysabeauBold text-neutral-100">
+                    <Text as="div" variant="bodyBold" tone="default">
                       {option.label}
-                    </div>
+                    </Text>
                   </BTListRowButton>
                 ))}
               </BTContentWell>
@@ -1734,9 +1743,14 @@ function Craft({
                                 ? "+"
                                 : "-"}
                             </BTChip>
-                            <span className="ysabeauBold min-w-0 flex-1 truncate px-1 text-left text-neutral-100">
+                            <Text
+                              variant="bodyBold"
+                              tone="default"
+                              truncate
+                              className="flex-1 px-1 text-left"
+                            >
                               {category.name}
-                            </span>
+                            </Text>
                           </BTListRowButton>
                           {openedCategories.includes(category.name) &&
                             category.items.map((item: CraftRecipe) => (
@@ -1767,11 +1781,10 @@ function Craft({
             {showOrdersPanel && (
               <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
                 {/* ── Tab bar + refresh (always visible) ── */}
-                <BTTabs
-                  size="compact"
-                  barLength="long"
+                <BTTabsN
+                  bare
                   fill
-                  className="btui-tabs-bare craft-order-tabs shrink-0"
+                  className="craft-order-tabs shrink-0"
                   value={ordersTab}
                   onValueChange={(tab) => {
                     setOrdersTab(
@@ -1812,12 +1825,18 @@ function Craft({
                 <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">
                   <div className="craft-order-board-toolbar shrink-0">
                     <div className="min-w-0 flex-1 text-left">
-                      <div className="ysabeauBold truncate text-[15px] leading-[17px] text-neutral-100">
+                      <Text as="div" variant="title" tone="default" truncate>
                         {selectedOrdersPlayer?.playerName ?? orderBoardTitle}
-                      </div>
-                      <div className="mt-[2px] truncate text-[10px] leading-[12px] text-neutral-500">
+                      </Text>
+                      <Text
+                        as="div"
+                        variant="caption"
+                        tone="subtle"
+                        truncate
+                        className="mt-[2px]"
+                      >
                         {orderBoardSubtitle}
-                      </div>
+                      </Text>
                     </div>
                     <Menu
                       as="div"
@@ -1929,10 +1948,15 @@ function Craft({
                               onClick={() => setSelectedOrdersPlayer(p)}
                             >
                               <div className="flex-1 min-w-0">
-                                <div className="text-sm text-white font-semibold">
+                                <Text as="div" variant="bodyBold" tone="white">
                                   {p.playerName}
-                                </div>
-                                <div className="text-[10px] text-neutral-400 mt-0.5">
+                                </Text>
+                                <Text
+                                  as="div"
+                                  variant="caption"
+                                  tone="muted"
+                                  className="mt-0.5"
+                                >
                                   {orderCount} order
                                   {orderCount !== 1 ? "s" : ""}
                                   {armorCount > 0 && (
@@ -1945,7 +1969,7 @@ function Craft({
                                       · {scCount} Spellcrafting
                                     </span>
                                   )}
-                                </div>
+                                </Text>
                               </div>
                               <div className="flex shrink-0 items-center gap-[6px] text-[10px] text-neutral-400">
                                 <BTChip
@@ -1955,9 +1979,9 @@ function Craft({
                                 >
                                   {orderCount} open
                                 </BTChip>
-                                <span className="ysabeauBold text-btgold">
+                                <Text variant="value" tone="gold">
                                   View
-                                </span>
+                                </Text>
                               </div>
                             </BTListRowButton>
                           );
@@ -1987,14 +2011,22 @@ function Craft({
                               {/* Order header */}
                               <BTDataCardHeader>
                                 <div className="flex-1 min-w-0 pr-2">
-                                  <div className="text-sm font-semibold text-neutral-100">
+                                  <Text
+                                    as="div"
+                                    variant="bodyBold"
+                                    tone="default"
+                                  >
                                     {displayName}
                                     {minQ ? (
-                                      <span className="ml-1 text-xs text-neutral-400 font-normal">
+                                      <Text
+                                        variant="body"
+                                        tone="muted"
+                                        className="ml-1"
+                                      >
                                         min {minQ}%
-                                      </span>
+                                      </Text>
                                     ) : null}
-                                  </div>
+                                  </Text>
                                 </div>
                               </BTDataCardHeader>
                               {/* Gems */}
@@ -2043,9 +2075,13 @@ function Craft({
                                             />
                                           </svg>
                                         )}
-                                        <div className="text-xs text-neutral-300">
+                                        <Text
+                                          as="div"
+                                          variant="body"
+                                          tone="muted"
+                                        >
                                           {gemName}
-                                        </div>
+                                        </Text>
                                       </div>
                                     );
                                   })}
@@ -2069,9 +2105,7 @@ function Craft({
                                         d="M5 13l4 4L19 7"
                                       />
                                     </svg>
-                                    <span className="text-xs font-medium">
-                                      Requested
-                                    </span>
+                                    <Text variant="bodyBold">Requested</Text>
                                   </div>
                                 ) : (
                                   <>
@@ -2135,11 +2169,15 @@ function Craft({
                         activeTownOrders.length === 0 &&
                         activeTownOrdersResponse?.highCraftReferralMessage && (
                           <div className="flex min-h-0 flex-1 items-center justify-center px-12 text-center">
-                            <div className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 text-sm leading-6 text-[#f0cf62]">
+                            <Text
+                              as="div"
+                              variant="body"
+                              className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 leading-6 text-[#f0cf62]"
+                            >
                               {
                                 activeTownOrdersResponse.highCraftReferralMessage
                               }
-                            </div>
+                            </Text>
                           </div>
                         )}
                       {!townOrdersLoading &&
@@ -2163,14 +2201,25 @@ function Craft({
                                   {npcIndex + 1}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="truncate text-[15px] font-semibold leading-[17px] text-neutral-100">
+                                  <Text
+                                    as="div"
+                                    variant="title"
+                                    tone="default"
+                                    truncate
+                                  >
                                     {npc.npcName}
-                                  </div>
-                                  <div className="mt-[2px] truncate text-[10px] leading-[12px] text-neutral-500">
+                                  </Text>
+                                  <Text
+                                    as="div"
+                                    variant="caption"
+                                    tone="subtle"
+                                    truncate
+                                    className="mt-[2px]"
+                                  >
                                     {npc.guildName ? `${npc.guildName} · ` : ""}
                                     level {npc.level} · {npc.distance} units
                                     away
-                                  </div>
+                                  </Text>
                                 </div>
                                 <BTChip
                                   surface="flat"
@@ -2198,21 +2247,40 @@ function Craft({
                                       className="craft-town-item-slot shrink-0 overflow-hidden"
                                     />
                                     <div className="min-w-0 flex-1">
-                                      <div className="truncate text-[14px] leading-[17px] text-neutral-100">
+                                      <Text
+                                        as="div"
+                                        variant="bodyBold"
+                                        tone="default"
+                                        truncate
+                                        className="leading-[17px]"
+                                      >
                                         {need.itemName}
-                                      </div>
-                                      <div className="truncate text-[10px] leading-[12px] text-neutral-500">
+                                      </Text>
+                                      <Text
+                                        as="div"
+                                        variant="caption"
+                                        tone="subtle"
+                                        truncate
+                                      >
                                         {need.recipeCraftLevel}+ · item level{" "}
                                         {need.minimumItemLevel}+
-                                      </div>
+                                      </Text>
                                     </div>
                                     <div className="craft-town-reward shrink-0 text-right leading-[12px]">
-                                      <div className="text-[10px] text-[#d7c06a]">
+                                      <Text
+                                        as="div"
+                                        variant="caption"
+                                        className="text-[#d7c06a]"
+                                      >
                                         Reward {need.rewardText}
-                                      </div>
-                                      <div className="text-[10px] leading-[12px] text-neutral-500">
+                                      </Text>
+                                      <Text
+                                        as="div"
+                                        variant="caption"
+                                        tone="subtle"
+                                      >
                                         +{need.craftPointReward} Craft pts
-                                      </div>
+                                      </Text>
                                     </div>
                                     <BTButton
                                       variant="primary"
@@ -2269,12 +2337,22 @@ function Craft({
                                 className="w-6 h-6 shrink-0"
                               />
                               <div className="flex-1 min-w-0">
-                                <div className="text-sm font-semibold text-neutral-100 truncate">
+                                <Text
+                                  as="div"
+                                  variant="bodyBold"
+                                  tone="default"
+                                  truncate
+                                >
                                   {order.itemName}
-                                </div>
-                                <div className="text-[10px] text-neutral-500 mt-0.5">
+                                </Text>
+                                <Text
+                                  as="div"
+                                  variant="caption"
+                                  tone="subtle"
+                                  className="mt-0.5"
+                                >
                                   for {order.ownerName}
-                                </div>
+                                </Text>
                               </div>
                               {order.canStart && (
                                 <BTButton
@@ -2295,33 +2373,31 @@ function Craft({
                             </BTDataCardHeader>
                             <div className="px-3 py-2 space-y-1 text-xs">
                               <div className="flex items-start justify-between gap-3">
-                                <span className="text-neutral-500">Keep</span>
-                                <span className="text-neutral-200 text-right">
+                                <Text tone="subtle">Keep</Text>
+                                <Text tone="muted" className="text-right">
                                   {order.keepName}
-                                </span>
+                                </Text>
                               </div>
                               <div className="flex items-start justify-between gap-3">
-                                <span className="text-neutral-500">Craft</span>
-                                <span className="text-neutral-400 text-right">
+                                <Text tone="subtle">Craft</Text>
+                                <Text tone="muted" className="text-right">
                                   {order.requiredCraftSkillName}{" "}
                                   {requiredSkillValue}
-                                </span>
+                                </Text>
                               </div>
                               {rewardLabel && (
                                 <div className="flex items-start justify-between gap-3">
-                                  <span className="text-neutral-500">
-                                    Reward
-                                  </span>
-                                  <span className="text-[#d7c06a] text-right">
+                                  <Text tone="subtle">Reward</Text>
+                                  <Text className="text-right text-[#d7c06a]">
                                     {rewardLabel}
-                                  </span>
+                                  </Text>
                                 </div>
                               )}
                               <div className="flex items-start justify-between gap-3">
-                                <span className="text-neutral-500">Status</span>
-                                <span className="text-neutral-400 text-right">
+                                <Text tone="subtle">Status</Text>
+                                <Text tone="muted" className="text-right">
                                   {order.statusName || "Awaiting crafter"}
-                                </span>
+                                </Text>
                               </div>
                             </div>
                           </BTDataCard>
@@ -2357,25 +2433,42 @@ function Craft({
                           <BTDataCard key={order.id} className="mx-1 mt-2">
                             <BTDataCardHeader className="pb-1">
                               <div className="flex-1 min-w-0 pr-2">
-                                <div className="text-sm font-semibold text-neutral-100">
+                                <Text
+                                  as="div"
+                                  variant="bodyBold"
+                                  tone="default"
+                                >
                                   {displayName}
                                   {minQ ? (
-                                    <span className="ml-1 text-xs text-neutral-400 font-normal">
+                                    <Text
+                                      variant="body"
+                                      tone="muted"
+                                      className="ml-1"
+                                    >
                                       min {minQ}%
-                                    </span>
+                                    </Text>
                                   ) : null}
-                                </div>
-                                <div className="text-[10px] text-neutral-500 mt-0.5">
+                                </Text>
+                                <Text
+                                  as="div"
+                                  variant="caption"
+                                  tone="subtle"
+                                  className="mt-0.5"
+                                >
                                   for {order.ordererName ?? order.orderer_name}
-                                </div>
+                                </Text>
                               </div>
                               {(order.totalEscrowed ??
                                 order.total_escrowed ??
                                 0) > 0 && (
                                 <div className="flex flex-col items-end gap-0.5 shrink-0">
-                                  <div className="text-[10px] text-neutral-500">
+                                  <Text
+                                    as="div"
+                                    variant="caption"
+                                    tone="subtle"
+                                  >
                                     You earn
-                                  </div>
+                                  </Text>
                                   <DAoCGold
                                     price={
                                       order.totalEscrowed ??
@@ -2430,9 +2523,13 @@ function Craft({
                                           />
                                         </svg>
                                       )}
-                                      <div className="text-xs text-neutral-300">
+                                      <Text
+                                        as="div"
+                                        variant="body"
+                                        tone="muted"
+                                      >
                                         {gemName}
-                                      </div>
+                                      </Text>
                                     </div>
                                   );
                                 })}
@@ -2472,7 +2569,12 @@ function Craft({
                   {craftQueue.length > 0 ? (
                     <div className="flex flex-col h-full">
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <div className="text-left mb-2 text-sm flex-shrink-0">
+                        <Text
+                          as="div"
+                          variant="body"
+                          tone="default"
+                          className="mb-2 flex-shrink-0 text-left"
+                        >
                           Queue ({craftQueue.length}/10 items):
                           {appConfig?.flags?.includes(
                             AppConfigFlag.DebugCraft,
@@ -2481,7 +2583,7 @@ function Craft({
                               {craftQueue.map((a) => a.item.id_nb).join(", ")}
                             </span>
                           )}
-                        </div>
+                        </Text>
                         <BTButton
                           variant="toolbar"
                           surface="flat"
@@ -2498,9 +2600,14 @@ function Craft({
                             key={index}
                             className="flex justify-start items-center text-white mb-2 flex-shrink-0"
                           >
-                            <div className="text-xs w-4 text-center">
+                            <Text
+                              as="div"
+                              variant="body"
+                              tone="muted"
+                              className="w-4 text-center"
+                            >
                               {index + 1}.
-                            </div>
+                            </Text>
                             <Tooltip
                               classNames={{
                                 root: "pop-in pointer-events-none",
@@ -2540,9 +2647,9 @@ function Craft({
                         ))}
                       </div>
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <div className="text-left text-sm">
+                        <Text as="div" variant="body" tone="default">
                           Total Ingredients:
-                        </div>
+                        </Text>
                         <DAoCGold
                           price={calculateQueueIngredients.reduce(
                             (total, ing) =>
@@ -2573,15 +2680,27 @@ function Craft({
                             ></div>
 
                             <div className="flex h-[48px] min-w-0 flex-1 flex-col items-start justify-center overflow-hidden border-l border-neutral-900/95 bg-black/75 pl-1 pr-1 text-left leading-none">
-                              <div className="ysabeauBold text-xs truncate w-full text-btgold">
+                              <Text
+                                as="div"
+                                variant="bodyBold"
+                                tone="gold"
+                                truncate
+                                className="w-full"
+                              >
                                 {ingredient.info?.name}
-                              </div>
+                              </Text>
                               <div className="w-full flex justify-between items-center">
-                                <div
-                                  className={`text-xs ${ingredient.currentCount < ingredient.needed ? "text-red-400" : "text-btgold"}`}
+                                <Text
+                                  as="div"
+                                  variant="body"
+                                  tone={
+                                    ingredient.currentCount < ingredient.needed
+                                      ? "danger"
+                                      : "gold"
+                                  }
                                 >
                                   {ingredient.currentCount}/{ingredient.needed}
-                                </div>
+                                </Text>
                                 <DAoCGold
                                   price={
                                     (ingredient.info?.price || 0) *
@@ -2605,9 +2724,14 @@ function Craft({
                           {appConfig?.flags?.includes(
                             AppConfigFlag.DebugCraft,
                           ) && (
-                            <div className="absolute right-[8px] top-[6px] text-[10px] text-neutral-500 select-text">
+                            <Text
+                              as="div"
+                              variant="caption"
+                              tone="subtle"
+                              className="absolute right-[8px] top-[6px] select-text"
+                            >
                               {selectedItem.id_nb}
-                            </div>
+                            </Text>
                           )}
                           <Tooltip
                             overlayClassName="pop-in pointer-events-none"
@@ -2636,10 +2760,20 @@ function Craft({
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-start justify-between gap-[8px]">
                               <div className="min-w-0">
-                                <div className="ysabeauBold truncate text-[18px] leading-[20px] text-neutral-100">
+                                <Text
+                                  as="div"
+                                  variant="titleLarge"
+                                  tone="default"
+                                  truncate
+                                >
                                   {selectedItem.name}
-                                </div>
-                                <div className="mt-[4px] flex flex-wrap items-center gap-[5px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                                </Text>
+                                <Text
+                                  as="div"
+                                  variant="label"
+                                  tone="subtle"
+                                  className="mt-[4px] flex flex-wrap items-center gap-[5px]"
+                                >
                                   <span>skill {selectedItem.skill}</span>
                                   <span className="text-[#615a50]">/</span>
                                   <span>
@@ -2648,7 +2782,7 @@ function Craft({
                                       ? "s"
                                       : ""}
                                   </span>
-                                </div>
+                                </Text>
                               </div>
                               <BTChip
                                 surface="flat"
@@ -2663,32 +2797,46 @@ function Craft({
                               surface="flat"
                               className="mt-[8px] h-[19px]"
                               label={
-                                <span className="ysabeauBold text-[11px] text-slate-100">
+                                <Text
+                                  variant="value"
+                                  className="text-slate-100"
+                                >
                                   {craftingItem
                                     ? "Crafting..."
                                     : "Ready to craft"}
-                                </span>
+                                </Text>
                               }
                             />
                           </div>
                         </div>
                         {pendingTownCraft && (
-                          <div className="mt-[8px] border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center text-[11px] leading-4 text-[#e4c665]">
+                          <Text
+                            as="div"
+                            variant="caption"
+                            tone="warning"
+                            className="mt-[8px] border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center leading-4"
+                          >
                             Craft this for {pendingTownCraft.npc.npcName}, then
                             bring it back:{" "}
                             <span className="text-neutral-100">
                               {pendingTownCraft.need.itemName}
                             </span>
-                          </div>
+                          </Text>
                         )}
                       </div>
                       <div className="mt-[8px] flex min-h-0 flex-1 flex-col">
                         <div className="mb-[5px] flex shrink-0 items-center justify-between">
-                          <div className="ysabeauBold text-[13px] uppercase tracking-[0.08em] text-btgold">
+                          <Text
+                            variant="bodyBold"
+                            tone="gold"
+                            className="uppercase tracking-[0.08em]"
+                          >
                             Ingredients
-                          </div>
+                          </Text>
                           <div className="craft-total-price flex items-center gap-[6px] text-[11px] text-neutral-500">
-                            <span>Total</span>
+                            <Text variant="caption" tone="subtle">
+                              Total
+                            </Text>
                             <DAoCGold
                               price={totalIngredientsPrice || 0}
                               small
@@ -2722,29 +2870,47 @@ function Craft({
                                   className="h-[34px] w-[34px] border border-neutral-800/90 bg-black/75"
                                 />
                                 <div className="min-w-0">
-                                  <div className="ysabeauBold truncate text-[12px] leading-[14px] text-neutral-100">
+                                  <Text
+                                    as="div"
+                                    variant="bodyBold"
+                                    tone="default"
+                                    truncate
+                                  >
                                     {ingredient.info?.name ?? ingredient.id_nb}
-                                  </div>
-                                  <div className="mt-[3px] text-[10px] leading-[11px] text-neutral-500">
+                                  </Text>
+                                  <Text
+                                    as="div"
+                                    variant="caption"
+                                    tone="subtle"
+                                    className="mt-[3px] leading-[11px]"
+                                  >
                                     {hasEnough
                                       ? "In pack"
                                       : `${missing} missing`}
-                                  </div>
+                                  </Text>
                                 </div>
                                 <div className="craft-ingredient-owned text-right">
-                                  <div
-                                    className={`text-[12px] leading-[14px] ${
+                                  <Text
+                                    as="div"
+                                    variant="body"
+                                    tone={hasEnough ? "success" : undefined}
+                                    className={
                                       hasEnough
-                                        ? "text-[#b8d39b]"
-                                        : "text-[#e08a7b]"
-                                    }`}
+                                        ? "leading-[14px]"
+                                        : "leading-[14px] text-[#e08a7b]"
+                                    }
                                   >
                                     {ingredient.currentCount}/
                                     {ingredient.needed}
-                                  </div>
-                                  <div className="mt-[3px] text-[10px] leading-[11px] text-neutral-500">
+                                  </Text>
+                                  <Text
+                                    as="div"
+                                    variant="caption"
+                                    tone="subtle"
+                                    className="mt-[3px] leading-[11px]"
+                                  >
                                     owned / need
-                                  </div>
+                                  </Text>
                                 </div>
                                 <div className="craft-ingredient-price flex justify-end">
                                   <DAoCGold
@@ -2796,9 +2962,9 @@ function Craft({
                     </div>
                   )}
                   <div className="craft-quantity-stepper flex items-center">
-                    <span className="ysabeauBold px-[7px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                    <Text variant="label" tone="subtle" className="px-[7px]">
                       Qty
-                    </span>
+                    </Text>
                     <BTButton
                       variant="toolbar"
                       surface="flat"

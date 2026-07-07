@@ -14,6 +14,7 @@ import {
   BTItemSlot,
   BTPanel,
   BTSectionLabel,
+  Text,
 } from "../design-system";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
@@ -428,9 +429,9 @@ const OrderCraftModal: React.FC<Props> = ({
       >
         {/* Header */}
         <BTHeaderBar surface="solid" className="px-4">
-          <span className="ysabeauBold min-w-0 truncate text-sm text-btgold">
+          <Text variant="title" tone="gold" truncate>
             Craft — {displayName}
-          </span>
+          </Text>
           <BTButton
             variant="toolbar"
             surface="flat"
@@ -459,20 +460,25 @@ const OrderCraftModal: React.FC<Props> = ({
                     surface="flat"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="truncate text-xs font-semibold text-slate-100">
+                    <Text
+                      as="div"
+                      variant="bodyBold"
+                      truncate
+                      className="text-slate-100"
+                    >
                       {armorRecipe.name}
-                    </div>
+                    </Text>
                     {stats.armor?.minQuality != null && (
-                      <div className="text-[10px] text-neutral-400">
+                      <Text as="div" variant="caption" tone="muted">
                         Min Quality: {stats.armor.minQuality}%
-                      </div>
+                      </Text>
                     )}
-                    <div className="text-[10px] text-neutral-400">
+                    <Text as="div" variant="caption" tone="muted">
                       {armorRecipe.item?.dps_af
                         ? `AF ${armorRecipe.item.dps_af} · `
                         : ""}
                       Skill {armorRecipe.skill}
-                    </div>
+                    </Text>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <BTButton
@@ -524,12 +530,17 @@ const OrderCraftModal: React.FC<Props> = ({
                             size={24}
                             surface="flat"
                           />
-                          <span className="font-mono text-[10px] text-slate-200/80">
+                          <Text variant="caption" className="text-slate-200/80">
                             ×{ing.count}
-                          </span>
-                          <span className="max-w-[80px] truncate text-[10px] text-neutral-400">
+                          </Text>
+                          <Text
+                            variant="caption"
+                            tone="muted"
+                            truncate
+                            className="max-w-[80px]"
+                          >
                             {ing.name}
-                          </span>
+                          </Text>
                         </BTChip>
                       ))}
                     </div>
@@ -593,9 +604,9 @@ const OrderCraftModal: React.FC<Props> = ({
                         </svg>
                       )}
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs text-purple-200 truncate">
+                        <Text as="div" variant="body" tone="purple" truncate>
                           {gemName}
-                        </div>
+                        </Text>
                         {rec?.ingredients?.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1.5">
                             {rec.ingredients.map((ing: any, ii: number) => (
@@ -615,12 +626,20 @@ const OrderCraftModal: React.FC<Props> = ({
                                   size={24}
                                   surface="flat"
                                 />
-                                <span className="font-mono text-[10px] text-slate-200/80">
+                                <Text
+                                  variant="caption"
+                                  className="text-slate-200/80"
+                                >
                                   ×{ing.count}
-                                </span>
-                                <span className="max-w-[70px] truncate text-[10px] text-neutral-400">
+                                </Text>
+                                <Text
+                                  variant="caption"
+                                  tone="muted"
+                                  truncate
+                                  className="max-w-[70px]"
+                                >
                                   {ing.name}
-                                </span>
+                                </Text>
                               </BTChip>
                             ))}
                           </div>
@@ -674,16 +693,24 @@ const OrderCraftModal: React.FC<Props> = ({
         <div className="flex h-[38px] flex-shrink-0 items-center justify-between border-t border-neutral-800 bg-black px-4">
           <div className="flex items-center gap-4">
             {armorRecipe && armorCost > 0 && (
-              <span className="flex items-center gap-1 text-[11px] text-neutral-400">
+              <Text
+                className="flex items-center gap-1"
+                tone="muted"
+                variant="value"
+              >
                 Armor:
                 <DAoCGold price={armorCost} small />
-              </span>
+              </Text>
             )}
             {gemsCost > 0 && (
-              <span className="flex items-center gap-1 text-[11px] text-neutral-400">
+              <Text
+                className="flex items-center gap-1"
+                tone="muted"
+                variant="value"
+              >
                 Gems:
                 <DAoCGold price={gemsCost} small />
-              </span>
+              </Text>
             )}
           </div>
           <BTButton

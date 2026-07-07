@@ -15,7 +15,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
-import { BTTabs, BTWindowShell } from "../design-system";
+import { BTTabsN, BTWindowShell, Text } from "../design-system";
 import type { CraftWindowExtraData } from ".";
 
 type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
@@ -192,16 +192,20 @@ function CraftContainer() {
 
   const { showPicker, setIconVersion } = useIconVersion();
 
-  const BUTTON_BAR_H = 40;
+  const BUTTON_BAR_H = 31;
   const showOrdersPanel = selectedTab === "CraftOrders";
   const setShowOrdersPanel = (show: boolean) => {
     setSelectedTab(show ? "CraftOrders" : "CraftRecipes");
   };
 
   const renderLoadingState = () => (
-    <div className="flex h-full items-center justify-center text-xl text-[#f4e5b1]">
+    <Text
+      as="div"
+      variant="titleLarge"
+      className="flex h-full items-center justify-center text-[#f4e5b1]"
+    >
       Loading {selectedTab.toLowerCase()}...
-    </div>
+    </Text>
   );
 
   return (
@@ -260,10 +264,9 @@ function CraftContainer() {
           className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
           style={{ height: `${BUTTON_BAR_H}px` }}
         >
-          <BTTabs
-            size="compact"
-            barLength="medium"
-            className="btui-tabs-bare craft-bottom-tabs"
+          <BTTabsN
+            bare
+            className="craft-bottom-tabs px-4"
             value={selectedTab}
             onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
             tabs={[
