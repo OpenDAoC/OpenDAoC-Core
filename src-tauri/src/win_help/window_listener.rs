@@ -164,6 +164,10 @@ unsafe extern "system" fn event_callback(
     log::info!("Current pid is {}", pid);
     if pid == 0 {
         log::info!("DAOC has exited, showing launcher and disabling hook");
+        hide_show(HIDE_OVERLAYS_NAME, app_handle());
+        let state = app_handle().state::<AppState>();
+        set_daoc_active(&false, state.clone());
+        set_btui_active(&false, state.clone());
         // Release any foreground lock before showing the launcher so its
         // own SetForegroundWindow call is not blocked.
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);

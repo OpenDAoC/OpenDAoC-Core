@@ -25,6 +25,10 @@ import {
   isLinuxLauncher,
   LinuxRuntimeStatus,
 } from "../platform";
+import {
+  readStoredIconVersion,
+  setStoredIconVersion,
+} from "../btui/hooks/useIconVersion";
 
 const FEATURED_PANELS = [
   {
@@ -2048,7 +2052,6 @@ function SettingsDisplayNameEditor({
   );
 }
 
-const ICON_VERSION_KEY = "bt_icon_version";
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
   enabled: true,
   playerRange: 1800,
@@ -2093,10 +2096,10 @@ export function SettingsPanel({
   const [questRumorsIsError, setQuestRumorsIsError] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
-    () => (localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old"),
+    readStoredIconVersion,
   );
   const setIconVersion = (v: "old" | "new") => {
-    localStorage.setItem(ICON_VERSION_KEY, v);
+    setStoredIconVersion(v);
     setIconVersionState(v);
   };
   const keepBtuiVisibleOnBlur =

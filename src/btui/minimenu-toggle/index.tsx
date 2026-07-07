@@ -2,7 +2,7 @@ import "../shared.css";
 import { useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
@@ -87,6 +87,7 @@ function MiniMenuToggle() {
       contentClassName="relative grid h-full w-full place-items-center p-0"
       shellClassName="h-full w-full overflow-hidden"
       showDefaultCloseButton={false}
+      showResizeHandle={false}
       type={WindowType.MiniMenuToggle}
     >
       <button
@@ -125,8 +126,8 @@ function MiniMenuToggle() {
                 return;
               }
 
-              dragState.startWindowX = position.x;
-              dragState.startWindowY = position.y;
+              dragState.startWindowX = position.x / scaleFactor;
+              dragState.startWindowY = position.y / scaleFactor;
               dragState.scaleFactor = scaleFactor;
               dragState.ready = true;
             } catch {
@@ -158,13 +159,13 @@ function MiniMenuToggle() {
           event.preventDefault();
 
           const nextX = Math.round(
-            dragState.startWindowX + movedX * dragState.scaleFactor,
+            dragState.startWindowX + movedX,
           );
           const nextY = Math.round(
-            dragState.startWindowY + movedY * dragState.scaleFactor,
+            dragState.startWindowY + movedY,
           );
           void getCurrentWebviewWindow().setPosition(
-            new PhysicalPosition(nextX, nextY),
+            new LogicalPosition(nextX, nextY),
           );
         }}
         onPointerUp={(event) => {

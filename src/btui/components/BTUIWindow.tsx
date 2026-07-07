@@ -185,6 +185,7 @@ interface Props {
   height?: number;
   stickyInputFocus?: boolean;
   showDefaultCloseButton?: boolean;
+  showResizeHandle?: boolean;
 }
 
 interface ActiveWindowState {
@@ -206,6 +207,7 @@ export default function BTUIWindow({
   onBeforeClose,
   stickyInputFocus = false,
   showDefaultCloseButton = true,
+  showResizeHandle = true,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -1053,6 +1055,8 @@ export default function BTUIWindow({
           );
         })()}
 
+      {showResizeHandle && (
+        <>
       {/* Resize handle in bottom-right corner */}
       <div
         onMouseDown={handleResizeStart}
@@ -1075,6 +1079,8 @@ export default function BTUIWindow({
             invisible (windows now show their own bottom-right icon). */}
       </div>
 
+        </>
+      )}
       {/* Scale indicator - shows when resizing or when scale is not 100% */}
       {false && (isResizing || windowScale !== 1) && (
         <div
