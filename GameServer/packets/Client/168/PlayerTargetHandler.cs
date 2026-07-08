@@ -38,6 +38,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
                 actionSource.ActiveInventoryObject?.RemoveObserver(actionSource);
                 actionSource.ActiveInventoryObject = null;
+
+                // Stop BT UI live updates for the house vault the player was previously targeting.
+                (actionSource.TargetObject as GameHouseVault)?.RemoveWebObserver(actionSource);
             }
 
             // [BT]
@@ -66,9 +69,12 @@ namespace DOL.GS.PacketHandler.Client.v168
             actionSource.TargetInView = targetInView;
 
             // Let the BT UI know when a viewable house vault is newly selected so it can (re)fetch the
-            // vault's contents if that window is open.
+            // vault's contents if that window is open, and register the player for live updates to it.
             if (targetChanged && target is GameHouseVault houseVault && actionSource is BTPlayer btp && houseVault.CanView(actionSource))
+            {
+                houseVault.AddWebObserver(actionSource);
                 btp.WebSocket.SendHouseVaultSelected(houseVault);
+            }
 
             if (target != null)
             {

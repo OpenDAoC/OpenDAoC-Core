@@ -325,6 +325,9 @@ namespace DOL.GS
             if (item.Dirty)
                 GameServer.Database.SaveObject(item);
 
+            // Push the updated price to the client(s) so it appears without reopening the window.
+            GetState()?.NotifyItemUpdate(player, (int) clientSlot, item);
+
             return true;
         }
 

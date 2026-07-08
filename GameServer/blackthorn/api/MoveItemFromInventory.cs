@@ -166,13 +166,11 @@ namespace DOL.GS
                                 int sourceSlot = item.SlotPosition;
                                 moved = MoveThroughVault(player, houseVault, (eInventorySlot)item.SlotPosition, (eInventorySlot)ToVaultClientSlot(houseVault, move.slot), (ushort)(move.count ?? 0));
 
+                                // The vault side is pushed to all viewers by VaultItemCache.MoveItem; the
+                                // vault-mediated move bypasses the normal changed-slot flush, so refresh the
+                                // acting player's emptied inventory slot here.
                                 if (moved)
-                                {
-                                    // House vaults have no OnAddItem push hook, and the vault-mediated move bypasses
-                                    // the normal changed-slot flush, so refresh both sides here.
                                     player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)sourceSlot });
-                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { move.slot });
-                                }
                             }
                             else
                             {
@@ -223,24 +221,14 @@ namespace DOL.GS
                             // Source is the targeted house vault. Support moving into the player's inventory, or
                             // rearranging within the same vault. Cross-vault moves fall through to the vault
                             // machinery, which safely rejects them.
-                            int vaultSourceSlot = houseItem.SlotPosition;
                             bool withinSameVault = IsSlotInVault(houseVault, move.slot);
                             moved = MoveVaultItem(player, houseVault, houseItem, move.slot, (ushort)(move.count ?? 0));
 
-                            if (moved)
-                            {
-                                if (withinSameVault)
-                                {
-                                    // Refresh both vault slots (covers moves, swaps, splits, and stacks).
-                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { vaultSourceSlot, move.slot });
-                                }
-                                else
-                                {
-                                    // Refresh the filled player slot, plus the vault source slot.
-                                    player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)move.slot });
-                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { vaultSourceSlot });
-                                }
-                            }
+                            // The vault side (both slots, all sub-cases) is pushed to every viewer by
+                            // VaultItemCache.MoveItem. Only the move-out case also changes the acting
+                            // player's own inventory, which the centralized vault push doesn't cover.
+                            if (moved && !withinSameVault)
+                                player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)move.slot });
                         }
                         else
                         {
