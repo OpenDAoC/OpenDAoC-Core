@@ -1,5 +1,6 @@
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.Database;
 
 namespace DOL.GS.Spells
 {
@@ -69,6 +70,14 @@ namespace DOL.GS.Spells
 
             SendEffectAnimation(player, 0, false, 1);
             player.Out.SendMessage("You place a campfire at your feet.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+        }
+
+        public override bool StartSpell(GameLiving target, DbInventoryItem item)
+        {
+            if (!CheckBeginCast(target))
+                return false;
+
+            return base.StartSpell(target, item);
         }
 
         private static uint GetCampfireLifetimeMilliseconds()
