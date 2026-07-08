@@ -314,7 +314,8 @@ pub fn start_daoc(
     }
 
     if let Err(e) = crate::win_help::game_icon_patch::apply_game_icon_resource_patch(pi.dwProcessId)
-    {        unsafe {
+    {
+        unsafe {
             use windows::Win32::System::Threading::TerminateProcess;
             let _ = TerminateProcess(pi.hProcess, 1);
             let _ = CloseHandle(pi.hProcess);

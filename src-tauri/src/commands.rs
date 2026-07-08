@@ -59,6 +59,7 @@ use windows::{
     Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, GetCursorPos, GetForegroundWindow, GetWindowRect,
         GetWindowThreadProcessId, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+        SW_SHOWNA,
     },
 };
 #[cfg(target_os = "windows")]
@@ -636,6 +637,22 @@ fn should_suppress_minimenu_toggle_request(app: &AppHandle, force_show: bool) ->
 #[cfg(not(windows))]
 fn should_suppress_minimenu_toggle_request(_app: &AppHandle, _force_show: bool) -> bool {
     false
+}
+
+#[cfg(target_os = "windows")]
+fn show_window_without_activating(win: &WebviewWindow) {
+    if let Ok(hwnd) = win.hwnd() {
+        unsafe {
+            let _ = ShowWindow(HWND(hwnd.0), SW_SHOWNA);
+        }
+    } else {
+        let _ = win.show();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn show_window_without_activating(win: &WebviewWindow) {
+    let _ = win.show();
 }
 
 #[cfg(target_os = "linux")]
@@ -1336,10 +1353,7 @@ pub async fn open_webview_window(
         );
 
         if type_str == "FloatingUi" && is_visible {
-            if let Some(payload) = extra_data
-                .as_ref()
-                .and_then(|extra| extra.payload.as_ref())
-            {
+            if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
                 let payload_json = payload.to_string();
                 let event_script = format!(
                     "window.dispatchEvent(new CustomEvent('floating-ui-batch', {{ detail: {} }}));",
@@ -1394,6 +1408,17 @@ pub async fn open_webview_window(
 
         if type_str == "FloatingUi" {
             let _ = win.set_ignore_cursor_events(true);
+            show_window_without_activating(&win);
+            #[cfg(target_os = "windows")]
+            if let Ok(hwnd) = win.hwnd() {
+                unsafe {
+                    crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                }
+            }
+            if let Some(payload) = floating_payload {
+                let _ = win.emit("floatinguievent", payload);
+            }
+            return Ok(());
         }
 
         // Disable animations FIRST before any other window operations
@@ -1467,12 +1492,6 @@ pub async fn open_webview_window(
                 "windowName": window_name_label,
             }),
         );
-
-        if type_str == "FloatingUi" {
-            if let Some(payload) = floating_payload {
-                let _ = win.emit("floatinguievent", payload);
-            }
-        }
 
         // Small delay before the explicit safety-net focus restore.
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -1644,7 +1663,7 @@ pub async fn open_webview_window(
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
                 let _ = win.set_ignore_cursor_events(true);
-                let _ = win.show();
+                show_window_without_activating(&win);
                 #[cfg(target_os = "windows")]
                 if let Ok(hwnd) = win.hwnd() {
                     unsafe {
@@ -1683,11 +1702,17 @@ pub async fn open_webview_window(
             // `getCurrentWebviewWindow().show()` so WebView2 has already started
             // compositing before we suppress future activations.
 
-            // Do NOT call win.show() here. BTUIWindow (frontend) calls
-            // getCurrentWebviewWindow().show() after it has set the correct
-            // window size from localStorage.  Showing early would cause the
-            // window to flash from the default 1000×657 creation size to the
-            // user's saved scale before hiding again.
+            // Do NOT call win.show() here for normal BTUI windows. BTUIWindow
+            // (frontend) calls getCurrentWebviewWindow().show() after it has
+            // set the correct window size from localStorage. Showing early
+            // would cause the window to flash from the default 1000×657
+            // creation size to the user's saved scale before hiding again.
+            // FloatingUi is the exception and is shown above with
+            // SW_SHOWNA / no-activate behavior.
+
+            if type_str == "FloatingUi" {
+                return Ok(());
+            }
 
             // Hand focus back to the game once the window has been created.
             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
@@ -2343,9 +2368,7 @@ pub fn apply_nameplate_distance_patch(
         };
 
         if pid == 0 {
-            log::error!(
-                "[NameplatePatch] Manual apply could not find a running DAoC process"
-            );
+            log::error!("[NameplatePatch] Manual apply could not find a running DAoC process");
         } else {
             log::info!(
                 "[NameplatePatch] Manual apply request pid={} player_range={} monster_range={}",

@@ -3,13 +3,13 @@ use once_cell::sync::Lazy;
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
-use windows::core::HSTRING;
 use windows::core::BOOL;
+use windows::core::HSTRING;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconFromResourceEx, EnumWindows, GetWindowThreadProcessId, IsWindowVisible,
-    SendMessageW, SetClassLongPtrW, SetWindowTextW, GCLP_HICON, GCLP_HICONSM, HICON, ICON_BIG,
-    ICON_SMALL, IMAGE_FLAGS, LR_DEFAULTCOLOR, WM_SETICON,
+    CreateIconFromResourceEx, EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SendMessageW,
+    SetClassLongPtrW, SetWindowTextW, GCLP_HICON, GCLP_HICONSM, HICON, ICON_BIG, ICON_SMALL,
+    IMAGE_FLAGS, LR_DEFAULTCOLOR, WM_SETICON,
 };
 
 const IMAGE_BASE: usize = 0x0040_0000;
@@ -191,9 +191,10 @@ fn icon_entry<'a>(
     preferred_sizes: &[u16],
 ) -> Result<&'a IcoEntry<'a>, String> {
     for preferred_size in preferred_sizes {
-        if let Some(entry) = entries.iter().find(|entry| {
-            entry.width == *preferred_size && entry.height == *preferred_size
-        }) {
+        if let Some(entry) = entries
+            .iter()
+            .find(|entry| entry.width == *preferred_size && entry.height == *preferred_size)
+        {
             return Ok(entry);
         }
     }
@@ -283,7 +284,10 @@ fn apply_live_window_branding(process_id: u32) -> Result<(), String> {
         SetClassLongPtrW(hwnd, GCLP_HICON, big_icon.0 as isize);
         SetClassLongPtrW(hwnd, GCLP_HICONSM, small_icon.0 as isize);
         SetWindowTextW(hwnd, &HSTRING::from(BRANDED_GAME_WINDOW_TITLE)).map_err(|error| {
-            format!("SetWindowTextW failed for '{}': {}", BRANDED_GAME_WINDOW_TITLE, error)
+            format!(
+                "SetWindowTextW failed for '{}': {}",
+                BRANDED_GAME_WINDOW_TITLE, error
+            )
         })?;
     }
 
@@ -315,7 +319,8 @@ pub fn apply_game_icon_resource_patch(process_id: u32) -> Result<(), String> {
 
     log::info!(
         "[GameIconPatch] Applied startup icon patch for pid={} image_base={:#x}",
-        process_id, IMAGE_BASE
+        process_id,
+        IMAGE_BASE
     );
 
     Ok(())

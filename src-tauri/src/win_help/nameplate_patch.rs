@@ -243,9 +243,10 @@ fn refresh_existing_monster_nameplates(
             continue;
         }
 
-        let Some(cache_child_ptr) =
-            try_read_u32(handle, root_object_ptr as usize + NAMEPLATE_CACHE_CHILD_OFFSET)
-        else {
+        let Some(cache_child_ptr) = try_read_u32(
+            handle,
+            root_object_ptr as usize + NAMEPLATE_CACHE_CHILD_OFFSET,
+        ) else {
             continue;
         };
         if cache_child_ptr == 0 {

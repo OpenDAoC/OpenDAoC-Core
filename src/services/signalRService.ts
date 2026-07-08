@@ -12,6 +12,30 @@ import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
+type FloatingUiEventData = {
+  type?: number | string;
+  amount?: number;
+  crit?: boolean;
+  goalType?: number | string;
+  current?: number;
+  target?: number;
+};
+
+function parseFloatingUiNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return undefined;
+}
+
 export class SignalRService {
   private connection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
@@ -22,11 +46,7 @@ export class SignalRService {
   private intentionalDisconnect = false;
   private readonly reconnectDelayMs = 15000;
   private floatingUiOpenRequested = false;
-  private floatingUiBatch: Array<{
-    type: number;
-    amount: number;
-    crit: boolean;
-  }> = [];
+  private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
   async connect(token?: string): Promise<void> {
@@ -620,17 +640,31 @@ export class SignalRService {
     connection.on(
       "FloatingUiEventReceived",
       (message: {
-        type?: number;
+        type?: number | string;
         amount?: number;
         crit?: boolean;
-        Type?: number;
+        goalType?: number | string;
+        current?: number;
+        target?: number;
+        Type?: number | string;
         Amount?: number;
         Crit?: boolean;
+        GoalType?: number | string;
+        Current?: number;
+        Target?: number;
       }) => {
-        const data = {
-          type: Number(message.type ?? message.Type ?? 0),
-          amount: Number(message.amount ?? message.Amount ?? 0),
-          crit: Boolean(message.crit ?? message.Crit),
+        const data: FloatingUiEventData = {
+          type: message.type ?? message.Type,
+          amount: parseFloatingUiNumber(message.amount ?? message.Amount),
+          crit:
+            typeof message.crit === "boolean"
+              ? message.crit
+              : typeof message.Crit === "boolean"
+                ? message.Crit
+                : undefined,
+          goalType: message.goalType ?? message.GoalType,
+          current: parseFloatingUiNumber(message.current ?? message.Current),
+          target: parseFloatingUiNumber(message.target ?? message.Target),
         };
 
         if (isTauri) {
@@ -664,9 +698,12 @@ export class SignalRService {
   }
 
   private pushFloatingUiEvent(data: {
-    type: number;
-    amount: number;
-    crit: boolean;
+    type?: number | string;
+    amount?: number;
+    crit?: boolean;
+    goalType?: number | string;
+    current?: number;
+    target?: number;
   }): void {
     if (!isTauri) {
       return;
