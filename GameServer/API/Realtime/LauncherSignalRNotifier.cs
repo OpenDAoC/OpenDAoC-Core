@@ -146,6 +146,25 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "HouseVaultUpdated", client => client.HouseVaultUpdated(new HouseVaultUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
+        {
+            return SendToTokenConnections(token, "HouseVaultSelected", client => client.HouseVaultSelected(new HouseVaultSelectedMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+            }));
+        }
+
         public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
             Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));

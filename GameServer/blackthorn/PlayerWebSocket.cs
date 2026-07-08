@@ -82,7 +82,7 @@ namespace DOL.GS
                     string token = BlackthornWebSocket.GetPlayerToken(player);
                     if (string.IsNullOrEmpty(token)) return;
 
-                    _ = LauncherSignalRNotifier.NotifyAccountVaultUpdatedAsync(token, vaultType, BuildAccountVaultSlotUpdates(vault, slotsSnapshot));
+                    _ = LauncherSignalRNotifier.NotifyAccountVaultUpdatedAsync(token, vaultType, BuildVaultSlotUpdates(vault, slotsSnapshot));
                 }
                 catch (Exception ex)
                 {
@@ -91,7 +91,56 @@ namespace DOL.GS
             });
         }
 
-        private List<PartialInventorySlotUpdateMessage> BuildAccountVaultSlotUpdates(AccountVault vault, ICollection<int> dbSlots)
+        public void SendHouseVaultUpdate(GameHouseVault vault, ICollection<int> dbSlots)
+        {
+            if (vault?.CurrentHouse == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            int vaultIndex = vault.Index;
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyHouseVaultUpdatedAsync(token, houseNumber, vaultIndex, BuildVaultSlotUpdates(vault, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("House vault WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendHouseVaultSelected(GameHouseVault vault)
+        {
+            if (vault?.CurrentHouse == null)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            int vaultIndex = vault.Index;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyHouseVaultSelectedAsync(token, houseNumber, vaultIndex);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("House vault selected WebSocket update failed", ex);
+                }
+            });
+        }
+
+        private List<PartialInventorySlotUpdateMessage> BuildVaultSlotUpdates(GameVault vault, ICollection<int> dbSlots)
         {
             List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(dbSlots.Count);
             foreach (int dbSlot in dbSlots)
@@ -101,32 +150,7 @@ namespace DOL.GS
                 AppInventoryItem appItem = null;
 
                 if (vault.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
-                {
-                    appItem = new AppInventoryItem(item);
-                    appItem.slot = dbSlot;
-
-                    var salvageReturn = appItem.isTrash
-                        ? trashCalc.GetSalvage(player, item)
-                        : calc.GetSalvage(player, item, false);
-
-                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                    {
-                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
-                        if (materialItem != null)
-                        {
-                            appItem.salvage = new AppInventoryItemSalvageReturn()
-                            {
-                                count = salvageReturn.Count * appItem.count,
-                                id_nb = salvageReturn.ID,
-                                model = materialItem.Model,
-                                name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
-                                    ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
-                                    : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item))
-                            };
-                        }
-                    }
-                }
+                    appItem = AppInventoryItemFactory.Build(player, item, dbSlot, calc, trashCalc);
 
                 itemSlots.Add(new PartialInventorySlotUpdateMessage
                 {
