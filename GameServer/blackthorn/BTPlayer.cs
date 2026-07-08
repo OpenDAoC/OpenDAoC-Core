@@ -1424,7 +1424,16 @@ namespace DOL.GS
                     break;
                 case EBolsterType.DownLevel:
                     {
-                        StartDownLevelEffect();
+                        ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+                        if (downLevelEffect is DownLevelECSEffect dlEffect)
+                        {
+                            // Recalculate in-place — same pattern as bolster, no destroy/recreate cycle
+                            dlEffect.RecalculateBonuses();
+                        }
+                        else
+                        {
+                            StartDownLevelEffect();
+                        }
                     }
                     break;
             }
