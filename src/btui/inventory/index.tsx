@@ -46,6 +46,26 @@ interface SellErrorState {
   message: string;
 }
 
+// One storage area an item can live in, for the cross-container search. `order`
+// keeps sources in a stable sequence so same-named items line up predictably.
+interface SearchSource {
+  key: string;
+  label: string;
+  title: string;
+  order: number;
+}
+
+// A search row: all items of one name from one source, combined into a single
+// entry with a summed quantity.
+interface SearchResultRow {
+  key: string;
+  name: string;
+  model: number;
+  item: InventoryItem;
+  totalCount: number;
+  source: SearchSource;
+}
+
 type SortKey =
   | "orderReceived"
   | "objectType"
@@ -174,9 +194,18 @@ function InventoryWindow() {
     (tab) => tab.key === activeVaultTab,
   )!;
   // Only fetch the active vault, and only while the vault view is open.
-  const { vaultItems, isVaultLoading, resetVaults } = useVaultInventory(
-    vaultMode ? activeVaultConfig.type : null,
-  );
+  const {
+    vaultItems,
+    isVaultLoading,
+    activeSlotRange,
+    vaultError,
+    itemsByType,
+    allHouseVaults,
+    loadSearchVaults,
+    searchVaultsLoading,
+    refetchActiveVault,
+    resetVaults,
+  } = useVaultInventory(vaultMode ? activeVaultConfig.type : null);
   const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
@@ -198,6 +227,36 @@ function InventoryWindow() {
   const [sellError, setSellError] = useState<SellErrorState | null>(null);
   const [showMoneyPopup, setShowMoneyPopup] = useState(false);
   const [tradeMoney, setTradeMoney] = useState<TradeMoney>(EMPTY_TRADE_MONEY);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  // Debounced copy of the query so filtering doesn't run on every keystroke.
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const searchBodyRef = useRef<HTMLDivElement | null>(null);
+  // How many result rows fit in one column's visible height, so results can
+  // fill column 1 top-to-bottom before spilling into column 2.
+  const [searchRowsPerColumn, setSearchRowsPerColumn] = useState<number | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [searchQuery]);
+
+  const openSearch = () => {
+    setSearchQuery("");
+    setDebouncedQuery("");
+    setSearchOpen(true);
+    // Pull the fixed-range vaults into the cache so search can read them; house
+    // vaults are already fetched once on mount.
+    loadSearchVaults();
+  };
+
+  // Search result columns track the layout's column count, doubled when the
+  // vault view has expanded the window to twice its width.
+  const searchColumns = layout.columns * (vaultMode ? 2 : 1);
 
   // Reload inventory when character changes
   useCharacterChange(() => {
@@ -344,11 +403,14 @@ function InventoryWindow() {
   // drags between the inventory and vault resolve to a whole container and land
   // in its next free slot. Bag mode keeps its precise slot-level placement.
   const containerDropMode = vaultMode && !bagMode;
+  // Future cross-container search view; when on, vault items keep their [V]
+  // badge so mixed results stay distinguishable. Off for the normal vault view.
+  const searchMode = false;
 
   const vaultSelectedIds = vaultSelectedIdsByTab[activeVaultTab];
 
   const sortedVaultItems = useMemo(() => {
-    const range = activeVaultConfig.slotRange;
+    const range = activeSlotRange;
     if (!range) {
       return [];
     }
@@ -389,7 +451,7 @@ function InventoryWindow() {
       );
     }
     return slots;
-  }, [vaultItems, activeVaultConfig, bagMode, sortBy, sortDirection]);
+  }, [vaultItems, activeSlotRange, bagMode, sortBy, sortDirection]);
 
   const vaultSelectedItems = useMemo(
     () => vaultItems.filter((item) => vaultSelectedIds.includes(item.objectId)),
@@ -399,7 +461,7 @@ function InventoryWindow() {
   // Empty destination slots in each group, used both to place moved items and
   // to know whether a bulk move fits.
   const emptyVaultSlots = useMemo(() => {
-    const range = activeVaultConfig.slotRange;
+    const range = activeSlotRange;
     if (!range) {
       return [];
     }
@@ -420,7 +482,7 @@ function InventoryWindow() {
       }
     }
     return slots;
-  }, [vaultItems, activeVaultConfig]);
+  }, [vaultItems, activeSlotRange]);
 
   const emptyBackpackSlots = useMemo(() => {
     const occupied = new Set(
@@ -442,8 +504,178 @@ function InventoryWindow() {
     return slots;
   }, [inventoryItems]);
 
+  const searchResults = useMemo<SearchResultRow[]>(() => {
+    const query = debouncedQuery.trim().toLowerCase();
+    if (!query) {
+      return [];
+    }
+
+    // Tag every item with the storage area it lives in.
+    const tagged: { item: InventoryItem; source: SearchSource }[] = [];
+
+    // No badge for the backpack — an absent badge implies the backpack.
+    const backpackSource: SearchSource = {
+      key: "backpack",
+      label: "",
+      title: "Backpack",
+      order: 0,
+    };
+    for (const item of inventoryItems) {
+      if (
+        !item.isEmptySlot &&
+        item.slot != null &&
+        item.slot >= FIRST_BACKPACK_SLOT &&
+        item.slot <= LAST_BACKPACK_SLOT
+      ) {
+        tagged.push({ item, source: backpackSource });
+      }
+    }
+
+    const fixedVaults = [
+      { type: "personal", label: "P", title: "Personal Vault", order: 1 },
+      { type: "account1", label: "A1", title: "Account Vault 1", order: 2 },
+      { type: "account2", label: "A2", title: "Account Vault 2", order: 3 },
+    ];
+    for (const vault of fixedVaults) {
+      const items = itemsByType[vault.type];
+      if (!items) {
+        continue;
+      }
+      const source: SearchSource = {
+        key: vault.type,
+        label: vault.label,
+        title: vault.title,
+        order: vault.order,
+      };
+      for (const item of items) {
+        if (!item.isEmptySlot) {
+          tagged.push({ item, source });
+        }
+      }
+    }
+
+    if (allHouseVaults) {
+      // Each house vault is its own badge, numbered by its (1-based) vault
+      // index: H1, H2 … for personal-house vaults and G1, G2 … for guild-house
+      // vaults, so items in different vaults stay distinct.
+      for (const vault of allHouseVaults as any[]) {
+        const houseNumber = vault?.houseNumber;
+        const vaultIndex = vault?.vaultIndex;
+        if (houseNumber == null || vaultIndex == null) {
+          continue;
+        }
+        const isGuild = vault?.source === "guild";
+        const number = vaultIndex + 1;
+        const source: SearchSource = {
+          key: `house-${houseNumber}-${vaultIndex}`,
+          label: `${isGuild ? "G" : "H"}${number}`,
+          title: `${isGuild ? "Guild" : "House"} Vault ${number} (house ${houseNumber})`,
+          order: 4 + (isGuild ? 100 : 0) + vaultIndex,
+        };
+        for (const item of (vault?.items ?? []) as InventoryItem[]) {
+          if (item && !item.isEmptySlot) {
+            tagged.push({ item, source });
+          }
+        }
+      }
+    }
+
+    // Filter by name, then combine same-name/same-source items into one row.
+    const groups = new Map<string, SearchResultRow>();
+    for (const { item, source } of tagged) {
+      const name = item.name ?? "";
+      if (!name.toLowerCase().includes(query)) {
+        continue;
+      }
+      const key = `${name}||${source.key}`;
+      const existing = groups.get(key);
+      const count = item.count || 1;
+      if (existing) {
+        existing.totalCount += count;
+      } else {
+        groups.set(key, {
+          key,
+          name,
+          model: item.model,
+          item,
+          totalCount: count,
+          source,
+        });
+      }
+    }
+
+    // Same name adjacent across sources; within a name, sources in order.
+    return [...groups.values()].sort((a, b) => {
+      const byName = a.name.localeCompare(b.name);
+      return byName !== 0 ? byName : a.source.order - b.source.order;
+    });
+  }, [debouncedQuery, inventoryItems, itemsByType, allHouseVaults]);
+
+  // Split the flat results into column groups, filling each column to the
+  // measured capacity before starting the next so column 1 fills before column
+  // 2. Once every column is full the columns grow evenly and the list scrolls.
+  const searchColumnGroups = useMemo(() => {
+    const total = searchResults.length;
+    if (total === 0) {
+      return [] as SearchResultRow[][];
+    }
+    const capacity = searchRowsPerColumn ?? total;
+    const columnsNeeded = Math.ceil(total / capacity);
+    const perColumn =
+      columnsNeeded <= searchColumns
+        ? capacity
+        : Math.ceil(total / searchColumns);
+    const groups: SearchResultRow[][] = [];
+    for (let i = 0; i < total; i += perColumn) {
+      groups.push(searchResults.slice(i, i + perColumn));
+    }
+    return groups;
+  }, [searchResults, searchRowsPerColumn, searchColumns]);
+
+  // Measure how many result rows fit in a column's visible height.
+  useEffect(() => {
+    if (!searchOpen) {
+      return;
+    }
+    const body = searchBodyRef.current;
+    if (!body) {
+      return;
+    }
+    const measure = () => {
+      const rows = body.querySelectorAll<HTMLElement>("[data-search-row]");
+      if (rows.length === 0) {
+        return;
+      }
+      const firstRect = rows[0].getBoundingClientRect();
+      // Distance between consecutive row tops includes the inter-row gap; using
+      // the bare row height would overcount the rows that actually fit.
+      const rowPitch =
+        rows.length > 1
+          ? rows[1].getBoundingClientRect().top - firstRect.top
+          : firstRect.height;
+      // clientHeight includes the container's padding, which isn't usable space.
+      const style = getComputedStyle(body);
+      const paddingY =
+        parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const available = body.clientHeight - paddingY;
+      if (rowPitch > 0 && available > 0) {
+        setSearchRowsPerColumn(Math.max(1, Math.floor(available / rowPitch)));
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [searchOpen, searchColumns, searchResults.length]);
+
+  // Total slots this vault holds and how many are currently in use.
+  const vaultCapacity = activeSlotRange
+    ? activeSlotRange.last - activeSlotRange.first + 1
+    : 0;
+  const vaultUsedCount = vaultCapacity - emptyVaultSlots.length;
+
   const canMoveToVault =
-    activeVaultConfig.slotRange != null &&
+    activeSlotRange != null &&
     selectedItems.length > 0 &&
     selectedItems.length <= emptyVaultSlots.length;
 
@@ -998,7 +1230,7 @@ function InventoryWindow() {
     if (slot >= FIRST_BACKPACK_SLOT && slot <= LAST_BACKPACK_SLOT) {
       return "inventory";
     }
-    const range = activeVaultConfig.slotRange;
+    const range = activeSlotRange;
     if (range && slot >= range.first && slot <= range.last) {
       return "vault";
     }
@@ -1167,27 +1399,40 @@ function InventoryWindow() {
               style={{ width: invColumnWidth }}
             >
               <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-                <div
-                  className={`pointer-events-none absolute left-0 -translate-y-[10px] text-sm ${
-                    inventoryItems.length === 40
-                      ? "text-orange-400"
-                      : "text-neutral-300"
-                  }`}
-                >
-                  Items: {inventoryItems.length} / 40
-                </div>
-                <div className="flex items-center gap-3 -translate-y-[10px]">
+                <div className="pointer-events-none absolute left-0 top-1/2 -translate-y-[calc(50%+10px)] flex flex-col gap-0.5 text-sm">
                   <div
-                    className={`text-sm ${
+                    className={
+                      inventoryItems.length === 40
+                        ? "text-orange-400"
+                        : "text-neutral-300"
+                    }
+                  >
+                    Items: {inventoryItems.length} / 40
+                  </div>
+                  <div
+                    className={
                       (playerInfo?.inventoryWeight ?? 0) >
                       (playerInfo?.inventoryWeightMax ?? 0)
                         ? "text-orange-400"
                         : "text-neutral-300"
-                    }`}
+                    }
                   >
                     Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
                     {playerInfo?.inventoryWeightMax ?? 0}
                   </div>
+                </div>
+                <div className="flex items-center gap-2.5 -translate-y-[10px]">
+                  <button
+                    className="settings-icon-button"
+                    title="Search all inventory and vaults"
+                    onClick={openSearch}
+                  >
+                    <img
+                      src="/client/magnifying_glass.webp"
+                      alt="Search"
+                      className="h-[16px] w-auto"
+                    />
+                  </button>
                   <button
                     className={`settings-icon-button text-sm font-semibold ${
                       vaultMode ? "text-yellow-400" : "text-neutral-300"
@@ -1198,7 +1443,7 @@ function InventoryWindow() {
                     V
                   </button>
                   <button
-                    className="settings-icon-button translate-x-[4px]"
+                    className="settings-icon-button"
                     title="Toggle Layout"
                     onClick={() => {
                       const currentIndex =
@@ -1217,7 +1462,7 @@ function InventoryWindow() {
                     />
                   </button>
                   <div
-                    className="relative translate-x-[2px]"
+                    className="relative"
                     onClick={(event) => event.stopPropagation()}
                   >
                     <button
@@ -1458,6 +1703,7 @@ function InventoryWindow() {
                     playerLevel={playerInfo?.level || 1}
                     sortBy={sortBy}
                     columns={layout.columns}
+                    showVaultTag={searchMode}
                     dragEnabled={bagMode || vaultMode}
                     dropContainerId="inventory"
                     containerDropMode={containerDropMode}
@@ -1821,15 +2067,31 @@ function InventoryWindow() {
 
             {vaultMode && (
               <div
-                className="relative flex min-h-0 flex-col border-l border-neutral-700/60 pl-2"
+                className="relative flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
                 <div className="relative z-40 pt-2 pb-1 flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
                     <button
                       key={tab.key}
-                      title={tab.title}
-                      onClick={() => setActiveVaultTab(tab.key)}
+                      title={
+                        tab.type === "house"
+                          ? `${tab.title} (click again to refresh the targeted vault)`
+                          : tab.title
+                      }
+                      onClick={() => {
+                        // The house vault is whatever the player is targeting
+                        // in-game and isn't pushed on in-game moves, so allow a
+                        // re-click on the active House tab to refetch it.
+                        if (
+                          tab.key === activeVaultTab &&
+                          tab.type === "house"
+                        ) {
+                          void refetchActiveVault();
+                        } else {
+                          setActiveVaultTab(tab.key);
+                        }
+                      }}
                       className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
                         activeVaultTab === tab.key
                           ? "border-yellow-400 text-yellow-400"
@@ -1839,37 +2101,56 @@ function InventoryWindow() {
                       {tab.key}
                     </button>
                   ))}
-                  <div className="ml-auto text-sm text-neutral-300">
-                    {activeVaultConfig.label}
+                  <div className="ml-auto flex items-center gap-2 whitespace-nowrap text-sm text-neutral-300">
+                    <span>{activeVaultConfig.label}</span>
+                    {activeSlotRange && (
+                      <span
+                        className={
+                          vaultUsedCount >= vaultCapacity
+                            ? "text-orange-400"
+                            : undefined
+                        }
+                      >
+                        Items: {vaultUsedCount} / {vaultCapacity}
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <button
-                      className="settings-icon-button text-sm font-semibold text-neutral-200 disabled:opacity-40"
+                      className="transition hover:brightness-125 disabled:opacity-40"
                       title="Move selected inventory items into this vault"
                       disabled={!canMoveToVault || isMovingItems}
                       onClick={onMoveSelectedToVault}
                     >
-                      &gt;
+                      <img
+                        src="/client/RightArrowButton.webp"
+                        alt="Move to vault"
+                        draggable={false}
+                        className="h-[26px] w-[26px] object-contain"
+                      />
                     </button>
                     <button
-                      className="settings-icon-button text-sm font-semibold text-neutral-200 disabled:opacity-40"
+                      className="transition hover:brightness-125 disabled:opacity-40"
                       title="Move selected vault items into your inventory"
                       disabled={!canMoveToInventory || isMovingItems}
                       onClick={onMoveSelectedToInventory}
                     >
-                      &lt;
+                      <img
+                        src="/client/LeftArrowButton.webp"
+                        alt="Move to inventory"
+                        draggable={false}
+                        className="h-[26px] w-[26px] object-contain"
+                      />
                     </button>
                   </div>
 
                   <div
-                    // Only a wired-up vault (with a slot range) is a valid drop
+                    // Only a resolved vault (with a slot range) is a valid drop
                     // target; without one there are no free slots to land in.
-                    data-drop-container={
-                      activeVaultConfig.slotRange ? "vault" : undefined
-                    }
+                    data-drop-container={activeSlotRange ? "vault" : undefined}
                     className={`relative min-h-0 flex-1 rounded border ${
                       dropTargetContainer === "vault"
                         ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
@@ -1888,6 +2169,7 @@ function InventoryWindow() {
                         sortBy={sortBy}
                         columns={layout.columns}
                         columnFlow="scroll"
+                        showVaultTag={searchMode}
                         dragEnabled={bagMode || vaultMode}
                         dropContainerId="vault"
                         containerDropMode={containerDropMode}
@@ -1908,49 +2190,206 @@ function InventoryWindow() {
                         onBackgroundClick={onClearVaultSelection}
                       />
                     </div>
-                    {!activeVaultConfig.slotRange && (
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center text-xs text-neutral-500">
-                        {activeVaultConfig.label} vault is not available yet.
-                      </div>
-                    )}
-                    {isVaultLoading && sortedVaultItems.length === 0 && (
+                    {isVaultLoading && sortedVaultItems.length === 0 ? (
                       <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-neutral-400">
                         Loading…
                       </div>
+                    ) : activeVaultConfig.type === "house" ? (
+                      !activeSlotRange && (
+                        // House vaults are targeted in-game; prompt to target
+                        // (or surface the server's reason) and allow a retry.
+                        <button
+                          className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-3 text-center text-base text-neutral-400 transition hover:text-neutral-200"
+                          onClick={() => void refetchActiveVault()}
+                        >
+                          <span>
+                            {vaultError ??
+                              "Target a house vault in-game to view it."}
+                          </span>
+                          <span className="text-[16px] text-neutral-500">
+                            Click on a vault to retry.
+                          </span>
+                        </button>
+                      )
+                    ) : (
+                      !activeSlotRange && (
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center text-base text-neutral-500">
+                          {activeVaultConfig.label} vault is not available yet.
+                        </div>
+                      )
                     )}
                   </div>
                 </div>
 
-                <div className="relative z-39 mt-auto flex translate-y-[10px] items-center gap-0.5 pt-1 text-sm text-neutral-300">
-                  {vaultSelectedIds.length > 0 && (
-                    <span className="whitespace-nowrap">
-                      S:{" "}
-                      <span className="inline-block min-w-[1.2em] text-left">
-                        {vaultSelectedIds.length}
+                {/* Footer mirrors the inventory column's two rows (money row +
+                    action row) with invisible spacers, so the vault list keeps a
+                    fixed height and its S:X sits at the same spot as the
+                    inventory's, regardless of whether a selection exists. */}
+                <div className="relative z-39 mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+                  <div className="absolute inset-y-0 left-[34px] flex items-center gap-0.5 text-sm text-neutral-300">
+                    {vaultSelectedIds.length > 0 && (
+                      <span className="whitespace-nowrap">
+                        S:{" "}
+                        <span className="inline-block min-w-[1.2em] text-left">
+                          {vaultSelectedIds.length}
+                        </span>
                       </span>
-                    </span>
-                  )}
-                  {vaultSelectedIds.length > 0 && (
-                    <button
-                      className="settings-icon-button"
-                      title="Unselect all vault items"
-                      onClick={onClearVaultSelection}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="size-5 text-[#9c9590]"
+                    )}
+                    {vaultSelectedIds.length > 0 && (
+                      <button
+                        className="settings-icon-button"
+                        title="Unselect all vault items"
+                        onClick={onClearVaultSelection}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18 18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="size-5 text-[#9c9590]"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  {/* Matches the inventory money/trade row height (trade button
+                      = 24px icon + p-1). */}
+                  <div className="invisible h-[32px]" aria-hidden="true" />
+                </div>
+
+                <div
+                  className="invisible mt-[14px] flex items-center justify-end gap-[10px]"
+                  aria-hidden="true"
+                >
+                  <div className="h-[26px] w-[26px]" />
+                </div>
+              </div>
+            )}
+
+            {searchOpen && (
+              <div
+                className="absolute -inset-[6px] z-50 flex flex-col rounded bg-neutral-950/[0.97]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-center gap-2 border-b border-neutral-700/60 p-2">
+                  <img
+                    src="/client/magnifying_glass.webp"
+                    alt=""
+                    className="h-[16px] w-auto opacity-80"
+                  />
+                  <input
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        setSearchOpen(false);
+                      }
+                    }}
+                    placeholder="Search all inventory and vaults…"
+                    className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-neutral-100 outline-none"
+                  />
+                  <button
+                    className="settings-icon-button"
+                    title="Close search"
+                    onClick={() => setSearchOpen(false)}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-5 text-[#9c9590]"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18 18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <div
+                  ref={searchBodyRef}
+                  className="min-h-0 flex-1 overflow-y-auto p-2"
+                  style={{ scrollbarGutter: "stable" }}
+                >
+                  {!debouncedQuery.trim() ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-base text-neutral-500">
+                      <div>
+                        Type to search across your backpack and all vaults.
+                      </div>
+                      <div>Press Escape to exit search mode.</div>
+                    </div>
+                  ) : searchResults.length === 0 ? (
+                    <div className="flex h-full items-center justify-center px-4 text-center text-base text-neutral-500">
+                      {searchVaultsLoading
+                        ? "Loading vaults…"
+                        : "No matching items."}
+                    </div>
+                  ) : (
+                    <div>
+                      {searchVaultsLoading && (
+                        <div className="px-1 pb-1 text-[10px] text-neutral-500">
+                          Loading vaults…
+                        </div>
+                      )}
+                      <div
+                        className="grid items-start gap-x-2"
+                        style={{
+                          gridTemplateColumns: `repeat(${searchColumns}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        {searchColumnGroups.map((group, groupIndex) => (
+                          <div
+                            key={groupIndex}
+                            className="flex min-w-0 flex-col gap-0.5"
+                          >
+                            {group.map((row) => (
+                              <div
+                                key={row.key}
+                                data-search-row
+                                title={row.source.title}
+                                className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-800/60"
+                              >
+                                <div
+                                  className="h-[24px] w-[24px] shrink-0 rounded"
+                                  style={{
+                                    background: getItemImageUrl2(
+                                      row.model,
+                                      0.75,
+                                      iconVersion,
+                                    ),
+                                  }}
+                                />
+                                <div className="min-w-0 flex-1 truncate text-left text-sm ysabeauBold">
+                                  {row.name}
+                                  {row.totalCount > 1 && (
+                                    <span className="text-neutral-400">
+                                      {" "}
+                                      ×{row.totalCount}
+                                    </span>
+                                  )}
+                                </div>
+                                {row.source.label && (
+                                  <div className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300">
+                                    {row.source.label}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>

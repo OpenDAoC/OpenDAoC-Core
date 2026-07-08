@@ -21,6 +21,20 @@ export const getVaultItems = async (vaultType: string) => {
   return await httpGet(`inventory/vault?type=${encodeURIComponent(vaultType)}`);
 };
 
+// The single house vault the player is currently targeting in-game. Returns
+// { success, houseNumber, vaultIndex, items } on success, or
+// { success: false, error } when the player isn't targeting a viewable vault.
+export const getTargetedHouseVault = async () => {
+  return await httpGet(`inventory/house-vault`);
+};
+
+// Every personal + guild house vault the player can view on their current
+// realm. Intended to be fetched once and searched client-side (search feature
+// is not built yet), so this is not reflected in the vault UI.
+export const getAllHouseVaults = async () => {
+  return await httpGet(`inventory/house-vaults`);
+};
+
 export type EquippedGearResponse = {
   items?: InventoryItem[];
   equippedItems?: InventoryItem[];

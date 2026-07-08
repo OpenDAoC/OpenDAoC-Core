@@ -465,6 +465,59 @@ export class SignalRService {
       },
     );
 
+    connection.on(
+      "HouseVaultUpdated",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        vaultIndex?: number;
+        VaultIndex?: number;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        handleServerMessage({
+          Type: "HouseVaultUpdated",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            vaultIndex: message.vaultIndex ?? message.VaultIndex,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "HouseVaultSelected",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        vaultIndex?: number;
+        VaultIndex?: number;
+      }) => {
+        handleServerMessage({
+          Type: "HouseVaultSelected",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            vaultIndex: message.vaultIndex ?? message.VaultIndex,
+          },
+        });
+      },
+    );
+
     const getMapObjectMarkers = (message: {
       markers?: unknown[];
       Markers?: unknown[];
