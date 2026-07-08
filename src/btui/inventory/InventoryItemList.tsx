@@ -40,6 +40,10 @@ interface InventoryItemListProps {
   rowSpacingClassName?: string;
   rowPaddingClassName?: string;
   columns?: 1 | 2;
+  // Show the small [V] badge on vault-sourced items. Off by default; only the
+  // future cross-container search view (which mixes inventory + vault results)
+  // needs to distinguish where an item came from.
+  showVaultTag?: boolean;
   // "balanced" (default) fills each column to capacity then flows into the next,
   // sized to fit without scrolling. "scroll" keeps a fixed column count filled
   // top-to-bottom and lets the list scroll vertically, for long lists like
@@ -91,6 +95,7 @@ export default function InventoryItemList({
   rowSpacingClassName = "py-1",
   rowPaddingClassName = "px-2",
   columns = 1,
+  showVaultTag = false,
   columnFlow = "balanced",
   dragEnabled = false,
   onMoveItem,
@@ -490,7 +495,7 @@ export default function InventoryItemList({
           </div>
           <div className="shrink-0 flex items-center gap-2">
             {renderRightMeta?.(item)}
-            {item.isVaultItem && (
+            {showVaultTag && item.isVaultItem && (
               <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
                 [V]
               </div>
