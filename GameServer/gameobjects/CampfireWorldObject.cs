@@ -10,6 +10,7 @@ namespace DOL.GS
     /// </summary>
     public class CampfireWorldObject : GameStaticItem
     {
+        public const int RecentPvPCombatBlockMilliseconds = 90_000;
         private const int CampfireBuffSpellIdBase = 500001;
         public const ushort CampfireBuffTooltipIdBase = 23020;
         private static readonly ushort[] BuffIconByTier = [301, 305, 306, 2302, 2303];
@@ -206,6 +207,12 @@ namespace DOL.GS
 
         private void ApplyOrRefreshBonus(GamePlayer player)
         {
+            if (!CanReceiveCampfireBuff(player))
+            {
+                HandleCoverageLost(player);
+                return;
+            }
+
             Spell desiredSpell = CreateCampfireBuffSpell(player);
 
             if (EffectListService.GetEffectOnTarget(player, eEffect.DamageAdd, eSpellType.TinderboxCampfireBuff) is TinderboxCampfireEffect existingEffect)
@@ -225,6 +232,11 @@ namespace DOL.GS
 
             campfireHandler.SourceCampfire = this;
             spellHandler.StartSpell(player);
+        }
+
+        public static bool CanReceiveCampfireBuff(GamePlayer player)
+        {
+            return player != null && !player.InCombatPvPInLast(RecentPvPCombatBlockMilliseconds);
         }
 
         private static void HandleCoverageLost(GamePlayer player)
