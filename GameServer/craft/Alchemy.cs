@@ -178,13 +178,19 @@ namespace DOL.GS
         /// <param name="player"></param>
         /// <param name="item"></param>
         /// <returns></returns>
-        protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
+		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 			DbInventoryItem tincture = player.TradeWindow.TradeItems[0] as DbInventoryItem;
 
 			// One item each side of the trade window.
 			if (item == null || tincture == null)
 				return;
+
+            if (tincture.LevelRequirement > item.Level)
+            {
+                player.Out.SendMessage("This tincture is too powerful for that item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             // If the item isn't unique already, it needs to be to have procs/charges applied to it.
             if (item.Template is not DbItemUnique)
