@@ -312,7 +312,7 @@ namespace DOL.GS
         {
             get
             {
-                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer)
+                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer || CharacterModeRules.IsI50(this))
                 {
                     return m_MaxStatsIndexer;
                 }

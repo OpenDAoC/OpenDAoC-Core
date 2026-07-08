@@ -145,7 +145,7 @@ namespace Blackthorn.GS
         };
         #endregion
 
-        private static bool CanPromoteToClass(GamePlayer player, eCharacterClass targetClass)
+        internal static bool CanPromoteToClass(GamePlayer player, eCharacterClass targetClass)
         {
             var baseClass = ScriptMgr.FindCharacterBaseClass((int)targetClass);
             var pickedClass = ScriptMgr.FindCharacterClass((int)targetClass);
