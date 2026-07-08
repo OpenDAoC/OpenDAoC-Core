@@ -145,6 +145,35 @@ namespace DOL.GS
                                 if (moved)
                                     player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)sourceSlot });
                             }
+                            else if (IsHouseVaultSlot(move.slot))
+                            {
+                                // House vaults are identified by the player's target (their DB slots repeat across
+                                // houses), so validate the target vault and that the slot belongs to it.
+                                GameHouseVault houseVault = player.TargetObject as GameHouseVault;
+                                if (houseVault == null || !IsSlotInVault(houseVault, move.slot) || !houseVault.CanView(player))
+                                {
+                                    string error = "You must target the house vault to move items into it.";
+                                    results.Add(new
+                                    {
+                                        objectId = move.objectId,
+                                        success = false,
+                                        error
+                                    });
+                                    player.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    continue;
+                                }
+
+                                int sourceSlot = item.SlotPosition;
+                                moved = MoveThroughVault(player, houseVault, (eInventorySlot)item.SlotPosition, (eInventorySlot)ToVaultClientSlot(houseVault, move.slot), (ushort)(move.count ?? 0));
+
+                                if (moved)
+                                {
+                                    // House vaults have no OnAddItem push hook, and the vault-mediated move bypasses
+                                    // the normal changed-slot flush, so refresh both sides here.
+                                    player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)sourceSlot });
+                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { move.slot });
+                                }
+                            }
                             else
                             {
                                 int moveCount = move.count ?? item.Count;
@@ -186,6 +215,30 @@ namespace DOL.GS
                                     // stack splits, which don't fire the vault's OnRemoveItem hook).
                                     player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)move.slot });
                                     player.WebSocket.SendAccountVaultUpdate(vault, new[] { vaultSourceSlot });
+                                }
+                            }
+                        }
+                        else if (TryFindTargetedHouseVaultItem(player, move.objectId, out GameHouseVault houseVault, out DbInventoryItem houseItem))
+                        {
+                            // Source is the targeted house vault. Support moving into the player's inventory, or
+                            // rearranging within the same vault. Cross-vault moves fall through to the vault
+                            // machinery, which safely rejects them.
+                            int vaultSourceSlot = houseItem.SlotPosition;
+                            bool withinSameVault = IsSlotInVault(houseVault, move.slot);
+                            moved = MoveVaultItem(player, houseVault, houseItem, move.slot, (ushort)(move.count ?? 0));
+
+                            if (moved)
+                            {
+                                if (withinSameVault)
+                                {
+                                    // Refresh both vault slots (covers moves, swaps, splits, and stacks).
+                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { vaultSourceSlot, move.slot });
+                                }
+                                else
+                                {
+                                    // Refresh the filled player slot, plus the vault source slot.
+                                    player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)move.slot });
+                                    player.WebSocket.SendHouseVaultUpdate(houseVault, new[] { vaultSourceSlot });
                                 }
                             }
                         }
@@ -233,6 +286,34 @@ namespace DOL.GS
             return slot >= (int)eInventorySlot.FirstVault && slot <= (int)eInventorySlot.LastVault;
         }
 
+        private static bool IsHouseVaultSlot(int slot)
+        {
+            return slot >= (int)eInventorySlot.HouseVault_First && slot <= (int)eInventorySlot.HouseVault_Last;
+        }
+
+        // House vault access is gated by the player's target: they must be targeting the vault they're
+        // moving items in/out of, and be able to view it.
+        private static bool TryFindTargetedHouseVaultItem(GamePlayer player, string objectId, out GameHouseVault vault, out DbInventoryItem item)
+        {
+            vault = player.TargetObject as GameHouseVault;
+            item = null;
+
+            if (vault == null || !vault.CanView(player))
+                return false;
+            //TODO: May need to send player a message
+
+            foreach (DbInventoryItem candidate in vault.GetClientInventory(player).Values)
+            {
+                if (candidate.ObjectId == objectId)
+                {
+                    item = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // Personal vault moves require standing next to a GameVaultKeeper, and account vault moves
         // require an AccountVaultKeeper, mirroring the merchant proximity check used when selling items.
         private static T GetNearbyNpc<T>(GamePlayer player) where T : GameNPC
@@ -252,7 +333,7 @@ namespace DOL.GS
         }
 
         // Vault moves operate on client (housing) slots, not DB slots.
-        private static int ToVaultClientSlot(AccountVault vault, int dbSlot)
+        private static int ToVaultClientSlot(GameVault vault, int dbSlot)
         {
             return dbSlot - vault.FirstDbSlot + (int)vault.FirstClientSlot;
         }
@@ -286,12 +367,12 @@ namespace DOL.GS
             return false;
         }
 
-        private static bool IsSlotInVault(AccountVault vault, int dbSlot)
+        private static bool IsSlotInVault(GameVault vault, int dbSlot)
         {
             return dbSlot >= vault.FirstDbSlot && dbSlot <= vault.LastDbSlot;
         }
 
-        private static bool MoveVaultItem(GamePlayer player, AccountVault vault, DbInventoryItem item, int targetSlot, ushort count)
+        private static bool MoveVaultItem(GamePlayer player, GameVault vault, DbInventoryItem item, int targetSlot, ushort count)
         {
             eInventorySlot fromClientSlot = (eInventorySlot)ToVaultClientSlot(vault, item.SlotPosition);
 
@@ -305,7 +386,7 @@ namespace DOL.GS
             return MoveThroughVault(player, vault, fromClientSlot, toSlot, count);
         }
 
-        private static bool MoveThroughVault(GamePlayer player, AccountVault vault, eInventorySlot fromSlot, eInventorySlot toSlot, ushort count)
+        private static bool MoveThroughVault(GamePlayer player, GameVault vault, eInventorySlot fromSlot, eInventorySlot toSlot, ushort count)
         {
             // The vault's move path requires the vault to be the player's active inventory object.
             // Swap it in for the duration of the move and restore it afterward so we don't disturb
