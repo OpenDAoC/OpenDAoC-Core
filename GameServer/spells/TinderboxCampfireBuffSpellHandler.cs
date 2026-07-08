@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -17,7 +18,7 @@ namespace DOL.GS.Spells
         }
 
         public override bool HasPositiveEffect => true;
-        public override string ShortDescription => "Warmth from the campfire empowers allies of the same realm.";
+        public override string ShortDescription => Spell.Description;
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
@@ -49,6 +50,7 @@ namespace DOL.GS.Spells
 
             return npcTarget.Brain is not IControlledBrain;
         }
+
     }
 
     public class TinderboxCampfireEffect : ECSGameSpellEffect
@@ -68,6 +70,8 @@ namespace DOL.GS.Spells
         private CampfireWorldObject _sourceCampfire;
 
         public override ushort Icon => SpellHandler?.Spell?.Icon ?? 0;
+        public override ushort TooltipId => SpellHandler != null ? (ushort) SpellHandler.Spell.InternalID : base.TooltipId;
+        public override string Name => SpellHandler?.Spell?.Name ?? base.Name;
         public override bool HasPositiveEffect => true;
 
         public TinderboxCampfireEffect(in ECSGameEffectInitParams initParams) : base(initParams)
@@ -136,24 +140,33 @@ namespace DOL.GS.Spells
             RefreshConditionalBonuses(player);
         }
 
-        public void UpdateSpellHandler(TinderboxCampfireBuffSpellHandler spellHandler, CampfireWorldObject campfire)
+        public void ReplaceWithSpell(CampfireWorldObject campfire, Spell replacementSpell, SpellLine spellLine)
         {
-            if (spellHandler == null || campfire == null || OwnerPlayer == null)
+            if (campfire == null || replacementSpell == null || spellLine == null || OwnerPlayer == null)
                 return;
 
-            bool reapplyRegenBonuses = _regenBonusActive;
+            long remainingMilliseconds = Math.Max(GetRemainingTimeForClient(), 1);
+            bool wasCovered = _isCovered;
+            long nextCoverageRefreshTick = _nextCoverageRefreshTick;
+            long leaveDurationMilliseconds = _leaveDurationMilliseconds;
 
-            if (reapplyRegenBonuses)
+            if (_regenBonusActive)
                 SetConditionalBonuses(false);
 
-            SpellHandler = spellHandler;
-            spellHandler.SourceCampfire = campfire;
-            _sourceCampfire = campfire;
-            NeedsClientUpdate = true;
-            Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
+            End(false);
 
-            if (reapplyRegenBonuses)
-                SetConditionalBonuses(true);
+            ISpellHandler replacementHandler = ScriptMgr.CreateSpellHandler(OwnerPlayer, replacementSpell, spellLine);
+            if (replacementHandler is not TinderboxCampfireBuffSpellHandler campfireHandler)
+                return;
+
+            campfireHandler.SourceCampfire = campfire;
+            replacementHandler.StartSpell(OwnerPlayer);
+
+            if (EffectListService.GetEffectOnTarget(OwnerPlayer, eEffect.DamageAdd, eSpellType.TinderboxCampfireBuff) is TinderboxCampfireEffect replacementEffect &&
+                replacementEffect != this)
+            {
+                replacementEffect.AdoptReplacementState(campfire, wasCovered, nextCoverageRefreshTick, leaveDurationMilliseconds, remainingMilliseconds);
+            }
         }
 
         public void HandleCoverageLost()
@@ -166,25 +179,54 @@ namespace DOL.GS.Spells
             RefreshConditionalBonuses(player);
         }
 
+        public static bool TryGetActiveRestRegenAmount(GamePlayer player, eProperty property, out int amount)
+        {
+            amount = 0;
+
+            if (player == null ||
+                EffectListService.GetEffectOnTarget(player, eEffect.DamageAdd, eSpellType.TinderboxCampfireBuff) is not TinderboxCampfireEffect effect ||
+                !effect._regenBonusActive ||
+                effect._sourceCampfire == null)
+            {
+                return false;
+            }
+
+            amount = property switch
+            {
+                eProperty.HealthRegenerationAmount => effect._sourceCampfire.GetHealthRegen(player),
+                eProperty.PowerRegenerationAmount => effect._sourceCampfire.GetPowerRegen(player),
+                eProperty.EnduranceRegenerationAmount => effect._sourceCampfire.GetEnduranceRegen(player),
+                _ => 0,
+            };
+
+            return amount > 0;
+        }
+
+        public static void SendRestRegenMessage(GamePlayer player, eProperty property, int restoredAmount)
+        {
+            if (player == null || restoredAmount <= 0)
+                return;
+
+            string resourceName = property switch
+            {
+                eProperty.HealthRegenerationAmount => "health",
+                eProperty.PowerRegenerationAmount => "power",
+                eProperty.EnduranceRegenerationAmount => "endurance",
+                _ => null,
+            };
+
+            if (resourceName == null)
+                return;
+
+            player.Out.SendMessage(
+                $"You regain {restoredAmount} {resourceName} from resting by the campfire.",
+                eChatType.CT_Spell,
+                eChatLoc.CL_SystemWindow);
+        }
+
         public override List<string> DelveInfo()
         {
-            if (_sourceCampfire == null || OwnerPlayer == null)
-                return null;
-
-            CampfireWorldObject campfire = _sourceCampfire;
-            long leaveDurationMinutes = campfire.GetLeaveDurationMilliseconds() / 60_000;
-            int healthRegen = campfire.GetHealthRegen(OwnerPlayer);
-            int powerRegen = campfire.GetPowerRegen(OwnerPlayer);
-            int enduranceRegen = campfire.GetEnduranceRegen(OwnerPlayer);
-
-            return
-            [
-                SpellHandler.Spell.Name,
-                "",
-                $"The tinderbox grants you a damage add that scales with group size. Solo grants 12.5% of the full value, and each additional group member adds another 12.5%, up to 100% at 8 group members. Full value: {campfire.GetDamageAddDelveText(OwnerPlayer)}.",
-                $"The tinderbox grants you +{healthRegen} health regeneration, +{powerRegen} power regeneration, and +{enduranceRegen} endurance regeneration while you are sitting and out of combat.",
-                $"The buff is gained immediately in range. After staying near the campfire for 15 seconds, its duration becomes {leaveDurationMinutes} minutes. Leaving the campfire stops the refresh and the remaining time counts down normally.",
-            ];
+            return SpellHandler?.DelveInfo == null ? null : new List<string>(SpellHandler.DelveInfo);
         }
 
         public static double GetGroupScaledDamageAddMultiplier(GamePlayer player)
@@ -192,6 +234,19 @@ namespace DOL.GS.Spells
             int memberCount = player?.Group?.MemberCount ?? 1;
             memberCount = Math.Clamp(memberCount, 1, FullGroupMemberCount);
             return memberCount * GroupMemberDamageAddStep;
+        }
+
+        public static string GetScaledDamageAddDpsText(GamePlayer player)
+        {
+            if (player == null ||
+                EffectListService.GetEffectOnTarget(player, eEffect.DamageAdd, eSpellType.TinderboxCampfireBuff) is not TinderboxCampfireEffect effect ||
+                effect._sourceCampfire == null)
+            {
+                return "0 damage per second";
+            }
+
+            double scaledDps = effect._sourceCampfire.GetDamageAddDps(player) * GetGroupScaledDamageAddMultiplier(player);
+            return $"{scaledDps:0.###} damage per second";
         }
 
         private void RefreshConditionalBonuses(GamePlayer player)
@@ -244,5 +299,20 @@ namespace DOL.GS.Spells
             if (Owner is GamePlayer player)
                 RefreshConditionalBonuses(player);
         }
+
+        private void AdoptReplacementState(CampfireWorldObject campfire, bool wasCovered, long nextCoverageRefreshTick, long leaveDurationMilliseconds, long remainingMilliseconds)
+        {
+            _sourceCampfire = campfire;
+            _leaveDurationMilliseconds = leaveDurationMilliseconds;
+            _isCovered = wasCovered;
+            _nextCoverageRefreshTick = wasCovered ? nextCoverageRefreshTick : 0;
+
+            if (SpellHandler is TinderboxCampfireBuffSpellHandler handler)
+                handler.SourceCampfire = campfire;
+
+            SetRemainingDuration(remainingMilliseconds);
+            RefreshConditionalBonuses(OwnerPlayer);
+        }
+
     }
 }

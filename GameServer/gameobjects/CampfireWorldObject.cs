@@ -11,7 +11,7 @@ namespace DOL.GS
     public class CampfireWorldObject : GameStaticItem
     {
         private const int CampfireBuffSpellIdBase = 500001;
-        private const ushort CampfireBuffTooltipIdBase = 23020;
+        public const ushort CampfireBuffTooltipIdBase = 23020;
         private static readonly ushort[] BuffIconByTier = [301, 305, 306, 2302, 2303];
         private static readonly double[] DamageAddDpsByTier = [2.5, 5.0, 10.0, 17.5, 25.0];
         private static readonly int[] HealthRegenByTier = [10, 20, 30, 40, 50];
@@ -211,14 +211,10 @@ namespace DOL.GS
             if (EffectListService.GetEffectOnTarget(player, eEffect.DamageAdd, eSpellType.TinderboxCampfireBuff) is TinderboxCampfireEffect existingEffect)
             {
                 if (existingEffect.SpellHandler?.Spell?.ID != desiredSpell.ID)
-                {
-                    ISpellHandler replacementHandler = ScriptMgr.CreateSpellHandler(player, desiredSpell, _campfireBuffSpellLine);
+                    existingEffect.ReplaceWithSpell(this, desiredSpell, _campfireBuffSpellLine);
+                else
+                    existingEffect.RefreshFromCampfire(this);
 
-                    if (replacementHandler is TinderboxCampfireBuffSpellHandler replacementCampfireHandler)
-                        existingEffect.UpdateSpellHandler(replacementCampfireHandler, this);
-                }
-
-                existingEffect.RefreshFromCampfire(this);
                 return;
             }
 

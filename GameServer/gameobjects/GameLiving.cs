@@ -2809,8 +2809,17 @@ namespace DOL.GS
 					return 0;
 				}
 
-				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
-			}
+						int manaBefore = Mana;
+						GamePlayer player = this as GamePlayer;
+						int campfirePowerRegen = 0;
+						bool showCampfirePowerMessage = player != null &&
+							DOL.GS.Spells.TinderboxCampfireEffect.TryGetActiveRestRegenAmount(player, eProperty.PowerRegenerationAmount, out campfirePowerRegen);
+
+					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
+
+					if (showCampfirePowerMessage)
+						DOL.GS.Spells.TinderboxCampfireEffect.SendRestRegenMessage(player, eProperty.PowerRegenerationAmount, Math.Min(Mana - manaBefore, campfirePowerRegen));
+				}
 
 			int totalRegenPeriod = Properties.POWER_REGEN_TIMER;
 
