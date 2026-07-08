@@ -1,0 +1,661 @@
+import { useEffect, useRef, useState } from "react";
+import { BTWindowShell } from "../design-system";
+import { WindowType } from "../../util";
+import { isInExecutable } from "../../http/http";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useListen } from "../../hooks/useListen";
+import {
+  DEFAULT_FLOATING_UI_FONT_SIZE,
+  FLOATING_UI_SETTINGS_CHANGED_EVENT,
+  FLOATING_UI_SETTINGS_STORAGE_KEY,
+  getFloatingUiAppearanceKeyForEventType,
+  readFloatingUiAppearanceSettings,
+  type FloatingUiAppearanceKey,
+  type FloatingUiAppearanceMap,
+} from "./settings";
+
+const SIZE = {
+  Width: 256,
+  Height: 256,
+} as const;
+
+const FLOATING_UI_EVENT_TYPE = {
+  DamageDone: 1,
+  DamageTaken: 2,
+  SpellResisted: 3,
+  RealmPointsGained: 4,
+  ExperienceGained: 5,
+  HealingDone: 6,
+  Parried: 7,
+  Evaded: 8,
+  QuestStepProgress: 9,
+  Blocked: 10,
+  Missed: 11,
+  Fumbled: 12,
+  YouParried: 13,
+  YouEvaded: 14,
+  YouBlocked: 15,
+  YouMissed: 16,
+  YouFumbled: 17,
+} as const;
+
+type FloatingUiPayload = {
+  type?: number | string;
+  amount?: number;
+  crit?: boolean;
+  goalType?: number | string;
+  current?: number;
+  target?: number;
+};
+
+type FloatingUiBatchPayload = {
+  events?: FloatingUiPayload[];
+};
+
+type FloatingMessageStyle = {
+  appearanceKey: FloatingUiAppearanceKey;
+  queueKey: string;
+  color: string;
+  startFontSize: number;
+  startOffsetY: number;
+  endOffsetY: number;
+  direction: "up" | "down";
+  text: string;
+  popScale: number;
+  endScale: number;
+};
+
+type FloatingMessage = FloatingMessageStyle & {
+  id: number;
+  delayMs: number;
+};
+
+const MESSAGE_LIFETIME_MS = 1800;
+const MESSAGE_STAGGER_MS = 70;
+const MESSAGE_START_OFFSET_Y = 100;
+const MESSAGE_END_OFFSET_Y = 0;
+const MAX_ACTIVE_MESSAGES = 1000;
+const DAMAGE_DONE_COLOR = "#FFA500";
+const DAMAGE_TAKEN_COLOR = "#FF0000";
+const HEALING_DONE_COLOR = "#32CD32";
+const SPELL_RESISTED_COLOR = "#800080";
+const REALM_POINTS_COLOR = "#DAA520";
+const EXPERIENCE_COLOR = "#00FFFF";
+const QUEST_PROGRESS_COLOR = "#00FFFF";
+const AVOIDANCE_COLOR = "#FF0000";
+const FAILURE_COLOR = "#FF0000";
+const DEFAULT_FONT_SIZE = 24;
+const CRIT_FONT_SIZE = 32;
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function normalizeEnumKey(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveEventType(type: FloatingUiPayload["type"]): string | null {
+  if (typeof type === "number" && Number.isFinite(type)) {
+    switch (type) {
+      case FLOATING_UI_EVENT_TYPE.DamageDone:
+        return "DamageDone";
+      case FLOATING_UI_EVENT_TYPE.DamageTaken:
+        return "DamageTaken";
+      case FLOATING_UI_EVENT_TYPE.SpellResisted:
+        return "SpellResisted";
+      case FLOATING_UI_EVENT_TYPE.RealmPointsGained:
+        return "RealmPointsGained";
+      case FLOATING_UI_EVENT_TYPE.ExperienceGained:
+        return "ExperienceGained";
+      case FLOATING_UI_EVENT_TYPE.HealingDone:
+        return "HealingDone";
+      case FLOATING_UI_EVENT_TYPE.Parried:
+        return "Parried";
+      case FLOATING_UI_EVENT_TYPE.Evaded:
+        return "Evaded";
+      case FLOATING_UI_EVENT_TYPE.QuestStepProgress:
+        return "QuestStepProgress";
+      case FLOATING_UI_EVENT_TYPE.Blocked:
+        return "Blocked";
+      case FLOATING_UI_EVENT_TYPE.Missed:
+        return "Missed";
+      case FLOATING_UI_EVENT_TYPE.Fumbled:
+        return "Fumbled";
+      case FLOATING_UI_EVENT_TYPE.YouParried:
+        return "YouParried";
+      case FLOATING_UI_EVENT_TYPE.YouEvaded:
+        return "YouEvaded";
+      case FLOATING_UI_EVENT_TYPE.YouBlocked:
+        return "YouBlocked";
+      case FLOATING_UI_EVENT_TYPE.YouMissed:
+        return "YouMissed";
+      case FLOATING_UI_EVENT_TYPE.YouFumbled:
+        return "YouFumbled";
+      default:
+        return `${type}`;
+    }
+  }
+
+  const normalized = normalizeEnumKey(type);
+  if (!normalized) {
+    return null;
+  }
+
+  const numericType = Number(normalized);
+  if (Number.isFinite(numericType)) {
+    return resolveEventType(numericType);
+  }
+
+  return normalized;
+}
+
+function formatEnumLabel(value: unknown): string {
+  const normalized = normalizeEnumKey(value);
+  if (!normalized) {
+    return "Progress";
+  }
+
+  return normalized
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim();
+}
+
+function buildQuestProgressText(payload: FloatingUiPayload): string {
+  const current = toFiniteNumber(payload.current);
+  const target = toFiniteNumber(payload.target);
+  const goalLabel = formatEnumLabel(payload.goalType);
+
+  if (current !== null && target !== null) {
+    return `${goalLabel} ${current}/${target}`;
+  }
+
+  if (current !== null) {
+    return `${goalLabel} ${current}`;
+  }
+
+  return goalLabel;
+}
+
+function buildAmountText(
+  amount: number | null,
+  fallbackText: string,
+  prefix = "",
+  suffix = "",
+): string {
+  if (amount === null) {
+    return fallbackText;
+  }
+
+  return `${prefix}${amount}${suffix}`;
+}
+
+function getDirection(eventType: string): "up" | "down" {
+  switch (eventType) {
+    case "DamageTaken":
+    case "ExperienceGained":
+    case "YouBlocked":
+    case "YouParried":
+    case "YouEvaded":
+    case "Fumbled":
+    case "Missed":
+    case "QuestStepProgress":
+    case "RealmPointsGained":
+      return "down";
+    case "YouFumbled":
+    case "YouMissed":
+    case "Blocked":
+    case "Parried":
+    case "Evaded":
+      return "up";
+    default:
+      return "up";
+  }
+}
+
+function buildFloatingMessage(
+  payload: FloatingUiPayload,
+  appearance: FloatingUiAppearanceMap,
+): FloatingMessageStyle | null {
+  const eventType = resolveEventType(payload.type);
+  if (eventType === null) {
+    return null;
+  }
+
+  const appearanceKey = getFloatingUiAppearanceKeyForEventType(eventType);
+  if (appearanceKey === null) {
+    return null;
+  }
+
+  const amount = toFiniteNumber(payload.amount);
+  const crit = Boolean(payload.crit);
+  const direction = getDirection(eventType);
+  const appearanceSettings = appearance[appearanceKey];
+  if (!appearanceSettings.enabled) {
+    return null;
+  }
+  const fontScale = appearanceSettings.fontSize / DEFAULT_FLOATING_UI_FONT_SIZE;
+  const startFontSize = Math.round(
+    (crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE) * fontScale,
+  );
+  const popScale = crit ? 1.16 : 1.08;
+
+  switch (eventType) {
+    case "DamageDone":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildAmountText(amount, "0"),
+        color: appearanceSettings.fontColor || DAMAGE_DONE_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale: crit ? 1.16 : 1.1,
+        endScale: 0.76,
+      };
+    case "DamageTaken":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildAmountText(amount, "0"),
+        color: appearanceSettings.fontColor || DAMAGE_TAKEN_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale: crit ? 1.14 : 1.1,
+        endScale: 0.76,
+      };
+    case "HealingDone":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildAmountText(amount, "0", "+"),
+        color: appearanceSettings.fontColor || HEALING_DONE_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale: crit ? 1.16 : 1.1,
+        endScale: 0.76,
+      };
+    case "SpellResisted":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: "resisted",
+        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    case "RealmPointsGained":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildAmountText(amount, "RP", "+", " RP"),
+        color: appearanceSettings.fontColor || REALM_POINTS_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    case "ExperienceGained":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildAmountText(amount, "XP", "+", " XP"),
+        color: appearanceSettings.fontColor || EXPERIENCE_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    case "QuestStepProgress":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: buildQuestProgressText(payload),
+        color: appearanceSettings.fontColor || QUEST_PROGRESS_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    case "YouParried":
+    case "YouBlocked":
+    case "YouEvaded":
+    case "YouMissed":
+    case "YouFumbled":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: formatEnumLabel(eventType),
+        color: appearanceSettings.fontColor || AVOIDANCE_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+
+    case "Blocked":
+    case "Parried":
+    case "Evaded":
+    case "Fumbled":
+    case "Missed":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: formatEnumLabel(eventType),
+        color: appearanceSettings.fontColor || FAILURE_COLOR,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    default:
+      return null;
+  }
+}
+
+function normalizeFloatingUiPayloads(payload: unknown): FloatingUiPayload[] {
+  if (!payload || typeof payload !== "object") {
+    return [];
+  }
+
+  if (Array.isArray(payload)) {
+    return payload.filter(
+      (entry): entry is FloatingUiPayload =>
+        Boolean(entry) && typeof entry === "object",
+    );
+  }
+
+  const maybeBatch = payload as FloatingUiBatchPayload;
+  if (Array.isArray(maybeBatch.events)) {
+    return maybeBatch.events.filter(
+      (entry): entry is FloatingUiPayload =>
+        Boolean(entry) && typeof entry === "object",
+    );
+  }
+
+  return [payload as FloatingUiPayload];
+}
+
+function FloatingUi() {
+  const nextIdRef = useRef(1);
+  const removalTimersRef = useRef<number[]>([]);
+  const hasConsumedInitialPayloadRef = useRef(false);
+  const [messages, setMessages] = useState<FloatingMessage[]>([]);
+  const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
+    readFloatingUiAppearanceSettings,
+  );
+  const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
+
+  useEffect(() => {
+    appearanceRef.current = appearance;
+  }, [appearance]);
+
+  const clearTimers = () => {
+    for (const timerId of removalTimersRef.current) {
+      window.clearTimeout(timerId);
+    }
+    removalTimersRef.current = [];
+  };
+
+  const appendMessages = (payloads: FloatingUiPayload[]) => {
+    const nextMessages = payloads
+      .map((payload) => buildFloatingMessage(payload, appearanceRef.current))
+      .filter((message): message is FloatingMessageStyle => Boolean(message));
+    if (nextMessages.length === 0) {
+      return;
+    }
+
+    const queuedMessageCounts: Record<string, number> = {};
+
+    const createdMessages = nextMessages.map((message) => {
+      const queueDepth = queuedMessageCounts[message.queueKey] ?? 0;
+      queuedMessageCounts[message.queueKey] = queueDepth + 1;
+
+      return {
+        ...message,
+        id: nextIdRef.current++,
+        delayMs: queueDepth * MESSAGE_STAGGER_MS,
+      };
+    });
+
+    setMessages((current) =>
+      [...current, ...createdMessages].slice(-MAX_ACTIVE_MESSAGES),
+    );
+
+    for (const message of createdMessages) {
+      const removalTimer = window.setTimeout(() => {
+        setMessages((current) =>
+          current.filter((entry) => entry.id !== message.id),
+        );
+        removalTimersRef.current = removalTimersRef.current.filter(
+          (timerId) => timerId !== removalTimer,
+        );
+      }, MESSAGE_LIFETIME_MS + message.delayMs);
+
+      removalTimersRef.current.push(removalTimer);
+    }
+  };
+
+  useEffect(() => {
+    const syncAppearance = (nextAppearance?: FloatingUiAppearanceMap) => {
+      setAppearance(nextAppearance ?? readFloatingUiAppearanceSettings());
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === FLOATING_UI_SETTINGS_STORAGE_KEY) {
+        syncAppearance();
+      }
+    };
+    const handleAppearanceChanged = (event: Event) => {
+      syncAppearance(
+        (event as CustomEvent<FloatingUiAppearanceMap | undefined>).detail,
+      );
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(
+      FLOATING_UI_SETTINGS_CHANGED_EVENT,
+      handleAppearanceChanged,
+    );
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(
+        FLOATING_UI_SETTINGS_CHANGED_EVENT,
+        handleAppearanceChanged,
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isInExecutable()) {
+      return;
+    }
+
+    const overlayWindow = getCurrentWebviewWindow();
+    void overlayWindow.setIgnoreCursorEvents(true);
+
+    return () => {
+      void overlayWindow.setIgnoreCursorEvents(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleFloatingUiPayload = (payload: unknown) => {
+      const entries = normalizeFloatingUiPayloads(payload);
+      if (entries.length === 0) {
+        return;
+      }
+
+      appendMessages(entries);
+    };
+
+    const handleExtraDataEvent = (event: Event) => {
+      handleFloatingUiPayload(
+        (event as CustomEvent<FloatingUiPayload | undefined>).detail,
+      );
+    };
+
+    try {
+      const storedPayload = localStorage.getItem("WindowExtraData");
+      if (storedPayload && !hasConsumedInitialPayloadRef.current) {
+        hasConsumedInitialPayloadRef.current = true;
+        handleFloatingUiPayload(JSON.parse(storedPayload));
+      }
+    } catch (_error) {}
+
+    const handleFloatingUiBatchEvent = (event: Event) => {
+      handleFloatingUiPayload(
+        (event as CustomEvent<FloatingUiPayload | FloatingUiBatchPayload>)
+          .detail,
+      );
+    };
+
+    window.addEventListener("btui-window-extra-data", handleExtraDataEvent);
+    window.addEventListener("floating-ui-batch", handleFloatingUiBatchEvent);
+
+    return () => {
+      window.removeEventListener(
+        "btui-window-extra-data",
+        handleExtraDataEvent,
+      );
+      window.removeEventListener(
+        "floating-ui-batch",
+        handleFloatingUiBatchEvent,
+      );
+      hasConsumedInitialPayloadRef.current = false;
+      clearTimers();
+    };
+  }, []);
+
+  useListen("floatinguievent", (event: any) => {
+    const entries = normalizeFloatingUiPayloads(event?.payload);
+    if (entries.length === 0) {
+      return;
+    }
+
+    appendMessages(entries);
+  });
+
+  return (
+    <>
+      <style>{`
+        @keyframes floating-ui-pop {
+          0% {
+            opacity: 0;
+            transform: translate3d(
+              -50%,
+              calc(var(--floating-start-y) + (var(--floating-direction) * 2px)),
+              0
+            ) scale(1.02);
+          }
+          10% {
+            opacity: 1;
+            transform: translate3d(
+              -50%,
+              calc(var(--floating-start-y) + (var(--floating-direction) * -14px)),
+              0
+            ) scale(var(--floating-pop-scale));
+          }
+          55% {
+            opacity: 0.9;
+            transform: translate3d(
+              -50%,
+              calc(var(--floating-start-y) + (var(--floating-direction) * -52px)),
+              0
+            ) scale(0.92);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(
+              -50%,
+              calc(var(--floating-start-y) + (var(--floating-direction) * -86px)),
+              0
+            ) scale(var(--floating-end-scale));
+          }
+        }
+      `}</style>
+      <BTWindowShell
+        background="none"
+        width={SIZE.Width}
+        height={SIZE.Height}
+        containerClassName="pointer-events-none h-full w-full"
+        contentClassName="pointer-events-none relative h-full w-full overflow-visible p-0"
+        shellClassName="pointer-events-none h-full w-full overflow-visible"
+        alwaysShowContent
+        showDefaultCloseButton={false}
+        showDragHandle={false}
+        showResizeHandle={false}
+        type={WindowType.FloatingUi}
+      >
+        <div className="pointer-events-none absolute inset-0 overflow-visible">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-0 w-0">
+            {messages.map((message) => {
+              return (
+                <div
+                  key={message.id}
+                  className="pointer-events-none absolute left-0 top-0 origin-center whitespace-nowrap select-none font-normal"
+                  style={{
+                    animation: `floating-ui-pop ${MESSAGE_LIFETIME_MS}ms linear both`,
+                    animationDelay: `${message.delayMs}ms`,
+                    zIndex: message.id,
+                    fontFamily: '"Nunito Sans", sans-serif',
+                    color: message.color,
+                    fontSize: `${message.startFontSize}px`,
+                    lineHeight: 1,
+                    willChange: "transform, opacity",
+                    textShadow:
+                      "0 1px 0 rgba(0,0,0,0.85), 0 0 4px rgba(0,0,0,0.45)",
+                    ["--floating-direction" as any]:
+                      message.direction === "down" ? "-1" : "1",
+                    ["--floating-start-y" as any]: `${message.startOffsetY}px`,
+                    ["--floating-end-y" as any]: `${message.endOffsetY}px`,
+                    ["--floating-pop-scale" as any]: `${message.popScale}`,
+                    ["--floating-end-scale" as any]: `${message.endScale}`,
+                  }}
+                >
+                  {message.text}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </BTWindowShell>
+    </>
+  );
+}
+
+export default FloatingUi;

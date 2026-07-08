@@ -36,6 +36,10 @@ export interface UiOptions {
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
   nameplateDistancePatch: NameplateDistancePatchOptions;
+  floatingUiAppearance: Record<
+    string,
+    { enabled: boolean; fontColor: string; fontSize: number }
+  >;
 }
 
 export interface NameplateDistancePatchOptions {

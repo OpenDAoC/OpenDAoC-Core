@@ -107,6 +107,7 @@ export enum WindowType {
   Group,
   MiniMenuToggle,
   Tips,
+  FloatingUi,
   UITest,
 }
 export enum AppConfigFlag {

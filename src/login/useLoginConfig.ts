@@ -14,6 +14,11 @@ import { Config, KeyBindings, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
 import * as path from "@tauri-apps/api/path";
 import {
+  DEFAULT_FLOATING_UI_APPEARANCE,
+  normalizeFloatingUiAppearanceMap,
+  writeFloatingUiAppearanceSettings,
+} from "../btui/floating-ui/settings";
+import {
   DEFAULT_KEY_BINDINGS,
   normalizeKeyBindings,
 } from "../hotkeys/hotkeyActions";
@@ -29,6 +34,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
+    floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
       playerRange: 1800,
@@ -107,6 +113,9 @@ export function useLoginConfig() {
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
         linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
+        floatingUiAppearance: normalizeFloatingUiAppearanceMap(
+          config.uiOptions?.floatingUiAppearance,
+        ),
         nameplateDistancePatch: {
           enabled: true,
           playerRange: 1800,
@@ -220,6 +229,7 @@ export function useLoginConfig() {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
+          floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
             enabled: true,
             playerRange: 1800,
@@ -247,6 +257,9 @@ export function useLoginConfig() {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
+      floatingUiAppearance: normalizeFloatingUiAppearanceMap(
+        conf.uiOptions?.floatingUiAppearance,
+      ),
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -277,6 +290,7 @@ export function useLoginConfig() {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
+        floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
           enabled: true,
           playerRange: 1800,
@@ -292,6 +306,7 @@ export function useLoginConfig() {
 
     setConfig(conf);
     setKeyBindings(normalizeKeyBindings(conf.keyBindings));
+    writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
 
     return { dllGood, config: conf, hwid, lastUsername };
   };

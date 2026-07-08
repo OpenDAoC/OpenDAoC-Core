@@ -14,6 +14,7 @@ import {
 } from "../../hotkeys/hotkeyActions";
 import { WindowType } from "../../util";
 import { launcherConfigBaseDir } from "../../storage";
+import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 
 const SIZE = {
   Width: 900,
@@ -29,6 +30,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
+    floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
       playerRange: 1800,

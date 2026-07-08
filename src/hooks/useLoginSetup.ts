@@ -12,6 +12,11 @@ import { invoke } from "@tauri-apps/api/core";
 import * as path from "@tauri-apps/api/path";
 import { isTauri } from "../http/http";
 import { Config, LogFilter } from "../models/config";
+import {
+  DEFAULT_FLOATING_UI_APPEARANCE,
+  normalizeFloatingUiAppearanceMap,
+  writeFloatingUiAppearanceSettings,
+} from "../btui/floating-ui/settings";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
@@ -34,6 +39,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
+      floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -184,6 +190,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
+          floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
             enabled: true,
             playerRange: 1800,
@@ -205,6 +212,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
+      floatingUiAppearance: normalizeFloatingUiAppearanceMap(
+        conf.uiOptions?.floatingUiAppearance,
+      ),
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,
@@ -233,6 +243,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
+        floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
           enabled: true,
           playerRange: 1800,
@@ -242,6 +253,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       await saveConfig(conf);
     }
     setConfig(conf);
+    writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     setConfigLoaded(true);
     if (
       false &&
