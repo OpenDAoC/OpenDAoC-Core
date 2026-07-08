@@ -14,6 +14,7 @@ namespace DOL.GS.API.Realtime
     public interface ILauncherHubClient
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
         Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
@@ -40,6 +41,37 @@ namespace DOL.GS.API.Realtime
     public sealed class ClientStateUpdateMessage
     {
         public int State { get; set; }
+    }
+
+    public enum FloatingUiEventType
+    {
+        DamageDone = 1,
+        DamageTaken = 2,
+        SpellResisted = 3,
+        RealmPointsGained = 4,
+        ExperienceGained = 5,
+        HealingDone = 6,
+        Parried = 7,
+        Evaded = 8,
+        QuestStepProgress = 9,
+        Blocked = 10,
+        Missed = 11,
+        Fumbled = 12,
+        YouParried = 13,
+        YouEvaded = 14,
+        YouBlocked = 15,
+        YouMissed = 16,
+        YouFumbled = 17,
+    }
+
+    public sealed class FloatingUiEventMessage
+    {
+        public FloatingUiEventType Type { get; set; }
+        public long Amount { get; set; }
+        public bool Crit { get; set; }
+        public int GoalType { get; set; }
+        public int Current { get; set; }
+        public int Target { get; set; }
     }
 
     public sealed class SpecSwapUpdateMessage

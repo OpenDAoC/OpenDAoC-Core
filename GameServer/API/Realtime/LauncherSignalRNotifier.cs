@@ -88,6 +88,16 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
+        {
+            if (message == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            return SendToTokenConnections(token, "FloatingUiEventReceived", client => client.FloatingUiEventReceived(message));
+        }
+
         public static Task<bool> NotifySpecSwapAsync(string token, string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
             return SendToTokenConnections(token, "SpecSwapUpdated", client => client.SpecSwapUpdated(new SpecSwapUpdateMessage

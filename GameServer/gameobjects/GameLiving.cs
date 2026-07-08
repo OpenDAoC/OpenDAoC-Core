@@ -11,6 +11,7 @@ using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.API.Realtime;
 using DOL.GS.PropertyCalc;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
@@ -1784,21 +1785,37 @@ namespace DOL.GS
 							case eAttackResult.Blocked:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouBlocked);
+                                }
 								break;
 							}
 							case eAttackResult.Parried:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouParried);
+                                }
 								break;
 							}
 							case eAttackResult.Evaded:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouEvaded);
+                                }
 								break;
 							}
 							case eAttackResult.Fumbled:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Fumbled);
+                                }
 								break;
 							}
 							case eAttackResult.Missed:
@@ -1807,6 +1824,10 @@ namespace DOL.GS
 									break;
 
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Missed);
+                                }
 								break;
 							}
 							case eAttackResult.HitStyle:
@@ -2018,6 +2039,14 @@ namespace DOL.GS
 		public virtual void DealDamage(AttackData ad)
 		{
 			ad.Target.TakeDamage(ad);
+
+            if (ad?.Attacker is BTPlayer btPlayer && ad.Damage > 0 && ad.Target != ad.Attacker)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(
+                    FloatingUiEventType.DamageDone,
+                    (long)ad.Damage + ad.CriticalDamage,
+                    ad.CriticalDamage > 0);
+            }
 		}
 
 		/// <summary>

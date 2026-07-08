@@ -195,6 +195,14 @@ namespace DOL.GS.Spells
             if (effectiveAmount > 0 && criticalAmount > 0)
                 MessageToCaster($"You heal for an extra {criticalAmount:0} hit points! ({criticalChance:0.##}%)", eChatType.CT_Spell);
 
+            if (Caster is BTPlayer healerBtPlayer && effectiveAmount > 0)
+            {
+                healerBtPlayer.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.HealingDone,
+                    effectiveAmount,
+                    criticalAmount > 0);
+            }
+
             foreach (GameLiving attacker in target.attackComponent.AttackerTracker.Attackers)
             {
                 if (attacker is GameNPC npc)

@@ -17,6 +17,7 @@ using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.API.Realtime;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
@@ -571,6 +572,12 @@ namespace DOL.GS
             if (BTPlayerType == BTPlayerType.LoadTestWizard) return;
 
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+
+            long totalDamage = (long)damageAmount + criticalAmount;
+            if (totalDamage > 0)
+            {
+                WebSocket?.SendFloatingUiEvent(FloatingUiEventType.DamageTaken, totalDamage, criticalAmount > 0);
+            }
         }
 
         // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
@@ -3092,6 +3099,16 @@ namespace DOL.GS
             if (WebSocket != null)
             {
                 WebSocket.SendUpdateQuestProgress(quest);
+                if (step != null)
+                {
+                    WebSocket.SendFloatingUiEvent(
+                        API.Realtime.FloatingUiEventType.QuestStepProgress,
+                        0,
+                        false,
+                        (int)step.Type,
+                        step.Current,
+                        step.Target);
+                }
             }
         }
 

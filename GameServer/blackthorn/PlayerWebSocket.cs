@@ -148,6 +148,41 @@ namespace DOL.GS
             });
         }
 
+        public void SendFloatingUiEvent(
+            FloatingUiEventType type,
+            long amount = 0,
+            bool crit = false,
+            int goalType = 0,
+            int current = 0,
+            int target = 0)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        return;
+                    }
+
+                    _ = LauncherSignalRNotifier.NotifyFloatingUiEventAsync(token, new FloatingUiEventMessage
+                    {
+                        Type = type,
+                        Amount = amount,
+                        Crit = crit,
+                        GoalType = goalType,
+                        Current = current,
+                        Target = target,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket floating UI event failed", ex);
+                }
+            });
+        }
+
         public void SendSpecSwap(string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
             Task.Run(() =>

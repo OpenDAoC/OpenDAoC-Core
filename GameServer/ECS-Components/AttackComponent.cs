@@ -1982,6 +1982,23 @@ namespace DOL.GS
             {
                 string targetName = ad.Target?.GetName(0, true, player.Client.Account.Language, ad.Target as GameNPC);
                 SendLocalizedMessage(player, messageKey, targetName);
+
+                if (player is BTPlayer btPlayer)
+                {
+                    switch (ad.AttackResult)
+                    {
+                        case eAttackResult.Blocked:
+                            btPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Blocked);
+                            break;
+                        case eAttackResult.Parried:
+                            btPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Parried);
+                            break;
+                        case eAttackResult.Evaded:
+                            btPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Evaded);
+                            break;
+                    }
+                }
+
                 return;
             }
 
@@ -1995,6 +2012,10 @@ namespace DOL.GS
                 case eAttackResult.Fumbled:
                 {
                     SendLocalizedMessage(player, "GamePlayer.Attack.Fumble");
+                    if (player is BTPlayer btPlayer)
+                    {
+                        btPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouFumbled);
+                    }
                     break;
                 }
                 case eAttackResult.HitStyle:
@@ -2024,6 +2045,11 @@ namespace DOL.GS
                     message += $" ({ad.MissChance:0.##}%)";
 
                 player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+                if (player is BTPlayer btPlayer)
+                {
+                    btPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouMissed);
+                }
             }
 
             static void SendHitMessages(GamePlayer player, WeaponAction action, AttackData ad)

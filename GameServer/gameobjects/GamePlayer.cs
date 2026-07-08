@@ -4062,6 +4062,11 @@ namespace DOL.GS
             if (notify)
                 base.GainRealmPoints(finalAmount);
 
+            if (finalAmount > 0 && this is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+            }
+
             RealmPoints += finalAmount;
             m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
 
@@ -4991,6 +4996,11 @@ namespace DOL.GS
 
             RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
 
+            if (finalXp > 0 && this is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.ExperienceGained, finalXp);
+            }
+
             Experience += finalXp;
 
             if (finalXp >= 0)
@@ -5683,23 +5693,41 @@ namespace DOL.GS
             {
                 // is done in game living because of guard
                 //case eAttackResult.Blocked : Out.SendMessage(ad.Attacker.GetName(0, true) + " attacks you and you block the blow!", eChatType.CT_Action, eChatLoc.CL_SystemWindow); break;
+                case eAttackResult.Blocked:
+                    if (this is BTPlayer defenderBtPlayer0)
+                    {
+                        defenderBtPlayer0.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouBlocked);
+                    }
+                    break;
                 case eAttackResult.Parried:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true)) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer)
+                    {
+                        defenderBtPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouParried);
+                    }
                     break;
                 case eAttackResult.Evaded:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true)) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer2)
+                    {
+                        defenderBtPlayer2.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouEvaded);
+                    }
                     break;
                 case eAttackResult.Fumbled:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer3)
+                    {
+                        defenderBtPlayer3.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Fumbled);
+                    }
                     break;
                 case eAttackResult.Missed:
                     if (ad.AttackType == AttackData.eAttackType.Spell)
@@ -5708,6 +5736,10 @@ namespace DOL.GS
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer4)
+                    {
+                        defenderBtPlayer4.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Missed);
+                    }
                     break;
                 case eAttackResult.HitStyle:
                 case eAttackResult.HitUnstyled:

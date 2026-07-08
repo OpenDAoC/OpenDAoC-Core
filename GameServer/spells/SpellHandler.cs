@@ -2660,6 +2660,11 @@ namespace DOL.GS.Spells
 			ad.IsSpellResisted = true;
 			target.OnAttackedByEnemy(ad);
 			Caster.OnAttackEnemy(ad);
+
+            if (Caster is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.SpellResisted);
+            }
 		}
 
 		/// <summary>
