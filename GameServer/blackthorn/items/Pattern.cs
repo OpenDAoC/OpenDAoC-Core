@@ -1457,6 +1457,9 @@ namespace DOL.GS
                 return 0;
 
             double value = spec.Field == AmplificationValueField.Damage ? spell.Damage : spell.Value;
+            if (UsesInvertedAmplificationValue(spell, spec, value))
+                value = Math.Abs(value);
+
             return spec.Normalize(value);
         }
 
@@ -1610,9 +1613,13 @@ namespace DOL.GS
             if (sourceSpell == null || !TryGetAmplificationSpec(sourceSpell.SpellType, sourceSpell.Radius > 0, out AmplificationTierSpec spec))
                 return null;
 
+            double lookupValue = newValue;
+            if (spec.Field == AmplificationValueField.Value && UsesInvertedAmplificationValue(sourceSpell, spec, sourceSpell.Value))
+                lookupValue = -Math.Abs(newValue);
+
             return spec.Field == AmplificationValueField.Damage
                 ? SkillBase.GetSpellByAttributes(sourceSpell.SpellType, newValue, sourceSpell.Value, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius)
-                : SkillBase.GetSpellByAttributes(sourceSpell.SpellType, sourceSpell.Damage, newValue, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius);
+                : SkillBase.GetSpellByAttributes(sourceSpell.SpellType, sourceSpell.Damage, lookupValue, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius);
         }
 
         public static byte GetRareAmplificationProcChance(byte procChance)
@@ -1853,6 +1860,13 @@ namespace DOL.GS
             };
 
             return spec.TierValue > 0;
+        }
+
+        private static bool UsesInvertedAmplificationValue(Spell spell, AmplificationTierSpec spec, double rawValue)
+        {
+            return spec.Field == AmplificationValueField.Value
+                && spell.SpellType == eSpellType.PowerHeal
+                && rawValue < 0;
         }
     }
 }
