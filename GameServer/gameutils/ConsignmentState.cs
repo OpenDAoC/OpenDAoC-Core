@@ -40,6 +40,25 @@ namespace DOL.GS
             }
         }
 
+        public void NotifyItemUpdate(GamePlayer player, int clientSlot, DbInventoryItem item)
+        {
+            ConsignmentState newState = null;
+
+            lock (_lock)
+            {
+                if (!_isDisposed)
+                {
+                    Dictionary<int, DbInventoryItem> updatedItems = new() { { clientSlot, item } };
+                    GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                    return;
+                }
+
+                newState = ConsignmentStateManager.GetState(_ownerId);
+            }
+
+            newState?.NotifyItemUpdate(player, clientSlot, item);
+        }
+
         public void WithdrawMoney(GamePlayer player, GameConsignmentMerchant consignmentMerchant)
         {
             lock (_lock)

@@ -106,6 +106,16 @@ namespace DOL.GS
             GetCache()?.RemoveObserver(player);
         }
 
+        public virtual void AddWebObserver(GamePlayer player)
+        {
+            GetCache()?.AddWebObserver(player);
+        }
+
+        public virtual void RemoveWebObserver(GamePlayer player)
+        {
+            GetCache()?.RemoveWebObserver(player);
+        }
+
         private VaultItemCache GetCache()
         {
             return VaultItemCacheManager.GetCache(this);
