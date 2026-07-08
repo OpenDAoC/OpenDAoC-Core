@@ -2630,7 +2630,12 @@ namespace DOL.GS
                 return 0;
             }
 
+            int healthBefore = Health;
+            bool showCampfireHealthMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.HealthRegenerationAmount, out int campfireHealthRegen);
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
+            if (showCampfireHealthMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -2684,8 +2689,14 @@ namespace DOL.GS
                 }
             }
 
+            int enduranceBefore = Endurance;
+            bool showCampfireEnduranceMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.EnduranceRegenerationAmount, out int campfireEnduranceRegen);
+
             if (regen != 0)
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
+
+            if (showCampfireEnduranceMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
 
             if (sprinting)
             {
@@ -7668,7 +7679,8 @@ namespace DOL.GS
                                                             DecrementPotionCharge(useItem);
                                                         }
 
-                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        if (spell.SpellType is not eSpellType.Tinderbox)
+                                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                     }
                                                 }
                                                 else

@@ -278,6 +278,8 @@ namespace DOL.GS
                     return eEffect.BodyEnergySpiritDebuff;
                 case eSpellType.ThidrankiRelicXPBuff:
                     return eEffect.ThidrankirelicXPBuff;
+                case eSpellType.TinderboxCampfireBuff:
+                    return eEffect.DamageAdd;
                 case eSpellType.ArcheryReduction:
                     return eEffect.ArcheryReduction;
 
