@@ -176,6 +176,66 @@ namespace DOL.GS.Scripts
             if (player == null || string.IsNullOrEmpty(locationName))
                 return false;
 
+            if (IsLocationUnlockedByDefault(player, locationName))
+                return true;
+
+            return unLock.TryGetValue(locationName, out var teleporters)
+                   && teleporters.Any(npc => player.ExploreList.Contains(npc.InternalID));
+        }
+
+        public static bool IsLocationUnlockedByDefault(GamePlayer player, string locationName)
+        {
+            if (player == null || string.IsNullOrEmpty(locationName))
+                return false;
+
+            switch (player.Realm)
+            {
+                case eRealm.Albion:
+                    switch (locationName)
+                    {
+                        case "Camelot":
+                        case "Housing":
+                            return player.Level >= 1;
+                        case "Castle Sauvage":
+                        case "Snowdonia Fortress":
+                            return player.Level >= 10;
+                    }
+                    break;
+                case eRealm.Midgard:
+                    switch (locationName)
+                    {
+                        case "Jordheim":
+                        case "Housing":
+                            return player.Level >= 1;
+                        case "Svasud Faste":
+                        case "Vindsaul Faste":
+                            return player.Level >= 10;
+                    }
+                    break;
+                case eRealm.Hibernia:
+                    switch (locationName)
+                    {
+                        case "Tir na Nog":
+                        case "Housing":
+                            return player.Level >= 1;
+                        case "Druim Ligen":
+                        case "Druim Cain":
+                            return player.Level >= 10;
+                    }
+                    break;
+            }
+
+            return false;
+        }
+
+        public static bool IsLocationUnlockedForPlayer(BTPlayer player, string locationName)
+        {
+            if (player == null || string.IsNullOrEmpty(locationName))
+                return false;
+
+            if (IsLocationUnlockedByDefault(player, locationName))
+                return true;
+
             return unLock.TryGetValue(locationName, out var teleporters)
                    && teleporters.Any(npc => player.ExploreList.Contains(npc.InternalID));
         }
@@ -466,7 +526,7 @@ namespace DOL.GS.Scripts
                 foreach (string location in locationsToCheck)
                 {
                     if (!unLock.TryGetValue(location, out var npcs)) continue;
-                    if (npcs.Any(npc => btplayer.ExploreList.Contains(npc.InternalID)))
+                    if (IsLocationUnlockedForPlayer(btplayer, location))
                         unlockedLocations.Add(location);
                     else
                         lockedLocations.Add(location);
@@ -566,14 +626,10 @@ namespace DOL.GS.Scripts
             }
             else
             {
-                housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
-                                  && housingTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-                tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
-                              && tnnTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-                camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
-                                  && camelotTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-                jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
-                               && jordTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+                housingUnlocked = IsLocationUnlockedForPlayer(btPlayer, "Housing");
+                tnnUnlocked = IsLocationUnlockedForPlayer(btPlayer, "Tir na Nog");
+                camelotUnlocked = IsLocationUnlockedForPlayer(btPlayer, "Camelot");
+                jordUnlocked = IsLocationUnlockedForPlayer(btPlayer, "Jordheim");
             }
 
             switch (btPlayer.Realm)
@@ -1132,14 +1188,10 @@ namespace DOL.GS.Scripts
 
         private bool IsTeleporterUnlocked(DbTeleport port, BTPlayer player)
         {
-            var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
-                                  && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
-                              && tnnTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
-                                  && camelotTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
-                               && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var housingUnlocked = IsLocationUnlockedForPlayer(player, "Housing");
+            var tnnUnlocked = IsLocationUnlockedForPlayer(player, "Tir na Nog");
+            var camelotUnlocked = IsLocationUnlockedForPlayer(player, "Camelot");
+            var jordUnlocked = IsLocationUnlockedForPlayer(player, "Jordheim");
             var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
             
             if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER || player.Client.Account.PrivLevel > 1)
@@ -1184,8 +1236,7 @@ namespace DOL.GS.Scripts
                     break;
             }
             
-            return unLock.TryGetValue(port.TeleportID, out var teleporters)
-                   && teleporters.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            return IsLocationUnlockedForPlayer(player, port.TeleportID);
         }
 
         /// <summary>
