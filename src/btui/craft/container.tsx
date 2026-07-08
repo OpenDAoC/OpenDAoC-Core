@@ -86,7 +86,7 @@ function CraftContainer() {
     Enhance: readSelectedTab() === "Enhance",
   }));
   const SIZE = {
-    Width: 943,
+    Width: 754,
     Height: 620,
   };
 

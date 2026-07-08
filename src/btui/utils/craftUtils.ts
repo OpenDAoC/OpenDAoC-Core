@@ -34,6 +34,29 @@ export function getCraftItemClassName(
   return "daoc-purple";
 }
 
+export function getCraftItemColor(
+  playerInfo: PlayerInfo,
+  chosenCraftSkill: eCraftingSkill,
+  item: any,
+): string {
+  switch (getCraftItemClassName(playerInfo, chosenCraftSkill, item)) {
+    case "daoc-gray":
+      return "#a5a5a5";
+    case "daoc-green":
+      return "#94ef7b";
+    case "daoc-blue":
+      return "#6363fb";
+    case "daoc-yellow":
+      return "#f6ef00";
+    case "daoc-orange":
+      return "#fe8331";
+    case "daoc-red":
+      return "#f50000";
+    default:
+      return "#ad29f2";
+  }
+}
+
 export function getCraftSkill(
   playerInfo: PlayerInfo,
   chosenCraftSkill: eCraftingSkill,

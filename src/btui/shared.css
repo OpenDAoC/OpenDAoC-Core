@@ -2271,8 +2271,11 @@ select.keep-reforge-field {
 }
 
 .btui-button-icon-variant {
+  /*
   --btui-button-height: 34px;
-  --btui-button-min-width: 34px;
+  --btui-button-min-width: 34px;*/
+  --btui-button-height: unset;
+  --btui-button-min-width: 0px;
   --btui-button-icon-size: 18px;
   width: var(--btui-button-height);
   min-width: var(--btui-button-min-width);
@@ -3282,6 +3285,11 @@ select.keep-reforge-field {
   position: relative;
   border: 1px solid rgba(77, 70, 61, 0.82);
   background:
+    radial-gradient(
+      140px 140px at 50px 46px,
+      rgba(211, 163, 72, 0.1),
+      transparent 70%
+    ),
     linear-gradient(180deg, rgba(20, 19, 17, 0.94), rgba(8, 8, 7, 0.96)),
     rgba(0, 0, 0, 0.9);
   padding: 10px;
@@ -3292,9 +3300,22 @@ select.keep-reforge-field {
 
 .craft-recipe-main-slot {
   box-shadow:
+    inset 0 0 8px rgba(0, 0, 0, 0.75),
     inset 0 0 0 1px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(120, 101, 71, 0.42),
-    0 0 14px rgba(211, 163, 72, 0.08);
+    0 0 0 3px rgba(4, 4, 3, 0.92),
+    0 0 0 4px rgba(120, 101, 71, 0.48),
+    0 0 16px rgba(211, 163, 72, 0.14);
+}
+
+.craft-recipe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(74, 64, 48, 0.75);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 3px 8px;
+  line-height: 1;
 }
 
 .craft-ingredients-table {
@@ -3309,12 +3330,12 @@ select.keep-reforge-field {
 .craft-ingredient-row {
   display: grid;
   min-height: 40px;
-  grid-template-columns: 32px minmax(0, 1fr) 118px 72px;
+  grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
-  padding: 12px 14px;
+  padding: 10px 11px;
 }
 
 .craft-total-price,
@@ -3360,17 +3381,6 @@ select.keep-reforge-field {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.025),
     inset 0 0 0 1px rgba(0, 0, 0, 0.72);
-}
-
-.craft-quantity-stepper .craft-stepper-button,
-.craft-quantity-stepper .craft-stepper-input {
-  border-top: 0;
-  border-bottom: 0;
-}
-
-.craft-quantity-stepper .craft-stepper-button {
-  border-color: rgba(73, 68, 61, 0.72);
-  background: rgba(8, 8, 8, 0.78);
 }
 
 .craft-quantity-stepper .craft-stepper-input {
