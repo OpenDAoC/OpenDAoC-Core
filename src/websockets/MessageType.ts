@@ -23,5 +23,6 @@ export enum MessageType {
   LootRollUpdate = 23,
   RefetchExplorationPolygons = 24,
   PlayerMoneyWeight = 25,
+  FloatingUiEvent = 26,
   Ping = 99,
 }

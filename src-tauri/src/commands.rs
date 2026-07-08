@@ -1276,6 +1276,13 @@ pub async fn open_webview_window(
             height = 300.0;
             window_name_label = "Tips".to_string();
         }
+        "FloatingUI" | "FloatingUi" => {
+            url = "/btui/floating-ui".to_string();
+            type_str = "FloatingUi";
+            width = 256.0;
+            height = 256.0;
+            window_name_label = "FloatingUI".to_string();
+        }
         "Template" => {
             url = "/btui/template".to_string();
             type_str = "Template";
@@ -1327,6 +1334,23 @@ pub async fn open_webview_window(
             force_show,
             extra_data
         );
+
+        if type_str == "FloatingUi" && is_visible {
+            if let Some(payload) = extra_data
+                .as_ref()
+                .and_then(|extra| extra.payload.as_ref())
+            {
+                let payload_json = payload.to_string();
+                let event_script = format!(
+                    "window.dispatchEvent(new CustomEvent('floating-ui-batch', {{ detail: {} }}));",
+                    payload_json
+                );
+                let _ = win.eval(&event_script);
+            }
+            let _ = win.set_ignore_cursor_events(true);
+            return Ok(());
+        }
+
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
             "Map" | "Craft" | "Group" | "MiniMenu" | "MiniMenuToggle"
@@ -1355,12 +1379,21 @@ pub async fn open_webview_window(
             }
         }
 
+        let floating_payload = extra_data
+            .as_ref()
+            .and_then(|extra| extra.payload.as_ref())
+            .cloned();
+
         let storage_script = build_window_storage_script(
             tab_name,
             extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
         );
         if !storage_script.is_empty() {
             let _ = win.eval(&storage_script);
+        }
+
+        if type_str == "FloatingUi" {
+            let _ = win.set_ignore_cursor_events(true);
         }
 
         // Disable animations FIRST before any other window operations
@@ -1434,6 +1467,12 @@ pub async fn open_webview_window(
                 "windowName": window_name_label,
             }),
         );
+
+        if type_str == "FloatingUi" {
+            if let Some(payload) = floating_payload {
+                let _ = win.emit("floatinguievent", payload);
+            }
+        }
 
         // Small delay before the explicit safety-net focus restore.
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -1518,6 +1557,21 @@ pub async fn open_webview_window(
         }
     }
 
+    if type_str == "FloatingUi" {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+            let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y + (monitor_height * 0.55 - final_height / 2.0).max(0.0);
+        }
+    }
+
     // Create window as HIDDEN initially to avoid event loop warnings
     let mut builder = WebviewWindowBuilder::new(
         &app,
@@ -1586,6 +1640,18 @@ pub async fn open_webview_window(
     match builder.build() {
         Ok(win) => {
             log::info!("[WindowHandler] Window created: {}", window_name_label);
+
+            if type_str == "FloatingUi" {
+                let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
+                let _ = win.set_ignore_cursor_events(true);
+                let _ = win.show();
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = win.hwnd() {
+                    unsafe {
+                        crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                    }
+                }
+            }
 
             // Disable animations BEFORE showing the window
             #[cfg(target_os = "windows")]

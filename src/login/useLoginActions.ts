@@ -684,6 +684,14 @@ export function useLoginActions({
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
+          window.setTimeout(() => {
+            void signalRService
+              .setWindowOpen("FloatingUI", true)
+              .catch(() => {});
+            void openWindow({ WindowName: "FloatingUI" }, undefined, {
+              forceShow: true,
+            });
+          }, 1200);
           if (shouldAutoOpenMiniMenuOnLogin()) {
             window.setTimeout(() => {
               void openWindow({ WindowName: "MiniMenuToggle" }, undefined, {

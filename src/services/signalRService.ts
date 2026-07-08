@@ -10,6 +10,7 @@ import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
+import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
 export class SignalRService {
   private connection: HubConnection | null = null;
@@ -20,6 +21,13 @@ export class SignalRService {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalDisconnect = false;
   private readonly reconnectDelayMs = 15000;
+  private floatingUiOpenRequested = false;
+  private floatingUiBatch: Array<{
+    type: number;
+    amount: number;
+    crit: boolean;
+  }> = [];
+  private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
   async connect(token?: string): Promise<void> {
     this.intentionalDisconnect = false;
@@ -99,6 +107,12 @@ export class SignalRService {
     this.connectPromise = null;
     this.connection = null;
     this.token = undefined;
+    this.floatingUiOpenRequested = false;
+    this.floatingUiBatch = [];
+    if (this.floatingUiFlushTimer) {
+      clearTimeout(this.floatingUiFlushTimer);
+      this.floatingUiFlushTimer = null;
+    }
 
     if (connection && connection.state !== HubConnectionState.Disconnected) {
       await connection.stop();
@@ -271,6 +285,14 @@ export class SignalRService {
     });
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
+      if (Number(message.State) === 4) {
+        this.pushFloatingUiEvent({
+          type: 0,
+          amount: 0,
+          crit: false,
+        });
+      }
+
       handleServerMessage({
         Type: MessageType.ClientState,
         Data: {
@@ -595,6 +617,34 @@ export class SignalRService {
       },
     );
 
+    connection.on(
+      "FloatingUiEventReceived",
+      (message: {
+        type?: number;
+        amount?: number;
+        crit?: boolean;
+        Type?: number;
+        Amount?: number;
+        Crit?: boolean;
+      }) => {
+        const data = {
+          type: Number(message.type ?? message.Type ?? 0),
+          amount: Number(message.amount ?? message.Amount ?? 0),
+          crit: Boolean(message.crit ?? message.Crit),
+        };
+
+        if (isTauri) {
+          this.pushFloatingUiEvent(data);
+          return;
+        }
+
+        handleServerMessage({
+          Type: MessageType.FloatingUiEvent,
+          Data: data,
+        });
+      },
+    );
+
     connection.on("ServerMessage", (messageJson: string) => {
       try {
         handleServerMessage(JSON.parse(messageJson));
@@ -611,6 +661,43 @@ export class SignalRService {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+  }
+
+  private pushFloatingUiEvent(data: {
+    type: number;
+    amount: number;
+    crit: boolean;
+  }): void {
+    if (!isTauri) {
+      return;
+    }
+
+    if (!this.floatingUiOpenRequested) {
+      this.floatingUiOpenRequested = true;
+      void this.setWindowOpen("FloatingUI", true).catch(() => {
+        this.floatingUiOpenRequested = false;
+      });
+    }
+
+    this.floatingUiBatch.push(data);
+
+    if (this.floatingUiFlushTimer) {
+      return;
+    }
+
+    this.floatingUiFlushTimer = setTimeout(() => {
+      const events = [...this.floatingUiBatch];
+      this.floatingUiBatch = [];
+      this.floatingUiFlushTimer = null;
+
+      void openWindow(
+        { WindowName: "FloatingUI" },
+        { events },
+        { forceShow: true },
+      ).catch(() => {
+        this.floatingUiOpenRequested = false;
+      });
+    }, 24);
   }
 
   private scheduleReconnect(reason: string): void {
