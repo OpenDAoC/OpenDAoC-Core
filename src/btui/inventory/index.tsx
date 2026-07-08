@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
+import Tooltip from "rc-tooltip";
+import ItemTooltip from "../components/ItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
@@ -1399,7 +1401,7 @@ function InventoryWindow() {
               style={{ width: invColumnWidth }}
             >
               <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-                <div className="pointer-events-none absolute left-0 top-1/2 -translate-y-[calc(50%+10px)] flex flex-col gap-0.5 text-sm">
+                <div className="pointer-events-none absolute left-0 top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
                   <div
                     className={
                       inventoryItems.length === 40
@@ -2070,7 +2072,7 @@ function InventoryWindow() {
                 className="relative flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
-                <div className="relative z-40 pt-2 pb-1 flex items-center gap-1">
+                <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
                     <button
                       key={tab.key}
@@ -2357,30 +2359,48 @@ function InventoryWindow() {
                               <div
                                 key={row.key}
                                 data-search-row
-                                title={row.source.title}
                                 className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-800/60"
                               >
-                                <div
-                                  className="h-[24px] w-[24px] shrink-0 rounded"
-                                  style={{
-                                    background: getItemImageUrl2(
-                                      row.model,
-                                      0.75,
-                                      iconVersion,
-                                    ),
-                                  }}
-                                />
-                                <div className="min-w-0 flex-1 truncate text-left text-sm ysabeauBold">
-                                  {row.name}
-                                  {row.totalCount > 1 && (
-                                    <span className="text-neutral-400">
-                                      {" "}
-                                      ×{row.totalCount}
-                                    </span>
-                                  )}
-                                </div>
+                                <Tooltip
+                                  overlayClassName="pop-in"
+                                  destroyTooltipOnHide={true}
+                                  placement="right"
+                                  trigger={["hover"]}
+                                  overlay={
+                                    <ItemTooltip
+                                      item={row.item}
+                                      showIcon={true}
+                                      playerLevel={playerInfo?.level || 1}
+                                    />
+                                  }
+                                >
+                                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                                    <div
+                                      className="h-[24px] w-[24px] shrink-0 rounded"
+                                      style={{
+                                        background: getItemImageUrl2(
+                                          row.model,
+                                          0.75,
+                                          iconVersion,
+                                        ),
+                                      }}
+                                    />
+                                    <div className="min-w-0 flex-1 truncate text-left text-sm ysabeauBold">
+                                      {row.name}
+                                      {row.totalCount > 1 && (
+                                        <span className="text-neutral-400">
+                                          {" "}
+                                          ×{row.totalCount}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </Tooltip>
                                 {row.source.label && (
-                                  <div className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300">
+                                  <div
+                                    title={row.source.title}
+                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300"
+                                  >
                                     {row.source.label}
                                   </div>
                                 )}

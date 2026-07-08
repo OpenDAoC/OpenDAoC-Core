@@ -112,6 +112,15 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       });
     };
 
+    const activateInput = () => {
+      clearBlurTimer();
+      inputActiveRef.current = true;
+      invoke("set_btui_input_focus", { focused: true }).catch((err) => {
+        console.error("[BTUIInputFocus] activate failed:", err);
+        inputActiveRef.current = false;
+      });
+    };
+
     const finishDragSuppression = () => {
       const wasSuppressed = dragSuppressRef.current;
       dragSuppressRef.current = false;
@@ -134,11 +143,7 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       clearBlurTimer();
 
       if (!inputActiveRef.current) {
-        inputActiveRef.current = true;
-        invoke("set_btui_input_focus", { focused: true }).catch((err) => {
-          console.error("[BTUIInputFocus] activate failed:", err);
-          inputActiveRef.current = false;
-        });
+        activateInput();
       }
     };
 
@@ -199,11 +204,36 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
         return;
       }
 
-      if (isTextInput(e.target)) return;
+      if (isTextInput(e.target)) {
+        // Re-activate when the overlay lacks OS keyboard focus. This happens
+        // after the user clicks the game window: Rust's window_listener runs
+        // force_disable_input (restoring WS_EX_NOACTIVATE) but leaves the
+        // frontend's inputActiveRef stale. Clicking back into the field does
+        // not fire focusin (it is still the DOM activeElement), so without
+        // this the overlay never regains keyboard focus and typing is broken.
+        // WS_EX_NOACTIVATE prevents the click from activating the window, so
+        // document.hasFocus() staying false is a reliable signal here.
+        if (!inputActiveRef.current || !document.hasFocus()) {
+          activateInput();
+        }
+        return;
+      }
       if (!inputActiveRef.current) return;
       if (options.stickyWithinWindow) return;
 
       deactivateInput("[BTUIInputFocus] deactivate-on-click failed:");
+    };
+
+    // When the overlay loses OS focus (e.g. the user clicks the game window),
+    // Rust's window_listener runs force_disable_input, restoring
+    // WS_EX_NOACTIVATE and clearing INPUT_MODE_ACTIVE. Resync our local flag so
+    // the next click on a text field re-activates input mode instead of being
+    // suppressed as redundant. Skipped mid-drag so native title-bar dragging
+    // (which can transiently blur) does not clobber the drag reconciliation.
+    const onWindowBlur = () => {
+      if (dragSuppressRef.current) return;
+      clearBlurTimer();
+      inputActiveRef.current = false;
     };
 
     // Use the bubbling focusin/focusout events so a single listener on
@@ -211,11 +241,13 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
+    window.addEventListener("blur", onWindowBlur);
 
     return () => {
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
+      window.removeEventListener("blur", onWindowBlur);
       clearBlurTimer();
       dragSuppressRef.current = false;
       clearDragMouseUpHandler();
