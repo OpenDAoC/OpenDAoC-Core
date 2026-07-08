@@ -1045,12 +1045,6 @@ pub async fn open_webview_window(
     dto: OpenWindowDto,
     extra_data: Option<OpenWindowExtra>,
 ) -> Result<(), String> {
-    log::info!(
-        "[WindowHandler] open_webview_window request: window_name={}, extra_data={:?}",
-        dto.window_name,
-        extra_data
-    );
-
     let mut window_name_label = dto.window_name.clone();
     let mut url = String::new();
     let mut width: f64 = 470.0;
@@ -1343,14 +1337,6 @@ pub async fn open_webview_window(
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
         let is_visible = win.is_visible().unwrap_or(false);
-        log::info!(
-            "[WindowHandler] found existing window label={} requested={} visible={} force_show={} extra_data={:?}",
-            label_lower,
-            dto.window_name,
-            is_visible,
-            force_show,
-            extra_data
-        );
 
         if type_str == "FloatingUi" && is_visible {
             if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {

@@ -29,6 +29,15 @@ import {
   readStoredIconVersion,
   setStoredIconVersion,
 } from "../btui/hooks/useIconVersion";
+import {
+  clampFloatingUiFontSize,
+  DEFAULT_FLOATING_UI_APPEARANCE,
+  FLOATING_UI_APPEARANCE_OPTIONS,
+  type FloatingUiAppearanceKey,
+  normalizeFloatingUiAppearanceMap,
+  normalizeFloatingUiFontColor,
+  writeFloatingUiAppearanceSettings,
+} from "../btui/floating-ui/settings";
 
 const FEATURED_PANELS = [
   {
@@ -2107,6 +2116,9 @@ export function SettingsPanel({
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
+  const floatingUiAppearance = normalizeFloatingUiAppearanceMap(
+    config.uiOptions?.floatingUiAppearance,
+  );
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -2240,6 +2252,60 @@ export function SettingsPanel({
         linuxGameLaunchMode,
         linuxGameCustomCommand,
         nameplateDistancePatch: nextPatch,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setFloatingUiAppearance = (
+    key: FloatingUiAppearanceKey,
+    nextValues: {
+      enabled?: boolean;
+      fontColor?: string;
+      fontSize?: number;
+    },
+  ) => {
+    const currentAppearance = floatingUiAppearance[key];
+    const nextAppearance = {
+      ...floatingUiAppearance,
+      [key]: {
+        enabled: nextValues.enabled ?? currentAppearance.enabled,
+        fontColor:
+          normalizeFloatingUiFontColor(
+            nextValues.fontColor ?? currentAppearance.fontColor,
+          ) || currentAppearance.fontColor,
+        fontSize: clampFloatingUiFontSize(
+          nextValues.fontSize ?? currentAppearance.fontSize,
+        ),
+      },
+    };
+    writeFloatingUiAppearanceSettings(nextAppearance);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        linuxGameCustomCommand,
+        floatingUiAppearance: nextAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const resetFloatingUiAppearance = () => {
+    const nextAppearance = DEFAULT_FLOATING_UI_APPEARANCE;
+    writeFloatingUiAppearanceSettings(nextAppearance);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        keepBtuiVisibleOnBlur,
+        btuiWindowMode,
+        linuxGameLaunchMode,
+        linuxGameCustomCommand,
+        floatingUiAppearance: nextAppearance,
       },
     };
     onConfigChange(nextConfig);
@@ -2704,6 +2770,129 @@ export function SettingsPanel({
                     <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
                     <span>Max</span>
                   </span>
+                </div>
+              </div>
+              <div className="settings-section-label">Floating UI</div>
+              <div className="settings-slider-field">
+                <div className="settings-slider-header">
+                  <button
+                    type="button"
+                    className="settings-mini-action-btn"
+                    onClick={() => resetFloatingUiAppearance()}
+                  >
+                    Default
+                  </button>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.4rem",
+                    marginTop: "0.25rem",
+                  }}
+                >
+                  {FLOATING_UI_APPEARANCE_OPTIONS.map((option, index) => {
+                    const appearance = floatingUiAppearance[option.key];
+
+                    return (
+                      <div
+                        key={option.key}
+                        style={{
+                          paddingTop: index === 0 ? 0 : "0.45rem",
+                          borderTop:
+                            index === 0
+                              ? "none"
+                              : "1px solid rgba(148, 163, 184, 0.14)",
+                        }}
+                      >
+                        <div
+                          className="settings-slider-header"
+                          style={{ gap: "0.75rem", alignItems: "center" }}
+                        >
+                          <span>{option.label}</span>
+                          <button
+                            type="button"
+                            className="settings-toggle-row"
+                            onClick={() =>
+                              setFloatingUiAppearance(option.key, {
+                                enabled: !appearance.enabled,
+                              })
+                            }
+                            style={{
+                              width: "auto",
+                              marginLeft: "auto",
+                              padding: 0,
+                              background: "transparent",
+                              border: "none",
+                              gap: "0.5rem",
+                            }}
+                          >
+                            <span
+                              className="settings-toggle-copy"
+                              style={{ width: "auto" }}
+                            >
+                              <span className="settings-toggle-desc">
+                                {appearance.enabled ? "On" : "Off"}
+                              </span>
+                            </span>
+                            <span
+                              className={`settings-toggle ${appearance.enabled ? "settings-toggle-on" : ""}`}
+                            >
+                              <span className="settings-toggle-knob" />
+                            </span>
+                          </button>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "0.55rem",
+                            alignItems: "center",
+                            marginTop: "0.3rem",
+                          }}
+                        >
+                          <input
+                            type="color"
+                            value={appearance.fontColor}
+                            onChange={(event) =>
+                              setFloatingUiAppearance(option.key, {
+                                fontColor: event.target.value,
+                              })
+                            }
+                            aria-label={`${option.label} color`}
+                            style={{
+                              width: "38px",
+                              height: "28px",
+                              padding: 0,
+                              border: "1px solid rgba(148, 163, 184, 0.35)",
+                              borderRadius: "6px",
+                              background: "rgba(15, 23, 42, 0.88)",
+                              flexShrink: 0,
+                            }}
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            max={48}
+                            step={1}
+                            value={appearance.fontSize}
+                            onChange={(event) =>
+                              setFloatingUiAppearance(option.key, {
+                                fontSize: Number(event.target.value),
+                              })
+                            }
+                            aria-label={`${option.label} font size`}
+                            className="settings-command-field"
+                            style={{
+                              width: "88px",
+                              minHeight: "28px",
+                              padding: "0.25rem 0.5rem",
+                              resize: "none",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </>

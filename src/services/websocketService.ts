@@ -5,6 +5,7 @@ import { Config, LogFilter } from "../models/config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { signalRService } from "./signalRService";
+import { DEFAULT_FLOATING_UI_APPEARANCE } from "../btui/floating-ui/settings";
 
 export class WebSocketService {
   private token: string | undefined = undefined;
@@ -28,6 +29,7 @@ export class WebSocketService {
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
+      floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: 1800,

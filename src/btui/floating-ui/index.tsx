@@ -4,7 +4,6 @@ import { WindowType } from "../../util";
 import { isInExecutable } from "../../http/http";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useListen } from "../../hooks/useListen";
-
 const SIZE = {
   Width: 256,
   Height: 256,
@@ -44,6 +43,7 @@ type FloatingUiBatchPayload = {
 };
 
 type FloatingMessageStyle = {
+  queueKey: string;
   color: string;
   startFontSize: number;
   startOffsetY: number;
@@ -204,6 +204,7 @@ function getDirection(eventType: string): "up" | "down" {
     case "Fumbled":
     case "Missed":
     case "QuestStepProgress":
+    case "RealmPointsGained":
       return "down";
     case "YouFumbled":
     case "YouMissed":
@@ -233,6 +234,7 @@ function buildFloatingMessage(
   switch (eventType) {
     case "DamageDone":
       return {
+        queueKey: eventType,
         text: buildAmountText(amount, "0"),
         color: DAMAGE_DONE_COLOR,
         startFontSize,
@@ -244,6 +246,7 @@ function buildFloatingMessage(
       };
     case "DamageTaken":
       return {
+        queueKey: eventType,
         text: buildAmountText(amount, "0"),
         color: DAMAGE_TAKEN_COLOR,
         startFontSize,
@@ -255,6 +258,7 @@ function buildFloatingMessage(
       };
     case "HealingDone":
       return {
+        queueKey: eventType,
         text: buildAmountText(amount, "0", "+"),
         color: HEALING_DONE_COLOR,
         startFontSize,
@@ -266,6 +270,7 @@ function buildFloatingMessage(
       };
     case "SpellResisted":
       return {
+        queueKey: eventType,
         text: "resisted",
         color: SPELL_RESISTED_COLOR,
         startFontSize,
@@ -277,6 +282,7 @@ function buildFloatingMessage(
       };
     case "RealmPointsGained":
       return {
+        queueKey: eventType,
         text: buildAmountText(amount, "RP", "+", " RP"),
         color: REALM_POINTS_COLOR,
         startFontSize,
@@ -288,6 +294,7 @@ function buildFloatingMessage(
       };
     case "ExperienceGained":
       return {
+        queueKey: eventType,
         text: buildAmountText(amount, "XP", "+", " XP"),
         color: EXPERIENCE_COLOR,
         startFontSize,
@@ -299,6 +306,7 @@ function buildFloatingMessage(
       };
     case "QuestStepProgress":
       return {
+        queueKey: eventType,
         text: buildQuestProgressText(payload),
         color: QUEST_PROGRESS_COLOR,
         startFontSize,
@@ -314,6 +322,7 @@ function buildFloatingMessage(
     case "YouMissed":
     case "YouFumbled":
       return {
+        queueKey: eventType,
         text: formatEnumLabel(eventType),
         color: AVOIDANCE_COLOR,
         startFontSize,
@@ -330,6 +339,7 @@ function buildFloatingMessage(
     case "Fumbled":
     case "Missed":
       return {
+        queueKey: eventType,
         text: formatEnumLabel(eventType),
         color: FAILURE_COLOR,
         startFontSize,
@@ -388,11 +398,16 @@ function FloatingUi() {
       return;
     }
 
-    const createdMessages = nextMessages.map((message, index) => {
+    const queuedMessageCounts: Record<string, number> = {};
+
+    const createdMessages = nextMessages.map((message) => {
+      const queueDepth = queuedMessageCounts[message.queueKey] ?? 0;
+      queuedMessageCounts[message.queueKey] = queueDepth + 1;
+
       return {
         ...message,
         id: nextIdRef.current++,
-        delayMs: index * MESSAGE_STAGGER_MS,
+        delayMs: queueDepth * MESSAGE_STAGGER_MS,
       };
     });
 
