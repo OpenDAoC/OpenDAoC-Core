@@ -4,6 +4,16 @@ import { WindowType } from "../../util";
 import { isInExecutable } from "../../http/http";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useListen } from "../../hooks/useListen";
+import {
+  DEFAULT_FLOATING_UI_FONT_SIZE,
+  FLOATING_UI_SETTINGS_CHANGED_EVENT,
+  FLOATING_UI_SETTINGS_STORAGE_KEY,
+  getFloatingUiAppearanceKeyForEventType,
+  readFloatingUiAppearanceSettings,
+  type FloatingUiAppearanceKey,
+  type FloatingUiAppearanceMap,
+} from "./settings";
+
 const SIZE = {
   Width: 256,
   Height: 256,
@@ -43,6 +53,7 @@ type FloatingUiBatchPayload = {
 };
 
 type FloatingMessageStyle = {
+  appearanceKey: FloatingUiAppearanceKey;
   queueKey: string;
   color: string;
   startFontSize: number;
@@ -219,24 +230,38 @@ function getDirection(eventType: string): "up" | "down" {
 
 function buildFloatingMessage(
   payload: FloatingUiPayload,
+  appearance: FloatingUiAppearanceMap,
 ): FloatingMessageStyle | null {
   const eventType = resolveEventType(payload.type);
   if (eventType === null) {
     return null;
   }
 
+  const appearanceKey = getFloatingUiAppearanceKeyForEventType(eventType);
+  if (appearanceKey === null) {
+    return null;
+  }
+
   const amount = toFiniteNumber(payload.amount);
   const crit = Boolean(payload.crit);
   const direction = getDirection(eventType);
-  const startFontSize = crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE;
+  const appearanceSettings = appearance[appearanceKey];
+  if (!appearanceSettings.enabled) {
+    return null;
+  }
+  const fontScale = appearanceSettings.fontSize / DEFAULT_FLOATING_UI_FONT_SIZE;
+  const startFontSize = Math.round(
+    (crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE) * fontScale,
+  );
   const popScale = crit ? 1.16 : 1.08;
 
   switch (eventType) {
     case "DamageDone":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildAmountText(amount, "0"),
-        color: DAMAGE_DONE_COLOR,
+        color: appearanceSettings.fontColor || DAMAGE_DONE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -246,9 +271,10 @@ function buildFloatingMessage(
       };
     case "DamageTaken":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildAmountText(amount, "0"),
-        color: DAMAGE_TAKEN_COLOR,
+        color: appearanceSettings.fontColor || DAMAGE_TAKEN_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -258,9 +284,10 @@ function buildFloatingMessage(
       };
     case "HealingDone":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildAmountText(amount, "0", "+"),
-        color: HEALING_DONE_COLOR,
+        color: appearanceSettings.fontColor || HEALING_DONE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -270,9 +297,10 @@ function buildFloatingMessage(
       };
     case "SpellResisted":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: "resisted",
-        color: SPELL_RESISTED_COLOR,
+        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -282,9 +310,10 @@ function buildFloatingMessage(
       };
     case "RealmPointsGained":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildAmountText(amount, "RP", "+", " RP"),
-        color: REALM_POINTS_COLOR,
+        color: appearanceSettings.fontColor || REALM_POINTS_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -294,9 +323,10 @@ function buildFloatingMessage(
       };
     case "ExperienceGained":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildAmountText(amount, "XP", "+", " XP"),
-        color: EXPERIENCE_COLOR,
+        color: appearanceSettings.fontColor || EXPERIENCE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -306,9 +336,10 @@ function buildFloatingMessage(
       };
     case "QuestStepProgress":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: buildQuestProgressText(payload),
-        color: QUEST_PROGRESS_COLOR,
+        color: appearanceSettings.fontColor || QUEST_PROGRESS_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -322,9 +353,10 @@ function buildFloatingMessage(
     case "YouMissed":
     case "YouFumbled":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: formatEnumLabel(eventType),
-        color: AVOIDANCE_COLOR,
+        color: appearanceSettings.fontColor || AVOIDANCE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -339,9 +371,10 @@ function buildFloatingMessage(
     case "Fumbled":
     case "Missed":
       return {
+        appearanceKey,
         queueKey: eventType,
         text: formatEnumLabel(eventType),
-        color: FAILURE_COLOR,
+        color: appearanceSettings.fontColor || FAILURE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -382,6 +415,14 @@ function FloatingUi() {
   const removalTimersRef = useRef<number[]>([]);
   const hasConsumedInitialPayloadRef = useRef(false);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
+  const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
+    readFloatingUiAppearanceSettings,
+  );
+  const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
+
+  useEffect(() => {
+    appearanceRef.current = appearance;
+  }, [appearance]);
 
   const clearTimers = () => {
     for (const timerId of removalTimersRef.current) {
@@ -392,7 +433,7 @@ function FloatingUi() {
 
   const appendMessages = (payloads: FloatingUiPayload[]) => {
     const nextMessages = payloads
-      .map((payload) => buildFloatingMessage(payload))
+      .map((payload) => buildFloatingMessage(payload, appearanceRef.current))
       .filter((message): message is FloatingMessageStyle => Boolean(message));
     if (nextMessages.length === 0) {
       return;
@@ -428,6 +469,36 @@ function FloatingUi() {
       removalTimersRef.current.push(removalTimer);
     }
   };
+
+  useEffect(() => {
+    const syncAppearance = (nextAppearance?: FloatingUiAppearanceMap) => {
+      setAppearance(nextAppearance ?? readFloatingUiAppearanceSettings());
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === FLOATING_UI_SETTINGS_STORAGE_KEY) {
+        syncAppearance();
+      }
+    };
+    const handleAppearanceChanged = (event: Event) => {
+      syncAppearance(
+        (event as CustomEvent<FloatingUiAppearanceMap | undefined>).detail,
+      );
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(
+      FLOATING_UI_SETTINGS_CHANGED_EVENT,
+      handleAppearanceChanged,
+    );
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(
+        FLOATING_UI_SETTINGS_CHANGED_EVENT,
+        handleAppearanceChanged,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     if (!isInExecutable()) {
