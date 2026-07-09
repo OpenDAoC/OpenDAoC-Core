@@ -230,6 +230,15 @@ const OPTION_BUTTON_CLASS =
   "rounded border border-neutral-700/85 bg-black/[0.18] text-neutral-300 outline-none ring-0 transition hover:border-cyan-200/45 hover:bg-cyan-950/[0.15] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-cyan-200/60 focus-visible:border-cyan-200/60";
 const OPTION_SELECTED_CLASS =
   "border-cyan-200/80 bg-cyan-950/[0.32] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.18),0_0_10px_rgba(34,211,238,0.1)]";
+const PATTERN_NOT_FOUND_MESSAGE = "Delve another pattern to preview it.";
+
+const getPatternErrorMessage = (error?: string) => {
+  if (!error) return "";
+
+  return /pattern.*not found|not found.*pattern/i.test(error)
+    ? PATTERN_NOT_FOUND_MESSAGE
+    : error;
+};
 
 const ItemIcon = ({
   item,
@@ -304,6 +313,7 @@ function PatternsWindow() {
   const selectedGlowOption = preview?.glowOptions?.find(
     (option) => option.effect === selectedGlowEffectId,
   );
+  const previewErrorMessage = getPatternErrorMessage(preview?.error);
   const footerMessage =
     message ||
     selected?.failureReason ||
@@ -646,7 +656,7 @@ function PatternsWindow() {
                   </div>
                   <div className="mt-1 text-[12px] leading-4 text-neutral-200">
                     {preview?.effectDescription ||
-                      preview?.error ||
+                      previewErrorMessage ||
                       "Loading pattern details..."}
                   </div>
                   {preview?.upgradePreviewDescription && (
@@ -656,7 +666,7 @@ function PatternsWindow() {
                   )}
                   <div className="mt-1 text-[11px] leading-3.5 text-neutral-400">
                     {preview?.compatibilityDescription ||
-                      preview?.error ||
+                      previewErrorMessage ||
                       "Checking compatible items..."}
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-[11px]">
