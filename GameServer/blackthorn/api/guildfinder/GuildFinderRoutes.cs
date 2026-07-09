@@ -18,6 +18,9 @@ namespace DOL.GS
 		internal const string OpenAccess = "Open";
 		internal const string PrivateAccess = "Private";
 
+		internal static readonly string[] RvrStyles = { "Small Man", "8v8", "Zerg", "All" };
+		internal static readonly string[] Timezones = { "NA", "EU", "Asia" };
+
 		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName)
 		{
 			var guild = GuildMgr.GetGuildByGuildID(listing.GuildId);
@@ -39,6 +42,10 @@ namespace DOL.GS
 				emblemTone = GetEmblemTone((int)(guild?.Realm ?? (eRealm)0)),
 				bio = listing.Bio,
 				tags = SplitTags(listing.Tags),
+				rvrStyle = listing.RvrStyle,
+				timezone = listing.Timezone,
+				createdAt = new DateTimeOffset(listing.CreatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
+				updatedAt = new DateTimeOffset(listing.UpdatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				isOwnGuild = isOwnGuild,
 				hasApplied = hasApplied,
 				pendingApplicants = isOwnGuild
@@ -125,6 +132,18 @@ namespace DOL.GS
 			return string.Equals(access, PrivateAccess, StringComparison.OrdinalIgnoreCase)
 				? PrivateAccess
 				: OpenAccess;
+		}
+
+		internal static string NormalizeRvrStyle(string rvrStyle)
+		{
+			return RvrStyles.FirstOrDefault(style => string.Equals(style, rvrStyle, StringComparison.OrdinalIgnoreCase))
+				?? "All";
+		}
+
+		internal static string NormalizeTimezone(string timezone)
+		{
+			return Timezones.FirstOrDefault(tz => string.Equals(tz, timezone, StringComparison.OrdinalIgnoreCase))
+				?? "NA";
 		}
 
 		internal static async Task<T> ReadDto<T>(HttpContext c)
@@ -230,6 +249,8 @@ namespace DOL.GS
 				listing.Bio = dto.bio.Trim();
 				listing.Access = GuildFinderApi.NormalizeAccess(dto.access);
 				listing.Tags = GuildFinderApi.NormalizeTags(dto.tags);
+				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(dto.rvrStyle);
+				listing.Timezone = GuildFinderApi.NormalizeTimezone(dto.timezone);
 				listing.UpdatedAt = now;
 				if (string.IsNullOrEmpty(listing.ObjectId))
 				{
@@ -487,6 +508,10 @@ namespace DOL.GS
 		public string emblemTone { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
+		public long createdAt { get; set; }
+		public long updatedAt { get; set; }
 		public bool isOwnGuild { get; set; }
 		public bool hasApplied { get; set; }
 		public List<GuildFinderApplicantDto> pendingApplicants { get; set; }
@@ -507,6 +532,8 @@ namespace DOL.GS
 		public string access { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
 	}
 
 	public class GuildFinderRemoveListingDto
