@@ -18,6 +18,7 @@ namespace DOL.GS
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
+		private const int RecommendedFriendExpiryHours = 48;
 		private const int AccountHomeCacheSeconds = 600;
 		private const int SocialFriendSnapshotCacheSeconds = 1800;
 		private const long SocialFriendSnapshotPruneIntervalMs = 300000;
@@ -170,9 +171,10 @@ namespace DOL.GS
 						continue;
 					}
 
-					RedisManager.AddToListUniqueFront(
+					RedisManager.AddToSortedSetWithExpiry(
 						GetRecommendedFriendRedisKey(accountName),
 						groupedAccountName,
+						DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
 						MaxRecommendedFriends);
 				}
 
@@ -2452,7 +2454,9 @@ namespace DOL.GS
 
 		private static string GetRecommendedFriendRedisKey(string accountName)
 		{
-			return $"{NormalizeAccountName(accountName)}_recommended_friends";
+			// _v2 because this moved from a plain list (no expiry) to a sorted set keyed by
+			// timestamp; reusing the old key would hit a Redis WRONGTYPE error on existing data.
+			return $"{NormalizeAccountName(accountName)}_recommended_friends_v2";
 		}
 
 		private static List<string> LoadRecommendedFriendAccountNames(string accountName)
@@ -2463,7 +2467,9 @@ namespace DOL.GS
 				return new List<string>();
 			}
 
-			return RedisManager.GetList(GetRecommendedFriendRedisKey(normalizedAccountName))
+			long minScore = DateTimeOffset.UtcNow.AddHours(-RecommendedFriendExpiryHours).ToUnixTimeMilliseconds();
+
+			return RedisManager.GetSortedSetByScoreDescending(GetRecommendedFriendRedisKey(normalizedAccountName), minScore, MaxRecommendedFriends)
 				.Select(NormalizeAccountName)
 				.Where(name => !string.IsNullOrWhiteSpace(name))
 				.Distinct(StringComparer.OrdinalIgnoreCase)
