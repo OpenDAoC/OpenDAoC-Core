@@ -40,6 +40,9 @@ interface InventoryItemListProps {
   rowSpacingClassName?: string;
   rowPaddingClassName?: string;
   columns?: 1 | 2;
+  // Suppress the built-in price readout shown when sorting by price (e.g. when
+  // the caller renders its own price via renderRightMeta, as the CM does).
+  hideSortPrice?: boolean;
   // Show the small [V] badge on vault-sourced items. Off by default; only the
   // future cross-container search view (which mixes inventory + vault results)
   // needs to distinguish where an item came from.
@@ -95,6 +98,7 @@ export default function InventoryItemList({
   rowSpacingClassName = "py-1",
   rowPaddingClassName = "px-2",
   columns = 1,
+  hideSortPrice = false,
   showVaultTag = false,
   columnFlow = "balanced",
   dragEnabled = false,
@@ -507,7 +511,7 @@ export default function InventoryItemList({
                 {status}
               </div>
             )}
-            {sortBy === "price" && (
+            {sortBy === "price" && !hideSortPrice && (
               <div className="text-xs text-right text-neutral-200">
                 <DAoCGold price={item.price || 0} />
               </div>

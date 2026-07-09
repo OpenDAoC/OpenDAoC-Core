@@ -17,15 +17,19 @@ import { WindowType, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
+  addConsignmentMerchantItem,
   delveItemFromInventory,
   destroyItem,
   dropItem,
   equipItem,
+  moveConsignmentMerchantItem,
   moveItemFromInventory,
+  removeConsignmentMerchantItem,
   repairItem,
   salvageItems,
   selfCraftItem,
   sellItems,
+  setConsignmentMerchantPrice,
   startTrade,
   useItem,
 } from "../api/inventory";
@@ -93,6 +97,11 @@ const HAND_ICON_TITLE_NO_SCROLL = `Double click to select this group of items.`;
 // window width.
 const FRAME_BORDER_TOTAL = 64;
 
+// Vaults the player targets in-game (the house vault and consignment merchant)
+// rather than ones backed by a fixed, always-available slot range.
+const isTargetedVaultType = (type: string) =>
+  type === "house" || type === "consignment";
+
 type SortDirection = "asc" | "desc";
 
 interface ContextMenuState {
@@ -132,6 +141,21 @@ const EMPTY_TRADE_MONEY: TradeMoney = {
   silver: 0,
   copper: 0,
 };
+
+// Per-currency caps for a consignment-merchant listing price.
+const PRICE_CAPS: Record<CurrencyKey, number> = {
+  platinum: 200,
+  gold: 999,
+  silver: 99,
+  copper: 99,
+};
+
+// A pending price entry: the price selector is shown and its accept button runs
+// onAccept with the entered price (in copper).
+interface PriceSelectorState {
+  title: string;
+  onAccept: (price: number) => void;
+}
 
 function breakdownMoney(price: number): TradeMoney {
   const platinum = Math.floor(price / CURRENCY_VALUES.platinum);
@@ -203,6 +227,7 @@ function InventoryWindow() {
     vaultError,
     itemsByType,
     allHouseVaults,
+    allConsignmentMerchants,
     loadSearchVaults,
     searchVaultsLoading,
     refetchActiveVault,
@@ -229,6 +254,10 @@ function InventoryWindow() {
   const [sellError, setSellError] = useState<SellErrorState | null>(null);
   const [showMoneyPopup, setShowMoneyPopup] = useState(false);
   const [tradeMoney, setTradeMoney] = useState<TradeMoney>(EMPTY_TRADE_MONEY);
+  const [priceSelector, setPriceSelector] = useState<PriceSelectorState | null>(
+    null,
+  );
+  const [priceMoney, setPriceMoney] = useState<TradeMoney>(EMPTY_TRADE_MONEY);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   // Debounced copy of the query so filtering doesn't run on every keystroke.
@@ -428,6 +457,14 @@ function InventoryWindow() {
       if (sortBy === "orderReceived") {
         return inRange;
       }
+      // Consignment listings sort by their listing price, not the item's base
+      // value, so the sort matches the price shown for each row.
+      if (sortBy === "price" && activeVaultConfig.type === "consignment") {
+        const direction = sortDirection === "asc" ? 1 : -1;
+        return [...inRange].sort(
+          (a, b) => ((a.sellPrice || 0) - (b.sellPrice || 0)) * direction,
+        );
+      }
       return [...inRange].sort((a, b) =>
         compareInventoryItems(a, b, sortBy, sortDirection),
       );
@@ -453,7 +490,14 @@ function InventoryWindow() {
       );
     }
     return slots;
-  }, [vaultItems, activeSlotRange, bagMode, sortBy, sortDirection]);
+  }, [
+    vaultItems,
+    activeSlotRange,
+    bagMode,
+    sortBy,
+    sortDirection,
+    activeVaultConfig.type,
+  ]);
 
   const vaultSelectedItems = useMemo(
     () => vaultItems.filter((item) => vaultSelectedIds.includes(item.objectId)),
@@ -582,6 +626,32 @@ function InventoryWindow() {
       }
     }
 
+    if (allConsignmentMerchants) {
+      // One consignment merchant per house: CM1, CM2 … for personal houses and
+      // GCM1, GCM2 … for guild houses.
+      let personalCount = 0;
+      let guildCount = 0;
+      for (const merchant of allConsignmentMerchants as any[]) {
+        const houseNumber = merchant?.houseNumber;
+        if (houseNumber == null) {
+          continue;
+        }
+        const isGuild = merchant?.source === "guild";
+        const number = isGuild ? ++guildCount : ++personalCount;
+        const source: SearchSource = {
+          key: `cm-${houseNumber}`,
+          label: `${isGuild ? "GCM" : "CM"}${number}`,
+          title: `${isGuild ? "Guild " : ""}Consignment Merchant (house ${houseNumber})`,
+          order: 300 + (isGuild ? 100 : 0) + number,
+        };
+        for (const item of (merchant?.items ?? []) as InventoryItem[]) {
+          if (item && !item.isEmptySlot) {
+            tagged.push({ item, source });
+          }
+        }
+      }
+    }
+
     // Filter by name, then combine same-name/same-source items into one row.
     const groups = new Map<string, SearchResultRow>();
     for (const { item, source } of tagged) {
@@ -611,7 +681,13 @@ function InventoryWindow() {
       const byName = a.name.localeCompare(b.name);
       return byName !== 0 ? byName : a.source.order - b.source.order;
     });
-  }, [debouncedQuery, inventoryItems, itemsByType, allHouseVaults]);
+  }, [
+    debouncedQuery,
+    inventoryItems,
+    itemsByType,
+    allHouseVaults,
+    allConsignmentMerchants,
+  ]);
 
   // Split the flat results into column groups, filling each column to the
   // measured capacity before starting the next so column 1 fills before column
@@ -685,6 +761,29 @@ function InventoryWindow() {
     vaultSelectedItems.length > 0 &&
     vaultSelectedItems.length <= emptyBackpackSlots.length;
 
+  const isConsignmentActive = activeVaultConfig.type === "consignment";
+
+  // Open the listing-price selector; its accept button runs `onAccept` with the
+  // entered price in copper.
+  const openPriceSelector = (
+    title: string,
+    onAccept: (price: number) => void,
+  ) => {
+    setPriceMoney(EMPTY_TRADE_MONEY);
+    setPriceSelector({ title, onAccept });
+  };
+
+  const setPriceCurrency = (key: CurrencyKey, value: number) => {
+    const clamped = Math.max(0, Math.min(value || 0, PRICE_CAPS[key]));
+    setPriceMoney((previous) => ({ ...previous, [key]: clamped }));
+  };
+
+  const priceTotal = CURRENCIES.reduce(
+    (sum, currency) =>
+      sum + priceMoney[currency.key] * CURRENCY_VALUES[currency.key],
+    0,
+  );
+
   const toggleVaultMode = () => {
     setVaultMode((on) => !on);
   };
@@ -710,6 +809,30 @@ function InventoryWindow() {
     if (!canMoveToVault || isMovingItems) {
       return;
     }
+    // For the consignment merchant, listing needs a price: prompt once and give
+    // every selected item the same price as it moves into a free CM slot.
+    if (isConsignmentActive) {
+      const targets = selectedItems.map((item, index) => ({
+        objectId: item.objectId,
+        slot: emptyVaultSlots[index],
+      }));
+      openPriceSelector(`List ${targets.length} item(s)`, async (price) => {
+        setIsMovingItems(true);
+        try {
+          for (const target of targets) {
+            await addConsignmentMerchantItem(
+              target.objectId,
+              target.slot,
+              price,
+            );
+          }
+          setSelectedIds([]);
+        } finally {
+          setIsMovingItems(false);
+        }
+      });
+      return;
+    }
     setIsMovingItems(true);
     try {
       await moveItemFromInventory(
@@ -730,16 +853,44 @@ function InventoryWindow() {
     }
     setIsMovingItems(true);
     try {
-      await moveItemFromInventory(
-        vaultSelectedItems.map((item, index) => ({
-          objectId: item.objectId,
-          slot: emptyBackpackSlots[index],
-        })),
-      );
+      if (isConsignmentActive) {
+        // Take each selected listing back to a specific free backpack slot.
+        for (const [index, item] of vaultSelectedItems.entries()) {
+          await removeConsignmentMerchantItem(
+            item.objectId,
+            emptyBackpackSlots[index],
+          );
+        }
+      } else {
+        await moveItemFromInventory(
+          vaultSelectedItems.map((item, index) => ({
+            objectId: item.objectId,
+            slot: emptyBackpackSlots[index],
+          })),
+        );
+      }
       onClearVaultSelection();
     } finally {
       setIsMovingItems(false);
     }
+  };
+
+  const onSetPrice = () => {
+    if (vaultSelectedItems.length === 0 || isMovingItems) {
+      return;
+    }
+    const objectIds = vaultSelectedItems.map((item) => item.objectId);
+    openPriceSelector(
+      `Set price on ${objectIds.length} item(s)`,
+      async (price) => {
+        setIsMovingItems(true);
+        try {
+          await setConsignmentMerchantPrice(objectIds, price);
+        } finally {
+          setIsMovingItems(false);
+        }
+      },
+    );
   };
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
@@ -1245,6 +1396,48 @@ function InventoryWindow() {
     count?: number,
     dropContainer?: string | null,
   ) => {
+    // The consignment merchant uses its own listing endpoints whenever the move
+    // touches the CM side; inventory-only reorders fall through to the generic
+    // path below.
+    if (isConsignmentActive) {
+      const source = containerOfSlot(item.slot);
+      let dest: string | null = null;
+      let destSlot: number | null = null;
+      if (dropContainer) {
+        dest = dropContainer;
+      } else if (targetSlot != null) {
+        dest = containerOfSlot(targetSlot);
+        destSlot = targetSlot;
+      }
+
+      if (source === "vault" || dest === "vault") {
+        if (source === "inventory" && dest === "vault") {
+          const slot = destSlot ?? emptyVaultSlots[0];
+          if (slot == null) {
+            return;
+          }
+          openPriceSelector(`List "${item.name}"`, (price) => {
+            void addConsignmentMerchantItem(item.objectId, slot, price);
+          });
+          return;
+        }
+        if (source === "vault" && dest === "inventory") {
+          void removeConsignmentMerchantItem(
+            item.objectId,
+            destSlot ?? undefined,
+          );
+          return;
+        }
+        if (source === "vault" && dest === "vault") {
+          if (destSlot != null && destSlot !== item.slot) {
+            void moveConsignmentMerchantItem(item.objectId, destSlot);
+          }
+          return;
+        }
+        return;
+      }
+    }
+
     // Bag-slot mode drops onto an exact slot under the cursor. Slot numbers are
     // globally unique, so this already works within a container and across the
     // inventory/vault boundary.
@@ -2077,17 +2270,18 @@ function InventoryWindow() {
                     <button
                       key={tab.key}
                       title={
-                        tab.type === "house"
+                        isTargetedVaultType(tab.type)
                           ? `${tab.title} (click again to refresh the targeted vault)`
                           : tab.title
                       }
                       onClick={() => {
-                        // The house vault is whatever the player is targeting
-                        // in-game and isn't pushed on in-game moves, so allow a
-                        // re-click on the active House tab to refetch it.
+                        // Targeted vaults (house / consignment) reflect whatever
+                        // the player is targeting in-game and aren't pushed on
+                        // in-game moves, so allow a re-click on the active tab to
+                        // refetch the currently targeted one.
                         if (
                           tab.key === activeVaultTab &&
-                          tab.type === "house"
+                          isTargetedVaultType(tab.type)
                         ) {
                           void refetchActiveVault();
                         } else {
@@ -2188,6 +2382,14 @@ function InventoryWindow() {
                         onDragOverContainerChange={setDropTargetContainer}
                         rowSpacingClassName="py-0"
                         rowPaddingClassName="pl-0.5 pr-2"
+                        hideSortPrice={isConsignmentActive}
+                        renderRightMeta={
+                          isConsignmentActive
+                            ? (item) => (
+                                <DAoCGold price={item.sellPrice || 0} small />
+                              )
+                            : undefined
+                        }
                         onToggleItem={onToggleVaultItem}
                         onBackgroundClick={onClearVaultSelection}
                       />
@@ -2196,20 +2398,22 @@ function InventoryWindow() {
                       <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-neutral-400">
                         Loading…
                       </div>
-                    ) : activeVaultConfig.type === "house" ? (
+                    ) : isTargetedVaultType(activeVaultConfig.type) ? (
                       !activeSlotRange && (
-                        // House vaults are targeted in-game; prompt to target
-                        // (or surface the server's reason) and allow a retry.
+                        // Targeted in-game; prompt to target (or surface the
+                        // server's reason) and allow a retry.
                         <button
                           className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-3 text-center text-base text-neutral-400 transition hover:text-neutral-200"
                           onClick={() => void refetchActiveVault()}
                         >
                           <span>
                             {vaultError ??
-                              "Target a house vault in-game to view it."}
+                              (activeVaultConfig.type === "consignment"
+                                ? "Target a consignment merchant in-game to view it."
+                                : "Target a house vault in-game to view it.")}
                           </span>
                           <span className="text-[16px] text-neutral-500">
-                            Click on a vault to retry.
+                            Click to retry.
                           </span>
                         </button>
                       )
@@ -2261,8 +2465,20 @@ function InventoryWindow() {
                     )}
                   </div>
                   {/* Matches the inventory money/trade row height (trade button
-                      = 24px icon + p-1). */}
-                  <div className="invisible h-[32px]" aria-hidden="true" />
+                      = 24px icon + p-1). Doubles as the temporary Set Price
+                      control for consignment listings. */}
+                  {isConsignmentActive && vaultSelectedIds.length > 0 ? (
+                    <button
+                      className="h-[32px] rounded border border-neutral-600 px-3 text-sm text-neutral-100 transition hover:bg-neutral-800 disabled:opacity-40"
+                      title="Set the listing price for the selected item(s)"
+                      disabled={isMovingItems}
+                      onClick={onSetPrice}
+                    >
+                      Set Price
+                    </button>
+                  ) : (
+                    <div className="invisible h-[32px]" aria-hidden="true" />
+                  )}
                 </div>
 
                 <div
@@ -2270,6 +2486,77 @@ function InventoryWindow() {
                   aria-hidden="true"
                 >
                   <div className="h-[26px] w-[26px]" />
+                </div>
+              </div>
+            )}
+
+            {priceSelector && (
+              <div
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-black/50"
+                onClick={() => setPriceSelector(null)}
+              >
+                <div
+                  className="w-[300px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="mb-2 text-center text-sm ysabeauBold text-neutral-100">
+                    {priceSelector.title}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {CURRENCIES.map((currency) => (
+                      <div
+                        key={currency.key}
+                        className="flex items-center gap-2"
+                      >
+                        <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
+                          <img
+                            src={currency.img}
+                            className="w-[16px] h-[11px]"
+                          />
+                          <span>{currency.label}</span>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          max={PRICE_CAPS[currency.key]}
+                          value={priceMoney[currency.key]}
+                          onFocus={(event) => event.target.select()}
+                          onChange={(event) =>
+                            setPriceCurrency(
+                              currency.key,
+                              parseInt(event.target.value, 10),
+                            )
+                          }
+                          className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
+                        />
+                        <span className="w-[40px] text-right text-xs text-neutral-500">
+                          /{PRICE_CAPS[currency.key]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between border-t border-neutral-700 pt-2">
+                    <div className="text-[10px] text-neutral-400">Total</div>
+                    <DAoCGold price={priceTotal} small />
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-2">
+                    <button
+                      className="rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                      onClick={() => setPriceSelector(null)}
+                    >
+                      Cancel
+                    </button>
+                    <DAoCButton
+                      className="h-[28px] w-[90px]"
+                      onClick={() => {
+                        const { onAccept } = priceSelector;
+                        setPriceSelector(null);
+                        onAccept(priceTotal);
+                      }}
+                    >
+                      Accept
+                    </DAoCButton>
+                  </div>
                 </div>
               </div>
             )}

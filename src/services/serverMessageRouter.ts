@@ -252,6 +252,12 @@ export function handleServerMessage(message: any): void {
     case "HouseVaultSelected":
       emit("housevaultselected", message.Data);
       break;
+    case "ConsignmentMerchantUpdated":
+      emit("consignmentmerchantupdated", message.Data);
+      break;
+    case "ConsignmentMerchantSelected":
+      emit("consignmentmerchantselected", message.Data);
+      break;
     case MessageType.BTChatTab:
       console.info("[Realtime] Emitting BT chat tab update", {
         data: message.Data,

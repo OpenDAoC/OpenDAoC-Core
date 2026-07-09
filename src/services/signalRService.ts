@@ -518,6 +518,50 @@ export class SignalRService {
       },
     );
 
+    connection.on(
+      "ConsignmentMerchantUpdated",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        handleServerMessage({
+          Type: "ConsignmentMerchantUpdated",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "ConsignmentMerchantSelected",
+      (message: { houseNumber?: number; HouseNumber?: number }) => {
+        handleServerMessage({
+          Type: "ConsignmentMerchantSelected",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+          },
+        });
+      },
+    );
+
     const getMapObjectMarkers = (message: {
       markers?: unknown[];
       Markers?: unknown[];
