@@ -306,6 +306,11 @@ export class SignalRService {
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
       if (Number(message.State) === 4) {
+        // Re-arm FloatingUI when the client actually enters the in-game state.
+        // The launcher may have requested the window earlier during startup,
+        // but the server-side window-open subscription for live combat events
+        // appears to need an in-session confirmation here.
+        this.floatingUiOpenRequested = false;
         this.pushFloatingUiEvent({
           type: 0,
           amount: 0,

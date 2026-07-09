@@ -1039,6 +1039,28 @@ fn build_window_storage_script(
     script
 }
 
+fn build_floating_ui_batch_script(payload: &serde_json::Value) -> String {
+    let payload_json = payload.to_string();
+    format!(
+        "window.setTimeout(() => {{ window.dispatchEvent(new CustomEvent('floating-ui-batch', {{ detail: {} }})); }}, 0);",
+        payload_json
+    )
+}
+
+async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
+    let _ = win.show();
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = win.hwnd() {
+        unsafe {
+            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+        }
+    }
+    let _ = win.set_ignore_cursor_events(true);
+    tokio::time::sleep(Duration::from_millis(10)).await;
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    focus_game_window(pid);
+}
+
 #[tauri::command]
 pub async fn open_webview_window(
     app: AppHandle,
@@ -1340,11 +1362,11 @@ pub async fn open_webview_window(
 
         if type_str == "FloatingUi" && is_visible {
             if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
-                let payload_json = payload.to_string();
-                let event_script = format!(
-                    "window.dispatchEvent(new CustomEvent('floating-ui-batch', {{ detail: {} }}));",
-                    payload_json
-                );
+                let storage_script = build_window_storage_script(tab_name, Some(payload));
+                if !storage_script.is_empty() {
+                    let _ = win.eval(&storage_script);
+                }
+                let event_script = build_floating_ui_batch_script(payload);
                 let _ = win.eval(&event_script);
             }
             let _ = win.set_ignore_cursor_events(true);
@@ -1393,16 +1415,10 @@ pub async fn open_webview_window(
         }
 
         if type_str == "FloatingUi" {
-            let _ = win.set_ignore_cursor_events(true);
-            show_window_without_activating(&win);
-            #[cfg(target_os = "windows")]
-            if let Ok(hwnd) = win.hwnd() {
-                unsafe {
-                    crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
-                }
-            }
+            show_floating_ui_window(&app, &win).await;
             if let Some(payload) = floating_payload {
-                let _ = win.emit("floatinguievent", payload);
+                let event_script = build_floating_ui_batch_script(&payload);
+                let _ = win.eval(&event_script);
             }
             return Ok(());
         }
@@ -1648,13 +1664,14 @@ pub async fn open_webview_window(
 
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
-                let _ = win.set_ignore_cursor_events(true);
-                show_window_without_activating(&win);
-                #[cfg(target_os = "windows")]
-                if let Ok(hwnd) = win.hwnd() {
-                    unsafe {
-                        crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                show_floating_ui_window(&app, &win).await;
+                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
+                    let storage_script = build_window_storage_script(tab_name, Some(payload));
+                    if !storage_script.is_empty() {
+                        let _ = win.eval(&storage_script);
                     }
+                    let event_script = build_floating_ui_batch_script(payload);
+                    let _ = win.eval(&event_script);
                 }
             }
 

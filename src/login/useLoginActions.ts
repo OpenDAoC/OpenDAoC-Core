@@ -684,13 +684,17 @@ export function useLoginActions({
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
-          window.setTimeout(() => {
+          const ensureFloatingUiWindow = () => {
             void signalRService
               .setWindowOpen("FloatingUI", true)
               .catch(() => {});
             void openWindow({ WindowName: "FloatingUI" }, undefined, {
               forceShow: true,
             });
+          };
+          ensureFloatingUiWindow();
+          window.setTimeout(() => {
+            ensureFloatingUiWindow();
           }, 1200);
           if (shouldAutoOpenMiniMenuOnLogin()) {
             window.setTimeout(() => {

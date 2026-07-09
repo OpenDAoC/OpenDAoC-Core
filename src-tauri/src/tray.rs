@@ -5,7 +5,37 @@ use std::{ptr::null_mut, sync::Mutex, time::Duration};
 // relying on is_minimized(), which returns false for skip_taskbar windows that
 // were minimized via minimize() (they become hidden, not iconified).
 static OVERLAY_RESTORE_LIST: Mutex<Vec<String>> = Mutex::new(Vec::new());
-const FLOATING_UI_WINDOW_LABEL: &str = "floatingui";
+
+fn hide_overlay_window_for_restore(
+    restore_list: &mut Vec<String>,
+    label: &str,
+    window: &tauri::WebviewWindow,
+) {
+    let is_visible = window.is_visible().unwrap_or(false);
+    if is_visible && !restore_list.contains(&label.to_string()) {
+        log::info!("[Tray] w.hide() overlay {}", label);
+        let _ = window.hide();
+        restore_list.push(label.to_string());
+    }
+}
+
+fn restore_overlay_window(window: &tauri::WebviewWindow, label: &str) {
+    let _ = window.show();
+    log::info!("[Tray] w.show() overlay {}", label);
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        unsafe {
+            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+        }
+    }
+}
+
+pub fn hide_floating_ui_overlay(app: &AppHandle) {
+    let mut restore_list = OVERLAY_RESTORE_LIST.lock().unwrap();
+    if let Some(window) = app.get_webview_window("floatingui") {
+        hide_overlay_window_for_restore(&mut restore_list, "floatingui", &window);
+    }
+}
 
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
@@ -74,15 +104,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if w.label() == "launcher" || l == "launcher" {
                     continue;
                 }
-                if l == FLOATING_UI_WINDOW_LABEL || w.label() == FLOATING_UI_WINDOW_LABEL {
-                    continue;
-                }
-                let is_visible = w.is_visible().unwrap_or(false);
-                if is_visible && !restore_list.contains(&l) {
-                    log::info!("[Tray] w.hide() overlay {}", l);
-                    let _ = w.hide();
-                    restore_list.push(l);
-                }
+                hide_overlay_window_for_restore(&mut restore_list, &l, &w);
             }
             drop(restore_list);
             set_current_window(app.state::<CurrentWindow>(), 0);
@@ -114,20 +136,19 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // Restore windows tracked by our own hide-list.
             for label in &to_restore {
                 if let Some(w) = app.get_webview_window(label) {
-                    let _ = w.show();
-                    log::info!("[Tray] w.show() from restore list {}", label);
-                    // Re-apply WS_EX_NOACTIVATE after every show(). Tauri's
-                    // show() uses SW_SHOW which can activate the window
-                    // (bypassing WS_EX_NOACTIVATE), leaving it without the
-                    // style. Without re-applying it, clicks on the overlay
-                    // after the restore would steal keyboard focus from the
-                    // game instead of passing through.
-                    #[cfg(windows)]
-                    if let Ok(hwnd) = w.hwnd() {
-                        unsafe {
-                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
-                        }
-                    }
+                    restore_overlay_window(&w, label);
+                    any_restored = true;
+                }
+            }
+
+            // Floating UI should always be available while the game has focus,
+            // even if it was created before the first hide/show restore cycle
+            // and therefore never landed in the tracked restore list.
+            if let Some(w) = app.get_webview_window("floatingui") {
+                let is_visible = w.is_visible().unwrap_or(false);
+                if !is_visible {
+                    let _ = w.set_ignore_cursor_events(true);
+                    restore_overlay_window(&w, "floatingui");
                     any_restored = true;
                 }
             }
@@ -145,14 +166,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 let minimized = w.is_minimized().unwrap_or(false);
                 if minimized {
                     let _ = w.unminimize();
-                    let _ = w.show();
-                    log::info!("[Tray] w.unminimize()+show() {}", l);
-                    #[cfg(windows)]
-                    if let Ok(hwnd) = w.hwnd() {
-                        unsafe {
-                            crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
-                        }
-                    }
+                    restore_overlay_window(&w, &l);
                     any_restored = true;
                 }
             }

@@ -29,7 +29,7 @@ use windows::{
 use crate::{
     commands::{get_daoc_pid, get_keep_btui_visible_on_blur, set_btui_active, set_daoc_active},
     constants::{HIDE_OVERLAYS_NAME, LAUNCHER_WINDOW_NAME, SHOW_ALL_ACTIVE_NAME},
-    tray::hide_show,
+    tray::{hide_floating_ui_overlay, hide_show},
     AppState, ConfigState, DAOCProcessId, APP_HANDLE,
 };
 use anyhow::{anyhow, Error};
@@ -302,6 +302,7 @@ unsafe extern "system" fn event_callback(
             log::debug!(
                 "[Listener] Keeping BTUI overlay windows visible while launcher is focused"
             );
+            hide_floating_ui_overlay(app_handle());
         } else {
             hide_show(HIDE_OVERLAYS_NAME, app_handle());
         }
@@ -337,6 +338,7 @@ unsafe extern "system" fn event_callback(
     }
     if should_keep_btui_visible_on_blur() {
         log::debug!("[OtherFocus] Keeping BTUI overlay windows visible by launcher setting");
+        hide_floating_ui_overlay(app_handle());
         return;
     }
     hide_show(HIDE_OVERLAYS_NAME, app_handle());

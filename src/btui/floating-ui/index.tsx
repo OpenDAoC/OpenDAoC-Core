@@ -68,6 +68,7 @@ type FloatingMessageStyle = {
 type FloatingMessage = FloatingMessageStyle & {
   id: number;
   delayMs: number;
+  createdAt: number;
 };
 
 const MESSAGE_LIFETIME_MS = 1800;
@@ -415,10 +416,15 @@ function FloatingUi() {
   const removalTimersRef = useRef<number[]>([]);
   const hasConsumedInitialPayloadRef = useRef(false);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
+  const messagesRef = useRef<FloatingMessage[]>(messages);
   const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
     readFloatingUiAppearanceSettings,
   );
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   useEffect(() => {
     appearanceRef.current = appearance;
@@ -439,16 +445,34 @@ function FloatingUi() {
       return;
     }
 
-    const queuedMessageCounts: Record<string, number> = {};
+    const now = Date.now();
+    const queuePendingUntil: Record<string, number> = {};
+
+    for (const message of messagesRef.current) {
+      const pendingStartAt = message.createdAt + message.delayMs;
+      if (pendingStartAt <= now) {
+        continue;
+      }
+
+      queuePendingUntil[message.queueKey] = Math.max(
+        queuePendingUntil[message.queueKey] ?? now,
+        pendingStartAt,
+      );
+    }
 
     const createdMessages = nextMessages.map((message) => {
-      const queueDepth = queuedMessageCounts[message.queueKey] ?? 0;
-      queuedMessageCounts[message.queueKey] = queueDepth + 1;
+      const pendingUntil = Math.max(
+        queuePendingUntil[message.queueKey] ?? now,
+        now,
+      );
+      const delayMs = Math.max(0, pendingUntil - now);
+      queuePendingUntil[message.queueKey] = pendingUntil + MESSAGE_STAGGER_MS;
 
       return {
         ...message,
         id: nextIdRef.current++,
-        delayMs: queueDepth * MESSAGE_STAGGER_MS,
+        delayMs,
+        createdAt: now,
       };
     });
 
