@@ -15,6 +15,7 @@ namespace DOL.Database
 		private string m_tags;
 		private string m_rvrStyle;
 		private string m_timezone;
+		private string m_archetype;
 		private DateTime m_createdAt;
 		private DateTime m_updatedAt;
 
@@ -79,6 +80,13 @@ namespace DOL.Database
 		{
 			get { return m_timezone; }
 			set { Dirty = true; m_timezone = value; }
+		}
+
+		[DataElement(AllowDbNull = true, Varchar = 16)]
+		public string Archetype
+		{
+			get { return m_archetype; }
+			set { Dirty = true; m_archetype = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]

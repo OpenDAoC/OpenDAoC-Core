@@ -137,6 +137,51 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "AccountVaultUpdated", client => client.AccountVaultUpdated(new AccountVaultUpdateMessage
+            {
+                VaultType = vaultType,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "HouseVaultUpdated", client => client.HouseVaultUpdated(new HouseVaultUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
+        {
+            return SendToTokenConnections(token, "HouseVaultSelected", client => client.HouseVaultSelected(new HouseVaultSelectedMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantUpdated", client => client.ConsignmentMerchantUpdated(new ConsignmentMerchantUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantSelected", client => client.ConsignmentMerchantSelected(new ConsignmentMerchantSelectedMessage
+            {
+                HouseNumber = houseNumber,
+            }));
+        }
+
         public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
             Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));

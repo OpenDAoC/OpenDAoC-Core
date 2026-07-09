@@ -124,6 +124,46 @@ namespace DOL.GS
 
         public override int LastDbSlot => FirstDbSlot + (VaultSize - 1);
 
+        /// <summary>
+        /// Returns the account vault for the given page (0 or 1). Page 0 reuses the player's cached instance.
+        /// </summary>
+        public static AccountVault ForPage(GamePlayer player, int index)
+        {
+            return index == 0
+                ? player.AccountVault
+                : new AccountVault(player, index, AccountVaultKeeper.GetDummyVaultItem(player));
+        }
+
+        public override bool OnAddItem(GamePlayer player, DbInventoryItem item, int previousSlot)
+        {
+            bool result = base.OnAddItem(player, item, previousSlot);
+
+            if (result && item != null && player is BTPlayer btp)
+                btp.WebSocket.SendAccountVaultUpdate(this, new[] { item.SlotPosition });
+
+            return result;
+        }
+
+        public override bool OnRemoveItem(GamePlayer player, DbInventoryItem item, int previousSlot)
+        {
+            bool result = base.OnRemoveItem(player, item, previousSlot);
+
+            if (result && player is BTPlayer btp)
+                btp.WebSocket.SendAccountVaultUpdate(this, new[] { previousSlot });
+
+            return result;
+        }
+
+        public override bool OnMoveItem(GamePlayer player, DbInventoryItem firstItem, int previousFirstSlot, DbInventoryItem secondItem, int previousSecondSlot)
+        {
+            bool result = base.OnMoveItem(player, firstItem, previousFirstSlot, secondItem, previousSecondSlot);
+
+            if (result && player is BTPlayer btp)
+                btp.WebSocket.SendAccountVaultUpdate(this, new[] { previousFirstSlot, previousSecondSlot });
+
+            return result;
+        }
+
         private static string BuildOwnerId(GamePlayer player)
         {
             return $"{player.Client.Account.Name}_{player.Realm}";
