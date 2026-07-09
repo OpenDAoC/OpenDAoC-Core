@@ -206,6 +206,18 @@ function buildAmountText(
   return `${prefix}${amount}${suffix}`;
 }
 
+function buildExperienceText(amount: number | null): string {
+  if (amount === null) {
+    return "XP";
+  }
+
+  if (amount > 99_999) {
+    return `+${Math.floor(amount / 1_000)}k XP`;
+  }
+
+  return `+${amount} XP`;
+}
+
 function getDirection(eventType: string): "up" | "down" {
   switch (eventType) {
     case "DamageTaken":
@@ -326,7 +338,7 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
-        text: buildAmountText(amount, "XP", "+", " XP"),
+        text: buildExperienceText(amount),
         color: appearanceSettings.fontColor || EXPERIENCE_COLOR,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
