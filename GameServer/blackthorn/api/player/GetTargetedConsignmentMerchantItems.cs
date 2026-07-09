@@ -48,6 +48,7 @@ namespace DOL.GS
                     {
                         success = true,
                         houseNumber = merchant.HouseNumber,
+                        money = merchant.TotalMoney,
                         items
                     });
                 }

@@ -7,6 +7,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Housing;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -43,6 +44,57 @@ namespace DOL.GS
 
                 try
                 {
+                    // If the player is inside a house and not targeting another player, treat a money offer as a rent payment into the lockbox and ignore any items.
+                    if (player.CurrentHouse is House house && player.TargetObject is not GamePlayer)
+                    {
+                        if (money <= 0)
+                        {
+                            completionSource.SetResult(new
+                            {
+                                success = false,
+                                error = "no money to pay rent"
+                            });
+                            return;
+                        }
+
+                        if (!house.CanPayRent(player))
+                        {
+                            completionSource.SetResult(new
+                            {
+                                success = false,
+                                error = "no permission to pay rent"
+                            });
+                            return;
+                        }
+
+                        long maxLockbox = HouseMgr.GetRentByModel(house.Model) * ServerProperties.Properties.RENT_LOCKBOX_PAYMENTS;
+                        long roomInLockbox = maxLockbox - house.KeptMoney;
+
+                        if (roomInLockbox <= 0)
+                        {
+                            completionSource.SetResult(new
+                            {
+                                success = false,
+                                error = "lockbox is full"
+                            });
+                            return;
+                        }
+
+                        long moneyToAdd = Math.Min(money, roomInLockbox);
+
+                        // Replicate the in-game rent-drop flow: stash the pending payment and prompt the player to confirm.
+                        player.TempProperties.SetProperty(HousingConstants.MoneyForHouseRent, moneyToAdd);
+                        player.TempProperties.SetProperty(HousingConstants.HouseForHouseRent, house);
+                        player.Out.SendHousePayRentDialog($"Pay rent with {Money.GetString(moneyToAdd)}?");
+
+                        completionSource.SetResult(new
+                        {
+                            success = true,
+                            rentPrompt = moneyToAdd
+                        });
+                        return;
+                    }
+
                     List<DbInventoryItem> items = player.Inventory
                         .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                         .Where(a => a.OwnerID != null && a.OwnerID == player.InternalID && objectIds != null && objectIds.Contains(a.ObjectId))
