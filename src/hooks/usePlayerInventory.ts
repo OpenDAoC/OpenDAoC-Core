@@ -25,8 +25,8 @@ export function usePlayerInventory(includeVault: boolean = false) {
   }, [includeVault]);
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
-    console.log(`[Craft Cont] Workaround received new message`);
     if (message.Type === MessageType.PartialInventoryUpdate) {
+      console.log("[Hooks: Inv] partial inventory update received");
       const data = message.Data;
 
       // Process each slot update

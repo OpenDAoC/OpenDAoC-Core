@@ -81,18 +81,15 @@ export function getCachedExplorationPolygons(
   options?: { force?: boolean },
 ): Promise<ExplorationPolygonsResult> {
   const cached = explorationPolygonResponses.get(zoneId);
+  const inFlight = explorationPolygonRequests.get(zoneId);
+  if (inFlight) {
+    return inFlight;
+  }
 
   if (!options?.force) {
     if (cached && cached.expiresAt > Date.now()) {
       return Promise.resolve(cached.data);
     }
-
-    const inFlight = explorationPolygonRequests.get(zoneId);
-    if (inFlight) {
-      return inFlight;
-    }
-  } else {
-    explorationPolygonRequests.delete(zoneId);
   }
 
   const request = getExplorationPolygons(zoneId)

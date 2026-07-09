@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ExplorationPolygon, discoverArea } from "../api/player";
 import { MapZone } from "../../models/MapZone";
 import {
@@ -14,6 +14,7 @@ import { MessageType } from "../../websockets/MessageType";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
+export const BTMAP_PLAYER_POSITION_EVENT = "btmap-player-position";
 
 function gameToPixel(
   x: number,
@@ -88,8 +89,6 @@ function polygonToSvgPoints(
 
 interface FogOfWarOverlayProps {
   currentMap: MapZone | undefined;
-  playerZoneX: number | undefined;
-  playerZoneY: number | undefined;
   playerZoneWidth?: number;
   playerZoneHeight?: number;
   playerMapAreaX?: number;
@@ -201,8 +200,6 @@ function getPolygonHoverColor(): {
 
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
-  playerZoneX,
-  playerZoneY,
   playerZoneWidth,
   playerZoneHeight,
   playerMapAreaX,
@@ -248,6 +245,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const polygonsByZoneRef = useRef<Map<number, ExplorationPolygon[]>>(
     new Map(),
   );
+  const polygonsRef = useRef<ExplorationPolygon[]>([]);
   useEffect(() => {
     localDiscoveredIds.current.clear();
   }, [playerInfo?.name]);
@@ -323,18 +321,13 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const fetchPolygons = (
     zoneId: number,
     checkTeleport = false,
-    force = false,
   ): Promise<void> => {
-    if (force) {
-      polygonFetchesRef.current.delete(zoneId);
-    }
-
     const inFlight = polygonFetchesRef.current.get(zoneId);
     if (inFlight) {
       return inFlight;
     }
 
-    const request = getCachedExplorationPolygons(zoneId, { force })
+    const request = getCachedExplorationPolygons(zoneId)
       .then((data) => {
         // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
@@ -351,6 +344,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           discovered: p.discovered || ids.has(p.npcId),
         }));
         polygonsByZoneRef.current.set(zoneId, merged);
+        polygonsRef.current = merged;
         setPolygons(merged);
         setPolygonsLoadedForZone(zoneId);
         polygonsZoneRef.current = zoneId;
@@ -367,13 +361,15 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             if (entered) {
               discoveringRef.current = true;
               addLocalId(zoneId, entered.npcId);
-              setPolygons((prev) =>
-                prev.map((p) =>
+              setPolygons((prev) => {
+                const next = prev.map((p) =>
                   p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-                ),
-              );
+                );
+                polygonsRef.current = next;
+                return next;
+              });
               discoverArea(entered.npcId).finally(() => {
-                fetchPolygons(zoneId, false, true).finally(() => {
+                fetchPolygons(zoneId).finally(() => {
                   discoveringRef.current = false;
                 });
               });
@@ -420,10 +416,12 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         ...p,
         discovered: p.discovered || ids.has(p.npcId),
       }));
+      polygonsRef.current = withLocal;
       setPolygons(withLocal);
       setPolygonsLoadedForZone(currentMap.ZoneID);
       polygonsZoneRef.current = currentMap.ZoneID;
     } else {
+      polygonsRef.current = [];
       setPolygonsLoadedForZone(undefined);
       setPolygons([]);
     }
@@ -442,6 +440,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       localDiscoveredIds.current.clear();
       polygonFetchesRef.current.clear();
       polygonsByZoneRef.current.clear();
+      polygonsRef.current = [];
       hideTooltip();
       setPolygons([]);
       setPolygonsLoadedForZone(undefined);
@@ -472,49 +471,71 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     if (zoneId == null || zoneId !== currentZoneRef.current) return;
     polygonFetchesRef.current.delete(zoneId);
     polygonsByZoneRef.current.delete(zoneId);
-    fetchPolygons(zoneId, false, true);
+    fetchPolygons(zoneId);
   });
 
-  // Keep player position refs up to date for teleport checks
   useEffect(() => {
-    playerXRef.current = playerZoneX;
-    playerYRef.current = playerZoneY;
-  }, [playerZoneX, playerZoneY]);
+    const handlePlayerPosition = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          zoneId?: number;
+          x?: number;
+          y?: number;
+        }>
+      ).detail;
+      const zoneId = detail?.zoneId;
+      const x = detail?.x;
+      const y = detail?.y;
+      if (
+        zoneId == null ||
+        x == null ||
+        y == null ||
+        zoneId !== currentZoneRef.current
+      ) {
+        return;
+      }
 
-  // Check if player has entered an undiscovered polygon
-  useEffect(() => {
-    if (!currentMap || playerZoneX == null || playerZoneY == null) return;
-    // polygonsZoneRef guards against running with stale polygons from the previous
-    // zone - both effects run in the same React commit when the zone changes, so
-    // polygons in this closure may still hold the old zone's data.
-    if (polygonsZoneRef.current !== currentMap.ZoneID || discoveringRef.current)
-      return;
-    if (polygons.length === 0) return;
+      playerXRef.current = x;
+      playerYRef.current = y;
 
-    const entered = polygons.find(
-      (p) =>
-        !p.discovered && pointInPolygon(playerZoneX, playerZoneY, p.points),
-    );
-    if (!entered) return;
+      // polygonsZoneRef guards against running with stale polygons from the previous
+      // zone while a zone switch is loading.
+      if (polygonsZoneRef.current !== zoneId || discoveringRef.current) return;
+      const currentPolygons = polygonsRef.current;
+      if (currentPolygons.length === 0) return;
 
-    discoveringRef.current = true;
-    addLocalId(currentMap.ZoneID, entered.npcId);
-    // Optimistically mark as discovered immediately
-    setPolygons((prev) =>
-      prev.map((p) =>
-        p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-      ),
-    );
-    discoverArea(entered.npcId).finally(() => {
-      // Re-fetch to sync server state, then release the lock so the player
-      // can discover the next polygon. Releasing AFTER the fetch prevents a
-      // stale server response from briefly un-discovering the polygon.
-      fetchPolygons(currentMap.ZoneID, false, true).finally(() => {
-        discoveringRef.current = false;
+      const entered = currentPolygons.find(
+        (p) => !p.discovered && pointInPolygon(x, y, p.points),
+      );
+      if (!entered) return;
+
+      discoveringRef.current = true;
+      addLocalId(zoneId, entered.npcId);
+      // Optimistically mark as discovered immediately.
+      setPolygons((prev) => {
+        const next = prev.map((p) =>
+          p.npcId === entered.npcId ? { ...p, discovered: true } : p,
+        );
+        polygonsRef.current = next;
+        return next;
       });
-    });
-    // currentMap?.ZoneID intentionally excluded - teleport is handled in fetchPolygons
-  }, [playerZoneX, playerZoneY]);
+      discoverArea(entered.npcId).finally(() => {
+        // Re-fetch to sync server state, then release the lock so the player
+        // can discover the next polygon. Releasing AFTER the fetch prevents a
+        // stale server response from briefly un-discovering the polygon.
+        fetchPolygons(zoneId).finally(() => {
+          discoveringRef.current = false;
+        });
+      });
+    };
+
+    window.addEventListener(BTMAP_PLAYER_POSITION_EVENT, handlePlayerPosition);
+    return () =>
+      window.removeEventListener(
+        BTMAP_PLAYER_POSITION_EVENT,
+        handlePlayerPosition,
+      );
+  }, [playerInfo?.name]);
 
   const maskId = `fog-mask-${currentMap?.ZoneID ?? "none"}`;
 
@@ -717,4 +738,15 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   );
 };
 
-export default FogOfWarOverlay;
+export default memo(FogOfWarOverlay, (prev, next) => {
+  return (
+    prev.currentMap === next.currentMap &&
+    prev.playerZoneWidth === next.playerZoneWidth &&
+    prev.playerZoneHeight === next.playerZoneHeight &&
+    prev.playerMapAreaX === next.playerMapAreaX &&
+    prev.playerMapAreaY === next.playerMapAreaY &&
+    prev.playerMapAreaWidth === next.playerMapAreaWidth &&
+    prev.playerMapAreaHeight === next.playerMapAreaHeight &&
+    prev.highlightedPolygonIds === next.highlightedPolygonIds
+  );
+});
