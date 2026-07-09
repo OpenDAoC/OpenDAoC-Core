@@ -1261,6 +1261,10 @@ namespace DOL.GS
 				if (mob != null)
 					GameServer.Database.DeleteObject(mob);
 			}
+
+			// Permanent removal - unlike a normal death/respawn, this mob is never coming back to
+			// self-clean via NpcMgr.AddNPC, so it must be forgotten outright here.
+			NpcMgr.ForceRemoveNPC(this);
 		}
 
         // saves LastKilledTime into db
@@ -3082,6 +3086,7 @@ namespace DOL.GS
                     measure.Start("this.OnDoAction");
                     this.OnDoAction(EPlayerAction.InteractWithNPC, args);
                     measure.End("this.OnDoAction");
+                    ZoneTaskGen.TrySayObjectiveHintForInteractedNpc(pp, this);
                     ExplorationProgressService.TryRedeemNamedZoneTome(pp, this);
                     if (pp.FindNPC == this.Name)
 					{
@@ -4669,6 +4674,19 @@ namespace DOL.GS
 			}
 		}
 
+		/// <summary>
+		/// Milliseconds remaining until the respawn timer fires, or -1 if no respawn timer is running.
+		/// </summary>
+		public int RespawnTimeRemaining
+		{
+			get
+			{
+				if (m_respawnTimer == null || !m_respawnTimer.IsAlive)
+					return -1;
+				return m_respawnTimer.TimeUntilElapsed;
+			}
+		}
+
 		//RespawningEntity m_respawningEntity = null;
 		/// <summary>
 		/// Starts the Respawn Timer
@@ -4708,7 +4726,7 @@ namespace DOL.GS
                     m_respawnTimer = null;
                 }
             }
-		
+
         }
 		/// <summary>
 		/// The callback that will respawn this mob

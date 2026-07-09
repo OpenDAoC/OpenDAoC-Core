@@ -26,8 +26,11 @@ namespace DOL.GS
 
             lock (m_updateLock)
             {
-                if (!m_npcs.TryAdd(npc, Present))
-                    return;
+                // TryAdd (not an early-return guard) because a mob expected to respawn (see RemoveNPC)
+                // is left in m_npcs while dead, so it'll already be present when it comes back to life.
+                // The indexes below still need to be repopulated in that case since RemoveNPC always
+                // clears them.
+                m_npcs.TryAdd(npc, Present);
 
                 AddToNameIndex(npc);
 
@@ -45,7 +48,41 @@ namespace DOL.GS
             }
         }
 
+		/// <summary>
+		/// Removes an NPC that's left the world. Mobs expected to respawn (RespawnInterval > 0) are kept in
+		/// m_npcs (and thus GetNPCs()) while dead so GM tooling (e.g. /mob respawncheck) can find and
+		/// diagnose them; they're re-registered normally via AddNPC once they respawn. Everything else
+		/// (name/zone/frontier/internalId indexes) is always cleared, since those feed live gameplay systems
+		/// (quest generation, map markers, town invasion AI) that must not see dead NPCs as valid candidates.
+		/// Use ForceRemoveNPC for permanent deletion.
+		/// </summary>
 		public static void RemoveNPC(GameNPC npc)
+		{
+			if (npc == null)
+				return;
+
+            lock (m_updateLock)
+            {
+                if (npc.RespawnInterval <= 0)
+                    m_npcs.TryRemove(npc, out _);
+
+                m_frontiersNPCs.TryRemove(npc, out _);
+                RemoveFromNameIndex(npc);
+
+                if (!string.IsNullOrWhiteSpace(npc.InternalID))
+                    m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
+
+                if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<GameNPC, byte> npcs))
+                    npcs.TryRemove(npc, out _);
+            }
+        }
+
+		/// <summary>
+		/// Fully forgets an NPC regardless of its RespawnInterval. Call this on permanent removal
+		/// (e.g. GameNPC.DeleteFromDatabase), otherwise a permanently-deleted mob that had a respawn
+		/// interval would linger in GetNPCs() forever since it'll never come back to clear itself out.
+		/// </summary>
+		public static void ForceRemoveNPC(GameNPC npc)
 		{
 			if (npc == null)
 				return;

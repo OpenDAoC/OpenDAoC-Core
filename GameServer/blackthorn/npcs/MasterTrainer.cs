@@ -17,8 +17,8 @@ namespace Blackthorn.GS
     public class MasterTrainer : GameTrainer
     {
         private static readonly Logger Log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly object FreeEquipmentCacheLock = new();
-        private static List<DbItemTemplate> CachedFreeEquipmentTemplates;
+        private static readonly object CraftedEquipmentCacheLock = new();
+        private static List<CraftedEquipmentTemplate> CachedCraftedEquipmentTemplates;
 
         private static readonly eInventorySlot[] FreeArmorSlots =
         {
@@ -30,6 +30,20 @@ namespace Blackthorn.GS
             eInventorySlot.ArmsArmor
         };
 
+        private sealed class CraftedEquipmentTemplate
+        {
+            public CraftedEquipmentTemplate(DbItemTemplate template, int craftingLevel)
+            {
+                Template = template;
+                CraftingLevel = craftingLevel;
+            }
+
+            public DbItemTemplate Template { get; }
+            public int CraftingLevel { get; }
+        }
+
+        private readonly record struct EquipmentSelectionKey(int ItemType, int ObjectType, int TypeDamage, int DpsAf);
+
         private class ClassChoice
         {
             public eCharacterClass ClassId;
@@ -40,53 +54,53 @@ namespace Blackthorn.GS
         #region Class Choices - ALBION, HIBERNIA, MIDGARD
         private static readonly List<ClassChoice> AlbionClasses = new()
         {
-            new() { ClassId = eCharacterClass.Armsman, DisplayName = "Armsman", Description = "Heavy melee fighter, master of weapons and armor." },
-            new() { ClassId = eCharacterClass.Cabalist, DisplayName = "Cabalist", Description = "Pet caster, summons undead constructs to fight." },
-            new() { ClassId = eCharacterClass.Cleric, DisplayName = "Cleric", Description = "Primary healer with smite and buff support." },
-            new() { ClassId = eCharacterClass.Friar, DisplayName = "Friar", Description = "Melee healer, hybrid fighter with staff combat." },
-            new() { ClassId = eCharacterClass.Infiltrator, DisplayName = "Infiltrator", Description = "Stealther, excels at burst melee damage." },
-            new() { ClassId = eCharacterClass.Mercenary, DisplayName = "Mercenary", Description = "Dual-wielding melee fighter." },
-            new() { ClassId = eCharacterClass.Minstrel, DisplayName = "Minstrel", Description = "Support caster with charm and crowd control instruments." },
-            new() { ClassId = eCharacterClass.Necromancer, DisplayName = "Necromancer", Description = "Pet caster, controls an undead servant from the shadows." },
-            new() { ClassId = eCharacterClass.Paladin, DisplayName = "Paladin", Description = "Melee tank with defensive chants and healing support." },
-            new() { ClassId = eCharacterClass.Reaver, DisplayName = "Reaver", Description = "Hybrid melee fighter with self-buffing chants." },
-            new() { ClassId = eCharacterClass.Sorcerer, DisplayName = "Sorcerer", Description = "Crowd control and debuff caster." },
-            new() { ClassId = eCharacterClass.Theurgist, DisplayName = "Theurgist", Description = "Elemental pet caster, summons animated spirits." },
-            new() { ClassId = eCharacterClass.Wizard, DisplayName = "Wizard", Description = "Pure damage caster, master of elemental bolts." },
-            new() { ClassId = eCharacterClass.Scout, DisplayName = "Scout", Description = "Ranged fighter, master of the bow." },
+            new() { ClassId = eCharacterClass.Armsman, DisplayName = "Armsman", Description = "Defensive heavy tank, uses shields, polearms, and two-handed weapons." },
+            new() { ClassId = eCharacterClass.Cabalist, DisplayName = "Cabalist", Description = "Debuffing utility mage, main assist caster." },
+            new() { ClassId = eCharacterClass.Cleric, DisplayName = "Cleric", Description = "Primary support healer offering powerful healing and buffs." },
+            new() { ClassId = eCharacterClass.Friar, DisplayName = "Friar", Description = "Secondary support monk, combines melee combat with healing." },
+            new() { ClassId = eCharacterClass.Infiltrator, DisplayName = "Infiltrator", Description = "Stealth assassin, dual-wields poisoned weapons." },
+            new() { ClassId = eCharacterClass.Mercenary, DisplayName = "Mercenary", Description = "Offensive light tank, uses dual-wielding weapons." },
+            new() { ClassId = eCharacterClass.Minstrel, DisplayName = "Minstrel", Description = "Stealth-capable disruptor that provides speed, crowd control, and melee utility." },
+            new() { ClassId = eCharacterClass.Necromancer, DisplayName = "Necromancer", Description = "Pet-based disruptor mage that channels magic through an undead servant." },
+            new() { ClassId = eCharacterClass.Paladin, DisplayName = "Paladin", Description = "Defensive hybrid tank, supports allies with chants and strong survivability." },
+            new() { ClassId = eCharacterClass.Reaver, DisplayName = "Reaver", Description = "Offensive hybrid tank that combines flexible weapons with life-drain and utility magic." },
+            new() { ClassId = eCharacterClass.Sorcerer, DisplayName = "Sorcerer", Description = "Crowd control utility mage, uses mind magic to control pets and foes." },
+            new() { ClassId = eCharacterClass.Theurgist, DisplayName = "Theurgist", Description = "Utility petcaster, summons timed elemental pets." },
+            new() { ClassId = eCharacterClass.Wizard, DisplayName = "Wizard", Description = "Pure offensive caster, deals massive elemental magic damage." },
+            new() { ClassId = eCharacterClass.Scout, DisplayName = "Scout", Description = "Long-range archer specializing in powerful bow attacks, stealth, and shield defense." },
         };
 
         private static readonly List<ClassChoice> HiberniaClasses = new()
         {
-            new() { ClassId = eCharacterClass.Animist, DisplayName = "Animist", Description = "Pet caster, summons turrets and plants to fight." },
-            new() { ClassId = eCharacterClass.Bard, DisplayName = "Bard", Description = "Support caster with charm, speed, and crowd control music." },
-            new() { ClassId = eCharacterClass.Druid, DisplayName = "Druid", Description = "Primary healer with nature-based support and pets." },
-            new() { ClassId = eCharacterClass.Warden, DisplayName = "Warden", Description = "Melee tank with group healing chants." },
-            new() { ClassId = eCharacterClass.Enchanter, DisplayName = "Enchanter", Description = "Pet caster and crowd control specialist." },
-            new() { ClassId = eCharacterClass.Eldritch, DisplayName = "Eldritch", Description = "Crowd control and debuff caster." },
-            new() { ClassId = eCharacterClass.Mentalist, DisplayName = "Mentalist", Description = "Pure damage caster with mental bolts." },
-            new() { ClassId = eCharacterClass.Valewalker, DisplayName = "Valewalker", Description = "Hybrid melee fighter that channels nature's fury." },
-            new() { ClassId = eCharacterClass.Hero, DisplayName = "Hero", Description = "Heavy melee tank and shield fighter." },
-            new() { ClassId = eCharacterClass.Blademaster, DisplayName = "Blademaster", Description = "Dual-wielding melee fighter." },
-            new() { ClassId = eCharacterClass.Champion, DisplayName = "Champion", Description = "Hybrid melee fighter with self-buffing spells." },
-            new() { ClassId = eCharacterClass.Nightshade, DisplayName = "Nightshade", Description = "Stealther, excels at burst melee damage." },
-            new() { ClassId = eCharacterClass.Ranger, DisplayName = "Ranger", Description = "Stealthers with a bow." },
+            new() { ClassId = eCharacterClass.Animist, DisplayName = "Animist", Description = "Unique pet-oriented caster that summons stationary mushroom turrets." },
+            new() { ClassId = eCharacterClass.Bard, DisplayName = "Bard", Description = "Secondary support class, provides speed, crowd control, healing and songs." },
+            new() { ClassId = eCharacterClass.Druid, DisplayName = "Druid", Description = "Primary support that uses a nature pet, responsible for healing and buffs." },
+            new() { ClassId = eCharacterClass.Warden, DisplayName = "Warden", Description = "Defensive secondary support, uses heals and powerful group spells." },
+            new() { ClassId = eCharacterClass.Enchanter, DisplayName = "Enchanter", Description = "Pet caster specializing in enchanted companions, main assist caster." },
+            new() { ClassId = eCharacterClass.Eldritch, DisplayName = "Eldritch", Description = "Offensive utility mage, uses light, mana, and void magic to cripple enemies." },
+            new() { ClassId = eCharacterClass.Mentalist, DisplayName = "Mentalist", Description = "Flexible mage that controls the mind of pets and foes, can support or damage." },
+            new() { ClassId = eCharacterClass.Valewalker, DisplayName = "Valewalker", Description = "Scythe-wielding hybrid that can melee and cast nature-based magic." },
+            new() { ClassId = eCharacterClass.Hero, DisplayName = "Hero", Description = "Defensive heavy tank with strong survivability, uses large weaponry." },
+            new() { ClassId = eCharacterClass.Blademaster, DisplayName = "Blademaster", Description = "Offensive light tank, dual wields weapons and can summon a 3rd blade." },
+            new() { ClassId = eCharacterClass.Champion, DisplayName = "Champion", Description = "Offensive hybrid tank that weakens enemies with debuffs." },
+            new() { ClassId = eCharacterClass.Nightshade, DisplayName = "Nightshade", Description = "Stealth assassin, dual wields poisoned weapons." },
+            new() { ClassId = eCharacterClass.Ranger, DisplayName = "Ranger", Description = "Stealth archer capable of both ranged attacks and dual-wielding." },
         };
 
         private static readonly List<ClassChoice> MidgardClasses = new()
         {
-            new() { ClassId = eCharacterClass.Berserker, DisplayName = "Berserker", Description = "Dual-wielding melee fighter." },
-            new() { ClassId = eCharacterClass.Bonedancer, DisplayName = "Bonedancer", Description = "Pet caster, commands an undead skeleton army." },
-            new() { ClassId = eCharacterClass.Healer, DisplayName = "Healer", Description = "Primary healer with buffs and support." },
-            new() { ClassId = eCharacterClass.Hunter, DisplayName = "Hunter", Description = "Stealthers with a bow." },
-            new() { ClassId = eCharacterClass.Runemaster, DisplayName = "Runemaster", Description = "Crowd control and debuff caster." },
-            new() { ClassId = eCharacterClass.Savage, DisplayName = "Savage", Description = "Self-buffing melee fighter with elemental weapon damage." },
-            new() { ClassId = eCharacterClass.Shaman, DisplayName = "Shaman", Description = "Support caster with buffs and pets." },
-            new() { ClassId = eCharacterClass.Skald, DisplayName = "Skald", Description = "Melee fighter with support songs." },
-            new() { ClassId = eCharacterClass.Spiritmaster, DisplayName = "Spiritmaster", Description = "Pet caster, summons spectral allies." },
-            new() { ClassId = eCharacterClass.Thane, DisplayName = "Thane", Description = "Melee tank with elemental damage spells." },
-            new() { ClassId = eCharacterClass.Warrior, DisplayName = "Warrior", Description = "Heavy melee tank and shield fighter." },
-            new() { ClassId = eCharacterClass.Shadowblade, DisplayName = "Shadowblade", Description = "Stealthers, excel at burst melee damage." },
+            new() { ClassId = eCharacterClass.Berserker, DisplayName = "Berserker", Description = "Offensive light tank, uses dual wielding left axe and frenzies into a berserk state." },
+            new() { ClassId = eCharacterClass.Bonedancer, DisplayName = "Bonedancer", Description = "Offensive caster, commands many undead minions." },
+            new() { ClassId = eCharacterClass.Healer, DisplayName = "Healer", Description = "Primary support class with strong crowd control and healing." },
+            new() { ClassId = eCharacterClass.Hunter, DisplayName = "Hunter", Description = "Ranged stealth archer that fights alongside a beast companion and wields spears." },
+            new() { ClassId = eCharacterClass.Runemaster, DisplayName = "Runemaster", Description = "Offensive mage, main assist caster of Midgard." },
+            new() { ClassId = eCharacterClass.Savage, DisplayName = "Savage", Description = "Offensive light tank that dual wields claws, sacrifices its own HP for combat boosts." },
+            new() { ClassId = eCharacterClass.Shaman, DisplayName = "Shaman", Description = "Support caster focused on buffs, endurance regeneration, and disease." },
+            new() { ClassId = eCharacterClass.Skald, DisplayName = "Skald", Description = "Melee support hybrid that provides speed, combat songs, and utility magic." },
+            new() { ClassId = eCharacterClass.Spiritmaster, DisplayName = "Spiritmaster", Description = "Pet caster using spirit companions and debuff utility." },
+            new() { ClassId = eCharacterClass.Thane, DisplayName = "Thane", Description = "Offensive hybrid tank, uses powerful lightning magic." },
+            new() { ClassId = eCharacterClass.Warrior, DisplayName = "Warrior", Description = "Defensive heavy tank, uses two handed weapons." },
+            new() { ClassId = eCharacterClass.Shadowblade, DisplayName = "Shadowblade", Description = "Stealth assassin specializing in dual-wielding poisoned weapons." },
         };
         #endregion
 
@@ -100,7 +114,7 @@ namespace Blackthorn.GS
         [GameServerStartedEvent]
         public static void OnServerStart(DOLEvent e, object sender, EventArgs args)
         {
-            LoadFreeEquipmentTemplates();
+            LoadCraftedEquipmentTemplates();
         }
 
         public override bool AddToWorld()
@@ -218,7 +232,7 @@ namespace Blackthorn.GS
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
 
-            GrantFreeEquipment(player);
+            GrantCraftedEquipment(player);
 
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdatePoints();
@@ -268,31 +282,32 @@ namespace Blackthorn.GS
             return true;
         }
 
-        private static void GrantFreeEquipment(GamePlayer player)
+        private static void GrantCraftedEquipment(GamePlayer player)
         {
             if (player is not BTPlayer btPlayer)
                 return;
 
-            List<DbItemTemplate> freeTemplates = LoadFreeEquipmentTemplates();
-            if (freeTemplates.Count == 0)
+            List<CraftedEquipmentTemplate> craftedTemplates = LoadCraftedEquipmentTemplates();
+            if (craftedTemplates.Count == 0)
+                return;
+
+            List<DbItemTemplate> selectedTemplates = SelectBestCraftedEquipment(btPlayer, craftedTemplates);
+            if (selectedTemplates.Count == 0)
                 return;
 
             HashSet<string> existingItems = player.Inventory
                 .GetItemRange(eInventorySlot.MinEquipable, eInventorySlot.LastBackpack)
-                .Select(item => item.Id_nb)
+                .Select(GetGrantedTemplateId)
                 .Where(id => !string.IsNullOrEmpty(id))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            List<DbItemTemplate> armorToEquip = new();
+            List<DbItemTemplate> templatesToAutoEquip = BuildAutoEquipTemplates(selectedTemplates);
 
             player.Inventory.BeginChanges();
             try
             {
-                foreach (DbItemTemplate template in freeTemplates)
+                foreach (DbItemTemplate template in selectedTemplates)
                 {
-                    if (!ShouldGrantFreeTemplate(btPlayer, template))
-                        continue;
-
                     if (!existingItems.Add(template.Id_nb))
                         continue;
 
@@ -303,21 +318,16 @@ namespace Blackthorn.GS
                         return;
                     }
 
-                    GameInventoryItem inventoryItem = GameInventoryItem.Create(template);
+                    GameInventoryItem inventoryItem = GameInventoryItem.Create(BTUtils.CreateItemUnique(template));
                     if (!player.Inventory.AddItem(backpackSlot, inventoryItem))
                         continue;
-
-                    if (IsFreeArmorTemplate(template))
-                    {
-                        armorToEquip.Add(template);
-                    }
                 }
 
-                foreach (DbItemTemplate armorTemplate in armorToEquip)
+                foreach (DbItemTemplate templateToEquip in templatesToAutoEquip)
                 {
                     DbInventoryItem backpackItem = player.Inventory
                         .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                        .FirstOrDefault(item => string.Equals(item.Id_nb, armorTemplate.Id_nb, StringComparison.OrdinalIgnoreCase));
+                        .FirstOrDefault(item => string.Equals(GetGrantedTemplateId(item), templateToEquip.Id_nb, StringComparison.OrdinalIgnoreCase));
 
                     if (backpackItem == null)
                         continue;
@@ -325,7 +335,7 @@ namespace Blackthorn.GS
                     PlayerMoveItemRequestHandler.EquipItem(
                         player,
                         (eInventorySlot)backpackItem.SlotPosition,
-                        (eInventorySlot)armorTemplate.Item_Type,
+                        (eInventorySlot)templateToEquip.Item_Type,
                         backpackItem.Count);
                 }
             }
@@ -335,56 +345,167 @@ namespace Blackthorn.GS
             }
         }
 
-        private static List<DbItemTemplate> LoadFreeEquipmentTemplates()
+        private static List<CraftedEquipmentTemplate> LoadCraftedEquipmentTemplates()
         {
-            if (CachedFreeEquipmentTemplates != null)
-                return CachedFreeEquipmentTemplates;
+            if (CachedCraftedEquipmentTemplates != null)
+                return CachedCraftedEquipmentTemplates;
 
-            lock (FreeEquipmentCacheLock)
+            lock (CraftedEquipmentCacheLock)
             {
-                if (CachedFreeEquipmentTemplates != null)
-                    return CachedFreeEquipmentTemplates;
+                if (CachedCraftedEquipmentTemplates != null)
+                    return CachedCraftedEquipmentTemplates;
 
-                CachedFreeEquipmentTemplates = LoadFreeEquipmentTemplatesFromDatabase();
-                return CachedFreeEquipmentTemplates;
+                CachedCraftedEquipmentTemplates = LoadCraftedEquipmentTemplatesFromDatabase();
+                return CachedCraftedEquipmentTemplates;
             }
         }
 
-        private static List<DbItemTemplate> LoadFreeEquipmentTemplatesFromDatabase()
+        private static List<CraftedEquipmentTemplate> LoadCraftedEquipmentTemplatesFromDatabase()
         {
             try
             {
-                return DOLDB<DbItemTemplate>.SelectObjects(DB.Column("Id_nb").IsLike("free_%"))
-                    .Where(template => template != null && IsSupportedFreeTemplate(template))
-                    .OrderBy(template => template.Item_Type)
-                    .ThenBy(template => template.Object_Type)
-                    .ThenBy(template => template.Id_nb)
+                Dictionary<string, int> highestCraftingLevelById = GameServer.Database.SelectAllObjects<DbCraftedItem>()
+                    .Where(craftedItem => craftedItem != null && !string.IsNullOrWhiteSpace(craftedItem.Id_nb))
+                    .GroupBy(craftedItem => craftedItem.Id_nb, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Max(craftedItem => craftedItem.CraftingLevel),
+                        StringComparer.OrdinalIgnoreCase);
+
+                if (highestCraftingLevelById.Count == 0)
+                    return new List<CraftedEquipmentTemplate>();
+
+                return GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(highestCraftingLevelById.Keys))
+                    .Where(template => template != null && template.Level >= 40 && IsSupportedCraftedTemplate(template))
+                    .Select(template => new CraftedEquipmentTemplate(template, highestCraftingLevelById[template.Id_nb]))
+                    .OrderByDescending(entry => entry.Template.Level)
+                    .ThenByDescending(entry => entry.CraftingLevel)
+                    .ThenBy(entry => entry.Template.Item_Type)
+                    .ThenBy(entry => entry.Template.Object_Type)
+                    .ThenBy(entry => entry.Template.Id_nb)
                     .ToList();
             }
             catch (Exception ex)
             {
                 if (Log.IsErrorEnabled)
-                    Log.Error("Failed to load free MasterTrainer equipment.", ex);
+                    Log.Error("Failed to load crafted MasterTrainer equipment.", ex);
 
-                return new List<DbItemTemplate>();
+                return new List<CraftedEquipmentTemplate>();
             }
         }
 
-        private static bool ShouldGrantFreeTemplate(BTPlayer player, DbItemTemplate template)
+        private static List<DbItemTemplate> SelectBestCraftedEquipment(BTPlayer player, List<CraftedEquipmentTemplate> craftedTemplates)
         {
+            Dictionary<EquipmentSelectionKey, CraftedEquipmentTemplate> bestTemplatesByKey = new();
+
+            foreach (CraftedEquipmentTemplate craftedTemplate in craftedTemplates)
+            {
+                DbItemTemplate template = craftedTemplate.Template;
+                if (!ShouldGrantCraftedTemplate(player, template))
+                    continue;
+
+                EquipmentSelectionKey key = GetEquipmentSelectionKey(template);
+                if (!bestTemplatesByKey.TryGetValue(key, out CraftedEquipmentTemplate existingTemplate)
+                    || IsBetterCraftedTemplate(craftedTemplate, existingTemplate))
+                {
+                    bestTemplatesByKey[key] = craftedTemplate;
+                }
+            }
+
+            return bestTemplatesByKey.Values
+                .Select(entry => entry.Template)
+                .OrderBy(template => template.Item_Type)
+                .ThenBy(template => template.Object_Type)
+                .ThenBy(template => template.Type_Damage)
+                .ThenBy(template => template.DPS_AF)
+                .ThenBy(template => template.Id_nb)
+                .ToList();
+        }
+
+        private static List<DbItemTemplate> BuildAutoEquipTemplates(List<DbItemTemplate> selectedTemplates)
+        {
+            List<DbItemTemplate> templatesToAutoEquip = selectedTemplates
+                .Where(IsFreeArmorTemplate)
+                .OrderBy(template => Array.IndexOf(FreeArmorSlots, (eInventorySlot)template.Item_Type))
+                .ToList();
+
+            DbItemTemplate bestRightHand = GetBestTemplateForSlot(selectedTemplates, eInventorySlot.RightHandWeapon);
+            DbItemTemplate bestLeftHand = GetBestTemplateForSlot(selectedTemplates, eInventorySlot.LeftHandWeapon);
+            DbItemTemplate bestTwoHand = GetBestTemplateForSlot(selectedTemplates, eInventorySlot.TwoHandWeapon);
+            DbItemTemplate bestDistance = GetBestTemplateForSlot(selectedTemplates, eInventorySlot.DistanceWeapon);
+
+            if (bestRightHand != null)
+            {
+                templatesToAutoEquip.Add(bestRightHand);
+                if (bestLeftHand != null)
+                    templatesToAutoEquip.Add(bestLeftHand);
+            }
+            else if (bestTwoHand != null)
+            {
+                templatesToAutoEquip.Add(bestTwoHand);
+            }
+
+            if (bestDistance != null)
+                templatesToAutoEquip.Add(bestDistance);
+
+            return templatesToAutoEquip;
+        }
+
+        private static DbItemTemplate GetBestTemplateForSlot(IEnumerable<DbItemTemplate> selectedTemplates, eInventorySlot slot)
+        {
+            return selectedTemplates
+                .Where(template => (eInventorySlot)template.Item_Type == slot)
+                .OrderByDescending(template => template.Level)
+                .ThenByDescending(template => template.Bonus)
+                .ThenBy(template => template.Id_nb)
+                .FirstOrDefault();
+        }
+
+        private static bool ShouldGrantCraftedTemplate(BTPlayer player, DbItemTemplate template)
+        {
+            if (template == null || !player.HasAbilityToUseItem(template))
+                return false;
+
             if (IsFreeArmorTemplate(template) || GlobalConstants.IsWeapon(template.Object_Type))
                 return BTUtils.IsItemGoodForPlayer(player, template);
 
-            if ((eObjectType)template.Object_Type == eObjectType.Shield)
-                return player.HasAbilityToUseItem(template);
-
             if (GlobalConstants.IsInstrument(template.Object_Type))
-                return player.HasAbilityToUseItem(template);
+                return true;
 
             return false;
         }
 
-        private static bool IsSupportedFreeTemplate(DbItemTemplate template)
+        private static EquipmentSelectionKey GetEquipmentSelectionKey(DbItemTemplate template)
+        {
+            if (IsFreeArmorTemplate(template))
+                return new EquipmentSelectionKey(template.Item_Type, 0, 0, 0);
+
+            int instrumentType = GlobalConstants.IsInstrument(template.Object_Type) ? template.DPS_AF : 0;
+            return new EquipmentSelectionKey(template.Item_Type, template.Object_Type, template.Type_Damage, instrumentType);
+        }
+
+        private static bool IsBetterCraftedTemplate(CraftedEquipmentTemplate candidate, CraftedEquipmentTemplate current)
+        {
+            int comparison = candidate.Template.Level.CompareTo(current.Template.Level);
+            if (comparison != 0)
+                return comparison > 0;
+
+            comparison = candidate.CraftingLevel.CompareTo(current.CraftingLevel);
+            if (comparison != 0)
+                return comparison > 0;
+
+            comparison = candidate.Template.Bonus.CompareTo(current.Template.Bonus);
+            if (comparison != 0)
+                return comparison > 0;
+
+            comparison = string.Compare(candidate.Template.Name, current.Template.Name, StringComparison.OrdinalIgnoreCase);
+            if (comparison != 0)
+                return comparison < 0;
+
+            return string.Compare(candidate.Template.Id_nb, current.Template.Id_nb, StringComparison.OrdinalIgnoreCase) < 0;
+        }
+
+        private static bool IsSupportedCraftedTemplate(DbItemTemplate template)
         {
             if (template == null)
                 return false;
@@ -395,14 +516,28 @@ namespace Blackthorn.GS
             if ((eInventorySlot)template.Item_Type is < eInventorySlot.RightHandWeapon or > eInventorySlot.DistanceWeapon)
                 return false;
 
-            return GlobalConstants.IsWeapon(template.Object_Type)
-                || (eObjectType)template.Object_Type == eObjectType.Shield
-                || GlobalConstants.IsInstrument(template.Object_Type);
+            return GlobalConstants.IsWeapon(template.Object_Type) || GlobalConstants.IsInstrument(template.Object_Type);
         }
 
         private static bool IsFreeArmorTemplate(DbItemTemplate template)
         {
             return template != null && FreeArmorSlots.Contains((eInventorySlot)template.Item_Type);
+        }
+
+        private static string GetGrantedTemplateId(DbInventoryItem item)
+        {
+            if (item == null)
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(item.ITemplate_Id))
+                return item.ITemplate_Id;
+
+            string itemId = item.Id_nb;
+            if (string.IsNullOrWhiteSpace(itemId))
+                return null;
+
+            int separatorIndex = itemId.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal);
+            return separatorIndex > 0 ? itemId[..separatorIndex] : itemId;
         }
     }
 }
