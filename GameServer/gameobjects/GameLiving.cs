@@ -2040,7 +2040,15 @@ namespace DOL.GS
 		{
 			ad.Target.TakeDamage(ad);
 
-            if (ad?.Attacker is BTPlayer btPlayer && ad.Damage > 0 && ad.Target != ad.Attacker)
+            if (ad == null || ad.Damage <= 0 || ad.Target == ad.Attacker)
+                return;
+
+            BTPlayer btPlayer = ad.Attacker as BTPlayer;
+
+            if (btPlayer == null && ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain controlledBrain)
+                btPlayer = controlledBrain.GetPlayerOwner() as BTPlayer;
+
+            if (btPlayer != null)
             {
                 btPlayer.WebSocket?.SendFloatingUiEvent(
                     FloatingUiEventType.DamageDone,
