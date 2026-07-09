@@ -901,7 +901,8 @@ function InventoryWindow() {
     );
   };
 
-  // Per-currency caps for a withdrawal: whatever the merchant currently holds.
+  // The maximal breakdown of everything the merchant holds, used by the "All"
+  // button to fill each field at once.
   const withdrawMax = useMemo(
     () => breakdownMoney(consignmentMoney),
     [consignmentMoney],
@@ -913,8 +914,27 @@ function InventoryWindow() {
     0,
   );
 
+  // The most of `key` that can still be withdrawn given what the other fields
+  // already claim, bounded by the merchant's total. Coin types are fungible, so
+  // there is no fixed per-currency cap — 1 platinum can be withdrawn as up to
+  // 1000 gold — only the shared total the merchant holds constrains each field.
+  const withdrawCurrencyMax = useCallback(
+    (key: CurrencyKey) => {
+      const otherTotal = CURRENCIES.reduce(
+        (sum, currency) =>
+          currency.key === key
+            ? sum
+            : sum + withdrawMoney[currency.key] * CURRENCY_VALUES[currency.key],
+        0,
+      );
+      const remaining = Math.max(0, consignmentMoney - otherTotal);
+      return Math.floor(remaining / CURRENCY_VALUES[key]);
+    },
+    [withdrawMoney, consignmentMoney],
+  );
+
   const setWithdrawCurrency = (key: CurrencyKey, value: number) => {
-    const clamped = Math.max(0, Math.min(value || 0, withdrawMax[key]));
+    const clamped = Math.max(0, Math.min(value || 0, withdrawCurrencyMax(key)));
     setWithdrawMoney((previous) => ({ ...previous, [key]: clamped }));
   };
 
@@ -2644,7 +2664,7 @@ function InventoryWindow() {
                         <input
                           type="number"
                           min={0}
-                          max={withdrawMax[currency.key]}
+                          max={withdrawCurrencyMax(currency.key)}
                           value={withdrawMoney[currency.key]}
                           onFocus={(event) => event.target.select()}
                           onChange={(event) =>
@@ -2656,7 +2676,7 @@ function InventoryWindow() {
                           className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                         />
                         <span className="w-[40px] text-right text-xs text-neutral-500">
-                          /{withdrawMax[currency.key]}
+                          /{withdrawCurrencyMax(currency.key)}
                         </span>
                       </div>
                     ))}
