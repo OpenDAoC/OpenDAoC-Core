@@ -8,7 +8,6 @@ import {
   FaInfoCircle,
   FaSearch,
   FaSyncAlt,
-  FaTimes,
   FaUserCheck,
   FaUserPlus,
 } from "react-icons/fa";
@@ -24,7 +23,6 @@ import {
 import { type IconType } from "react-icons";
 import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
-import BTUIWindow from "../components/BTUIWindow";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import {
   getGroupWindow,
@@ -35,6 +33,24 @@ import {
   inviteGroupCandidate,
   replaceGroupLfgFlags,
 } from "../api/group";
+import {
+  BTButton,
+  BTChip,
+  BTContentWell,
+  BTEmptyState,
+  BTMenuButton,
+  BTMenuItemButton,
+  BTMenuItems,
+  BTPanel,
+  BTProgressBar,
+  BTTabsN,
+  BTText,
+  BTTextField,
+  BTWindowShell,
+} from "../design-system";
+
+const cx = (...classes: Array<string | false | null | undefined>) =>
+  classes.filter(Boolean).join(" ");
 
 const SIZE = {
   Width: 870,
@@ -44,7 +60,6 @@ const SIZE = {
 const GROUP_CAPACITY = 8;
 const MIN_LEVEL = 1;
 const MAX_LEVEL = 50;
-const serifText = "[font-family:Georgia,Times_New_Roman,serif]";
 const formatPercent = (value?: number) => `${Math.round((value ?? 0) * 100)}%`;
 const formatBufferPercent = (value?: number) =>
   `${Math.round((value ?? 0) * 100)}%`;
@@ -315,111 +330,6 @@ const getClassGlyph = (classId: number): ClassGlyph => {
   }
 };
 
-function StonePanel({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`overflow-hidden border border-[#302c27] bg-[linear-gradient(180deg,#171615,#0f0e0d)] shadow-[inset_0_0_0_1px_#050505,inset_0_1px_0_rgba(255,255,255,0.048),inset_0_0_30px_rgba(0,0,0,0.84)] ${className}`}
-      style={{
-        backgroundImage:
-          "radial-gradient(circle at 18% 16%, rgba(255,255,255,0.03), transparent 18%), radial-gradient(circle at 78% 66%, rgba(255,255,255,0.02), transparent 24%), linear-gradient(180deg,#171615,#0f0e0d)",
-      }}
-    >
-      <div className="pointer-events-none absolute inset-[4px] border border-[#211f1c]" />
-      <div className="pointer-events-none absolute left-[5px] right-[5px] top-[5px] h-px bg-[#4b453c] opacity-55" />
-      <div className="pointer-events-none absolute bottom-[5px] left-[5px] right-[5px] h-px bg-black opacity-65" />
-      <div className="pointer-events-none absolute right-[2px] top-[2px] h-[26px] w-[26px] border-l border-[#2a2723] bg-[#11100f] opacity-80 [clip-path:polygon(100%_0,100%_100%,0_0)]" />
-      <div className="pointer-events-none absolute left-[3px] top-[3px] h-[12px] w-[12px] border-l border-t border-[#5a5146] opacity-45" />
-      <div className="pointer-events-none absolute right-[3px] top-[3px] h-[12px] w-[12px] border-r border-t border-[#5a5146] opacity-45" />
-      <div className="pointer-events-none absolute bottom-[3px] left-[3px] h-[12px] w-[12px] border-b border-l border-[#5a5146] opacity-35" />
-      <div className="pointer-events-none absolute bottom-[3px] right-[3px] h-[12px] w-[12px] border-b border-r border-[#5a5146] opacity-35" />
-      {children}
-    </div>
-  );
-}
-
-function FrameTrim() {
-  const cornerClass =
-    "pointer-events-none absolute h-[24px] w-[24px] border-[#675f52] opacity-70";
-  const slashClass =
-    "pointer-events-none absolute h-px w-[28px] bg-[#675f52] opacity-55";
-  const tabRailClass =
-    "pointer-events-none absolute top-[48px] h-px bg-[#5a5146] opacity-70";
-
-  return (
-    <>
-      <div
-        className={`${cornerClass} left-[4px] top-[4px] border-l border-t`}
-      />
-      <div
-        className={`${slashClass} left-[3px] top-[14px] origin-left -rotate-45`}
-      />
-      <div
-        className={`${cornerClass} right-[4px] top-[4px] border-r border-t`}
-      />
-      <div
-        className={`${slashClass} right-[3px] top-[14px] origin-right rotate-45`}
-      />
-      <div
-        className={`${cornerClass} bottom-[4px] left-[4px] border-b border-l`}
-      />
-      <div
-        className={`${slashClass} bottom-[14px] left-[3px] origin-left rotate-45`}
-      />
-      <div
-        className={`${cornerClass} bottom-[4px] right-[4px] border-b border-r`}
-      />
-      <div
-        className={`${slashClass} bottom-[14px] right-[3px] origin-right -rotate-45`}
-      />
-      <div className={`${tabRailClass} left-[10px] w-[276px]`} />
-      <div className={`${tabRailClass} right-[10px] w-[278px]`} />
-      <div className="pointer-events-none absolute left-[294px] top-[36px] h-[8px] w-[8px] rotate-45 border-b border-l border-[#5a5146] opacity-70" />
-      <div className="pointer-events-none absolute right-[294px] top-[36px] h-[8px] w-[8px] rotate-45 border-r border-t border-[#5a5146] opacity-70" />
-      <div className="pointer-events-none absolute left-[10px] right-[10px] top-[53px] h-px bg-black opacity-65" />
-    </>
-  );
-}
-
-function TabButton({
-  active,
-  disabled,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <div className="relative h-[42px] w-[170px]">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onClick}
-        className={`absolute inset-0 flex items-center justify-center border bg-[linear-gradient(180deg,#2a2722,#141311)] ${serifText} text-[13px] outline-none shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] disabled:opacity-45 ${
-          active
-            ? "border-[#6a5f4c] text-[#d2c5ad]"
-            : "border-[#3f3931] text-[#8f877b] hover:text-[#bdb3a2]"
-        }`}
-        aria-label="Group tab"
-        style={{
-          clipPath:
-            "polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px)",
-        }}
-      >
-        {children}
-      </button>
-    </div>
-  );
-}
-
 function IconTile({
   classId,
   small = false,
@@ -428,14 +338,14 @@ function IconTile({
   small?: boolean;
 }) {
   const { Icon, color, glow, imageSrc, sprite } = getClassGlyph(classId);
-  const iconSize = small ? 24 : 28;
-  const tileSize = small ? 37 : 40;
-  const tileClass = small ? "h-[37px] w-[37px]" : "h-[40px] w-[40px]";
+  const iconSize = small ? 20 : 24;
+  const tileSize = small ? 34 : 40;
+  const tileClass = small ? "h-[34px] w-[34px]" : "h-[40px] w-[40px]";
 
   if (sprite) {
     return (
       <div
-        className={`relative shrink-0 overflow-hidden ${tileClass}`}
+        className={`relative shrink-0 overflow-hidden border border-neutral-800 bg-black/60 ${tileClass}`}
         style={{
           backgroundImage: `url(${sprite.src})`,
           backgroundPosition: `-${sprite.index * tileSize}px 0`,
@@ -450,7 +360,7 @@ function IconTile({
   if (imageSrc) {
     return (
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden ${tileClass}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-neutral-800 bg-black/60 ${tileClass}`}
       >
         <img
           src={imageSrc}
@@ -464,45 +374,18 @@ function IconTile({
 
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-[#4a4740] bg-[radial-gradient(circle_at_50%_48%,#171717_0%,#080808_58%,#020202_100%)] shadow-[inset_0_0_0_1px_#1f1d1a,inset_0_1px_0_rgba(255,255,255,0.08)] ${
-        small ? "h-[34px] w-[34px]" : "h-[40px] w-[40px]"
-      }`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden border border-neutral-800 bg-[radial-gradient(circle_at_50%_48%,#171717_0%,#080808_58%,#020202_100%)] shadow-[inset_0_0_0_1px_#1f1d1a,inset_0_1px_0_rgba(255,255,255,0.08)] ${tileClass}`}
     >
       <div
-        className="pointer-events-none absolute inset-[5px] opacity-18 blur-[5px]"
+        className="pointer-events-none absolute inset-[5px] opacity-20 blur-[5px]"
         style={{ backgroundColor: glow }}
       />
       <Icon
         size={iconSize}
-        className="relative opacity-78 [filter:brightness(0.92)_contrast(0.82)_saturate(0.68)_drop-shadow(0_1px_1px_#000)]"
+        className="relative opacity-80 [filter:brightness(0.92)_contrast(0.82)_saturate(0.68)_drop-shadow(0_1px_1px_#000)]"
         color={color}
       />
     </div>
-  );
-}
-
-function FilterButton({
-  label,
-  active = false,
-  onClick,
-}: {
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex h-[26px] w-[104px] items-center justify-between border bg-[linear-gradient(180deg,#1d1b19,#11100f)] px-[8px] ${serifText} text-[11px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),inset_0_0_0_1px_#080808] ${
-        active
-          ? "border-[#7c6941] text-[#d6c38d]"
-          : "border-[#39342e] text-[#afa493] hover:border-[#5a5146] hover:text-[#d0c5b6]"
-      }`}
-    >
-      <span className="truncate">{label}</span>
-      <FaChevronDown size={10} className="text-[#aaa193]" />
-    </button>
   );
 }
 
@@ -511,12 +394,12 @@ function InfoHint({ children }: { children: React.ReactNode }) {
     <div className="group relative flex items-center">
       <button
         type="button"
-        className="flex h-[16px] w-[16px] items-center justify-center border border-[#51483a] bg-[#151311] text-[#a99f90] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),inset_0_0_0_1px_#050505] hover:border-[#7c6941] hover:text-[#d9c58b]"
+        className="flex h-[15px] w-[15px] items-center justify-center rounded-full border border-neutral-700 bg-black/70 text-neutral-400 hover:border-[#8a734f] hover:text-btgold"
         aria-label="Bonus details"
       >
-        <FaInfoCircle size={10} />
+        <FaInfoCircle size={9} />
       </button>
-      <div className="pointer-events-none absolute right-0 top-[20px] z-40 hidden w-[250px] whitespace-normal border border-[#5a4f3e] bg-[#0d0c0b] p-[8px] text-left text-[11px] leading-[14px] text-[#c9beac] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505] group-hover:block">
+      <div className="pointer-events-none absolute right-0 top-[19px] z-40 hidden w-[240px] whitespace-normal rounded-md border border-neutral-700/90 bg-black p-[9px] text-left text-[11px] leading-[14px] text-neutral-300 shadow-[0_10px_22px_rgba(0,0,0,0.72)] group-hover:block">
         {children}
       </div>
     </div>
@@ -526,15 +409,17 @@ function InfoHint({ children }: { children: React.ReactNode }) {
 function BonusInfoText() {
   return (
     <>
-      <div className="mb-[4px] text-[#d8c389]">XP Bonus</div>
+      <BTText as="div" tone="gold" bold size="text-xs" className="mb-[4px]">
+        XP Bonus
+      </BTText>
       <div>
         Size comes from group size. Class comes from unique classes. Candidate
         rows show the extra bonus that player would add to your current group.
       </div>
-      <div className="mt-[5px] text-[#b9ad82]">
+      <BTText as="div" tone="muted" size="text-xs" className="mt-[6px]">
         LFG Buffer is wait credit earned while flagged for group. A full buffer
         can add the LFG XP bonus once grouped.
-      </div>
+      </BTText>
     </>
   );
 }
@@ -546,35 +431,32 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
       : `Wait ${formatBufferPercent(member.lfgBufferPercent)}`;
 
   return (
-    <div className="relative mb-[4px] grid h-[49px] w-full grid-cols-[42px_1fr_40px] items-center gap-[5px] overflow-hidden px-[5px]">
-      <img
-        src="/client/btui/group-icons/left-member-row-bg.webp"
-        alt=""
-        draggable={false}
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-fill"
-      />
-      <div className="relative z-10">
-        <IconTile classId={member.classId} small />
-      </div>
-      <div className="relative z-10 min-w-0 text-left">
-        <div className="truncate text-[13px] leading-[15px] text-[#ad854e] [text-shadow:0_1px_0_#000]">
+    <div className="mb-[5px] flex items-center gap-[8px] border-b border-neutral-900/80 bg-black/40 px-[7px] py-[6px] last:mb-0 last:border-b-0">
+      <IconTile classId={member.classId} small />
+      <div className="min-w-0 flex-1 text-left">
+        <BTText as="div" tone="gold" size="text-sm" truncate>
           {member.name}
-        </div>
-        <div className="truncate text-[10px] leading-[12px] text-[#a89e90]">
+        </BTText>
+        <BTText as="div" tone="muted" size="text-xs" truncate>
           Level {member.level} {getClassName(member.classId)}
-        </div>
+        </BTText>
       </div>
-      <div className="relative z-10 text-right">
-        <div className="flex items-center justify-end gap-[2px] text-[10px] leading-[12px] text-[#4d9f40]">
-          {member.isLeader && <FaCrown size={9} className="text-[#b99a45]" />}+
-          {formatPercent(member.bonusContributionPercent)}
+      <div className="shrink-0 text-right">
+        <div className="flex items-center justify-end gap-[3px]">
+          {member.isLeader && (
+            <FaCrown size={9} className="text-btgold" aria-label="Leader" />
+          )}
+          <BTText tone="success" size="text-xs" bold>
+            +{formatPercent(member.bonusContributionPercent)}
+          </BTText>
         </div>
-        <div
-          className="text-[9px] leading-[11px] text-[#b0a596]"
+        <BTText
+          size="text-xs"
+          tone="subtle"
           title="LFG Buffer wait credit earned while flagged for group."
         >
           {bufferLabel}
-        </div>
+        </BTText>
       </div>
     </div>
   );
@@ -602,56 +484,48 @@ function CandidateRow({
     contactCharacterName.toLowerCase() !== candidate.name.toLowerCase();
 
   return (
-    <div
-      className="relative grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_68px_118px_64px] items-center gap-[7px] border border-[#342f29] bg-[linear-gradient(180deg,#211f1d_0%,#181614_52%,#11100f_100%)] px-[6px] shadow-[inset_0_1px_0_rgba(255,255,255,0.034),inset_0_0_0_1px_#080808,0_1px_0_rgba(0,0,0,0.5)]"
-      style={{
-        clipPath:
-          "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%)",
-      }}
-    >
-      <div className="pointer-events-none absolute left-[4px] right-[4px] top-[3px] h-px bg-[#4b453c] opacity-20" />
-      <div className="pointer-events-none absolute bottom-[2px] left-[4px] right-[4px] h-px bg-black opacity-34" />
-      <div className="pointer-events-none absolute inset-[4px] border border-[#151412] opacity-40" />
-      <div className="pointer-events-none absolute right-[5px] top-[5px] h-[9px] w-[9px] border-r border-t border-[#5a5146] opacity-22" />
-      <div className="pointer-events-none absolute bottom-[5px] right-[5px] h-[9px] w-[9px] border-b border-r border-black opacity-30" />
+    <div className="grid grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] items-center gap-[10px] border-b border-neutral-900/80 bg-black/40 px-[9px] py-[8px] last:border-b-0">
       <IconTile classId={candidate.classId} small />
       <div className="min-w-0 text-left">
-        <div className="truncate text-[14px] leading-[16px] text-[#ad854e] [text-shadow:0_1px_0_#000]">
+        <BTText as="div" tone="gold" size="text-sm" truncate>
           {candidate.name}
-        </div>
-        <div className="truncate text-[12px] leading-[14px] text-[#a89e90]">
+        </BTText>
+        <BTText as="div" tone="muted" size="text-xs" truncate>
           Level {candidate.level} {getClassName(candidate.classId)}
-        </div>
+        </BTText>
         {note ? (
-          <div
-            className="truncate text-[10px] leading-[12px] text-[#c6b27b]"
-            title={note}
-          >
+          <BTText as="div" tone="warning" size="text-xs" truncate title={note}>
             "{note}"
-          </div>
+          </BTText>
         ) : showContactCharacter ? (
-          <div className="truncate text-[10px] leading-[12px] text-[#c6b27b]">
-            Currently online as {contactCharacterName}
-          </div>
+          <BTText as="div" tone="subtle" size="text-xs" truncate>
+            Online as {contactCharacterName}
+          </BTText>
         ) : null}
       </div>
       <div
-        className="text-left text-[11px] leading-[13px] text-[#afa493]"
+        className="text-left"
         title="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped."
       >
-        <div className="text-[#7d7468]">Buffer</div>
-        <div className="text-[#c6b27b]">
+        <BTText as="div" tone="subtle" size="text-xs">
+          Buffer
+        </BTText>
+        <BTText as="div" tone={paused ? "warning" : "gold"} size="text-xs">
           {paused ? "Paused" : formatBufferPercent(candidate.lfgBufferPercent)}
-        </div>
+        </BTText>
       </div>
       <div
-        className="grid h-[36px] grid-cols-[38px_1fr] items-center gap-[5px] border border-[#2a2622] bg-[#11100f] px-[5px] text-left [text-shadow:0_1px_0_#000]"
+        className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]"
         title={bonusFormula}
       >
-        <div className="text-center text-[16px] leading-[18px] text-[#4d9f40]">
+        <BTText
+          tone="success"
+          bold
+          className="text-center text-[15px] leading-none"
+        >
           +{formatPercent(candidate.bonusDeltaPercent)}
-        </div>
-        <div className="text-[11px] leading-[13px] text-[#b0a596]">
+        </BTText>
+        <div className="text-[10px] leading-[12px] text-neutral-400">
           <div>
             Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
           </div>
@@ -660,23 +534,21 @@ function CandidateRow({
           </div>
         </div>
       </div>
-      <button
-        type="button"
+      <BTButton
+        variant="primary"
+        colorScheme="yellow"
+        size="compact"
         disabled={inviteDisabled}
         onClick={onInvite}
-        className={`h-[28px] w-[64px] border ${serifText} text-[10px] leading-[26px] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] ${
-          inviteDisabled
-            ? "cursor-not-allowed border-[#2d2924] bg-[#151311] text-[#6f685e]"
-            : "border-[#5c4b2f] bg-[linear-gradient(180deg,#2b2418,#18130d)] text-[#d9c58b] hover:border-[#806b3d] hover:text-[#fff1bd]"
-        }`}
+        className="!min-w-0 !px-0 text-[11px]"
         title={
           candidate.canInvite
             ? `Invite ${candidate.name}`
             : "Your group cannot invite this player right now"
         }
       >
-        {invitePending ? "..." : "Invite"}
-      </button>
+        {invitePending ? "…" : "Invite"}
+      </BTButton>
     </div>
   );
 }
@@ -720,72 +592,77 @@ function CharacterFlagRow({
         event.preventDefault();
         onToggle();
       }}
-      className={`relative grid h-[76px] w-full grid-cols-[44px_minmax(0,1fr)_126px] grid-rows-[44px_22px] items-center gap-x-[8px] overflow-hidden border px-[5px] py-[5px] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#080808] ${
+      className={cx(
+        "mb-[6px] flex flex-col gap-[8px] border px-[10px] py-[8px] text-left transition-colors last:mb-0",
         selected
-          ? "border-[#b59643] bg-[linear-gradient(90deg,rgba(80,103,44,0.58),#242016_36%,#171513)] shadow-[inset_0_0_0_1px_#211806,inset_0_0_20px_rgba(92,151,61,0.24),0_0_0_1px_rgba(197,158,67,0.34)]"
-          : "border-[#36322d] bg-[linear-gradient(180deg,#211f1c,#171615)] hover:border-[#5b554b]"
-      } ${rowDisabled ? "cursor-not-allowed opacity-45" : ""}`}
-    >
-      {selected && (
-        <>
-          <div className="pointer-events-none absolute bottom-[4px] left-[3px] top-[4px] w-[3px] bg-[#79b65b] shadow-[0_0_8px_rgba(121,182,91,0.72)]" />
-          <div className="pointer-events-none absolute inset-x-[4px] top-[3px] h-px bg-[#d7bb64] opacity-45" />
-        </>
+          ? "border-[#6a8d42]/70 bg-[#141d0f]/70"
+          : "border-neutral-800 bg-black/35 hover:border-neutral-700",
+        rowDisabled && "cursor-not-allowed opacity-50",
       )}
-      <div className="row-span-1">
+    >
+      <div className="flex items-center gap-[10px]">
         <IconTile classId={character.classId} />
-      </div>
-      <div className="min-w-0 text-left">
-        <div className="truncate text-[15px] leading-[17px] text-[#d1a456]">
-          {character.name}
-          {character.isCurrent ? " (Current)" : ""}
+        <div className="min-w-0 flex-1">
+          <BTText as="div" tone="gold" size="text-sm" truncate>
+            {character.name}
+            {character.isCurrent ? " (Current)" : ""}
+          </BTText>
+          <BTText as="div" tone="muted" size="text-xs" truncate>
+            Level {character.level} {getClassName(character.classId)}
+          </BTText>
         </div>
-        <div className="truncate text-[12px] leading-[14px] text-[#c9beac]">
-          Level {character.level} {getClassName(character.classId)}
-        </div>
-      </div>
-      <div className="flex min-w-0 items-center justify-end gap-[6px] text-[12px] text-[#c8c0b0]">
-        {unavailableReason ? (
-          <span className="truncate text-[#9d9385]">
-            {character.isGrouped ? "Grouped" : unavailableReason}
-          </span>
-        ) : selected ? (
-          <div className="min-w-0 text-right">
-            <div className="inline-flex h-[20px] items-center gap-[4px] border border-[#6a8d42] bg-[#172513] px-[6px] text-[11px] leading-[18px] text-[#8fd36f] shadow-[inset_0_0_0_1px_#071006]">
+        <div className="shrink-0 text-right">
+          {unavailableReason ? (
+            <BTText size="text-xs" tone="subtle" truncate>
+              {character.isGrouped ? "Grouped" : unavailableReason}
+            </BTText>
+          ) : selected ? (
+            <BTChip
+              surface="flat"
+              tone="highlight"
+              className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[10px] text-[#8fd36f]"
+            >
               <FaUserCheck size={10} />
-              <span>LFG ON</span>
-            </div>
-            <div className="truncate text-[10px] leading-[12px] text-[#b9ad82]">
+              LFG ON
+            </BTChip>
+          ) : (
+            <BTText
+              size="text-xs"
+              tone="subtle"
+              className="inline-flex items-center gap-[5px]"
+            >
+              Available
+              <FaUserPlus size={11} />
+            </BTText>
+          )}
+          {selected && !unavailableReason && (
+            <BTText as="div" size="text-xs" tone="subtle" className="mt-[3px]">
               {paused
                 ? "Paused"
                 : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
-            </div>
-          </div>
-        ) : (
-          <>
-            <span className="truncate">Available</span>
-            <FaUserPlus size={12} />
-          </>
-        )}
+            </BTText>
+          )}
+        </div>
       </div>
-      <input
-        value={note}
-        disabled={rowDisabled || !selected}
-        maxLength={120}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === "Enter") {
-            event.currentTarget.blur();
-          }
-        }}
-        onChange={(event) => onNoteChange(event.target.value)}
-        onBlur={onNoteCommit}
-        placeholder={selected ? "Add a note other players will see..." : ""}
-        className={`col-span-3 h-[22px] border border-[#302b25] bg-[#11100f] px-[7px] ${serifText} text-[11px] text-[#d6d0bf] outline-none placeholder:text-[#756d63] focus:border-[#655b43] ${
-          selected ? "" : "opacity-0"
-        }`}
-      />
+      {selected && (
+        <BTTextField
+          value={note}
+          disabled={rowDisabled}
+          maxLength={120}
+          surface="flat"
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter") {
+              event.currentTarget.blur();
+            }
+          }}
+          onChange={(event) => onNoteChange(event.target.value)}
+          onBlur={onNoteCommit}
+          placeholder="Add a note other players will see..."
+          className="h-[26px] w-full border px-[8px] text-xs"
+        />
+      )}
     </div>
   );
 }
@@ -1039,367 +916,436 @@ export default function GroupWindow() {
   };
 
   return (
-    <BTUIWindow
+    <BTWindowShell
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
+      background="none"
       type={WindowType.Group}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      contentClassName="relative h-full w-full overflow-hidden p-0"
     >
-      <div
-        className={`h-full w-full select-none overflow-hidden border border-[#6a6256] bg-[#171717] p-[0px] ${serifText} text-[#cfc5b2] shadow-[inset_0_0_0_1px_#050505,inset_0_0_32px_rgba(0,0,0,0.92)]`}
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, rgba(255,255,255,0.035) 0, transparent 18%, transparent 82%, rgba(0,0,0,0.36) 100%), linear-gradient(180deg,#1b1b1a,#0f0f0e)",
-        }}
-      >
-        <div
-          className="relative h-full border border-[#312d28] bg-[radial-gradient(circle_at_50%_0%,rgba(92,86,76,0.22),transparent_34%),linear-gradient(180deg,#202020,#10100f)] shadow-[inset_0_0_0_1px_#060606,inset_0_0_0_4px_rgba(0,0,0,0.22)]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 13% 20%, rgba(255,255,255,0.045), transparent 18%), radial-gradient(circle at 78% 74%, rgba(255,255,255,0.032), transparent 24%), linear-gradient(180deg,#1f1e1c,#0f0e0d)",
-          }}
-        >
-          <FrameTrim />
-          <div className="pointer-events-none absolute inset-0 bg-[url('/client/btui/group-window-bg.webp')] bg-cover bg-center opacity-[0.045]" />
-          <div className="pointer-events-none absolute inset-0 bg-[#111] opacity-[0.25]" />
-          <div className="pointer-events-none absolute left-[8px] right-[8px] top-[6px] h-[48px] bg-[#c0b39d] opacity-[0.018]" />
-          <div className="pointer-events-none absolute bottom-[8px] left-[8px] right-[8px] h-[54px] bg-[#c0b39d] opacity-[0.012]" />
-          <div className="pointer-events-none absolute left-[9px] right-[9px] top-[40px] h-px bg-[#5a5146] opacity-80" />
-          <div className="pointer-events-none absolute left-[9px] right-[9px] top-[43px] h-px bg-[#0c0b0a]" />
-          <div className="pointer-events-none absolute left-[9px] right-[9px] top-[50px] h-px bg-[#4c463d] opacity-65" />
-          <div className="pointer-events-none absolute bottom-[7px] left-[9px] right-[9px] h-px bg-[#4c463d] opacity-70" />
-          <div className="absolute left-[25px] top-[9px] text-[18px] leading-[23px] text-[#a89d8c] [text-shadow:0_1px_0_#000]">
-            Looking for Group
-          </div>
-          <button
-            type="button"
-            className="absolute right-[13px] top-[11px] flex h-[24px] w-[24px] items-center justify-center border border-[#4b463e] bg-[linear-gradient(180deg,#24211d,#121110)] text-[#d6d0bf] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),inset_0_0_0_1px_#050505] hover:text-white"
-            title="Close"
-            style={{
-              clipPath:
-                "polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%)",
-            }}
-          >
-            <FaTimes size={14} />
-          </button>
-
-          <div className="absolute left-[270px] top-[18px] flex">
-            <TabButton
-              active={activeTab === "find"}
-              onClick={() => setActiveTab("find")}
-            >
-              Find Group
-            </TabButton>
-            <TabButton
-              active={activeTab === "characters"}
-              disabled={isGrouped}
-              onClick={() => setActiveTab("characters")}
-            >
-              My Characters
-            </TabButton>
+      <div className="ysabeau nine-slice-frame h-full w-full text-white">
+        <div className="relative h-full w-full overflow-hidden">
+          <div className="absolute inset-x-0 top-0 z-[2] px-[2px]">
+            <div className="flex items-center justify-between gap-[12px]">
+              <BTTabsN
+                bare
+                className="block w-fit px-0 ysabeauBold"
+                value={activeTab}
+                onValueChange={(tab) =>
+                  setActiveTab(tab as "find" | "characters")
+                }
+                tabs={[
+                  { value: "find", label: "Find Group" },
+                  {
+                    value: "characters",
+                    label: "My Characters",
+                    disabled: isGrouped,
+                  },
+                ]}
+              />
+              <div className="flex items-center gap-[8px] pr-[6px]">
+                <BTButton
+                  variant="toolbar"
+                  surface="flat"
+                  onClick={() => void refetch()}
+                  className="h-[30px] min-w-0 px-[10px] text-[11px]"
+                  title="Refresh List"
+                >
+                  <FaSyncAlt
+                    size={11}
+                    className={isFetching ? "animate-spin" : ""}
+                  />
+                  <span className="ml-[6px]">
+                    {isFetching ? "Refreshing" : "Refresh"}
+                  </span>
+                </BTButton>
+                <BTProgressBar
+                  percent={(members.length / GROUP_CAPACITY) * 100}
+                  surface="embedded"
+                  className="h-[30px] w-[92px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  label={
+                    <BTText size="text-sm">
+                      {members.length} / {GROUP_CAPACITY}
+                    </BTText>
+                  }
+                />
+              </div>
+            </div>
           </div>
 
-          <StonePanel className="absolute left-[14px] top-[64px] h-[441px] w-[201px] p-[8px]">
-            <div className="mb-[12px] px-[4px] text-left text-[12px] leading-[18px] text-[#aea493]">
-              My Group{" "}
-              <span className="pl-[8px] text-[#a3998b]">
-                ({members.length}/{GROUP_CAPACITY})
-              </span>
-            </div>
-            <div className="h-[300px] overflow-y-auto pr-[2px]">
-              {members.map((member) => (
-                <GroupMemberCard key={member.characterId} member={member} />
-              ))}
-            </div>
-            <div className="absolute bottom-[17px] left-[11px] right-[11px] h-[82px] border border-[#332f2a] bg-[linear-gradient(180deg,#1d1b19,#151412)] px-[9px] shadow-[inset_0_1px_0_rgba(255,255,255,0.02),inset_0_0_0_1px_#080808]">
-              <div className="pointer-events-none absolute left-[3px] right-[3px] top-[3px] h-px bg-[#4b453c] opacity-14" />
-              <div className="pointer-events-none absolute bottom-[2px] left-[3px] right-[3px] h-px bg-black opacity-32" />
-              <div className="absolute left-[9px] top-[7px] text-[11px] leading-[13px] text-[#aaa091]">
-                Group XP Bonus
+          <div className="absolute inset-x-0 bottom-0 top-[44px] flex gap-[8px] overflow-hidden px-[2px] pb-[2px]">
+            {/* LEFT PANEL: My Group */}
+            <BTPanel
+              variant="embedded"
+              className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-[4px] pb-[6px]">
+                <BTText
+                  bold
+                  size="text-xs"
+                  tone="gold"
+                  className="uppercase tracking-[0.12em]"
+                >
+                  My Group
+                </BTText>
+                <BTChip
+                  surface="flat"
+                  tone="soft"
+                  className="px-[7px] py-[2px] text-[10px]"
+                >
+                  {members.length}/{GROUP_CAPACITY}
+                </BTChip>
               </div>
-              <div className="absolute left-[9px] right-[9px] top-[22px] flex h-[25px] items-end gap-[8px]">
-                <div className="min-w-[66px] text-[20px] leading-[21px] text-[#448d38]">
-                  +{formatPercent(data?.group?.bonusPercent)}
-                </div>
-                <div className="pb-[3px] text-[10px] leading-[12px] text-[#a69c8d]">
-                  Base Bonus
-                </div>
-                {data?.group?.lfgBufferBonusPercent ? (
-                  <div className="ml-auto pb-[3px] text-right text-[10px] leading-[12px] text-[#c2a557]">
-                    +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
-                  </div>
-                ) : null}
-              </div>
-              <div
-                className="absolute bottom-[6px] left-[9px] right-[9px] grid h-[29px] grid-cols-[1fr_1fr] gap-[5px] text-[10px] leading-[12px] text-[#9a9184]"
-                title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+              <BTContentWell
+                surface="embedded"
+                className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
               >
-                <div className="border border-[#28241f] bg-[#11100f] px-[5px] py-[2px]">
-                  <div className="text-[#625b51]">Size</div>
-                  <div className="text-[#a1988b]">
-                    {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
-                  </div>
-                </div>
-                <div className="border border-[#28241f] bg-[#11100f] px-[5px] py-[2px]">
-                  <div className="truncate text-[#625b51]">
-                    {groupBreakdown?.uniqueClassCount ?? 0} unique x{" "}
-                    {formatPercent(groupUniqueClassRate)}
-                  </div>
-                  <div className="text-[#a1988b]">
-                    {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
-                    {" class"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </StonePanel>
-
-          <StonePanel className="absolute left-[226px] top-[64px] h-[441px] w-[625px] px-[8px] py-[8px]">
-            <div className="pointer-events-none absolute left-[5px] right-[5px] top-[5px] h-[69px] bg-[#050505] opacity-[0.09]" />
-            {activeTab === "find" ? (
-              <>
-                <div className="relative z-20 mb-[12px] flex h-[26px] items-center gap-[10px]">
-                  <label className="flex h-[26px] w-[250px] items-center gap-[8px] border border-[#37332d] bg-[#0d0d0c] px-[8px] text-[#81786d] shadow-[inset_0_0_0_1px_#050505] focus-within:border-[#655b43]">
-                    <FaSearch size={13} />
-                    <input
-                      value={searchText}
-                      onChange={(event) => setSearchText(event.target.value)}
-                      className={`h-full min-w-0 flex-1 bg-transparent ${serifText} text-[11px] text-[#d6d0bf] outline-none placeholder:text-[#756d63]`}
-                      placeholder="Search by name or class..."
-                    />
-                  </label>
-
-                  <div className="relative">
-                    <FilterButton
-                      label={selectedClassLabel}
-                      active={selectedClassId !== null}
-                      onClick={() =>
-                        setOpenFilter((current) =>
-                          current === "class" ? null : "class",
-                        )
-                      }
-                    />
-                    {openFilter === "class" && (
-                      <div className="absolute left-0 top-[30px] z-30 max-h-[274px] w-[152px] overflow-y-auto border border-[#4a4034] bg-[#0d0c0b] p-[4px] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedClassId(null);
-                            setOpenFilter(null);
-                          }}
-                          className={`mb-[3px] h-[23px] w-full border px-[7px] text-left ${serifText} text-[10px] ${
-                            selectedClassId === null
-                              ? "border-[#806b3d] bg-[#211b12] text-[#d8c389]"
-                              : "border-[#2c2823] bg-[#151311] text-[#afa493] hover:border-[#5a5146]"
-                          }`}
-                        >
-                          All Classes
-                        </button>
-                        {classOptions.length ? (
-                          classOptions.map((option) => (
-                            <button
-                              key={option.classId}
-                              type="button"
-                              onClick={() => {
-                                setSelectedClassId(option.classId);
-                                setOpenFilter(null);
-                              }}
-                              className={`mb-[3px] h-[23px] w-full border px-[7px] text-left ${serifText} text-[10px] ${
-                                selectedClassId === option.classId
-                                  ? "border-[#806b3d] bg-[#211b12] text-[#d8c389]"
-                                  : "border-[#2c2823] bg-[#151311] text-[#afa493] hover:border-[#5a5146] hover:text-[#d0c5b6]"
-                              }`}
-                            >
-                              {option.label}
-                            </button>
-                          ))
-                        ) : (
-                          <div className="px-[7px] py-[6px] text-[10px] text-[#756d63]">
-                            Realm unavailable
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="relative">
-                    <FilterButton
-                      label={levelFilterLabel}
-                      active={
-                        normalizedLevelFilter.min !== MIN_LEVEL ||
-                        normalizedLevelFilter.max !== MAX_LEVEL
-                      }
-                      onClick={() =>
-                        setOpenFilter((current) =>
-                          current === "level" ? null : "level",
-                        )
-                      }
-                    />
-                    {openFilter === "level" && (
-                      <div className="absolute left-0 top-[30px] z-30 w-[178px] border border-[#4a4034] bg-[#0d0c0b] p-[8px] shadow-[0_10px_22px_rgba(0,0,0,0.72),inset_0_0_0_1px_#050505]">
-                        <div className="mb-[7px] grid grid-cols-[1fr_1fr] gap-[7px]">
-                          <label className="text-[9px] text-[#8f877b]">
-                            Min
-                            <input
-                              type="number"
-                              min={MIN_LEVEL}
-                              max={MAX_LEVEL}
-                              value={levelFilter.min}
-                              onChange={(event) =>
-                                updateLevelFilter("min", event.target.value)
-                              }
-                              className={`mt-[3px] h-[24px] w-full border border-[#312c26] bg-[#141210] px-[5px] ${serifText} text-[11px] text-[#d6d0bf] outline-none focus:border-[#655b43]`}
-                            />
-                          </label>
-                          <label className="text-[9px] text-[#8f877b]">
-                            Max
-                            <input
-                              type="number"
-                              min={MIN_LEVEL}
-                              max={MAX_LEVEL}
-                              value={levelFilter.max}
-                              onChange={(event) =>
-                                updateLevelFilter("max", event.target.value)
-                              }
-                              className={`mt-[3px] h-[24px] w-full border border-[#312c26] bg-[#141210] px-[5px] ${serifText} text-[11px] text-[#d6d0bf] outline-none focus:border-[#655b43]`}
-                            />
-                          </label>
-                        </div>
-                        <div className="flex gap-[6px]">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLevelFilter({
-                                min: MIN_LEVEL,
-                                max: MAX_LEVEL,
-                              })
-                            }
-                            className={`h-[23px] flex-1 border border-[#2c2823] bg-[#151311] ${serifText} text-[10px] text-[#afa493] hover:border-[#5a5146]`}
-                          >
-                            Reset
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setOpenFilter(null)}
-                            className={`h-[23px] flex-1 border border-[#5c4b2f] bg-[#211b12] ${serifText} text-[10px] text-[#d8c389] hover:border-[#806b3d]`}
-                          >
-                            Done
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="relative mb-[7px] grid grid-cols-[1fr_68px_118px_64px] pl-[51px] pr-[8px] text-[12px] leading-[17px] text-[#afa493]">
-                  <div className="text-left">Players Looking for Group</div>
-                  <div
-                    className="text-left"
-                    title="LFG Buffer wait credit earned while flagged for group."
-                  >
-                    Buffer
-                  </div>
-                  <div className="flex items-center justify-center gap-[5px] whitespace-nowrap">
-                    <span>XP Bonus</span>
-                    <InfoHint>
-                      <BonusInfoText />
-                    </InfoHint>
-                  </div>
-                  <div className="text-center">Action</div>
-                </div>
-
-                <div className="h-[334px] space-y-[5px] overflow-y-auto pr-[3px]">
-                  {isLoading ? (
-                    <div className="pt-[120px] text-center text-[14px] text-[#948b7c]">
-                      Searching...
-                    </div>
-                  ) : filteredCandidates.length ? (
-                    filteredCandidates.map((candidate) => (
-                      <CandidateRow
-                        key={candidate.characterId}
-                        candidate={candidate}
-                        inviteDisabled={
-                          !candidate.canInvite ||
-                          inviteCandidateMutation.isPending
-                        }
-                        invitePending={
-                          pendingInviteCharacterId === candidate.characterId
-                        }
-                        onInvite={() => inviteCandidate(candidate)}
+                <div className="h-full overflow-y-auto">
+                  {members.length ? (
+                    members.map((member) => (
+                      <GroupMemberCard
+                        key={member.characterId}
+                        member={member}
                       />
                     ))
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[14px] text-[#948b7c]">
-                      No players match these filters.
-                    </div>
+                    <BTEmptyState className="h-full">
+                      Not in a group yet.
+                    </BTEmptyState>
                   )}
                 </div>
-                <div
-                  className={`mt-[5px] h-[16px] truncate text-[11px] ${
-                    inviteMessage.includes("/send")
-                      ? "text-[#c6b27b]"
-                      : "text-[#a89e90]"
-                  }`}
+              </BTContentWell>
+              <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
+                <BTText
+                  size="text-xs"
+                  tone="muted"
+                  className="uppercase tracking-[0.1em]"
                 >
-                  {inviteMessage}
+                  Group XP Bonus
+                </BTText>
+                <div className="mt-[4px] flex items-end gap-[8px]">
+                  <BTText
+                    bold
+                    size="text-2xl"
+                    tone="success"
+                    className="leading-none"
+                  >
+                    +{formatPercent(data?.group?.bonusPercent)}
+                  </BTText>
+                  {data?.group?.lfgBufferBonusPercent ? (
+                    <BTText tone="warning" size="text-xs" className="pb-[2px]">
+                      +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
+                    </BTText>
+                  ) : null}
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="mb-[9px] flex items-center justify-between text-[14px] text-[#dcd4c0]">
-                  <span>Flag Characters Looking for Group</span>
-                  <span className="text-[#948b7c]">
-                    {replaceFlagsMutation.isPending
-                      ? "Saving..."
-                      : `${selectedCharacterIds.length} active`}
-                  </span>
-                </div>
-                <div className="h-[390px] space-y-[6px] overflow-y-auto pr-[3px]">
-                  {myCharacters.map((character) => (
-                    <CharacterFlagRow
-                      key={character.characterId}
-                      character={character}
-                      selected={selectedSet.has(character.characterId)}
-                      disabled={!canEditFlags || replaceFlagsMutation.isPending}
-                      note={flagNotesByCharacterId[character.characterId] ?? ""}
-                      onToggle={() => toggleCharacter(character.characterId)}
-                      onNoteChange={(note) =>
-                        updateFlagNote(character.characterId, note)
-                      }
-                      onNoteCommit={saveFlagNotes}
-                    />
-                  ))}
-                </div>
-                {flagUpdateError && (
-                  <div className="absolute bottom-[13px] left-[12px] right-[12px] truncate text-[12px] text-[#c88d79]">
-                    {flagUpdateError}
+                <div
+                  className="mt-[8px] grid grid-cols-2 gap-[6px]"
+                  title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+                >
+                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                    <BTText as="div" tone="subtle" size="text-xs">
+                      Size
+                    </BTText>
+                    <BTText as="div" tone="default" size="text-xs">
+                      {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
+                    </BTText>
                   </div>
-                )}
-              </>
-            )}
-          </StonePanel>
+                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                    <BTText as="div" tone="subtle" size="text-xs">
+                      Class
+                    </BTText>
+                    <BTText as="div" tone="default" size="text-xs">
+                      {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
+                    </BTText>
+                  </div>
+                </div>
+              </div>
+            </BTPanel>
 
-          {activeTab === "find" && (
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className={`absolute right-[16px] top-[528px] flex h-[32px] w-[124px] items-center justify-center gap-[6px] border border-[#463f35] bg-[linear-gradient(180deg,#292620,#151311)] ${serifText} text-[12px] text-[#c9bda8] shadow-[inset_0_1px_0_rgba(255,255,255,0.055),inset_0_0_0_1px_#060606] hover:text-white`}
-              title="Refresh List"
-              style={{
-                clipPath:
-                  "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)",
-              }}
+            {/* RIGHT PANEL: Find Group / My Characters */}
+            <BTPanel
+              variant="embedded"
+              className="relative flex min-h-0 flex-1 flex-col overflow-hidden text-left"
             >
-              <FaSyncAlt
-                size={11}
-                className={isFetching ? "animate-spin" : ""}
-              />
-              {isFetching ? "Refreshing" : "Refresh List"}
-            </button>
-          )}
+              {activeTab === "find" ? (
+                <>
+                  <div className="mb-[10px] flex h-[32px] shrink-0 items-center gap-[8px]">
+                    <label className="flex h-[32px] flex-1 items-center gap-[8px] rounded-md goldBorder bg-black/35 px-[10px] focus-within:border-[#8a734f]">
+                      <FaSearch
+                        size={12}
+                        className="shrink-0 text-neutral-500"
+                      />
+                      <input
+                        value={searchText}
+                        onChange={(event) => setSearchText(event.target.value)}
+                        className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-neutral-100 outline-none placeholder:text-neutral-500"
+                        placeholder="Search by name or class..."
+                      />
+                    </label>
+
+                    <div className="relative shrink-0">
+                      <BTMenuButton
+                        surface="flat"
+                        onClick={() =>
+                          setOpenFilter((current) =>
+                            current === "class" ? null : "class",
+                          )
+                        }
+                        className={cx(
+                          "h-[32px] min-w-[136px] justify-between px-[10px] text-[11px]",
+                          selectedClassId !== null && "border-[#8a734f]/80",
+                        )}
+                      >
+                        <span
+                          className={
+                            selectedClassId !== null
+                              ? "text-btgold"
+                              : "text-neutral-300"
+                          }
+                        >
+                          {selectedClassLabel}
+                        </span>
+                        <FaChevronDown size={9} className="text-neutral-400" />
+                      </BTMenuButton>
+                      {openFilter === "class" && (
+                        <BTMenuItems
+                          surface="flat"
+                          className="absolute right-0 top-[36px] z-30 max-h-[280px] w-[164px] overflow-y-auto p-[4px]"
+                        >
+                          <BTMenuItemButton
+                            onClick={() => {
+                              setSelectedClassId(null);
+                              setOpenFilter(null);
+                            }}
+                            className={
+                              selectedClassId === null
+                                ? "text-btgold"
+                                : undefined
+                            }
+                          >
+                            All Classes
+                          </BTMenuItemButton>
+                          {classOptions.length ? (
+                            classOptions.map((option) => (
+                              <BTMenuItemButton
+                                key={option.classId}
+                                onClick={() => {
+                                  setSelectedClassId(option.classId);
+                                  setOpenFilter(null);
+                                }}
+                                className={
+                                  selectedClassId === option.classId
+                                    ? "text-btgold"
+                                    : undefined
+                                }
+                              >
+                                {option.label}
+                              </BTMenuItemButton>
+                            ))
+                          ) : (
+                            <BTEmptyState className="h-[32px] text-[11px]">
+                              Realm unavailable
+                            </BTEmptyState>
+                          )}
+                        </BTMenuItems>
+                      )}
+                    </div>
+
+                    <div className="relative shrink-0">
+                      <BTMenuButton
+                        surface="flat"
+                        onClick={() =>
+                          setOpenFilter((current) =>
+                            current === "level" ? null : "level",
+                          )
+                        }
+                        className={cx(
+                          "h-[32px] min-w-[112px] justify-between px-[10px] text-[11px]",
+                          (normalizedLevelFilter.min !== MIN_LEVEL ||
+                            normalizedLevelFilter.max !== MAX_LEVEL) &&
+                            "border-[#8a734f]/80",
+                        )}
+                      >
+                        <span
+                          className={
+                            normalizedLevelFilter.min !== MIN_LEVEL ||
+                            normalizedLevelFilter.max !== MAX_LEVEL
+                              ? "text-btgold"
+                              : "text-neutral-300"
+                          }
+                        >
+                          {levelFilterLabel}
+                        </span>
+                        <FaChevronDown size={9} className="text-neutral-400" />
+                      </BTMenuButton>
+                      {openFilter === "level" && (
+                        <BTMenuItems
+                          surface="flat"
+                          className="absolute right-0 top-[36px] z-30 w-[190px] p-[10px]"
+                        >
+                          <div className="mb-[8px] grid grid-cols-2 gap-[8px]">
+                            <label className="text-[10px] text-neutral-400">
+                              Min
+                              <BTTextField
+                                type="number"
+                                min={MIN_LEVEL}
+                                max={MAX_LEVEL}
+                                value={levelFilter.min}
+                                surface="flat"
+                                onChange={(event) =>
+                                  updateLevelFilter("min", event.target.value)
+                                }
+                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[11px]"
+                              />
+                            </label>
+                            <label className="text-[10px] text-neutral-400">
+                              Max
+                              <BTTextField
+                                type="number"
+                                min={MIN_LEVEL}
+                                max={MAX_LEVEL}
+                                value={levelFilter.max}
+                                surface="flat"
+                                onChange={(event) =>
+                                  updateLevelFilter("max", event.target.value)
+                                }
+                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[11px]"
+                              />
+                            </label>
+                          </div>
+                          <div className="flex gap-[6px]">
+                            <BTButton
+                              variant="toolbar"
+                              surface="flat"
+                              onClick={() =>
+                                setLevelFilter({
+                                  min: MIN_LEVEL,
+                                  max: MAX_LEVEL,
+                                })
+                              }
+                              className="h-[24px] flex-1 min-w-0 px-0 text-[10px]"
+                            >
+                              Reset
+                            </BTButton>
+                            <BTButton
+                              variant="primary"
+                              colorScheme="yellow"
+                              surface="flat"
+                              onClick={() => setOpenFilter(null)}
+                              className="h-[24px] flex-1 min-w-0 px-0 text-[10px]"
+                            >
+                              Done
+                            </BTButton>
+                          </div>
+                        </BTMenuItems>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                    <div />
+                    <div>Players Looking for Group</div>
+                    <div>Buffer</div>
+                    <div className="flex items-center gap-[5px]">
+                      XP Bonus
+                      <InfoHint>
+                        <BonusInfoText />
+                      </InfoHint>
+                    </div>
+                    <div className="text-center">Action</div>
+                  </div>
+
+                  <BTContentWell
+                    surface="embedded"
+                    className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
+                  >
+                    <div className="h-full overflow-y-auto">
+                      {isLoading ? (
+                        <BTEmptyState className="h-full">
+                          Searching...
+                        </BTEmptyState>
+                      ) : filteredCandidates.length ? (
+                        filteredCandidates.map((candidate) => (
+                          <CandidateRow
+                            key={candidate.characterId}
+                            candidate={candidate}
+                            inviteDisabled={
+                              !candidate.canInvite ||
+                              inviteCandidateMutation.isPending
+                            }
+                            invitePending={
+                              pendingInviteCharacterId === candidate.characterId
+                            }
+                            onInvite={() => inviteCandidate(candidate)}
+                          />
+                        ))
+                      ) : (
+                        <BTEmptyState className="h-full">
+                          No players match these filters.
+                        </BTEmptyState>
+                      )}
+                    </div>
+                  </BTContentWell>
+                  <div className="mt-[6px] h-[15px] shrink-0 truncate text-[11px] text-neutral-400">
+                    {inviteMessage}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-[9px] flex shrink-0 items-center justify-between">
+                    <BTText size="text-sm" tone="default">
+                      Flag Characters Looking for Group
+                    </BTText>
+                    <BTText size="text-xs" tone="muted">
+                      {replaceFlagsMutation.isPending
+                        ? "Saving..."
+                        : `${selectedCharacterIds.length} active`}
+                    </BTText>
+                  </div>
+                  <BTContentWell
+                    surface="embedded"
+                    className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15 p-[6px]"
+                  >
+                    <div className="h-full overflow-y-auto">
+                      {myCharacters.map((character) => (
+                        <CharacterFlagRow
+                          key={character.characterId}
+                          character={character}
+                          selected={selectedSet.has(character.characterId)}
+                          disabled={
+                            !canEditFlags || replaceFlagsMutation.isPending
+                          }
+                          note={
+                            flagNotesByCharacterId[character.characterId] ?? ""
+                          }
+                          onToggle={() =>
+                            toggleCharacter(character.characterId)
+                          }
+                          onNoteChange={(note) =>
+                            updateFlagNote(character.characterId, note)
+                          }
+                          onNoteCommit={saveFlagNotes}
+                        />
+                      ))}
+                    </div>
+                  </BTContentWell>
+                  {flagUpdateError && (
+                    <BTText
+                      as="div"
+                      size="text-xs"
+                      tone="danger"
+                      className="mt-[6px] shrink-0 truncate"
+                    >
+                      {flagUpdateError}
+                    </BTText>
+                  )}
+                </>
+              )}
+            </BTPanel>
+          </div>
         </div>
       </div>
-    </BTUIWindow>
+    </BTWindowShell>
   );
 }
