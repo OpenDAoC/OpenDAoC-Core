@@ -2883,7 +2883,7 @@ namespace DOL.GS
 					list.Add($"This monster has {lootList.Values.Count} potential items to drop!");
 				}
 			}
-			if (IsNamed)
+			if (IsNamed && Realm == eRealm.None)
 			{
 				list.Add($"This is a named monster!");
 			}
