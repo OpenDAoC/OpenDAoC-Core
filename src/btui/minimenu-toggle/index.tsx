@@ -158,12 +158,8 @@ function MiniMenuToggle() {
           suppressNextClickRef.current = true;
           event.preventDefault();
 
-          const nextX = Math.round(
-            dragState.startWindowX + movedX,
-          );
-          const nextY = Math.round(
-            dragState.startWindowY + movedY,
-          );
+          const nextX = Math.round(dragState.startWindowX + movedX);
+          const nextY = Math.round(dragState.startWindowY + movedY);
           void getCurrentWebviewWindow().setPosition(
             new LogicalPosition(nextX, nextY),
           );

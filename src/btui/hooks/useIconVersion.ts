@@ -7,7 +7,8 @@ export const ICON_VERSION_CHANGED_EVENT = "btui-icon-version-changed";
 export const readStoredIconVersion = (): IconVersion =>
   localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old";
 
-const hasStoredIconVersion = () => localStorage.getItem(ICON_VERSION_KEY) !== null;
+const hasStoredIconVersion = () =>
+  localStorage.getItem(ICON_VERSION_KEY) !== null;
 
 export function setStoredIconVersion(version: IconVersion) {
   localStorage.setItem(ICON_VERSION_KEY, version);
@@ -19,8 +20,9 @@ export function setStoredIconVersion(version: IconVersion) {
 }
 
 export function useIconVersion() {
-  const [iconVersion, setIconVersionState] =
-    useState<IconVersion>(readStoredIconVersion);
+  const [iconVersion, setIconVersionState] = useState<IconVersion>(
+    readStoredIconVersion,
+  );
   const [showPicker, setShowPicker] = useState(!hasStoredIconVersion());
 
   const setIconVersion = (v: IconVersion) => {

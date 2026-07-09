@@ -428,6 +428,140 @@ export class SignalRService {
       },
     );
 
+    // Note that we use different casings because we're not consistent. See  PartialInventoryUpdated where we have Updates / Slot / Item but then AppInventoryItem's properties are lowercased.
+    // This is a safe-guard to ensure we handle both cases, but we should standardize on one casing in the future.
+    connection.on(
+      "AccountVaultUpdated",
+      (message: {
+        vaultType?: string;
+        VaultType?: string;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        // Dispatched by SignalR method name, so it is keyed by that name rather
+        // than a numeric MessageType (which only exists for the legacy
+        // raw-websocket envelope path).
+        handleServerMessage({
+          Type: "AccountVaultUpdated",
+          Data: {
+            vaultType: message.vaultType ?? message.VaultType,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "HouseVaultUpdated",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        vaultIndex?: number;
+        VaultIndex?: number;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        handleServerMessage({
+          Type: "HouseVaultUpdated",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            vaultIndex: message.vaultIndex ?? message.VaultIndex,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "HouseVaultSelected",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        vaultIndex?: number;
+        VaultIndex?: number;
+      }) => {
+        handleServerMessage({
+          Type: "HouseVaultSelected",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            vaultIndex: message.vaultIndex ?? message.VaultIndex,
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "ConsignmentMerchantUpdated",
+      (message: {
+        houseNumber?: number;
+        HouseNumber?: number;
+        updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+        Updates?: Array<{
+          slot?: number;
+          Slot?: number;
+          item?: unknown | null;
+          Item?: unknown | null;
+        }>;
+      }) => {
+        const rawUpdates = message.updates ?? message.Updates ?? [];
+        handleServerMessage({
+          Type: "ConsignmentMerchantUpdated",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+            updates: rawUpdates.map((update) => ({
+              slot: update.slot ?? update.Slot,
+              item: update.item ?? update.Item ?? null,
+            })),
+          },
+        });
+      },
+    );
+
+    connection.on(
+      "ConsignmentMerchantSelected",
+      (message: { houseNumber?: number; HouseNumber?: number }) => {
+        handleServerMessage({
+          Type: "ConsignmentMerchantSelected",
+          Data: {
+            houseNumber: message.houseNumber ?? message.HouseNumber,
+          },
+        });
+      },
+    );
+
     const getMapObjectMarkers = (message: {
       markers?: unknown[];
       Markers?: unknown[];

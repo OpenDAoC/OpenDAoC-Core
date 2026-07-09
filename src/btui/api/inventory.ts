@@ -13,6 +13,98 @@ export const getInventoryItems = async (includeVault: boolean = false) => {
   return data;
 };
 
+// Fetch a single vault's contents by its server-side type identifier
+// (e.g. "personal", "account1"). Vaults are loaded on demand rather than
+// bundled into the main inventory call, which keeps large account vaults off
+// the wire until the player actually opens them.
+export const getVaultItems = async (vaultType: string) => {
+  return await httpGet(`inventory/vault?type=${encodeURIComponent(vaultType)}`);
+};
+
+// The single house vault the player is currently targeting in-game. Returns
+// { success, houseNumber, vaultIndex, items } on success, or
+// { success: false, error } when the player isn't targeting a viewable vault.
+export const getTargetedHouseVault = async () => {
+  return await httpGet(`inventory/house-vault`);
+};
+
+// Every personal + guild house vault the player can view on their current
+// realm. Intended to be fetched once and searched client-side (search feature
+// is not built yet), so this is not reflected in the vault UI.
+export const getAllHouseVaults = async () => {
+  return await httpGet(`inventory/house-vaults`);
+};
+
+// The consignment merchant the player is currently targeting in-game. Returns
+// { success, houseNumber, items } on success, or { success: false, error } when
+// the player isn't targeting a consignment merchant they can manage.
+export const getTargetedConsignmentMerchant = async () => {
+  return await httpGet(`inventory/consignment-merchant`);
+};
+
+// Every consignment merchant the player can manage (one per house). Fetched
+// once for the client-side search index.
+export const getAllConsignmentMerchants = async () => {
+  return await httpGet(`inventory/consignment-merchants`);
+};
+
+// Set the same price on each listed consignment-merchant item. Returns
+// { success, results: [{ objectId, success, error? }] }.
+export const setConsignmentMerchantPrice = async (
+  objectIds: string[],
+  price: number,
+) => {
+  return await httpPost(`consignment-merchant/set-price`, {
+    objectIds,
+    price,
+  });
+};
+
+// Move an inventory item into a consignment-merchant slot (2000-2099) and set
+// its price.
+export const addConsignmentMerchantItem = async (
+  objectId: string,
+  slot: number,
+  price: number,
+) => {
+  return await httpPost(`consignment-merchant/add-item`, {
+    objectId,
+    slot,
+    price,
+  });
+};
+
+// Move a consignment-merchant item to another CM slot; price is unchanged.
+export const moveConsignmentMerchantItem = async (
+  objectId: string,
+  slot: number,
+) => {
+  return await httpPost(`consignment-merchant/move-item`, {
+    objectId,
+    slot,
+  });
+};
+
+// Take a consignment-merchant item back to the backpack (first empty slot when
+// slot is omitted).
+export const removeConsignmentMerchantItem = async (
+  objectId: string,
+  slot?: number,
+) => {
+  return await httpPost(`consignment-merchant/remove-item`, {
+    objectId,
+    ...(slot != null ? { slot } : {}),
+  });
+};
+
+// Withdraw money from the targeted consignment merchant's till. `amount` is in
+// copper and is capped server-side to what the merchant currently holds.
+export const withdrawConsignmentMerchantMoney = async (amount: number) => {
+  return await httpPost(`consignment-merchant/withdraw-money`, {
+    amount,
+  });
+};
+
 export type EquippedGearResponse = {
   items?: InventoryItem[];
   equippedItems?: InventoryItem[];
@@ -95,16 +187,14 @@ export const destroyItem = async (objectIds: string[]) => {
   });
 };
 
-export const moveItemFromInventory = async (
-  objectId: string,
-  slot: number,
-  count?: number,
-) => {
-  return await httpPost(`move-item-from-inventory`, {
-    objectId,
-    slot,
-    ...(count != null ? { count } : {}),
-  });
+export interface InventoryMove {
+  objectId: string;
+  slot: number;
+  count?: number;
+}
+
+export const moveItemFromInventory = async (moves: InventoryMove[]) => {
+  return await httpPost(`move-item-from-inventory`, moves);
 };
 
 export const startTrade = async (money: number, objectIds: string[]) => {
