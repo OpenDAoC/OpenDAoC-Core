@@ -32,49 +32,9 @@ namespace Blackthorn.GS
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
         private const int AreaQuestMaxLevelOffset = 10;
-        private static readonly int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * DOL.GS.ServerProperties.Properties.OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
-        private const int ObjectiveRumorYellDistance = 2000;
-        private const int ObjectiveAlertQuestCooldownMilliseconds = 1000 * 60 * 30;
-        private const int ObjectiveRumorCooldownMilliseconds = 1000 * 60 * 3;
-        private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
-
-        public static bool TryReserveObjectiveAlert(GamePlayer player)
-        {
-            if (player == null)
-            {
-                return false;
-            }
-
-            long now = GameLoop.GameLoopTime;
-            if (player is BTPlayer btPlayer)
-            {
-                long observed = Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime);
-                if (IsCooldownActive(observed, ObjectiveAlertGlobalCooldownMilliseconds, now))
-                {
-                    return false;
-                }
-
-                if (Interlocked.CompareExchange(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime, now, observed) != observed)
-                {
-                    return false;
-                }
-
-                player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
-                return true;
-            }
-
-            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            if (IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, now))
-            {
-                return false;
-            }
-
-            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
-            return true;
-        }
 
         public static void Tick()
         {
@@ -1309,24 +1269,19 @@ namespace Blackthorn.GS
             public string Story { get; }
         }
 
-        public static bool TrySendObjectiveAlertForCachedNpc(BTPlayer player, GameNPC npc)
+        public static bool TrySayObjectiveHintForInteractedNpc(BTPlayer player, GameNPC npc)
         {
-            if (!CanScanObjectiveAlerts(player) || npc == null || IsObjectiveAlertGlobalCooldownActive(player))
+            if (!CanScanObjectiveAlerts(player) || npc == null)
             {
                 return false;
             }
 
-            if (TrySendDirectQuestObjectiveAlert(player, npc))
+            if (TrySayDirectQuestObjectiveHint(player, npc))
             {
                 return true;
             }
 
-            if (IsObjectiveAlertGlobalCooldownActive(player))
-            {
-                return false;
-            }
-
-            return TrySendGeneratedObjectiveRumor(player, npc);
+            return TrySayGeneratedObjectiveRumor(player, npc);
         }
 
         private static bool CanScanObjectiveAlerts(BTPlayer player)
@@ -1338,38 +1293,7 @@ namespace Blackthorn.GS
                 && QuestRumorSettingsService.AreQuestRumorsEnabled(player);
         }
 
-        private static bool IsObjectiveAlertGlobalCooldownActive(GamePlayer player)
-        {
-            if (player is BTPlayer btPlayer)
-            {
-                return IsCooldownActive(
-                    Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime),
-                    ObjectiveAlertGlobalCooldownMilliseconds,
-                    GameLoop.GameLoopTime);
-            }
-
-            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            return IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, GameLoop.GameLoopTime);
-        }
-
-        private static bool IsCooldownActive(long lastMessageTime, int cooldownMilliseconds, long now)
-        {
-            return lastMessageTime != 0 && now - lastMessageTime <= cooldownMilliseconds;
-        }
-
-        private static bool IsObjectiveAlertCooldownActive(BTPlayer player, string key, int cooldownMilliseconds, long now)
-        {
-            return player.ZoneObjectiveAlertCooldowns.TryGetValue(key, out long lastMessageTime)
-                && IsCooldownActive(lastMessageTime, cooldownMilliseconds, now);
-        }
-
-        private static void SetObjectiveAlertCooldown(BTPlayer player, string key, long now)
-        {
-            player.ZoneObjectiveAlertCooldowns[key] = now;
-            player.TempProperties.SetProperty(key, now);
-        }
-
-        private static bool TrySendDirectQuestObjectiveAlert(BTPlayer player, GameNPC npc)
+        private static bool TrySayDirectQuestObjectiveHint(BTPlayer player, GameNPC npc)
         {
             ushort zoneId = player.CurrentZone.ID;
             if (npc == null
@@ -1389,16 +1313,9 @@ namespace Blackthorn.GS
             }
 
             DQRewardQ[] playerRewardQuests = null;
-            long now = GameLoop.GameLoopTime;
             foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
             {
                 if (questTemplate == null || !questTemplate.IsActive || questTemplate is not AreaQuest)
-                {
-                    continue;
-                }
-
-                string tempPropKey = $"objectivee_{questTemplate.Name}";
-                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveAlertQuestCooldownMilliseconds, now))
                 {
                     continue;
                 }
@@ -1415,15 +1332,9 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!TryReserveObjectiveAlert(player))
-                {
-                    return false;
-                }
-
                 ushort heading = player.GetHeading(npc);
-                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {npc.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                SetObjectiveAlertCooldown(player, tempPropKey, now);
+                string msg = $"There may be work nearby involving {conDifference.ToString().ToLower()} {npc.Name} to the {EchoService.Instance.GetDirectionFromHeading(heading).ToLower()}. Check the area on your map for what to look for.";
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
                 return true;
             }
 
@@ -1475,9 +1386,9 @@ namespace Blackthorn.GS
                 && (flags & GameNPC.eFlags.DONTSHOWNAME) == 0;
         }
 
-        private static bool TrySendGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
+        private static bool TrySayGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
         {
-            if (!CanScanObjectiveAlerts(player) || IsObjectiveAlertGlobalCooldownActive(player) || !CanNpcSendObjectiveRumor(npc, player))
+            if (!CanScanObjectiveAlerts(player) || !CanNpcSendObjectiveRumor(npc, player))
             {
                 return false;
             }
@@ -1489,12 +1400,11 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            return TrySendNpcRumor(npc, player, activeQuests, zoneId);
+            return TrySayNpcRumor(npc, player, activeQuests, zoneId);
         }
 
-        private static bool TrySendNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
+        private static bool TrySayNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
         {
-            long now = GameLoop.GameLoopTime;
             for (int i = 0; i < activeQuests.Length; i++)
             {
                 DQRewardQ quest = activeQuests[i];
@@ -1505,12 +1415,6 @@ namespace Blackthorn.GS
 
                 GameNPC questObjective = FindQuestObjectiveForZone(quest, zoneId);
                 if (questObjective == null)
-                {
-                    continue;
-                }
-
-                string tempPropKey = $"last_quest_alert_{questObjective.Name}";
-                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveRumorCooldownMilliseconds, now))
                 {
                     continue;
                 }
@@ -1536,16 +1440,9 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!TryReserveObjectiveAlert(player))
-                {
-                    return false;
-                }
-
                 ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
-                bool shouldYell = !npc.IsWithinRadius(player, ObjectiveRumorYellDistance);
-                string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading, shouldYell);
-                player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                SetObjectiveAlertCooldown(player, tempPropKey, now);
+                string msg = BuildQuestObjectiveRumorMessage(player, questObjective, conDifference, heading);
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
                 return true;
             }
 
@@ -1574,42 +1471,35 @@ namespace Blackthorn.GS
 
         private static readonly string[] QuestObjectiveRumorTemplates =
         {
-            "{0} says, \"Greetings, {1}, I have heard faint rumours there is a quest objective to kill {2} {3} {4} of {5}. If you are looking for adventure, perhaps you should look around.\"",
-            "{0} says, \"Well met, {1}. Word is spreading about {2} {3} lurking {4} of {5}. If you seek adventure, that may be worth your time.\"",
-            "{0} says, \"Hail, {1}. I've heard talk of {2} {3} troubling folk {4} of {5}. There may be coin and glory in dealing with them.\"",
-            "{0} says, \"Greetings, {1}. Travelers whisper of {2} {3} roaming {4} of {5}. If you have the stomach for it, you may find what you seek there.\"",
-            "{0} says, \"Ah, {1}, a rumor reached me of {2} {3} sighted {4} of {5}. Sounds like the sort of trouble an adventurer handles.\"",
-            "{0} says, \"Good day, {1}. I have heard that {2} {3} have been seen {4} of {5}. If you mean to prove yourself, you could start there.\"",
-            "{0} says, \"Greetings, {1}. Some say there is work to be done with {2} {3} found {4} of {5}. It may be the opportunity you are after.\"",
-            "{0} says, \"Listen well, {1}. I have heard reports of {2} {3} gathering {4} of {5}. Someone should put an end to it.\"",
-            "{0} says, \"{1}, if rumors are true, {2} {3} can be found {4} of {5}. That sounds close enough for an enterprising soul to investigate.\"",
-            "{0} says, \"A whisper for you, {1}: {2} {3} have drawn attention {4} of {5}. If adventure calls, follow that trail.\"",
-            "{0} says, \"I heard from passersby, {1}, that {2} {3} were spotted {4} of {5}. You might find purpose in that direction.\"",
-            "{0} says, \"Take this as tavern talk, {1}, but folk are speaking of {2} {3} somewhere {4} of {5}. If you are hunting excitement, start there.\"",
-            "{0} says, \"Mind this rumor, {1}: people have been muttering about {2} {3} wandering {4} of {5}. You may find your next task there.\"",
-            "{0} says, \"{1}, I've heard uneasy stories of {2} {3} keeping to the lands {4} of {5}. If you're seeking a worthy fight, look that way.\"",
-            "{0} says, \"There is talk in the streets, {1}, of {2} {3} making a nuisance of themselves {4} of {5}. Perhaps you should investigate.\"",
-            "{0} says, \"I would not ignore this, {1}. Rumor says {2} {3} have been causing trouble {4} of {5}. That sounds like adventurer's work to me.\"",
-            "{0} says, \"Hear me, {1}. More than one traveler has mentioned {2} {3} lingering {4} of {5}. There may be danger, and reward, in that direction.\"",
-            "{0} says, \"A few locals were speaking of {2} {3} not far {4} of {5}, {1}. If you're in search of a cause, that may serve.\"",
-            "{0} says, \"{1}, I keep hearing the same tale: {2} {3} somewhere {4} of {5}. Repeated rumors usually mean there is truth in them.\"",
-            "{0} says, \"If you care for gossip with teeth, {1}, folk claim {2} {3} have turned up {4} of {5}. You could do worse than follow that lead.\""
+            "Greetings, {0}, I have heard faint rumours there is work involving {1} {2} {3} of {4}. Check the area on your map for what to look for.",
+            "Well met, {0}. Word is spreading about {1} {2} lurking {3} of {4}. Your map should help you narrow the area.",
+            "Hail, {0}. I've heard talk of {1} {2} troubling folk {3} of {4}. Look over that area on your map if you want the trail.",
+            "Greetings, {0}. Travelers whisper of {1} {2} roaming {3} of {4}. Your map may tell you what to watch for there.",
+            "Ah, {0}, a rumor reached me of {1} {2} sighted {3} of {4}. The map should make the right area clear enough.",
+            "Good day, {0}. I have heard that {1} {2} have been seen {3} of {4}. If you mean to prove yourself, check that area on your map.",
+            "Greetings, {0}. Some say there is work to be done with {1} {2} found {3} of {4}. The area on your map may offer a better clue.",
+            "Listen well, {0}. I have heard reports of {1} {2} gathering {3} of {4}. Your map should help you recognize the place.",
+            "{0}, if rumors are true, {1} {2} can be found {3} of {4}. Look at that area on your map and mind the details.",
+            "A whisper for you, {0}: {1} {2} have drawn attention {3} of {4}. If adventure calls, your map should show the hint.",
+            "I heard from passersby, {0}, that {1} {2} were spotted {3} of {4}. You might find purpose by studying that area on your map.",
+            "Take this as tavern talk, {0}, but folk are speaking of {1} {2} somewhere {3} of {4}. The map may tell you what to seek.",
+            "Mind this rumor, {0}: people have been muttering about {1} {2} wandering {3} of {4}. Your map should now give you a usable hint.",
+            "{0}, I've heard uneasy stories of {1} {2} keeping to the lands {3} of {4}. Check that area on your map before you set out.",
+            "There is talk in the streets, {0}, of {1} {2} making a nuisance of themselves {3} of {4}. The map should help you identify the area.",
+            "I would not ignore this, {0}. Rumor says {1} {2} have been causing trouble {3} of {4}. Your map may show what to look for.",
+            "Hear me, {0}. More than one traveler has mentioned {1} {2} lingering {3} of {4}. Look over that area on your map.",
+            "A few locals were speaking of {1} {2} not far {3} of {4}, {0}. The map may give you the rest of the clue.",
+            "{0}, I keep hearing the same tale: {1} {2} somewhere {3} of {4}. Repeated rumors usually mean the map is worth checking.",
+            "If you care for gossip with teeth, {0}, folk claim {1} {2} have turned up {3} of {4}. You could do worse than study that area on your map."
         };
 
-        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC npc, GameNPC questObjective, ConColor conDifference, ushort heading, bool shouldYell)
+        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC questObjective, ConColor conDifference, ushort heading)
         {
             string direction = EchoService.Instance.GetDirectionFromHeading(heading).ToLower();
             string objectiveName = questObjective.IsNamed ? questObjective.Name : $"{questObjective.Name}s";
             string conColor = conDifference.ToString().ToLower();
             string template = QuestObjectiveRumorTemplates[Util.Random(0, QuestObjectiveRumorTemplates.Length - 1)];
-            string message = string.Format(template, npc.Name, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
-
-            if (shouldYell)
-            {
-                message = message.Replace($"{npc.Name} says,", $"{npc.Name} yells,");
-            }
-
-            return message;
+            return string.Format(template, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
         }
     }
 }

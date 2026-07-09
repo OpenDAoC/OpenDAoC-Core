@@ -3082,6 +3082,7 @@ namespace DOL.GS
                     measure.Start("this.OnDoAction");
                     this.OnDoAction(EPlayerAction.InteractWithNPC, args);
                     measure.End("this.OnDoAction");
+                    ZoneTaskGen.TrySayObjectiveHintForInteractedNpc(pp, this);
                     ExplorationProgressService.TryRedeemNamedZoneTome(pp, this);
                     if (pp.FindNPC == this.Name)
 					{
