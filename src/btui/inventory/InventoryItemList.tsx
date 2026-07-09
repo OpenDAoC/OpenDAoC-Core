@@ -447,7 +447,7 @@ export default function InventoryItemList({
         }}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
-        className={`block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
+        className={`relative block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
           disabled
             ? "border-amber-400/70 bg-amber-950/20 opacity-80"
             : isDropTarget
@@ -504,13 +504,6 @@ export default function InventoryItemList({
                 [V]
               </div>
             )}
-            {status && (
-              <div
-                className={`text-[10px] uppercase tracking-[0.15em] ${statusClassName}`}
-              >
-                {status}
-              </div>
-            )}
             {sortBy === "price" && !hideSortPrice && (
               <div className="text-xs text-right text-neutral-200">
                 <DAoCGold price={item.price || 0} />
@@ -518,6 +511,16 @@ export default function InventoryItemList({
             )}
           </div>
         </div>
+        {/* Overlaid (absolute) so the status label never adds to the row's
+            intrinsic width — otherwise a content-sized list widens when a
+            status such as "Salvaging" appears. */}
+        {status && (
+          <div
+            className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-neutral-950/70 px-1 text-[10px] font-bold uppercase tracking-[0.15em] ${statusClassName}`}
+          >
+            {status}
+          </div>
+        )}
       </button>
     );
   };

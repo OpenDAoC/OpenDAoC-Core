@@ -97,6 +97,14 @@ export const removeConsignmentMerchantItem = async (
   });
 };
 
+// Withdraw money from the targeted consignment merchant's till. `amount` is in
+// copper and is capped server-side to what the merchant currently holds.
+export const withdrawConsignmentMerchantMoney = async (amount: number) => {
+  return await httpPost(`consignment-merchant/withdraw-money`, {
+    amount,
+  });
+};
+
 export type EquippedGearResponse = {
   items?: InventoryItem[];
   equippedItems?: InventoryItem[];
