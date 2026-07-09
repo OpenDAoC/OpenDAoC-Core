@@ -39,8 +39,8 @@ use mslnk::ShellLink;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use windows::{
-    core::{BSTR, HSTRING, PCWSTR},
-    Win32::Foundation::{HWND, POINT, PROPERTYKEY, RECT},
+    core::{BOOL, BSTR, HSTRING, PCWSTR},
+    Win32::Foundation::{HWND, LPARAM, POINT, PROPERTYKEY, RECT},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::System::Com::StructuredStorage::{
         PropVariantClear, PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0,
@@ -57,9 +57,9 @@ use windows::{
         ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
     },
     Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, GetCursorPos, GetForegroundWindow, GetWindowRect,
-        GetWindowThreadProcessId, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
-        SW_SHOWNA,
+        BringWindowToTop, EnumWindows, GetCursorPos, GetForegroundWindow, GetWindowRect,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
+        SW_RESTORE, SW_SHOW, SW_SHOWNA,
     },
 };
 #[cfg(target_os = "windows")]
@@ -1047,6 +1047,98 @@ fn build_floating_ui_batch_script(payload: &serde_json::Value) -> String {
     )
 }
 
+#[cfg(target_os = "windows")]
+struct WindowSearch {
+    process_id: u32,
+    hwnd: Option<HWND>,
+}
+
+#[cfg(target_os = "windows")]
+extern "system" fn enum_window_for_process(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let search = unsafe { &mut *(lparam.0 as *mut WindowSearch) };
+    let mut window_process_id = 0u32;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut window_process_id)) };
+
+    if window_process_id == search.process_id && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+        search.hwnd = Some(hwnd);
+        return BOOL(0);
+    }
+
+    BOOL(1)
+}
+
+#[cfg(target_os = "windows")]
+fn find_visible_window_for_process(process_id: u32) -> Option<HWND> {
+    if process_id == 0 {
+        return None;
+    }
+
+    let mut search = WindowSearch {
+        process_id,
+        hwnd: None,
+    };
+
+    unsafe {
+        let _ = EnumWindows(
+            Some(enum_window_for_process),
+            LPARAM(&mut search as *mut _ as isize),
+        );
+    }
+
+    search.hwnd
+}
+
+#[cfg(target_os = "windows")]
+fn get_process_window_rect(process_id: u32) -> Option<(f64, f64, f64, f64)> {
+    let hwnd = find_visible_window_for_process(process_id)?;
+    let mut rect = RECT::default();
+
+    unsafe {
+        GetWindowRect(hwnd, &mut rect).ok()?;
+    }
+
+    Some((
+        rect.left as f64,
+        rect.top as f64,
+        (rect.right - rect.left).max(0) as f64,
+        (rect.bottom - rect.top).max(0) as f64,
+    ))
+}
+
+fn compute_floating_ui_position(
+    app: &AppHandle,
+    final_width: f64,
+    final_height: f64,
+) -> Option<(f64, f64)> {
+    #[cfg(target_os = "windows")]
+    {
+        let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        if let Some((game_x, game_y, game_width, game_height)) = get_process_window_rect(pid) {
+            return Some((
+                game_x + ((game_width - final_width) / 2.0).max(0.0),
+                game_y + (game_height * 0.55 - final_height / 2.0).max(0.0),
+            ));
+        }
+    }
+
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let monitor_scale = monitor.scale_factor();
+        let monitor_pos = monitor.position();
+        let monitor_size = monitor.size();
+        let monitor_x = monitor_pos.x as f64 / monitor_scale;
+        let monitor_y = monitor_pos.y as f64 / monitor_scale;
+        let monitor_width = monitor_size.width as f64 / monitor_scale;
+        let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+        return Some((
+            monitor_x + ((monitor_width - final_width) / 2.0).max(0.0),
+            monitor_y + (monitor_height * 0.55 - final_height / 2.0).max(0.0),
+        ));
+    }
+
+    None
+}
+
 async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
     let _ = win.show();
     #[cfg(target_os = "windows")]
@@ -1361,6 +1453,9 @@ pub async fn open_webview_window(
         let is_visible = win.is_visible().unwrap_or(false);
 
         if type_str == "FloatingUi" && is_visible {
+            if let Some((x, y)) = compute_floating_ui_position(&app, width, height) {
+                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+            }
             if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
                 let storage_script = build_window_storage_script(tab_name, Some(payload));
                 if !storage_script.is_empty() {
@@ -1415,6 +1510,10 @@ pub async fn open_webview_window(
         }
 
         if type_str == "FloatingUi" {
+            if let Some((x, y)) = compute_floating_ui_position(&app, width * scale, height * scale)
+            {
+                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+            }
             show_floating_ui_window(&app, &win).await;
             if let Some(payload) = floating_payload {
                 let event_script = build_floating_ui_batch_script(&payload);
@@ -1579,17 +1678,9 @@ pub async fn open_webview_window(
     }
 
     if type_str == "FloatingUi" {
-        if let Ok(Some(monitor)) = app.primary_monitor() {
-            let monitor_scale = monitor.scale_factor();
-            let monitor_pos = monitor.position();
-            let monitor_size = monitor.size();
-            let monitor_x = monitor_pos.x as f64 / monitor_scale;
-            let monitor_y = monitor_pos.y as f64 / monitor_scale;
-            let monitor_width = monitor_size.width as f64 / monitor_scale;
-            let monitor_height = monitor_size.height as f64 / monitor_scale;
-
-            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
-            pos.y = monitor_y + (monitor_height * 0.55 - final_height / 2.0).max(0.0);
+        if let Some((x, y)) = compute_floating_ui_position(&app, final_width, final_height) {
+            pos.x = x;
+            pos.y = y;
         }
     }
 
