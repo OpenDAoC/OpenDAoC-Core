@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  getExplorationPolygons,
-  ExplorationPolygon,
-  discoverArea,
-} from "../api/player";
+import { ExplorationPolygon, discoverArea } from "../api/player";
 import { MapZone } from "../../models/MapZone";
 import {
   EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
+  getCachedExplorationPolygons,
   loadDiscoveredIds,
   pointInPolygon,
   saveDiscoveredIds,
@@ -326,13 +323,18 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const fetchPolygons = (
     zoneId: number,
     checkTeleport = false,
+    force = false,
   ): Promise<void> => {
+    if (force) {
+      polygonFetchesRef.current.delete(zoneId);
+    }
+
     const inFlight = polygonFetchesRef.current.get(zoneId);
     if (inFlight) {
       return inFlight;
     }
 
-    const request = getExplorationPolygons(zoneId)
+    const request = getCachedExplorationPolygons(zoneId, { force })
       .then((data) => {
         // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
@@ -371,7 +373,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                 ),
               );
               discoverArea(entered.npcId).finally(() => {
-                fetchPolygons(zoneId).finally(() => {
+                fetchPolygons(zoneId, false, true).finally(() => {
                   discoveringRef.current = false;
                 });
               });
@@ -470,7 +472,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     if (zoneId == null || zoneId !== currentZoneRef.current) return;
     polygonFetchesRef.current.delete(zoneId);
     polygonsByZoneRef.current.delete(zoneId);
-    fetchPolygons(zoneId);
+    fetchPolygons(zoneId, false, true);
   });
 
   // Keep player position refs up to date for teleport checks
@@ -507,7 +509,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       // Re-fetch to sync server state, then release the lock so the player
       // can discover the next polygon. Releasing AFTER the fetch prevents a
       // stale server response from briefly un-discovering the polygon.
-      fetchPolygons(currentMap.ZoneID).finally(() => {
+      fetchPolygons(currentMap.ZoneID, false, true).finally(() => {
         discoveringRef.current = false;
       });
     });

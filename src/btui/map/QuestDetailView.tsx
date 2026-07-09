@@ -3,10 +3,13 @@ import DetailedQuest from "../components/DetailedQuest";
 import DetailedQuestNew from "../components/DetailedQuestNew";
 import DetailedQuestMobslaying from "../components/DetailedQuestMobslaying";
 import DetailedQuestMobslayingContainer from "../components/DetailedQuestMobslayingContainer";
-import { getExplorationPolygons } from "../api/player";
 import { Quest, MapMarker } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
-import { getDiscoveredPolygons, pointInPolygon } from "./exploration";
+import {
+  getCachedExplorationPolygons,
+  getDiscoveredPolygons,
+  pointInPolygon,
+} from "./exploration";
 
 interface QuestDetailViewProps {
   selectedQuest: Quest;
@@ -91,7 +94,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
     Promise.all(
       zoneIds.map(async (zoneId) => {
         try {
-          const response = await getExplorationPolygons(zoneId);
+          const response = await getCachedExplorationPolygons(zoneId);
           if (!response?.success) {
             return [zoneId, null] as const;
           }

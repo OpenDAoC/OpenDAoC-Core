@@ -1,8 +1,28 @@
-import { ExplorationPolygon } from "../api/player";
+import {
+  getExplorationPolygons,
+  ExplorationPolygon,
+  NamedTomeStatus,
+} from "../api/player";
 
 const DISC_STORAGE_PREFIX = "fog_disc_zone_";
+const EXPLORATION_POLYGONS_CACHE_MS = 5000;
 export const EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT =
   "bt:exploration-polygons-cache-cleared";
+
+export interface ExplorationPolygonsResult {
+  success: boolean;
+  polygons: ExplorationPolygon[];
+  tome?: NamedTomeStatus;
+}
+
+const explorationPolygonResponses = new Map<
+  number,
+  { expiresAt: number; data: ExplorationPolygonsResult }
+>();
+const explorationPolygonRequests = new Map<
+  number,
+  Promise<ExplorationPolygonsResult>
+>();
 
 function normalizePlayerName(playerName?: string): string | undefined {
   const normalized = playerName?.trim().toLowerCase();
@@ -22,6 +42,8 @@ function getDiscoveredIdsStorageKey(
 }
 
 export function clearExplorationPolygonsCache(playerName?: string): void {
+  invalidateExplorationPolygonsCache();
+
   const normalizedPlayerName = normalizePlayerName(playerName);
   const keyPrefix = normalizedPlayerName
     ? `${DISC_STORAGE_PREFIX}${normalizedPlayerName}_`
@@ -41,6 +63,66 @@ export function clearExplorationPolygonsCache(playerName?: string): void {
   window.dispatchEvent(
     new CustomEvent(EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT),
   );
+}
+
+export function invalidateExplorationPolygonsCache(zoneId?: number): void {
+  if (zoneId == null) {
+    explorationPolygonResponses.clear();
+    explorationPolygonRequests.clear();
+    return;
+  }
+
+  explorationPolygonResponses.delete(zoneId);
+  explorationPolygonRequests.delete(zoneId);
+}
+
+export function getCachedExplorationPolygons(
+  zoneId: number,
+  options?: { force?: boolean },
+): Promise<ExplorationPolygonsResult> {
+  const cached = explorationPolygonResponses.get(zoneId);
+
+  if (!options?.force) {
+    if (cached && cached.expiresAt > Date.now()) {
+      return Promise.resolve(cached.data);
+    }
+
+    const inFlight = explorationPolygonRequests.get(zoneId);
+    if (inFlight) {
+      return inFlight;
+    }
+  } else {
+    explorationPolygonRequests.delete(zoneId);
+  }
+
+  const request = getExplorationPolygons(zoneId)
+    .then((data) => {
+      explorationPolygonResponses.set(zoneId, {
+        expiresAt: Date.now() + EXPLORATION_POLYGONS_CACHE_MS,
+        data,
+      });
+      return data;
+    })
+    .catch((error) => {
+      const lastSuccessful = explorationPolygonResponses.get(zoneId);
+      if (lastSuccessful) {
+        console.warn(
+          `[Map] Failed to refresh exploration polygons for zone ${zoneId}; using last successful response.`,
+          error,
+        );
+        return lastSuccessful.data;
+      }
+
+      throw error;
+    })
+    .finally(() => {
+      if (explorationPolygonRequests.get(zoneId) === request) {
+        explorationPolygonRequests.delete(zoneId);
+      }
+    });
+
+  explorationPolygonRequests.set(zoneId, request);
+  return request;
 }
 
 export function pointInPolygon(

@@ -26,7 +26,6 @@ import {
   requestDynamicMapUpdate,
   ZoneEchoMob,
   getQuestMapMarkers,
-  getExplorationPolygons,
   NamedTomeStatus,
   TomeRedeemerInfo,
 } from "../api/player";
@@ -51,6 +50,7 @@ import {
   readMarkerVisibilitySettings,
   configurableMarkerTypes,
 } from "./markerSettings";
+import { getCachedExplorationPolygons } from "./exploration";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -426,7 +426,7 @@ function Map() {
     setShowMissingExploration(true);
     setMissingExplorationLoading(true);
     try {
-      const response = await getExplorationPolygons(currentMap.ZoneID);
+      const response = await getCachedExplorationPolygons(currentMap.ZoneID);
       const items = (response?.polygons ?? []).flatMap((polygon) =>
         (polygon.progress?.missing ?? []).map((missing) => ({
           type: missing.type,
@@ -449,7 +449,7 @@ function Map() {
   ) => {
     setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
     try {
-      const response = await getExplorationPolygons(zoneId);
+      const response = await getCachedExplorationPolygons(zoneId);
       const polygons = response?.polygons ?? [];
       const fallbackCurrent = polygons.reduce(
         (sum, polygon) =>
