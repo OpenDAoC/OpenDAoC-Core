@@ -209,8 +209,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   highlightedPolygonIds = [],
 }) => {
   const { playerInfo } = usePlayerInfo();
-  const renderCountRef = useRef(0);
-  renderCountRef.current += 1;
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
   const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
     number | undefined
@@ -558,13 +556,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   return (
     <>
-      <div
-        className="absolute left-[6px] top-[34px] z-[10020] border border-yellow-500/70 bg-black/85 px-2 py-[1px] font-mono text-[11px] leading-[14px] text-yellow-200 shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
-        style={{ pointerEvents: "none" }}
-      >
-        Fog renders: {renderCountRef.current}
-      </div>
-
       {/* Blurred fog layer - soft edges between discovered / undiscovered */}
       <svg
         viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
