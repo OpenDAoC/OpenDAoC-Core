@@ -1,0 +1,584 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.Scripts;
+using Microsoft.AspNetCore.Http;
+
+namespace DOL.GS
+{
+	internal static class GuildFinderInternalApi
+	{
+		internal static string GetAccount(dynamic request)
+			=> (InternalCommunityTicketsRouteHandler.GetValue(request, "account") as string)?.Trim().ToLowerInvariant();
+
+		internal static string GetRawString(dynamic request, string key)
+		{
+			var value = InternalCommunityTicketsRouteHandler.GetValue(request, key);
+			return value as string;
+		}
+
+		internal static bool GetBool(dynamic request, string key)
+		{
+			var value = InternalCommunityTicketsRouteHandler.GetValue(request, key);
+			if (value == null) return false;
+			return bool.TryParse(value.ToString(), out bool parsed) && parsed;
+		}
+
+		internal static List<string> GetStringList(dynamic request, string key)
+		{
+			var value = InternalCommunityTicketsRouteHandler.GetValue(request, key);
+			if (value is IEnumerable<object> items)
+			{
+				return items.Select(i => i?.ToString() ?? string.Empty).ToList();
+			}
+			return new List<string>();
+		}
+
+		internal static BTPlayer GetOnlinePlayerByCharacterId(string characterId)
+		{
+			if (string.IsNullOrEmpty(characterId)) return null;
+
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+			{
+				if (player is BTPlayer btPlayer && btPlayer.InternalID == characterId)
+				{
+					return btPlayer;
+				}
+			}
+
+			return null;
+		}
+
+		internal const int GuildFormCostGold = 10;
+
+		private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
+
+		internal static bool IsValidGuildName(string name)
+		{
+			return !string.IsNullOrWhiteSpace(name)
+				&& name.Length <= 30
+				&& GuildNameRegex.IsMatch(name)
+				&& !name.Equals("None", StringComparison.OrdinalIgnoreCase);
+		}
+
+		internal static bool TryAssignGuildLeader(DbCoreCharacter character, Guild guild, BTPlayer onlinePlayer)
+		{
+			if (onlinePlayer != null && onlinePlayer.InternalID == character.ObjectId)
+			{
+				return guild.AddPlayer(onlinePlayer, guild.GetRankByID(0));
+			}
+
+			character.GuildID = guild.GuildID;
+			character.GuildRank = 0;
+			GameServer.Database.SaveObject(character);
+			GuildMgr.AddCharacterToGuildMemberViews(guild, character);
+			GuildWindowApi.TrackNewMember(guild, character);
+			return true;
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/listings", "List guild finder listings (website)")]
+	public class InternalGuildFinderListingsRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, completionSource) = state;
+				var listings = StartDbCache.GetGuildFinderListings()
+					.Select(l => GuildFinderApi.ToDto(l, account))
+					.OrderBy(l => l.name)
+					.ToList();
+
+				completionSource.SetResult(new { success = true, guilds = listings, count = listings.Count });
+			}, (account, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/create-guild", "Found a new guild (website)")]
+	public class InternalGuildFinderCreateGuildRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+			string guildName = GuildFinderInternalApi.GetRawString(request, "guildName")?.Trim();
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(characterId) || string.IsNullOrWhiteSpace(guildName))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			if (!GuildFinderInternalApi.IsValidGuildName(guildName))
+			{
+				await c.Response.WriteAsJsonAsync(new
+				{
+					success = false,
+					error = "Guild names may only contain letters and spaces, up to 30 characters."
+				});
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, characterId, guildName, completionSource) = state;
+				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "Character not found" });
+					return;
+				}
+
+				if (!string.IsNullOrEmpty(character.GuildID))
+				{
+					completionSource.SetResult(new { success = false, error = "This character is already in a guild" });
+					return;
+				}
+
+				if (GuildMgr.DoesGuildExist(guildName))
+				{
+					completionSource.SetResult(new { success = false, error = "A guild with that name already exists" });
+					return;
+				}
+
+				long cost = Money.GetMoney(0, 0, GuildFinderInternalApi.GuildFormCostGold, 0, 0);
+				long currentMoney = Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
+				if (currentMoney < cost)
+				{
+					completionSource.SetResult(new
+					{
+						success = false,
+						error = $"You need {GuildFinderInternalApi.GuildFormCostGold} gold on this character to found a guild"
+					});
+					return;
+				}
+
+				var guild = GuildMgr.CreateGuild((eRealm)character.Realm, guildName);
+				if (guild == null)
+				{
+					completionSource.SetResult(new { success = false, error = "Could not create the guild" });
+					return;
+				}
+
+				long remainingMoney = currentMoney - cost;
+				character.Mithril = Money.GetMithril(remainingMoney);
+				character.Platinum = Money.GetPlatinum(remainingMoney);
+				character.Gold = Money.GetGold(remainingMoney);
+				character.Silver = Money.GetSilver(remainingMoney);
+				character.Copper = Money.GetCopper(remainingMoney);
+				GameServer.Database.SaveObject(character);
+
+				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
+				GuildFinderInternalApi.TryAssignGuildLeader(character, guild, onlinePlayer);
+
+				completionSource.SetResult(new
+				{
+					success = true,
+					guildId = guild.GuildID,
+					guildName = guild.Name,
+					characterId = character.ObjectId
+				});
+			}, (account, characterId, guildName, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/leader-characters", "List an account's guild-leader characters (website)")]
+	public class InternalGuildFinderLeaderCharactersRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			if (string.IsNullOrWhiteSpace(account))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Account is required" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, completionSource) = state;
+				var characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(account))
+					.Where(character => character.GuildRank == 0 && !string.IsNullOrEmpty(character.GuildID))
+					.Select(character =>
+					{
+						var guild = GuildMgr.GetGuildByGuildID(character.GuildID);
+						var existingListing = StartDbCache.GetGuildFinderListing(character.GuildID);
+						return new
+						{
+							characterId = character.ObjectId,
+							characterName = character.Name,
+							realm = character.Realm,
+							guildId = character.GuildID,
+							guildName = guild?.Name ?? character.GuildID,
+							hasListing = existingListing != null
+						};
+					})
+					.Cast<object>()
+					.ToList();
+
+				completionSource.SetResult(new { success = true, characters });
+			}, (account, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/register", "Create or update a guild finder listing (website)")]
+	public class InternalGuildFinderRegisterRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+			string bio = GuildFinderInternalApi.GetRawString(request, "bio")?.Trim();
+			string access = GuildFinderInternalApi.GetRawString(request, "access");
+			List<string> tags = GuildFinderInternalApi.GetStringList(request, "tags");
+			string rvrStyle = GuildFinderInternalApi.GetRawString(request, "rvrStyle");
+			string timezone = GuildFinderInternalApi.GetRawString(request, "timezone");
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(characterId) || string.IsNullOrWhiteSpace(bio))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, characterId, bio, access, tags, rvrStyle, timezone, completionSource) = state;
+				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "Character not found" });
+					return;
+				}
+
+				if (!GuildFinderApi.TryGetOwnedGuild(character, out var guild))
+				{
+					completionSource.SetResult(new { success = false, error = "Only guild leaders can add their guild" });
+					return;
+				}
+
+				var listing = StartDbCache.GetGuildFinderListing(guild.GuildID);
+				var now = DateTime.UtcNow;
+				if (listing == null)
+				{
+					listing = new DbGuildFinderListing
+					{
+						GuildId = guild.GuildID,
+						GuildName = guild.Name,
+						CreatedAt = now
+					};
+				}
+
+				listing.GuildName = guild.Name;
+				listing.LeaderCharacterId = character.ObjectId;
+				listing.LeaderName = character.Name;
+				listing.Bio = bio.Length > 255 ? bio.Substring(0, 255) : bio;
+				listing.Access = GuildFinderApi.NormalizeAccess(access);
+				listing.Tags = GuildFinderApi.NormalizeTags(tags);
+				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(rvrStyle);
+				listing.Timezone = GuildFinderApi.NormalizeTimezone(timezone);
+				listing.UpdatedAt = now;
+				if (string.IsNullOrEmpty(listing.ObjectId))
+				{
+					GameServer.Database.AddObject(listing);
+				}
+				else
+				{
+					GameServer.Database.SaveObject(listing);
+				}
+				StartDbCache.AddOrUpdateGuildFinderListing(listing);
+
+				completionSource.SetResult(new { success = true, guild = GuildFinderApi.ToDto(listing, account) });
+			}, (account, characterId, bio, access, tags, rvrStyle, timezone, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/remove", "Remove a guild finder listing (website)")]
+	public class InternalGuildFinderRemoveRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string guildId = GuildFinderInternalApi.GetRawString(request, "guildId")?.Trim();
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(guildId))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, guildId, completionSource) = state;
+				var listing = StartDbCache.GetGuildFinderListing(guildId);
+				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				if (listing == null || !string.Equals(leader?.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
+					return;
+				}
+
+				var applications = DOLDB<DbGuildFinderApplication>.SelectObjects(DB.Column("GuildId").IsEqualTo(listing.GuildId));
+				if (applications.Count > 0)
+				{
+					GameServer.Database.DeleteObject(applications);
+				}
+
+				GameServer.Database.DeleteObject(listing);
+				StartDbCache.RemoveGuildFinderApplicationsForGuild(listing.GuildId);
+				StartDbCache.RemoveGuildFinderListing(listing.GuildId);
+
+				completionSource.SetResult(new { success = true });
+			}, (account, guildId, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/join", "Join an open guild finder guild (website)")]
+	public class InternalGuildFinderJoinRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string guildId = GuildFinderInternalApi.GetRawString(request, "guildId")?.Trim();
+			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(guildId) || string.IsNullOrWhiteSpace(characterId))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, guildId, characterId, completionSource) = state;
+				var listing = StartDbCache.GetGuildFinderListing(guildId);
+				var guild = GuildMgr.GetGuildByGuildID(guildId);
+				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				if (listing == null || guild == null || listing.Access != GuildFinderApi.OpenAccess)
+				{
+					completionSource.SetResult(new { success = false, error = "Guild is not open to all" });
+					return;
+				}
+
+				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "Character not found" });
+					return;
+				}
+
+				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
+				if (!GuildFinderApi.TryAddCharacterToGuild(character, guild, onlinePlayer))
+				{
+					completionSource.SetResult(new { success = false, error = "Character cannot join this guild" });
+					return;
+				}
+
+				completionSource.SetResult(new { success = true, guildId = guild.GuildID });
+			}, (account, guildId, characterId, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/apply", "Apply to a private guild finder guild (website)")]
+	public class InternalGuildFinderApplyRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string guildId = GuildFinderInternalApi.GetRawString(request, "guildId")?.Trim();
+			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+			string note = GuildFinderInternalApi.GetRawString(request, "note")?.Trim() ?? string.Empty;
+			if (note.Length > 240) note = note.Substring(0, 240);
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(guildId) || string.IsNullOrWhiteSpace(characterId))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, guildId, characterId, note, completionSource) = state;
+				var listing = StartDbCache.GetGuildFinderListing(guildId);
+				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				if (listing == null || listing.Access != GuildFinderApi.PrivateAccess)
+				{
+					completionSource.SetResult(new { success = false, error = "Guild is not private" });
+					return;
+				}
+
+				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase) || !string.IsNullOrEmpty(character.GuildID))
+				{
+					completionSource.SetResult(new { success = false, error = "Character cannot apply" });
+					return;
+				}
+
+				var existing = StartDbCache.GetPendingGuildFinderApplication(guildId, characterId);
+				if (existing != null)
+				{
+					completionSource.SetResult(new { success = true, applicationId = existing.ObjectId });
+					return;
+				}
+
+				var application = new DbGuildFinderApplication
+				{
+					GuildId = guildId,
+					CharacterId = character.ObjectId,
+					CharacterName = character.Name,
+					AccountName = account,
+					Note = note,
+					CreatedAt = DateTime.UtcNow
+				};
+				GameServer.Database.AddObject(application);
+				StartDbCache.AddOrUpdateGuildFinderApplication(application);
+
+				completionSource.SetResult(new { success = true, applicationId = application.ObjectId });
+			}, (account, guildId, characterId, note, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/manage-application", "Accept or decline a guild finder application (website)")]
+	public class InternalGuildFinderManageApplicationRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string guildId = GuildFinderInternalApi.GetRawString(request, "guildId")?.Trim();
+			string applicationId = GuildFinderInternalApi.GetRawString(request, "applicationId")?.Trim();
+			bool accepted = GuildFinderInternalApi.GetBool(request, "accepted");
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(guildId) || string.IsNullOrWhiteSpace(applicationId))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, guildId, applicationId, accepted, completionSource) = state;
+				var listing = StartDbCache.GetGuildFinderListing(guildId);
+				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				if (listing == null || !string.Equals(leader?.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
+					return;
+				}
+
+				var application = StartDbCache.GetGuildFinderApplication(applicationId);
+				var guild = GuildMgr.GetGuildByGuildID(guildId);
+				var character = application == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+				if (application == null || guild == null || character == null || !application.IsPending)
+				{
+					completionSource.SetResult(new { success = false, error = "Application not found" });
+					return;
+				}
+
+				if (accepted)
+				{
+					var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(application.CharacterId);
+					if (!GuildFinderApi.TryAddCharacterToGuild(character, guild, onlinePlayer))
+					{
+						completionSource.SetResult(new { success = false, error = "Character cannot join this guild" });
+						return;
+					}
+
+					application.AcceptedAt = DateTime.UtcNow;
+				}
+				else
+				{
+					application.DeclinedAt = DateTime.UtcNow;
+				}
+
+				GameServer.Database.SaveObject(application);
+				StartDbCache.AddOrUpdateGuildFinderApplication(application);
+				completionSource.SetResult(new { success = true });
+			}, (account, guildId, applicationId, accepted, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+}
