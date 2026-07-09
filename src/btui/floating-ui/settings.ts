@@ -11,7 +11,6 @@ export const FLOATING_UI_APPEARANCE_KEYS = [
   "healingDone",
   "spellResisted",
   "realmPointsGained",
-  "experienceGained",
   "questStepProgress",
   "playerCombatResult",
   "targetCombatResult",
@@ -45,8 +44,6 @@ export function getFloatingUiAppearanceKeyForEventType(
       return "spellResisted";
     case "RealmPointsGained":
       return "realmPointsGained";
-    case "ExperienceGained":
-      return "experienceGained";
     case "QuestStepProgress":
       return "questStepProgress";
     case "YouParried":
@@ -64,6 +61,59 @@ export function getFloatingUiAppearanceKeyForEventType(
     default:
       return null;
   }
+}
+
+export function hasEnabledFloatingUiAppearance(
+  appearance: FloatingUiAppearanceMap,
+): boolean {
+  return FLOATING_UI_APPEARANCE_KEYS.some((key) => appearance[key].enabled);
+}
+
+export function isFloatingUiEventEnabled(
+  appearance: FloatingUiAppearanceMap,
+  eventType: string,
+): boolean {
+  const normalizedEventType = (() => {
+    switch (eventType) {
+      case "1":
+        return "DamageDone";
+      case "2":
+        return "DamageTaken";
+      case "3":
+        return "SpellResisted";
+      case "4":
+        return "RealmPointsGained";
+      case "6":
+        return "HealingDone";
+      case "7":
+        return "Parried";
+      case "8":
+        return "Evaded";
+      case "9":
+        return "QuestStepProgress";
+      case "10":
+        return "Blocked";
+      case "11":
+        return "Missed";
+      case "12":
+        return "Fumbled";
+      case "13":
+        return "YouParried";
+      case "14":
+        return "YouEvaded";
+      case "15":
+        return "YouBlocked";
+      case "16":
+        return "YouMissed";
+      case "17":
+        return "YouFumbled";
+      default:
+        return eventType;
+    }
+  })();
+
+  const key = getFloatingUiAppearanceKeyForEventType(normalizedEventType);
+  return key !== null && appearance[key].enabled;
 }
 
 export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
@@ -92,24 +142,19 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
     fontColor: "#DAA520",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
-  experienceGained: {
+  questStepProgress: {
     enabled: false,
     fontColor: "#00FFFF",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
-  questStepProgress: {
-    enabled: false,
-    fontColor: "#C0C0C0",
-    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-  },
   playerCombatResult: {
     enabled: false,
-    fontColor: "#87CEEB",
+    fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   targetCombatResult: {
     enabled: false,
-    fontColor: "#B0B0B0",
+    fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
 };
@@ -123,7 +168,6 @@ export const FLOATING_UI_APPEARANCE_OPTIONS: Array<{
   { key: "healingDone", label: "Healing Done" },
   { key: "spellResisted", label: "Spell Resisted" },
   { key: "realmPointsGained", label: "Realm Points" },
-  { key: "experienceGained", label: "Experience" },
   { key: "questStepProgress", label: "Quest Progress" },
   {
     key: "playerCombatResult",

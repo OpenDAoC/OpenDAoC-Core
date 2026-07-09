@@ -1312,7 +1312,7 @@ pub async fn open_webview_window(
         "FloatingUI" | "FloatingUi" => {
             url = "/btui/floating-ui".to_string();
             type_str = "FloatingUi";
-            width = 256.0;
+            width = 520.0;
             height = 256.0;
             window_name_label = "FloatingUI".to_string();
         }

@@ -18,6 +18,10 @@ import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { shouldAutoOpenMiniMenuOnLogin } from "../btui/minimenu/settings";
+import {
+  hasEnabledFloatingUiAppearance,
+  normalizeFloatingUiAppearanceMap,
+} from "../btui/floating-ui/settings";
 import * as path from "@tauri-apps/api/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
@@ -685,6 +689,15 @@ export function useLoginActions({
             classButtons: memEdits.classButtons,
           });
           const ensureFloatingUiWindow = () => {
+            if (
+              !hasEnabledFloatingUiAppearance(
+                normalizeFloatingUiAppearanceMap(
+                  config.uiOptions.floatingUiAppearance,
+                ),
+              )
+            ) {
+              return;
+            }
             void signalRService
               .setWindowOpen("FloatingUI", true)
               .catch(() => {});

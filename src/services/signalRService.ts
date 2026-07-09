@@ -11,6 +11,10 @@ import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  isFloatingUiEventEnabled,
+  readFloatingUiAppearanceSettings,
+} from "../btui/floating-ui/settings";
 
 type FloatingUiEventData = {
   type?: number | string;
@@ -19,6 +23,8 @@ type FloatingUiEventData = {
   goalType?: number | string;
   current?: number;
   target?: number;
+  stepText?: string;
+  stepDisplayText?: string;
 };
 
 function parseFloatingUiNumber(value: unknown): number | undefined {
@@ -651,12 +657,16 @@ export class SignalRService {
         goalType?: number | string;
         current?: number;
         target?: number;
+        stepText?: string;
+        stepDisplayText?: string;
         Type?: number | string;
         Amount?: number;
         Crit?: boolean;
         GoalType?: number | string;
         Current?: number;
         Target?: number;
+        StepText?: string;
+        StepDisplayText?: string;
       }) => {
         const data: FloatingUiEventData = {
           type: message.type ?? message.Type,
@@ -670,6 +680,8 @@ export class SignalRService {
           goalType: message.goalType ?? message.GoalType,
           current: parseFloatingUiNumber(message.current ?? message.Current),
           target: parseFloatingUiNumber(message.target ?? message.Target),
+          stepText: message.stepText ?? message.StepText,
+          stepDisplayText: message.stepDisplayText ?? message.StepDisplayText,
         };
 
         if (isTauri) {
@@ -709,8 +721,19 @@ export class SignalRService {
     goalType?: number | string;
     current?: number;
     target?: number;
+    stepText?: string;
+    stepDisplayText?: string;
   }): void {
     if (!isTauri) {
+      return;
+    }
+
+    const appearance = readFloatingUiAppearanceSettings();
+    const eventType =
+      typeof data.type === "number" || typeof data.type === "string"
+        ? String(data.type)
+        : "";
+    if (!isFloatingUiEventEnabled(appearance, eventType)) {
       return;
     }
 

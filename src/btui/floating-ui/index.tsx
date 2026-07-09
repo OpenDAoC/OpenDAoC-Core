@@ -9,22 +9,23 @@ import {
   FLOATING_UI_SETTINGS_CHANGED_EVENT,
   FLOATING_UI_SETTINGS_STORAGE_KEY,
   getFloatingUiAppearanceKeyForEventType,
+  hasEnabledFloatingUiAppearance,
   readFloatingUiAppearanceSettings,
   type FloatingUiAppearanceKey,
   type FloatingUiAppearanceMap,
 } from "./settings";
 
 const SIZE = {
-  Width: 256,
+  Width: 520,
   Height: 256,
 } as const;
+const MESSAGE_HORIZONTAL_PADDING = 24;
 
 const FLOATING_UI_EVENT_TYPE = {
   DamageDone: 1,
   DamageTaken: 2,
   SpellResisted: 3,
   RealmPointsGained: 4,
-  ExperienceGained: 5,
   HealingDone: 6,
   Parried: 7,
   Evaded: 8,
@@ -46,6 +47,8 @@ type FloatingUiPayload = {
   goalType?: number | string;
   current?: number;
   target?: number;
+  stepText?: string;
+  stepDisplayText?: string;
 };
 
 type FloatingUiBatchPayload = {
@@ -63,6 +66,8 @@ type FloatingMessageStyle = {
   text: string;
   popScale: number;
   endScale: number;
+  allowWrap?: boolean;
+  maxWidth?: number;
 };
 
 type FloatingMessage = FloatingMessageStyle & {
@@ -81,7 +86,6 @@ const DAMAGE_TAKEN_COLOR = "#FF0000";
 const HEALING_DONE_COLOR = "#32CD32";
 const SPELL_RESISTED_COLOR = "#800080";
 const REALM_POINTS_COLOR = "#DAA520";
-const EXPERIENCE_COLOR = "#00FFFF";
 const QUEST_PROGRESS_COLOR = "#00FFFF";
 const AVOIDANCE_COLOR = "#FF0000";
 const FAILURE_COLOR = "#FF0000";
@@ -121,8 +125,6 @@ function resolveEventType(type: FloatingUiPayload["type"]): string | null {
         return "SpellResisted";
       case FLOATING_UI_EVENT_TYPE.RealmPointsGained:
         return "RealmPointsGained";
-      case FLOATING_UI_EVENT_TYPE.ExperienceGained:
-        return "ExperienceGained";
       case FLOATING_UI_EVENT_TYPE.HealingDone:
         return "HealingDone";
       case FLOATING_UI_EVENT_TYPE.Parried:
@@ -178,6 +180,11 @@ function formatEnumLabel(value: unknown): string {
 }
 
 function buildQuestProgressText(payload: FloatingUiPayload): string {
+  const stepDisplayText = normalizeEnumKey(payload.stepDisplayText);
+  if (stepDisplayText) {
+    return stepDisplayText;
+  }
+
   const current = toFiniteNumber(payload.current);
   const target = toFiniteNumber(payload.target);
   const goalLabel = formatEnumLabel(payload.goalType);
@@ -206,22 +213,9 @@ function buildAmountText(
   return `${prefix}${amount}${suffix}`;
 }
 
-function buildExperienceText(amount: number | null): string {
-  if (amount === null) {
-    return "XP";
-  }
-
-  if (amount > 99_999) {
-    return `+${Math.floor(amount / 1_000)}k XP`;
-  }
-
-  return `+${amount} XP`;
-}
-
 function getDirection(eventType: string): "up" | "down" {
   switch (eventType) {
     case "DamageTaken":
-    case "ExperienceGained":
     case "YouBlocked":
     case "YouParried":
     case "YouEvaded":
@@ -334,19 +328,6 @@ function buildFloatingMessage(
         popScale,
         endScale: 0.78,
       };
-    case "ExperienceGained":
-      return {
-        appearanceKey,
-        queueKey: eventType,
-        text: buildExperienceText(amount),
-        color: appearanceSettings.fontColor || EXPERIENCE_COLOR,
-        startFontSize,
-        startOffsetY: MESSAGE_START_OFFSET_Y,
-        endOffsetY: MESSAGE_END_OFFSET_Y,
-        direction,
-        popScale,
-        endScale: 0.78,
-      };
     case "QuestStepProgress":
       return {
         appearanceKey,
@@ -359,6 +340,8 @@ function buildFloatingMessage(
         direction,
         popScale,
         endScale: 0.78,
+        allowWrap: true,
+        maxWidth: SIZE.Width - MESSAGE_HORIZONTAL_PADDING * 2,
       };
     case "YouParried":
     case "YouBlocked":
@@ -550,6 +533,23 @@ function FloatingUi() {
   }, []);
 
   useEffect(() => {
+    if (!isInExecutable()) {
+      return;
+    }
+
+    const overlayWindow = getCurrentWebviewWindow();
+    const shouldHide =
+      messages.length === 0 || !hasEnabledFloatingUiAppearance(appearance);
+
+    if (shouldHide) {
+      void overlayWindow.hide();
+      return;
+    }
+
+    void overlayWindow.setIgnoreCursorEvents(true);
+  }, [appearance, messages.length]);
+
+  useEffect(() => {
     const handleFloatingUiPayload = (payload: unknown) => {
       const entries = normalizeFloatingUiPayloads(payload);
       if (entries.length === 0) {
@@ -663,7 +663,11 @@ function FloatingUi() {
               return (
                 <div
                   key={message.id}
-                  className="pointer-events-none absolute left-0 top-0 origin-center whitespace-nowrap select-none font-normal"
+                  className={`pointer-events-none absolute left-0 top-0 origin-center select-none font-normal ${
+                    message.allowWrap
+                      ? "whitespace-normal text-center"
+                      : "whitespace-nowrap"
+                  }`}
                   style={{
                     animation: `floating-ui-pop ${MESSAGE_LIFETIME_MS}ms linear both`,
                     animationDelay: `${message.delayMs}ms`,
@@ -672,6 +676,12 @@ function FloatingUi() {
                     color: message.color,
                     fontSize: `${message.startFontSize}px`,
                     lineHeight: 1,
+                    width: message.allowWrap ? "max-content" : undefined,
+                    maxWidth: message.maxWidth
+                      ? `${message.maxWidth}px`
+                      : undefined,
+                    overflowWrap: message.allowWrap ? "normal" : undefined,
+                    wordBreak: message.allowWrap ? "normal" : undefined,
                     willChange: "transform, opacity",
                     textShadow:
                       "0 1px 0 rgba(0,0,0,0.85), 0 0 4px rgba(0,0,0,0.45)",
