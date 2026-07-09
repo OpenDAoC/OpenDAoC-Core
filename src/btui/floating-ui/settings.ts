@@ -68,47 +68,47 @@ export function getFloatingUiAppearanceKeyForEventType(
 
 export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   damageDone: {
-    enabled: true,
+    enabled: false,
     fontColor: "#FFA500",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   damageTaken: {
-    enabled: true,
+    enabled: false,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   healingDone: {
-    enabled: true,
+    enabled: false,
     fontColor: "#32CD32",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   spellResisted: {
-    enabled: true,
+    enabled: false,
     fontColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   realmPointsGained: {
-    enabled: true,
+    enabled: false,
     fontColor: "#DAA520",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   experienceGained: {
-    enabled: true,
+    enabled: false,
     fontColor: "#00FFFF",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   questStepProgress: {
-    enabled: true,
+    enabled: false,
     fontColor: "#C0C0C0",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   playerCombatResult: {
-    enabled: true,
+    enabled: false,
     fontColor: "#87CEEB",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },
   targetCombatResult: {
-    enabled: true,
+    enabled: false,
     fontColor: "#B0B0B0",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
   },

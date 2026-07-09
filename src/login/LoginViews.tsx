@@ -2295,7 +2295,15 @@ export function SettingsPanel({
     onSaveConfig(nextConfig);
   };
   const resetFloatingUiAppearance = () => {
-    const nextAppearance = DEFAULT_FLOATING_UI_APPEARANCE;
+    const nextAppearance = Object.fromEntries(
+      Object.entries(DEFAULT_FLOATING_UI_APPEARANCE).map(([key, defaults]) => [
+        key,
+        {
+          ...defaults,
+          enabled: floatingUiAppearance[key as FloatingUiAppearanceKey].enabled,
+        },
+      ]),
+    ) as typeof floatingUiAppearance;
     writeFloatingUiAppearanceSettings(nextAppearance);
     const nextConfig = {
       ...config,

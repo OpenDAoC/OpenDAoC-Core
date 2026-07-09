@@ -71,7 +71,7 @@ type FloatingMessage = FloatingMessageStyle & {
 };
 
 const MESSAGE_LIFETIME_MS = 1800;
-const MESSAGE_STAGGER_MS = 70;
+const MESSAGE_STAGGER_MS = 200;
 const MESSAGE_START_OFFSET_Y = 100;
 const MESSAGE_END_OFFSET_Y = 0;
 const MAX_ACTIVE_MESSAGES = 1000;
