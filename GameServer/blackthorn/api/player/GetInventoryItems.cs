@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.GET, "/inventory", "Get items in player's inventory and optionally vault")]
+    [APIRoute(APIMethod.GET, "/inventory/vault", "Get items in a specific player vault (?type=personal|account1|account2|house|consignment)")]
     public class GetInventoryItems : InGameRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -24,18 +25,32 @@ namespace DOL.GS
                 return;
             }
 
-            // Check for includeVault query parameter
-            bool includeVault = false;
-            if (c.Request.Query.TryGetValue("includeVault", out var vaultParam))
+            // Determine which inventory source to return.
+            // ?type=personal|account1|account2|house|consignment. Legacy ?includeVault=true maps to personal.
+            InventorySource source = InventorySource.Backpack;
+            if (c.Request.Query.TryGetValue("type", out var typeParam))
             {
-                bool.TryParse(vaultParam, out includeVault);
+                source = typeParam.ToString().ToLowerInvariant() switch
+                {
+                    "personal" => InventorySource.PersonalVault,
+                    "account1" => InventorySource.AccountVault1,
+                    "account2" => InventorySource.AccountVault2,
+                    "house" => InventorySource.HouseVault,
+                    "consignment" => InventorySource.Consignment,
+                    _ => InventorySource.Backpack
+                };
+            }
+            else if (c.Request.Query.TryGetValue("includeVault", out var vaultParam)
+                     && bool.TryParse(vaultParam, out bool includeVault) && includeVault)
+            {
+                source = InventorySource.PersonalVault;
             }
 
             TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (player, includeVault, completionSource) = state;
+                var (player, source, completionSource) = state;
 
                 try
                 {
@@ -43,23 +58,27 @@ namespace DOL.GS
                     TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
                     List<AppInventoryItem> items = new List<AppInventoryItem>();
 
-                    var firstBackpackSlot = (int)eInventorySlot.FirstBackpack;
-                    var lastBackpackSlot = (int)eInventorySlot.LastBackpack;
-                    var firstVaultSlot = (int)eInventorySlot.FirstVault;
-                    var lastVaultSlot = (int)eInventorySlot.LastVault;
-
-                    IEnumerable<DbInventoryItem> itemsToProcess = includeVault
-                        ? player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault)
-                        : player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    bool isVaultSource = source != InventorySource.Backpack;
+                    IEnumerable<DbInventoryItem> itemsToProcess = source switch
+                    {
+                        InventorySource.PersonalVault => player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault),
+                        // Account vaults are owned by "{account}_{realm}", not the character, so pull them
+                        // through the vault cache. Page 1 is index 0 (slots 2500-2599), page 2 is index 1 (2600-2699).
+                        InventorySource.AccountVault1 => player.AccountVault.GetClientInventory(player).Values,
+                        InventorySource.AccountVault2 => new AccountVault(player, 1, AccountVaultKeeper.GetDummyVaultItem(player)).GetClientInventory(player).Values,
+                        // Accepted but not yet populated.
+                        InventorySource.HouseVault or InventorySource.Consignment => Array.Empty<DbInventoryItem>(),
+                        _ => player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    };
 
                     foreach (var item in itemsToProcess)
                     {
                         AppInventoryItem appItem = new AppInventoryItem(item);
                         appItem.slot = item.SlotPosition;
                         DbInventoryItem salvageBasis = item;
-                        
+
                         // Mark vault items for UI badges/logic.
-                        if (item.SlotPosition >= firstVaultSlot && item.SlotPosition <= lastVaultSlot)
+                        if (isVaultSource)
                         {
                             appItem.isVaultItem = true;
                         }
@@ -99,10 +118,20 @@ namespace DOL.GS
                 {
                     completionSource.SetException(e);
                 }
-            }, (Player, includeVault, completionSource));
+            }, (Player, source, completionSource));
 
             await c.Response.WriteAsJsonAsync(await completionSource.Task);
             taskCompletionSource.SetResult();
+        }
+
+        private enum InventorySource
+        {
+            Backpack,
+            PersonalVault,
+            AccountVault1,
+            AccountVault2,
+            HouseVault,
+            Consignment
         }
     }
 }
