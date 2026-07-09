@@ -590,16 +590,15 @@ function PatternsWindow() {
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.Patterns}
-      containerClassName={`bg_61p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      containerClassName=""
       onBeforeClose={clearVisualPreview}
     >
       <div
-        className="ysabeau relative h-full w-full select-none overflow-hidden text-[#d8d0bb]"
-        style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+        className="ysabeau relative nine-slice-frame select-none overflow-hidden text-[#d8d0bb]"
+        style={{ width: SIZE.Width, height: SIZE.Height }}
       >
-        <div className="absolute inset-0 pl-[11px] pr-[34px] text-sm">
-          <div className="flex h-full flex-col pt-2 pb-[48px]">
+        <div className="absolute inset-0 px-[2px] pt-[4px] text-sm">
+          <div className="flex h-full flex-col pb-[46px]">
             <div className="mb-2 flex items-center justify-between border-b border-neutral-700/50 pb-1.5">
               <div className="flex items-center gap-2">
                 <div className="text-lg ysabeauBold text-neutral-100">
@@ -813,7 +812,7 @@ function PatternsWindow() {
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 h-[46px] border-t border-neutral-700/70 bg-black/45 pl-3 pr-9 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <div className="absolute inset-x-0 bottom-0 h-[46px] border-t border-neutral-700/70 bg-black/45 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           <div className="flex h-full items-center gap-2">
             <ItemIcon item={selected?.item} size={30} muted={!selected} />
             <div className="min-w-0 flex-1 text-left">
