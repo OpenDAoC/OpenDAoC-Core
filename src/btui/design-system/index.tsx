@@ -543,7 +543,12 @@ export function BTEmptyState({
   );
 }
 
-export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+type BTButtonNativeType = NonNullable<
+  ButtonHTMLAttributes<HTMLButtonElement>["type"]
+>;
+
+export interface BTButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
   active?: boolean;
   colorScheme?: "default" | "yellow";
   fullWidth?: boolean;
@@ -552,6 +557,7 @@ export interface BTButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: "default" | "compact" | "large";
   sizing?: "normal" | "icon";
   surface?: "default" | "flat" | "ghost";
+  type?: BTButtonNativeType | "icon";
   variant?: "primary" | "secondary" | "toolbar" | "action" | "danger";
 }
 
@@ -566,10 +572,12 @@ export function BTButton({
   size = "default",
   sizing = "normal",
   surface = "default",
+  type = "button",
   variant = "action",
   ...props
 }: BTButtonProps) {
-  const iconOnly = sizing === "icon";
+  const iconOnly = sizing === "icon" || type === "icon";
+  const buttonType: BTButtonNativeType = type === "icon" ? "button" : type;
   const renderedIcon =
     typeof icon === "string" ? (
       <img className="btui-button-icon" src={icon} alt="" />
@@ -583,8 +591,12 @@ export function BTButton({
     return (
       <button
         {...props}
+        type={buttonType}
         className={cx(
-          "inline-flex min-h-[24px] min-w-[64px] items-center justify-center gap-[6px] rounded-none px-[10px] text-[11px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          "inline-flex items-center justify-center gap-[6px] rounded-none text-[11px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          iconOnly
+            ? "min-h-[32px] min-w-[32px] px-0"
+            : "min-h-[24px] min-w-[64px] px-[10px]",
           surface === "ghost"
             ? "border-0 bg-transparent text-neutral-300 hover:text-white"
             : "border border-neutral-700/90 bg-black/80 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900",
@@ -598,7 +610,6 @@ export function BTButton({
             (surface === "ghost"
               ? "text-[#d4b56d] hover:text-[#fff0bf]"
               : "border-[#8d6821]/95 bg-[#261706]/90 text-[#f0d58c] hover:border-[#d3a13d] hover:bg-[#3b2408] hover:text-[#fff1c1]"),
-          iconOnly && "min-h-[32px] min-w-[32px] px-0",
           className,
         )}
       >
@@ -610,6 +621,7 @@ export function BTButton({
   return (
     <button
       {...props}
+      type={buttonType}
       className={cx(
         "btui-button",
         active && "btui-button-active",
