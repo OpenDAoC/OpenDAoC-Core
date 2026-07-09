@@ -402,6 +402,18 @@ namespace DOL.GS
             return null;
         }
 
+        public static DbItemUnique CreateItemUnique(DbItemTemplate template, int quality = 100)
+        {
+            ArgumentNullException.ThrowIfNull(template);
+
+            DbItemUnique uniqueItem = new(template)
+            {
+                Quality = quality
+            };
+
+            return uniqueItem;
+        }
+
         public static BTPlayer GetRequestor(this DbLfgJoinRequest request)
         {
             return ClientService.Instance.GetPlayerByDBID(request.CharacterId) as BTPlayer;
