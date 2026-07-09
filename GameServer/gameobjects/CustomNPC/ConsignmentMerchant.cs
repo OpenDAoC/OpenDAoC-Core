@@ -326,7 +326,7 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(item);
 
             // Push the updated price to the client(s) so it appears without reopening the window.
-            GetState()?.NotifyItemUpdate(player, (int) clientSlot, item);
+            GetState()?.NotifyItemUpdate(player, this, (int) clientSlot, item);
 
             return true;
         }
@@ -344,6 +344,16 @@ namespace DOL.GS
         public virtual void RemoveObserver(GamePlayer player)
         {
             GetState()?.RemoveObserver(player);
+        }
+
+        public virtual void AddWebObserver(GamePlayer player)
+        {
+            GetState()?.AddWebObserver(player);
+        }
+
+        public virtual void RemoveWebObserver(GamePlayer player)
+        {
+            GetState()?.RemoveWebObserver(player);
         }
 
         public void WithdrawMoney(GamePlayer player)

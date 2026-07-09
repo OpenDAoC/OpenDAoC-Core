@@ -11,10 +11,16 @@ namespace DOL.GS
     /// </summary>
     public static class AppInventoryItemFactory
     {
-        public static AppInventoryItem Build(GamePlayer player, DbInventoryItem item, int slot, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc)
+        // `useBaseSellPrice` returns the item's raw SellPrice instead of the buyer-facing price (which the
+        // AppInventoryItem constructor inflates by MARKET_FEE_PERCENT). Use it for consignment-merchant
+        // owner views, where the seller wants to see the price they set and will receive.
+        public static AppInventoryItem Build(GamePlayer player, DbInventoryItem item, int slot, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc, bool useBaseSellPrice = false)
         {
             AppInventoryItem appItem = new AppInventoryItem(item);
             appItem.slot = slot;
+
+            if (useBaseSellPrice)
+                appItem.sellPrice = item.SellPrice;
 
             SalvageReturn salvageReturn = appItem.isTrash
                 ? trashCalc.GetSalvage(player, item)

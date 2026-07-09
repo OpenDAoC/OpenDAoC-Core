@@ -39,8 +39,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                 actionSource.ActiveInventoryObject?.RemoveObserver(actionSource);
                 actionSource.ActiveInventoryObject = null;
 
-                // Stop BT UI live updates for the house vault the player was previously targeting.
+                // Stop BT UI live updates for the house vault / consignment merchant previously targeted.
                 (actionSource.TargetObject as GameHouseVault)?.RemoveWebObserver(actionSource);
+                (actionSource.TargetObject as GameConsignmentMerchant)?.RemoveWebObserver(actionSource);
             }
 
             // [BT]
@@ -74,6 +75,13 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
                 houseVault.AddWebObserver(actionSource);
                 btp.WebSocket.SendHouseVaultSelected(houseVault);
+            }
+
+            // Same for consignment merchants: registration and live updates require permission to manage items.
+            if (targetChanged && target is GameConsignmentMerchant merchant && actionSource is BTPlayer cmBtp && merchant.HasPermissionToMove(actionSource))
+            {
+                merchant.AddWebObserver(actionSource);
+                cmBtp.WebSocket.SendConsignmentMerchantSelected(merchant);
             }
 
             if (target != null)
