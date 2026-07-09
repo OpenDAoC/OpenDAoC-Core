@@ -72,6 +72,8 @@ namespace DOL.GS.API.Realtime
         public int GoalType { get; set; }
         public int Current { get; set; }
         public int Target { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
     }
 
     public sealed class SpecSwapUpdateMessage
@@ -87,6 +89,8 @@ namespace DOL.GS.API.Realtime
         public int Current { get; set; }
         public int Max { get; set; }
         public bool IsActive { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
     }
 
     public sealed class QuestProgressUpdateMessage

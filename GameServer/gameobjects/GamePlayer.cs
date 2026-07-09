@@ -4975,11 +4975,6 @@ namespace DOL.GS
 
             RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
 
-            if (finalXp > 0 && this is BTPlayer btPlayer)
-            {
-                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.ExperienceGained, finalXp);
-            }
-
             Experience += finalXp;
 
             if (finalXp >= 0)

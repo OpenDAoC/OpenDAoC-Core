@@ -3107,7 +3107,9 @@ namespace DOL.GS
                         false,
                         (int)step.Type,
                         step.Current,
-                        step.Target);
+                        step.Target,
+                        step.BaseDescription,
+                        step.Description);
                 }
             }
         }

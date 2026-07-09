@@ -154,7 +154,9 @@ namespace DOL.GS
             bool crit = false,
             int goalType = 0,
             int current = 0,
-            int target = 0)
+            int target = 0,
+            string stepText = null,
+            string stepDisplayText = null)
         {
             Task.Run(() =>
             {
@@ -174,6 +176,8 @@ namespace DOL.GS
                         GoalType = goalType,
                         Current = current,
                         Target = target,
+                        StepText = stepText,
+                        StepDisplayText = stepDisplayText,
                     });
                 }
                 catch (Exception ex)
@@ -300,6 +304,8 @@ namespace DOL.GS
                         Current = a.Current,
                         Max = a.Target,
                         IsActive = a.IsActive,
+                        StepText = a.BaseDescription,
+                        StepDisplayText = a.Description,
                     }).ToList();
 
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(
