@@ -10,6 +10,31 @@ import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { MessageType } from "../websockets/MessageType";
+import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+
+type FloatingUiEventData = {
+  type?: number | string;
+  amount?: number;
+  crit?: boolean;
+  goalType?: number | string;
+  current?: number;
+  target?: number;
+};
+
+function parseFloatingUiNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return undefined;
+}
 
 export class SignalRService {
   private connection: HubConnection | null = null;
@@ -20,6 +45,9 @@ export class SignalRService {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalDisconnect = false;
   private readonly reconnectDelayMs = 15000;
+  private floatingUiOpenRequested = false;
+  private floatingUiBatch: FloatingUiEventData[] = [];
+  private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
   async connect(token?: string): Promise<void> {
     this.intentionalDisconnect = false;
@@ -99,6 +127,12 @@ export class SignalRService {
     this.connectPromise = null;
     this.connection = null;
     this.token = undefined;
+    this.floatingUiOpenRequested = false;
+    this.floatingUiBatch = [];
+    if (this.floatingUiFlushTimer) {
+      clearTimeout(this.floatingUiFlushTimer);
+      this.floatingUiFlushTimer = null;
+    }
 
     if (connection && connection.state !== HubConnectionState.Disconnected) {
       await connection.stop();
@@ -271,6 +305,14 @@ export class SignalRService {
     });
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
+      if (Number(message.State) === 4) {
+        this.pushFloatingUiEvent({
+          type: 0,
+          amount: 0,
+          crit: false,
+        });
+      }
+
       handleServerMessage({
         Type: MessageType.ClientState,
         Data: {
@@ -595,6 +637,48 @@ export class SignalRService {
       },
     );
 
+    connection.on(
+      "FloatingUiEventReceived",
+      (message: {
+        type?: number | string;
+        amount?: number;
+        crit?: boolean;
+        goalType?: number | string;
+        current?: number;
+        target?: number;
+        Type?: number | string;
+        Amount?: number;
+        Crit?: boolean;
+        GoalType?: number | string;
+        Current?: number;
+        Target?: number;
+      }) => {
+        const data: FloatingUiEventData = {
+          type: message.type ?? message.Type,
+          amount: parseFloatingUiNumber(message.amount ?? message.Amount),
+          crit:
+            typeof message.crit === "boolean"
+              ? message.crit
+              : typeof message.Crit === "boolean"
+                ? message.Crit
+                : undefined,
+          goalType: message.goalType ?? message.GoalType,
+          current: parseFloatingUiNumber(message.current ?? message.Current),
+          target: parseFloatingUiNumber(message.target ?? message.Target),
+        };
+
+        if (isTauri) {
+          this.pushFloatingUiEvent(data);
+          return;
+        }
+
+        handleServerMessage({
+          Type: MessageType.FloatingUiEvent,
+          Data: data,
+        });
+      },
+    );
+
     connection.on("ServerMessage", (messageJson: string) => {
       try {
         handleServerMessage(JSON.parse(messageJson));
@@ -611,6 +695,46 @@ export class SignalRService {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+  }
+
+  private pushFloatingUiEvent(data: {
+    type?: number | string;
+    amount?: number;
+    crit?: boolean;
+    goalType?: number | string;
+    current?: number;
+    target?: number;
+  }): void {
+    if (!isTauri) {
+      return;
+    }
+
+    if (!this.floatingUiOpenRequested) {
+      this.floatingUiOpenRequested = true;
+      void this.setWindowOpen("FloatingUI", true).catch(() => {
+        this.floatingUiOpenRequested = false;
+      });
+    }
+
+    this.floatingUiBatch.push(data);
+
+    if (this.floatingUiFlushTimer) {
+      return;
+    }
+
+    this.floatingUiFlushTimer = setTimeout(() => {
+      const events = [...this.floatingUiBatch];
+      this.floatingUiBatch = [];
+      this.floatingUiFlushTimer = null;
+
+      void openWindow(
+        { WindowName: "FloatingUI" },
+        { events },
+        { forceShow: true },
+      ).catch(() => {
+        this.floatingUiOpenRequested = false;
+      });
+    }, 24);
   }
 
   private scheduleReconnect(reason: string): void {

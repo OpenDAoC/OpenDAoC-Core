@@ -125,6 +125,8 @@ export interface BTWindowShellProps {
   parentSizes?: number;
   rightEdgeOverlay?: BTRightEdgeOverlay;
   shellClassName?: string;
+  alwaysShowContent?: boolean;
+  showDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
   stickyInputFocus?: boolean;
@@ -146,6 +148,8 @@ export function BTWindowShell({
   parentSizes,
   rightEdgeOverlay,
   shellClassName,
+  alwaysShowContent,
+  showDragHandle,
   showDefaultCloseButton,
   showResizeHandle,
   stickyInputFocus,
@@ -163,6 +167,8 @@ export function BTWindowShell({
       onBeforeClose={onBeforeClose}
       onWebsocketMessage={onWebsocketMessage}
       stickyInputFocus={stickyInputFocus}
+      alwaysShowContent={alwaysShowContent}
+      showDragHandle={showDragHandle}
       showDefaultCloseButton={showDefaultCloseButton}
       showResizeHandle={showResizeHandle}
       containerClassName={cx(

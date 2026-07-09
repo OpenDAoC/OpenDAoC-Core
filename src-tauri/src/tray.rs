@@ -5,6 +5,7 @@ use std::{ptr::null_mut, sync::Mutex, time::Duration};
 // relying on is_minimized(), which returns false for skip_taskbar windows that
 // were minimized via minimize() (they become hidden, not iconified).
 static OVERLAY_RESTORE_LIST: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const FLOATING_UI_WINDOW_LABEL: &str = "floatingui";
 
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
@@ -71,6 +72,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
 
             for (l, w) in open_windows {
                 if w.label() == "launcher" || l == "launcher" {
+                    continue;
+                }
+                if l == FLOATING_UI_WINDOW_LABEL || w.label() == FLOATING_UI_WINDOW_LABEL {
                     continue;
                 }
                 let is_visible = w.is_visible().unwrap_or(false);

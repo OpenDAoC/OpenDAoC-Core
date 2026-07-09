@@ -315,6 +315,8 @@ interface Props {
   height?: number;
   resizeConfig?: BTUIWindowResizeConfig;
   stickyInputFocus?: boolean;
+  alwaysShowContent?: boolean;
+  showDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
 }
@@ -338,6 +340,8 @@ export default function BTUIWindow({
   children,
   onBeforeClose,
   stickyInputFocus = false,
+  alwaysShowContent = false,
+  showDragHandle = true,
   showDefaultCloseButton = true,
   showResizeHandle = true,
 }: Props) {
@@ -845,6 +849,11 @@ export default function BTUIWindow({
   useEffect(() => {
     try {
       if (isInExecutable() && windowsOverlayFocus) {
+        if (type === WindowType.FloatingUi) {
+          getCurrentWebviewWindow().setIgnoreCursorEvents(true);
+          return;
+        }
+
         if (
           (!isGameWindowActive && !isBTUIWindowActive) ||
           isClosed ||
@@ -1270,20 +1279,24 @@ export default function BTUIWindow({
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
         className={`${containerClassName} relative ${
-          alwaysShow || ((isGameWindowActive || isBTUIWindowActive) && isIngame)
+          alwaysShow ||
+          alwaysShowContent ||
+          ((isGameWindowActive || isBTUIWindowActive) && isIngame)
             ? "block"
             : "pointer-events-none  hidden"
         } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
         onContextMenu={(e: any) => onContextMenu(e)}
       >
         {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
-        <button
-          tabIndex={-1}
-          id="btuidrag"
-          onMouseDown={(e) => onClickDragButton(e)}
-          onKeyDown={stopKeyDown}
-          className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
-        ></button>
+        {showDragHandle && (
+          <button
+            tabIndex={-1}
+            id="btuidrag"
+            onMouseDown={(e) => onClickDragButton(e)}
+            onKeyDown={stopKeyDown}
+            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
+          ></button>
+        )}
         {showDefaultCloseButton && (
           <button
             tabIndex={-1}

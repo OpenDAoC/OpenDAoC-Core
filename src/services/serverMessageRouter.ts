@@ -257,6 +257,9 @@ export function handleServerMessage(message: any): void {
     case MessageType.QueueStateUpdate:
       emit("queuestateupdate", message.Data);
       break;
+    case MessageType.FloatingUiEvent:
+      emit("floatinguievent", message.Data);
+      break;
     default:
       emit("btwebsocketmessage", message);
   }
