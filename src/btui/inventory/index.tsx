@@ -32,6 +32,7 @@ import {
   setConsignmentMerchantPrice,
   startTrade,
   useItem,
+  withdrawConsignmentMerchantMoney,
 } from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
 import InventoryItemList from "./InventoryItemList";
@@ -228,6 +229,7 @@ function InventoryWindow() {
     itemsByType,
     allHouseVaults,
     allConsignmentMerchants,
+    consignmentMoney,
     loadSearchVaults,
     searchVaultsLoading,
     refetchActiveVault,
@@ -258,6 +260,11 @@ function InventoryWindow() {
     null,
   );
   const [priceMoney, setPriceMoney] = useState<TradeMoney>(EMPTY_TRADE_MONEY);
+  // Consignment-merchant money withdrawal popup and its per-currency amounts.
+  const [showWithdrawPopup, setShowWithdrawPopup] = useState(false);
+  const [withdrawMoney, setWithdrawMoney] =
+    useState<TradeMoney>(EMPTY_TRADE_MONEY);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   // Debounced copy of the query so filtering doesn't run on every keystroke.
@@ -886,11 +893,48 @@ function InventoryWindow() {
         setIsMovingItems(true);
         try {
           await setConsignmentMerchantPrice(objectIds, price);
+          onClearVaultSelection();
         } finally {
           setIsMovingItems(false);
         }
       },
     );
+  };
+
+  // Per-currency caps for a withdrawal: whatever the merchant currently holds.
+  const withdrawMax = useMemo(
+    () => breakdownMoney(consignmentMoney),
+    [consignmentMoney],
+  );
+
+  const withdrawTotal = CURRENCIES.reduce(
+    (sum, currency) =>
+      sum + withdrawMoney[currency.key] * CURRENCY_VALUES[currency.key],
+    0,
+  );
+
+  const setWithdrawCurrency = (key: CurrencyKey, value: number) => {
+    const clamped = Math.max(0, Math.min(value || 0, withdrawMax[key]));
+    setWithdrawMoney((previous) => ({ ...previous, [key]: clamped }));
+  };
+
+  const openWithdraw = () => {
+    setWithdrawMoney(EMPTY_TRADE_MONEY);
+    setShowWithdrawPopup(true);
+  };
+
+  const onWithdraw = async () => {
+    if (withdrawTotal <= 0 || isWithdrawing) {
+      return;
+    }
+    setIsWithdrawing(true);
+    try {
+      await withdrawConsignmentMerchantMoney(withdrawTotal);
+      setShowWithdrawPopup(false);
+      await refetchActiveVault();
+    } finally {
+      setIsWithdrawing(false);
+    }
   };
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
@@ -2025,7 +2069,7 @@ function InventoryWindow() {
                       </DAoCButton>
                       <button
                         className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                        title="Start trade with selected items and money"
+                        title="Start trade with selected items and money. You can pay rent with this inside your house."
                         onClick={() => {
                           void startTrade(tradeMoneyTotal, selectedIds);
                           closeMenus();
@@ -2464,6 +2508,17 @@ function InventoryWindow() {
                       </button>
                     )}
                   </div>
+                  {/* The consignment merchant's till balance; clicking it opens
+                      the withdrawal popup. Sits to the left of Set Price. */}
+                  {isConsignmentActive && activeSlotRange && (
+                    <button
+                      className="flex h-[32px] items-center rounded px-2 hover:bg-neutral-800"
+                      title="Money held by this consignment merchant — click to withdraw"
+                      onClick={openWithdraw}
+                    >
+                      <DAoCGold price={consignmentMoney} />
+                    </button>
+                  )}
                   {/* Matches the inventory money/trade row height (trade button
                       = 24px icon + p-1). Doubles as the temporary Set Price
                       control for consignment listings. */}
@@ -2556,6 +2611,79 @@ function InventoryWindow() {
                     >
                       Accept
                     </DAoCButton>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showWithdrawPopup && (
+              <div
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-black/50"
+                onClick={() => setShowWithdrawPopup(false)}
+              >
+                <div
+                  className="w-[300px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="mb-2 text-center text-sm ysabeauBold text-neutral-100">
+                    Withdraw from merchant
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {CURRENCIES.map((currency) => (
+                      <div
+                        key={currency.key}
+                        className="flex items-center gap-2"
+                      >
+                        <div className="flex w-[90px] items-center gap-1 text-sm text-neutral-200">
+                          <img
+                            src={currency.img}
+                            className="w-[16px] h-[11px]"
+                          />
+                          <span>{currency.label}</span>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          max={withdrawMax[currency.key]}
+                          value={withdrawMoney[currency.key]}
+                          onFocus={(event) => event.target.select()}
+                          onChange={(event) =>
+                            setWithdrawCurrency(
+                              currency.key,
+                              parseInt(event.target.value, 10),
+                            )
+                          }
+                          className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
+                        />
+                        <span className="w-[40px] text-right text-xs text-neutral-500">
+                          /{withdrawMax[currency.key]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between border-t border-neutral-700 pt-2">
+                    <div className="text-[10px] text-neutral-400">Total</div>
+                    <DAoCGold price={withdrawTotal} small />
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-2">
+                    <button
+                      className="rounded px-3 py-1 text-sm text-neutral-300 hover:bg-neutral-800"
+                      onClick={() => setWithdrawMoney(withdrawMax)}
+                    >
+                      All
+                    </button>
+                    <DAoCButton
+                      className="h-[28px] w-[90px]"
+                      onClick={() => void onWithdraw()}
+                    >
+                      Withdraw
+                    </DAoCButton>
+                    <button
+                      className="rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                      onClick={() => setShowWithdrawPopup(false)}
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               </div>

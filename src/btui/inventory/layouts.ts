@@ -41,14 +41,14 @@ export const INVENTORY_LAYOUTS: Record<
   },
   singleColumn: {
     label: "Single Column",
-    windowWidth: 340,
+    windowWidth: 356,
     windowHeight: 704,
     columns: 1,
     scrolls: true,
   },
   tall: {
     label: "Tall",
-    windowWidth: 334,
+    windowWidth: 356,
     windowHeight: 1228,
     columns: 1,
     scrolls: false,

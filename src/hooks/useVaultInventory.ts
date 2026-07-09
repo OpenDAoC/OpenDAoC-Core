@@ -86,6 +86,8 @@ const CONSIGNMENT_SLOT_RANGE = { first: 2000, last: 2099 };
 
 interface ConsignmentMerchantState {
   houseNumber: number;
+  // Total money the merchant currently holds from sales, in copper.
+  money: number;
   items: InventoryItem[];
 }
 
@@ -222,7 +224,11 @@ export function useVaultInventory(activeType: string | null) {
       const response = await getTargetedConsignmentMerchant();
       if (response?.success) {
         const items = (response.items ?? []).map(asVaultItem);
-        setConsignmentMerchant({ houseNumber: response.houseNumber, items });
+        setConsignmentMerchant({
+          houseNumber: response.houseNumber,
+          money: response.money ?? 0,
+          items,
+        });
         setConsignmentError(null);
         syncConsignmentToSearchCache(response.houseNumber, items);
       } else {
@@ -464,8 +470,19 @@ export function useVaultInventory(activeType: string | null) {
       if (!previous || previous.houseNumber !== houseNumber) {
         return previous;
       }
-      const next = applySlotUpdates(previous.items, updates);
-      return next ? { ...previous, items: next } : previous;
+      const nextItems = applySlotUpdates(previous.items, updates);
+      // Sales and withdrawals change the till balance; the update may carry a
+      // fresh money total alongside the slot changes.
+      const nextMoney = data?.money;
+      const moneyChanged = nextMoney != null && nextMoney !== previous.money;
+      if (!nextItems && !moneyChanged) {
+        return previous;
+      }
+      return {
+        ...previous,
+        ...(nextItems ? { items: nextItems } : {}),
+        ...(moneyChanged ? { money: nextMoney } : {}),
+      };
     });
 
     setAllConsignmentMerchants((previous) => {
@@ -579,6 +596,7 @@ export function useVaultInventory(activeType: string | null) {
     itemsByType,
     allHouseVaults,
     allConsignmentMerchants,
+    consignmentMoney: consignmentMerchant?.money ?? 0,
     loadSearchVaults,
     searchVaultsLoading,
     refetchActiveVault,
