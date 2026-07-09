@@ -22,6 +22,8 @@ import { MessageType } from "../../websockets/MessageType";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
+const FOG_PAD = 24;
+const FOG_TOTAL_PX = MAP_PX + FOG_PAD * 2;
 const EMPTY_HIGHLIGHTED_POLYGON_IDS: string[] = [];
 
 function gameToPixel(
@@ -118,7 +120,6 @@ interface FogVisualLayerProps {
   discoveredPolygons: ExplorationPolygon[];
   hoveredPolygon: HoveredPolygonState | null;
   highlightedPolygonIdSet: Set<string>;
-  maskId: string;
   borderFilterId: string;
   playerZoneWidth?: number;
   playerZoneHeight?: number;
@@ -131,6 +132,17 @@ interface FogVisualLayerProps {
     polygon: ExplorationPolygon,
   ) => void;
   onScheduleHideTooltip: () => void;
+}
+
+interface FogMaskCanvasProps {
+  currentMap: MapZone;
+  discoveredPolygons: ExplorationPolygon[];
+  playerZoneWidth?: number;
+  playerZoneHeight?: number;
+  playerMapAreaX?: number;
+  playerMapAreaY?: number;
+  playerMapAreaWidth?: number;
+  playerMapAreaHeight?: number;
 }
 
 interface MonsterCompositionSegment {
@@ -257,13 +269,104 @@ function areFogPolygonsEqual(
   });
 }
 
+const FogMaskCanvas = memo(function FogMaskCanvas({
+  currentMap,
+  discoveredPolygons,
+  playerZoneWidth,
+  playerZoneHeight,
+  playerMapAreaX,
+  playerMapAreaY,
+  playerMapAreaWidth,
+  playerMapAreaHeight,
+}: FogMaskCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = FOG_TOTAL_PX * ratio;
+    canvas.height = FOG_TOTAL_PX * ratio;
+    canvas.style.width = `${FOG_TOTAL_PX}px`;
+    canvas.style.height = `${FOG_TOTAL_PX}px`;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, FOG_TOTAL_PX, FOG_TOTAL_PX);
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
+    ctx.fillRect(0, 0, FOG_TOTAL_PX, FOG_TOTAL_PX);
+
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.shadowColor = "rgba(0,0,0,1)";
+    ctx.shadowBlur = 14;
+
+    for (const polygon of discoveredPolygons) {
+      if (polygon.points.length === 0) continue;
+
+      ctx.beginPath();
+      polygon.points.forEach((point, index) => {
+        const pixel = gameToPixel(
+          point.x,
+          point.y,
+          currentMap,
+          playerZoneWidth,
+          playerZoneHeight,
+          playerMapAreaX,
+          playerMapAreaY,
+          playerMapAreaWidth,
+          playerMapAreaHeight,
+        );
+        const x = pixel.x + FOG_PAD;
+        const y = pixel.y + FOG_PAD;
+        if (index === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      });
+      ctx.closePath();
+      ctx.fillStyle = "rgba(0,0,0,1)";
+      ctx.fill();
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowBlur = 0;
+  }, [
+    currentMap,
+    discoveredPolygons,
+    playerZoneWidth,
+    playerZoneHeight,
+    playerMapAreaX,
+    playerMapAreaY,
+    playerMapAreaWidth,
+    playerMapAreaHeight,
+  ]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={FOG_TOTAL_PX}
+      height={FOG_TOTAL_PX}
+      style={{
+        position: "absolute",
+        top: -FOG_PAD,
+        left: -FOG_PAD,
+        pointerEvents: "none",
+        zIndex: 80,
+      }}
+    />
+  );
+});
+
 const FogVisualLayer = memo(function FogVisualLayer({
   currentMap,
   polygons,
   discoveredPolygons,
   hoveredPolygon,
   highlightedPolygonIdSet,
-  maskId,
   borderFilterId,
   playerZoneWidth,
   playerZoneHeight,
@@ -276,65 +379,18 @@ const FogVisualLayer = memo(function FogVisualLayer({
 }: FogVisualLayerProps) {
   const hoverColor = getPolygonHoverColor();
 
-  // The fog SVG is padded beyond the map bounds so CSS blur doesn't eat into
-  // the visible area. The blur feathers the fog edge without touching map content.
-  const PAD = 24;
-  const TOTAL = MAP_PX + PAD * 2;
-
   return (
     <>
-      {/* Blurred fog layer - soft edges between discovered / undiscovered */}
-      <svg
-        viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
-        width={TOTAL}
-        height={TOTAL}
-        style={{
-          position: "absolute",
-          top: -PAD,
-          left: -PAD,
-          pointerEvents: "none",
-          zIndex: 80,
-          filter: "blur(14px)",
-        }}
-      >
-        <defs>
-          <mask
-            id={maskId}
-            maskUnits="userSpaceOnUse"
-            x={-PAD}
-            y={-PAD}
-            width={TOTAL}
-            height={TOTAL}
-          >
-            {/* White = fog opaque; black = reveals map */}
-            <rect x={-PAD} y={-PAD} width={TOTAL} height={TOTAL} fill="white" />
-            {discoveredPolygons.map((poly, i) => (
-              <polygon
-                key={i}
-                points={polygonToSvgPoints(
-                  poly.points,
-                  currentMap,
-                  playerZoneWidth,
-                  playerZoneHeight,
-                  playerMapAreaX,
-                  playerMapAreaY,
-                  playerMapAreaWidth,
-                  playerMapAreaHeight,
-                )}
-                fill="black"
-              />
-            ))}
-          </mask>
-        </defs>
-        <rect
-          x={-PAD}
-          y={-PAD}
-          width={TOTAL}
-          height={TOTAL}
-          fill="rgba(0,0,0,0.8)"
-          mask={`url(#${maskId})`}
-        />
-      </svg>
+      <FogMaskCanvas
+        currentMap={currentMap}
+        discoveredPolygons={discoveredPolygons}
+        playerZoneWidth={playerZoneWidth}
+        playerZoneHeight={playerZoneHeight}
+        playerMapAreaX={playerMapAreaX}
+        playerMapAreaY={playerMapAreaY}
+        playerMapAreaWidth={playerMapAreaWidth}
+        playerMapAreaHeight={playerMapAreaHeight}
+      />
 
       <svg
         width={MAP_PX}
@@ -786,7 +842,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     // currentMap?.ZoneID intentionally excluded - teleport is handled in fetchPolygons
   }, [playerZoneX, playerZoneY]);
 
-  const maskId = `fog-mask-${overlayId}-${currentMap?.ZoneID ?? "none"}`;
   const borderFilterId = `polygon-border-soften-${overlayId}`;
 
   const discoveredPolygons = useMemo(
@@ -806,7 +861,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       discoveredPolygons={discoveredPolygons}
       hoveredPolygon={hoveredPolygon}
       highlightedPolygonIdSet={highlightedPolygonIdSet}
-      maskId={maskId}
       borderFilterId={borderFilterId}
       playerZoneWidth={playerZoneWidth}
       playerZoneHeight={playerZoneHeight}
