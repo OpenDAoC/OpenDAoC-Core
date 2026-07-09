@@ -325,6 +325,9 @@ namespace DOL.GS
             if (item.Dirty)
                 GameServer.Database.SaveObject(item);
 
+            // Push the updated price to the client(s) so it appears without reopening the window.
+            GetState()?.NotifyItemUpdate(player, this, (int) clientSlot, item);
+
             return true;
         }
 
@@ -343,12 +346,31 @@ namespace DOL.GS
             GetState()?.RemoveObserver(player);
         }
 
+        public virtual void AddWebObserver(GamePlayer player)
+        {
+            GetState()?.AddWebObserver(player);
+        }
+
+        public virtual void RemoveWebObserver(GamePlayer player)
+        {
+            GetState()?.RemoveWebObserver(player);
+        }
+
         public void WithdrawMoney(GamePlayer player)
         {
             if (!CharacterModeRules.CanUseSharedEconomy(player))
                 return;
 
             GetState()?.WithdrawMoney(player, this);
+        }
+
+        // Withdraws up to amount from the merchant, or all of it when amount is <= 0. Returns the amount actually withdrawn.
+        public long WithdrawMoney(GamePlayer player, long amount)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return 0;
+
+            return GetState()?.WithdrawMoney(player, this, amount) ?? 0;
         }
 
         public bool HasPermissionToMove(GamePlayer player)
@@ -358,6 +380,15 @@ namespace DOL.GS
 
             House house = CurrentHouse;
             return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.AddRemove);
+        }
+
+        public bool HasPermissionToWithdraw(GamePlayer player)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+                return false;
+
+            House house = CurrentHouse;
+            return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.Withdraw);
         }
 
         public void UpdateItems()
