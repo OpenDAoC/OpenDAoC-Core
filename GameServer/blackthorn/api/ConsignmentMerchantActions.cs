@@ -21,6 +21,12 @@ namespace DOL.GS
             return merchant != null && merchant.HasPermissionToMove(player);
         }
 
+        public static bool TryGetTargetMerchantForWithdraw(GamePlayer player, out GameConsignmentMerchant merchant)
+        {
+            merchant = player.TargetObject as GameConsignmentMerchant;
+            return merchant != null && merchant.HasPermissionToWithdraw(player);
+        }
+
         public static DbInventoryItem FindItemInMerchant(GamePlayer player, GameConsignmentMerchant merchant, string objectId)
         {
             foreach (DbInventoryItem item in merchant.GetClientInventory(player).Values)
@@ -371,6 +377,54 @@ namespace DOL.GS
         {
             public string objectId { get; set; }
             public int? slot { get; set; } // Optional target backpack slot; first empty slot is used when omitted.
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/consignment-merchant/withdraw-money", "Withdraw money held by the targeted consignment merchant; withdraws all when no amount is given")]
+    public class WithdrawConsignmentMoney : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null)
+                return;
+
+            WithdrawMoneyDto dto = JsonConvert.DeserializeObject<WithdrawMoneyDto>(await ConsignmentMerchantApi.ReadBodyAsync(c));
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, dto, completionSource) = state;
+
+                try
+                {
+                    if (!ConsignmentMerchantApi.TryGetTargetMerchantForWithdraw(player, out GameConsignmentMerchant merchant))
+                    {
+                        completionSource.SetResult(new { success = false, error = "You must target a consignment merchant you can withdraw from." });
+                        player.Out.SendMessage("You must have a consignment merchant targeted to withdraw money from it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    // A null/absent or non-positive amount withdraws everything.
+                    long requestedAmount = dto?.amount ?? 0;
+                    long withdrawn = merchant.WithdrawMoney(player, requestedAmount);
+
+                    completionSource.SetResult(new { success = true, withdrawn, remaining = merchant.TotalMoney });
+                }
+                catch (Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+            }, (Player, dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+
+        public class WithdrawMoneyDto
+        {
+            public long? amount { get; set; } // Optional amount to withdraw; all held money is withdrawn when omitted or <= 0.
         }
     }
 }

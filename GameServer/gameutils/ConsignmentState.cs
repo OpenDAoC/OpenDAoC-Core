@@ -79,40 +79,51 @@ namespace DOL.GS
 
         public void WithdrawMoney(GamePlayer player, GameConsignmentMerchant consignmentMerchant)
         {
+            WithdrawMoney(player, consignmentMerchant, 0);
+        }
+
+        // Withdraws up to requestedAmount from the merchant, or all of it when requestedAmount is <= 0.
+        // Returns the amount actually withdrawn.
+        public long WithdrawMoney(GamePlayer player, GameConsignmentMerchant consignmentMerchant, long requestedAmount)
+        {
             lock (_lock)
             {
                 if (!EnsureMoneyLoaded())
                 {
                     ChatUtil.SendErrorMessage(player, "Merchant data could not be loaded. Please try removing and re-adding the merchant.");
-                    return;
+                    return 0;
                 }
 
                 long totalMoney = GetTotalMoney();
 
                 if (totalMoney <= 0)
-                    return;
+                    return 0;
+
+                long amount = requestedAmount <= 0 || requestedAmount >= totalMoney ? totalMoney : requestedAmount;
+                long remaining = totalMoney - amount;
 
                 GameClient client = player.Client;
 
                 if (ServerProperties.Properties.CONSIGNMENT_USE_BP)
                 {
-                    player.Out.SendMessage($"You withdraw {totalMoney} BountyPoints from your Merchant.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    player.BountyPoints += totalMoney;
+                    player.Out.SendMessage($"You withdraw {amount} BountyPoints from your Merchant.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    player.BountyPoints += amount;
                     player.Out.SendUpdatePoints();
                 }
                 else
                 {
-                    ChatUtil.SendMerchantMessage(client, "GameMerchant.OnPlayerWithdraw", Money.GetString(totalMoney));
-                    client.Player.AddMoney(EMoneySource.ConsignmentMerchant, totalMoney);
-                    InventoryLogging.LogInventoryAction(consignmentMerchant, client.Player, eInventoryActionType.Merchant, totalMoney);
+                    ChatUtil.SendMerchantMessage(client, "GameMerchant.OnPlayerWithdraw", Money.GetString(amount));
+                    client.Player.AddMoney(EMoneySource.ConsignmentMerchant, amount);
+                    InventoryLogging.LogInventoryAction(consignmentMerchant, client.Player, eInventoryActionType.Merchant, amount);
                 }
 
-                SetTotalMoney(0);
+                SetTotalMoney(remaining);
 
                 if (ServerProperties.Properties.MARKET_ENABLE_LOG && log.IsDebugEnabled)
-                    log.DebugFormat($"CM: [{client.Player.Name}:{client.Account.Name}] withdraws {totalMoney} from CM on lot {consignmentMerchant.HouseNumber}.");
+                    log.DebugFormat($"CM: [{client.Player.Name}:{client.Account.Name}] withdraws {amount} from CM on lot {consignmentMerchant.HouseNumber}.");
 
-                client.Out.SendConsignmentMerchantMoney(0);
+                client.Out.SendConsignmentMerchantMoney(remaining);
+                return amount;
             }
         }
 
