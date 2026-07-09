@@ -23,6 +23,8 @@ const RANGE_SLOT0_MONSTER_OFFSET: usize = 0x0004;
 const CALL_TARGET_VA: usize = 0x0047_42AB;
 const RETURN_VA: usize = 0x0048_8EC0;
 
+pub const FIXED_PLAYER_NAMEPLATE_RANGE: f32 = 1200.0;
+
 const STOLEN_BYTES: [u8; 31] = [
     0xD9, 0x45, 0x28, 0x51, 0xD8, 0x0D, 0xAC, 0x78, 0x96, 0x00, 0x51, 0xD9, 0x5C, 0x24, 0x04, 0xD9,
     0x05, 0x84, 0x76, 0x96, 0x00, 0xD9, 0x1C, 0x24, 0x6A, 0x00, 0xE8, 0xEB, 0xB3, 0xFE, 0xFF,
@@ -37,7 +39,7 @@ pub struct NameplateDistanceOptions {
 impl Default for NameplateDistanceOptions {
     fn default() -> Self {
         Self {
-            player_range: 1800.0,
+            player_range: FIXED_PLAYER_NAMEPLATE_RANGE,
             monster_range: 1200.0,
         }
     }
@@ -278,6 +280,11 @@ pub fn apply_nameplate_distance_patch(
     process_id: u32,
     options: NameplateDistanceOptions,
 ) -> Result<NameplatePatchResult, String> {
+    let options = NameplateDistanceOptions {
+        player_range: FIXED_PLAYER_NAMEPLATE_RANGE,
+        monster_range: options.monster_range,
+    };
+
     if process_id == 0 {
         return Err("DAoC is not running".to_string());
     }

@@ -3,7 +3,7 @@ import { ClientUpdateState } from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
-import { Config } from "../models/config";
+import { Config, FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { CONFIG } from "../config";
 import { httpGet, httpPost, isTauri } from "../http/http";
 import { invoke } from "@tauri-apps/api/core";
@@ -2063,7 +2063,7 @@ function SettingsDisplayNameEditor({
 
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
   enabled: true,
-  playerRange: 1800,
+  playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
   monsterRange: 1200,
 };
 const MIN_MONSTER_NAMEPLATE_RANGE = 1200;
@@ -2123,7 +2123,7 @@ export function SettingsPanel({
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
     enabled: true,
-    playerRange: 1800,
+    playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
     monsterRange: clampMonsterNameplateRange(
       config.uiOptions?.nameplateDistancePatch?.monsterRange ??
         DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange,
@@ -2355,7 +2355,7 @@ export function SettingsPanel({
   const buildNameplateDistancePatch = (monsterRange: number) => ({
     ...nameplateDistancePatch,
     enabled: true,
-    playerRange: 1800,
+    playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
     monsterRange,
   });
   const applyNameplateDistancePatch = async (
@@ -2363,7 +2363,7 @@ export function SettingsPanel({
   ) => {
     try {
       await invoke<{ status: string }>("apply_nameplate_distance_patch", {
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: nextPatch.monsterRange,
       });
     } catch (error) {

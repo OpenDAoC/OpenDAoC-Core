@@ -1779,7 +1779,7 @@ pub async fn run_command(
         {
             let config = get_config(app.state::<ConfigState>());
             let options = nameplate_patch::NameplateDistanceOptions {
-                player_range: 1800.0,
+                player_range: nameplate_patch::FIXED_PLAYER_NAMEPLATE_RANGE,
                 monster_range: config
                     .ui_options
                     .nameplate_distance_patch
@@ -1884,7 +1884,7 @@ pub async fn run_command(
     {
         let config = get_config(app.state::<ConfigState>());
         daoc_args.nameplate_distance_patch = Some(nameplate_patch::NameplateDistanceOptions {
-            player_range: 1800.0,
+            player_range: nameplate_patch::FIXED_PLAYER_NAMEPLATE_RANGE,
             monster_range: config
                 .ui_options
                 .nameplate_distance_patch
@@ -2366,7 +2366,7 @@ pub fn apply_nameplate_distance_patch(
         }
 
         let options = nameplate_patch::NameplateDistanceOptions {
-            player_range: 1800.0,
+            player_range: nameplate_patch::FIXED_PLAYER_NAMEPLATE_RANGE,
             monster_range: monster_range.unwrap_or(1200.0).clamp(1200.0, 4000.0),
         };
 
@@ -2431,7 +2431,7 @@ pub fn apply_nameplate_distance_patch_for_client_state(
         }
 
         let options = nameplate_patch::NameplateDistanceOptions {
-            player_range: 1800.0,
+            player_range: nameplate_patch::FIXED_PLAYER_NAMEPLATE_RANGE,
             monster_range: config
                 .ui_options
                 .nameplate_distance_patch

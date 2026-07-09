@@ -1,6 +1,7 @@
 import { emit as tauriEmit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../http/http";
+import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
@@ -208,7 +209,7 @@ export function handleServerMessage(message: any): void {
       emit("nameplatedistanceupdate", { monsterRange: nextMonsterRange });
 
       void invoke("apply_nameplate_distance_patch", {
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: nextMonsterRange,
       }).catch((error) => {
         console.error(

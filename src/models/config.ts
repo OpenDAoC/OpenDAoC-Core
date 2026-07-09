@@ -2,6 +2,8 @@ import type { KeyBindings } from "../hotkeys/hotkeyActions";
 
 export type { KeyBindings };
 
+export const FIXED_NAMEPLATE_PLAYER_RANGE = 1200;
+
 export enum LogFilter {
   /// A level lower than all log levels.
   Off = "OFF",

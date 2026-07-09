@@ -10,7 +10,12 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/window";
-import { Config, KeyBindings, LogFilter } from "../models/config";
+import {
+  Config,
+  FIXED_NAMEPLATE_PLAYER_RANGE,
+  KeyBindings,
+  LogFilter,
+} from "../models/config";
 import { isTauri } from "../http/http";
 import * as path from "@tauri-apps/api/path";
 import {
@@ -37,7 +42,7 @@ const DEFAULT_CONFIG: Config = {
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
-      playerRange: 1800,
+      playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: 1200,
     },
   },
@@ -118,7 +123,7 @@ export function useLoginConfig() {
         ),
         nameplateDistancePatch: {
           enabled: true,
-          playerRange: 1800,
+          playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: clampMonsterNameplateRange(monsterRange),
         },
       },
@@ -232,7 +237,7 @@ export function useLoginConfig() {
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
             enabled: true,
-            playerRange: 1800,
+            playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
         },
@@ -262,7 +267,7 @@ export function useLoginConfig() {
       ),
       nameplateDistancePatch: {
         enabled: true,
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: clampMonsterNameplateRange(
           conf.uiOptions?.nameplateDistancePatch?.monsterRange ?? 1200,
         ),
@@ -293,7 +298,7 @@ export function useLoginConfig() {
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
           enabled: true,
-          playerRange: 1800,
+          playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
       };

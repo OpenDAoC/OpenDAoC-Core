@@ -358,7 +358,7 @@ fn default_linux_game_launch_mode() -> String {
 }
 
 fn default_nameplate_player_range() -> f32 {
-    1800.0
+    1200.0
 }
 
 fn default_nameplate_monster_range() -> f32 {

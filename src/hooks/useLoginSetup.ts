@@ -11,7 +11,11 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import * as path from "@tauri-apps/api/path";
 import { isTauri } from "../http/http";
-import { Config, LogFilter } from "../models/config";
+import {
+  Config,
+  FIXED_NAMEPLATE_PLAYER_RANGE,
+  LogFilter,
+} from "../models/config";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
   normalizeFloatingUiAppearanceMap,
@@ -42,7 +46,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {
         enabled: true,
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: 1200,
       },
     },
@@ -193,7 +197,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
             enabled: true,
-            playerRange: 1800,
+            playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
         },
@@ -217,7 +221,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       ),
       nameplateDistancePatch: {
         enabled: true,
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: Math.min(
           4000,
           Math.max(
@@ -246,7 +250,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
           enabled: true,
-          playerRange: 1800,
+          playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
       };

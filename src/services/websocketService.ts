@@ -1,7 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../websockets/MessageType";
 import { handleServerMessage } from "./serverMessageRouter";
-import { Config, LogFilter } from "../models/config";
+import {
+  Config,
+  FIXED_NAMEPLATE_PLAYER_RANGE,
+  LogFilter,
+} from "../models/config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { signalRService } from "./signalRService";
@@ -32,7 +36,7 @@ export class WebSocketService {
       floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {
         enabled: true,
-        playerRange: 1800,
+        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: 1200,
       },
     },

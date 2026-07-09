@@ -5,7 +5,11 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
 import KeyBindingsPanel from "../../login/KeyBindingsPanel";
 import { isTauri } from "../../http/http";
-import { Config, LogFilter } from "../../models/config";
+import {
+  Config,
+  FIXED_NAMEPLATE_PLAYER_RANGE,
+  LogFilter,
+} from "../../models/config";
 import {
   DEFAULT_KEY_BINDINGS,
   HOTKEY_ACTIONS,
@@ -33,7 +37,7 @@ const DEFAULT_CONFIG: Config = {
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
-      playerRange: 1800,
+      playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: 1200,
     },
   },
