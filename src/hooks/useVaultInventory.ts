@@ -4,6 +4,8 @@ import {
   getVaultItems,
   getTargetedHouseVault,
   getAllHouseVaults,
+  getTargetedConsignmentMerchant,
+  getAllConsignmentMerchants,
 } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
 import { errorReportingService } from "../services/errorReportingService";
@@ -76,6 +78,17 @@ interface HouseVaultState {
   items: InventoryItem[];
 }
 
+// Consignment merchants are also targeted in-game, one per house (keyed by
+// houseNumber), backed by a fixed slot range (2000-2099). Items are market
+// listings (they carry sellPrice / secondsSinceList).
+const CONSIGNMENT_TYPE = "consignment";
+const CONSIGNMENT_SLOT_RANGE = { first: 2000, last: 2099 };
+
+interface ConsignmentMerchantState {
+  houseNumber: number;
+  items: InventoryItem[];
+}
+
 // Lazily loads vault contents and caches each vault for the session. Only the
 // vault named by `activeType` is fetched, and only the first time it is opened
 // (passing null — e.g. while the vault view is closed — fetches nothing). The
@@ -96,6 +109,15 @@ export function useVaultInventory(activeType: string | null) {
   // client-side search. Not surfaced in the vault UI yet.
   const [allHouseVaults, setAllHouseVaults] = useState<unknown[] | null>(null);
   const bulkHouseFetchedRef = useRef(false);
+
+  const [consignmentMerchant, setConsignmentMerchant] =
+    useState<ConsignmentMerchantState | null>(null);
+  const [consignmentError, setConsignmentError] = useState<string | null>(null);
+  // The full set of manageable consignment merchants, fetched once for search.
+  const [allConsignmentMerchants, setAllConsignmentMerchants] = useState<
+    unknown[] | null
+  >(null);
+  const bulkConsignmentFetchedRef = useRef(false);
 
   // Keep the bulk search snapshot (allHouseVaults) in step with the targeted
   // house vault, replacing the matching entry's items (or adding it if the bulk
@@ -118,6 +140,27 @@ export function useVaultInventory(activeType: string | null) {
       );
       if (index === -1) {
         return [...list, { houseNumber, vaultIndex, items }];
+      }
+      const next = [...list];
+      next[index] = { ...next[index], items };
+      return next;
+    });
+  };
+
+  // Keep the bulk consignment search snapshot in step with the targeted merchant
+  // (one per house, so keyed by houseNumber alone).
+  const syncConsignmentToSearchCache = (
+    houseNumber: number,
+    items: InventoryItem[],
+  ) => {
+    setAllConsignmentMerchants((previous) => {
+      if (!previous) {
+        return previous;
+      }
+      const list = previous as any[];
+      const index = list.findIndex((cm) => cm?.houseNumber === houseNumber);
+      if (index === -1) {
+        return [...list, { houseNumber, items }];
       }
       const next = [...list];
       next[index] = { ...next[index], items };
@@ -173,6 +216,30 @@ export function useVaultInventory(activeType: string | null) {
     }
   };
 
+  const loadConsignmentMerchant = async () => {
+    setLoadingTypes((previous) => ({ ...previous, [CONSIGNMENT_TYPE]: true }));
+    try {
+      const response = await getTargetedConsignmentMerchant();
+      if (response?.success) {
+        const items = (response.items ?? []).map(asVaultItem);
+        setConsignmentMerchant({ houseNumber: response.houseNumber, items });
+        setConsignmentError(null);
+        syncConsignmentToSearchCache(response.houseNumber, items);
+      } else {
+        setConsignmentMerchant(null);
+        setConsignmentError(
+          response?.error ??
+            "You must target a consignment merchant you can manage.",
+        );
+      }
+    } finally {
+      setLoadingTypes((previous) => ({
+        ...previous,
+        [CONSIGNMENT_TYPE]: false,
+      }));
+    }
+  };
+
   // Fetch the full house-vault set once, for the future search index.
   useEffect(() => {
     if (bulkHouseFetchedRef.current) {
@@ -188,6 +255,21 @@ export function useVaultInventory(activeType: string | null) {
       .catch(() => {});
   }, []);
 
+  // Fetch the full consignment-merchant set once, for the search index.
+  useEffect(() => {
+    if (bulkConsignmentFetchedRef.current) {
+      return;
+    }
+    bulkConsignmentFetchedRef.current = true;
+    void getAllConsignmentMerchants()
+      .then((response) => {
+        if (response?.success) {
+          setAllConsignmentMerchants(response.merchants ?? []);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Load the active vault when it becomes active. Fixed-range vaults are fetched
   // once and cached; the targeted house vault is refetched every activation
   // since in-game moves don't push updates to the web panel.
@@ -197,6 +279,10 @@ export function useVaultInventory(activeType: string | null) {
     }
     if (activeType === HOUSE_TYPE) {
       void loadHouseVault();
+      return;
+    }
+    if (activeType === CONSIGNMENT_TYPE) {
+      void loadConsignmentMerchant();
       return;
     }
     if (
@@ -364,9 +450,61 @@ export function useVaultInventory(activeType: string | null) {
     }
   });
 
+  // Live updates for the targeted consignment merchant (one per house), routed
+  // by houseNumber. Fires on sales, price changes, and owner listing moves.
+  useListen("consignmentmerchantupdated", (wspayload: any) => {
+    const data = wspayload.payload;
+    const houseNumber = data?.houseNumber;
+    const updates = data?.updates;
+    if (houseNumber == null || !Array.isArray(updates)) {
+      return;
+    }
+
+    setConsignmentMerchant((previous) => {
+      if (!previous || previous.houseNumber !== houseNumber) {
+        return previous;
+      }
+      const next = applySlotUpdates(previous.items, updates);
+      return next ? { ...previous, items: next } : previous;
+    });
+
+    setAllConsignmentMerchants((previous) => {
+      if (!previous) {
+        return previous;
+      }
+      const list = previous as any[];
+      const index = list.findIndex((cm) => cm?.houseNumber === houseNumber);
+      if (index === -1) {
+        return previous;
+      }
+      const next = applySlotUpdates(
+        (list[index]?.items ?? []) as InventoryItem[],
+        updates,
+      );
+      if (!next) {
+        return previous;
+      }
+      const copy = [...list];
+      copy[index] = { ...copy[index], items: next };
+      return copy;
+    });
+  });
+
+  // The server signals (identity-only) when the player targets a manageable
+  // consignment merchant; refetch when it's the active view.
+  useListen("consignmentmerchantselected", () => {
+    if (activeType === CONSIGNMENT_TYPE) {
+      void loadConsignmentMerchant();
+    }
+  });
+
   const refetchActiveVault = async () => {
     if (activeType === HOUSE_TYPE) {
       await loadHouseVault();
+      return;
+    }
+    if (activeType === CONSIGNMENT_TYPE) {
+      await loadConsignmentMerchant();
       return;
     }
     if (activeType) {
@@ -382,8 +520,12 @@ export function useVaultInventory(activeType: string | null) {
     setItemsByType({});
     setHouseVault(null);
     setHouseError(null);
+    setConsignmentMerchant(null);
+    setConsignmentError(null);
     if (activeType === HOUSE_TYPE) {
       void loadHouseVault();
+    } else if (activeType === CONSIGNMENT_TYPE) {
+      void loadConsignmentMerchant();
     } else if (activeType && vaultSlotRangeForType(activeType)) {
       void loadVault(activeType);
     }
@@ -405,29 +547,38 @@ export function useVaultInventory(activeType: string | null) {
   );
 
   const isHouse = activeType === HOUSE_TYPE;
+  const isConsignment = activeType === CONSIGNMENT_TYPE;
 
   // Effective slot range of the active vault: static for personal / account,
-  // derived from the targeted vault's index for house, null when nothing is
-  // loaded (e.g. house not targeted, or an unsupported vault).
+  // derived from the targeted vault's index for house, fixed for a targeted
+  // consignment merchant, null when nothing is loaded (e.g. not targeting, or
+  // an unsupported vault).
   const activeSlotRange = isHouse
     ? houseVault
       ? houseSlotRange(houseVault.vaultIndex)
       : null
-    : vaultSlotRangeForType(activeType);
+    : isConsignment
+      ? consignmentMerchant
+        ? CONSIGNMENT_SLOT_RANGE
+        : null
+      : vaultSlotRangeForType(activeType);
 
   const vaultItems = isHouse
     ? (houseVault?.items ?? [])
-    : activeType
-      ? (itemsByType[activeType] ?? [])
-      : [];
+    : isConsignment
+      ? (consignmentMerchant?.items ?? [])
+      : activeType
+        ? (itemsByType[activeType] ?? [])
+        : [];
 
   return {
     vaultItems,
     isVaultLoading: activeType ? !!loadingTypes[activeType] : false,
     activeSlotRange,
-    vaultError: isHouse ? houseError : null,
+    vaultError: isHouse ? houseError : isConsignment ? consignmentError : null,
     itemsByType,
     allHouseVaults,
+    allConsignmentMerchants,
     loadSearchVaults,
     searchVaultsLoading,
     refetchActiveVault,

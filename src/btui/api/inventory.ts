@@ -35,6 +35,68 @@ export const getAllHouseVaults = async () => {
   return await httpGet(`inventory/house-vaults`);
 };
 
+// The consignment merchant the player is currently targeting in-game. Returns
+// { success, houseNumber, items } on success, or { success: false, error } when
+// the player isn't targeting a consignment merchant they can manage.
+export const getTargetedConsignmentMerchant = async () => {
+  return await httpGet(`inventory/consignment-merchant`);
+};
+
+// Every consignment merchant the player can manage (one per house). Fetched
+// once for the client-side search index.
+export const getAllConsignmentMerchants = async () => {
+  return await httpGet(`inventory/consignment-merchants`);
+};
+
+// Set the same price on each listed consignment-merchant item. Returns
+// { success, results: [{ objectId, success, error? }] }.
+export const setConsignmentMerchantPrice = async (
+  objectIds: string[],
+  price: number,
+) => {
+  return await httpPost(`consignment-merchant/set-price`, {
+    objectIds,
+    price,
+  });
+};
+
+// Move an inventory item into a consignment-merchant slot (2000-2099) and set
+// its price.
+export const addConsignmentMerchantItem = async (
+  objectId: string,
+  slot: number,
+  price: number,
+) => {
+  return await httpPost(`consignment-merchant/add-item`, {
+    objectId,
+    slot,
+    price,
+  });
+};
+
+// Move a consignment-merchant item to another CM slot; price is unchanged.
+export const moveConsignmentMerchantItem = async (
+  objectId: string,
+  slot: number,
+) => {
+  return await httpPost(`consignment-merchant/move-item`, {
+    objectId,
+    slot,
+  });
+};
+
+// Take a consignment-merchant item back to the backpack (first empty slot when
+// slot is omitted).
+export const removeConsignmentMerchantItem = async (
+  objectId: string,
+  slot?: number,
+) => {
+  return await httpPost(`consignment-merchant/remove-item`, {
+    objectId,
+    ...(slot != null ? { slot } : {}),
+  });
+};
+
 export type EquippedGearResponse = {
   items?: InventoryItem[];
   equippedItems?: InventoryItem[];
