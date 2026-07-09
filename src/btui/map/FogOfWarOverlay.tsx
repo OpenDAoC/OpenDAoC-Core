@@ -199,6 +199,34 @@ function getPolygonHoverColor(): {
   };
 }
 
+function areFogPolygonsEqual(
+  a: ExplorationPolygon[] | undefined,
+  b: ExplorationPolygon[],
+): boolean {
+  if (!a || a.length !== b.length) {
+    return false;
+  }
+
+  return a.every((left, index) => {
+    const right = b[index];
+    if (
+      left.npcId !== right.npcId ||
+      left.name !== right.name ||
+      left.discovered !== right.discovered ||
+      left.points.length !== right.points.length ||
+      JSON.stringify(left.tooltip) !== JSON.stringify(right.tooltip) ||
+      JSON.stringify(left.progress) !== JSON.stringify(right.progress)
+    ) {
+      return false;
+    }
+
+    return left.points.every((point, pointIndex) => {
+      const other = right.points[pointIndex];
+      return point.x === other.x && point.y === other.y;
+    });
+  });
+}
+
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
   playerZoneX,
@@ -325,10 +353,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     checkTeleport = false,
     force = false,
   ): Promise<void> => {
-    if (force) {
-      polygonFetchesRef.current.delete(zoneId);
-    }
-
     const inFlight = polygonFetchesRef.current.get(zoneId);
     if (inFlight) {
       return inFlight;
@@ -350,8 +374,15 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           ...p,
           discovered: p.discovered || ids.has(p.npcId),
         }));
-        polygonsByZoneRef.current.set(zoneId, merged);
-        setPolygons(merged);
+        const previous = polygonsByZoneRef.current.get(zoneId);
+        const polygonsChanged = !areFogPolygonsEqual(previous, merged);
+        polygonsByZoneRef.current.set(
+          zoneId,
+          polygonsChanged ? merged : previous!,
+        );
+        if (polygonsChanged) {
+          setPolygons(merged);
+        }
         setPolygonsLoadedForZone(zoneId);
         polygonsZoneRef.current = zoneId;
 
@@ -470,8 +501,6 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     if (message.Type !== MessageType.RefetchExplorationPolygons) return;
     const zoneId: number | undefined = message.Data?.zoneId;
     if (zoneId == null || zoneId !== currentZoneRef.current) return;
-    polygonFetchesRef.current.delete(zoneId);
-    polygonsByZoneRef.current.delete(zoneId);
     fetchPolygons(zoneId, false, true);
   });
 
