@@ -716,7 +716,7 @@ namespace DOL.GS
             var markersByRegion = new Dictionary<ushort, List<NamedNpcMapMarkerEntry>>();
             foreach (GameNPC npc in NpcMgr.GetNPCs())
             {
-                if (npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None)
+                if (npc?.CurrentZone == null || !npc.IsAlive || !npc.IsNamed || npc.Realm != eRealm.None)
                 {
                     continue;
                 }
