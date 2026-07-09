@@ -3,7 +3,6 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import {
   AppConfigFlag,
-  CraftSkill,
   craftSkills,
   eCraftingSkill,
   getCraftSkillName,
@@ -25,7 +24,7 @@ for (const r of spellcraftData as any[]) {
 }
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
-import { FaSyncAlt } from "react-icons/fa";
+import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import { httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
@@ -160,13 +159,16 @@ const CraftItemButton = React.memo(
           </BTChip>
         </BTListRowButton>
         <BTButton
+          type="icon"
           variant="toolbar"
           surface="flat"
           onClick={() => onAddToQueue(item, 1)}
-          className="h-[24px] w-[52px] min-w-0 px-0 text-[10px]"
+          icon={<FaPlus aria-hidden="true" />}
+          className="!h-[24px] !min-h-[24px] !w-[24px] !min-w-[24px] p-0 text-[10px]"
+          aria-label="Add to queue"
           title="Add to queue"
         >
-          Add
+          Add to queue
         </BTButton>
       </div>
     );
@@ -1488,13 +1490,6 @@ function Craft({
     fetchTownOrders();
   };
 
-  const handleOrdersCraftSkillChange = (skill: eCraftingSkill) => {
-    setChosenCraftSkill(skill);
-    setSearchItemsToShow([]);
-    setSelectedOrdersPlayer(null);
-    setOrdersSearch("");
-  };
-
   return (
     <div
       className="w-full h-full"
@@ -1832,45 +1827,6 @@ function Craft({
                         {orderBoardSubtitle}
                       </Text>
                     </div>
-                    <Menu
-                      as="div"
-                      className="craft-order-skill-select relative"
-                    >
-                      <MenuButton
-                        as={BTMenuButton}
-                        surface="flat"
-                        compact
-                        className="craft-order-skill-button justify-between"
-                      >
-                        <span className="craft-order-skill-label">
-                          {getCraftSkillName(chosenCraftSkill)}
-                        </span>
-                        <span
-                          className="craft-order-skill-arrow"
-                          aria-hidden="true"
-                        />
-                      </MenuButton>
-                      <MenuItems
-                        as={BTMenuItems}
-                        surface="flat"
-                        className="craft-order-skill-menu absolute right-0 z-[1000] mt-2 origin-top-right p-1"
-                      >
-                        {craftSkills.map((skill: CraftSkill, key) => (
-                          <MenuItem key={`orders-${key}-${skill.name}`}>
-                            {({}) => (
-                              <BTMenuItemButton
-                                className="craft-order-skill-option"
-                                onClick={() =>
-                                  handleOrdersCraftSkillChange(skill.value)
-                                }
-                              >
-                                {skill.name}
-                              </BTMenuItemButton>
-                            )}
-                          </MenuItem>
-                        ))}
-                      </MenuItems>
-                    </Menu>
                     {ordersTab === "browse" && !selectedOrdersPlayer && (
                       <BTTextField
                         type="text"
