@@ -230,6 +230,8 @@ internal static class Program
         connection.On<JsonObject>("AccountVaultUpdated", _ => metrics.RecordHubCallback("AccountVaultUpdated"));
         connection.On<JsonObject>("HouseVaultUpdated", _ => metrics.RecordHubCallback("HouseVaultUpdated"));
         connection.On<JsonObject>("HouseVaultSelected", _ => metrics.RecordHubCallback("HouseVaultSelected"));
+        connection.On<JsonObject>("ConsignmentMerchantUpdated", _ => metrics.RecordHubCallback("ConsignmentMerchantUpdated"));
+        connection.On<JsonObject>("ConsignmentMerchantSelected", _ => metrics.RecordHubCallback("ConsignmentMerchantSelected"));
         connection.On<JsonObject>("OpenWindowRequested", _ => metrics.RecordHubCallback("OpenWindowRequested"));
         connection.On<JsonObject>("CurrentCraftQueueUpdated", _ => metrics.RecordHubCallback("CurrentCraftQueueUpdated"));
         connection.On<JsonObject>("QuestProgressUpdated", _ => metrics.RecordHubCallback("QuestProgressUpdated"));

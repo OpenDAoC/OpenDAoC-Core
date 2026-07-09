@@ -140,17 +140,65 @@ namespace DOL.GS
             });
         }
 
-        private List<PartialInventorySlotUpdateMessage> BuildVaultSlotUpdates(GameVault vault, ICollection<int> dbSlots)
+        public void SendConsignmentMerchantUpdate(GameConsignmentMerchant merchant, ICollection<int> dbSlots)
+        {
+            if (merchant == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            int houseNumber = merchant.HouseNumber;
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyConsignmentMerchantUpdatedAsync(token, houseNumber, BuildVaultSlotUpdates(merchant, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Consignment merchant WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendConsignmentMerchantSelected(GameConsignmentMerchant merchant)
+        {
+            if (merchant == null)
+                return;
+
+            int houseNumber = merchant.HouseNumber;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyConsignmentMerchantSelectedAsync(token, houseNumber);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Consignment merchant selected WebSocket update failed", ex);
+                }
+            });
+        }
+
+        // Works for any housing-slot inventory object (house/account vaults and consignment merchants):
+        // the cache/state is keyed by client (housing) slot, but the message uses DB slots to match the fetch.
+        private List<PartialInventorySlotUpdateMessage> BuildVaultSlotUpdates(IGameInventoryObject inventoryObject, ICollection<int> dbSlots)
         {
             List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(dbSlots.Count);
             foreach (int dbSlot in dbSlots)
             {
-                // Vault caches are keyed by client (housing) slot; the message uses DB slots to match the vault fetch.
-                int clientSlot = dbSlot - vault.FirstDbSlot + (int)vault.FirstClientSlot;
+                int clientSlot = dbSlot - inventoryObject.FirstDbSlot + (int)inventoryObject.FirstClientSlot;
                 AppInventoryItem appItem = null;
 
-                if (vault.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
-                    appItem = AppInventoryItemFactory.Build(player, item, dbSlot, calc, trashCalc);
+                if (inventoryObject.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
+                    appItem = AppInventoryItemFactory.Build(player, item, dbSlot, calc, trashCalc, useBaseSellPrice: inventoryObject is GameConsignmentMerchant);
 
                 itemSlots.Add(new PartialInventorySlotUpdateMessage
                 {

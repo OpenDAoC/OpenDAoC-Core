@@ -14,6 +14,7 @@ namespace DOL.GS
 
         private readonly string _ownerId;
         private readonly Dictionary<string, GamePlayer> _observers = new();
+        private readonly Dictionary<string, GamePlayer> _webObservers = new(); // BT UI viewers, notified via SignalR.
         private readonly Lock _lock = new();
         private long _money;
         private bool _moneyLoaded;
@@ -40,7 +41,23 @@ namespace DOL.GS
             }
         }
 
-        public void NotifyItemUpdate(GamePlayer player, int clientSlot, DbInventoryItem item)
+        public void AddWebObserver(GamePlayer player)
+        {
+            lock (_lock)
+            {
+                _webObservers.TryAdd(player.Name, player);
+            }
+        }
+
+        public void RemoveWebObserver(GamePlayer player)
+        {
+            lock (_lock)
+            {
+                _webObservers.Remove(player.Name);
+            }
+        }
+
+        public void NotifyItemUpdate(GamePlayer player, GameConsignmentMerchant merchant, int clientSlot, DbInventoryItem item)
         {
             ConsignmentState newState = null;
 
@@ -50,13 +67,14 @@ namespace DOL.GS
                 {
                     Dictionary<int, DbInventoryItem> updatedItems = new() { { clientSlot, item } };
                     GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                    NotifyWebObservers(merchant, updatedItems);
                     return;
                 }
 
                 newState = ConsignmentStateManager.GetState(_ownerId);
             }
 
-            newState?.NotifyItemUpdate(player, clientSlot, item);
+            newState?.NotifyItemUpdate(player, merchant, clientSlot, item);
         }
 
         public void WithdrawMoney(GamePlayer player, GameConsignmentMerchant consignmentMerchant)
@@ -216,7 +234,10 @@ namespace DOL.GS
                                 var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(merchant, player, fromClientSlot, toClientSlot, count);
 
                                 if (updatedItems.Count > 0)
+                                {
                                     GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                                    NotifyWebObservers(merchant, updatedItems);
+                                }
                             }
                             else
                                 return false;
@@ -246,7 +267,10 @@ namespace DOL.GS
                                     var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(merchant, player, fromClientSlot, toClientSlot, count);
 
                                     if (updatedItems.Count > 0)
+                                    {
                                         GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                                        NotifyWebObservers(merchant, updatedItems);
+                                    }
                                 }
                                 else
                                 {
@@ -274,7 +298,10 @@ namespace DOL.GS
                             var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(merchant, player, fromClientSlot, toClientSlot, count);
 
                             if (updatedItems.Count > 0)
+                            {
                                 GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                                NotifyWebObservers(merchant, updatedItems);
+                            }
                         }
                         else
                             return false;
@@ -378,7 +405,10 @@ namespace DOL.GS
                         var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(merchant, player, fromClientSlot, toClientSlot, (ushort) item.Count);
 
                         if (updatedItems.Count > 0)
+                        {
                             GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
+                            NotifyWebObservers(merchant, updatedItems);
+                        }
                     }
                     finally
                     {
@@ -402,13 +432,10 @@ namespace DOL.GS
                     return 0;
 
                 // Clean up observers that didn't remove themselves (quit without changing target).
-                foreach (var pair in _observers)
-                {
-                    if (pair.Value.ObjectState is not GameObject.eObjectState.Active)
-                        _observers.Remove(pair.Key);
-                }
+                PruneInactiveObservers(_observers);
+                PruneInactiveObservers(_webObservers);
 
-                if (_observers.Count > 0)
+                if (_observers.Count > 0 || _webObservers.Count > 0)
                     return EXPIRES_AFTER;
 
                 _isDisposed = true;
@@ -416,6 +443,58 @@ namespace DOL.GS
             }
 
             return 0;
+        }
+
+        // Removes observers whose player is no longer active, without mutating the dictionary mid-enumeration.
+        private static void PruneInactiveObservers(Dictionary<string, GamePlayer> observers)
+        {
+            List<string> toRemove = null;
+
+            foreach (var pair in observers)
+            {
+                if (pair.Value.ObjectState is not GameObject.eObjectState.Active)
+                    (toRemove ??= new List<string>()).Add(pair.Key);
+            }
+
+            if (toRemove == null)
+                return;
+
+            foreach (string key in toRemove)
+                observers.Remove(key);
+        }
+
+        // Pushes a BT UI partial update to every web viewer of this consignment merchant whenever an item changes.
+        private void NotifyWebObservers(GameConsignmentMerchant merchant, IDictionary<int, DbInventoryItem> updatedItems)
+        {
+            if (merchant == null)
+                return;
+
+            List<GamePlayer> observers;
+
+            lock (_lock)
+            {
+                if (_webObservers.Count == 0)
+                    return;
+
+                observers = new List<GamePlayer>(_webObservers.Values);
+            }
+
+            List<int> changedDbSlots = new(updatedItems.Count);
+
+            foreach (int clientSlot in updatedItems.Keys)
+            {
+                if (GameInventoryObjectExtensions.IsHousingInventorySlot((eInventorySlot) clientSlot))
+                    changedDbSlots.Add(clientSlot - (int) merchant.FirstClientSlot + merchant.FirstDbSlot);
+            }
+
+            if (changedDbSlots.Count == 0)
+                return;
+
+            foreach (GamePlayer observer in observers)
+            {
+                if (observer is BTPlayer btp)
+                    btp.WebSocket.SendConsignmentMerchantUpdate(merchant, changedDbSlots);
+            }
         }
     }
 }

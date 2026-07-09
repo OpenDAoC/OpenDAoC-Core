@@ -165,6 +165,23 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantUpdated", client => client.ConsignmentMerchantUpdated(new ConsignmentMerchantUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantSelected", client => client.ConsignmentMerchantSelected(new ConsignmentMerchantSelectedMessage
+            {
+                HouseNumber = houseNumber,
+            }));
+        }
+
         public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
             Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));
