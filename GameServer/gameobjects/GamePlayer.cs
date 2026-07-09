@@ -11854,6 +11854,19 @@ namespace DOL.GS
                 {
                     m_guild = GuildMgr.GetGuildByGuildID(m_guildId);
 
+                    if (m_guild?.IsStartingGuild == true && !DOL.GS.GameEvents.StartupGuilds.STARTING_GUILD)
+                    {
+                        DBCharacter.GuildID = string.Empty;
+                        DBCharacter.GuildRank = 0;
+                        GameServer.Database.SaveObject(DBCharacter);
+
+                        m_guildId = string.Empty;
+                        m_guild = null;
+                        m_guildRank = null;
+                        m_guildName = string.Empty;
+                        return;
+                    }
+
                     // If the guild is not found, we need to refresh the emblem ourselves.
                     // Otherwise this is done in `AddOnlineMember`.
                     if (m_guild == null)
