@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ExplorationPolygon, discoverArea } from "../api/player";
 import { MapZone } from "../../models/MapZone";
 import {
@@ -14,6 +22,7 @@ import { MessageType } from "../../websockets/MessageType";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
+const EMPTY_HIGHLIGHTED_POLYGON_IDS: string[] = [];
 
 function gameToPixel(
   x: number,
@@ -101,6 +110,27 @@ interface FogOfWarOverlayProps {
 
 interface HoveredPolygonState {
   polygon: ExplorationPolygon;
+}
+
+interface FogVisualLayerProps {
+  currentMap: MapZone;
+  polygons: ExplorationPolygon[];
+  discoveredPolygons: ExplorationPolygon[];
+  hoveredPolygon: HoveredPolygonState | null;
+  highlightedPolygonIdSet: Set<string>;
+  maskId: string;
+  borderFilterId: string;
+  playerZoneWidth?: number;
+  playerZoneHeight?: number;
+  playerMapAreaX?: number;
+  playerMapAreaY?: number;
+  playerMapAreaWidth?: number;
+  playerMapAreaHeight?: number;
+  onSetTooltipFromEvent: (
+    event: React.MouseEvent<SVGPolygonElement>,
+    polygon: ExplorationPolygon,
+  ) => void;
+  onScheduleHideTooltip: () => void;
 }
 
 interface MonsterCompositionSegment {
@@ -227,6 +257,214 @@ function areFogPolygonsEqual(
   });
 }
 
+const FogVisualLayer = memo(function FogVisualLayer({
+  currentMap,
+  polygons,
+  discoveredPolygons,
+  hoveredPolygon,
+  highlightedPolygonIdSet,
+  maskId,
+  borderFilterId,
+  playerZoneWidth,
+  playerZoneHeight,
+  playerMapAreaX,
+  playerMapAreaY,
+  playerMapAreaWidth,
+  playerMapAreaHeight,
+  onSetTooltipFromEvent,
+  onScheduleHideTooltip,
+}: FogVisualLayerProps) {
+  const hoverColor = getPolygonHoverColor();
+
+  // The fog SVG is padded beyond the map bounds so CSS blur doesn't eat into
+  // the visible area. The blur feathers the fog edge without touching map content.
+  const PAD = 24;
+  const TOTAL = MAP_PX + PAD * 2;
+
+  return (
+    <>
+      {/* Blurred fog layer - soft edges between discovered / undiscovered */}
+      <svg
+        viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
+        width={TOTAL}
+        height={TOTAL}
+        style={{
+          position: "absolute",
+          top: -PAD,
+          left: -PAD,
+          pointerEvents: "none",
+          zIndex: 80,
+          filter: "blur(14px)",
+        }}
+      >
+        <defs>
+          <mask
+            id={maskId}
+            maskUnits="userSpaceOnUse"
+            x={-PAD}
+            y={-PAD}
+            width={TOTAL}
+            height={TOTAL}
+          >
+            {/* White = fog opaque; black = reveals map */}
+            <rect x={-PAD} y={-PAD} width={TOTAL} height={TOTAL} fill="white" />
+            {discoveredPolygons.map((poly, i) => (
+              <polygon
+                key={i}
+                points={polygonToSvgPoints(
+                  poly.points,
+                  currentMap,
+                  playerZoneWidth,
+                  playerZoneHeight,
+                  playerMapAreaX,
+                  playerMapAreaY,
+                  playerMapAreaWidth,
+                  playerMapAreaHeight,
+                )}
+                fill="black"
+              />
+            ))}
+          </mask>
+        </defs>
+        <rect
+          x={-PAD}
+          y={-PAD}
+          width={TOTAL}
+          height={TOTAL}
+          fill="rgba(0,0,0,0.8)"
+          mask={`url(#${maskId})`}
+        />
+      </svg>
+
+      <svg
+        width={MAP_PX}
+        height={MAP_PX}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          pointerEvents: "none",
+          zIndex: 81,
+        }}
+      >
+        <defs>
+          <filter
+            id={borderFilterId}
+            x="-5%"
+            y="-5%"
+            width="110%"
+            height="110%"
+          >
+            <feGaussianBlur stdDeviation="0.65" />
+          </filter>
+        </defs>
+        {polygons.map((poly, i) => (
+          <polygon
+            key={`border-${i}`}
+            points={polygonToSvgPoints(
+              poly.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
+            fill="none"
+            filter={`url(#${borderFilterId})`}
+            stroke={
+              poly.discovered
+                ? "rgba(255,255,255,0.03)"
+                : "rgba(255,255,255,0.02)"
+            }
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        ))}
+        {polygons
+          .filter((poly) => highlightedPolygonIdSet.has(poly.npcId))
+          .map((poly) => (
+            <polygon
+              key={`named-highlight-${poly.npcId}`}
+              points={polygonToSvgPoints(
+                poly.points,
+                currentMap,
+                playerZoneWidth,
+                playerZoneHeight,
+                playerMapAreaX,
+                playerMapAreaY,
+                playerMapAreaWidth,
+                playerMapAreaHeight,
+              )}
+              fill="rgba(220, 58, 58, 0.2)"
+              stroke="rgba(255, 84, 84, 0.98)"
+              strokeWidth="2.4"
+              strokeDasharray="7 4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ))}
+        {hoveredPolygon?.polygon && (
+          <polygon
+            points={polygonToSvgPoints(
+              hoveredPolygon.polygon.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
+            fill={hoverColor.fill}
+            stroke={hoverColor.stroke}
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+
+      <svg
+        width={MAP_PX}
+        height={MAP_PX}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          zIndex: 0,
+          pointerEvents: "visiblePainted",
+        }}
+        onMouseLeave={onScheduleHideTooltip}
+      >
+        {polygons.map((poly, i) => (
+          <polygon
+            key={`hover-${poly.npcId}-${i}`}
+            points={polygonToSvgPoints(
+              poly.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
+            fill="rgba(255,255,255,0.01)"
+            stroke="none"
+            style={{ pointerEvents: "all" }}
+            onMouseEnter={(event) => onSetTooltipFromEvent(event, poly)}
+            onMouseMove={(event) => onSetTooltipFromEvent(event, poly)}
+            onMouseLeave={onScheduleHideTooltip}
+          />
+        ))}
+      </svg>
+    </>
+  );
+});
+
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
   playerZoneX,
@@ -237,9 +475,10 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   playerMapAreaY,
   playerMapAreaWidth,
   playerMapAreaHeight,
-  highlightedPolygonIds = [],
+  highlightedPolygonIds = EMPTY_HIGHLIGHTED_POLYGON_IDS,
 }) => {
   const { playerInfo } = usePlayerInfo();
+  const overlayId = useId().replace(/:/g, "");
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
   const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
     number | undefined
@@ -284,69 +523,71 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   // an immediate teleport check without needing extra effect dependencies.
   const playerXRef = useRef<number | undefined>(undefined);
   const playerYRef = useRef<number | undefined>(undefined);
-  const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
-    : null;
-  const hoverColor = getPolygonHoverColor();
   const highlightedPolygonIdSet = useMemo(
     () => new Set(highlightedPolygonIds),
     [highlightedPolygonIds],
   );
   const isDungeonZone = currentMap?.ZoneType === "dungeon";
 
-  const clearHideTooltipTimeout = () => {
+  const clearHideTooltipTimeout = useCallback(() => {
     if (hideTooltipTimeoutRef.current != null) {
       window.clearTimeout(hideTooltipTimeoutRef.current);
       hideTooltipTimeoutRef.current = null;
     }
-  };
+  }, []);
 
-  const dispatchAreaHover = (polygon: ExplorationPolygon | null) => {
-    const comp = polygon?.tooltip?.monsters
-      ? getMonsterComposition(polygon.tooltip.monsters)
-      : null;
-    window.dispatchEvent(
-      new CustomEvent("fog-area-hover", {
-        detail: polygon
-          ? {
-              name: polygon.name,
-              composition: comp,
-              progress: polygon.progress,
-              areaQuestDiscoveredCount:
-                polygon.tooltip?.quests?.areaQuestDiscoveredCount ?? 0,
-              areaQuestCount: polygon.tooltip?.quests?.areaQuestCount ?? 0,
-              namedMonsterKilledCount:
-                polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0,
-              namedMonsterCount: polygon.tooltip?.monsters?.namedCount ?? 0,
-            }
-          : null,
-      }),
-    );
-  };
+  const dispatchAreaHover = useCallback(
+    (polygon: ExplorationPolygon | null) => {
+      const comp = polygon?.tooltip?.monsters
+        ? getMonsterComposition(polygon.tooltip.monsters)
+        : null;
+      window.dispatchEvent(
+        new CustomEvent("fog-area-hover", {
+          detail: polygon
+            ? {
+                name: polygon.name,
+                composition: comp,
+                progress: polygon.progress,
+                areaQuestDiscoveredCount:
+                  polygon.tooltip?.quests?.areaQuestDiscoveredCount ?? 0,
+                areaQuestCount: polygon.tooltip?.quests?.areaQuestCount ?? 0,
+                namedMonsterKilledCount:
+                  polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0,
+                namedMonsterCount: polygon.tooltip?.monsters?.namedCount ?? 0,
+              }
+            : null,
+        }),
+      );
+    },
+    [],
+  );
 
-  const hideTooltip = () => {
+  const hideTooltip = useCallback(() => {
     clearHideTooltipTimeout();
     setHoveredPolygon(null);
     dispatchAreaHover(null);
-  };
+  }, [clearHideTooltipTimeout, dispatchAreaHover]);
 
-  const scheduleHideTooltip = () => {
+  const scheduleHideTooltip = useCallback(() => {
     clearHideTooltipTimeout();
     hideTooltipTimeoutRef.current = window.setTimeout(() => {
       setHoveredPolygon(null);
       dispatchAreaHover(null);
       hideTooltipTimeoutRef.current = null;
     }, 90);
-  };
+  }, [clearHideTooltipTimeout, dispatchAreaHover]);
 
-  const setTooltipFromEvent = (
-    _event: React.MouseEvent<SVGPolygonElement>,
-    polygon: ExplorationPolygon,
-  ) => {
-    clearHideTooltipTimeout();
-    setHoveredPolygon({ polygon });
-    dispatchAreaHover(polygon);
-  };
+  const setTooltipFromEvent = useCallback(
+    (
+      _event: React.MouseEvent<SVGPolygonElement>,
+      polygon: ExplorationPolygon,
+    ) => {
+      clearHideTooltipTimeout();
+      setHoveredPolygon({ polygon });
+      dispatchAreaHover(polygon);
+    },
+    [clearHideTooltipTimeout, dispatchAreaHover],
+  );
 
   const fetchPolygons = (
     zoneId: number,
@@ -545,7 +786,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     // currentMap?.ZoneID intentionally excluded - teleport is handled in fetchPolygons
   }, [playerZoneX, playerZoneY]);
 
-  const maskId = `fog-mask-${currentMap?.ZoneID ?? "none"}`;
+  const maskId = `fog-mask-${overlayId}-${currentMap?.ZoneID ?? "none"}`;
+  const borderFilterId = `polygon-border-soften-${overlayId}`;
 
   const discoveredPolygons = useMemo(
     () => polygons.filter((p) => p.discovered),
@@ -557,192 +799,24 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   if (polygonsLoadedForZone === currentMap.ZoneID && polygons.length === 0)
     return null;
 
-  // The fog SVG is padded beyond the map bounds so CSS blur doesn't eat into
-  // the visible area. The blur feathers the fog edge without touching map content.
-  const PAD = 24;
-  const TOTAL = MAP_PX + PAD * 2;
-
   return (
-    <>
-      {/* Blurred fog layer - soft edges between discovered / undiscovered */}
-      <svg
-        viewBox={`${-PAD} ${-PAD} ${TOTAL} ${TOTAL}`}
-        width={TOTAL}
-        height={TOTAL}
-        style={{
-          position: "absolute",
-          top: -PAD,
-          left: -PAD,
-          pointerEvents: "none",
-          zIndex: 80,
-          filter: "blur(14px)",
-        }}
-      >
-        <defs>
-          <mask
-            id={maskId}
-            maskUnits="userSpaceOnUse"
-            x={-PAD}
-            y={-PAD}
-            width={TOTAL}
-            height={TOTAL}
-          >
-            {/* White = fog opaque; black = reveals map */}
-            <rect x={-PAD} y={-PAD} width={TOTAL} height={TOTAL} fill="white" />
-            {discoveredPolygons.map((poly, i) => (
-              <polygon
-                key={i}
-                points={polygonToSvgPoints(
-                  poly.points,
-                  currentMap,
-                  playerZoneWidth,
-                  playerZoneHeight,
-                  playerMapAreaX,
-                  playerMapAreaY,
-                  playerMapAreaWidth,
-                  playerMapAreaHeight,
-                )}
-                fill="black"
-              />
-            ))}
-          </mask>
-        </defs>
-        <rect
-          x={-PAD}
-          y={-PAD}
-          width={TOTAL}
-          height={TOTAL}
-          fill="rgba(0,0,0,0.8)"
-          mask={`url(#${maskId})`}
-        />
-      </svg>
-
-      <svg
-        width={MAP_PX}
-        height={MAP_PX}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          pointerEvents: "none",
-          zIndex: 81,
-        }}
-      >
-        <defs>
-          <filter
-            id="polygon-border-soften"
-            x="-5%"
-            y="-5%"
-            width="110%"
-            height="110%"
-          >
-            <feGaussianBlur stdDeviation="0.65" />
-          </filter>
-        </defs>
-        {polygons.map((poly, i) => (
-          <polygon
-            key={`border-${i}`}
-            points={polygonToSvgPoints(
-              poly.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
-            fill="none"
-            filter="url(#polygon-border-soften)"
-            stroke={
-              poly.discovered
-                ? "rgba(255,255,255,0.03)"
-                : "rgba(255,255,255,0.02)"
-            }
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        ))}
-        {polygons
-          .filter((poly) => highlightedPolygonIdSet.has(poly.npcId))
-          .map((poly) => (
-            <polygon
-              key={`named-highlight-${poly.npcId}`}
-              points={polygonToSvgPoints(
-                poly.points,
-                currentMap,
-                playerZoneWidth,
-                playerZoneHeight,
-                playerMapAreaX,
-                playerMapAreaY,
-                playerMapAreaWidth,
-                playerMapAreaHeight,
-              )}
-              fill="rgba(220, 58, 58, 0.2)"
-              stroke="rgba(255, 84, 84, 0.98)"
-              strokeWidth="2.4"
-              strokeDasharray="7 4"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          ))}
-        {hoveredPolygon?.polygon && (
-          <polygon
-            points={polygonToSvgPoints(
-              hoveredPolygon.polygon.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
-            fill={hoverColor.fill}
-            stroke={hoverColor.stroke}
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        )}
-      </svg>
-
-      <svg
-        width={MAP_PX}
-        height={MAP_PX}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          zIndex: 0,
-          pointerEvents: "visiblePainted",
-        }}
-        onMouseLeave={scheduleHideTooltip}
-      >
-        {polygons.map((poly, i) => (
-          <polygon
-            key={`hover-${poly.npcId}-${i}`}
-            points={polygonToSvgPoints(
-              poly.points,
-              currentMap,
-              playerZoneWidth,
-              playerZoneHeight,
-              playerMapAreaX,
-              playerMapAreaY,
-              playerMapAreaWidth,
-              playerMapAreaHeight,
-            )}
-            fill="rgba(255,255,255,0.01)"
-            stroke="none"
-            style={{ pointerEvents: "all" }}
-            onMouseEnter={(event) => setTooltipFromEvent(event, poly)}
-            onMouseMove={(event) => setTooltipFromEvent(event, poly)}
-            onMouseLeave={scheduleHideTooltip}
-          />
-        ))}
-      </svg>
-    </>
+    <FogVisualLayer
+      currentMap={currentMap}
+      polygons={polygons}
+      discoveredPolygons={discoveredPolygons}
+      hoveredPolygon={hoveredPolygon}
+      highlightedPolygonIdSet={highlightedPolygonIdSet}
+      maskId={maskId}
+      borderFilterId={borderFilterId}
+      playerZoneWidth={playerZoneWidth}
+      playerZoneHeight={playerZoneHeight}
+      playerMapAreaX={playerMapAreaX}
+      playerMapAreaY={playerMapAreaY}
+      playerMapAreaWidth={playerMapAreaWidth}
+      playerMapAreaHeight={playerMapAreaHeight}
+      onSetTooltipFromEvent={setTooltipFromEvent}
+      onScheduleHideTooltip={scheduleHideTooltip}
+    />
   );
 };
 
