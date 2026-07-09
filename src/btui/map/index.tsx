@@ -8,7 +8,15 @@ import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useQuery } from "@tanstack/react-query";
 import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
@@ -99,6 +107,38 @@ const MAP_SIZE_PRESETS = [
 const SHOW_MAP_SIZE_SELECTOR = false;
 const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
 const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
+
+interface MapWindowLayoutRenderProps {
+  mapSize: number;
+  mapScale: number;
+  selectedMapSizePreset: string;
+  setUniformResizeDelta: (delta: number) => void | Promise<void>;
+}
+
+const MapWindowLayout = ({
+  children,
+}: {
+  children: (props: MapWindowLayoutRenderProps) => ReactNode;
+}) => {
+  const { setUniformResizeDelta, uniformResizeDelta } = useBTUIWindowLayout();
+  const mapSize = BASE_MAP_SIZE + uniformResizeDelta;
+  const mapScale = mapSize / BASE_MAP_SIZE;
+  const selectedMapSizePreset =
+    MAP_SIZE_PRESETS.find(
+      (preset) => Number(preset.value) === uniformResizeDelta,
+    )?.value ?? "custom";
+
+  return (
+    <>
+      {children({
+        mapSize,
+        mapScale,
+        selectedMapSizePreset,
+        setUniformResizeDelta,
+      })}
+    </>
+  );
+};
 
 const readPersistedMapView = (): PersistedMapView => {
   try {
@@ -1029,14 +1069,12 @@ function Map() {
     isMapMounted ? 5000 : null,
   );
 
-  const MapWindowContent = () => {
-    const { setUniformResizeDelta, uniformResizeDelta } = useBTUIWindowLayout();
-    const mapSize = BASE_MAP_SIZE + uniformResizeDelta;
-    const mapScale = mapSize / BASE_MAP_SIZE;
-    const selectedMapSizePreset =
-      MAP_SIZE_PRESETS.find(
-        (preset) => Number(preset.value) === uniformResizeDelta,
-      )?.value ?? "custom";
+  const MapWindowContent = ({
+    mapSize,
+    mapScale,
+    selectedMapSizePreset,
+    setUniformResizeDelta,
+  }: MapWindowLayoutRenderProps) => {
     const handleMapPingContextMenu = (ping: {
       zoneId: number;
       x: number;
@@ -1488,7 +1526,7 @@ function Map() {
       }}
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <MapWindowContent />
+      <MapWindowLayout>{MapWindowContent}</MapWindowLayout>
     </BTUIWindow>
   );
 }

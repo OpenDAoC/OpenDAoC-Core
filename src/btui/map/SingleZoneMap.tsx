@@ -268,6 +268,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       >
         {isAreaRegionsEnabled && showAreaRegions && currentMap && (
           <AreaRegions
+            key="area-regions"
             areas={areDataMid.areas}
             currentZoneId={currentMap.ZoneID}
             mapWidth={588}
@@ -291,12 +292,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           />
         ))}
         <MapHeatmap
+          key="map-heatmap"
           quests={quests}
           currentMap={currentMap}
           selectedQuest={selectedQuest}
           questMapMarkers={questMapMarkers}
         />
         <FogOfWarOverlay
+          key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}
           currentMap={currentMap}
           playerZoneWidth={playerMarker?.zoneWidth}
           playerZoneHeight={playerMarker?.zoneHeight}
