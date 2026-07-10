@@ -2106,6 +2106,9 @@ namespace DOL.GS
                     // once per login, not every zone load
                     if (!HideTips)
                         TipsCommandHandler.SendTipWindow(this, -1);
+
+                    // open the mini menu on login
+                    BTMiniMenuCommandHandler.OpenMiniMenu(this);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 
