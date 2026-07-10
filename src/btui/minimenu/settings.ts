@@ -16,7 +16,7 @@ export interface MiniMenuItemDefinition {
 
 export interface MiniMenuSettings {
   visibleItemIds: MiniMenuItemId[];
-  autoOpenOnLogin: boolean;
+  hideWhenOpeningAnother: boolean;
   settingsVersion: number;
 }
 
@@ -51,9 +51,11 @@ const CURRENT_MINI_MENU_SETTINGS_VERSION = 3;
 const VERSION_2_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["dig"];
 const VERSION_3_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["template"];
 
+const DEFAULT_HIDE_WHEN_OPENING_ANOTHER = true;
+
 const DEFAULT_MINI_MENU_SETTINGS: MiniMenuSettings = {
   visibleItemIds: DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS,
-  autoOpenOnLogin: true,
+  hideWhenOpeningAnother: DEFAULT_HIDE_WHEN_OPENING_ANOTHER,
   settingsVersion: CURRENT_MINI_MENU_SETTINGS_VERSION,
 };
 
@@ -106,12 +108,14 @@ export function normalizeMiniMenuSettings(value: unknown): MiniMenuSettings {
     });
   }
 
+  const hideWhenOpeningAnother =
+    typeof candidate.hideWhenOpeningAnother === "boolean"
+      ? candidate.hideWhenOpeningAnother
+      : DEFAULT_HIDE_WHEN_OPENING_ANOTHER;
+
   return {
     visibleItemIds,
-    autoOpenOnLogin:
-      typeof candidate.autoOpenOnLogin === "boolean"
-        ? candidate.autoOpenOnLogin
-        : DEFAULT_MINI_MENU_SETTINGS.autoOpenOnLogin,
+    hideWhenOpeningAnother,
     settingsVersion: CURRENT_MINI_MENU_SETTINGS_VERSION,
   };
 }
@@ -160,8 +164,4 @@ export function getVisibleMiniMenuItems(
 ): MiniMenuItemDefinition[] {
   const visibleItemIds = new Set(settings.visibleItemIds);
   return MINI_MENU_ITEMS.filter((item) => visibleItemIds.has(item.id));
-}
-
-export function shouldAutoOpenMiniMenuOnLogin(): boolean {
-  return readMiniMenuSettings().autoOpenOnLogin;
 }

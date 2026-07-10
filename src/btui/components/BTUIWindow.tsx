@@ -1446,33 +1446,9 @@ export default function BTUIWindow({
               height: "36px",
               cursor: "nwse-resize",
               zIndex: 9999,
-              background:
-                "linear-gradient(135deg, transparent 0%, transparent 46%, rgba(0, 0, 0, 0.18) 100%)",
             }}
             title="Drag to resize. Double-click to reset to the default fit."
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[4px] right-[4px] h-[16px] w-[16px] rounded-tl-[4px] border-l border-t border-[#8a7f70]/60 opacity-80 transition-opacity group-hover:opacity-100"
-              style={{
-                boxShadow: "inset 1px 1px 0 rgba(255, 244, 214, 0.18)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[6px] right-[6px] h-[2px] w-[14px] rounded-full bg-[#d7c28d]/70 opacity-75 transition-opacity group-hover:opacity-100"
-              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[10px] right-[6px] h-[2px] w-[10px] rounded-full bg-[#d7c28d]/55 opacity-70 transition-opacity group-hover:opacity-100"
-              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[14px] right-[6px] h-[2px] w-[6px] rounded-full bg-[#d7c28d]/45 opacity-65 transition-opacity group-hover:opacity-100"
-              style={{ transform: "rotate(-45deg)", transformOrigin: "center" }}
-            />
             {/* Grip visual intentionally omitted — the transparent hit area above
             keeps drag-to-resize / double-click-reset working while staying
             invisible (windows now show their own bottom-right icon). */}

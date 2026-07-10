@@ -16,6 +16,7 @@ const SIZE = {
 };
 
 const B_LOGO_SRC = "/client/btui/b-logo.webp?v=discord-gradient";
+const B_LOGO_GLOW_SRC = "/client/btui/b-logo-glow.webp";
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_CLICK_SUPPRESSION_MS = 700;
@@ -92,7 +93,7 @@ function MiniMenuToggle() {
     >
       <button
         type="button"
-        className="group relative z-20 grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing before:absolute before:inset-[13px_12px_11px] before:border before:border-transparent before:bg-black/20 before:opacity-0 before:transition before:content-[''] hover:before:border-[#e2bf81]/35 hover:before:opacity-100 focus-visible:before:border-[#e2bf81]/35 focus-visible:before:opacity-100 active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
+        className="group relative z-20 grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
         onPointerDown={(event) => {
           if (!isTauri || event.button !== 0) {
             return;
@@ -208,8 +209,14 @@ function MiniMenuToggle() {
         title="/btm toggles this button. Click to open the mini menu. Drag to move. Right-click to hide."
       >
         <img
-          className="relative z-[1] h-[64px] w-[58px] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:drop-shadow-[0_0_8px_rgba(226,191,129,0.45)] group-focus-visible:drop-shadow-[0_0_8px_rgba(226,191,129,0.45)]"
+          className="relative z-[1] h-[64px] w-[58px] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
           src={B_LOGO_SRC}
+          alt=""
+          draggable={false}
+        />
+        <img
+          className="pointer-events-none absolute inset-0 z-[2] m-auto h-[64px] w-[58px] object-contain opacity-0 drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          src={B_LOGO_GLOW_SRC}
           alt=""
           draggable={false}
         />

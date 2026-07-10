@@ -4,7 +4,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
-import { FaCog, FaTimes } from "react-icons/fa";
+import { FaCog } from "react-icons/fa";
 import {
   BTEmptyState,
   BTHeaderBar,
@@ -28,7 +28,7 @@ import { signalRService } from "../../services/signalRService";
 
 const SIZE = {
   Width: 320,
-  Height: 320,
+  Height: 300,
 };
 
 const scrollAreaClassName =
@@ -38,7 +38,7 @@ function closeMiniMenu() {
   void getCurrentWebviewWindow().hide();
 }
 
-function openMenuItem(item: MiniMenuItemDefinition) {
+function openMenuItem(item: MiniMenuItemDefinition, hideAfterOpen: boolean) {
   if (item.windowName) {
     void openWindow({ WindowName: item.windowName });
   } else if (item.command) {
@@ -48,7 +48,9 @@ function openMenuItem(item: MiniMenuItemDefinition) {
     });
   }
 
-  closeMiniMenu();
+  if (hideAfterOpen) {
+    closeMiniMenu();
+  }
 }
 
 function MiniMenu() {
@@ -99,12 +101,18 @@ function MiniMenu() {
     });
   };
 
+  const toggleHideWhenOpeningAnother = (checked: boolean) => {
+    updateSettings((current) => ({
+      ...current,
+      hideWhenOpeningAnother: checked,
+    }));
+  };
+
   return (
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName=""
-      showDefaultCloseButton={false}
       type={WindowType.MiniMenu}
     >
       <div
@@ -116,7 +124,11 @@ function MiniMenu() {
           className="h-[27px] border-b border-[#4a4540]/70 px-0 pl-1"
         >
           <BTHeaderTitle className="text-[14px]">Mini Menu</BTHeaderTitle>
-          <div className="flex h-full items-center">
+          {/* Settings sits on the right, opposite the title, flush with the
+              window edge. It overlaps the window's invisible top-right close
+              button (rendered by BTUIWindow at z-10), so it is raised to z-20 to
+              stay clickable. */}
+          <div className="relative z-20 -mr-[10px] flex h-full items-center">
             <BTIconButton
               type="button"
               selected={showSettings}
@@ -126,14 +138,6 @@ function MiniMenu() {
               className="h-[27px] w-[28px] bg-transparent"
             >
               <FaCog className="h-[14px] w-[14px]" aria-hidden="true" />
-            </BTIconButton>
-            <BTIconButton
-              type="button"
-              onClick={closeMiniMenu}
-              aria-label="Close menu"
-              className="h-[27px] w-[28px] bg-transparent"
-            >
-              <FaTimes className="h-[14px] w-[14px]" aria-hidden="true" />
             </BTIconButton>
           </div>
         </BTHeaderBar>
@@ -156,12 +160,14 @@ function MiniMenu() {
                     <button
                       key={item.id}
                       type="button"
-                      className={`group relative grid h-[44px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
+                      className={`group relative grid h-[35px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
                         isCenteredLastItem
                           ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
                           : ""
                       }`}
-                      onClick={() => openMenuItem(item)}
+                      onClick={() =>
+                        openMenuItem(item, settings.hideWhenOpeningAnother)
+                      }
                     >
                       <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
                         {item.label}
@@ -187,38 +193,41 @@ function MiniMenu() {
             <div className="ysabeauBold mb-2 border-b border-neutral-700 pb-[5px] text-left text-sm leading-none text-btgold">
               Settings
             </div>
-            <div className="border-b border-neutral-800 pb-[10px]">
-              <DAoCCheckbox
-                checked={settings.autoOpenOnLogin}
-                onToggled={(checked) => {
-                  updateSettings((current) => ({
-                    ...current,
-                    autoOpenOnLogin: checked,
-                  }));
-                }}
-                className="!h-[18px] !w-[18px] flex-none"
-                containerClassName="min-w-0 text-left text-sm leading-4 text-neutral-200 hover:text-white"
-              >
-                <span className="ysabeauBold">Show B on login</span>
-              </DAoCCheckbox>
-            </div>
-
-            <div className="pt-[10px]">
-              <div className="mb-2 text-left text-[11px] uppercase leading-none text-neutral-400">
-                Show
+            <div className="grid grid-cols-2 gap-x-4">
+              <div>
+                <div className="mb-2 text-left text-[11px] uppercase leading-none text-neutral-400">
+                  Show
+                </div>
+                <div className="grid grid-cols-1 gap-y-2">
+                  {MINI_MENU_ITEMS.map((item) => (
+                    <DAoCCheckbox
+                      key={item.id}
+                      checked={settings.visibleItemIds.includes(item.id)}
+                      onToggled={(checked) =>
+                        toggleVisibleItem(item.id, checked)
+                      }
+                      className="!h-[18px] !w-[18px] flex-none"
+                      containerClassName="min-w-0 text-left text-xs leading-4 text-neutral-200 hover:text-white"
+                    >
+                      <span className="truncate">{item.label}</span>
+                    </DAoCCheckbox>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-1 gap-y-2">
-                {MINI_MENU_ITEMS.map((item) => (
+              <div>
+                <div className="mb-2 text-left text-[11px] uppercase leading-none text-neutral-400">
+                  Behavior
+                </div>
+                <div className="grid grid-cols-1 gap-y-2">
                   <DAoCCheckbox
-                    key={item.id}
-                    checked={settings.visibleItemIds.includes(item.id)}
-                    onToggled={(checked) => toggleVisibleItem(item.id, checked)}
+                    checked={settings.hideWhenOpeningAnother}
+                    onToggled={toggleHideWhenOpeningAnother}
                     className="!h-[18px] !w-[18px] flex-none"
                     containerClassName="min-w-0 text-left text-xs leading-4 text-neutral-200 hover:text-white"
                   >
-                    <span className="truncate">{item.label}</span>
+                    <span>Hide window when opening another</span>
                   </DAoCCheckbox>
-                ))}
+                </div>
               </div>
             </div>
           </div>

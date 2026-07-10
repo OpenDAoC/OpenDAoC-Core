@@ -626,12 +626,23 @@ fn focus_game_window(pid: u32) {
 
 #[cfg(windows)]
 fn should_suppress_minimenu_toggle_request(app: &AppHandle, force_show: bool) -> bool {
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+
+    // Never show the toggle when the game isn't running, even for a forceShow
+    // request. A show request that lands after the game has exited would
+    // otherwise resurrect the toggle over the launcher while every other
+    // overlay stays hidden.
+    if pid == 0 {
+        return true;
+    }
+
+    // Game is running: an explicit forceShow request may show the toggle even
+    // while the game window is not yet foreground (e.g. during startup).
     if force_show {
         return false;
     }
 
-    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-    pid == 0 || !is_process_foreground(pid)
+    !is_process_foreground(pid)
 }
 
 #[cfg(not(windows))]
@@ -1470,7 +1481,14 @@ pub async fn open_webview_window(
 
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map" | "Craft" | "Group" | "MiniMenu" | "MiniMenuToggle"
+            "Map"
+                | "Craft"
+                | "Group"
+                | "Inventory"
+                | "Items"
+                | "Template"
+                | "MiniMenu"
+                | "MiniMenuToggle"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {

@@ -17,7 +17,6 @@ import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
-import { shouldAutoOpenMiniMenuOnLogin } from "../btui/minimenu/settings";
 import {
   hasEnabledFloatingUiAppearance,
   normalizeFloatingUiAppearanceMap,
@@ -709,13 +708,6 @@ export function useLoginActions({
           window.setTimeout(() => {
             ensureFloatingUiWindow();
           }, 1200);
-          if (shouldAutoOpenMiniMenuOnLogin()) {
-            window.setTimeout(() => {
-              void openWindow({ WindowName: "MiniMenuToggle" }, undefined, {
-                forceShow: true,
-              });
-            }, 1200);
-          }
           setError("");
           clearQueueState();
           setState("logged in");
